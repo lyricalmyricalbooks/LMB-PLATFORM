@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { adminApi } from "./api";
+import { returnLabelFiles } from "./returnLabel";
 import { inspectLine } from "./ReturnInspection";
 import { inspectedSummary, returnLines } from "../../shared/returnReview";
 
@@ -165,4 +166,34 @@ test("itemized returns leave requested quantities blank and require fresh confir
   await click("Review inspection");
   expect(button("Save inspection").disabled).toBe(true);
   expect(adminApi.manageReturn).not.toHaveBeenCalled();
+});
+
+const asked = { ...order, returnProgress: undefined, operations: {}, customerRequest: { type: "return", status: "open", items: [{ index: 0, quantity: 1 }], reason: "damaged", wants: "gift_card" } };
+const pickLabel = (file: File) => act(async () => {
+  const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+test("the request says what went wrong and what they would like", async () => {
+  await show(asked);
+  expect(document.body.textContent).toContain("Arrived damaged");
+  expect(document.body.textContent).toContain("A gift card");
+});
+
+test("a label must be a PDF or picture", async () => {
+  await show(asked);
+  await pickLabel(new File(["x"], "label.txt", { type: "text/plain" }));
+  expect(document.querySelector("[role=alert]")?.textContent).toContain("PDF");
+  expect(document.body.textContent).toContain("Return label (optional)");
+});
+
+test("a label added after the yes is saved on the return, and the old file goes", async () => {
+  const upload = vi.spyOn(returnLabelFiles, "upload").mockResolvedValue({ path: "return-labels/order/label-2.pdf", type: "application/pdf" });
+  const remove = vi.spyOn(returnLabelFiles, "remove").mockResolvedValue();
+  await show({ ...asked, returnProgress: { state: "approved" }, operations: { returnCase: { state: "approved", label: { path: "return-labels/order/label-1.pdf", type: "application/pdf" } } } });
+  await pickLabel(new File(["%PDF"], "label.pdf", { type: "application/pdf" }));
+  expect(upload).toHaveBeenCalled();
+  expect(adminApi.manageReturn).toHaveBeenCalledWith("order", "label", expect.objectContaining({ label: { path: "return-labels/order/label-2.pdf", type: "application/pdf" } }));
+  expect(remove).toHaveBeenCalledWith("return-labels/order/label-1.pdf");
 });

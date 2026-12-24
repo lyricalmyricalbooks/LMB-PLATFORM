@@ -16,4 +16,11 @@ describe("apps/shop/storage.rules tenant isolation", () => {
     expect(beforeShops).not.toContain("{allPaths=**}");
     expect(rules).toMatch(/match \/digital-assets\/\{allPaths=\*\*\}[\s\S]*allow read:\s*if false;/);
   });
+
+  it("keeps return labels to the shop's own team", () => {
+    const block = rules.slice(rules.indexOf("match /return-labels/{order}/{file}"), rules.indexOf("match /digital-assets/"));
+    expect(block).toContain("allow read, delete: if isAdmin();");
+    expect(block).toMatch(/allow create: if isAdmin\(\)[\s\S]*10 \* 1024 \* 1024/);
+    expect(block).not.toContain("if true");
+  });
 });

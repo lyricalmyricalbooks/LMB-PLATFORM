@@ -7,6 +7,7 @@
 // takes returns (Settings › Shipping › Returns, off by default; shared/returnRequests): then within the
 // press's window after delivery. The request opens the returns desk on the order (Orders › Customer return).
 const { returnRequestProblem, returnSettings } = require("./shared/returnRequests");
+const { returnWish } = require("./shared/orderChanges");
 
 const ORDER_REQUEST_TYPES = ["cancel", "return"];
 const PRIVACY_REQUEST_TYPES = ["export", "delete"];
@@ -36,8 +37,9 @@ function orderRequestProblem(order, type, { returns = null, now = Date.now() } =
   return null;
 }
 
-function orderRequestRecord(type, message, now = new Date().toISOString()) {
-  return { type, message: clean(message, 1000), status: "open", createdAt: now };
+// `wish`: a return's reason and what the shopper would like for it (shared/orderChanges), when they said.
+function orderRequestRecord(type, message, wish = null, now = new Date().toISOString()) {
+  return { type, message: clean(message, 1000), ...(type === "return" ? returnWish(wish) : {}), status: "open", createdAt: now };
 }
 
 function privacyRequestRecord(email, type, message, now = new Date().toISOString()) {

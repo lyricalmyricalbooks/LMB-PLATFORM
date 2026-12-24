@@ -5,6 +5,9 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { chargedOf, parseMoneyToMinor, refundableMinor, refundedMinor, returnStepsDone, returnedValueMinor } from "./orderLines";
 import { inspectedSummary, returnLines, returnRevision, type InspectionRow } from "../../shared/returnReview";
+import { REASON_WORDS, WANT_WORDS } from "../../shared/orderChanges";
+import { ReturnLabelRow } from "./ReturnLabelRow";
+import { returnLabelFiles } from "./returnLabel";
 import { ReturnExchange, type ExchangeLine } from "./ReturnExchange";
 import { requestedItems } from "../../shared/returnRequests";
 import { ReturnDifferences, ReturnInspection, InspectionSummary } from "./ReturnInspection";
@@ -20,6 +23,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
   const state: string = order.returnProgress?.state || "requested";
   const [instructions, setInstructions] = useState<string>(saved?.instructions || "");
   const [review, setReview] = useState<Review | null>(null);
+  const [labelFile, setLabelFile] = useState<File | null>(null);
   const [manualPaid, setManualPaid] = useState(false);
   const manual = !order.stripePaymentIntentId && !order.paypalCaptureId &&
     !/stripe|square|card|paypal|apple|google/i.test(String(order.paymentMethod || ""));
@@ -64,6 +68,29 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
     setCheckedParcel(false);
     if (!blocked) setReview({ action, rows, revision, instructions: instructions.trim(), amount: amountMinor ?? undefined });
   };
+  // A label added, swapped or taken away after the yes. The new file goes up first, the old one goes once nothing points at it.
+  const changeLabel = async (file: File | null) => {
+    if (lock.current || blocked) return;
+    lock.current = true;
+    setIssue("");
+    setBusy(true);
+    let label: { path: string; type: string } | null = null;
+    try {
+      label = file ? await returnLabelFiles.upload(order.id, file) : null;
+      await adminApi.manageReturn(order.id, "label", { label, returnRevision: revision });
+      void returnLabelFiles.remove(saved?.label?.path);
+      toast.success(file ? t("Label added. We emailed your customer.", "Étiquette ajoutée. Nous avons écrit à votre client.") : t("Label removed.", "Étiquette retirée."));
+      setRefreshNeeded(true);
+      await onUpdated();
+      setRefreshNeeded(false);
+    } catch (error: any) {
+      setIssue(error?.message || t("The label couldn’t be saved.", "Impossible d’enregistrer l’étiquette."));
+      setRefreshNeeded(true);
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  };
   const reload = async () => {
     setBusy(true);
     try { await onUpdated(); setRefreshNeeded(false); setIssue(""); }
@@ -87,7 +114,8 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
       } else if (input.action === "close") {
         await adminApi.manageReturn(order.id, "dismiss", { returnRevision: revision });
       } else {
-        const details = input.action === "exchange" ? { swaps: input.swaps } : { instructions: input.instructions, inspection: input.rows };
+        const label = input.action === "approved" && labelFile ? await returnLabelFiles.upload(order.id, labelFile) : undefined;
+        const details = input.action === "exchange" ? { swaps: input.swaps } : { instructions: input.instructions, inspection: input.rows, ...(label ? { label } : {}) };
         await adminApi.manageReturn(order.id, input.action, { ...details, returnRevision: revision });
       }
       toast.success(input.action === "refund" ? t("Refund submitted. Check payment status.", "Remboursement soumis. Vérifiez le paiement.") : t("Return updated.", "Retour mis à jour."));
@@ -101,6 +129,8 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
       lock.current = false;
     }
   };
+  const reason = REASON_WORDS[order.customerRequest?.reason as keyof typeof REASON_WORDS];
+  const wants = WANT_WORDS[order.customerRequest?.wants as keyof typeof WANT_WORDS];
   const labels: Record<string, string> = {
     requested: t("Review the request", "Examiner la demande"),
     approved: t("Waiting for the parcel", "En attente du colis"),
@@ -123,16 +153,20 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
           <span className="rp-sr-only">{i < steps ? t(" (done)", " (terminé)") : i === steps ? t(" (current step)", " (étape actuelle)") : ""}</span>
         </li>)}
       </ol>}
-      {order.customerRequest?.message && <div className="rt-line">
-        <strong>{t("Customer message", "Message du client")}</strong>{showInstructions(order.customerRequest.message)}
-      </div>}
+      {(reason || wants) && <dl className="rt-metrics">
+        {reason && <div><dt>{t("What went wrong", "Le problème")}</dt><dd>{reason[fr ? 1 : 0]}</dd></div>}
+        {wants && <div><dt>{t("They would like", "Leur souhait")}</dt><dd>{wants[fr ? 1 : 0]}</dd></div>}
+      </dl>}
       {order.refundRequest && state !== "refund_pending" && <p role="status">{t("Refund already requested. Check payment history before continuing.", "Remboursement déjà demandé. Vérifiez l’historique des paiements.")}</p>}
-      {Array.isArray(order.customerRequest?.items) && <div className="rt-line">
-        <strong>{t("Requested items", "Articles visés par la demande")}</strong>
-        {order.customerRequest.items.map(({ index, quantity }: { index: number; quantity: number }) => (
-          <p key={index}>{quantity} × {[order.items[index]?.title, order.items[index]?.variantName].filter(Boolean).join(" · ")}</p>
-        ))}
-        <p className="rp-hint">{t("Inspect the actual parcel before recording quantities.", "Vérifiez le contenu du colis avant de saisir les quantités.")}</p>
+      {(Array.isArray(order.customerRequest?.items) || order.customerRequest?.message) && <div className="rt-line rt-asked">
+        {Array.isArray(order.customerRequest?.items) && <div>
+          <strong>{t("Requested items", "Articles visés par la demande")}</strong>
+          {order.customerRequest.items.map(({ index, quantity }: { index: number; quantity: number }) => (
+            <p key={index}>{quantity} × {[order.items[index]?.title, order.items[index]?.variantName].filter(Boolean).join(" · ")}</p>
+          ))}
+          <p className="rp-hint">{t("Inspect the actual parcel before recording quantities.", "Vérifiez le contenu du colis avant de saisir les quantités.")}</p>
+        </div>}
+        {order.customerRequest?.message && <div><strong>{t("Customer message", "Message du client")}</strong>{showInstructions(order.customerRequest.message)}</div>}
       </div>}
       {issue && <p role="alert" className="rt-message">{issue}</p>}
       {refreshNeeded && !busy && <div className="rt-line">
@@ -141,9 +175,10 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
       </div>}
       {state === "requested" && <>
         <TextArea label={t("Return instructions or reason for declining", "Instructions de retour ou motif du refus")}
-          hint={t("Include the address, packing instructions, deadline and who pays postage. The customer sees this on their tracking page.", "Indiquez l’adresse, les consignes d’emballage, la date limite et qui paie les frais de retour. Ce texte sera visible sur la page de suivi.")}
+          hint={t("Include the address, packing instructions, deadline and who pays postage. Your customer gets it by email and sees it on their order page.", "Indiquez l’adresse, les consignes d’emballage, la date limite et qui paie les frais de retour. Votre client le reçoit par courriel et le voit sur la page de sa commande.")}
           maxLength={3000} value={instructions} onChange={e => setInstructions(e.target.value)} />
         <p className="rp-hint">{instructions.length} / 3000</p>
+        {lines.length > 0 && <ReturnLabelRow file={labelFile} busy={blocked} fr={fr} onPick={setLabelFile} onRemove={() => setLabelFile(null)} />}
         {!lines.length && <p>{t("No physical items to return. Use order actions for any refund, then close the request.", "Aucun article physique à retourner. Effectuez le remboursement dans les actions de la commande, puis fermez la demande.")}</p>}
         <div className="rt-actions">
           <PrimaryButton disabled={blocked || !instructions.trim() || !lines.length} onClick={() => start("approved")}>{title.approved}</PrimaryButton>
@@ -152,6 +187,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
         </div>
       </>}
       {saved?.instructions && state !== "requested" && showInstructions(saved.instructions)}
+      {state === "approved" && !order.refundRequest && <ReturnLabelRow saved={saved?.label} busy={blocked} fr={fr} onPick={file => void changeLabel(file)} onRemove={() => void changeLabel(null)} />}
       {state === "approved" && <PrimaryButton disabled={blocked} onClick={() => start("received")}>{title.received}</PrimaryButton>}
       {state === "received" && <ReturnInspection requested={requested} lines={lines} busy={blocked} fr={fr} review={rows => start("inspected", rows)} />}
       {summary && <>
@@ -197,8 +233,9 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
         <strong>{t("Order", "Commande")} · {order.orderId || order.id}</strong>
         {stale && <p role="alert">{t("This order changed. Go back and review it again.", "La commande a changé. Revenez en arrière pour la vérifier.")}</p>}
         {declinedOrApproved && <>
-          <p>{t("This text will appear on the customer’s tracking page.", "Ce texte sera affiché sur la page de suivi du client.")}</p>
+          <p>{t("Your customer gets these words by email, and sees them on their order page.", "Votre client reçoit ce texte par courriel et le voit sur la page de sa commande.")}</p>
           {showInstructions(review.instructions)}
+          {review.action === "approved" && labelFile && <p>{t("With the return label", "Avec l’étiquette de retour")} · {labelFile.name}</p>}
         </>}
         {review.action === "received" && <p>{t("Record receipt now and inspect the contents next. Inventory will stay unchanged.", "Confirmez la réception, puis inspectez le contenu. Le stock restera inchangé.")}</p>}
         {review.action === "inspected" && review.rows && <>

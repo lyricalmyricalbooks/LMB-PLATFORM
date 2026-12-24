@@ -425,6 +425,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|Code|UseDifferent|Google|ConfirmEmail|SignedIn|Off)/ },
     { title: "Account pages", match: /^account(Greeting|SignOut|Wishlist|Saved|OrdersMenu|BookingsMenu|Details|SeeAll|BackToStore)/ },
     { title: "Saved address", match: /^account(Address|Field|Phone|Street|SaveAddress|Abort)/ },
+    { title: "Changing an order's address", match: /^accountFix/ },
     { title: "Membership", match: /^accountMember/ },
     { title: "Your bookings", match: /^accountBookings/ },
     { title: "Your data", match: /^yourData/ },

@@ -55,6 +55,15 @@ service firebase.storage {
           && request.resource.size <= 20 * 1024 * 1024
           && request.resource.contentType.matches("application/(pdf|msword|rtf|vnd[.]ms-excel|vnd[.]oasis[.]opendocument[.]text|vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet))|text/(plain|csv)|image/(jpeg|png|heic|webp|gif)");
       }
+      // Return labels for a customer's parcel (ReturnWorkbench): the team only. The customer gets the one on their own order
+      // through the server (functions/orderPapers.js), never a public link: a label shows a name and address.
+      match /return-labels/{order}/{file} {
+        allow read, delete: if isAdmin();
+        allow create: if isAdmin()
+          && file.matches("^[A-Za-z0-9_-]{1,80}[.](pdf|png|jpe?g)$")
+          && request.resource.size <= 10 * 1024 * 1024
+          && request.resource.contentType.matches("application/pdf|image/(jpeg|png)");
+      }
       match /digital-assets/{allPaths=**} {
         allow read: if false; // Only accessible via Admin SDK signed URLs on the backend
         // Digital D1: one file is at most 5 GB (src/shared/digitalFiles.ts MAX_DIGITAL_FILE_BYTES); deleting is allowed.

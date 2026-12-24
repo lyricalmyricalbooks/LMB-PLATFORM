@@ -40,6 +40,7 @@ export type NotificationSettings = {
   carrier_delivery_update: TemplateFields;
   /** The shopper asked to cancel or return an order (code plan 25.7). */
   request_received: TemplateFields;
+  return_answer: TemplateFields;
   /** A delayed bank payment failed after checkout (code plan 25.8). */
   payment_failed: TemplateFields;
   /** A pickup order the owner marked collected (code plan 25.6). */
@@ -185,6 +186,13 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   request_received: {
     subject: "We got your request for order {{order_id}}",
     body: "Hi {{customer_name}},\n\nThanks for letting us know. We received your request to {{request}} order {{order_id}}, and we'll reply by email soon with the next steps.",
+    buttonText: "View your order",
+    signoff: "Best,\nThe {{shop_name}} team",
+    enabled: true
+  },
+  return_answer: {
+    subject: "About your return, order {{order_id}}",
+    body: "Hi {{customer_name}},\n\nWe've looked at your request to return something from order {{order_id}}.\n\n{{answer}}",
     buttonText: "View your order",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true
