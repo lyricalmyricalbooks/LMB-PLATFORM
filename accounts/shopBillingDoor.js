@@ -114,7 +114,7 @@ export function createShopBillingDoor({ billing, paymentWay = null, exports = nu
           throw new DoorError(problem.status, "Your plan is paid, so this change needs two-step sign-in. Turn it on under Settings › Security, then sign in again with your code.", { twoStep: true, accountPage });
         }
       }
-      const sample = await handleSampleBillingCall({ call, body, row, settings, now: now(), email, returnUrl: hubPage(row), registry, shopData, stockroomData });
+      const sample = await handleSampleBillingCall({ call, body, row, settings, now: now(), email, returnUrl: hubPage(row), registry, shopData, stockroomData, share: (await paymentWay?.share()) ?? 0 });
       if (sample !== undefined) {
         await record(shopId, call, email, "sample");
         return call === "status" ? { ...sample, accountPage, changesNeedTwoStep: row.sampleBilling?.requireTwoStep === true } : sample;
