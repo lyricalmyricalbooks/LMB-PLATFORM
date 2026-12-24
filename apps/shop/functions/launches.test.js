@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { launchWhen, launchEmailValues, onLaunchSignup, recordRelease, joinedByWeek, peopleOf, launchActions } = require("./launches");
 
-const ZONE = "America/Vancouver";
+const ZONE = "America/Los_Angeles";
 const DAY = 86400000;
 const NOW = Date.parse("2026-12-24T18:00:00Z");
 
