@@ -80,6 +80,9 @@ payment icons (`features/site/paymentIcons.tsx`); the Google button on the platf
 | `dhl` | DHL | Deutsche Post AG | Simple Icons 16.36.0 (CC0), single colour #D40511 on #FFCC00 | [rules](https://www.dpdhl-brands.com/dhl/en/guides/design-basics/logo-and-claim.html) |
 | `discord` | Discord | Discord Inc. | Simple Icons 16.36.0 (CC0), single colour #5865F2 | [rules](https://discord.com/branding) |
 | `make` | Make | Celonis, Inc. | Simple Icons 16.36.0 (CC0), single colour #6D00CC | [rules](https://www.make.com/en/press) |
+| `snapchat` | Snapchat | Snap Inc. | Simple Icons 16.36.0 (CC0), black on Snapchat's yellow #FFFC00 | [rules](https://www.snapchat.com/brand-guidelines) |
+| `reddit` | Reddit | Reddit, Inc. | Simple Icons 16.36.0 (CC0), single colour #FF4500 | [rules](https://www.redditinc.com/brand) |
+| `microsoft` | Microsoft | Microsoft Corporation | Microsoft's own full-colour file | [rules](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) |
 
 Google Merchant Center and Google Business Profile have no public single-mark artwork, so their screens show the Google G
 with the product's name beside it. Shippo and Klaviyo are not in the kit yet: add their own artwork here before showing

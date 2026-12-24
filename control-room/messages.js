@@ -16,6 +16,11 @@
 //   { id, words, level, audience, startsAt, endsAt, by, reason, createdAt, endedAt?, endedBy?, endReason?,
 //     emailed: { [shopId]: at } }
 //
+// News (24 December 2026): a message can carry a `card`: a headline, a picture and perhaps a button. It shows as a tile
+// on the shop's Home until the owner closes it, and only a notice the terms promise is a banner over every page. The
+// shop keeps what its owner saw, pressed and closed in its own `adminSecrets/colophonNews`, which list() counts. A
+// congratulations card (week.js) is a message to one shop with `card.kind` "congrats".
+//
 // Clients passed in:
 //   store      get(id); set(id, row); list() -> every row
 //   registry   listShops(); getShop(shopId); getProfile(shopId); recordEvent(shopId, entry)
@@ -28,10 +33,18 @@ import { createHash } from "node:crypto";
 import { ControlError, adminOf, noteOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PLANS } from "../setup/steps.js";
+import { SHOP_PLACES, newsPicture } from "./newsArt.js";
+import { START_DOC, shopTypeOf } from "./shopTypes.js";
 import { dateText } from "../services/billing/billing.js";
 
 /** Where a shop's messages are written in its own database (admin-only, like platform/plan). */
 export const MESSAGES_DOC = "platform/messages";
+/** What the owner did with the news on Home, written by the shop's own admin: { seen, pressed, closed: { [id]: at } }. */
+export const NEWS_DOC = "adminSecrets/colophonNews";
+export const MAX_TITLE = 70;
+/** How long a congratulations card stays on Home when nobody closes it. */
+export const CARD_DAYS = 14;
+const MOST_CARDS = 3;
 export const MAX_WORDS = 400;
 /** A message can run at most this long from now: a longer note belongs on the help pages. */
 export const MAX_DAYS = 60;
@@ -95,6 +108,10 @@ export function messageReaches(message, row) {
   if (audience.all === true) return true;
   if (typeof audience.plan === "string") return row?.plan === audience.plan;
   if (typeof audience.shopId === "string") return row?.shopId === audience.shopId;
+  if (Array.isArray(audience.shopIds)) return audience.shopIds.includes(row?.shopId);
+  if (audience.tests === true) return row?.testShop === true;
+  // `sellsType` is put on the row by withTypes below.
+  if (typeof audience.sells === "string") return row?.sellsType === audience.sells || row?.sellsType === "both";
   return false;
 }
 
@@ -109,10 +126,38 @@ export function messageState(message, nowMs) {
  * start. Only what the banner shows: no author, reason or audience.
  */
 export function messagesForShop(row, messages, nowMs) {
-  return messages
-    .filter((m) => messageReaches(m, row) && messageState(m, nowMs) !== "ended")
+  const mine = messages.filter((m) => messageReaches(m, row) && messageState(m, nowMs) !== "ended");
+  // Pictures take room, so a shop holds the three newest cards; Home shows them one at a time anyway.
+  const cards = mine.filter((m) => m.card && !m.notice).sort((a, b) => ms(b.startsAt) - ms(a.startsAt)).slice(MOST_CARDS);
+  return mine.filter((m) => !cards.includes(m))
     .sort((a, b) => (a.level === b.level ? 0 : a.level === "important" ? -1 : 1) || ms(a.startsAt) - ms(b.startsAt) || a.id.localeCompare(b.id))
-    .map(({ id, words, level, startsAt, endsAt }) => ({ id, words, level, startsAt, endsAt }));
+    .map(({ id, words, level, startsAt, endsAt, card, notice }) => ({ id, words, level, startsAt, endsAt, ...(card ? { card: cardForShop(card) } : {}), ...(card && notice ? { banner: true } : {}) }));
+}
+
+/** The part of a card the shop's Home draws. */
+const cardForShop = ({ kind, title, story, line, picture, tint, button, name, photo }) => Object.fromEntries(Object.entries({ kind, title, story, line, picture, tint, button, name, photo }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+
+/** A headline, a picture and perhaps a button, checked. */
+function cardOf(card) {
+  if (card === undefined || card === null) return null;
+  const title = typeof card.title === "string" ? card.title.replace(/\s+/g, " ").trim() : "";
+  if (!title) throw new ControlError(400, "Write a headline.");
+  if (title.length > MAX_TITLE) throw new ControlError(400, `Keep the headline to ${MAX_TITLE} letters.`);
+  if (/<\/?[a-z!?][^>]*>/i.test(title)) throw new ControlError(400, "Write the headline as plain words.");
+  const found = newsPicture(card.picture);
+  if (!found) throw new ControlError(400, "Choose a picture. Your own can be a photo of up to 150 KB.");
+  let button = null;
+  if (card.button?.to) {
+    const to = String(card.button.to);
+    const words = String(card.button.words ?? "").replace(/\s+/g, " ").trim() || "Have a look";
+    if (words.length > 24) throw new ControlError(400, "Keep the button to 24 letters.");
+    let web = null;
+    try { web = new URL(to); } catch { /* a place in the admin */ }
+    if (SHOP_PLACES.some((p) => p.id === to)) button = { words, tab: to };
+    else if (web?.protocol === "https:") button = { words, url: web.href };
+    else throw new ControlError(400, "The button opens a page of their admin, or a web address that starts with https://.");
+  }
+  return { kind: "news", title, ...found, ...(button ? { button } : {}) };
 }
 
 /** The audience in one shape, or a refusal in plain words. */
@@ -122,9 +167,19 @@ function audienceOf(audience) {
   if (keys.length !== 1) throw new ControlError(400, "Choose one audience: every shop, the shops on one plan, or one shop.");
   if (keys[0] === "all" && audience.all === true) return { all: true };
   if (keys[0] === "plan" && AUDIENCE_PLANS.includes(audience.plan)) return { plan: audience.plan };
+  if (keys[0] === "tests" && audience.tests === true) return { tests: true };
+  if (keys[0] === "sells" && ["products", "services"].includes(audience.sells)) return { sells: audience.sells };
+  if (keys[0] === "shopIds" && Array.isArray(audience.shopIds)) {
+    const shopIds = [...new Set(audience.shopIds.filter((id) => typeof id === "string" && id))].slice(0, 500);
+    if (!shopIds.length) throw new ControlError(400, "Tick the shops that see it.");
+    return { shopIds };
+  }
   if (keys[0] === "shopId" && typeof audience.shopId === "string") return { shopId: audience.shopId.trim() };
   throw new ControlError(400, "Choose who sees it: every shop, the shops on one plan (shop, stockroom or both), or one shop.");
 }
+
+/** One card for each moment: its id says which. */
+export const cardId = (momentId) => `card-${hash(momentId).slice(0, 20)}`;
 
 /** The words, plain text only: no tags, at most 400 characters. */
 function wordsOf(words) {
@@ -146,7 +201,10 @@ function datesOf({ startsAt, endsAt }, nowMs) {
   return { startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() };
 }
 
-const reasonOf = noteOf;
+/** How many shops each choice on the page reaches. */
+const reachOf = (rows) => Object.fromEntries([["all", { all: true }], ["products", { sells: "products" }], ["services", { sells: "services" }], ["tests", { tests: true }]].map(([id, audience]) => [id, rows.filter((row) => messageReaches({ audience }, row)).length]));
+
+const reasonOf = (reason) => noteOf(reason);
 
 export function createPressMessages({ store, registry, auditLog, shopData, email, activity, admins, now = () => new Date() }) {
   const at = () => now().toISOString();
@@ -163,9 +221,17 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
     if (await auditLog.ready(shopId)) await auditLog.write(shopId, entry.id, entry);
   }
 
+  /** The rows with what each shop sells (products, services or both), read only when a message asks for it. */
+  async function withTypes(rows, messages) {
+    return messages.some((m) => m.audience?.sells && messageState(m, nowMs()) !== "ended") ? typesOf(rows) : rows;
+  }
+  async function typesOf(rows) {
+    return Promise.all(rows.map(async (row) => ({ ...row, sellsType: shopTypeOf(await shopData.get(row.shopId, START_DOC).catch(() => null), row) })));
+  }
+
   /** The shops a message reaches now: live, in its audience. */
   async function targets(message) {
-    return (await registry.listShops()).filter((row) => reachable(row) && messageReaches(message, row));
+    return (await withTypes((await registry.listShops()).filter(reachable), [message])).filter((row) => messageReaches(message, row));
   }
 
   /**
@@ -174,7 +240,8 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
    */
   async function publishShop(row, all) {
     if (!PLANS[row.plan]?.shop || !(await auditLog.ready(row.shopId))) return false;
-    const messages = messagesForShop(row, all, nowMs());
+    const typed = row.sellsType ? row : (await withTypes([row], all))[0];
+    const messages = messagesForShop(typed, all, nowMs());
     const saved = await shopData.get(row.shopId, MESSAGES_DOC);
     if (saved && JSON.stringify(saved.messages ?? []) === JSON.stringify(messages)) return true;
     await shopData.set(row.shopId, MESSAGES_DOC, { messages, updatedAt: at() });
@@ -189,7 +256,7 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
     const site = typeof profile?.siteUrl === "string" && /^https:\/\/[^\s<>"']+$/.test(profile.siteUrl) ? profile.siteUrl.replace(/\/+$/, "") : null;
     await email.sendPlatform({
       kind: "press-message", to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `press-message/${message.id}/${row.shopId}`,
-      data: { pressName: row.pressName ?? row.shopId, words: message.words, endsOn: dateText(message.endsAt), link: site && PLANS[row.plan]?.shop ? `${site}/admin` : null },
+      data: { pressName: row.pressName ?? row.shopId, ...(message.card ? { title: message.card.title } : {}), words: message.words, endsOn: dateText(message.endsAt), link: site && PLANS[row.plan]?.shop ? `${site}/admin` : null },
     });
     return true;
   }
@@ -225,9 +292,15 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
     /** Every message, newest first, with its state and how many shops it reaches now. */
     async list(claims) {
       adminOf(claims, admins, nowMs());
-      const rows = (await registry.listShops()).filter(reachable);
       const messages = (await store.list()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-      return { messages: messages.map((m) => ({ ...shown(m), reaches: rows.filter((row) => messageReaches(m, row)).length })), notices: noticesSent(messages), maxWords: MAX_WORDS, maxDays: MAX_DAYS };
+      const live = (await registry.listShops()).filter(reachable);
+      // What each sells is read for everyone, so the page can say how many shops a choice reaches before it is sent.
+      const rows = await typesOf(live);
+      const typed = rows.filter((row) => PLANS[row.plan]?.shop);
+      // What each owner did with the news on their Home: one read a shop, and only when there is news.
+      const did = new Map(await Promise.all((messages.some((m) => m.card) ? rows.filter((row) => PLANS[row.plan]?.shop) : []).map(async (row) => [row.shopId, await shopData.get(row.shopId, NEWS_DOC).catch(() => null)])));
+      const count = (m, what) => [...did.values()].filter((doc) => doc?.[what]?.[m.id]).length;
+      return { reach: reachOf(typed), messages: messages.map((m) => ({ ...shown(m.card?.kind === "congrats" ? { ...m, card: { ...m.card, picture: null } } : m), reaches: rows.filter((row) => messageReaches(m, row)).length, ...(m.card ? { seen: count(m, "seen"), pressed: count(m, "pressed"), closed: count(m, "closed") } : {}) })), places: SHOP_PLACES, notices: noticesSent(messages), maxWords: MAX_WORDS, maxDays: MAX_DAYS };
     },
 
     /**
@@ -235,7 +308,7 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
      * and emailed once to each owner when important. Adding the same message again changes nothing and finishes any
      * delivery a first run didn't.
      */
-    async add(claims, { words, level = "info", audience, startsAt, endsAt, reason, notice, takesEffect } = {}) {
+    async add(claims, { words, level = "info", audience, startsAt, endsAt, reason, notice, takesEffect, card: asked } = {}) {
       const by = adminOf(claims, admins, nowMs());
       const who = audienceOf(audience);
       const dates = datesOf({ startsAt, endsAt }, nowMs());
@@ -246,16 +319,17 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
       const text = wordsOf(promised && plain && !plain.includes(dateText(promised.takesEffect)) ? `${plain} This takes effect on ${dateText(promised.takesEffect)}.` : words);
       if (!LEVELS.includes(level)) throw new ControlError(400, "Choose info or important.");
       const why = reasonOf(reason);
+      const card = cardOf(asked);
       if (who.shopId && !(await registry.getShop(who.shopId))) throw new ControlError(404, "There's no shop with that id.");
       if (level === "important" && !email) throw new ControlError(503, "The control room can't email presses here, so the important message wasn't added.");
       // With no start date given, "now" is left out of the id, so sending the same message again after a failure
       // finishes the first one instead of making a second message (and emailing presses twice).
       const startGiven = !(startsAt === undefined || startsAt === null || startsAt === "");
-      const id = `msg-${hash({ words: text, level, audience: who, startsAt: startGiven ? dates.startsAt : null, endsAt: dates.endsAt, by, ...(promised ? { notice: promised } : {}) }).slice(0, 20)}`;
+      const id = `msg-${hash({ words: text, level, audience: who, startsAt: startGiven ? dates.startsAt : null, endsAt: dates.endsAt, by, ...(promised ? { notice: promised } : {}), ...(card ? { card } : {}) }).slice(0, 20)}`;
       let message = await store.get(id);
       const added = !message;
       if (!message) {
-        message = { id, words: text, level, audience: who, ...dates, by, reason: why, createdAt: at(), endedAt: null, emailed: {}, ...(promised ? { notice: promised } : {}) };
+        message = { id, words: text, level, audience: who, ...dates, by, reason: why, createdAt: at(), endedAt: null, emailed: {}, ...(promised ? { notice: promised } : {}), ...(card ? { card } : {}) };
         // Logged before any shop sees it.
         await log("press-message-added", message, { by, reason: why, level, audience: who, endsAt: dates.endsAt });
         await store.set(id, message);
@@ -263,6 +337,48 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
       if (message.endedAt) return { message: shown(message), added: false, shops: 0, emailed: 0, failed: [] };
       const { shops, emailed, failed } = await deliver(message);
       return { message: shown((await store.get(id)) ?? message), added, shops, emailed, failed };
+    },
+
+    /**
+     * A congratulations card for one shop, for a moment week.js found: emailed to the owner and on the shop's Home for
+     * CARD_DAYS. One card a moment: sending it again only finishes what a first try didn't.
+     */
+    async congratulate(claims, { moment, line, picture = null, pictureUrl = () => null }) {
+      const by = adminOf(claims, admins, nowMs());
+      const own = String(line ?? "").trim() ? wordsOf(line) : "";
+      if (!email) throw new ControlError(503, "The control room can't email shops here, so the card wasn't sent.");
+      const row = await registry.getShop(moment.shopId);
+      if (!reachable(row)) throw new ControlError(400, "That shop isn't open, so the card has nowhere to go.");
+      const id = cardId(moment.id);
+      let message = await store.get(id);
+      if (!message) {
+        message = {
+          id, words: [`${moment.title}. ${moment.story}`, own].filter(Boolean).join("\n\n").slice(0, MAX_WORDS * 2), level: "info", audience: { shopId: row.shopId }, startsAt: at(),
+          endsAt: new Date(nowMs() + CARD_DAYS * DAY).toISOString(), by, reason: "", createdAt: at(), endedAt: null, emailed: {},
+          card: { kind: "congrats", moment: moment.id, title: moment.title, story: moment.story, line: own, tint: moment.tint, picture, name: row.pressName ?? row.shopId },
+        };
+        await log("shop-card-sent", message, { by, reason: "", moment: moment.id });
+        await store.set(id, message);
+      }
+      const onHome = await publishShop(row, await store.list());
+      if (!message.emailed?.[row.shopId] && row.ownerEmail) {
+        const profile = await registry.getProfile(row.shopId);
+        const site = typeof profile?.siteUrl === "string" && /^https:\/\/[^\s<>"']+$/.test(profile.siteUrl) ? profile.siteUrl.replace(/\/+$/, "") : null;
+        await email.sendPlatform({
+          kind: "shop-card", to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `shop-card/${id}`,
+          data: { pressName: row.pressName ?? row.shopId, moment: moment.kind, n: moment.n ?? null, domain: moment.domain ?? null, line: message.card.line, picture: message.card.picture ? pictureUrl(id) : null, link: onHome && site ? `${site}/admin` : null },
+        });
+        message = { ...message, emailed: { [row.shopId]: at() } };
+        await store.set(id, message);
+      }
+      return { sentAt: message.createdAt, emailed: Boolean(message.emailed?.[row.shopId]), onHome };
+    },
+
+    /** The website's picture on a card, for the email (public: a shop's home page is). Null when there is none. */
+    async cardPicture(id) {
+      const message = /^card-[0-9a-f]{20}$/.test(String(id ?? "")) ? await store.get(id) : null;
+      const found = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(message?.card?.kind === "congrats" ? message.card.picture ?? "" : "");
+      return found ? { type: found[1], base64: found[2] } : null;
     },
 
     /** Ends a message now, with a reason: it leaves every shop's admin. Ending it twice changes nothing. */
@@ -292,9 +408,13 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
      * important message still showing is emailed to an owner who hasn't had it. One shop's trouble doesn't stop the rest.
      */
     async sweep() {
+      const every = await registry.listShops();
+      // A shop deleted for good takes its picture with it.
+      const here = new Set(every.filter((row) => row.closing?.stage !== "deleted").map((row) => row.shopId));
+      for (const m of await store.list()) if (m.card?.kind === "congrats" && m.card.picture && !here.has(m.audience?.shopId)) await store.set(m.id, { ...m, card: { ...m.card, picture: null } });
       const all = await store.list();
       const results = [];
-      for (const row of (await registry.listShops()).filter(reachable)) {
+      for (const row of every.filter(reachable)) {
         try {
           results.push({ shopId: row.shopId, written: await publishShop(row, all) });
         } catch (error) {
@@ -324,3 +444,12 @@ export function messageRoutes(messages) {
     "POST /api/control/messages/end": (claims, request) => messages.end(claims, body(request)),
   };
 }
+
+/** The public address a card's email takes its picture from. */
+export const cardPictureRoutes = (messages) => ({
+  "GET /api/card-picture": async (request) => {
+    const image = await messages.cardPicture(request.query?.id);
+    if (!image) throw new ControlError(404, "There's no picture here.");
+    return { image };
+  },
+});

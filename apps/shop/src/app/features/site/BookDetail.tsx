@@ -126,6 +126,7 @@ import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive,
 import { displayPrice, salePercentOff, showsSale } from "./displayPrice";
 import { amountText, minSteps, perLabel, pricePerUnit, soldAmount } from "../../../shared/soldByAmount";
 import { ga4Once, ga4PageNotFound, ga4PdpInteract, pdpTabName } from "../../lib/ga4";
+import { adPixelsEvent, adProduct } from "../../lib/adPixels";
 import { SoldOutBadge, SoldOutVeil } from "./SoldOutBadge";
 import { AddOnPicker, BoxSetContents, GiftCardForm, addOnRequest, giftFormValid, missingWording, type AddOnPicks } from "./ProductOptions";
 import { gridPhotoSizes, THUMB_PHOTO_SIZES, pdpPhotoSizes, photoSrcSet, smallPhotoUrl } from "./photoSources";
@@ -598,6 +599,7 @@ export default function BookDetail() {
       void noteLook(book.id);
       const price = Math.round((displayPrice(book) || 0) * 100) / 100;
       ga4Once(`view_${book.id}`, "view_item", { currency: shopCurrency(), value: price, items: [{ item_id: book.id, item_name: String(book.title || "Book").slice(0, 100), price, quantity: 1 }] });
+      void adPixelsEvent("view", { items: adProduct(book, price), value: price, currency: shopCurrency() });
       const bookCategories = (book as any)?.categories || (book as any)?.genres || [];
       bookCategories.forEach((cat: string) => {
         funnelApi.trackCategory(cat);

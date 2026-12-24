@@ -1,5 +1,5 @@
 import { ga4BookItem, ga4Event, purchaseEvent } from "./ga4";
-import { adPixelsPurchase } from "./adPixels";
+import { adItems, adPixelsEvent } from "./adPixels";
 import { cleanAcquisition } from "./visitSource";
 import { inEditorPreview, trackingAllowed } from "./trackingGuard";
 import { analyticsKey, cleanSearchTerm, deviceOf } from "./analyticsKeys";
@@ -434,8 +434,8 @@ export const funnelApi = {
     const purchase = order?.paymentStatus === "paid" ? purchaseEvent(orderId, order) : null;
     if (purchase) {
       ga4Event("purchase", purchase);
-      // Ad tracking codes, after marketing consent only (lib/adPixels.ts): the amount and currency, nothing else.
-      void adPixelsPurchase(String(purchase.transaction_id), Number(purchase.value) || 0, String(purchase.currency || "CAD"));
+      // Ad tracking codes, after marketing consent only (lib/adPixels.ts): what was bought and the total, nothing about the shopper.
+      void adPixelsEvent("purchase", { items: adItems(order.items), value: Number(purchase.value) || 0, currency: String(purchase.currency || "CAD"), orderId: String(purchase.transaction_id) });
     }
     await bump({ funnel: { purchase: 1 } });
   },

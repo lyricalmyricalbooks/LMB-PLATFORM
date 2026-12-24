@@ -1083,7 +1083,7 @@ function VisitorsSettings() {
           </FoldSection>
         </SettingsAnchor>
         <SettingsAnchor id="gs-ad-tracking">
-          <FoldSection title="Ad tracking pixels" summary="Optional Meta, Pinterest and TikTok ad tags.">
+          <FoldSection title="Ad tracking" summary="See which ads led to a sale.">
             <AdPixelsCard />
           </FoldSection>
         </SettingsAnchor>

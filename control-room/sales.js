@@ -5,7 +5,10 @@
 // Once a day, inside the daily look at every live shop (driftWatch.js sweep), the shop's own paid orders are counted by
 // day and kept on its registry row:
 //
-//   row.sales = { at, days: { "2026-12-21": { orders: 3, cents: 7450 } }, fair: { ... the same }, firstOrderOn }
+//   row.sales = { at, days: { "2026-12-21": { orders: 3, cents: 7450 } }, fair: { ... the same }, firstOrderOn, earlier }
+//
+// `earlier` is how many orders came before those days, so "its 100th order" can be told (week.js); null for a shop that
+// was already older than the first count, where nobody knows.
 //
 // The first count reads the last 84 days. After that only the days since just before the last count are read again, so a
 // day costs a shop a handful of reads however much it sells. Practice orders, unpaid ones and orders brought over from
@@ -58,11 +61,15 @@ export async function countSales({ row, shopData, hist = null, nowMs }) {
     if (realSale(data)) add(days, String(data.createdAt).slice(0, 10), 1, toCents(data.total));
   }
   const fair = hist ? fairByDay(hist, oldest) : before?.fair ?? {};
+  // Days that fall out of the window join `earlier`, whichever list they were on.
+  const gone = (list) => Object.entries(list ?? {}).reduce((sum, [day, { orders = 0 }]) => sum + (day < oldest ? orders : 0), 0);
+  const young = Date.parse(row.createdAt ?? "") >= startOf(oldest);
+  const earlier = before && before.earlier !== undefined ? (before.earlier === null ? null : before.earlier + gone(before.days) + gone(before.fair)) : young ? 0 : null;
   // Kept once known. A shop older than the first count may have sold before it, so its first day isn't guessed.
   let firstOrderOn = before?.firstOrderOn ?? null;
   const earliest = [...Object.keys(days), ...Object.keys(fair)].sort()[0] ?? null;
-  if (!firstOrderOn && earliest && Date.parse(row.createdAt ?? "") >= startOf(oldest)) firstOrderOn = earliest;
-  return { at: new Date(nowMs).toISOString(), days, fair, firstOrderOn };
+  if (!firstOrderOn && earliest && young) firstOrderOn = earliest;
+  return { at: new Date(nowMs).toISOString(), days, fair, firstOrderOn, earlier };
 }
 
 /** The last 12 weeks, oldest first, each seven days ending today. Null before the first count. */

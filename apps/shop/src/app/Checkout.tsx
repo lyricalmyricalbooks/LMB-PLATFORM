@@ -25,6 +25,7 @@ import { publicApi } from "./lib/publicApi";
 import { withTryout } from "./features/site/tryout";
 import { abandonedCartApi, funnelApi } from "./lib/commerce";
 import { ga4Items, ga4Once } from "./lib/ga4";
+import { adItems, adPixelsEvent } from "./lib/adPixels";
 import { friendCode } from "./lib/friendLink";
 import { referralCodeFor } from "../shared/referrals";
 import { functionFetch } from "./lib/functionsBase";
@@ -1213,7 +1214,11 @@ export function Checkout() {
   const ga4Day = () => new Date().toISOString().slice(0, 10);
   useEffect(() => {
     funnelApi.trackCheckoutStart();
-    if (cartRef.current.length) ga4Once(`begin_checkout_${ga4Day()}`, "begin_checkout", ga4Bag());
+    if (cartRef.current.length) {
+      const bag = ga4Bag();
+      ga4Once(`begin_checkout_${ga4Day()}`, "begin_checkout", bag);
+      void adPixelsEvent("checkout", { items: adItems(cartRef.current), value: bag.value, currency: bag.currency });
+    }
     if (typeof window !== "undefined" && window.location.search.includes("preview=true")) {
       window.parent.postMessage({ type: "PREVIEW_READY" }, "*");
     }

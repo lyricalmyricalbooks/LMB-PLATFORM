@@ -68,7 +68,7 @@ export const tileHtml = (subject, { tile = TILES.mint, picture = "", figure = ""
  * the words) is shown again large in the HTML, so it can be read and copied at a glance. When the words already ask for
  * a reply, the footer keeps only its first sentence, so the email doesn't say "reply to this email" twice.
  */
-export function layout({ subject, greeting, paragraphs, buttons = [], footer, code }) {
+export function layout({ subject, greeting, paragraphs, buttons = [], footer, code, photo = null }) {
   if (footer && ASKS_FOR_REPLY.test(footer) && paragraphs.some((p) => ASKS_FOR_REPLY.test(p))) {
     footer = footer.slice(0, footer.indexOf(". ") + 1) || footer;
   }
@@ -88,6 +88,7 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;border-collapse:separate">`,
     `<tr><td style="padding:0 4px 12px"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:${BENTO.ink};color:${BENTO.page};font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:0.01em">Colophon</span></td></tr>`,
     tileHtml(subject),
+    ...(photo ? [`<tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`, `<tr><td><img src="${escapeHtml(safeLink(photo.src))}" alt="${escapeHtml(photo.alt)}" width="560" style="display:block;width:100%;height:auto;border:0;border-radius:24px"></td></tr>`] : []),
     `<tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`,
     `<tr><td bgcolor="${BENTO.tile}" style="background:${BENTO.tile};border-radius:24px;padding:28px 28px 22px">`,
     greeting ? para(greeting) : "",
@@ -1046,13 +1047,14 @@ export const TEMPLATES = dressed({
    * The Monday summary to the platform owner (control-room/weeklySummary.js). `data`: { income (cents), currency, live,
    * started: [name], leaving: [name], waiting, lines: [words] }.
    */
-  "weekly-summary": ({ income, currency, live, started = [], leaving = [], waiting = 0, lines = [], notSelling = null }, { settings }) => {
+  "weekly-summary": ({ income, currency, live, started = [], leaving = [], waiting = 0, lines = [], notSelling = null, week = null }, { settings }) => {
     const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: currency || "CAD" }).format((Number(income) || 0) / 100);
     const names = (list) => list.join(", ");
     return layout({
-      subject: `Your week: ${money} a month, ${started.length} new, ${waiting} waiting`,
+      subject: week?.orders ? `Your shops had ${week.orders} order${week.orders === 1 ? "" : "s"} last week` : `Your week: ${money} a month, ${started.length} new, ${waiting} waiting`,
       greeting: "",
       paragraphs: [
+        ...(week ? [week.words, ...week.moments.map((m) => `• ${m}`)] : []),
         `Plan income this month: ${money}, from ${live} live shop${live === 1 ? "" : "s"}.`,
         started.length ? `New this week (${started.length}): ${names(started)}.` : "No new shops this week.",
         leaving.length ? `Said they're leaving (${leaving.length}): ${names(leaving)}.` : "Nobody said they're leaving this week.",
@@ -1061,6 +1063,7 @@ export const TEMPLATES = dressed({
         ...lines.map((l) => `• ${l}`),
         ...(waiting > lines.length ? [`and ${waiting - lines.length} more on Today.`] : []),
       ],
+      buttons: week?.link ? [["See the week", safeLink(week.link)]] : [],
       footer: `${settings.platformName} control room`,
     });
   },
