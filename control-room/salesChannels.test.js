@@ -85,7 +85,7 @@ test("a plan without the stockroom, a shop not live, and nothing sold yet", asyn
 test("the shop drawer shows the section, and both web doors serve the route", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/sales-channels"/);
-  assert.match(app, /"Payment links and fair till"/);
+  assert.match(app, /"Payment links and fairs"/);
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /salesChannelsRoutes\(salesChannels\)/, door);
 });
 
@@ -129,7 +129,7 @@ test("the business side shows fair till by month, and the Shops list filters by 
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/fair-months"/);
   assert.match(app, /function riskMatches/);
-  assert.match(app, /"Drift watch"/);
+  assert.match(app, /renderUsual\(/);
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(html, /id="fair-months"/);
   assert.match(html, /id="shop-risk"/);

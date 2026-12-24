@@ -1,14 +1,15 @@
 // Behind the scenes › On your phone (control-room/phoneAlerts.js): what buzzes the phone, how it is now, the phones and
 // the quiet hours. Pure DOM through the `el` the page passes in; the browser's own half (asking to send alerts) is below.
 import { board, nothing } from "./rows.js";
+import { mark } from "./tiles.js";
 
 const WHEN = [
-  ["checkout", "A checkout stops", "No shopper can pay in that shop"],
-  ["website", "A website is down", "Shoppers can’t open it"],
-  ["emails", "Emails stop going out", "Receipts and sign-in codes are waiting"],
-  ["update", "An update goes wrong", "It stopped by itself, or a check failed"],
-  ["backup", "A backup is missed", "More than a day since the last good one"],
-  ["fixed", "It’s working again", "One note when it’s fixed"],
+  ["checkout", "A checkout stops", "No shopper can pay in that shop", "cart", "mint"],
+  ["website", "A website is down", "Shoppers can’t open it", "globe", "sky"],
+  ["emails", "Emails stop going out", "Receipts and sign-in codes are waiting", "mail", "lilac"],
+  ["update", "An update goes wrong", "It stopped by itself, or a check failed", "up", "sky"],
+  ["backup", "A backup is missed", "More than a day since the last good one", "copy", "apricot"],
+  ["fixed", "It’s working again", "One note when it’s fixed", "check", "mint"],
 ];
 const WHAT = { checkout: "checkout", website: "website", emails: "Emails", update: "An update", backup: "backup" };
 const about = ({ kind, name }) => (name ? `${name}, ${WHAT[kind]}` : WHAT[kind]);
@@ -17,14 +18,14 @@ export const lastedWords = (minutes) => (minutes < 90 ? plural(Math.max(1, minut
 const dayWords = (iso) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "long" });
 
 /** A line with a switch at its right. `onFlip(on)` answers a promise; the switch goes back when it's refused. */
-function flip({ el }, title, sub, on, onFlip) {
+function flip({ el }, title, sub, on, onFlip, look) {
   const input = el("input", { type: "checkbox", className: "cr-switch-input", checked: on, ariaLabel: title });
   input.setAttribute("role", "switch");
   input.addEventListener("change", async () => {
     input.disabled = true;
     try { await onFlip(input.checked); } catch { input.checked = !input.checked; } finally { input.disabled = false; }
   });
-  return el("label", { className: "cr-toggle-line" }, el("span", { className: "cr-toggle-line-words" }, el("strong", { textContent: title }), el("span", { textContent: sub })), el("span", { className: "cr-switch" }, input, el("span", { className: "cr-switch-track", ariaHidden: "true" })));
+  return el("label", { className: "cr-toggle-line" }, mark({ el }, ...look), el("span", { className: "cr-toggle-line-words" }, el("strong", { textContent: title }), el("span", { textContent: sub })), el("span", { className: "cr-switch" }, input, el("span", { className: "cr-switch-track", ariaHidden: "true" })));
 }
 
 function rightNow({ el }, view, now) {
@@ -52,16 +53,16 @@ export function renderPhoneAlerts({ el, view, support, phone, mine, onChoose, on
         : support === "blocked" ? "This phone has alerts turned off for this page. Turn them on in its settings, then come back." : "This browser can’t get alerts. Open this page in Chrome or Safari." }) : null;
   const guide = phone || here && view.phones.length > 1 ? null : el("p", { className: "cr-phone-how", textContent: "To add a phone, open this page on it and tap “Buzz this phone”." });
   return el("div", { className: "cr-boards", dataset: { shape: "wide-first" } },
-    board(tools, { title: "Buzz me when", className: "cr-toggle-lines" }, ...WHEN.map(([kind, title, sub]) => flip(tools, title, sub, view.kinds[kind], (on) => onChoose(kind, on)))),
+    board(tools, { title: "Buzz me when", className: "cr-toggle-lines" }, ...WHEN.map(([kind, title, sub, ...look]) => flip(tools, title, sub, view.kinds[kind], (on) => onChoose(kind, on), look))),
     el("div", { className: "cr-phone-side" },
       rightNow(tools, view, now),
       board(tools, { title: "Your phones" },
-        view.phones.length ? el("ul", { className: "cr-phones" }, ...view.phones.map((p) => el("li", {},
+        view.phones.length ? el("ul", { className: "cr-phones" }, ...view.phones.map((p) => el("li", {}, mark(tools, "phone", "sky"),
           el("span", { className: "cr-toggle-line-words" }, el("strong", { textContent: p.label }), el("span", { textContent: `Added ${dayWords(p.addedAt)}${p.id === mine ? ", this one" : ""}` })),
           (() => { const b = press("Remove", "cr-outline cr-row-btn", () => onRemove(p)); b.setAttribute("aria-label", `Remove ${p.label}`); return b; })())))
           : nothing(tools, "No phone yet", "Nothing buzzes until you add one."),
         guide, how),
-      board(tools, { className: "cr-toggle-lines" }, flip(tools, "Quiet from 11 pm to 7 am", "A checkout or website that stops still buzzes", view.quiet, onQuiet))));
+      board(tools, { className: "cr-toggle-lines" }, flip(tools, "Quiet from 11 pm to 7 am", "A checkout or website that stops still buzzes", view.quiet, onQuiet, ["clock", "lilac"]))));
 }
 
 // ── This browser ──

@@ -2,6 +2,7 @@
 // after it, and what's done, drawn as the same rows as every other page. The checks themselves are launch.js; this file
 // only says them in plain words. Pure DOM through the `el` the page passes in.
 import { board, facts, nothing, pair, rows } from "./rows.js";
+import { figureTile } from "./tiles.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const day = (iso) => { const at = new Date(iso); return Number.isNaN(at.getTime()) ? "" : at.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }); };
@@ -122,16 +123,17 @@ export function renderWalk({ el, steps, ticks, onTick }) {
  * thing down; `nameOf(shopId)` names a shop.
  */
 export function renderBreaches({ el, breaches, day: dayOnly, when, nameOf, mark }) {
-  if (!breaches.length) return board({ el }, {}, nothing({ el }, "Nothing written down", "If someone sees what they shouldn’t have, write it down below the day you find out."));
+  if (!breaches.length) return figureTile({ el }, { title: "Privacy breaches", figure: "None", lead: "If someone sees what they shouldn’t have, write it down below the day you find out.", tint: "mint", small: true, art: "safe" });
   const press = (words, run) => {
     const b = el("button", { type: "button", className: "rp-btn cr-outline", textContent: words });
     b.addEventListener("click", async () => { b.disabled = true; try { await run(); } finally { b.disabled = false; } });
     return b;
   };
-  return board({ el }, { title: "Written down" }, rows({ el }, breaches.map((entry) => {
+  const open = breaches.filter((b) => !(b.reportedToCommissioner && b.peopleTold)).length;
+  return pair({ el }, "wide-first", board({ el }, { title: "Written down" }, rows({ el }, breaches.map((entry) => {
     const settled = entry.reportedToCommissioner && entry.peopleTold;
     return {
-      mark: "alert", title: entry.what,
+      mark: settled ? "check" : "alert", tint: entry.overdue ? "alert" : settled ? "mint" : "apricot", title: entry.what,
       sub: [`Found ${dayOnly(entry.foundOn)}`, entry.shops.map(nameOf).join(", ")].filter(Boolean).join(", "),
       level: entry.overdue ? "bad" : settled ? "good" : "warn",
       words: entry.overdue ? "Report is overdue" : settled ? "Reported and told" : entry.peopleTold ? "People told" : "Open",
@@ -148,7 +150,7 @@ export function renderBreaches({ el, breaches, day: dayOnly, when, nameOf, mark 
           entry.peopleTold ? null : press("I’ve told the people", () => mark(entry, "peopleTold"))),
       ].filter(Boolean),
     };
-  }), { label: "Privacy breaches" }));
+  }), { label: "Privacy breaches" })), figureTile({ el }, { title: "Still open", figure: String(open), lead: open ? "Until the Commissioner and the people it touched are told." : "Everyone who had to be told has been.", tint: breaches.some((b) => b.overdue) ? "alert" : open ? "apricot" : "mint", art: "safe" }));
 }
 
 /** "Kestrel Books, moth-press" as shop ids: names or addresses, any case. `unknown` lists what matched no shop. */

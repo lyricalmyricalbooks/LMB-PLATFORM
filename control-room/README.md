@@ -92,6 +92,17 @@ Today or in its counts, except before the first real shop.
 - **Rows** (`ui/rows.js`): every list on these pages is the same row (picture or mark, name, one line, a dot with words,
   a figure, one button, and what folds out). Use it before drawing a new table.
 
+**Redesign five (Julian picked it 24 December 2026, "Restyle the whole control room").** The pages redesign four left plain
+(Might leave, Setting up, Waitlist, Test shops, Costs, Bills, Tax, Closed, a shop's Money, Setup, Apps and People tabs, Emergency,
+Automatic jobs, Repairs, History, Emails) now read like Today: one tinted tile says how it stands, then white cards.
+
+- **Tiles** (`ui/tiles.js`): `figureTile` is the tinted tile (a title, one figure, one line, and a chart of its own numbers or a
+  flat drawing, never both). `bar`, `barLines`, `ring`, `split` and `squares` are the charts; `face`, `mark` and `chips` go in rows.
+  Every row has a picture, a face or an icon. Colours come from the `--cl-` tokens in `shared/admin-look/colophon.css`.
+- **Might leave** (`ui/leavingUi.js`): shops gone quiet, cards that fail, trials with no card and cancelled plans, once each.
+- **Getting started** (`ui/joiningUi.js`): `signupFunnel.js` also says who stopped at each step, so there is someone to write to.
+- **A shop's tabs** (`ui/shopRecordUi.js`): a new line in `region.js` needs its plain words in `SETTING_WARNINGS`; a test asks.
+
 It wears the Colophon bento look (`look/colophon.css`, `room.css`), laid out by the control room redesign (11 November
 2026): nothing was removed, and every older address still opens its page.
 

@@ -26,7 +26,7 @@ test("shops come first when something is typed, matched on name, email or tag", 
 });
 
 test("pages, actions, and intent keywords match every word typed", () => {
-  assert.ok(findResults("failed pay").some((r) => r.go === "failed-payments"));
+  assert.ok(findResults("failed pay").some((r) => r.go === "brands-leaving"));
   assert.ok(findResults("invite").some((r) => r.kind === "action" && r.run === "invite"));
   assert.ok(findResults("inbox").some((r) => r.go === "support"), "a group's name finds its pages");
   assert.ok(findResults("open test lab").some((r) => r.go === "test-lab"), "an old name still finds the page");

@@ -3,6 +3,7 @@
 // from the desks named in app.js, and every switch calls back there, where a yes or no is asked first.
 import { shopPicture } from "../shopPicture.js";
 import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { mark } from "./tiles.js";
 import { icon } from "./todayUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
@@ -235,6 +236,8 @@ export function renderWays({ el, view, websiteOf, onOpen }) {
     }), { label: "Ways to sell" }));
 }
 
+const FLAG_MARKS = { bookings: ["calendar", "lilac"], "ways-to-sell": ["tag", "apricot"], "bank-feed": ["card", "sky"], "receipt-mail": ["file", "mint"], "sms-reminders": ["chat", "sky"], "shop-helper": ["spark", "lilac"], "custom-domains": ["globe", "mint"], "plaid-sync": ["card", "sky"], "bulk-email": ["mail", "apricot"], "shop-provisioning": ["shops", "mint"], "shop-helper-calls": ["spark", "lilac"] };
+const flagMark = (id) => FLAG_MARKS[id] ?? ["grid", "paper"];
 const SCOPE_WORDS = [["off", "Nobody"], ["test", "Test shops"], ["canary", "First few"], ["all", "Everyone"]];
 export const scopeSaid = { off: "no shop", test: "the test shops only", canary: "the test shops and the first few shops", all: "every shop" };
 /** Who gets each feature, then the pauses that stop one for everybody. */
@@ -243,7 +246,7 @@ export function renderFlags({ el, data, onScope, onPause }) {
   return [
     paused.length ? el("section", { className: "cr-tile cr-board-tile", dataset: { tint: "alert" }, role: "status" }, el("h2", { textContent: `${namesLine(paused.map((k) => k.label))} ${paused.length === 1 ? "is" : "are"} paused for every shop` })) : null,
     board({ el }, { title: "Who gets it", lead: "A change works straight away. A shop that has one on keeps its work when it goes off." },
-      el("ul", { className: "cr-rows cr-who" }, ...data.flags.map((flag) => el("li", {}, el("div", { className: "cr-row-line" },
+      el("ul", { className: "cr-rows cr-who" }, ...data.flags.map((flag) => el("li", {}, el("div", { className: "cr-row-line" }, mark({ el }, ...flagMark(flag.id)),
         el("div", { className: "cr-row-words" }, el("h3", { textContent: flag.label }), el("p", { textContent: flag.summary }),
           flag.adoptedCount || flag.lastApply?.problems ? el("p", { textContent: [flag.adoptedCount ? `${plural(flag.adoptedCount, "shop uses", "shops use")} it` : null, flag.lastApply?.problems ? `${plural(flag.lastApply.problems, "shop")} couldn’t be changed last time` : null].filter(Boolean).join(". ") }) : null),
         el("div", { className: "cr-who-picks", role: "group", ariaLabel: `Who gets ${flag.label}` }, ...SCOPE_WORDS.map(([scope, words]) => {
@@ -255,7 +258,7 @@ export function renderFlags({ el, data, onScope, onPause }) {
       rows({ el }, data.killSwitches.map((k) => {
         const b = el("button", { type: "button", className: `rp-btn ${k.paused ? "rp-btn-primary" : "cr-outline"} cr-row-btn`, textContent: k.paused ? "Start again" : "Pause", ariaLabel: `${k.paused ? "Start" : "Pause"} ${k.label}${k.paused ? " again" : ""}` });
         b.addEventListener("click", () => onPause(k, !k.paused));
-        return { title: k.label, sub: k.summary, level: k.paused ? "bad" : "good", words: k.paused ? "Paused" : "Running", action: b };
+        return { mark: flagMark(k.id)[0], tint: flagMark(k.id)[1], title: k.label, sub: k.summary, level: k.paused ? "bad" : "good", words: k.paused ? "Paused" : "Running", action: b };
       }), { label: "Pause for everybody" })),
   ];
 }
@@ -295,6 +298,15 @@ export function renderOwnApps({ el, apps, reach, linked, tileOf, websiteOf, onOp
 }
 
 // ── Emails ──
+/** The picture beside an email: its colour by kind, its icon by what it is about. */
+const MAIL_TINT = { "signing-up": "mint", bills: "sky", address: "lilac", safety: "apricot", notices: "sky", tips: "mint", you: "lilac", orders: "mint", payments: "sky", bookings: "lilac", ways: "apricot", customers: "lilac", team: "sky" };
+const MAIL_MARKS = [
+  [/gift|reward|giving|fundrais|thank you/i, "gift"], [/pay|paid|bill|receipt|refund|card|fee|payout|permit/i, "card"], [/sign-in|key|code|account/i, "lock"], [/ship|deliver|parcel|chit chats|picked up/i, "truck"],
+  [/address|website|name is/i, "globe"], [/booking|visit|event|class|place|time|calendar|ticket|season/i, "calendar"], [/member|team|invite|privacy|support|review|answer|message|contact|missed you/i, "people"],
+  [/problem|alert|stopped|went wrong|deleted|cancel|low stock|not enough/i, "alert"], [/tip|helper|check-up|summary|quiet/i, "spark"], [/app|link/i, "link"], [/trial|kept until|soon|starting|reminder|waiting|terms/i, "clock"], [/order|stock|download|data|bag/i, "box"], [/shop|setup|plan/i, "shops"],
+];
+const mailIcon = (name) => MAIL_MARKS.find(([is]) => is.test(name))?.[1] ?? "mail";
+
 /**
  * The emails of one kind at a time: the kinds as choices, a search across all of them, then rows. `rowOf(email)` gives a
  * row's { sub, level, words, end }; `wordsOf(email)` is what the search looks through.
@@ -312,7 +324,7 @@ export function mailBoard({ el, sections, chips, emails, rowOf, wordsOf, onOpen,
     const found = needle ? emails.filter((e) => wordsOf(e).toLowerCase().includes(needle)) : kinds.find((k) => k.id === pick)?.list ?? [];
     choices.dataset.searching = String(Boolean(needle));
     slot.replaceChildren(board({ el }, { title: needle ? `Emails with “${typed.trim()}”` : titleOf(pick), aside: found.length ? plural(found.length, "email") : null },
-      found.length ? rows({ el }, found.map((e) => ({ title: e.name, open: () => onOpen(e), ...rowOf(e) })), { label: "Emails" }) : nothing({ el }, "No email matches", "Try another word. The search looks at names, subjects and when each one goes.")));
+      found.length ? rows({ el }, found.map((e) => ({ mark: mailIcon(e.name), tint: MAIL_TINT[e.section] ?? "paper", title: e.name, open: () => onOpen(e), ...rowOf(e) })), { label: "Emails" }) : nothing({ el }, "No email matches", "Try another word. The search looks at names, subjects and when each one goes.")));
   };
   const choices = picks({ el }, kinds.map(({ id, words }) => ({ id, words })), pick, (id) => { pick = id; typed = ""; search.value = ""; onPick(id); draw(); }, "Kinds of email");
   search.addEventListener("input", () => { typed = search.value; draw(); });

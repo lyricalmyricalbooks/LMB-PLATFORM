@@ -62,18 +62,20 @@ export function createSignupFunnel({ admins, registry, shopData, now = () => new
       const span = Number.isInteger(days) && days > 0 && days <= 365 ? days : FUNNEL_DAYS;
       const since = now().getTime() - span * 86_400_000;
       const stages = [];
+      const stopped = []; // where each shop is now, for a note to the ones that went quiet there
       const unread = [];
+      const at = (row, stage) => { stages.push(stage); stopped.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, stage, live: row.status === "live" }); };
       await eachInTurn(newShops(await registry.listShops(), since), 4, async (row) => {
         // A shop still being made has no records yet: it signed up, nothing more.
-        if (row.status !== "live") { stages.push("signedUp"); return; }
+        if (row.status !== "live") { at(row, "signedUp"); return; }
         try {
           const [start, settings] = await Promise.all([shopData.get(row.shopId, "firstWeek/start"), shopData.get(row.shopId, "settings/website")]);
-          stages.push(funnelStage(start, settings));
+          at(row, funnelStage(start, settings));
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }
       });
-      return { days: span, shops: stages.length, stages: funnelTally(stages), unread };
+      return { days: span, shops: stages.length, stages: funnelTally(stages), stopped, unread };
     },
   };
 }

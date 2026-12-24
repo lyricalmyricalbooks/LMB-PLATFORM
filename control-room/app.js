@@ -20,8 +20,10 @@ import { columns as twoColumns, renderOrders, renderShopTop, renderStory, render
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { googleProblem, roomRefusal } from "./signInSteps.js";
+import { figureTile, noteTile } from "./ui/tiles.js";
+import { approvalRow, renderAbout, renderShopAddresses, renderAppsOf, renderAway, renderBrought, renderEmailsToShop, renderFee, renderLook, renderOwner, renderParcels, renderPlan, renderPolicies, renderSafety, renderSocial, renderSteps, renderToCheck, renderTookData, renderUsing, renderUsual, wayRow } from "./ui/shopRecordUi.js";
 import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
-import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
+import { renderCanJoin, renderFunnel, renderMaking, renderSettingUp, renderSetupNeeds, renderStuckSignups, renderWaitingCount, renderWaitlist, renderWebsitesWorn, setupLine } from "./ui/joiningUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import {
@@ -34,9 +36,10 @@ import { showClosedShops } from "./ui/closedShopsUi.js";
 import { PROTECTION_ROWS, renderProtectionList } from "./ui/protectionUi.js";
 import { buildAsk } from "./ui/askUi.js";
 import { answerBox, renderAsker, renderInbox, renderTalk, sinceWords, waitingLine } from "./ui/inboxUi.js";
+import { mightLeave, renderLeaving, renderWhyTheyLeave } from "./ui/leavingUi.js";
 import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
 import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
-import { foundingTile, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse } from "./ui/moneyUi.js";
+import { foundingTile, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
@@ -142,17 +145,8 @@ const button = (words, variant = "secondary", props = {}) => el("button", { type
 const emptyState = (title, words) => el("div", { className: "rp-state", dataset: { inline: "" } },
   el("p", { className: "rp-state-title", textContent: title }), words ? el("p", { className: "rp-state-desc", textContent: words }) : null);
 const meta = (...parts) => el("p", { className: "cr-meta" }, ...parts.filter(Boolean).map((part) => el("span", { textContent: part })));
-const history = (lines) => (lines.length ? el("ul", { className: "cr-history" }, ...lines.map((line) => el("li", { textContent: line }))) : null);
+const history = (lines) => (lines.length ? el("ul", { className: "cr-history" }, ...lines.map((line) => { const at = line.indexOf(" · "); return at < 0 ? el("li", { textContent: line }) : el("li", {}, el("span", { textContent: line.slice(at + 3) }), el("time", { textContent: line.slice(0, at) })); })) : null);
 
-/** A sheet: a title with its pill, a meta line, then the body. */
-function sheet({ title, tone, pillWords, metaParts = [], body = [], actions = null }) {
-  return el("article", { className: "rp-card" },
-    el("div", { className: "rp-card-body", style: "padding-top: 16px" },
-      el("div", { className: "cr-row" }, el("h3", { className: "cr-title cr-grow", textContent: title }), pillWords ? pill(tone ?? "neutral", pillWords) : null),
-      metaParts.length ? meta(...metaParts) : null,
-      ...body,
-      actions && actions.childElementCount ? actions : null));
-}
 
 /** A table on a sheet; on phones each row stacks as a small card. `open(row)` makes a row open on click. */
 function table({ caption, columns, rows, open }) {
@@ -440,17 +434,18 @@ function showClosed() {
 function loadClosedShops() {
   return showClosedShops({
     target: $("#closed-shops"), el, button, api, when: dateOnly, ask: (words) => askYes(words, { yes: "Delete for good", danger: true }),
-    say: (words) => { status.textContent = words; }, done: () => loadShops(),
+    say: (words) => { status.textContent = words; }, websiteOf: siteOf, done: () => loadShops(),
   }).then((due) => { dueToDelete = new Set(due); showClosed(); });
 }
 
 async function loadShops() {
-  loadClosedShops();
   allShops = (await api("GET", "/control/shops")).shops;
+  loadClosedShops();
   shopsLoaded = true;
-  setBadge("brands-leaving", allShops.filter((s) => riskMatches(s, "at-risk")).length);
+  countLeaving();
   showShops();
   showClosed();
+  paintPaymentsNow();
   renderToday();
   syncShopRoute(true);
   paintActivityShops();
@@ -786,12 +781,12 @@ const dateOnly = (at) => (at ? new Date(at).toLocaleDateString(undefined, { date
 // A calendar day kept as "2026-12-04" reads "Dec 4, 2026", on that day wherever the reader is (not UTC midnight).
 const dayOnly = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(day ?? "") ? dateOnly(`${day}T12:00:00`) : /^\d{4}-\d{2}-\d{2}T/.test(day ?? "") ? dateOnly(day) : day ?? "");
 
+const feeTile = (record) => renderFee({ el, fee: record.fee, percent, day: dateOnly, form: feeForm(record) });
 function feeForm(record) {
   const form = el("form", { className: "cr-form" },
-    el("p", { className: "rp-hint", textContent: `Fee on each order now: ${percent(record.fee.basisPoints)}, ${record.fee.refunded ? "given back with a refund" : "kept on a refund"}. The platform's normal fee: ${percent(record.fee.defaults.basisPoints)}.${record.fee.next ? ` Changing to ${percent(record.fee.next.basisPoints)} on ${dateOnly(record.fee.next.from)} (the press was emailed).` : ""}` }),
     el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "New fee on each order (%)" }), el("input", { className: "rp-input", type: "number", name: "percent", min: "0", max: "100", step: "0.01", required: true, value: String((record.fee.next ?? record.fee).basisPoints / 100), inputMode: "decimal" })),
     el("label", { className: "rp-check" }, el("input", { type: "checkbox", name: "refunded", checked: (record.fee.next ?? record.fee).refunded }), "Give the fee back when an order is refunded"),
-    el("p", { className: "rp-hint", textContent: "The press is emailed now and the new fee starts in 30 days. Setting today's fee again cancels a change that hasn't started." }),
+    el("p", { className: "rp-hint", textContent: "The owner is emailed now and the new fee starts in 30 days. Setting today’s fee again cancels a change that hasn’t started." }),
     el("div", {}, el("button", { type: "submit", className: "rp-btn rp-btn-secondary", textContent: "Change the fee" })));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -802,7 +797,7 @@ function feeForm(record) {
       status.textContent = !done.changed ? "That's already the fee, so nothing changed."
         : done.cancelled ? `${record.pressName}: the waiting fee change is cancelled.`
           : `${record.pressName}: emailed. The new fee starts on ${dateOnly(done.next.from)}.`;
-      form.replaceWith(feeForm(await api("POST", "/control/shop", { shopId: record.shopId })));
+      form.closest(".cr-figure-tile").replaceWith(feeTile(await api("POST", "/control/shop", { shopId: record.shopId })));
     } catch (failure) {
       status.textContent = failure.message;
       submit.disabled = false;
@@ -819,12 +814,11 @@ function timeZoneChoices(current) {
   try { all = Intl.supportedValuesOf("timeZone"); } catch { all = []; }
   return [...new Set([current, ...usual, ...all])].filter(Boolean);
 }
-function timeZoneForm(record) {
+function timeZoneForm(record, onChanged) {
   const zone = el("select", { className: "rp-input", name: "timeZone" }, ...timeZoneChoices(record.timeZone).map((z) => el("option", { value: z, textContent: z.replace(/_/g, " "), selected: z === record.timeZone })));
   const form = el("form", { className: "cr-form" },
-    el("p", { className: "rp-hint", textContent: `The shop's clock now: ${record.timeZone.replace(/_/g, " ")}. Its day, its sale and release dates, the last day of its codes and its morning emails follow it.` }),
     el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: "Time zone" }), zone),
-    el("p", { className: "rp-hint", textContent: "Pages already open pick it up when the press next opens them." }),
+    el("p", { className: "rp-hint", textContent: "Its days, sale dates, codes and morning emails follow this clock. Pages already open pick it up the next time they are opened." }),
     el("div", {}, el("button", { type: "submit", className: "rp-btn rp-btn-secondary", textContent: "Change the time zone" })));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -833,7 +827,7 @@ function timeZoneForm(record) {
     try {
       const done = await api("POST", "/control/time-zone", { shopId: record.shopId, timeZone: form.timeZone.value });
       status.textContent = done.changed ? `${record.pressName} now runs on ${done.to.replace(/_/g, " ")} time.` : "That's already the shop's time zone, so nothing changed.";
-      form.replaceWith(timeZoneForm(await api("POST", "/control/shop", { shopId: record.shopId })));
+      await onChanged();
     } catch (failure) {
       status.textContent = failure.message;
       submit.disabled = false;
@@ -844,23 +838,23 @@ function timeZoneForm(record) {
 
 // Closing a shop (6.8): where it is, and the dates the press was told.
 const CLOSING_WORDS = { paused: "paused", closed: "closed, download open", deleted: "deleted", reopening: "opening again" };
-function closingView(closing) {
-  if (!closing) return [];
+function closingWords(closing) {
+  if (!closing) return null;
   const dates = [
     closing.closedAt && `closed ${dateOnly(closing.closedAt)}`,
     closing.downloadUntil && `download until ${dateOnly(closing.downloadUntil)}`,
-    closing.deleteAfter && `removal review after ${dateOnly(closing.deleteAfter)}`,
-    closing.warned30At && "30-day warning sent",
-    closing.warned7At && "7-day warning sent",
+    closing.deleteAfter && `removal looked at after ${dateOnly(closing.deleteAfter)}`,
+    closing.warned30At && "told 30 days before",
+    closing.warned7At && "told 7 days before",
     closing.problem && `problem: ${closing.problem}`,
   ].filter(Boolean);
-  return [el("h3", { className: "cr-section", textContent: "Closing" }), el("p", { textContent: `${CLOSING_WORDS[closing.stage] ?? closing.stage}${dates.length ? ` · ${dates.join(" · ")}` : ""}` })];
+  return { title: `Closing: ${CLOSING_WORDS[closing.stage] ?? closing.stage}`, sub: dates.join(", ") || null };
 }
 
 // The shop's Google steps (6.20, google/status.js), each with Run again when it failed or waits.
 const GOOGLE_STATE = { done: "done", failed: "failed", waiting: "waiting" };
 const GOOGLE_TONE = { done: "success", failed: "danger", waiting: "warning" };
-function googleView(record) {
+function googleView(record, onChanged) {
   const google = record.google;
   if (!google) return el("p", { className: "rp-hint", textContent: "Not connected to Google." });
   const list = el("ul", { className: "cr-steps" }, ...google.steps.map((step) => {
@@ -872,7 +866,7 @@ function googleView(record) {
         try {
           const { outcome } = await api("POST", "/control/google-run-again", { shopId: record.shopId, step: step.step });
           status.textContent = `${record.pressName}: ${step.step} ${GOOGLE_STATE[outcome.state] ?? outcome.state}.`;
-          list.closest(".record")?.replaceWith(recordView(await api("POST", "/control/shop", { shopId: record.shopId }), "setup"));
+          await onChanged();
         } catch (failure) {
           status.textContent = failure.message;
           again.disabled = false;
@@ -909,16 +903,8 @@ function stoppedExtras(parts = {}) {
   return el("p", { className: "rp-hint", textContent: `Switched off by the press: ${stopped.map(([name, part]) => `${GOOGLE_PART_WORDS[name] ?? name} (${dateOnly(part.stoppedAt)})`).join(", ")}.` });
 }
 
-// One web address in the record: free or own, its state, and where an old one sends visitors (#381).
-const ADDRESS_STATE = { live: "working", connecting: "connecting", waiting_dns: "waiting for its records", securing: "getting its padlock", conflict: "clashes with another site", missing: "not set up at Google", failed: "failed" };
-function addressWords(d) {
-  const parts = [d.free ? (d.former ? "old free address" : "free address") : null, d.brokeAt ? "stopped opening the shop" : ADDRESS_STATE[d.state] ?? d.state,
-    d.redirectTo ? `sends visitors to ${d.redirectTo}` : null, d.expiresAt ? `paid up until ${dateOnly(d.expiresAt)}` : null];
-  return `${d.name} (${parts.filter(Boolean).join(", ")})`;
-}
-
 /** The language of the platform's emails to a press (the record's `emailLanguage`). */
-const EMAIL_LANGUAGE_WORDS = { fr: "in French", "fr+en": "in French, then English (billing address in Quebec)", en: "in English" };
+const EMAIL_LANGUAGE_WORDS = { fr: "in French", "fr+en": "in French, then English, for its Quebec address", en: "in English" };
 
 /** The press's sample email (the record's `emailSample`): the trial-ending email, as it would get it. Nothing is sent. */
 function emailSampleView(sample) {
@@ -943,7 +929,7 @@ function billsView(shopId) {
         const [level, words] = BILL_WORDS[bill.status] ?? ["none", bill.status];
         const link = bill.pdfUrl || bill.pageUrl;
         return {
-          title: dateOnly(bill.date), sub: [bill.number, bill.tax ? `${bill.tax} of it is tax` : ""].filter(Boolean).join(", "), level, words, end: bill.amount,
+          mark: "file", tint: level === "good" ? "mint" : level === "none" ? "paper" : "apricot", title: dateOnly(bill.date), sub: [bill.number, bill.tax ? `${bill.tax} of it is tax` : ""].filter(Boolean).join(", "), level, words, end: bill.amount,
           action: link ? el("a", { className: "rp-btn cr-outline cr-row-btn", href: link, target: "_blank", rel: "noopener noreferrer", textContent: bill.pdfUrl ? "PDF" : "Open", ariaLabel: `The bill of ${dateOnly(bill.date)}` }) : null,
         };
       }), { label: "Bills" });
@@ -964,72 +950,14 @@ function billsView(shopId) {
   return slot;
 }
 
-/** How the shop was made: one line when every step went through, the list when one stopped. */
-function setupSteps(steps) {
-  const list = el("ol", { className: "cr-steps" }, ...steps.map((step) => el("li", {}, `${step.name ?? `Step ${step.step}`} `, step.ok ? pill("success", "done") : pill("danger", `stopped: ${step.error}`))));
-  return el("details", { className: "cr-fold", open: steps.some((step) => !step.ok) },
-    el("summary", { textContent: steps.every((step) => step.ok) ? `All ${steps.length} steps done` : `${steps.filter((step) => step.ok).length} of ${steps.length} steps done` }), list);
-}
-
-/** "Blog: 2 posts showing" lines as a list of names and answers. Lines without a name stay as they are. */
-function factLines(...lines) {
-  const facts = el("dl", { className: "cr-facts" });
-  const rest = [];
-  for (const line of lines.filter(Boolean)) {
-    const found = line.matches("p.rp-hint") ? /^([^:.]{3,48}): (.+)$/s.exec(line.textContent) : null;
-    if (found) facts.append(el("dt", { textContent: found[1] }), el("dd", { textContent: found[2][0].toUpperCase() + found[2].slice(1) }));
-    else rest.push(line);
-  }
-  return [...rest.filter((node) => node.matches("p")), facts, ...rest.filter((node) => !node.matches("p"))];
-}
-
-/** One tab's share of a shop's record: "money", "setup" or "people". Each section of it is a tile. */
+/** One tab's share of a shop's record: "money" or "people". Each section of it is a tile. */
 function recordView(record, part) {
-  const billing = record.billing;
-  const connections = record.connections;
-  const factsOf = (rows) => { const shown = rows.filter(([, value]) => value); return shown.length ? el("dl", { className: "cr-facts" }, ...shown.flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })])) : null; };
   const heading = (words) => el("h3", { className: "cr-section", textContent: words });
   const parts = {
-    money: () => ["Its plan",
-      factsOf([
-        ["Plan", billing ? `${PLAN_WORDS[billing.plan ?? record.plan] ?? record.plan}, ${BILLING_WORDS[billing.status] ?? billing.status}${billing.currency ? `, billed in ${billing.currency}` : ""}` : PLAN_WORDS[record.plan] ?? record.plan],
-        ["Trial ends", billing?.trialEnd ? dateOnly(billing.trialEnd) : ""],
-        ["Next payment", billing?.currentPeriodEnd ? `${dateOnly(billing.currentPeriodEnd)}${billing.cancelAtPeriodEnd ? ", then it ends" : ""}` : ""],
-        ["Card", billing ? (billing.hasCard ? "On file" : "Not added yet") : ""],
-        ["Takes cards with", connections.payments ? `${CARD_WORDS[connections.payments.provider] ?? connections.payments.provider ?? "?"}${connections.payments.connected ? "" : ", not connected yet"}${connections.payments.payouts ? `, payouts ${connections.payments.payouts}` : ""}` : "Not set up yet"],
-        // The bank feed add-on (beta, services/bankfeed): shown once the shop has ever added it.
-        ["Bank feed add-on", connections.bankFeed ? (connections.bankFeed.on ? `On since ${dateOnly(connections.bankFeed.since)}, ${connections.bankFeed.banks.length ? connections.bankFeed.banks.join(", ") : "no bank connected yet"}` : `Off${connections.bankFeed.offAt ? ` since ${dateOnly(connections.bankFeed.offAt)}` : ""}, banks disconnected`) : ""],
-      ]),
-      record.paymentReviewAvailable ? paymentReviewPanel(record) : null,
+    money: () => [renderPlan({ el, record, day: dateOnly, plan: PLAN_WORDS[record.billing?.plan ?? record.plan] ?? record.plan, provider: CARD_WORDS[record.connections.payments?.provider] ?? record.connections.payments?.provider ?? "?" }), "",
       ...(record.billing ? [heading("Bills"), billsView(record.shopId)] : []),
-      heading("Fee on each order"), feeForm(record)],
-    setup: () => ["How it’s set up",
-      factsOf([
-        ["Sells", record.sells?.line ?? ""],
-        ["Where", [record.region?.country, record.region?.currency].filter(Boolean).join(", ")],
-        ["Web address", Array.isArray(connections.domains) && connections.domains.length ? connections.domains.map(addressWords).join(", ") : record.siteUrl ? hostOf(record.siteUrl) : "Its free address"],
-        ["Our emails to it", EMAIL_LANGUAGE_WORDS[record.emailLanguage] ?? ""],
-        // Receipts by email (beta, services/receipts): shown once the shop has ever set it up.
-        ["Receipts by email", connections.receipts ? (connections.receipts.on ? `On since ${dateOnly(connections.receipts.since)}${connections.receipts.today ? `, ${plural(connections.receipts.today, "email")} read today` : ""}` : "Turned off by the shop") : ""],
-        ["Version", record.version ?? "None yet"],
-      ]),
-      ...(record.region?.warnings ?? []).map((textContent) => el("p", { className: "cr-warning", textContent })),
-      ...emailSampleView(record.emailSample),
-      ...closingView(record.closing),
-      heading("Setup steps"),
-      record.setup.length ? setupSteps(record.setup) : el("p", { className: "rp-hint", textContent: "No setup steps yet." }),
-      heading("Google"), googleView(record),
-      heading("Time zone"), timeZoneForm(record),
-      ...deliveryView(record.delivery)],
-    people: () => ["The owner",
-      factsOf([
-        ["Email", record.ownerEmail],
-        ["Joined", dateOnly(record.createdAt)],
-        // Colophon's terms (legal protection plan part 4): agreed to the words in force now, and the opening promise.
-        ["Terms", termsFact(record.agreement)],
-        // The weekly seller check (protection.js): only shown when the website is missing something.
-        ["Who sells", record.sellerCheck?.missing?.length ? `The website doesn't give its ${record.sellerCheck.words} (checked ${dateOnly(record.sellerCheck.at)})` : ""],
-      ]),
+      record.paymentReviewAvailable ? heading("Payments with no order") : null, record.paymentReviewAvailable ? paymentReviewPanel(record) : null],
+    people: () => [renderOwner({ el, record, terms: termsFact(record.agreement), day: dateOnly }), "",
       ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes, bannedScan: record.bannedScan, onClear: async (key, button) => {
         button.disabled = true;
         try {
@@ -1043,8 +971,8 @@ function recordView(record, part) {
       heading("What you did here"),
       record.history.length ? history(record.history.map((e) => `${when(e.at)} · ${e.by ?? "the platform"} ${ACTIVITY_WORDS[e.what] ?? e.what}${e.detail?.reason ? ` (${e.detail.reason})` : ""}`)) : el("p", { className: "rp-hint", textContent: "Nothing yet." })],
   };
-  const [lead, ...nodes] = parts[part]();
-  return el("div", { className: "record cr-shop-stack" }, ...tilesFrom({ el }, nodes, lead));
+  const [first, lead, ...nodes] = parts[part]();
+  return el("div", { className: "record cr-shop-stack" }, first, ...tilesFrom({ el }, nodes, lead));
 }
 
 // ── Today (plan 9.2): the numbers, then what needs you, each linking to its page. ──
@@ -1071,14 +999,15 @@ async function loadTestShop() {
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
   fill(box,
     ...renderTestLabBanners({ shops: testShops, el }),
-    el("div", { className: "cr-test-shops" }, ...testShops.map((shop) => testShopTile(shop, scenarios))));
+    el("div", { className: "cr-cards" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
+    noteTile({ el }, { mark: "spark", tint: "paper", tile: "sky", title: "Try anything here", words: "Real shops are never touched, and no real card is charged." }));
 }
 
 // "Reset all sample data": every live test shop's sample products back as they started, after one yes.
 $("#test-lab-reset-all")?.addEventListener("click", async (event) => {
   const live = testLabShops.filter((shop) => shop.status === "live");
   if (!live.length) return;
-  if (!(await askYes(`Put the sample products of all ${live.length} test shops back as they started? Their orders and settings stay as they are.`, { yes: "Reset all sample data" }))) return;
+  if (!(await askYes(`Put the sample products of all ${live.length} test shops back as they started? Their orders and settings stay as they are.`, { yes: "Start them again" }))) return;
   const control = event.currentTarget;
   control.disabled = true;
   try {
@@ -1119,7 +1048,7 @@ function testShopTile(shop, scenarios = []) {
     scenarios,
     el,
     button,
-    pill,
+    website: (target) => siteOf(target.shopId),
     outLink,
     testShopAdminButton,
     askYes,
@@ -1418,14 +1347,13 @@ async function snoozeNeeds(needs, days) {
   try {
     for (const need of needs) await api("POST", need.kind === "drift" ? "/control/drift-snooze" : "/control/today-snooze", need.kind === "drift" ? { shopId: need.shopId, days } : { shopId: need.shopId, kind: need.kind, days });
     status.textContent = `Put aside ${days === 1 ? "for a day" : days === 7 ? "for a week" : "for a month"}. It comes back by itself.`;
-    await (needs.some((n) => n.kind === "drift") ? Promise.all([loadToday(), loadAtRisk(), loadShops()]) : loadToday());
+    await (needs.some((n) => n.kind === "drift") ? Promise.all([loadToday(), loadMightLeave(), loadShops()]) : loadToday());
   } catch (failure) {
     status.textContent = failure.message;
   }
 }
 
 const sameDay = (iso) => Boolean(iso) && new Date(iso).toDateString() === new Date().toDateString();
-const reminderWords = (iso) => (sameDay(iso) ? "Reminded today" : `Reminded ${dateOnly(iso)}`);
 
 /**
  * "Send reminder" on a failed plan payment (Shops who can’t pay): emails the press the failed-payment note again,
@@ -1826,8 +1754,8 @@ function paintTrouble() {
 
 /** The page's tabs, and the buttons under its "…". */
 function shopTabs(shop, page) {
-  // Making changes waits for the press's yes (19.6): "Ask the press" emails them; once they approve, "Open their admin".
-  const change = button("Ask the press", "secondary", { disabled: shop.status !== "live" });
+  // Making changes waits for the press's yes (19.6): "Ask the owner" emails them; once they approve, "Open their admin".
+  const change = button("Ask the owner", "secondary", { disabled: shop.status !== "live" });
   const accessSlot = el("div", { className: "cr-access" });
   change.addEventListener("click", () => askThePress(shop, change, accessSlot));
 
@@ -1891,10 +1819,10 @@ function shopTabs(shop, page) {
 
   // The shop's record is read once and shared by the tabs that show a part of it.
   let record = null;
-  const recordPart = (part) => {
+  const recordPart = (draw, besides = []) => {
     const slot = el("div", { className: "cr-shop-stack" }, shopTile({ el }, "", [el("p", { className: "rp-hint", textContent: "Opening…" })]));
     record ??= api("POST", "/control/shop", { shopId: shop.shopId });
-    record.then((found) => slot.replaceChildren(recordView(found, part)), (failure) => { record = null; slot.replaceChildren(shopTile({ el }, "", [el("p", { className: "rp-hint", textContent: failure.message })])); });
+    record.then((found) => fill(slot, ...[draw(found)].flat()), (failure) => { record = null; slot.replaceChildren(shopTile({ el }, "", [el("p", { className: "rp-hint", textContent: failure.message })]), ...besides); });
     return slot;
   };
 
@@ -1924,35 +1852,31 @@ function shopTabs(shop, page) {
 
   const tabs = [
     { id: "story", label: "Story", render: () => [page.trouble, shopStoryTab(shop, page)] },
-    { id: "money", label: "Money", render: () => [twoColumns({ el }, [recordPart("money")], [
-      live ? box("Card payments", paymentsMenu(shop.paymentsMoved?.to ?? "platform", { shopId: shop.shopId }, shop.pressName), providerSwitchLine(shop)) : null,
-      live ? box("Payment links and fair till", salesChannelsSection(shop)) : null,
+    { id: "money", label: "Money", render: () => [twoColumns({ el }, [recordPart((found) => recordView(found, "money"))], [
+      live ? box("Card payments", el("p", { className: "cr-todo-why", textContent: "Only for the day Colophon’s own Stripe is paused." }), paymentsMenu(shop.paymentsMoved?.to ?? "platform", { shopId: shop.shopId }, shop.pressName), providerSwitchLine(shop)) : null,
+      live ? box("Payment links and fairs", salesChannelsSection(shop)) : null,
+      recordPart(feeTile),
     ])] },
-    { id: "setup", label: "Setup", render: () => [twoColumns({ el }, [recordPart("setup"), box("Emails it got from us", shopEmailsSection(shop))], [
-      box("Its web address", el("p", { className: "cr-todo-why", textContent: "Looks at the address, its padlock and where it points." }), el("div", { className: "cr-actions" }, domainDiagBtn), domainDiagSlot),
+    { id: "setup", label: "Setup", render: () => [setupTab(shop, page, recordPart, () => { record = null; }, { check: domainDiagBtn, answer: domainDiagSlot }, [el("div", { className: "cr-shop-stack" }, ...[
+      live ? broughtOverSection(shop) : null,
+      box("Emails it got from us", shopEmailsSection(shop)),
+    ].filter(Boolean)), el("div", { className: "cr-shop-stack" }, ...[
       live && sellsOnline ? box("Sales tax and store policies", sellReadySection(shop)) : null,
-      live ? box("Brought over from the old shop", broughtOverSection(shop)) : null,
-      shop.drift ? box("Drift watch", driftSection(shop)) : null,
-      ringSection(shop, box),
-      box("For looking things up", el("dl", { className: "cr-facts" }, ...[
-        ["Shop id", shop.shopId], ["Status", shop.closed ? `Closed by ${shop.closed.by}` : shop.status ?? "?"], ["Version", shop.version ?? "None yet"],
-        shop.paymentsMoved ? ["Cards moved", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
-        shop.healthScore ? ["Health score", `${shop.healthScore.score} of 100${shop.healthScore.deductions?.length ? `: ${shop.healthScore.deductions.map((d) => d.reason).join(", ")}` : ""}`] : null,
-      ].filter(Boolean).flatMap(([label, value]) => [el("dt", { textContent: label }), el("dd", { textContent: value })]))),
-    ])] },
+      recordPart((found) => renderUsual({ el, drift: shop.drift, moveStuck: shop.moveStuck, delivery: found.delivery, closing: closingWords(found.closing), day: dateOnly,
+        leave: shop.drift && (shop.drift.level !== "fine" || shop.drift.snoozedUntil) ? snoozeButton(shop.shopId, shop.pressName ?? shop.shopId, shop.drift.snoozedUntil ? 0 : 30) : null })),
+    ].filter(Boolean))])] },
     { id: "features", label: "Apps and features", render: () => (!live && !sellsOnline ? [box("", el("p", { className: "rp-hint", textContent: "Its apps show here once it is made." }))] : [twoColumns({ el }, [
-      sellsOnline ? box("Apps", shopAppsSection(shop), shopChitChatsSection(shop)) : null,
+      sellsOnline ? box("Apps", shopAppsSection(shop)) : null,
+      sellsOnline ? shopChitChatsSection(shop) : null,
       live && sellsOnline ? box("Social channels", shopSocialSection(shop)) : null,
     ], [
       live && sellsOnline ? box("Products that need a check", productApprovalSection(shop)) : null,
       live && sellsOnline ? box("Website look", shopLookSection(shop)) : null,
-      live && sellsOnline ? box("Bookings (beta)", bookingsBetaSection(shop)) : null,
-      live && sellsOnline ? box("Ways to sell (beta)", waysBetaSection(shop)) : null,
-      live ? box("Newsletters, morning emails, changed orders, blog and own product details", shopFeaturesSection(shop)) : null,
-    ])]) },
+      live && sellsOnline ? box("Ways to sell", waysBetaSection(shop), bookingsBetaSection(shop)) : null,
+    ]), live ? box("What it uses", shopFeaturesSection(shop)) : null]) },
     { id: "people", label: "People and access", render: () => {
       if (live && shop.accessActions?.visit) showAccess(shop, accessSlot);
-      return [twoColumns({ el }, [recordPart("people")], [
+      return [twoColumns({ el }, [recordPart((found) => recordView(found, "people"))], [
         shop.accessActions?.visit ? box("Make changes in its admin", accessSlot, el("div", { className: "cr-actions" }, change)) : null,
         live && shop.accessActions?.safety ? box("Sign-in safety", signInSafetySection(shop)) : null,
         box("Took their data", tookDataSection(shop)),
@@ -1961,6 +1885,33 @@ function shopTabs(shop, page) {
     } },
   ];
   return { menu: [check, exportItem], tabs };
+}
+
+/** Setup's top: what to check, how far making it got, its addresses, and what kind of shop it is. */
+function setupTab(shop, page, recordPart, forget, address, [left, right]) {
+  const host = el("div");
+  const paint = () => {
+    const top = recordPart((record) => {
+      const again = () => { forget(); return paint(); };
+      const about = renderAbout({ el, record, shop, day: dateOnly, languages: EMAIL_LANGUAGE_WORDS, clock: timeZoneForm(record, again), google: record.google ? googleView(record, again) : null, sample: emailSampleView(record.emailSample), updates: updatePick(shop), facts: [
+        ["Shop id", shop.shopId], ["Status", shop.closed ? `Closed by ${shop.closed.by}` : shop.status ?? "?"], ["Version", record.version ?? shop.version ?? "None yet"],
+        shop.paymentsMoved ? ["Cards moved", PAYMENT_WORDS[shop.paymentsMoved.to]] : null,
+        shop.healthScore ? ["Health score", `${shop.healthScore.score} of 100${shop.healthScore.deductions?.length ? `: ${shop.healthScore.deductions.map((d) => d.reason).join(", ")}` : ""}`] : null,
+      ] });
+      const steps = renderSteps({ el, steps: record.setup });
+      const addresses = renderShopAddresses({ el, domains: record.connections.domains, siteUrl: record.siteUrl, day: dateOnly, ...address });
+      const check = renderToCheck({ el, warnings: record.region?.warnings, owner: page.owner, onAgain: again, onClock: () => {
+        const fold = about.querySelector("[data-clock] details");
+        fold.open = true;
+        fold.scrollIntoView({ block: "center" });
+        fold.querySelector("select").focus({ preventScroll: true });
+      } });
+      return [twoColumns({ el }, check ? [check, addresses, left] : [steps, addresses, left], check ? [steps, about, right] : [about, right])];
+    }, [twoColumns({ el }, [left], [right])]);
+    host.replaceChildren(top);
+  };
+  paint();
+  return host;
 }
 
 /** Story: what's been happening, its orders by week, what works, and your notes. Read from the server when opened. */
@@ -2028,17 +1979,17 @@ function providerSwitchLine(shop) {
 }
 
 // ── The emergency payments switch (plan 8.5): if the platform's Stripe is paused, move a shop, or every shop. ──
-const PAYMENT_WORDS = { platform: "through the platform (normal)", own: "the press's own Stripe keys" };
+const PAYMENT_WORDS = { platform: "Colophon’s Stripe, as normal", own: "the shop’s own Stripe" };
 
 function paymentsMenu(current, target, name) {
-  const choice = el("select", { className: "rp-select" }, ...Object.entries(PAYMENT_WORDS).map(([value, words]) => el("option", { value, textContent: words, selected: value === current })));
+  const choice = el("select", { className: "rp-select" }, ...Object.entries(PAYMENT_WORDS).map(([value, words]) => el("option", { value, textContent: words[0].toUpperCase() + words.slice(1), selected: value === current })));
   choice.setAttribute("aria-label", `Card payments for ${name}`);
   const move = button("Move card payments", "secondary");
   move.addEventListener("click", async () => {
     const to = choice.value;
     const words = target.all
-      ? `Move card payments for EVERY live shop to ${PAYMENT_WORDS[to]}? Every press is emailed at once, and every shop's server and pages are deployed again.`
-      : `Move card payments for ${name} to ${PAYMENT_WORDS[to]}? The press is emailed at once, and the shop's server and pages are deployed again.`;
+      ? `Move card payments for EVERY live shop to ${PAYMENT_WORDS[to]}? Every shop is emailed at once, and every website is put up again.`
+      : `Move card payments for ${name} to ${PAYMENT_WORDS[to]}? The shop is emailed at once, and its website is put up again.`;
     if (!(await askYes(words, { yes: target.all ? "Move every shop" : "Move payments", danger: true }))) {
       status.textContent = "Nothing moved.";
       return;
@@ -2056,10 +2007,17 @@ function paymentsMenu(current, target, name) {
     }
     move.disabled = false;
   });
-  return el("div", { className: "cr-toolbar cr-short", style: "margin: 0" }, el("label", { className: "rp-field cr-grow" }, el("span", { className: "rp-label", textContent: "Card payments go" }), choice), move);
+  return el("div", { className: "cr-toolbar cr-short", style: "margin: 0" }, el("label", { className: "rp-field cr-grow" }, el("span", { className: "rp-label", textContent: "Card payments go through" }), choice), move);
 }
 
 $("#all-payments").append(paymentsMenu("platform", { all: true }, "every live shop"));
+/** Behind the scenes › Emergency › Move card payments: how many shops are where, and the ones moved by name. */
+function paintPaymentsNow() {
+  const live = allShops.filter((s) => s.status === "live" && !s.closed);
+  const moved = live.filter((s) => s.paymentsMoved && s.paymentsMoved.to !== "platform");
+  fill($("#payments-now"), figureTile({ el }, { title: "Right now", figure: `${live.length - moved.length} of ${live.length}`, lead: `${live.length === 1 ? "shop takes" : "shops take"} cards through Colophon’s Stripe, as normal.`, tint: moved.length ? "apricot" : "mint", art: "card" },
+    moved.length ? rows({ el }, moved.map((s) => ({ shop: { name: s.pressName, website: s.website }, title: s.pressName ?? s.shopId, open: () => inspectShop(s.shopId), sub: `Moved to ${PAYMENT_WORDS[s.paymentsMoved.to] ?? s.paymentsMoved.to}` })), { label: "Shops moved" }) : null));
+}
 
 const ago = (at) => {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(at)) / 60_000));
@@ -2706,7 +2664,6 @@ function paintEmergency() {
 
 // ── Sign-ups and the waitlist (plan 9.5): invite someone and they skip the daily line; Try again for a stuck shop. ──
 const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
-const MAKING_TONE = { queued: "info", making: "info", failed: "danger", stopped: "danger" };
 
 async function invite(address, clicked) {
   if (clicked) clicked.disabled = true;
@@ -2726,13 +2683,14 @@ async function loadOpeningDoctor() {
   if (!doctorHost) return;
   try {
     const data = await api("GET", "/control/opening-doctor");
-    doctorHost.replaceChildren(renderOpeningDoctor({ data, el, button, pill, onRefresh: loadOpeningDoctor }));
+    fill(doctorHost, renderCanJoin({ el, data, onRefresh: loadOpeningDoctor, onCopy: async (words, clicked) => {
+      try { await navigator.clipboard.writeText(words); clicked.textContent = "Copied"; } catch { status.textContent = "This browser wouldn’t copy it. Select the words instead."; }
+    } }));
     if (rescueHost) {
       const stuckNode = renderStuckSignups({
         stuckSignups: data.stuckSignups ?? [],
         el,
         button,
-        pill,
         onForceResume: async (shopId) => {
           try {
             await api("POST", "/control/opening-rescue/force-resume", { shopId });
@@ -2755,7 +2713,7 @@ async function loadOpeningDoctor() {
       rescueHost.replaceChildren(...(stuckNode ? [stuckNode] : []));
     }
   } catch (failure) {
-    doctorHost.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message }));
+    unread(doctorHost, "Whether new shops can be made couldn’t be read", failure, loadOpeningDoctor);
   }
 }
 
@@ -2790,7 +2748,6 @@ async function loadWaitlist() {
     const { waiting, people, inTheMaking } = await api("GET", "/control/waitlist");
     waitlistCount = waiting;
     if (lastToday && !lastToday.faces?.length) renderToday();
-    $("#waitlist-summary").textContent = `${waiting === 1 ? "One person is" : `${waiting} people are`} waiting for an invite, and ${plural(inTheMaking.length, "shop")} ${inTheMaking.length === 1 ? "is" : "are"} being made.`;
     const retryAllBtn = $("#retry-all-stuck");
     const stuckIds = inTheMaking.filter((s) => s.canRetry && s.status !== "plan-change-stopped").map((s) => s.shopId);
     if (retryAllBtn) {
@@ -2806,44 +2763,19 @@ async function loadWaitlist() {
         retryAllBtn.disabled = false;
       };
     }
-    $("#making").replaceChildren(...(inTheMaking.length ? inTheMaking.map((shop) => {
-      const retry = button("Try again", "primary", { hidden: ["queued", "making"].includes(shop.status) });
-      retry.addEventListener("click", async () => {
-        retry.disabled = true;
-        try {
-          await api("POST", "/control/retry", { shopId: shop.shopId });
-          status.textContent = `${shop.pressName}: trying again.`;
-          await loadWaitlist();
-        } catch (failure) {
-          status.textContent = failure.message;
-          retry.disabled = false;
-        }
-      });
-      return sheet({
-        title: shop.pressName,
-        tone: shop.canRetry ? "danger" : shop.waitingSince ? (shop.waitedTooLong ? "warning" : "info") : MAKING_TONE[shop.status] ?? "warning",
-        pillWords: shop.status === "plan-change-stopped" ? "plan change stopped" : shop.waitingSince ? "waiting on its web address" : shop.status,
-        metaParts: [shop.shopId, shop.ownerEmail, `started ${when(shop.createdAt)}`, shop.waitingSince ? `waiting since ${when(shop.waitingSince)}${shop.waitedTooLong ? ", over a day" : ""}` : null].filter(Boolean),
-        body: shop.message ? [el("p", { className: "cr-body", textContent: shop.message })] : [],
-        actions: el("div", { className: "cr-actions" }, retry.hidden ? null : retry),
-      });
-    }) : [emptyState("No shop is being made right now.", "A new press's shop shows here while the shop maker builds it, usually for about a minute.")]));
-    $("#waitlist").replaceChildren(people.length ? table({
-      caption: "The waitlist",
-      rows: people,
-      columns: [
-        { header: "Shop", lead: true, render: (person) => el("div", {}, el("p", { className: "cr-title", textContent: person.press || person.name || person.email }), person.press && person.name ? meta(person.name) : null) },
-        { header: "Email", render: (person) => person.email },
-        { header: "Wants", render: (person) => PLAN_WORDS[person.plan] ?? person.plan ?? "?" },
-        { header: "Joined", render: (person) => el("span", { className: "rp-mono", textContent: when(person.joinedAt) }) },
-        { header: "", end: true, render: (person) => {
-          if (person.invited) return pill("success", "Invited");
-          const send = button("Invite", "secondary");
-          send.addEventListener("click", () => invite(person.email, send));
-          return send;
-        } },
-      ],
-    }) : emptyState("Nobody is on the waitlist yet.", "People who join from the waitlist page show here, oldest first."));
+    fill($("#making"), renderMaking({ el, button, shops: inTheMaking, when, onRetry: async (shop, retry) => {
+      retry.disabled = true;
+      try {
+        await api("POST", "/control/retry", { shopId: shop.shopId });
+        status.textContent = `${shop.pressName}: trying again.`;
+        await loadWaitlist();
+      } catch (failure) {
+        status.textContent = failure.message;
+        retry.disabled = false;
+      }
+    } }));
+    fill($("#waiting-count"), renderWaitingCount({ el, people, making: inTheMaking.length }));
+    fill($("#waitlist"), renderWaitlist({ el, button, people, day: when, planWords: (plan) => PLAN_WORDS[plan] ?? plan ?? "Not said", onInvite: (person, send) => invite(person.email, send) }));
   } catch (failure) {
     status.textContent = failure.message;
   }
@@ -2970,7 +2902,7 @@ function paintActivity() {
     const all = `${line} ${detail} ${entry.shopId ? nameOf(entry.shopId) : ""}`.toLowerCase();
     return words.every((word) => all.includes(word));
   });
-  fill($("#activity"), ...renderHistory({ el, entries: found, say: sayEntry, nameOf, onOpen: inspectShop }));
+  fill($("#activity"), ...renderHistory({ el, entries: found, say: sayEntry, nameOf, siteOf, onOpen: inspectShop }));
 }
 $("#activity-form").addEventListener("submit", (event) => event.preventDefault());
 $("#activity-form").words.addEventListener("input", paintActivity);
@@ -3014,6 +2946,8 @@ const ALIASES = {
   "test-shop": "test-lab",
   "at-risk": "brands-leaving",
   "save-list": "brands-leaving",
+  "failed-payments": "brands-leaving",
+  "payment-trouble": "brands-leaving",
   "opening-doctor": "signups",
 };
 const PAGES = [...document.querySelectorAll("[data-page]")];
@@ -3396,7 +3330,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// ── Support asks before making changes (plan 19.6): "Ask the press", their answer, then "Open their admin" once. ──
+// ── Support asks before making changes (plan 19.6): "Ask the owner", their answer, then "Open their admin" once. ──
 const ACCESS_STATE = {
   waiting: ["warning", "Waiting for the press"], approved: ["success", "The press said yes"], declined: ["danger", "The press said no"],
   expired: ["neutral", "Ran out after 24 hours"], used: ["neutral", "Yes used for a visit"],
@@ -3407,7 +3341,7 @@ async function showAccess(shop, slot) {
     const { requests } = await api("POST", "/control/access-requests", { shopId: shop.shopId });
     const latest = requests[0];
     if (!latest) {
-      slot.replaceChildren(el("p", { className: "rp-hint", style: "margin-top: 12px", textContent: "To make changes in this shop, ask the press first. They get an email and say yes or no on their account page." }));
+      slot.replaceChildren(el("p", { className: "rp-hint", style: "margin-top: 12px", textContent: "To make changes in this shop, ask the owner first. They get an email and say yes or no on their account page." }));
       return;
     }
     const [tone, words] = ACCESS_STATE[latest.status] ?? ["neutral", latest.status];
@@ -3451,7 +3385,7 @@ async function askThePress(shop, clicked, slot) {
 // ── The business side of Today (plan 19.7-19.9): income over time, failed plan payments, why presses leave. Each part
 // shows its own trouble in its own place, so one that can't load never hides the others. ──
 async function loadBusiness() {
-  await Promise.all([loadAtRisk(), loadFairMonths(), loadPaymentTrouble(), loadLeaving(), loadAppsClosing()]);
+  await Promise.all([loadMightLeave(), loadFairMonths(), loadAppsClosing()]);
 }
 
 const monthWords = (month, style = "short") => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: style, ...(style === "long" ? { year: "numeric" } : {}), timeZone: "UTC" });
@@ -3497,27 +3431,15 @@ async function loadBills() {
   }
 }
 
-// One press's drift watch in its record: the level and reasons, the check-in email, and the snooze with its button.
-function driftSection(shop) {
-  const d = shop.drift;
-  const words = { drifting: "Drifting away", watch: "To watch", fine: "Selling and signing in as usual" };
-  return el("div", {},
-    el("div", { className: "cr-row" }, pill(d.level === "drifting" ? "danger" : d.level === "watch" ? "warning" : "success", words[d.level] ?? d.level),
-      d.snoozedUntil ? pill("neutral", `snoozed until ${dateOnly(d.snoozedUntil)}${d.snoozedBy ? ` by ${d.snoozedBy}` : ""}`) : null),
-    meta(...d.reasons, d.checkedInAt ? `check-in email ${dateOnly(d.checkedInAt)}` : null, d.at ? `checked ${dateOnly(d.at)}` : null),
-    d.level !== "fine" || d.snoozedUntil ? el("div", { className: "cr-actions" }, snoozeButton(shop.shopId, shop.pressName ?? shop.shopId, d.snoozedUntil ? 0 : 30)) : null,
-    shop.moveStuck ? el("p", { className: "rp-hint", textContent: `Their move from the old shop stopped ${shop.moveStuck.days} days ago: still to do ${shop.moveStuck.left.map((t) => t.toLowerCase()).join(", ")}.` }) : null);
-}
-
 // Drifting presses: snooze one for a while (it leaves Today and gets no check-in email), or end the snooze.
 function snoozeButton(shopId, name, days) {
-  const snooze = button(days ? `Snooze ${days} days` : "End snooze", "secondary");
+  const snooze = button(days ? `Leave for ${days} days` : "Stop leaving it alone", "secondary", { title: days ? "No check-in email, and off your to-do list, until then" : "" });
   snooze.addEventListener("click", async () => {
     snooze.disabled = true;
     try {
       await api("POST", "/control/drift-snooze", { shopId, days });
-      snooze.textContent = days ? `Snoozed for ${days} days` : "Snooze ended";
-      await Promise.all([loadToday(), loadAtRisk(), loadShops()]);
+      snooze.textContent = days ? `Left for ${days} days` : "Back on your list";
+      await Promise.all([loadToday(), loadMightLeave(), loadShops()]);
     } catch (failure) {
       snooze.disabled = false;
       status.textContent = failure.message;
@@ -3540,64 +3462,35 @@ async function loadFairMonths() {
   }
 }
 
-// Presses at risk: the paying presses drifting or to watch, and the monthly income they bring in.
-async function loadAtRisk() {
-  const target = $("#at-risk");
-  if (!target) return;
-  try {
-    const [{ presses, drifting, watch, currency }, income] = await Promise.all([api("GET", "/control/at-risk"), api("GET", "/control/income").catch(() => null)]);
-    // The nightly income record keeps the money at risk too: each month's last night, oldest first.
-    const past = (income?.months ?? []).filter((m) => m.atRisk);
-    const trend = past.length > 1
-      ? el("p", { className: "rp-hint", textContent: `Money at risk at each month's end: ${past.map((m) => `${m.month} ${money(m.atRisk.cents, currency)} (${plural(m.atRisk.count, "press", "presses")})`).join(" · ")}.` })
-      : null;
-    const figure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric" },
-      el("div", { className: "rp-metric-label", textContent: label }),
-      el("div", { className: "rp-metric-value", textContent: String(value), dataset: tone ? { tone } : {} }),
-      foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
-    const numbers = el("div", { className: "rp-kpi-grid", ariaLabel: "Presses at risk in numbers" },
-      figure("Drifting away", drifting.count, `${money(drifting.monthlyCents, currency)} a month`, drifting.count ? "danger" : null),
-      figure("To watch", watch.count, `${money(watch.monthlyCents, currency)} a month`, watch.count ? "warn" : null));
-    fill(target, numbers, trend, presses.length ? table({
-      caption: "Presses at risk, most at risk first",
-      columns: [
-        { header: "Shop", lead: true, render: (p) => el("div", {}, el("p", { className: "cr-title", textContent: p.pressName }), meta(p.shopId, p.ownerEmail)) },
-        { header: "Risk", render: (p) => el("div", {}, pill(p.level === "drifting" ? "danger" : "warning", p.level === "drifting" ? "drifting" : "to watch"), p.snoozedUntil ? meta(`snoozed until ${dateOnly(p.snoozedUntil)}`) : null) },
-        { header: "Why", render: (p) => meta(...p.reasons, p.checkedInAt ? `check-in email ${dateOnly(p.checkedInAt)}` : null) },
-        { header: "A month", render: (p) => el("span", { className: "rp-mono", textContent: money(p.monthlyCents, currency) }) },
-        { header: "", render: (p) => snoozeButton(p.shopId, p.pressName, p.snoozedUntil ? 0 : 30) },
-      ],
-      rows: presses,
-    }) : emptyState("No paying press is drifting.", "Every paying press is selling and signing in as usual."));
-  } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
-  }
+// Shops › Might leave (ui/leavingUi.js): who has gone quiet, can't pay or is set to end, once each, then why shops leave.
+let payTrouble = [];
+/** The tab's count: every shop on the page, once. */
+function countLeaving() {
+  const quiet = allShops.filter((s) => riskMatches(s, "at-risk")).map((s) => s.shopId);
+  setBadge("brands-leaving", new Set([...quiet, ...payTrouble]).size);
 }
-
-async function loadPaymentTrouble() {
-  const target = $("#payment-trouble");
+async function loadMightLeave() {
+  const target = $("#might-leave");
+  const why = $("#leaving");
   try {
-    const { shops } = await api("GET", "/control/payment-trouble");
-    setBadge("failed-payments", shops.length);
-    if (!shops.length) {
-      target.replaceChildren(emptyState("No failed plan payments.", "Every paying shop's card is going through."));
-      return;
-    }
-    const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
-    target.replaceChildren(table({
-      caption: "Failed plan payments, most urgent first",
-      columns: [
-        { header: "Shop", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.shopId, s.ownerEmail)) },
-        { header: "What's wrong", render: (s) => pill(s.open ? "danger" : "warning", s.state) },
-        { header: "Since", render: (s) => (s.daysSince === null ? "Not known" : `${days(s.daysSince)} (${dateOnly(s.since)})`) },
-        { header: "Time left", render: (s) => (s.daysLeft === null ? "Open while the card is tried again" : `${days(s.daysLeft)}: closes ${dateOnly(s.closesAt)}`) },
-        { header: "Reminder", render: (s) => el("div", { className: "cr-remind" }, s.remindedAt && !sameDay(s.remindedAt) ? el("p", { className: "cr-meta", textContent: reminderWords(s.remindedAt) }) : null, reminderControl(s)) },
-      ],
-      rows: shops,
-      open: (s) => inspectShop(s.shopId),
+    const [risk, pay, answer, income] = await Promise.all([api("GET", "/control/at-risk"), api("GET", "/control/payment-trouble"), api("GET", "/control/leaving"), api("GET", "/control/income").catch(() => null)]);
+    payTrouble = pay.shops.map((s) => s.shopId);
+    countLeaving();
+    const list = mightLeave({ atRisk: risk.presses, trouble: pay.shops, saveList: answer.saveList, shops: allShops });
+    fill(target, ...renderLeaving({
+      el, money, list, currency: risk.currency, past: (income?.months ?? []).filter((m) => m.atRisk), day: dateOnly, onOpen: inspectShop,
+      actionsOf: (shop) => {
+        const owner = lastToday?.owners?.[shop.shopId] ?? "";
+        const remind = shop.pay ? reminderControl(shop.pay) : null;
+        const write = button(owner ? `Write to ${owner}` : "Write to the owner", remind ? "secondary" : "primary");
+        write.addEventListener("click", () => writeTo({ shopId: shop.shopId, name: shop.name, owner }));
+        return [remind, write, shop.risk ? snoozeButton(shop.shopId, shop.name, shop.risk.snoozedUntil ? 0 : 30) : null];
+      },
     }));
+    fill(why, renderWhyTheyLeave({ el, answer, day: dateOnly }));
   } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
+    why.replaceChildren();
+    unread(target, "The shops that might leave couldn’t be read", failure, loadMightLeave);
   }
 }
 
@@ -3621,51 +3514,6 @@ async function loadAppsClosing() {
     target.hidden = false;
     unread(target, "Older plan changes couldn’t be read", failure, loadAppsClosing);
   }
-}
-
-async function loadLeaving() {
-  const target = $("#leaving");
-  const saves = $("#save-list");
-  try {
-    const answer = await api("GET", "/control/leaving");
-    const countList = (counts) => el("dl", { className: "cr-facts cr-counts" }, ...answer.reasons.flatMap((r) => [el("dt", { textContent: r.label }), el("dd", { textContent: String(counts[r.id] ?? 0) })]));
-    const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
-    target.replaceChildren(
-      sheet({ title: "This month", tone: "neutral", pillWords: `${total(answer.thisMonth)} answer${total(answer.thisMonth) === 1 ? "" : "s"}`, body: [countList(answer.thisMonth), answer.stayedThisMonth ? el("p", { className: "rp-hint", textContent: `${answer.stayedThisMonth} answered, then kept their plan.` }) : null] }),
-      sheet({ title: "The last 6 months", tone: "neutral", pillWords: `${total(answer.lastSixMonths)} answer${total(answer.lastSixMonths) === 1 ? "" : "s"}`, body: [countList(answer.lastSixMonths), answer.stayedLastSixMonths ? el("p", { className: "rp-hint", textContent: `${answer.stayedLastSixMonths} answered, then kept their plan.` }) : null] }),
-      sheet({ title: "In their words", tone: "neutral", body: answer.latest.length
-        ? answer.latest.map((a) => el("blockquote", { className: "cr-quote" }, meta(a.pressName, a.label, dateOnly(a.at), a.stayed ? "kept their plan" : null), a.words))
-        : [el("p", { className: "rp-hint", textContent: "Nobody has left a few words yet." })] }),
-    );
-    saves.replaceChildren(answer.saveList.length
-      ? table({
-        caption: "Shops whose plan is set to end, soonest first",
-        columns: [
-          { header: "Shop", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.shopId, s.ownerEmail)) },
-          { header: "Why it ends", render: (s) => pill(s.why === "cancelled" ? "warning" : "danger", s.why === "cancelled" ? "Cancelled" : "No card") },
-          { header: "Ends", render: (s) => (s.endsAt ? `${dateOnly(s.endsAt)} (${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"})` : "Not known") },
-          { header: "What they said", render: (s) => (s.label ? `${s.label}${s.words ? `: ${s.words}` : ""}` : "Nothing") },
-        ],
-        rows: answer.saveList,
-        open: (s) => inspectShop(s.shopId),
-      })
-      : emptyState("No plan is set to end.", "Nobody has cancelled, and no shop is waiting for a card."));
-  } catch (failure) {
-    target.replaceChildren(emptyState(failure.message));
-    saves.replaceChildren();
-  }
-}
-
-// ── Payments and email delivery (plan 19.12): the last 7 days, on the shop's record. ──
-function deliveryView(delivery) {
-  if (!delivery) return [];
-  const { payments, email } = delivery;
-  return [
-    el("h3", { className: "cr-section", textContent: "Payments and email, last 7 days" }),
-    el("dl", { className: "cr-facts" },
-      el("dt", { textContent: "Payments" }), el("dd", { textContent: `${payments.received} message${payments.received === 1 ? "" : "s"} from Stripe, ${payments.failed} not passed on` }),
-      el("dt", { textContent: "Email" }), el("dd", { textContent: `${email.sent} sent, ${email.bounced} bounced, ${email.complained} marked as spam` })),
-  ];
 }
 
 // ── Notes and tags (plan 19.13): private to the platform, never in the shop's own log. ──
@@ -3795,9 +3643,9 @@ function timelineSection(shop) {
 }
 
 /** When a shop gets each update: with everyone, a little earlier, or held where it is (fleetRelease.js rings). */
-function ringSection(shop, box) {
+function updatePick(shop) {
   if (shop.testShop) return null;
-  const sel = el("select", { className: "rp-select", ariaLabel: `When ${shop.pressName} gets updates` },
+  const sel = el("select", { className: "rp-input cr-row-pick", ariaLabel: `When ${shop.pressName} gets updates` },
     ...[["general", "With everyone else"], ["canary", "Early, before the others"], ["pinned", "Hold it where it is"]].map(([v, label]) =>
       el("option", { value: v, textContent: label, selected: (shop.ring || "general") === v })));
   sel.addEventListener("change", async () => {
@@ -3809,7 +3657,7 @@ function ringSection(shop, box) {
     } catch (failure) { status.textContent = failure.message; }
     sel.disabled = false;
   });
-  return box("When it gets updates", el("div", { className: "rp-field" }, sel));
+  return sel;
 }
 
 let lastRevenueIntel = null;
@@ -4311,7 +4159,8 @@ async function loadUsage(month) {
     if (!report.connected) return target.replaceChildren();
     const picker = el("input", { className: "rp-input", type: "month", value: report.month, ariaLabel: "Month" });
     picker.addEventListener("change", () => picker.value && loadUsage(picker.value));
-    fill(target, renderUse({ el, money, report, siteOf, picker, onOpen: inspectShop }));
+    fill($("#use-total"), renderUseTotal({ el, money, report, picker }));
+    fill(target, renderUse({ el, money, report, siteOf, onOpen: inspectShop }));
     // The ceiling is about this month, whichever month is being looked at.
     if (!month && report.helperCeilingCents !== null && report.helperCeilingCents !== undefined) fill($("#ceiling"), renderCeiling({ el, money, report, onSave: async (ceilingCents) => {
       try {
@@ -4343,103 +4192,29 @@ function exportButton(shop) {
 }
 
 // ── Setting up (front door, plan 18.2-18.8): presses in setup mode or opening, before they are shops. Read only. ──
-const SETUP_STAGE = {
-  making: ["info", "Store being made"], "not-open": ["warning", "Not open yet"], open: ["success", "Open to shoppers"],
-  setup: ["neutral", "In setup mode"], expired: ["neutral", "Removed"],
-};
-const MOVING_WORDS = { yes: "bringing a shop over", fresh: "starting fresh" };
-const LANGUAGE_CHOICE_WORDS = { fr: "emails in French", en: "emails in English" };
 /** "riso-press" -> "Riso press"; "" -> "Not chosen yet". */
 const lookWords = (id) => (id ? id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Not chosen yet");
-const daysWords = (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
-
-function setupStatusCell(press) {
-  const [tone, words] = SETUP_STAGE[press.stage] ?? ["neutral", press.stage ?? press.status];
-  const shown = pill(tone, words);
-  const flag = press.flag === "stuck" ? pill("danger", "Stuck being made") : press.flag === "going-soon" ? pill("warning", `Removed ${dateOnly(press.removesOn)}`) : null;
-  return el("div", { className: "cr-row" }, shown, flag);
-}
 
 async function loadSetup() {
+  const host = $("#setup-presses");
   try {
     const { counts, looks, presses } = await api("GET", "/control/presses");
     setBadge("setting-up", counts.stuck);
-    const figure = (label, value, foot, tone) => el("div", { className: "rp-card rp-metric" },
-      el("div", { className: "rp-metric-label", textContent: label }),
-      el("div", { className: "rp-metric-value", textContent: String(value), dataset: tone ? { tone } : {} }),
-      foot ? el("div", { className: "rp-metric-foot", textContent: foot }) : null);
-    // Since sign-up makes the store (10 Nov 2026), setup mode only holds older presses: its figures show while any remain.
-    fill($("#setup-numbers"),
-      figure("Being made", counts.making, `${counts.signedUpThisWeek} signed up this week`, counts.stuck ? "danger" : null),
-      figure("Not open yet", counts.notOpenYet, "made, not open to shoppers"),
-      figure("Open to shoppers", counts.openToShoppers, "since signing up"),
-      counts.inSetup ? figure("Still in setup mode", counts.inSetup, "signed up before stores were made at once") : null,
-      counts.designed ? figure("Designed early", counts.designed, "saved a shop design before the store was made") : null,
-      counts.goingSoon ? figure("Removed soon", counts.goingSoon, "not visited in 45 days", "warn") : null,
-    );
-    const needs = [];
-    if (counts.stuck) needs.push(["danger", `${counts.stuck} press${counts.stuck === 1 ? "'s store has" : "es' stores have"} been in the making for over a day. Check Sign-ups › Shops being made.`, "#making"]);
-    if (counts.goingSoon) needs.push(["warning", `${counts.goingSoon} press${counts.goingSoon === 1 ? " hasn't" : "es haven't"} been back to setup in 45 days; their setup is removed at 60.`, "#setup-presses"]);
-    $("#setup-needs").replaceChildren(needs.length ? el("div", { className: "rp-alerts" }, ...needs.map(([tone, words, go]) => el("a", { className: "rp-alert", href: go, dataset: { tone } },
-      el("span", { className: "rp-alert-glyph", ariaHidden: "true", textContent: tone === "danger" ? "✕" : "!" }),
-      el("span", { className: "rp-alert-text" }, el("strong", { className: "rp-alert-title", textContent: words }))))) : el("span"));
-    $("#setup-presses").replaceChildren(presses.length ? table({
-      caption: "Every press setting up",
-      rows: presses,
-      open: (press) => {
-        const shop = press.shopId && allShops.find((s) => s.shopId === press.shopId);
-        if (shop) openShop(shop);
-      },
-      columns: [
-        { header: "Shop", lead: true, render: (p) => el("div", {}, el("p", { className: "cr-title", textContent: p.pressName || "No name yet" }), meta(p.ownerEmail, p.sells ? `sells ${p.sells.toLowerCase()}` : null, p.country || null)) },
-        { header: "Plan", render: (p) => (p.plan ? PLAN_WORDS[p.plan] ?? p.plan : el("span", { className: "rp-hint", textContent: "not picked" })) },
-        { header: "Looks", render: (p) => el("div", {}, el("span", { textContent: lookWords(p.look) }),
-          meta(p.design ? `designed their shop${p.design.look ? `, from ${p.design.lookName || lookWords(p.design.look)}` : ""}` : null)) },
-        { header: "Moving in", render: (p) => el("div", {}, el("span", { textContent: MOVING_WORDS[p.moving] ?? "not answered" }),
-          meta(p.import ? `product file: ${p.import.rows ?? "?"} rows` : null, LANGUAGE_CHOICE_WORDS[p.language] ?? null)) },
-        { header: "Last visit", render: (p) => el("div", {}, el("span", { className: "rp-mono", textContent: p.idleDays == null ? "" : daysWords(p.idleDays) }), meta(p.createdAt ? `signed up ${dateOnly(p.createdAt)}` : null)) },
-        { header: "Where", render: (p) => el("div", {}, setupStatusCell(p),
-          meta(p.status === "setup" && p.guide ? `setup guide ${p.guide.done} of ${p.guide.total}${p.guide.next ? `, next: ${p.guide.next.toLowerCase()}` : ""}` : null,
-            p.webAddress?.choice === "own" ? `own address${p.webAddress.domain ? ` ${p.webAddress.domain}` : ", domain not added yet"}${p.webAddress.seller ? ` (${p.webAddress.seller})` : ""}` : null,
-            p.webAddress?.choice === "free" ? `free address${p.webAddress.freeName ? ` (picked “${p.webAddress.freeName}”)` : ""}` : null,
-            p.stillToDo.length ? `still to add: ${p.stillToDo.join(", ")}` : null, p.shopId ? `shop ${p.shopId}` : null, p.shopMessage || null,
-            Object.keys(p.warned).length ? `emailed ${Object.keys(p.warned).sort((a, b) => b - a).map((d) => `${d} days`).join(" and ")} before removal` : null,
-            p.expiredAt ? `cleared ${dateOnly(p.expiredAt)}` : null)) },
-      ],
-    }) : emptyState("No presses setting up.", "A press shows here as soon as it signs up at the front door."));
-    const lookSheet = (title, rows) => sheet({
-      title,
-      metaParts: [`${rows.reduce((n, r) => n + r.count, 0)} presses`],
-      body: [rows.length ? el("ul", { className: "cr-history" }, ...rows.map((r) => el("li", { textContent: `${lookWords(r.id)}: ${r.count}` }))) : emptyState("None yet.")],
-    });
-    // How far new shops got, stage by stage (control-room/signupFunnel.js, sign-up to open shop plan, move 5).
-    $("#setup-funnel").replaceChildren(el("p", { className: "rp-hint", textContent: "Counting each new shop's steps…" }));
-    api("GET", "/control/signup-funnel").then(({ days, shops, stages, unread }) => {
-      $("#setup-funnel").replaceChildren(sheet({
-        title: "How far new shops got",
-        metaParts: [`${plural(shops, "shop")} made in the last ${days} days`, unread.length ? `${unread.length} couldn't be read` : null].filter(Boolean),
-        body: [shops ? el("ol", { className: "cr-bars", ariaLabel: "Shops at each step" }, ...stages.map((s) => el("li", {},
-          el("span", { textContent: `${s.words} · ${s.percent}%` }),
-          el("span", { className: "cr-bar-track", ariaHidden: "true" }, el("span", { className: "cr-bar", style: `width: ${s.percent}%`, ...(s.count ? {} : { dataset: { none: "" } }) })),
-          el("span", { className: "rp-mono", textContent: String(s.count) }))))
-          : emptyState("No new shops yet.", "Each shop shows here from the moment it's made.")],
-      }));
-    }).catch((failure) => $("#setup-funnel").replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
-    $("#setup-looks").replaceChildren(lookSheet("Website looks", looks.website)); // One admin look (Colophon) now, so no admin-look counts.
-    // The looks live shops wear now (control-room/shopLooks.js), read from each shop: after the setup looks, not before.
-    api("GET", "/control/live-looks").then(({ looks: worn, templates, shops, waiting, withSamples, welcome, unread }) => {
-      $("#setup-looks").append(sheet({
-        title: "Websites live shops use",
-        metaParts: [plural(shops, "live shop"), welcome.picked || welcome.skipped ? `Choose your website: ${welcome.picked} picked, ${welcome.skipped} skipped` : null, waiting ? `${waiting} picked a website but haven't published it` : null, withSamples ? `${withSamples} still show a starter's sample words` : null, unread.length ? `${unread.length} couldn't be read` : null].filter(Boolean),
-        body: [worn.length ? el("ul", { className: "cr-history" }, ...worn.map((r) => el("li", { textContent: `${r.id ? r.name : "Their own design"}: ${r.count}` }))) : emptyState("No live shops yet.")],
-      }), sheet({
-        title: "Templates live shops show",
-        metaParts: [plural(shops, "live shop")],
-        body: [templates.length ? el("ul", { className: "cr-history" }, ...templates.map((r) => el("li", { textContent: `${r.id ? lookWords(r.id) : "No full template"}: ${r.count}` }))) : emptyState("No live shops yet.")],
-      }));
-    }).catch((failure) => $("#setup-looks").append(el("p", { className: "rp-hint", textContent: failure.message })));
+    $("#setup-line").textContent = setupLine(counts);
+    fill($("#setup-needs"), renderSetupNeeds({ el, counts }));
+    const shopOf = (person) => person.shopId && allShops.find((s) => s.shopId === person.shopId);
+    fill(host, renderSettingUp({
+      el, people: presses, day: dateOnly, lookWords, planWords: (plan) => PLAN_WORDS[plan] ?? plan, mayOpen: (person) => Boolean(shopOf(person)), onOpen: (person) => openShop(shopOf(person)),
+      // Someone with no shop yet has no Inbox to write from: their address opens in your own email.
+      onWrite: (person) => (shopOf(person) ? writeTo({ shopId: person.shopId, name: person.pressName }) : window.open(`mailto:${encodeURIComponent(person.ownerEmail)}`, "_self")),
+    }));
+    // How far new shops got (signupFunnel.js) and the websites live shops wear (shopLooks.js): read from each shop, so after the rest.
+    api("GET", "/control/signup-funnel").then((funnel) => fill($("#setup-funnel"), renderFunnel({ el, funnel, onWrite: (shop) => writeTo({ shopId: shop.shopId, name: shop.pressName, owner: lastToday?.owners?.[shop.shopId] ?? "" }) })))
+      .catch((failure) => unread($("#setup-funnel"), "How far new shops got couldn’t be read", failure, loadSetup));
+    api("GET", "/control/live-looks").then((worn) => fill($("#setup-looks"), renderWebsitesWorn({ el, worn, picked: looks.website, lookWords })))
+      .catch((failure) => unread($("#setup-looks"), "The websites shops wear couldn’t be read", failure, loadSetup));
   } catch (failure) {
-    $("#setup-presses").replaceChildren(emptyState(failure.message));
+    unread(host, "The shops setting up couldn’t be read", failure, loadSetup);
   }
 }
 
@@ -4757,32 +4532,16 @@ async function loadShopEmails() {
 
 
 // ── Sign-in safety (plan 22.6-22.11): who on the shop's team has two-step on, and their backup codes left. ──
-const SAFETY = {
-  safe: ["success", "Two-step on"], low: ["warning", "Few codes left"], "no-codes": ["warning", "No backup codes"],
-  off: ["danger", "Two-step off"], never: ["neutral", "Not signed in yet"],
-};
-
 function signInSafetySection(shop) {
   const slot = el("div");
-  const refresh = button("Refresh sign-in details", "secondary");
+  const refresh = button("Look again", "secondary");
   function load() {
     refresh.disabled = true;
     slot.replaceChildren(el("p", { className: "rp-hint", textContent: "Reading the shop's sign-in…" }));
     api("POST", "/control/sign-in-safety", { shopId: shop.shopId }).then(({ people, summary, words }) => {
       if (!people.length) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words ?? "No one on the team yet." }));
       slot.replaceChildren(
-        el("p", { className: "rp-hint", textContent: `Team: ${summary.roles.map((r) => `${r.count} ${r.name.toLowerCase()}${r.count === 1 || r.role === "staff" ? "" : "s"}`).join(", ")}.` }),
-        el("p", { className: "rp-hint", textContent: `${summary.withTwoStep} of ${summary.signedIn} signed-in people have two-step on.${summary.ownerOff ? " The owner doesn't: if their Google account is taken, so is the shop." : ""}${summary.lowOnCodes ? ` ${summary.lowOnCodes} running low on backup codes.` : ""}` }),
-        table({
-          caption: "Sign-in safety",
-          rows: people,
-          columns: [
-            { header: "Person", lead: true, render: (p) => el("div", {}, el("p", { className: "cr-title", textContent: p.email }), meta(p.roleName ?? p.role)) },
-            { header: "Two-step", render: (p) => pill(...SAFETY[p.state]) },
-            { header: "Backup codes", render: (p) => (p.codesLeft == null ? el("span", { className: "rp-hint", textContent: p.found ? "Unknown" : "—" })
-              : el("div", {}, el("span", { className: "rp-mono", textContent: `${p.codesLeft} of 10 left` }), p.codesMadeAt ? meta(`made ${dateOnly(p.codesMadeAt)}`) : null)) },
-          ],
-        }));
+        ...renderSafety({ el, people, summary, day: dateOnly }));
     }).catch((failure) => slot.replaceChildren(el("p", { role: "alert", className: "rp-hint", textContent: failure.message })))
       .finally(() => { refresh.disabled = false; });
   }
@@ -4793,7 +4552,6 @@ function signInSafetySection(shop) {
 
 // ── What a press brought over from its old shop (control-room/broughtOver.js), in a live shop's record. ──
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const lastOn = (kind) => (kind.lastAt ? `last ${dateOnly(kind.lastAt)}` : null);
 
 // Bookings (beta, control-room/bookingsBeta.js): off for every shop until turned on here. A plain yes or no turns it on
 // or off; turning it off keeps the shop's services and bookings for when it comes back.
@@ -4818,13 +4576,12 @@ function bookingsBetaSection(shop) {
       }
     });
     const u = b.use;
-    fill(slot,
-      el("div", { className: "cr-actions" }, b.on ? pill("success", "on") : pill("neutral", "off"), flip,
-        b.changedAt ? meta(`${b.on ? "turned on" : "turned off"} ${dateOnly(b.changedAt)}${b.changedBy ? ` by ${b.changedBy}` : ""}`) : null),
-      u.services || u.lastDays || u.nextDays
-        ? el("p", { className: "rp-hint", textContent: `${plural(u.services, "service")} on offer${u.hiddenServices ? ` (${u.hiddenServices} hidden)` : ""}. ${plural(u.lastDays, "booking")} in the last 30 days, ${u.nextDays} coming in the next 30${u.cancelled ? `, ${u.cancelled} cancelled` : ""}. ${u.paid} paid by card, ${u.fromWebsite} booked by customers online.` })
-        : el("p", { className: "rp-hint", textContent: b.on ? "No services or bookings yet." : "Never used." }),
-      b.texts ? el("p", { className: "rp-hint", textContent: `${plural(b.texts.texts, "text")} sent this month${b.texts.texts ? `, ${money(b.texts.cents, b.texts.currency)} at cost` : ""}.` }) : null);
+    const used = u.services || u.lastDays || u.nextDays;
+    fill(slot, rows({ el }, [wayRow({ el, id: "bookings", label: "Bookings", on: b.on, buttons: [flip], sub: [
+      used ? `${plural(u.services, "service")} on offer${u.hiddenServices ? `, ${u.hiddenServices} hidden` : ""}` : b.on ? "No services or bookings yet" : "Never used",
+      b.changedAt ? `turned ${b.on ? "on" : "off"} ${dateOnly(b.changedAt)}${b.changedBy ? ` by ${b.changedBy}` : ""}` : null,
+      b.texts ? `${plural(b.texts.texts, "text")} sent this month${b.texts.texts ? `, ${money(b.texts.cents, b.texts.currency)} at cost` : ""}` : null,
+    ].filter(Boolean).join(", "), more: used ? [facts({ el }, [["Last 30 days", plural(u.lastDays, "booking")], ["Next 30 days", plural(u.nextDays, "booking")], u.cancelled ? ["Cancelled", String(u.cancelled)] : null, ["Paid by card", String(u.paid)], ["Booked online by customers", String(u.fromWebsite)]])] : [] })], { label: "Bookings" }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   show();
   return slot;
@@ -4834,7 +4591,6 @@ function bookingsBetaSection(shop) {
 // you say yes here. A yes is a plain confirm; a no asks for one sentence the owner reads under the product.
 /** A type's name inside a sentence: "wine, beer and spirits", "supplements", but "CBD and hemp" stays. */
 const inSentence = (name) => name.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase());
-const APPROVAL_STATE = { approved: ["success", "approved"], waiting: ["warning", "waiting for you"], declined: ["danger", "not approved"], "not-asked": ["neutral", "not asked"] };
 function productApprovalSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's asks…" }));
   const name = shop.pressName ?? shop.shopId;
@@ -4860,16 +4616,10 @@ function productApprovalSection(shop) {
     no?.setAttribute("aria-label", `${no.textContent} ${t.name} for ${name}`);
     yes?.addEventListener("click", () => decide(t, true, yes));
     no?.addEventListener("click", () => decide(t, false, no));
-    return el("div", { className: "rp-card-body", style: "padding: 8px 0", dataset: { approval: t.typeId } },
-      el("div", { className: "cr-approval-row" },
-        el("div", { className: "cr-actions" }, el("strong", { textContent: t.name }), pill(...APPROVAL_STATE[t.state])),
-        el("div", { className: "cr-actions" }, yes, no)),
-      t.note && t.state === "waiting" ? el("p", { className: "rp-hint", textContent: `Their note: “${t.note}”` }) : null,
-      t.reason ? el("p", { className: "rp-hint", textContent: `Your reason: ${t.reason}` }) : null,
-      meta(t.askedAt ? `asked ${dateOnly(t.askedAt)}` : null, t.answeredAt ? `answered ${dateOnly(t.answeredAt)}` : null, t.answeredBy ? `by ${t.answeredBy}` : null));
+    return approvalRow({ el, type: t, day: dateOnly, buttons: [yes, no].filter(Boolean) });
   };
   const show = () => api("POST", "/control/approvals", { shopId: shop.shopId })
-    .then(({ types }) => fill(slot, ...types.map(row)))
+    .then(({ types }) => fill(slot, rows({ el }, types.map(row), { label: "Products that need a check" })))
     .catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   show();
   return slot;
@@ -4890,10 +4640,20 @@ async function loadApprovals() {
 
 // Donations: tries the card-testing guard refused in 30 days. A few are normal; many mean someone is trying stolen cards.
 const BLOCKED_WATCH = 20;
-function blockedPill(b) {
-  if (!b || !b.total) return pill("neutral", "no blocked tries in 30 days");
-  const parts = [b.tooMany ? `${b.tooMany} too many` : "", b.tooSmall ? `${b.tooSmall} too small` : "", b.bot ? `${b.bot} from bots` : ""].filter(Boolean).join(", ");
-  return el("span", { className: "cr-blocked" }, pill(b.total >= BLOCKED_WATCH ? "warning" : "info", `${plural(b.total, "blocked try", "blocked tries")} in 30 days`), el("span", { className: "cr-meta", textContent: parts }));
+function blockedWords(b) {
+  if (!b || !b.total) return "None in 30 days";
+  return `${b.total} in 30 days: ${[b.tooMany ? `${b.tooMany} too many` : "", b.tooSmall ? `${b.tooSmall} too small` : "", b.bot ? `${b.bot} from bots` : ""].filter(Boolean).join(", ")}`;
+}
+
+/** How one way is used: a line, what needs a look, and the figures behind it. */
+function wayUse({ id, use: u }) {
+  if (!u) return {};
+  const cash = (minor) => money(minor, u.currency);
+  if (id === "events") return { sub: `${plural(u.events, "event")}, ${plural(u.ticketsSold, "ticket")} sold`, more: [["Coming up", String(u.coming)]] };
+  if (id === "giving") return { sub: `${plural(u.gifts, "gift")}, ${cash(u.givenMinor)} given`, warn: u.blocked?.total >= BLOCKED_WATCH ? "Many blocked tries" : null, more: [u.receipts ? ["Tax receipts", String(u.receipts)] : null, u.fundraisers?.count ? ["Fundraiser", `${u.fundraisers.live ? "One running" : "None running"}, ${cash(u.fundraisers.raisedMinor)} raised in all`] : null, ["Blocked tries", blockedWords(u.blocked)]] };
+  if (id === "memberships") return { sub: `${plural(u.members, "member")}, ${cash(u.monthlyMinor)} a month`, warn: u.pastDue ? `${plural(u.pastDue, "payment")} failed` : null, more: [u.trial ? ["On a free trial", String(u.trial)] : null, u.gifts ? ["Given as gifts", String(u.gifts)] : null, u.paused ? ["Paused", String(u.paused)] : null, u.posts ? ["Posts", String(u.posts)] : null, ...(u.plans ?? []).map((p) => [p.name, plural(p.members, "member")])] };
+  if (id === "rentals") return { sub: `${plural(u.items, "item")}, ${u.out} out now, ${u.coming} coming`, warn: u.late ? `${plural(u.late, "rental")} late` : null, more: [["Units", String(u.units)], u.repair ? ["Out for repair", String(u.repair)] : null, u.gone ? ["Written off or sold", String(u.gone)] : null, ["Deposit cards held", String(u.cardsKept)], ["Unpaid holds", String(u.held)], ["Fees charged", `${u.fees}, ${cash(u.feesMinor)}`], u.payLinks ? ["Pay links waiting", String(u.payLinks)] : null] };
+  return {};
 }
 
 // Ways to sell (beta, control-room/waysBeta.js): six more things a shop can sell, each off until turned on here. A way
@@ -4926,31 +4686,13 @@ function waysBetaSection(shop) {
       });
       return flip;
     };
-    // One line per way: its name, where it stands, the switch (only for a built way, or one to turn off) and the owner's side.
-    fill(slot, ...ways.map((w) => el("div", { className: "cr-actions", dataset: { way: w.id } },
-      el("strong", { textContent: w.label }),
-      !w.built && !w.on ? pill("neutral", "not built yet") : w.on ? pill("success", "on") : pill("neutral", "off"),
-      w.asked ? pill("info", "asked for at sign-up") : null,
-      w.built || w.on ? flipOf(w) : null,
-      w.on && w.built && !w.ownerOn ? flipOf(w, true) : null,
-      w.use && w.id === "events" ? meta(`${w.use.events} ${w.use.events === 1 ? "event" : "events"}`, `${w.use.coming} coming`, `${w.use.ticketsSold} ${w.use.ticketsSold === 1 ? "ticket" : "tickets"} sold`) : null,
-      w.use && w.id === "giving" ? meta(`${w.use.gifts} ${w.use.gifts === 1 ? "gift" : "gifts"}`, `${money(w.use.givenMinor, w.use.currency)} given`,
-        w.use.receipts ? `${w.use.receipts} tax ${w.use.receipts === 1 ? "receipt" : "receipts"}` : null,
-        w.use.fundraisers?.count ? `${w.use.fundraisers.live ? "a fundraiser running" : "no fundraiser running"}, ${money(w.use.fundraisers.raisedMinor, w.use.currency)} raised in all` : null) : null,
-      w.use && w.id === "giving" ? blockedPill(w.use.blocked) : null,
-      w.use && w.id === "memberships" ? meta(`${w.use.members} ${w.use.members === 1 ? "member" : "members"}`, w.use.trial ? `${w.use.trial} on a free trial` : null,
-        `${money(w.use.monthlyMinor, w.use.currency)} a month`) : null,
-      w.use && w.id === "memberships" && (w.use.gifts || w.use.paused || w.use.posts) ? meta(w.use.gifts ? `${w.use.gifts} given as ${w.use.gifts === 1 ? "a gift" : "gifts"}` : null,
-        w.use.paused ? `${w.use.paused} paused` : null, w.use.posts ? `${w.use.posts} ${w.use.posts === 1 ? "post" : "posts"}` : null) : null,
-      w.use && w.id === "memberships" && w.use.plans?.length ? meta(...w.use.plans.map((p) => `${p.name}: ${p.members}`)) : null,
-      w.use && w.id === "memberships" && w.use.pastDue ? pill("warning", `${w.use.pastDue} ${w.use.pastDue === 1 ? "payment" : "payments"} failed`) : null,
-      w.use && w.id === "rentals" ? meta(`${w.use.items} ${w.use.items === 1 ? "item" : "items"}, ${w.use.units} ${w.use.units === 1 ? "unit" : "units"}`,
-        w.use.repair ? `${w.use.repair} out for repair` : null, w.use.gone ? `${w.use.gone} written off or sold` : null,
-        `${w.use.coming} coming`, `${w.use.out} out now`) : null,
-      w.use && w.id === "rentals" ? meta(`${w.use.cardsKept} deposit ${w.use.cardsKept === 1 ? "card" : "cards"} held`, `${w.use.held} unpaid ${w.use.held === 1 ? "hold" : "holds"}`,
-        `${w.use.fees} ${w.use.fees === 1 ? "fee" : "fees"} charged, ${money(w.use.feesMinor, w.use.currency)}`, w.use.payLinks ? `${w.use.payLinks} pay ${w.use.payLinks === 1 ? "link" : "links"} waiting` : null) : null,
-      w.use && w.id === "rentals" && w.use.late ? pill("warning", `${w.use.late} ${w.use.late === 1 ? "rental" : "rentals"} late`) : null,
-      w.on ? meta(w.ownerOn ? "showing in the shop" : "switched off in the shop", w.changedAt ? `turned on ${dateOnly(w.changedAt)}${w.changedBy ? ` by ${w.changedBy}` : ""}` : null) : null)));
+    // One line per way: where it stands, the switch (only for a built way, or one to turn off), and what it's used for.
+    fill(slot, rows({ el }, ways.map((w) => {
+      const { sub, warn, more } = wayUse(w);
+      return wayRow({ el, id: w.id, label: w.label, built: w.built, on: w.on, asked: w.asked, warn,
+        sub: [sub, w.on ? (w.ownerOn ? "showing in the shop" : "switched off in the shop") : null, w.on && w.changedAt ? `turned on ${dateOnly(w.changedAt)}${w.changedBy ? ` by ${w.changedBy}` : ""}` : null].filter(Boolean).join(", ") || null,
+        buttons: [w.on && w.built && !w.ownerOn ? flipOf(w, true) : null, w.built || w.on ? flipOf(w) : null].filter(Boolean), more: more?.length ? [facts({ el }, more)] : [] });
+    }), { label: "Ways to sell" }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   show();
   return slot;
@@ -5110,58 +4852,52 @@ $("#bookings-beta-tests").addEventListener("click", async (event) => {
 });
 
 // Newsletters the press sent, its morning emails (orders digest, running low) and orders shipped in parts or added to.
-const ISSUE_WORDS = { queued: "waiting to send", sending: "sending", sent: "sent", paused: "stopped part-way", cancelled: "cancelled", failed: "failed" };
+const ISSUE_WORDS = { queued: "Waiting to send", sending: "Sending", sent: "Sent", paused: "Stopped part-way", cancelled: "Cancelled", failed: "Failed" };
 function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
     const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg, productsRound2: pr } = features;
-    fill(slot, ...factLines(
-      ...(n?.paused ?? []).map((p) => el("p", { className: "rp-hint", textContent: `Newsletter stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}` })),
-      el("p", { className: "rp-hint", textContent: n
+    const lines = [
+      ...(n?.paused ?? []).map((p) => (`Newsletter stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}`)),
+      (n
         ? `Newsletters: ${plural(n.sentIssues, "sent")} of ${n.issues}, reaching ${plural(n.people, "person", "people")} in all${n.lastSentAt ? `, the last on ${dateOnly(n.lastSentAt)}` : ""}.`
-        : "Newsletters: none written yet." }),
-      el("p", { className: "rp-hint", textContent: `Morning emails: orders needing them ${a.ordersDigest ? "on" : "off"}; running low ${a.lowStock ? "on" : "off"}${a.low || a.out ? ` (${a.low} running low, ${a.out} sold out right now)` : ""}.` }),
-      el("p", { className: "rp-hint", textContent: b
+        : "Newsletters: none written yet."),
+      (`Morning emails: orders needing them ${a.ordersDigest ? "on" : "off"}; running low ${a.lowStock ? "on" : "off"}${a.low || a.out ? ` (${a.low} running low, ${a.out} sold out right now)` : ""}.`),
+      (b
         ? `Blog: ${plural(b.live, "post")} showing${b.latest ? ` (newest "${b.latest.title}", ${dateOnly(`${b.latest.day}T12:00:00Z`)})` : ""}${b.scheduled ? `, ${b.scheduled} dated ahead and waiting for ${b.scheduled === 1 ? "its" : "their"} day` : ""}${b.drafts ? `, ${plural(b.drafts, "draft")}` : ""}. ${b.takingComments || b.waiting || b.approved ? `${plural(b.takingComments, "post")} ${b.takingComments === 1 ? "takes" : "take"} comments: ${b.waiting} waiting for approval in Reviews, ${b.approved} published${b.lastCommentAt ? `, the last on ${dateOnly(b.lastCommentAt)}` : ""}.` : "No post takes comments."}`
-        : "Blog: no posts yet." }),
-      el("p", { className: "rp-hint", textContent: pf
+        : "Blog: no posts yet."),
+      (pf
         ? `Own product details: ${pf.fields.map((f) => `${f.label} (${f.kind}${f.groups ? `, for ${plural(f.groups, "kind")} of product` : ""}${f.details ? ", in the Details tab" : ""}${f.badge ? ", as a badge" : ""}): ${f.answered} of ${plural(pf.products, "product")} answered`).join("; ")}.`
-        : "Own product details: none yet." }),
-      el("p", { className: "rp-hint", textContent: ch
+        : "Own product details: none yet."),
+      (ch
         ? `Sizes and colours: ${plural(ch.products, "product")} with ${plural(ch.combinations, "combination")}${ch.notMade ? ` (${ch.notMade} not made)` : ""}, shown as ${ch.shownAs}. ${ch.ownSalePrice} with their own sale price, ${ch.ownWeight} with their own weight; ${plural(ch.photoPerColour, "product")} with a photo per colour, ${ch.ownDots} with their own colour dots. Biggest: "${ch.biggest.title}" (${ch.biggest.combinations}).`
-        : "Sizes and colours: no product has them." }),
-      el("p", { className: "rp-hint", textContent: pr
+        : "Sizes and colours: no product has them."),
+      (pr
         ? `Products: ${pr.withKind} of ${plural(pr.products, "product")} with a product kind (${pr.kindPicked} picked by the owner). ${pr.collections ? `${plural(pr.collections, "collection")}${pr.selfFilling ? ` (${pr.selfFilling} self-filling)` : ""}${pr.hiddenCollections ? `, ${pr.hiddenCollections} hidden` : ""}${pr.emptyCollections ? `, ${pr.emptyCollections} empty` : ""}.` : "No collections."} ${pr.tags ? `${plural(pr.tags, "tag")} on ${plural(pr.tagged, "product")}.` : "No tags."} Goes well with picked by hand on ${plural(pr.goesWellWithPicked, "product")}. ${pr.launchesAhead ? `${plural(pr.launchesAhead, "launch", "launches")} ahead, next "${pr.nextLaunch.title}" on ${dateOnly(pr.nextLaunch.at)}` : "No launch ahead"}${pr.launchesPassed ? ` (${pr.launchesPassed} launch time passed, still marked coming soon until the morning check)` : ""}. ${plural(pr.limited, "product")} with a limit per order, ${pr.ownLowPoint} with their own running-low point. Table saves: ${pr.tableSaves}${pr.lastTableSave ? ` (last ${dateOnly(pr.lastTableSave)})` : ""}, quick changes from the list: ${pr.quickSaves}.`
-        : "Products: none yet." }),
-      el("p", { className: "rp-hint", textContent: gg
+        : "Products: none yet."),
+      (gg
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
-        : "Ready for Google: no live products yet." }),
-      el("p", { className: "rp-hint", textContent: features.aiCrawlers === false
+        : "Ready for Google: no live products yet."),
+      (features.aiCrawlers === false
         ? "AI tools: the shop asked them not to read it (Marketing › Search), so its summary for them (agent-commerce.json) is off too. Google is not affected."
-        : "AI tools: welcome to read the shop (Marketing › Search); its summary for them (agent-commerce.json) goes out with its pages." }),
-      el("p", { className: "rp-hint", textContent: `Visits from AI tools in the last 30 days: ${features.aiVisits}. Search engines last told about changed pages: ${features.indexNowAt ? dateOnly(features.indexNowAt) : "not yet"}.` }),
-      el("p", { className: "rp-hint", textContent: ab?.length
+        : "AI tools: welcome to read the shop (Marketing › Search); its summary for them (agent-commerce.json) goes out with its pages."),
+      (`Visits from AI tools in the last 30 days: ${features.aiVisits}. Search engines last told about changed pages: ${features.indexNowAt ? dateOnly(features.indexNowAt) : "not yet"}.`),
+      (ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
-        : "App blocks: none." }),
-      el("p", { className: "rp-hint", textContent: fm?.forms.length
+        : "App blocks: none."),
+      (fm?.forms.length
         ? `Forms on the website: ${fm.forms.map((f) => `${f.name} (${plural(f.questions, "question")}), ${plural(f.answers, "answer")} in the newest messages`).join("; ")}${fm.elsewhere ? `; ${plural(fm.elsewhere, "answer")} from forms no longer on the website` : ""}.`
-        : fm?.elsewhere ? `Forms: none on the website now; ${plural(fm.elsewhere, "answer")} from earlier forms.` : "Forms: none." }),
-      el("p", { className: "rp-hint", textContent: pp ? `Pages behind a password: ${pp}.` : "Pages behind a password: none." }),
-      el("p", { className: "rp-hint", textContent: cs?.on
+        : fm?.elsewhere ? `Forms: none on the website now; ${plural(fm.elsewhere, "answer")} from earlier forms.` : "Forms: none."),
+      (pp ? `Pages behind a password: ${pp}.` : "Pages behind a password: none."),
+      (cs?.on
         ? `Coming-soon page: up, in the ${cs.look === "shop" ? "shop's own look" : "poster look"}${cs.date ? `, opening ${cs.date}` : ""}${cs.signup ? ", with the Tell me box" : ""}.`
-        : "Coming-soon page: off (the website is open)." }),
-      el("p", { className: "rp-hint", textContent: `Last 90 days: ${plural(o.partShipped, "order")} shipped in parts (${plural(o.parts, "parcel")}${o.partRefunded ? `, ${o.partRefunded} refunded with the sent copies kept off the shelf` : ""}), ${plural(o.itemsAdded, "order")} of items added after payment (${o.paidAdded} paid${o.byCustomer ? `; ${o.byCustomer} added by customers from their order page, ${o.byCustomerPaid} paid` : ""}).` }),
-      n?.latest.length ? table({
-        caption: "Latest newsletters",
-        rows: n.latest,
-        columns: [
-          { header: "Newsletter", lead: true, render: (i) => el("div", {}, el("p", { className: "cr-title", textContent: i.subject || "(no subject)" }), i.status === "paused" ? pill("warning", "needs a look") : null) },
-          { header: "Where it stands", render: (i) => ISSUE_WORDS[i.status] ?? i.status },
-          { header: "Sent to", render: (i) => el("span", { className: "rp-mono", textContent: String(i.sent) }) },
-          { header: "Details", render: (i) => meta(i.failed ? `${i.failed} couldn't be sent` : null, i.skipped ? `${i.skipped} skipped` : null, i.finishedAt ? `finished ${dateOnly(i.finishedAt)}` : i.createdAt ? `written ${dateOnly(i.createdAt)}` : null) },
-        ],
-      }) : null));
+        : "Coming-soon page: off (the website is open)."),
+      (`Last 90 days: ${plural(o.partShipped, "order")} shipped in parts (${plural(o.parts, "parcel")}${o.partRefunded ? `, ${o.partRefunded} refunded with the sent copies kept off the shelf` : ""}), ${plural(o.itemsAdded, "order")} of items added after payment (${o.paidAdded} paid${o.byCustomer ? `; ${o.byCustomer} added by customers from their order page, ${o.byCustomerPaid} paid` : ""}).`),
+    ];
+    fill(slot, ...renderUsing({ el, lines, newsletters: n?.latest.length ? el("div", {}, el("h3", { className: "cr-small-head", textContent: "Its newest newsletters" }), rows({ el }, n.latest.map((i) => ({ mark: "mail", tint: i.status === "paused" || i.status === "failed" ? "apricot" : "lilac", title: i.subject || "No subject",
+      sub: [`sent to ${plural(i.sent, "person", "people")}`, i.failed ? `${i.failed} couldn’t be sent` : null, i.skipped ? `${i.skipped} skipped` : null, i.finishedAt ? `finished ${dateOnly(i.finishedAt)}` : i.createdAt ? `written ${dateOnly(i.createdAt)}` : null].filter(Boolean).join(", ").replace(/^s/, "S"),
+      level: { sent: "good", paused: "warn", failed: "bad" }[i.status] ?? "none", words: ISSUE_WORDS[i.status] ?? i.status })), { label: "Its newest newsletters", shown: 4 })) : null }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5172,16 +4908,7 @@ function sellReadySection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's settings…" }));
   api("POST", "/control/sell-ready", { shopId: shop.shopId }).then(({ ready, words }) => {
     if (!ready) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const tax = { rates: [pill("success", "tax rates set"), meta(plural(ready.rates, "rate"))], off: [pill("neutral", "doesn't collect tax yet")], none: [pill("warning", "no tax rates"), meta("checkout charges no tax")] }[ready.tax];
-    fill(slot,
-      el("div", {}, ...tax),
-      // Settings › Sales tax (tax plan, 5 December 2026): the shop's answers in one line.
-      el("p", { className: "rp-hint", textContent: ready.setup ? `Sales tax: ${ready.setup}` : "Sales tax: hasn't answered Settings › Sales tax yet." }),
-      // Returns past due that the shop hasn't marked filed in its Tax centre (taxReturns.js); a nil return still counts.
-      ready.unfiled?.length ? el("div", {}, pill("warning", `${plural(ready.unfiled.length, "return")} not marked filed`),
-        meta(ready.unfiled.slice(0, 3).map((r) => `${r.office} ${r.label} (due ${dateOnly(`${r.due}T12:00:00`)})`).join(" · ") + (ready.unfiled.length > 3 ? ` · ${ready.unfiled.length - 3} more` : ""))) : null,
-      ready.rateFiles ? el("p", { className: "rp-hint", textContent: `US local rates: ${ready.rateFiles.states} states, built ${dateOnly(ready.rateFiles.built)}${ready.rateFiles.stale ? ". Older than 40 days: the monthly build didn't run, check Deploy." : "."}` }) : null,
-      el("div", {}, ready.missingPolicies.length ? pill("danger", `missing: ${ready.missingPolicies.join(", ").toLowerCase()}`) : pill("success", "all four policies written")));
+    fill(slot, renderPolicies({ el, ready, day: dateOnly }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5190,15 +4917,7 @@ function shopLookSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-look", { shopId: shop.shopId }).then(({ look, words }) => {
     if (!look) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    fill(slot,
-      look.waiting ? el("p", { className: "rp-hint", textContent: `Picked ${lookWords(look.welcome.theme)} in Choose your website but hasn't published it, so shoppers still see the plain starting design. Studio › Publish puts it live.` }) : null,
-      el("p", { className: "rp-hint", textContent: look.live
-        ? `Shoppers see ${look.live.name}${look.template ? ` (the ${lookWords(look.template)} template)` : ""}${look.publishedAt ? `, published ${dateOnly(look.publishedAt)}` : ""}.`
-        : look.publishedAt ? `Shoppers see the press's own design (not from a ready-made look), published ${dateOnly(look.publishedAt)}.` : "Nothing published from Studio yet." }),
-      look.templateDetails?.length ? el("p", { className: "rp-hint", textContent: `Changed the template's ${look.templateDetails.join(", ")} in Studio (Reset template details on the Themes page puts them back).` }) : null,
-      look.samples ? el("p", { className: "rp-hint", textContent: `${plural(look.samples, "section")} on the website still show the starter's sample words and pictures (marked Sample in Studio › Page layout).` }) : null,
-      look.draft ? el("p", { className: "rp-hint", textContent: `Trying ${look.draft.name} in Studio, not published.` }) : null,
-      look.welcome ? el("p", { className: "rp-hint", textContent: `Choose your website: ${look.welcome.skipped ? "skipped, so it took" : "picked"} ${lookWords(look.welcome.theme)}${look.welcome.at ? ` on ${dateOnly(look.welcome.at)}` : ""}.` }) : null);
+    fill(slot, renderLook({ el, look, lookWords, day: dateOnly }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5241,20 +4960,8 @@ function shopEmailsSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the email log…" }));
   api("POST", "/control/shop-emails", { shopId: shop.shopId }).then((found) => {
     if (!found.emails) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: found.words }));
-    const month = `This month: ${plural(found.receiptsThisMonth, "receipt")} sent${found.lastReceiptAt ? ` (last receipt ${dateOnly(found.lastReceiptAt)})` : ""}, ${plural(found.sentThisMonth, "email")} in all${found.failedThisMonth ? `, ${found.failedThisMonth} couldn't be sent` : ""}.`;
-    if (!found.emails.length) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: "The platform hasn't emailed this press yet." }));
-    fill(slot,
-      el("p", { className: "rp-hint", textContent: month }),
-      table({
-        caption: "Emails to the press",
-        rows: found.emails,
-        columns: [
-          { header: "Email", lead: true, render: (m) => el("div", {}, el("p", { className: "cr-title", textContent: m.words }), m.error ? meta(m.error) : null, emailCopy(m)) },
-          { header: "When", render: (m) => (m.at ? when(m.at) : "?") },
-          { header: "", end: true, render: (m) => (m.sent ? pill("success", "sent") : pill("danger", "not sent")) },
-        ],
-      }),
-      found.more ? el("p", { className: "rp-hint", textContent: `${plural(found.more, "older email")} not shown. The timeline's Email filter lists them all.` }) : null);
+    if (!found.emails.length) return slot.replaceChildren(nothing({ el }, "No emails yet", "Receipts and notices from Colophon show here."));
+    fill(slot, ...renderEmailsToShop({ el, found, day: dateOnly, when, said: emailCopy }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5264,54 +4971,17 @@ function shopSocialSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the social channels…" }));
   api("POST", "/control/shop-social", { shopId: shop.shopId }).then((found) => {
     if (!found.networks) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: found.words }));
-    if (!found.networks.length) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: "No social channels connected." }));
-    const state = (n) => {
-      if (!n.connected) return pill("neutral", n.disconnectedAt ? "disconnected" : "not connected");
-      return n.problem === "lost" ? pill("warning", "stopped working") : pill("success", "connected");
-    };
-    fill(slot,
-      table({
-        caption: "Social channels",
-        rows: found.networks,
-        columns: [
-          { header: "Network", lead: true, render: (n) => el("div", {}, el("p", { className: "cr-title", textContent: n.name }), n.accountName ? meta(n.accountName) : null) },
-          { header: "Posts to", render: (n) => (n.connected ? plural(n.places, "place") : "—") },
-          { header: "Catalog", render: (n) => (n.catalog?.sentAt ? `sent ${dateOnly(n.catalog.sentAt)}` : n.network === "tiktok" ? "—" : "not sent") },
-          { header: "", end: true, render: (n) => el("div", {}, state(n), n.problem === "lost" && n.lostAt ? meta(`since ${dateOnly(n.lostAt)}`) : null) },
-        ],
-      }),
-      found.failedCount ? el("h4", { className: "cr-section", textContent: `Posts that didn't go out (${found.failedCount} in 30 days)` }) : null,
-      found.failedCount ? history(found.failed.map((f) => `${when(f.at)} · ${f.name ?? "?"} · ${f.detail ?? "no reason given"}`)) : null);
+    if (!found.networks.length) return slot.replaceChildren(nothing({ el }, "No social channels connected"));
+    fill(slot, ...renderSocial({ el, found, day: dateOnly, when }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
 
 // Outside apps on the shop: each app's permissions and its alerts that stopped getting through; the changes apps asked for.
-const CHANGE_TONE = { done: "success", refused: "warning", waiting: "neutral" };
-const CHANGE_WORDS = { done: "done", refused: "turned down", waiting: "waiting" };
 function shopAppsSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's apps…" }));
   api("POST", "/control/shop-apps", { shopId: shop.shopId }).then((found) => {
-    if (!found.apps.length && !found.changeCount) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: found.removed ? `No apps installed (${plural(found.removed, "app")} removed).` : "No apps installed." }));
-    fill(slot,
-      found.apps.length ? table({
-        caption: "Apps",
-        rows: found.apps,
-        columns: [
-          { header: "App", lead: true, render: (a) => el("div", {}, el("p", { className: "cr-title", style: "min-width: 8em", textContent: a.name }), meta(a.installedAt ? `since ${dateOnly(a.installedAt)}` : null, a.testing ? "maker's test" : null)) },
-          { header: "Can", render: (a) => a.permissions.map((p) => p.words).join(", ") || "—" },
-          { header: "", end: true, render: (a) => (a.failedAlerts ? el("div", {}, pill("warning", `${plural(a.failedAlerts, "alert")} not getting through`), a.lastError ? meta(a.lastError) : null) : pill("success", "alerts arriving")) },
-        ],
-      }) : el("p", { className: "rp-hint", textContent: "No apps installed now." }),
-      found.changeCount ? el("h4", { className: "cr-section", textContent: `Changes apps asked for (${found.changeCount}${found.refused ? `, ${found.refused} turned down` : ""})` }) : null,
-      found.changeCount ? table({
-        caption: "Changes apps asked for",
-        rows: found.changes,
-        columns: [
-          { header: "Change", lead: true, render: (c) => el("div", {}, el("p", { textContent: c.what }), meta(c.app, c.at ? when(c.at) : null)) },
-          { header: "", end: true, render: (c) => el("div", {}, pill(CHANGE_TONE[c.state], CHANGE_WORDS[c.state]), c.reason ? meta(c.reason) : null) },
-        ],
-      }) : null);
+    fill(slot, ...renderAppsOf({ el, found, day: dateOnly, when }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5322,24 +4992,7 @@ function shopChitChatsSection(shop) {
   const slot = el("div", {});
   api("POST", "/control/shop-chitchats", { shopId: shop.shopId }).then((found) => {
     if (!found.connected) return slot.remove();
-    const rows = [
-      ...found.problems.map((p) => ({ order: p.order, tone: "danger", state: "problem", more: [p.words, p.at ? when(p.at) : null] })),
-      ...found.waiting.map((w) => ({ order: w.order, tone: w.late ? "warning" : "neutral", state: w.late ? `waiting over ${found.waitingDays} days` : "waiting for tracking", more: [w.since ? `paid ${when(w.since)}` : null] })),
-    ];
-    const more = found.waitingCount + found.problemCount - rows.length;
-    fill(slot,
-      el("h4", { className: "cr-section", textContent: `Chit Chats orders${rows.length ? ` (${found.waitingCount} waiting${found.problemCount ? `, ${found.problemCount} with a problem` : ""})` : ""}` }),
-      found.lastProblem ? el("p", { className: "rp-hint", textContent: `Chit Chats stopped answering on ${dateOnly(found.lastProblem.at)}: ${found.lastProblem.words}` }) : null,
-      rows.length ? table({
-        caption: "Chit Chats orders",
-        rows,
-        columns: [
-          { header: "Order", lead: true, render: (r) => el("p", { className: "cr-title", textContent: r.order ?? "—" }) },
-          { header: "Details", render: (r) => meta(...r.more) },
-          { header: "", end: true, render: (r) => pill(r.tone, r.state) },
-        ],
-      }) : el("p", { className: "rp-hint", textContent: "No orders waiting for tracking." }),
-      more > 0 ? el("p", { className: "rp-hint", textContent: `${plural(more, "more order")} not shown.` }) : null);
+    fill(slot, renderParcels({ el, found, day: dateOnly, when }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5350,28 +5003,7 @@ function salesChannelsSection(shop) {
   api("POST", "/control/sales-channels", { shopId: shop.shopId }).then(({ channels, words }) => {
     if (!channels) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
     const cad = (n) => money(Math.round(n * 100), "CAD");
-    const { links, fair } = channels;
-    const rows = [
-      channels.hasShop && (links
-        ? { what: "Payment links", warn: Boolean(links.unpaid), amount: plural(links.paid, "paid sale"), more: [`${cad(links.amount)} paid`, `${links.recent} in the last 30 days`, links.waiting ? `${links.waiting} waiting to be paid` : null, links.lastPaidAt ? `last paid ${dateOnly(links.lastPaidAt)}` : `last made ${dateOnly(links.lastMadeAt)}`] }
-        : { what: "Payment links", amount: "none yet", more: ["no payment link made"] }),
-      channels.hasStockroom && (fair
-        ? { what: "Fair till", amount: plural(fair.sales, "sale"), more: [`${plural(fair.copies, "copy", "copies")}`, `${cad(fair.amount)}`, `${plural(fair.days, "selling day")}`, `${fair.recent} in the last 30 days`, fair.lastDay ? `last ${fair.lastDay}` : null] }
-        : { what: "Fair till", amount: channels.stockroom === "read" ? "none yet" : "—", more: [channels.stockroom === "read" ? "nothing rung up at a fair" : "the stockroom isn't made yet"] }),
-      fair?.helpers && { what: "Fair helpers", amount: plural(fair.helpers.sales, "sale"), more: [`rung up by ${plural(fair.helpers.people, "helper")}`, fair.helpers.lastAt ? `last ${dateOnly(fair.helpers.lastAt)}` : null] },
-    ].filter(Boolean);
-    const unpaid = links?.unpaid;
-    fill(slot,
-      unpaid ? el("p", { className: "rp-hint", textContent: `${plural(unpaid.count, "payment link")} (${cad(unpaid.amount)}) still unpaid ${unpaid.count === 1 ? `${unpaid.oldestDays} days after it was made` : `after 3 days or more, the oldest ${unpaid.oldestDays} days`}${unpaid.expired ? `, ${unpaid.expired} already closed` : ""}. ${unpaid.reminded ? `The shop has reminded the customer about ${unpaid.reminded}.` : "No reminder has gone to the customer yet (the shop sends one two days before a link closes)."} The press may think the customer paid.` }) : null,
-      rows.length ? table({
-      caption: "Payment links and fair till",
-      rows,
-      columns: [
-        { header: "Way", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title", textContent: r.what }), r.warn ? pill("warning", "needs a look") : null) },
-        { header: "How many", render: (r) => el("span", { className: "rp-mono", textContent: r.amount }) },
-        { header: "Details", render: (r) => meta(...r.more) },
-      ],
-    }) : el("p", { className: "rp-hint", textContent: "This plan has neither payment links nor a fair till." }));
+    fill(slot, ...renderAway({ el, channels, cad, day: dateOnly }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
@@ -5379,69 +5011,20 @@ function salesChannelsSection(shop) {
 function tookDataSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the records…" }));
   api("POST", "/control/took-data", { shopId: shop.shopId }).then(({ downloads, emailed, unreadable }) => {
-    const rows = [
-      ...downloads.map((d) => ({ at: d.at, how: d.kind === "folder" ? "Backed up to a folder on their computer" : "Downloaded it themselves", state: ["success", "saved"], more: [d.words] })),
-      ...emailed.map((e) => ({ at: e.at, how: `Emailed a link, asked by ${e.asked}`, state: e.status === "ready" ? ["success", "sent"] : e.status === "failed" ? ["warning", "failed"] : ["info", "being made"], more: [e.emailedTo ? `to ${e.emailedTo}` : null, e.expiresAt ? `link works until ${when(e.expiresAt)}` : null, e.problem] })),
-    ].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
     fill(slot,
-      unreadable ? el("p", { className: "rp-hint", textContent: "Couldn't read the shop's own records, so downloads they made themselves may be missing." }) : null,
-      rows.length ? table({
-        caption: "Took their data",
-        rows,
-        columns: [
-          { header: "How", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title", textContent: r.how }), pill(r.state[0], r.state[1])) },
-          { header: "When", render: (r) => el("span", { className: "rp-mono", textContent: r.at ? when(r.at) : "" }) },
-          { header: "Details", render: (r) => meta(...r.more) },
-        ],
-      }) : el("p", { className: "rp-hint", textContent: "Hasn't taken a copy of its data yet." }));
+      unreadable ? el("p", { className: "cr-foot-note", textContent: "Couldn’t read the shop’s own records, so copies it downloaded itself may be missing." }) : null,
+      renderTookData({ el, downloads, emailed, when }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   return slot;
 }
 
-/** The reads of the press's old shop address (Books › Import), newest first: what each found, or why not. */
-function oldShopReads(scans) {
-  if (!scans?.length) return null;
-  return el("div", {}, el("h4", { className: "cr-section", textContent: "Old shop reads" }), table({
-    caption: "Reads of the old shop's address",
-    rows: scans,
-    columns: [
-      { header: "Old shop", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title", textContent: r.host }), meta(r.at ? when(r.at) : null)) },
-      { header: "Result", render: (r) => (!r.ok ? pill("danger", "Didn't read") : r.partial ? pill("warning", "Part read") : pill("success", "Read")) },
-      { header: "Details", render: (r) => meta(...(r.ok ? [plural(r.products, "product"), r.forSale != null && !r.stockShown ? `${r.forSale} for sale` : null, r.stockShown ? "stock counts shown" : "no public stock", r.partial ? "stopped answering part way" : null] : [r.message])) },
-    ],
-  }));
-}
-
 function broughtOverSection(shop) {
-  const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
-  api("POST", "/control/brought-over", { shopId: shop.shopId }).then(({ brought, nothing, words, scans }) => {
-    if (!brought) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const reads = oldShopReads(scans);
-    if (nothing && !brought.move) return fill(slot, el("p", { className: "rp-hint", textContent: "Nothing brought over yet: no past orders, customers, gift cards, discount codes or old shop links." }), reads);
-    const cad = (n) => money(Math.round(n * 100), "CAD");
-    const rows = [
-      brought.orders && { what: "Past orders", amount: plural(brought.orders.count, "order"), more: [`${cad(brought.orders.amount)} in sales, history only`, plural(brought.orders.runs, "file"), brought.orders.removed ? `${brought.orders.removed} taken out again` : null, brought.orders.rerated ? `rate changed on ${plural(brought.orders.rerated, "order")}` : null, brought.orders.files?.length ? `from ${brought.orders.files.map((f) => `${f.file} (${f.orders})`).join(", ")}` : null, lastOn(brought.orders)] },
-      brought.customers && { what: "Customers", amount: plural(brought.customers.count, "customer"), more: [brought.customers.newsletter ? `${brought.customers.newsletter} joined the newsletter` : null, lastOn(brought.customers)] },
-      brought.giftCards && { what: "Gift cards", amount: plural(brought.giftCards.count, "card"), more: [`${cad(brought.giftCards.amount)} in balances`, lastOn(brought.giftCards)] },
-      brought.codes && { what: "Discount codes", amount: plural(brought.codes.count, "code"), more: [`${brought.codes.active} switched on`] },
-      brought.links && { what: "Old shop links", amount: plural(brought.links.count, "link"), more: ["now lead to the imported products", lastOn(brought.links)] },
-      brought.photos && { what: "Photos", amount: `${brought.photos.copied} copied`, more: [brought.photos.waiting ? `${brought.photos.waiting} still on the old shop` : "all copied", brought.photos.unreadable ? `${brought.photos.unreadable} couldn't be read` : null], warn: brought.photos.waiting > 0 || brought.photos.unreadable > 0 },
-    ].filter(Boolean);
-    const move = brought.move;
-    fill(slot,
-      move ? el("p", { className: "rp-hint", textContent: `Their move so far: ${move.done} of ${move.of} parts done${move.done < move.of ? ` (still to do: ${move.steps.filter((s) => !s.done).map((s) => s.title.toLowerCase()).join(", ")})` : ""}.${move.putAway ? " They put the list away." : ""}` }) : null,
-      brought.photos?.waiting ? el("p", { className: "rp-hint", textContent: "Some photos still live on the old shop. They are copied every hour; if the press closes the old shop first, those pictures are lost." }) : null,
-      rows.length ? table({
-        caption: "Brought over from the old shop",
-        rows,
-        columns: [
-          { header: "What", lead: true, render: (r) => el("div", {}, el("p", { className: "cr-title", textContent: r.what }), r.warn ? pill("warning", "needs a look") : null) },
-          { header: "How many", render: (r) => el("span", { className: "rp-mono", textContent: r.amount }) },
-          { header: "Details", render: (r) => meta(...r.more) },
-        ],
-      }) : el("p", { className: "rp-hint", textContent: "Nothing brought over yet." }),
-      reads);
-  }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
+  const title = "Brought over from the old shop";
+  const slot = el("div", {}, board({ el }, { title }, el("p", { className: "rp-hint", textContent: "Reading the shop’s records…" })));
+  api("POST", "/control/brought-over", { shopId: shop.shopId }).then(({ brought, nothing: none, words, scans }) => {
+    if (!brought) return slot.replaceChildren(board({ el }, { title }, el("p", { className: "rp-hint", textContent: words })));
+    fill(slot, renderBrought({ el, brought, nothing: none, reads: scans, cad: (n) => money(Math.round(n * 100), "CAD"), day: dateOnly, when }));
+  }).catch((failure) => slot.replaceChildren(board({ el }, { title }, el("p", { className: "rp-hint", textContent: failure.message }))));
   return slot;
 }
 
@@ -5449,13 +5032,13 @@ function broughtOverSection(shop) {
 function paymentReviewPanel(record) {
   const results = el("div", { role: "status" });
   const message = el("p", { className: "rp-hint", role: "alert" });
-  const refresh = button("Refresh payment checks", "secondary");
+  const refresh = button("Look now", "secondary");
   function draw(snapshot) {
     const failed = record.paymentCheckFailedAt;
     message.textContent = failed && (!snapshot || Date.parse(failed) > Date.parse(snapshot.at))
       ? "The daily check failed. Refresh to verify the current orders." : "";
     if (!snapshot) {
-      results.textContent = "No completed check recorded.";
+      results.textContent = "Not looked yet.";
       return;
     }
     results.replaceChildren(el("p", { textContent: when(snapshot.at) + " · " + snapshot.count + " orders still marked unpaid" }),
@@ -5475,8 +5058,7 @@ function paymentReviewPanel(record) {
     finally { refresh.disabled = false; }
   });
   return el("section", { className: "cr-list" },
-    el("h3", { className: "cr-section", textContent: "Payment confirmations" }),
-    el("p", { className: "rp-hint", textContent: "Checks orders flagged as paid by the provider between one hour and seven days ago. Refreshing does not charge, refund or email anyone." }),
+    el("p", { className: "rp-hint", textContent: "Looks for payments from the last 7 days that never became an order. Looking charges, refunds and emails no one." }),
     results, message, refresh);
 }
 

@@ -3,6 +3,7 @@
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
 import { waitsFor } from "./addressWords.js";
 import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { face, figureTile, split } from "./tiles.js";
 import { icon } from "./todayUi.js";
 import { PROTECTION_ROWS, protectionCount } from "./protectionUi.js";
 
@@ -128,14 +129,14 @@ export function renderWatch({ el, protection, repairs = 0, addresses = null, onO
   const pipes = addresses?.externalPipes ?? {};
   const go = (hash) => () => { window.location.hash = hash; };
   const list = [
-    ...PROTECTION_ROWS.map((row) => ({ n: protectionCount(protection, row.key), title: row.words, sub: row.why, open: () => onOpen(row.key), level: row.key === "problems" ? "bad" : "warn" })),
-    { n: repairs, title: "Things to repair", sub: "A daily check found them and couldn’t fix them alone", open: go("#repairs"), level: "warn" },
-    { n: pipes.payoutsPaused ?? 0, title: "Payouts on hold", sub: "The card company has stopped paying these shops out", open: go("#shops"), level: "bad" },
-    { n: pipes.switchingProviders ?? 0, title: "Changing card company", sub: "Shops part-way through moving to Stripe", open: go("#shops"), level: "warn" },
-    { n: pipes.expiringDomains ?? 0, title: "Web addresses about to run out", sub: "In the next 30 days", open: go("#domains-watch"), level: "warn" },
+    ...PROTECTION_ROWS.map((row) => ({ n: protectionCount(protection, row.key), mark: { olderTerms: "file", sellerMissing: "people", products: "tag", problems: "alert" }[row.key], title: row.words, sub: row.why, open: () => onOpen(row.key), level: row.key === "problems" ? "bad" : "warn" })),
+    { n: repairs, mark: "tool", title: "Things to repair", sub: "A daily check found them and couldn’t fix them alone", open: go("#repairs"), level: "warn" },
+    { n: pipes.payoutsPaused ?? 0, mark: "pause", title: "Payouts on hold", sub: "The card company has stopped paying these shops out", open: go("#shops"), level: "bad" },
+    { n: pipes.switchingProviders ?? 0, mark: "card", title: "Changing card company", sub: "Shops part-way through moving to Stripe", open: go("#shops"), level: "warn" },
+    { n: pipes.expiringDomains ?? 0, mark: "globe", title: "Web addresses about to run out", sub: "In the next 30 days", open: go("#domains-watch"), level: "warn" },
   ].filter((row) => row.n > 0);
   return board({ el }, { title: "Worth keeping an eye on" },
-    list.length ? rows({ el }, list.map(({ n, level, ...row }) => ({ ...row, end: String(n), dot: level })), { label: "Worth keeping an eye on" }) : nothing({ el }, "Nothing right now"));
+    list.length ? rows({ el }, list.map(({ n, level, ...row }) => ({ ...row, tint: level === "bad" ? "alert" : "apricot", end: String(n) })), { label: "Worth keeping an eye on" }) : nothing({ el }, "Nothing right now"));
 }
 
 // ── The shop helper ──
@@ -155,16 +156,16 @@ export function renderHelper({ el, view, onCopy, onDone }) {
   const share = tried ? view.failed / tried : 0;
   const open = view.open ?? [];
   return board(tools, { title: "Shop helper", aside: "This month, every shop" }, rows(tools, [
-    { title: tried ? plural(view.calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: view.seconds ? `${plural(view.seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion", level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(view.failed, tried)}` : "Quiet" },
+    { mark: "chat", tint: share >= 0.1 ? "apricot" : "mint", title: tried ? plural(view.calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: view.seconds ? `${plural(view.seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion", level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(view.failed, tried)}` : "Quiet" },
     ...view.models.map((m) => ({
-      title: modelName(m.model), sub: m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
+      mark: "spark", tint: m.proven ? "lilac" : "apricot", title: modelName(m.model), sub: m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
       level: m.proven ? "good" : "warn", words: m.proven ? "Answers and changes" : "Answers only",
     })),
     open.length ? {
-      title: plural(open.length, "wrong answer"), sub: "Owners told us. Add each one to the test, then tick it off.", level: "warn", words: "To add",
+      mark: "pencil", tint: "apricot", title: plural(open.length, "wrong answer"), sub: "Owners told us. Add each one to the test, then tick it off.", level: "warn", words: "To add",
       more: [rows(tools, open.map((m) => ({ title: m.asked, sub: [m.said && `It said: ${m.said}`, m.want && `Should have: ${m.want}`].filter(Boolean).join(" · ") || null, action: rowBtn(tools, "Done", () => onDone(m), `Done: ${m.asked}`) })), { label: "Wrong answers", shown: 10 }),
         linkBtn(tools, open.length === 1 ? "Copy it" : `Copy all ${open.length}`, () => onCopy(open.map(missWords).join("\n\n"), open.length))],
-    } : { title: "Wrong answers", sub: "What owners mark “Not right?” in the chat shows here", level: "good", words: "None waiting" },
+    } : { mark: "check", tint: "mint", title: "Wrong answers", sub: "What owners mark “Not right?” in the chat shows here", level: "good", words: "None waiting" },
   ], { label: "Shop helper" }));
 }
 
@@ -241,6 +242,9 @@ export const JOB_NAMES = Object.freeze({
   "paid-no-order": "Look for cards charged with no order", "starter-scores": "Test how fast the starters are", "search-watch": "See what Google sees", "phone-speed": "Time shops on a phone", "morning-look": "Look over every shop at six", "shop-pages": "Redraw changed shop pages for Google", "banned-scan": "Look for things that can’t be sold",
   "deletion-note": "Email you what’s about to be deleted", "restore-drill": "Open a backup to prove it works",
 });
+const JOB_ICONS = [[/address/, "globe"], [/backup|keep-times|deletion|restore/, "box"], [/bot|banned|self-checks|health|watch|look|checkup/, "search"], [/chitchats/, "truck"], [/speed|scores/, "run"], [/mailchimp|note|summary|messages|terms|tips|setup-clock/, "mail"], [/paid|cost|usage|bank|book|income|texts|helper|switch/, "card"], [/app|connect/, "link"], [/shop|closing/, "shops"]];
+const jobIcon = (name) => JOB_ICONS.find(([is]) => is.test(name))?.[1] ?? "clock";
+const JOB_TINT = { good: "mint", bad: "alert", none: "paper" };
 const everyWords = (minutes) => (minutes < 60 ? `Every ${minutes} minutes` : minutes < 1440 ? (minutes === 60 ? "Every hour" : `Every ${minutes / 60} hours`) : minutes < 7 * 1440 ? "Every day" : minutes < 28 * 1440 ? "Every week" : "Every month");
 const jobState = (job) => (job.late ? ["bad", "Late"] : job.never ? ["none", "Hasn’t run yet"] : job.lastRun?.ok ? ["good", "On time"] : ["bad", "Didn’t work"]);
 const plainShop = (words) => String(words).replace(/\bpress(es)?\b/gi, (word, more) => `${word[0] === "P" ? "S" : "s"}hop${more ? "s" : ""}`);
@@ -249,6 +253,10 @@ const plainShop = (words) => String(words).replace(/\bpress(es)?\b/gi, (word, mo
 export function renderAutomatic({ el, jobs, slo = null, onRun }) {
   const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
   const left = [...jobs];
+  const n = { good: 0, bad: 0, none: 0 };
+  for (const job of jobs) n[jobState(job)[0]] += 1;
+  const total = jobs.length ? figureTile({ el }, { title: n.bad ? "Needs a look" : "Running by itself", figure: `${n.good} of ${jobs.length}`, lead: n.bad ? `jobs ran on time. ${plural(n.bad, "one")} didn’t.`.replace(/(\d+) ones/, "$1") : "jobs ran on time.", tint: n.bad ? "apricot" : "mint" },
+    split({ el }, [{ words: `${n.good} on time`, n: n.good, tint: "ink" }, { words: `${n.bad} late or stopped`, n: n.bad, tint: "alert" }, { words: `${n.none} not run yet`, n: n.none, tint: "paper" }], "How the jobs are doing")) : null;
   const tiles = groups.map(([title, mine]) => {
     const list = left.filter(mine);
     for (const job of list) left.splice(left.indexOf(job), 1);
@@ -257,7 +265,7 @@ export function renderAutomatic({ el, jobs, slo = null, onRun }) {
       const [level, words] = jobState(job);
       const name = JOB_NAMES[job.name] ?? plainShop(job.words);
       return {
-        title: name, sub: [everyWords(job.every), job.lastRun ? `last ${agoWords(job.lastRun.startedAt)}` : ""].filter(Boolean).join(", "), level, words,
+        mark: jobIcon(job.name), tint: JOB_TINT[level], title: name, sub: [everyWords(job.every), job.lastRun ? `last ${agoWords(job.lastRun.startedAt)}` : ""].filter(Boolean).join(", "), level, words,
         more: [
           para({ el }, `${plainShop(job.words)}.`),
           job.lastRun && !job.lastRun.ok ? para({ el }, `What it said: ${job.lastRun.error ?? "nothing"}${job.lastSuccessAt ? `. It last worked ${agoWords(job.lastSuccessAt)}.` : ""}`) : null,
@@ -266,7 +274,7 @@ export function renderAutomatic({ el, jobs, slo = null, onRun }) {
       };
     }), { label: title, shown: list.length > 7 ? 6 : 0 }));
   }).filter(Boolean);
-  return [...tiles, slo ? speedTile({ el, slo }) : null].filter(Boolean);
+  return [total, ...tiles, slo ? speedTile({ el, slo }) : null].filter(Boolean);
 }
 function speedTile({ el, slo }) {
   const busiest = (slo.routes ?? []).slice(0, 10);
@@ -364,20 +372,23 @@ export function backupLine({ counts }) {
 export function renderEmailHealth({ el, data, siteOf, onResume, onOpen }) {
   const t = data.totals;
   const list = data.shops.filter((s) => s.sent || s.paused || s.atRisk);
-  return [board({ el }, { title: "This week", lead: t.sent ? `${t.sent.toLocaleString("en")} emails went out. ${t.bounced ? `${t.bounced} came back` : "None came back"}, ${t.complained ? `${t.complained} ${t.complained === 1 ? "was" : "were"} marked as spam` : "none were marked as spam"}.` : "No shop has sent an email this week." },
+  const stopped = data.shops.filter((s) => s.paused).length;
+  return [figureTile({ el }, { title: "Shops’ emails this week", figure: t.sent.toLocaleString("en"), lead: !t.sent ? "No shop has sent an email this week." : stopped ? `sent. ${plural(stopped, "shop’s newsletter is", "shops’ newsletters are")} stopped.` : "sent, and no newsletter had to stop.", tint: stopped ? "apricot" : "mint" },
+    t.sent ? split({ el }, [{ words: `${(t.sent - t.bounced - t.complained).toLocaleString("en")} arrived`, n: t.sent - t.bounced - t.complained, tint: "ink" }, { words: `${t.bounced} came back`, n: t.bounced, tint: "paper" }, { words: `${t.complained} marked as spam`, n: t.complained, tint: "alert" }], "Where this week’s emails ended up") : null),
+  board({ el }, { title: "Shop by shop" },
     list.length ? rows({ el }, list.map((s) => ({
       shop: { name: s.pressName, website: siteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s.shopId),
       sub: s.paused ? "Too many emails came back or were marked as spam. The shop has been told to clean its list." : [plural(s.sent, "email"), s.bounced ? `${s.bounced} came back` : "", s.complained ? `${s.complained} marked as spam` : ""].filter(Boolean).join(", "),
       level: s.paused ? "bad" : s.atRisk ? "warn" : "good", words: s.paused ? "Newsletter stopped" : s.atRisk ? "Getting close to a stop" : "Fine",
       action: s.paused ? rowBtn({ el }, "Turn it on", () => onResume(s), `Turn ${s.pressName}’s newsletter back on`) : null,
-    })), { label: "Emails by shop", shown: 15 }) : null)];
+    })), { label: "Emails by shop", shown: 15 }) : nothing({ el }, "Nothing to show yet", "Each shop shows here with its first email of the week."))];
 }
 
 // ── Things to repair ──
 /** What the daily checks couldn't fix alone. */
 export function renderRepairs({ el, repairs, open, nameOf, siteOf, onFixed, onResume }) {
   if (!repairs.length) return board({ el }, {}, nothing({ el }, open ? "Nothing to repair" : "Nothing repaired yet", open ? "When a daily check finds something it can’t fix alone, it shows here." : ""));
-  return board({ el }, {}, rows({ el }, repairs.map((item) => ({
+  return board({ el }, open ? { title: repairs.length === 1 ? "One thing to repair" : `${repairs.length} things to repair`, lead: "Open one to see what happened and what to do.", tint: "apricot" } : { title: "Repaired", aside: plural(repairs.length, "repair") }, rows({ el }, repairs.map((item) => ({
     ...(item.shopId ? { shop: { name: nameOf(item.shopId), website: siteOf(item.shopId) } } : { mark: "run" }), title: plainShop(item.problem),
     sub: [item.shopId ? nameOf(item.shopId) : "Colophon itself", open ? `seen ${item.count === 1 ? "once" : `${item.count} times`}, last ${agoWords(item.lastSeenAt)}` : `repaired ${agoWords(item.fixedAt)} by ${item.fixedBy}`].join(", "),
     more: [item.detail ? para({ el }, plainShop(item.detail)) : null, item.note ? para({ el }, `Note: ${item.note}`) : null,
@@ -440,32 +451,34 @@ export function renderSwitches({ el, state, shops, act }) {
   note.setAttribute("aria-label", "Note on the status page");
   const field = (label, control) => el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: label }), control);
   return board(tools, { title: "Switches", lead: backup ? `Emergency access is open until ${dayWords(state.seal.until)}, ${clock(state.seal.until)}. Every use is emailed to the owner.` : "Each one asks yes or no first. Your backup person can use them too." }, rows(tools, [
-    { mark: "run", title: "Updates to shops", sub: paused ? `Paused by ${paused.by ?? "Colophon itself"} ${agoWords(paused.at)}` : "They can go out", level: paused ? "warn" : "good", words: paused ? "Paused" : "On", action: rowBtn(tools, paused ? "Resume" : "Pause", () => act(paused ? "resume" : "pause"), paused ? "Resume updates to shops" : "Pause updates to shops") },
-    state.rollbackAvailable ? { mark: "back", title: "Take one shop back to an older version", sub: "Only that shop changes. It’s written in the shop’s history", more: [
+    { mark: "run", tint: paused ? "apricot" : "mint", title: "Updates to shops", sub: paused ? `Paused by ${paused.by ?? "Colophon itself"} ${agoWords(paused.at)}` : "They can go out", level: paused ? "warn" : "good", words: paused ? "Paused" : "On", action: rowBtn(tools, paused ? "Resume" : "Pause", () => act(paused ? "resume" : "pause"), paused ? "Resume updates to shops" : "Pause updates to shops") },
+    state.rollbackAvailable ? { mark: "back", tint: "sky", title: "Take one shop back to an older version", sub: "Only that shop changes. It’s written in the shop’s history", more: [
       el("div", { className: "cr-form-grid" }, field("Shop", pick), field("Version", version)),
       el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => (!pick.value ? pick.focus() : !version.value.trim() ? version.focus() : act("roll-back", { shopId: pick.value, name: pick.selectedOptions[0].textContent, version: version.value.trim() })))),
     ] } : null,
-    { mark: "flag", title: "A line on the status page", sub: posted ? `“${posted}”` : "For shops and shoppers, without starting a problem", level: posted ? "warn" : "none", words: posted ? "Showing now" : "Nothing up", more: [note,
+    { mark: "flag", tint: posted ? "apricot" : "lilac", title: "A line on the status page", sub: posted ? `“${posted}”` : "For shops and shoppers, without starting a problem", level: posted ? "warn" : "none", words: posted ? "Showing now" : "Nothing up", more: [note,
       el("div", { className: "cr-run-actions" }, outline(tools, posted ? "Change it" : "Put it up", () => (note.value.trim() ? act("note", { text: note.value.trim() }) : note.focus())), posted ? linkBtn(tools, "Take it down", () => act("note", { text: "" })) : null)] },
-    backup ? null : { mark: "card", title: "Move every shop’s card payments", sub: "Only if Colophon’s own Stripe account is stopped", action: el("a", { className: "rp-btn cr-outline cr-row-btn", href: "#payments", textContent: "Open" }) },
-    backup ? null : { mark: "alert", title: "Someone saw what they shouldn’t have", sub: "Write a privacy breach down the day you find it", action: el("a", { className: "rp-btn cr-outline cr-row-btn", href: "#breaches", textContent: "Open" }) },
+    backup ? null : { mark: "card", tint: "sky", title: "Move every shop’s card payments", sub: "Only if Colophon’s own Stripe account is stopped", action: el("a", { className: "rp-btn cr-outline cr-row-btn", href: "#payments", textContent: "Open" }) },
+    backup ? null : { mark: "alert", tint: "alert", title: "Someone saw what they shouldn’t have", sub: "Write a privacy breach down the day you find it", action: el("a", { className: "rp-btn cr-outline cr-row-btn", href: "#breaches", textContent: "Open" }) },
   ].filter(Boolean), { label: "Switches" }));
 }
 
 // ── History ──
+const DID = [[/fee|price|setting|bill|payment/, "tag", "sky"], [/invite|waitlist|member|admin|sign/, "people", "lilac"], [/update|release|roll/, "up", "mint"], [/job|repair/, "tool", "mint"], [/email|message|newsletter|note/, "mail", "lilac"], [/clos|delet|breach|problem|incident/, "alert", "apricot"]];
+const didIcon = (what) => { const found = DID.find(([is]) => is.test(String(what))); return found ? [found[1], found[2]] : ["pencil", "paper"]; };
 /** Everything anyone did, a tile a day. `say(entry)` puts one line in words. */
-export function renderHistory({ el, entries, say, nameOf, onOpen }) {
+export function renderHistory({ el, entries, say, nameOf, siteOf = () => null, onOpen }) {
   if (!entries.length) return [board({ el }, {}, nothing({ el }, "Nothing here", "Try another shop, a longer time or fewer words."))];
   const days = new Map();
   for (const entry of entries) { const key = new Date(entry.at).toDateString(); days.set(key, [...(days.get(key) ?? []), entry]); }
   const today = new Date().toDateString(), yesterday = new Date(Date.now() - DAY).toDateString();
   return [...days].map(([key, list]) => board({ el }, { title: key === today ? "Today" : key === yesterday ? "Yesterday" : new Date(key).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) },
-    el("ul", { className: "cr-log" }, ...list.map((entry) => {
+    rows({ el }, list.map((entry) => {
       const { words, detail } = say(entry);
-      const name = entry.shopId ? el("button", { type: "button", className: "cr-inline-btn", textContent: nameOf(entry.shopId) }) : null;
-      name?.addEventListener("click", () => onOpen(entry.shopId));
-      return el("li", {}, el("time", { textContent: clock(entry.at) }), el("div", {}, el("p", {}, words), detail ? el("p", { className: "cr-log-detail", textContent: detail }) : null), name);
-    }))));
+      const [name, tint] = didIcon(entry.what);
+      return { ...(entry.shopId ? { shop: { name: nameOf(entry.shopId), website: siteOf(entry.shopId) } } : { mark: name, tint }), title: words, open: entry.shopId ? () => onOpen(entry.shopId) : null,
+        sub: [entry.shopId ? nameOf(entry.shopId) : null, detail].filter(Boolean).join(". ") || null, end: clock(entry.at) };
+    }), { label: "What was done", shown: 30 })));
 }
 const ROLE = { "super-admin": ["Owner", "Can do everything"], support: ["Answers shops", "Can help shops, not change prices"], billing: ["Money", "Sees bills and prices"], viewer: ["Can look", "Can’t change anything"], backup: ["Backup person", "Only the emergency page"] };
-export const renderPeople = ({ el, members }) => board({ el }, { title: "Who can open the control room" }, rows({ el }, members.map((m) => ({ mark: "people", title: m.email, sub: [ROLE[m.role]?.[0] ?? m.role, ROLE[m.role]?.[1], m.lastActiveAt ? `Last here ${agoWords(m.lastActiveAt)}` : "Not been in yet"].filter(Boolean).join(". ") })), { label: "People" }));
+export const renderPeople = ({ el, members }) => board({ el }, { title: "Who can open the control room" }, rows({ el }, members.map((m) => ({ picture: face({ el }, m.email), title: m.email, sub: [ROLE[m.role]?.[0] ?? m.role, ROLE[m.role]?.[1], m.lastActiveAt ? `Last here ${agoWords(m.lastActiveAt)}` : "Not been in yet"].filter(Boolean).join(". ") })), { label: "People" }));

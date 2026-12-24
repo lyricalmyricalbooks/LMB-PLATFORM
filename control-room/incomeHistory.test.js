@@ -158,7 +158,7 @@ test("GET /api/control/income is for platform admins only, and every income rout
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   for (const path of Object.keys(businessRoutes({}))) assert.ok(app.includes(`"${path.split(" ")[1].replace("/api", "")}"`), path);
-  for (const id of ["income-figures", "revenue-intel", "payment-trouble", "leaving", "save-list"]) assert.match(page, new RegExp(`id="${id}"`), id);
+  for (const id of ["income-figures", "revenue-intel", "might-leave", "leaving"]) assert.match(page, new RegExp(`id="${id}"`), id);
 });
 
 test("the nightly record keeps the money at risk, and the line shows it per month", async () => {
