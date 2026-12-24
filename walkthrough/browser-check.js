@@ -371,8 +371,7 @@ async function checkAccount(browser, walk, log) {
     await page.goto(walk.url + "/account/");
     await page.waitForSelector("#view-signin");
     await page.goto(walk.url + "/account/?as=long-address-for-the-account-board@example.com");
-    await page.waitForSelector(".welcome img");
-    await page.locator(".welcome img").evaluate((img) => img.decode());
+    await page.waitForSelector(".welcome .shopfront");
     check(!await page.isVisible("#another") && !await page.isVisible("#attention"), "unexpected empty account actions");
     check(await page.locator(".welcome a").getAttribute("href") === "../join/", "first shop must resume setup");
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile account overflow");
