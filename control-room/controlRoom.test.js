@@ -1072,4 +1072,10 @@ test("Today's shops: real ones that are open to being looked after, never a test
   await w.registry.createShop("gone", { shopId: "gone", pressName: "Gone Press", status: "live", billing: { access: "closed" } });
   const { faces } = await w.room.today(ADMIN);
   assert.deepEqual(faces.map((f) => [f.shopId, f.name, f.live]), [["press-two", "Another Press", false]]);
+  // Its sales, for the tag over its building on the street.
+  assert.deepEqual([faces[0].week, faces[0].firstOrderOn], [null, null]);
+  const day = "2026-10-28";
+  await w.registry.updateShop("press-two", { sales: { at: "2026-10-28T12:00:00.000Z", days: { [day]: { orders: 3, cents: 9000 } }, fair: {}, firstOrderOn: day } });
+  const [sold] = (await w.room.today(ADMIN)).faces;
+  assert.deepEqual([sold.week, sold.firstOrderOn], [3, day]);
 });

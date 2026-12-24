@@ -1,0 +1,19 @@
+# Control room, round two
+
+Julian, 24 December 2026: "improve and add more features to the control room, make sure the design is top quality and make
+visuals better". Shown as a plan with pictures the same day; the answer was "Build it all, with The street (A)".
+
+What was agreed, in four steps:
+
+1. **Today is a street.** Every shop is a building with its website in the window. Sample shops can fill every page, clearly
+   marked, with nothing saved or sent. Blank pages say what will show there, with a drawing.
+2. **Real pictures of each shop's website**, retaken when the shop changes it, the older ones kept.
+3. **Live and Growth.** Live shows orders as they come in: how many, the amount, and the shop's website. Never who bought or
+   what. The terms and the trust page say that Colophon sees each order's amount.
+4. **The week, congratulations cards and picture announcements.** The owner presses send on every card.
+
+Choices made while building:
+
+- Sample shops are kept answers from the walkthrough, not a second set of screens: the pages are the real ones, and the switch
+  works for one browser tab only, so a new tab always opens on the real shops.
+- Nothing in this round uses AI, and nothing is charged to a shop.

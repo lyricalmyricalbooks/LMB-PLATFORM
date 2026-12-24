@@ -3,6 +3,7 @@
 // both use it. On a phone the list comes first and a conversation opens over it. Pure DOM through the `el` passed in.
 import { shopPicture } from "../shopPicture.js";
 import { agoWords, planWords } from "./shopsUi.js";
+import { blank } from "./rows.js";
 import { icon } from "./todayUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -54,7 +55,7 @@ export function renderInbox({ el }, { items, chosen, top = null, middle = null, 
   back.addEventListener("click", onBack);
   return el("div", { className: "cr-mail", dataset: { ...(reading && middle ? { reading: "" } : {}), ...(items.length ? {} : { empty: "" }) } },
     el("div", { className: "cr-tile cr-mail-side" }, top,
-      list ?? el("div", { className: "cr-mail-none" }, el("span", { className: "cr-mark", dataset: { tint: "mint" } }, icon("check", 22)), el("div", {}, el("p", { className: "cr-todo-title", textContent: empty.title }), empty.words ? el("p", { className: "cr-todo-why", textContent: empty.words }) : null))),
+      list ?? blank({ el }, { art: "letterbox", tint: "mint", title: empty.title, words: empty.words, samples: false })),
     middle ? el("div", { className: "cr-mail-open" }, back, middle) : null,
     side);
 }

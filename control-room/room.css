@@ -1235,12 +1235,9 @@
 
 /* Today: the to-do list with one tile beside it, then your shops. */
 .rp.cl .cr-now { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 16px; }
-.rp.cl :is(.cr-todo-tile, .cr-street-tile, .cr-growth, .cr-ready) { padding: 22px 24px; border-radius: 22px; }
-.rp.cl :is(.cr-todo-tile, .cr-street-tile, .cr-growth, .cr-ready) h2 { margin: 0; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp.cl :is(.cr-todo-tile, .cr-growth, .cr-ready) { padding: 22px 24px; border-radius: 22px; }
+.rp.cl :is(.cr-todo-tile, .cr-growth, .cr-ready) h2 { margin: 0; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp.cl .cr-todo-tile { padding-bottom: 12px; }
-.rp.cl .cr-street-tile { margin-top: 16px; }
-.rp.cl .cr-street-tile .cr-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 0; border: 0; }
-.rp.cl .cr-street-tile .cr-link { margin: 0; font: 500 14px/1.3 var(--rp-font-body); color: var(--rp-text); }
 .rp.cl #today-side { display: grid; min-width: 0; }
 
 .rp.cl .cr-todo-list { margin: 6px 0 0; padding: 0; list-style: none; }
@@ -1296,18 +1293,6 @@
 .rp.cl .cr-ready-grid i { aspect-ratio: 1.25; border-radius: 9px; background: color-mix(in srgb, var(--cl-on-dark-tile) 14%, transparent); }
 .rp.cl .cr-ready-grid i[data-done] { background: var(--cl-mint); }
 
-/* Your shops: pictures in a row, each opening its page. */
-.rp.cl .cr-street { display: grid; grid-template-columns: repeat(var(--shown, 5), minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.rp.cl .cr-street-shop { display: block; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--rp-text); font: 400 14px/1.45 var(--rp-font-body); text-align: left; cursor: pointer; }
-.rp.cl .cr-street-shop:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; }
-.rp.cl .cr-street-name { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
-.rp.cl .cr-street-name b { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.rp.cl .cr-street-shop:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.rp.cl .cr-street-words { display: block; padding-left: 17px; color: var(--rp-text-muted); }
-.rp.cl .cr-street .cr-dot { flex: none; width: 9px; height: 9px; margin: 0; background: var(--cl-dashed); }
-.rp.cl .cr-street .cr-dot[data-tone="good"] { background: var(--cl-dot-good); }
-.rp.cl .cr-street .cr-dot[data-tone="warn"] { background: var(--cl-dot-warn); }
-.rp.cl .cr-street .cr-dot[data-tone="bad"] { background: var(--cl-dot-bad); }
 
 /* While the first answer is on its way. */
 .rp.cl .cr-wait { padding: 6px 0 10px; }
@@ -1364,7 +1349,7 @@
   .rp.cl .cr-brand b { font: 700 23px/1 var(--rp-font-body); letter-spacing: -0.03em; }
   .rp.cl .cr-find { border-radius: 50%; }
   .rp.cl .cr-find > svg { display: block; }
-  .rp.cl :is(.cr-todo-tile, .cr-street-tile, .cr-growth, .cr-ready) { padding: 18px; }
+  .rp.cl :is(.cr-todo-tile, .cr-growth, .cr-ready) { padding: 18px; }
   .rp.cl .cr-todo-tile { padding-bottom: 8px; }
   .rp.cl .cr-todo-row { gap: 12px; align-items: center; }
   .rp.cl .cr-todo-row > :is(.cr-shot, .cr-mark-wide) { width: 64px; border-radius: 8px; }
@@ -1382,8 +1367,6 @@
   .rp.cl .cr-todo-row[data-lead] .cr-todo-words { flex: 1 1 calc(100% - 64px); }
   .rp.cl .cr-todo-row[data-next] .cr-todo-words { flex: 1 1 100%; }
   .rp.cl :is(.cr-todo-row[data-lead], .cr-todo-row[data-next]) .cr-todo-go { flex: 1 1 auto; min-height: 44px; justify-content: center; }
-  .rp.cl .cr-street { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62%; margin: 0 -18px; padding: 0 18px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
-  .rp.cl .cr-street > li { scroll-snap-align: start; }
   .rp.cl .rp-page-header .rp-btn, .rp.cl .cr-tabs a, .rp.cl .cr-link-btn, .rp.cl .cr-subtabs a, .rp.cl .cr-fix-step .rp-btn, .rp.cl .cr-note-foot .rp-btn { min-height: 44px; }
   .rp.cl .cr-subtabs a { border-radius: 22px; }
   .rp.cl .cr-tabs, .rp.cl .cr-subtabs { margin-inline: -16px; padding-inline: 16px; width: auto; max-width: none; }
@@ -1910,7 +1893,6 @@
 .rp.cl .cr-mail-top b { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .rp.cl .cr-mail-top time { flex: none; font: inherit; color: var(--rp-text-muted); }
 .rp.cl .cr-mail-line { display: -webkit-box; overflow: hidden; color: var(--rp-text-muted); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.rp.cl .cr-mail-none { display: flex; align-items: center; gap: 16px; padding: 14px 16px 18px; }
 .rp.cl .cr-mail-open { min-width: 0; }
 .rp.cl .cr-mail-back { display: none; border: 0; background: none; cursor: pointer; }
 .rp.cl .cr-talk.cr-tile { display: flex; flex-direction: column; gap: 20px; min-height: 520px; padding: 26px 24px 24px; border-radius: 22px; }
