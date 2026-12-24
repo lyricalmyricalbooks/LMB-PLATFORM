@@ -25,11 +25,11 @@ Each month a press pays the plan fee plus what its shop cost to run the month be
   by mistake.
 - **How it is billed.** The daily job `running-costs` (`runningCostJob.js`, 02:45 Toronto) bills last month from the
   3rd (the export settles by then): `billing.billRunningCosts` adds one Stripe invoice item to the shop's subscription
-  (idempotency key `running-cost-<shop>-<month>`, `discountable: false`, so the founding coupon takes off the fee only),
+  (idempotency key `running-cost-<shop>-<month>`, `discountable: false`),
   and it lands on the next monthly bill. Only the part of the month the plan was paid for counts (`paidShare`), so a
   trial month costs nothing. Test shops, ended plans and pay-as-you-sell presses are skipped. Each month is written on
   the subscription (`runningCosts[month]`, `lastRunningCost`) so a re-run adds nothing.
-- **No surprises.** Every day the job projects this month's bill (fee after any founding offer, plus the running cost
+- **No surprises.** Every day the job projects this month's bill (the fee plus the running cost
   so far drawn as a straight line to the month's end). If it passes the press's amount ($25 unless they choose another
   in Settings › Billing; 0 turns it off), they get one `bill-heads-up` email that month.
 - **What presses see.** The pricing page shows the fee and three example shops priced by `EXAMPLE_SHOPS` (quiet $5.51,
@@ -116,9 +116,7 @@ daily `closeDroppedApps` sweep then closes the shop (`access: "closed"`), and th
 The card and billing details are on the paying account's Stripe customer, shared by every shop it pays for, so only that
 account's holder may change them (`paidBy`, checked by both billing doors); a co-owner is refused.
 
-Settings: `liveSettings().payAsYouSell.basisPoints` (200 = 2%; 0 closes the option to new choices) and the founding
-offer (`foundingOffer.percentOff`, 25), which takes its share off both the percentage and the cap for a founding press
-(`founding: true` on the registry row or billing record). Both are read through services/settings.js `liveSettings`.
+Settings: `liveSettings().payAsYouSell.basisPoints` (200 = 2%; 0 closes the option to new choices), read through services/settings.js `liveSettings`.
 
 For the Plan & billing page's `payment-way` section: `paymentWayView(status, settings)` gives the words and the button
 ("Switch to pay as you sell" / "Switch to monthly"), and `paymentWayRoutes({ paymentWay, settings, ownerOnly })` the two
@@ -270,9 +268,6 @@ row and the registry's copy as `leaving: { reason, words, at }` and in the `canc
 
 ## The billing hub in the shop admin (22.1-22.5)
 
-- **Founding offer** (`founding.js`): the first `foundingOffer.presses` paying presses (first card saved, or pay as you
-  sell chosen) each take a place (`foundingSeats.claim`, one transaction) and get the coupon `colophon_founding_<percent>`
-  (duration forever) on their subscription. `status()` answers `founding: { percentOff, price }`.
 - **Hub calls** (`hub.js`, composed into `createBilling`): `paymentMethods`, `makePrimary`, `removeCard` (never the
   card paying a running plan, here or on another shop of the account), `billingDetails`, `saveBillingDetails` (name,
   email for bills, address, GST/HST `ca_gst_hst` or QST `ca_qst`), `upcomingBill`, `payNow`.
@@ -281,4 +276,4 @@ row and the registry's copy as `leaving: { reason, words, at }` and in the `canc
   keeps `{ kind: "declined", amount, nextTry }`; `invoice.paid` clears the one it settles and emails `payment-received`.
 - **Doors**: `/api/billing/*` (platform account page) and `/api/shop-billing/*` (the shop admin, accounts/shopBillingDoor.js)
   serve the same list, `billingCalls()` in accounts/billingRoutes.js. The card page may come back to the shop's own
-  `/admin` at its main address. The shop's `platform/plan` carries `hub`, `shopId` and `founding`.
+  `/admin` at its main address. The shop's `platform/plan` carries `hub` and `shopId`.

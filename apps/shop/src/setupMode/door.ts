@@ -64,8 +64,8 @@ export interface FreeNameCheck { name: string; address: string; problem: string;
 export type SetupChange = Partial<Pick<SetupPress, "plan" | "pressName" | "sells" | "country" | "look" | "lookStyle" | "adminLook" | "design" | "moving" | "language" | "domainChoice" | "freeName" | "sellingToday">>;
 
 /** A plan as GET /api/plans lists it. */
-export interface PlanOffer { plan: "shop" | "stockroom" | "both"; name: string; priceText: string; foundingPriceText?: string }
-export interface PlanList { plans: PlanOffer[]; trialDays: number; plusTax?: boolean; foundingOffer?: { percentOff: number; presses: number }; termsVersion?: string }
+export interface PlanOffer { plan: "shop" | "stockroom" | "both"; name: string; priceText: string }
+export interface PlanList { plans: PlanOffer[]; trialDays: number; plusTax?: boolean; termsVersion?: string }
 
 /** What Open my shop answers: the record (now `opening`) and how the shop is starting. */
 export interface OpenedShop {

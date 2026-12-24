@@ -60,20 +60,11 @@ function eachShopTile({ el, money, month, onOpen }) {
   return board({ el }, { title: "Each shop this month" }, el("ul", { className: "cr-each-list" }, ...list));
 }
 
-/** One square per founding place. */
-export function foundingTile({ el, founding, extra = [] }) {
-  const { active, percentOff, limit, taken } = founding;
-  const lead = active ? `${taken} of ${limit} taken. ${percentOff}% off for as long as they stay.` : `The offer is off. ${plural(taken, "shop keeps its place", "shops keep their places")}.`;
-  const drawn = Math.min(Math.max(limit, taken), 90);
-  return board({ el }, { title: "Founding places", lead },
-    el("div", { className: "cr-places", ariaHidden: "true" }, ...Array.from({ length: drawn }, (_, i) => el("i", { dataset: i < taken ? { taken: "" } : {} }))), ...extra);
-}
-
 /** Money, this month. `months` are the income record's twelve, the last one replaced by what is billed now. */
 export function renderMonth({ el, money, month, months, onOpen }) {
   return [
     pair({ el }, "narrow-first", keepTile({ el, money, month }), billedTile({ el, money, months, currency: month.currency })),
-    pair({ el }, "wide-first", eachShopTile({ el, money, month, onOpen }), foundingTile({ el, founding: month.founding })),
+    eachShopTile({ el, money, month, onOpen }),
   ];
 }
 
@@ -251,11 +242,6 @@ export const PRICE_TILES = Object.freeze([
     "usdPrices.both": ["Monthly fee in the US, US$", "For plans that start from now on. A shop that already pays keeps its fee."],
     trialDays: ["Free trial, days", "For shops that sign up from now on."],
     "payAsYouSell.basisPoints": ["Share of each website sale, %", "0 means no share."],
-  } },
-  { title: "Founding offer", lead: "Money off for the first shops, for as long as they stay.", founding: true, fields: {
-    "foundingOffer.percentOff": ["Percent off", "For places given from now on."],
-    "foundingOffer.presses": ["Places", ""],
-    "foundingOffer.giveBackUnpaid": ["Give a place back", "When a shop leaves before paying anything."],
   } },
   { title: "Who can join", lead: null, fields: {
     signupOpen: ["Anyone can sign up", "Off: only people you invite from the waitlist."],

@@ -39,7 +39,7 @@ import { answerBox, renderAsker, renderInbox, renderTalk, sinceWords, waitingLin
 import { mightLeave, renderLeaving, renderWhyTheyLeave } from "./ui/leavingUi.js";
 import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
 import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
-import { foundingTile, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
+import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
@@ -2789,7 +2789,7 @@ $("#invite-form").addEventListener("submit", async (event) => {
   form.reset();
 });
 
-// ── Platform settings (plan 9.4): sign-up, the daily cap, prices, trial, founding offer, pay as you sell. ──
+// ── Platform settings (plan 9.4): sign-up, the daily cap, prices, trial, pay as you sell. ──
 // Money shows in dollars and the pay-as-you-sell share as a percent; the server keeps cents and hundredths of a percent.
 const toShown = (field, value) => (field.kind === "cents" ? (value / 100).toFixed(2) : field.kind === "basisPoints" ? String(value / 100) : String(value));
 const fromShown = (field, text) => (field.kind === "cents" || field.kind === "basisPoints" ? Math.round(Number(text) * 100) : Number(text));
@@ -2820,18 +2820,15 @@ async function loadSettings() {
 function paintSettings() {
   if (!lastSettings) return;
   const left = [...lastSettings.fields];
-  const grid = (fields, words = {}) => [
-    el("div", { className: "cr-form-grid" }, ...fields.filter((f) => f.kind !== "yesNo").map((f) => settingField(f, lastSettings, words[f.path]))),
-    ...fields.filter((f) => f.kind === "yesNo").map((f) => settingField(f, lastSettings, words[f.path])),
-  ].filter((node) => node.childElementCount);
+  // Boxes to type in first, then the switches beside them, so one tile fills the row.
+  const grid = (fields, words = {}) => el("div", { className: "cr-form-grid" }, ...[...fields].sort((a, b) => (a.kind === "yesNo") - (b.kind === "yesNo")).map((f) => settingField(f, lastSettings, words[f.path])));
   const tiles = PRICE_TILES.map((t) => {
     const mine = left.filter((f) => t.fields[f.path]);
     for (const f of mine) left.splice(left.indexOf(f), 1);
     if (!mine.length) return null;
-    return t.founding && lastMonth ? foundingTile({ el, founding: lastMonth.founding, extra: grid(mine, t.fields) }) : board({ el }, { title: t.title, lead: t.lead }, ...grid(mine, t.fields));
+    return board({ el }, { title: t.title, lead: t.lead }, grid(mine, t.fields));
   });
-  const [fees, ...others] = tiles.filter(Boolean);
-  fill($("#settings-fields"), fees, el("div", { className: "cr-boards", dataset: { shape: "even" } }, ...others), left.length ? board({ el }, { title: "Everything else" }, ...grid(left)) : null);
+  fill($("#settings-fields"), ...tiles.filter(Boolean), left.length ? board({ el }, { title: "Everything else" }, grid(left)) : null);
   const { updatedAt, updatedBy } = lastSettings;
   $("#settings-updated").textContent = updatedAt ? `Last changed ${dateOnly(updatedAt)} by ${updatedBy}` : "Nothing changed yet.";
 }
@@ -3413,7 +3410,6 @@ async function loadMoney() {
     return;
   }
   paintMoney();
-  paintSettings();
 }
 function paintMoney() {
   if (!lastMonth) return;

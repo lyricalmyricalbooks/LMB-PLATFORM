@@ -15,10 +15,8 @@
 // services/payments reads at each checkout (payAsYouSell.js). The terms are fixed when the press chooses: a later change
 // of the setting applies to new choices only.
 //
-// Settings: `liveSettings().payAsYouSell.basisPoints` (default 200 = 2%; 0 closes the option to new choices) and the
-// founding offer (`foundingOffer.percentOff`, default 25), which takes its share off both the percentage and the cap for
-// a founding press (the registry row's or billing record's `founding: true`). The cap is the plan's monthly price.
-// Both come from services/settings.js `liveSettings({ env, store })`.
+// Settings: `liveSettings().payAsYouSell.basisPoints` (default 200 = 2%; 0 closes the option to new choices),
+// from services/settings.js `liveSettings({ env, store })`.
 import { ACCESS, BillingError, dateText } from "./billing.js";
 import { planPrice } from "./plans.js";
 import { liveSettings, priceText } from "../settings.js";
@@ -38,13 +36,11 @@ export const percentText = (basisPoints) => `${Number((basisPoints / 100).toFixe
  * The pay-as-you-sell terms a press choosing now gets: { basisPoints, capMinor, currency }. Refuses, in plain words,
  * the stockroom alone and an option turned off.
  */
-export function payAsYouSellTerms({ plan, settings, live, founding = false }) {
+export function payAsYouSellTerms({ plan, settings, live }) {
   if (!PAY_AS_YOU_SELL_PLANS.includes(plan)) throw new BillingError(400, "Pay as you sell is for plans with the shop. The stockroom on its own is paid monthly.");
   const basisPoints = live?.payAsYouSell?.basisPoints ?? 0;
   if (!Number.isInteger(basisPoints) || basisPoints <= 0 || basisPoints > 10000) throw new BillingError(409, "Pay as you sell isn't open to new choices right now.");
-  const off = founding ? Math.min(Math.max(live?.foundingOffer?.percentOff ?? 0, 0), 100) : 0;
-  const less = (value) => Math.floor((value * (100 - off)) / 100);
-  return { basisPoints: less(basisPoints), capMinor: less(planPrice(plan, settings).amount), currency: settings.currency.toUpperCase() };
+  return { basisPoints, capMinor: planPrice(plan, settings).amount, currency: settings.currency.toUpperCase() };
 }
 
 /**
@@ -140,11 +136,6 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     priceId: sub.items?.data?.[0]?.price?.id ?? null,
   });
 
-  async function founding(shopId, row) {
-    if (row.founding === true || (await subscriptions.get(shopId))?.founding === true) return true;
-    return (await registry.getShop(shopId))?.founding === true;
-  }
-
   async function toPayAsYouSell(shopId, row) {
     const nowMs = now();
     // Going back on a switch to monthly that hasn't happened: the new subscription is stopped before it charges.
@@ -155,8 +146,8 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
       const terms = { ...row.payAsYouSell, until: null };
       return record(shopId, { paymentWay: "payAsYouSell", paymentWayFrom: row.paymentWayChosenAt ?? terms.from, cancelAtPeriodEnd: true, payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
     }
-    // The terms are checked first, so a refused switch changes nothing in Stripe and takes no founding place.
-    payAsYouSellTerms({ plan: row.plan, settings, live: await live(), founding: false });
+    // The terms are checked first, so a refused switch changes nothing in Stripe.
+    const chosen = payAsYouSellTerms({ plan: row.plan, settings, live: await live() });
     let fields = {};
     let from;
     let wayFrom;
@@ -174,10 +165,6 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
         fields = subFields(await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { cancel_at_period_end: true }, idempotencyKey: `pays-${shopId}-cancel-${row.subscriptionId}` }));
       }
     }
-    // Choosing pay as you sell makes the press a paying one: a founding place, if any are left (founding.js, 22.1), taken
-    // only once Stripe has made the switch, so a switch that failed never takes one.
-    if (typeof billing.claimFounding === "function") await billing.claimFounding(shopId);
-    const chosen = payAsYouSellTerms({ plan: row.plan, settings, live: await live(), founding: await founding(shopId, row) });
     const terms = { ...chosen, from, until: null };
     return record(shopId, { ...fields, paymentWay: "payAsYouSell", paymentWayFrom: wayFrom, paymentWayChosenAt: at(), payAsYouSell: terms }, terms, "payment-way-pay-as-you-sell");
   }
@@ -208,10 +195,7 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
       idempotencyKey: `subscription-${shopId}-${starts}`,
     });
     const ended = { ...terms, until };
-    const saved = await record(shopId, { ...subFields(sub), starts, paymentWay: "monthly", paymentWayFrom: until, payAsYouSell: ended }, ended, "payment-way-monthly");
-    // A founding press keeps its discount on the new monthly subscription (founding.js, 22.1).
-    if (saved.founding === true && typeof billing.applyFounding === "function") return (await billing.applyFounding(shopId)) ?? saved;
-    return saved;
+    return record(shopId, { ...subFields(sub), starts, paymentWay: "monthly", paymentWayFrom: until, payAsYouSell: ended }, ended, "payment-way-monthly");
   }
 
   /** billing.status() with the way the shop pays, its terms, the month's fees so far and the offer open to it. */
@@ -224,7 +208,7 @@ export function createPaymentWay({ stripe, mode = "test", settings, customers, s
     const terms = row.payAsYouSell ?? null;
     let offer = null;
     if (PAY_AS_YOU_SELL_PLANS.includes(row.plan) && !terms) {
-      try { offer = payAsYouSellTerms({ plan: row.plan, settings, live: await live(), founding: await founding(shopId, row) }); } catch { offer = null; }
+      try { offer = payAsYouSellTerms({ plan: row.plan, settings, live: await live() }); } catch { offer = null; }
     }
     const inTrial = row.status === "trialing" && (!terms || nowMs < Date.parse(terms.from));
     const month = way === "payAsYouSell" && terms && nowMs >= Date.parse(terms.from) && ledger ? await ledger.monthSoFar(shopId, terms) : null;

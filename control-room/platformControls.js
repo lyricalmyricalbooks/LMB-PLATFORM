@@ -13,7 +13,7 @@
 //   keyEnv         optional: where the keys are read (the walkthrough passes pretend ones); default env
 //   shopMaking     optional: whether Create my shop can make a press's Google project here (false on the hosted server
 //                  until its Google access is connected)
-import { EDITABLE, SETTINGS_RECORD, editableValues, liveSettings, platformSettings, savedSettingsProblems } from "../services/settings.js";
+import { EDITABLE, SETTINGS_RECORD, editableValues, liveSettings, platformSettings, savedSettingsProblems, withoutRetired } from "../services/settings.js";
 import { ControlError, adminOf, noteOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { EMAIL_SETTING } from "../services/email/index.js";
@@ -69,7 +69,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         fields: Object.entries(EDITABLE).filter(([, field]) => !field.hidden).map(([path, field]) => ({ path, ...field })),
         values: editableValues(current),
         defaults: editableValues(platformSettings(env)),
-        changed: Object.keys(saved?.values ?? {}),
+        changed: Object.keys(withoutRetired(saved?.values)),
         updatedAt: saved?.updatedAt ?? null,
         updatedBy: saved?.updatedBy ?? null,
       };
@@ -88,7 +88,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       const defaults = editableValues(platformSettings(env));
       const saved = await settingsStore.get(SETTINGS_RECORD);
       const before = editableValues(await liveSettings({ env, store: settingsStore }));
-      const next = { ...(saved?.values ?? {}) };
+      const next = withoutRetired(saved?.values);
       for (const path of reset) delete next[path];
       for (const [path, value] of Object.entries(values)) {
         if (value === defaults[path]) delete next[path];

@@ -527,8 +527,7 @@ function PlanPage({ press, plans, failed, onRetry, save, termsUrl, names, email,
           </span>
           {byId.both && (
             <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              {byId.both.foundingPriceText && <s className="rp-hint" style={{ display: "block" }}>{byId.both.priceText}</s>}
-              <strong>{byId.both.foundingPriceText ?? byId.both.priceText}</strong>
+              <strong>{byId.both.priceText}</strong>
               <span className="rp-hint" style={{ display: "block" }}>a month + running cost</span>
             </span>
           )}
@@ -541,7 +540,6 @@ function PlanPage({ press, plans, failed, onRetry, save, termsUrl, names, email,
         ) : plans && (
           <p className="rp-hint" style={{ marginBottom: 0 }}>
             {`${trialWords}${plans.plusTax ? ", plus tax" : ""}.`}
-            {plans.foundingOffer ? ` The first ${plans.foundingOffer.presses} presses to pay keep ${plans.foundingOffer.percentOff}% off for as long as they stay.` : ""}
           </p>
         )}
       </SectionCard>

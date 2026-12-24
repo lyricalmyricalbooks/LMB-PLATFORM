@@ -2368,13 +2368,12 @@ let helperShown = false;
         : { bankFeed: { on: new URLSearchParams(location.search).get("bankaddon") === "on", price: "CA$4", extraPrice: "CA$1.50", included: 2, banks: new URLSearchParams(location.search).get("bankaddon") === "on" ? 2 : 0, plusTax: true } } };
     // The running-cost tracker (Settings › Billing › Running costs): `&costs=over` is a month heading past the owner's
     // amount, `&costs=new` a shop with nothing measured yet, `&costs=trial` a free trial; `&cur=usd` bills in US
-    // dollars and `&founding=1` takes the founding 25% off the fee.
+    // dollars.
     const q = new URLSearchParams(location.search);
-    const usd = q.get("cur") === "usd", costsKind = q.get("costs") ?? "", founding = q.get("founding") === "1";
+    const usd = q.get("cur") === "usd", costsKind = q.get("costs") ?? "";
     const $ = (cents: number) => ({ cents, text: `${usd ? "US$" : "$"}${(cents / 100).toFixed(2)}` });
     const alertAt = costsKind === "over" ? 1000 : 2500;
     billing = { ...billing, price: $(500).text, currency: usd ? "USD" : "CAD",
-      founding: founding ? { percentOff: 25, price: $(375).text } : null,
       usage: { fee: $(500).text, lastMonth: costsKind === "new" || costsKind === "trial" ? null : { month: "2026-10", monthWords: "October 2026", ...$(268) }, alert: $(alertAt) } };
     const costsAnswer = () => {
       const over = costsKind === "over", measured = costsKind !== "new", trial = costsKind === "trial";
@@ -2383,13 +2382,13 @@ let helperShown = false;
         : [["visitors", "Visitors", "5.6 GB of pages and photos shown", 116], ["emails", "Emails", "236 emails sent", 14], ["work", "Orders and upkeep", "38,200 tasks run", 12], ["records", "Shop records", "About 142,000 looks and saves", 9], ["storage", "Photos and files", "2.3 GB kept", 8]]
       ).map(([id, words, used, cents]) => ({ id, words, used, ...$(cents as number) }));
       const soFar = groups.reduce((sum, g) => sum + g.cents, 0), monthEnd = Math.round((soFar * 30) / 14);
-      const fee = 500, after = founding ? 375 : 500, running = trial ? 0 : monthEnd;
+      const fee = 500, running = trial ? 0 : monthEnd;
       const past = costsKind === "new" || trial ? [null, null, null, null, null] : [null, 142, 197, 231, 268];
-      const watched = after + monthEnd;
+      const watched = fee + monthEnd;
       return { costs: {
         month: "2026-11", monthWords: "November 2026", monthName: "November", day: 14, days: 30, measured, currency: usd ? "USD" : "CAD", plusTax: true, updatedAt: measured ? "2026-11-14T06:00:00Z" : null,
         soFar: measured ? $(soFar) : null, monthEnd: measured ? $(monthEnd) : null, groups: measured ? groups : [],
-        estimate: { fee: $(fee), discount: founding ? $(125) : null, percentOff: founding ? 25 : null, running: measured ? $(running) : null, beforeTax: measured ? $(after + running) : null, freeTrial: trial },
+        estimate: { fee: $(fee), running: measured ? $(running) : null, beforeTax: measured ? $(fee + running) : null, freeTrial: trial },
         trend: [...["Jun", "Jul", "Aug", "Sep", "Oct"].map((words, i) => ({ month: `2026-${String(i + 6).padStart(2, "0")}`, words, now: false, ...(past[i] === null ? { cents: null, text: "" } : $(past[i]!)) })), { month: "2026-11", words: "Nov", now: true, ...(measured ? $(monthEnd) : { cents: null, text: "" }) }],
         lastMonth: past[4] === null ? null : { month: "2026-10", monthWords: "October 2026", ...$(268) }, average: past[4] === null ? null : $(210), change: past[4] === null || !measured ? null : Math.round(((monthEnd - 268) / 268) * 100),
         alert: { ...$(billing.usage.alert.cents), on: billing.usage.alert.cents > 0, watched: measured ? $(watched) : null, passing: measured && billing.usage.alert.cents > 0 && watched > billing.usage.alert.cents, used: measured && billing.usage.alert.cents > 0 ? Math.min(1, watched / billing.usage.alert.cents) : null, sent: over },
@@ -2416,7 +2415,7 @@ let helperShown = false;
       pause: (body: any) => { const resumeAt = new Date(Date.now() + Number(body?.months || 1) * 30 * 86_400_000).toISOString(); billing = { ...billing, access: "paused", pauseOffer: undefined, seasonPause: { resumeAt, price: "$1.00" } }; return { resumeAt }; },
       resume: () => { billing = { ...billing, access: "open", seasonPause: null, pauseOffer: { months: [1, 2, 3], price: "$1.00" } }; return {}; },
       reopen: () => ({ url: "https://checkout.example/card" }),
-      upcoming: () => ({ bill: billing.cancelAtPeriodEnd ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon fee", amount: $(500).text }, { words: "Running cost, October 2026", amount: $(268).text }], subtotal: $(768).text, discount: founding ? $(125).text : "", tax: usd ? "" : $(founding ? 84 : 100).text, total: $((founding ? 643 : 768) + (usd ? 0 : founding ? 84 : 100)).text, cents: { beforeTax: founding ? 643 : 768, tax: usd ? 0 : founding ? 84 : 100 } } }),
+      upcoming: () => ({ bill: billing.cancelAtPeriodEnd ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon fee", amount: $(500).text }, { words: "Running cost, October 2026", amount: $(268).text }], subtotal: $(768).text, discount: "", tax: usd ? "" : $(100).text, total: $(768 + (usd ? 0 : 100)).text, cents: { beforeTax: 768, tax: usd ? 0 : 100 } } }),
       "payment-methods": () => ({ cards: [{ id: "pm_1", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, primary: true, expired: false }] }),
       invoices: () => ({ invoices: new URLSearchParams(asked.toString()).get("busy") ? ["$8.36", "$8.14", "$7.42", "$7.03", "$6.60"].map((amount, i) => ({ id: `in_${i}`, number: `COL-000${5 - i}`, date: new Date(Date.UTC(2026, 10 - i, 12, 12)).toISOString(), amount, tax: "$0.90", status: "paid", pdfUrl: null, pageUrl: null })) : [{ id: "in_1", number: "COL-0001", date: "2026-11-12T12:00:00Z", amount: "$8.36", tax: "$0.96", status: "paid", pdfUrl: null, pageUrl: null }], more: false, after: null }),
       details: () => ({ details: { name: "Test Press", email: "owner@example.com", address: null, taxNumber: "", taxLabel: "GST/HST", plusTax: true, country: "CA" } }),

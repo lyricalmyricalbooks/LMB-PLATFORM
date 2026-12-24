@@ -5,7 +5,7 @@
 // - billing details: the business name, the email bills go to, the address, and a GST/HST (or Quebec QST) number, all
 //   printed on every bill. With tax on, the address is also where Stripe Tax places the press.
 // - the next bill: what Stripe will charge next and when, line by line (Stripe's preview invoice), with any discount
-//   (the founding offer) and the tax.
+//   and the tax.
 // - pay now: after a declined payment, try the bill again at once with the primary card (the bank may want the press to
 //   confirm it on Stripe's own page; the answer says so).
 //

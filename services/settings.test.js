@@ -1,7 +1,7 @@
 // The platform settings: Julian's answers as defaults, every value changeable, and a wrong value refused in plain words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EDITABLE, editableValues, liveSettings, platformSettings, priceText, savedSettingsProblems, withSaved } from "./settings.js";
+import { EDITABLE, editableValues, liveSettings, platformSettings, priceText, savedSettingsProblems, withSaved, withoutRetired } from "./settings.js";
 
 test("defaults: Colophon, a $5 CAD platform fee a month on every plan, 14-day trial, notifications@ and support@ the placeholder domain", () => {
   assert.deepEqual(platformSettings({}), {
@@ -23,7 +23,6 @@ test("defaults: Colophon, a $5 CAD platform fee a month on every plan, 14-day tr
     startNudges: "instead",
     signupDailyCap: 10,
     openCountries: ["CA", "US"],
-    foundingOffer: { percentOff: 25, presses: 25, giveBackUnpaid: true },
     payAsYouSell: { basisPoints: 0 },
   });
 });
@@ -49,24 +48,30 @@ test("prices read as money", () => {
   assert.equal(priceText(2900), "$29.00");
 });
 
-test("sign-up, cap, founding offer and pay as you sell come from the environment, checked like the rest", () => {
-  const settings = platformSettings({ SIGNUP_OPEN: "TRUE", SIGNUP_DAILY_CAP: "3", FOUNDING_PERCENT_OFF: "30", FOUNDING_PRESSES: "20", PAY_AS_YOU_SELL_BASIS_POINTS: "0" });
+test("sign-up, cap and pay as you sell come from the environment, checked like the rest", () => {
+  const settings = platformSettings({ SIGNUP_OPEN: "TRUE", SIGNUP_DAILY_CAP: "3", PAY_AS_YOU_SELL_BASIS_POINTS: "0" });
   assert.equal(settings.signupOpen, true);
   assert.equal(settings.signupDailyCap, 3);
-  assert.deepEqual(settings.foundingOffer, { percentOff: 30, presses: 20, giveBackUnpaid: true });
   assert.deepEqual(settings.payAsYouSell, { basisPoints: 0 });
   assert.throws(() => platformSettings({ SIGNUP_OPEN: "yes" }), /SIGNUP_OPEN must be true or false/);
-  assert.throws(() => platformSettings({ FOUNDING_PERCENT_OFF: "101" }), /FOUNDING_PERCENT_OFF/);
   assert.throws(() => platformSettings({ PAY_AS_YOU_SELL_BASIS_POINTS: "2001" }), /PAY_AS_YOU_SELL_BASIS_POINTS/);
 });
 
+test("a saved record that still holds the retired founding offer keeps loading, without it", async () => {
+  const saved = { signupOpen: true, "foundingOffer.percentOff": 0, "foundingOffer.presses": 0, "foundingOffer.giveBackUnpaid": false };
+  const live = await liveSettings({ env: {}, store: { get: async (name) => (name === "settings" ? { values: saved } : null) } });
+  assert.equal(live.signupOpen, true);
+  assert.equal(live.foundingOffer, undefined);
+  assert.deepEqual(withoutRetired(saved), { signupOpen: true });
+  assert.deepEqual(withoutRetired(undefined), {});
+});
+
 test("saved control-room changes sit on top of the environment; bad ones are refused", async () => {
-  const saved = { "prices.shop": 3400, signupOpen: true, "foundingOffer.presses": 30 };
+  const saved = { "prices.shop": 3400, signupOpen: true };
   const settings = withSaved(platformSettings({ PLAN_PRICE_SHOP: "3100" }), saved);
   assert.equal(settings.prices.shop, 3400);
   assert.equal(settings.prices.both, 500);
   assert.equal(settings.signupOpen, true);
-  assert.deepEqual(settings.foundingOffer, { percentOff: 25, presses: 30, giveBackUnpaid: true });
   assert.deepEqual(savedSettingsProblems({ "prices.shop": 0, signupOpen: "yes", platformName: "X" }).length, 3);
   assert.throws(() => withSaved(platformSettings({}), { trialDays: 9999 }), /Free trial days/);
   const store = { get: async (name) => (name === "settings" ? { values: { signupDailyCap: 4 } } : null) };

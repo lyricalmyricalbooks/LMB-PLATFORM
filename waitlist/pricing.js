@@ -1,5 +1,5 @@
 // What the public pages do with the platform's plans answer (`GET /api/plans`, signup/api.js): the prices as words and
-// bars, whether sign-up is open, closed or paused, and the founding offer. The pages are built with the default prices
+// bars, and whether sign-up is open, closed or paused. The pages are built with the default prices
 // (site/pages/index.js), so nothing here runs without an answer. Plain ES module with no imports, so a page loads it as
 // is. Words here are customer-facing: never a rival.
 
@@ -53,15 +53,4 @@ export function amounts(plans, french = false) {
     shares[`${id}-fee`] = (fee / most).toFixed(3);
   }
   return { words, shares };
-}
-
-/** The founding offer in one sentence, or "" when it isn't on. */
-export function foundingText(plans, french = false) {
-  const [fee, founding] = [centsOf(plans.usage?.feeText), centsOf(plans.usage?.foundingFeeText)];
-  const offer = plans.foundingOffer;
-  if (fee === null || founding === null || !(offer?.percentOff > 0)) return "";
-  const count = Number.isInteger(offer.presses) && offer.presses > 0 ? offer.presses : 0;
-  return french
-    ? `Les ${count || "premières"}${count ? " premières" : ""} boutiques paient ${money(founding, true)} au lieu de ${money(fee, true)}, tant qu’elles restent.`
-    : `The first ${count ? `${count} shops` : "shops"} pay ${money(founding)} instead of ${money(fee)}, for as long as they stay.`;
 }

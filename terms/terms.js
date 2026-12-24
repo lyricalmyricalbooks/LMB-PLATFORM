@@ -3,6 +3,11 @@
 //
 // Changing any words here means a new `TERMS_VERSION`, so a press's recorded acceptance always points at the exact
 // words they agreed to. Words here are customer-facing: plain words, never a rival's name.
+//
+// TO DO at the next change of these words: take out the "founding offer" paragraph (section `paying`, here and in
+// termsFr.js). The offer ended on 24 December 2026 and no shop had it. A change emails everyone on older words
+// (notice.js), so it waits to go with another one, but it must be out before a real shop can sign up
+// (docs/launch-readiness.md, step 3).
 
 /** The id of these words. Sign-up stores it with the date the press ticked the box. */
 export const TERMS_VERSION = "2026-12-22";

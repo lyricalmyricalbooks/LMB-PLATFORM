@@ -48,27 +48,6 @@ export function fakeEventClaims() {
   };
 }
 
-/**
- * The founding places (founding.js), in memory: a claim checks and writes with nothing awaited in between, so of two
- * calls started together only one can take the last place. `rows` holds the shops given one.
- */
-export function fakeFoundingSeats() {
-  const rows = new Map();
-  return {
-    rows,
-    async claim(shopId, { limit, at, percentOff }) {
-      if (rows.has(shopId)) return true;
-      if (rows.size >= limit) return false;
-      rows.set(shopId, { shopId, at, percentOff });
-      return true;
-    },
-    async release(shopId) {
-      return rows.delete(shopId);
-    },
-    count: async () => rows.size,
-  };
-}
-
 /** Records platform emails instead of sending them; one per idempotency key, like the real service. */
 export function fakePlatformEmail() {
   const sent = new Map();

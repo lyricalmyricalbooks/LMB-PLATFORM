@@ -1,11 +1,11 @@
-// What the public pages do with `/api/plans`: prices and bars put right, open, closed or paused, and the founding offer.
+// What the public pages do with `/api/plans`: prices and bars put right, open, closed or paused.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createApi } from "../signup/api.js";
 import { platformSettings } from "../services/settings.js";
 import { liveSettings } from "../signup/live.js";
 import { publicPages } from "../site/pages/index.js";
-import { amounts, foundingText, loadPlans, statusOf } from "./pricing.js";
+import { amounts, loadPlans, statusOf } from "./pricing.js";
 
 async function plansAnswer(env = {}) {
   const api = createApi({ signup: {}, verifyIdToken: async () => ({}), settings: platformSettings(env), live: () => liveSettings({ env }) });
@@ -48,13 +48,6 @@ test("the pages are built with what the default answer says", async () => {
   const { words } = amounts(await plansAnswer({ SIGNUP_OPEN: "true" }));
   const html = publicPages()["/waitlist/pricing.html"];
   for (const [, name, text] of html.matchAll(/data-price="([^"]+)">([^<]+)</g)) assert.equal(words[name], text, name);
-});
-
-test("the founding offer shows only when it is on", async () => {
-  assert.equal(foundingText(await plansAnswer({ SIGNUP_OPEN: "true", FOUNDING_PERCENT_OFF: "0" })), "");
-  const on = await plansAnswer({ SIGNUP_OPEN: "true", FOUNDING_PERCENT_OFF: "25", FOUNDING_PRESSES: "25" });
-  assert.equal(foundingText(on), "The first 25 shops pay $3.75 instead of $5, for as long as they stay.");
-  assert.equal(foundingText(on, true), "Les 25 premières boutiques paient 3,75\u00a0$ au lieu de 5\u00a0$, tant qu’elles restent.");
 });
 
 test("a live-settings failure reads as closed, never as an error", async () => {

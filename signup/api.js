@@ -4,7 +4,7 @@
 // Admin in the platform project) checks it.
 //
 //   GET  /api/plans          the plans, prices and trial, for the plan choice and the waitlist's pricing (public);
-//                            also whether sign-up is open, the founding price and pay as you sell (live settings)
+//                            also whether sign-up is open and pay as you sell (live settings)
 //   POST /api/signup/address { pressName?, address? }: the web address preview, checked as they type (signed in)
 //   POST /api/signin-link    { email, page? }: email a sign-in link back to "signup" or "accounts" (public, rate-limited)
 //   POST /api/signup         start the free trial and queue the shop (signed in)
@@ -31,26 +31,25 @@ import { randomBytes } from "node:crypto";
 import { errorHelp } from "../help/errorHelp.js";
 export const PAY_AS_YOU_SELL_PLANS = Object.freeze(["shop", "both"]);
 
-/** The pay-what-you-use words for the pricing page: the fee (with its founding price), example shops, the heads-up. */
-export function usageWords(settings, percentOff = 0) {
+/** The pay-what-you-use words for the pricing page: the fee, example shops, the heads-up. */
+export function usageWords(settings) {
   const fees = planList(settings).map((p) => p.amount);
   const fee = Math.min(...fees);
   const money = (cents) => priceText(cents, settings.currency);
   return {
     feeText: money(fee),
     sameFee: fees.every((amount) => amount === fee),
-    ...(percentOff > 0 ? { foundingFeeText: money(Math.round((fee * (100 - percentOff)) / 100)) } : {}),
     examples: examples(fee).map(({ id, name, line, runningCents, totalCents }) => ({ id, name, line, runningCents, runningText: money(runningCents), totalText: money(totalCents) })),
     alertText: money(DEFAULT_ALERT_CENTS),
   };
 }
 
-/** The monthly fee in each billing currency ("$5", "US$5"), with its founding price when the offer is on. */
-export function feesByCurrency(settings, percentOff = 0) {
+/** The monthly fee in each billing currency ("$5", "US$5"). */
+export function feesByCurrency(settings) {
   const words = (cents, code) => moneyWords(cents, code, settings).replace(/\.00$/, "");
   return Object.fromEntries([...new Set(Object.values(BILLING_CURRENCIES))].map((code) => {
     const fee = feeIn(PLAN, settings, code);
-    return [code, { feeCents: fee, feeText: words(fee, code), ...(percentOff > 0 ? { foundingFeeText: words(Math.round((fee * (100 - percentOff)) / 100), code) } : {}) }];
+    return [code, { feeCents: fee, feeText: words(fee, code) }];
   }));
 }
 
@@ -103,23 +102,21 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
       // The live settings decide what the waitlist page shows (plan 6.1). If they can't be read, sign-up reads as
       // closed and the page stays the waitlist.
       const now = await Promise.resolve().then(live).catch(() => LIVE_DEFAULTS);
-      const percentOff = now.foundingOffer?.percentOff ?? 0;
       const basisPoints = now.payAsYouSell?.basisPoints ?? 0;
       // The fee as the control room last set it (Settings > Platform fee), the same one billing charges.
       const priced = { ...settings, prices: { ...settings.prices, ...(now.prices ?? {}) }, usdPrices: { ...settings.usdPrices, ...(now.usdPrices ?? {}) } };
       return {
-        plans: planList(priced).map(({ plan, name, amount, priceText: price }) => ({
+        plans: planList(priced).map(({ plan, name, priceText: price }) => ({
           plan,
           name,
           priceText: price,
-          ...(percentOff > 0 ? { foundingPriceText: priceText(Math.round((amount * (100 - percentOff)) / 100), settings.currency) } : {}),
           // The second way to pay (6.19 bills it): a share of website sales, never more than the plan's own price.
           // The stockroom alone has no website, so it has none.
           ...(basisPoints > 0 && PAY_AS_YOU_SELL_PLANS.includes(plan) ? { payAsYouSell: { percentText: percentText(basisPoints), capText: price } } : {}),
         })),
         // Pay what you use (10 November 2026): a flat fee (every plan's price, the same by default) plus the month's
         // running cost at cost; three example shops priced the same way, so the page never promises a made-up number.
-        usage: usageWords(priced, percentOff),
+        usage: usageWords(priced),
         // Free trial days as the control room last set them, the same length billing gives the next plan.
         trialDays: Number.isInteger(now.trialDays) && now.trialDays >= 0 ? now.trialDays : settings.trialDays,
         plusTax: plusTax === true,
@@ -129,11 +126,10 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
         openingAvailable: openingAvailable === true,
         // The Services kind of shop shows at sign-up only while the control room has it on.
         servicesOpen: now.servicesShops === true,
-        ...(percentOff > 0 ? { foundingOffer: { percentOff, presses: now.foundingOffer.presses } } : {}),
         // The front door (14 November 2026): the countries a shop can open in today (the rest are kept on a later
         // list, signup.js), and the fee in each billing currency, so a US shop sees US dollars before it signs up.
         openCountries: [...(settings.openCountries ?? ["CA", "US"])],
-        fees: feesByCurrency(priced, percentOff),
+        fees: feesByCurrency(priced),
         termsVersion: currentTermsVersion(),
       };
     },

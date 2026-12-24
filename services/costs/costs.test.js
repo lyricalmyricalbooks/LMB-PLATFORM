@@ -35,7 +35,7 @@ const ROWS = [
 
 const SHOPS = [
   { shopId: "moth-press", projectId: "moth-press", pressName: "Moth Press", plan: "shop", status: "live", billing: { status: "active" } },
-  { shopId: "owl-press", projectId: OWL, pressName: "Owl Press", plan: "both", status: "live", billing: { status: "active", percentOff: 50 } },
+  { shopId: "owl-press", projectId: OWL, pressName: "Owl Press", plan: "both", status: "live", billing: { status: "active" } },
   { shopId: "fern-press", projectId: FERN, pressName: "Fern Press", plan: "stockroom", status: "live", billing: { status: "trialing" } },
   { shopId: "quiet-press", pressName: "Quiet Press", plan: "shop", status: "live", billing: { status: "trialing" } },
 ];
@@ -62,7 +62,7 @@ test("per shop: Google's cost against what the shop pays, most losing first, and
   const report = costReport({ rows: SHOPS, costs, settings, fees: { "moth-press": 250 } });
   const [first, ...rest] = report.shops;
   assert.equal(first.shopId, "owl-press");
-  assert.deepEqual({ google: first.googleCents, paid: first.paidCents, margin: first.marginCents, losing: first.losing }, { google: 4512, paid: 1950, margin: -2562, losing: true });
+  assert.deepEqual({ google: first.googleCents, paid: first.paidCents, margin: first.marginCents, losing: first.losing }, { google: 4512, paid: 3900, margin: -612, losing: true });
   const moth = rest.find((s) => s.shopId === "moth-press");
   assert.deepEqual({ plan: moth.planCents, fee: moth.feeCents, paid: moth.paidCents, google: moth.googleCents, margin: moth.marginCents, losing: moth.losing }, { plan: 2900, fee: 250, paid: 3150, google: 1000, margin: 2150, losing: false });
   // A live shop with nothing billed yet still shows, at no cost.

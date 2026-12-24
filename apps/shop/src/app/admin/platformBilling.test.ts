@@ -78,7 +78,6 @@ describe("pay what you use", () => {
     const usage = { fee: "$5.00", lastMonth: null, alert: { cents: 2500, text: "$25.00" } };
     expect(priceWords({ price: "$5.00", plusTax: true, usage })).toBe("$5.00 a month + running cost plus tax");
     expect(priceWords({ price: "$39.00", plusTax: true, usage: undefined })).toBe("$39.00 a month plus tax");
-    expect(priceWords({ price: "$5.00", plusTax: false, usage }, "$3.75")).toBe("$3.75 a month + running cost");
   });
 });
 
@@ -86,7 +85,7 @@ describe("the running-cost tracker's words", () => {
   const $ = (cents: number, sign = "$") => ({ cents, text: `${sign}${(cents / 100).toFixed(2)}` });
   const costs = (over: Record<string, unknown> = {}) => ({
     plusTax: true, monthEnd: $(321),
-    estimate: { fee: $(500), discount: null, percentOff: null, running: $(321), beforeTax: $(821), freeTrial: false }, ...over,
+    estimate: { fee: $(500), running: $(321), beforeTax: $(821), freeTrial: false }, ...over,
   }) as any;
 
   it("says how many text reminders went and what they cost, free in the trial, nothing when none went", () => {
@@ -104,14 +103,12 @@ describe("the running-cost tracker's words", () => {
     expect(billEstimate(costs({ plusTax: false }), { beforeTax: 768, tax: 100 })).toMatchObject({ total: "$8.21", taxLater: false });
   });
 
-  it("the founding discount comes off the fee only, US dollars stay US dollars, a trial month is free", () => {
-    const founding = costs({ estimate: { fee: $(500), discount: $(125), percentOff: 25, running: $(321), beforeTax: $(696), freeTrial: false } });
-    expect(billEstimate(founding, null)!.parts).toEqual(["$5.00 fee", "−$1.25 founding discount", "$3.21 running cost"]);
-    const us = costs({ monthEnd: $(321, "US$"), estimate: { fee: $(500, "US$"), discount: null, percentOff: null, running: $(321, "US$"), beforeTax: $(821, "US$"), freeTrial: false } });
+  it("US dollars stay US dollars, a trial month is free", () => {
+    const us = costs({ monthEnd: $(321, "US$"), estimate: { fee: $(500, "US$"), running: $(321, "US$"), beforeTax: $(821, "US$"), freeTrial: false } });
     expect(billEstimate(us, { beforeTax: 500, tax: 0 })!.total).toBe("US$8.21");
-    const trial = costs({ estimate: { fee: $(500), discount: null, percentOff: null, running: $(0), beforeTax: $(500), freeTrial: true } });
+    const trial = costs({ estimate: { fee: $(500), running: $(0), beforeTax: $(500), freeTrial: true } });
     expect(billEstimate(trial, null)).toMatchObject({ free: true, total: "$8.21" });
-    expect(billEstimate(costs({ estimate: { fee: $(500), discount: null, percentOff: null, running: null, beforeTax: null, freeTrial: false } }), null)).toBeNull();
+    expect(billEstimate(costs({ estimate: { fee: $(500), running: null, beforeTax: null, freeTrial: false } }), null)).toBeNull();
     expect(moneyLike("CA$5.00", 123456)).toBe("CA$1,234.56");
   });
 

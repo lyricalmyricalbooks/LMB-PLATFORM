@@ -1405,11 +1405,10 @@ export function createControlRoom({
       return summarizeDeliverability({ rows: await registry.listShops(), delivery, newsletters });
     },
 
-    /** Founding offer seat counter and custom per-order fee audit (P4). */
+    /** Custom per-order fee audit (P4). */
     async pricingAudit(claims) {
       adminOf(claims, admins, now().getTime());
-      const [rows, currentSettings] = await Promise.all([registry.listShops(), settings ? settings() : {}]);
-      return summarizePricingAudit({ rows, settings: currentSettings, feeDefaults, now: now() });
+      return summarizePricingAudit({ rows: await registry.listShops(), feeDefaults, now: now() });
     },
   };
 }

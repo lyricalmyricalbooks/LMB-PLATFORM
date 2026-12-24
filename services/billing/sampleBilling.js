@@ -29,12 +29,11 @@ import { PLAN_NAMES } from "../settings.js";
 const DAY = 86_400_000;
 const DOWNLOAD_DAYS = 90;
 const FEE_CENTS = 500;
-const FOUNDING_PERCENT = 25;
 const DEFAULT_ALERT_CENTS = 2500;
 const BANK_FEED_PRICE_CENTS = 400;
 const BANK_FEED_EXTRA_CENTS = 150;
 const BANK_FEED_INCLUDED = 2;
-const PAY_AS_YOU_SELL_BPS = 150;
+const PAY_AS_YOU_SELL_BPS = 200;
 const HST = Object.freeze({ words: "HST (13%), Ontario", rate: 0.13 });
 /** The shop documents the sample plan and status live in (shopPlan.js PLAN_DOC, STATUS_DOC). */
 export { PLAN_DOC as SAMPLE_PLAN_DOC, STATUS_DOC as SAMPLE_STATUS_DOC } from "./shopPlan.js";
@@ -121,8 +120,6 @@ export function sampleInvoices(row, settings, now = new Date(), count = 3) {
   const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
   const money = (cents) => moneyWords(cents, currency, settings ?? {});
   const taxed = currency === "CAD";
-  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
-  const discount = FEE_CENTS - feeAfter;
   const typical = meterCost(TYPICAL).cents;
   const addr = sampleAddress(currency);
   const toAddress = [addr.line1, `${addr.city} ${addr.state} ${addr.postalCode}`, addr.country];
@@ -135,7 +132,7 @@ export function sampleInvoices(row, settings, now = new Date(), count = 3) {
     const month = monthOf(date);
     const prevMonth = monthOf(prevDate);
     const usageCents = Math.round(typical * ([0.94, 0.8, 0.62][back - 1] ?? 0.75));
-    const beforeTax = feeAfter + usageCents;
+    const beforeTax = FEE_CENTS + usageCents;
     const taxCents = taxed ? Math.round(beforeTax * HST.rate) : 0;
     const totalCents = beforeTax + taxCents;
     const num = `COL-${month.replace("-", "")}-${String(100 + back)}`;
@@ -160,7 +157,7 @@ export function sampleInvoices(row, settings, now = new Date(), count = 3) {
         currency,
         lines,
         subtotal: money(FEE_CENTS + usageCents),
-        discount: money(discount),
+        discount: "",
         taxes: taxCents ? [{ words: HST.words, amount: money(taxCents) }] : [],
         total: money(totalCents),
         paid: money(totalCents),
@@ -284,15 +281,14 @@ export function sampleBillingPreset(presetId, row, { settings = null, now = new 
   };
 }
 
-/** The sample's facts for one test shop: currency, the fee after the founding offer, its months and their running costs. */
+/** The sample's facts for one test shop: currency, its months and their running costs. */
 function sampleFacts(row, settings, nowDate, state) {
   const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
   const money = (cents) => moneyWords(cents, currency, settings ?? {});
-  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
   const taxed = currency === "CAD";
   const typical = meterCost(TYPICAL).cents;
   const history = Object.fromEntries([3, 2, 1].map((back, i) => [monthOf(firstOf(nowDate, back)), { cents: Math.round(typical * [0.62, 0.8, 0.94][i]) }]));
-  return { currency, money, feeAfter, taxed, history, trialEnd: state.trialEnd, periodEnd: state.currentPeriodEnd };
+  return { currency, money, taxed, history, trialEnd: state.trialEnd, periodEnd: state.currentPeriodEnd };
 }
 
 /** Whether Close shop waits for paid time to run out (matches accounts/billingRoutes.js closesLater). */
@@ -314,7 +310,6 @@ export function testShopPlanDocument(row, { platformUrl, now = new Date(), setti
       status: state.status,
       access: state.access,
       hasCard: state.cards.length > 0,
-      founding: true,
       trialEnd: state.trialEnd,
       currentPeriodEnd: state.currentPeriodEnd,
       cancelAtPeriodEnd: state.cancelAtPeriodEnd,
@@ -330,7 +325,7 @@ export function testShopPlanDocument(row, { platformUrl, now = new Date(), setti
 /** The shop's `platform/status` copy (`{ access, updatedAt }`) matching `plan`. */
 export const testShopStatusDocument = (plan) => statusDocument(plan);
 
-function buildPaymentWayAnswer(state, { settings, money, feeAfter, currency }) {
+function buildPaymentWayAnswer(state, { settings, money, currency }) {
   const wayStatus = {
     plan: "both",
     price: money(FEE_CENTS),
@@ -340,8 +335,8 @@ function buildPaymentWayAnswer(state, { settings, money, feeAfter, currency }) {
     paymentWay: state.paymentWay,
     paymentWayChosen: state.paymentWay,
     canPayAsYouSell: true,
-    offer: { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: feeAfter, currency },
-    payAsYouSell: state.paymentWay === "payAsYouSell" ? { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: feeAfter, currency, from: state.trialEnd } : null,
+    offer: { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: FEE_CENTS, currency },
+    payAsYouSell: state.paymentWay === "payAsYouSell" ? { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: FEE_CENTS, currency, from: state.trialEnd } : null,
   };
   return { view: paymentWayView(wayStatus, settings ?? { currency }), status: wayStatus };
 }
@@ -358,8 +353,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
   }
   const state = resolveSampleState(row, { settings, now, email });
   const facts = sampleFacts(row, settings, now, state);
-  const { currency, money, feeAfter, taxed, history } = facts;
-  const discount = FEE_CENTS - feeAfter;
+  const { currency, money, taxed, history } = facts;
   const taxOn = (cents) => (taxed ? Math.round(cents * HST.rate) : 0);
   const name = PLAN_NAMES.both;
   const primaryCard = state.cards.find((c) => c.primary) ?? state.cards[0] ?? null;
@@ -392,7 +386,6 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
           lastMonth: { month: lastMonth, monthWords: monthWords(lastMonth), cents: history[lastMonth].cents, text: money(history[lastMonth].cents) },
           alert: { cents: state.costAlertCents, text: money(state.costAlertCents) },
         },
-        founding: { percentOff: FOUNDING_PERCENT, price: money(feeAfter) },
         paymentProblem: state.paymentProblem ?? null,
         canPayNow: state.canPayNow === true,
         cardRunsOut: state.cardRunsOut ?? null,
@@ -408,9 +401,9 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     const record = { ...scaled(TYPICAL, gone), firestoreGb: TYPICAL.firestoreGb, storageGb: TYPICAL.storageGb };
     const figures = trackerFigures({
       month, now: now.getTime(), record, history,
-      feeCents: FEE_CENTS, feeAfterCents: feeAfter, alertCents: state.costAlertCents, paidFrom: state.trialEnd,
+      feeCents: FEE_CENTS, alertCents: state.costAlertCents, paidFrom: state.trialEnd,
     });
-    return { costs: trackerAnswer(figures, { currency, money, plusTax: taxed, updatedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString(), percentOff: FOUNDING_PERCENT }) };
+    return { costs: trackerAnswer(figures, { currency, money, plusTax: taxed, updatedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString() }) };
   }
   if (call === "upcoming") {
     if (state.access === "closed" || state.cancelAtPeriodEnd || state.paymentWay === "payAsYouSell") {
@@ -419,7 +412,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     const billDate = state.status === "trialing" ? state.trialEnd : state.currentPeriodEnd;
     const billMonth = monthOf(billDate);
     const lines = [{ words: `${name} fee, ${monthWords(billMonth)}`, cents: FEE_CENTS }];
-    let beforeTax = FEE_CENTS - discount;
+    let beforeTax = FEE_CENTS;
     if (state.status !== "trialing") {
       const lastMonth = monthOf(firstOf(now, 1));
       lines.push({ words: `Running cost, ${monthWords(lastMonth)}`, cents: history[lastMonth].cents });
@@ -431,7 +424,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
         date: billDate,
         lines: lines.map((l) => ({ words: l.words, amount: money(l.cents) })),
         subtotal: money(lines.reduce((s, l) => s + l.cents, 0)),
-        discount: money(discount),
+        discount: "",
         tax: tax ? money(tax) : "",
         total: money(beforeTax + tax),
         cents: { beforeTax, tax },
@@ -457,7 +450,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     };
   }
   if (call === "payment-way") {
-    return buildPaymentWayAnswer(state, { settings, money, feeAfter, currency });
+    return buildPaymentWayAnswer(state, { settings, money, currency });
   }
 
   // invoices: none during the initial trial; otherwise returns any recorded sample invoices.
@@ -475,7 +468,6 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
   const state = resolveSampleState(row, { settings, now, email });
   const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
   const money = (cents) => moneyWords(cents, currency, settings ?? {});
-  const feeAfter = Math.round(FEE_CENTS * (1 - FOUNDING_PERCENT / 100));
 
   async function persist(nextState) {
     if (registry) await registry.updateShop(row.shopId, { sampleBilling: nextState });
@@ -603,7 +595,7 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
     const to = body.to;
     if (!["monthly", "payAsYouSell"].includes(to)) throw new BillingError(400, "Choose Monthly or Pay as you sell.");
     const nextState = await persist({ ...state, paymentWay: to });
-    return { ...buildPaymentWayAnswer(nextState, { settings, money, feeAfter, currency }), changed: true };
+    return { ...buildPaymentWayAnswer(nextState, { settings, money, currency }), changed: true };
   }
 
   if (call === "change-plan") {

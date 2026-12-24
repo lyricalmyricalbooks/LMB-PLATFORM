@@ -6,15 +6,15 @@ const press = (over: Partial<SetupPress> = {}): SetupPress => ({
   pressId: "press-moth", status: "setup", plan: "both", pressName: "Moth Press", sells: "zines", country: "CA", look: "press-riso", adminLook: "", stagedImport: null, ...over,
 });
 const plans: PlanList = { trialDays: 14, plusTax: true, termsVersion: "v1", plans: [
-  { plan: "both", name: "Shop and stockroom", priceText: "$5.00", foundingPriceText: "$3.75" },
+  { plan: "both", name: "Shop and stockroom", priceText: "$5.00" },
 ] };
 const names = { countries: { CA: { name: "Canada" } }, sells: [{ id: "zines", label: "Zines" }], lookName: "Riso" };
 
 describe("Create my shop's review", () => {
-  it("lists the plan with its founding price, the press, the look and the books", () => {
+  it("lists the plan with its price, the press, the look and the books", () => {
     const rows = createChecklist(press(), plans, names);
     expect(rows.map((r) => [r.id, r.state, r.value])).toEqual([
-      ["plan", "done", "Shop and stockroom · $3.75 a month + running cost"],
+      ["plan", "done", "Shop and stockroom · $5.00 a month + running cost"],
       ["details", "done", "Moth Press · Zines · Canada"],
       ["look", "done", "Riso"],
       ["domain", "later", "Free address"],
@@ -53,8 +53,8 @@ describe("Create my shop's review", () => {
 
 describe("the price beside the button", () => {
   it("says nothing is charged today, the free days and the monthly price", () => {
-    expect(priceWords(press(), plans)).toBe("Nothing is charged today. Your first shop is free for 14 days, then $3.75 a month plus running cost plus tax.");
-    expect(priceWords(press({ plan: "stockroom" }), { ...plans, trialDays: 0, plusTax: false })).toBe("Nothing is charged today. Then $3.75 a month plus running cost.");
+    expect(priceWords(press(), plans)).toBe("Nothing is charged today. Your first shop is free for 14 days, then $5.00 a month plus running cost plus tax.");
+    expect(priceWords(press({ plan: "stockroom" }), { ...plans, trialDays: 0, plusTax: false })).toBe("Nothing is charged today. Then $5.00 a month plus running cost.");
     expect(priceWords(press(), null)).toBe("Nothing is charged today.");
   });
 });

@@ -79,7 +79,7 @@ export const PLACES = Object.freeze([
   { words: "Tax", go: "tax", group: "Money", keywords: "canada united states states quebec" },
   { words: "When to register for tax", go: "tax-watch", group: "Money", keywords: "tax lines hst gst vat threshold registration" },
   { words: "Shops moving off an old plan", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
-  { words: "Prices and offers", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security founding" },
+  { words: "Prices and offers", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security" },
   { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Speed on phones", go: "phone-speed", group: "What shops get", keywords: "slow fast page speed heavy photos big images mobile pagespeed seconds" },
   { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches" },

@@ -1,5 +1,5 @@
 // Two ways to pay (code plan 6.19) against a pretend Stripe: switching to pay as you sell and back, the trial, a plan
-// paused for want of a card, the founding offer, the stockroom alone refused, and the words the Plan & billing page shows.
+// paused for want of a card, the stockroom alone refused, and the words the Plan & billing page shows.
 import { TIERED_PRICES_ENV } from "./fakes.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,12 +19,12 @@ const DAY = 86400_000;
 const ACCOUNT = { accountId: "acct-owner-1", email: "owner@example.com", name: "Ada" };
 const SHOP = "moth-press";
 
-async function make({ plan = "shop", live = { payAsYouSell: { basisPoints: 200 }, foundingOffer: { percentOff: 25 } }, founding = false } = {}) {
+async function make({ plan = "shop", live = { payAsYouSell: { basisPoints: 200 } } } = {}) {
   let clock = NOW;
   const stripe = fakeBillingStripe({ clock: () => Math.floor(clock / 1000) });
   const stores = fakeBillingStores();
   const registry = fakeRegistry();
-  await registry.createShop(SHOP, { shopId: SHOP, plan, ownerEmail: ACCOUNT.email, ...(founding ? { founding: true } : {}) });
+  await registry.createShop(SHOP, { shopId: SHOP, plan, ownerEmail: ACCOUNT.email });
   const auditLog = fakeAuditLog();
   const email = fakePlatformEmail();
   const feeLedger = fakeFeeLedgerStore();
@@ -44,13 +44,12 @@ async function make({ plan = "shop", live = { payAsYouSell: { basisPoints: 200 }
 
 const charged = (w) => w.stripe.requests.filter((r) => /\/v1\/invoices\/.+\/pay$/.test(r.path));
 
-test("the terms: 2% and the plan's price as the cap; the founding offer takes 25% off both; the stockroom alone is refused", async () => {
+test("the terms: 2% and the plan's price as the cap; the stockroom alone is refused", async () => {
   const settings = platformSettings(TIERED_PRICES_ENV);
   const live = await liveSettings({ env: TIERED_PRICES_ENV });
   assert.deepEqual(live.payAsYouSell, { basisPoints: 200 });
   assert.deepEqual(payAsYouSellTerms({ plan: "shop", settings, live }), { basisPoints: 200, capMinor: 2900, currency: "CAD" });
   assert.deepEqual(payAsYouSellTerms({ plan: "both", settings, live }), { basisPoints: 200, capMinor: 3900, currency: "CAD" });
-  assert.deepEqual(payAsYouSellTerms({ plan: "shop", settings, live, founding: true }), { basisPoints: 150, capMinor: 2175, currency: "CAD" });
   assert.throws(() => payAsYouSellTerms({ plan: "stockroom", settings, live }), /stockroom on its own is paid monthly/);
   assert.throws(() => payAsYouSellTerms({ plan: "shop", settings, live: { payAsYouSell: { basisPoints: 0 } } }), /isn't open to new choices/);
 });
@@ -159,13 +158,8 @@ test("a plan paused for want of a card ends, and the shop opens on pay as you se
   assert.deepEqual(charged(w), []);
 });
 
-test("a founding press gets 25% off the share and the cap; a new choice is refused when the option is off", async () => {
-  const founding = await make({ founding: true });
-  const switched = await founding.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" });
-  assert.deepEqual([switched.payAsYouSell.basisPoints, switched.payAsYouSell.capMinor], [150, 2175]);
-  assert.match(paymentWayView(switched, founding.settings).lines[0], /1\.5% of your website sales, never more than \$21\.75 a month/);
-
-  const off = await make({ live: { payAsYouSell: { basisPoints: 0 }, foundingOffer: { percentOff: 25 } } });
+test("a new choice is refused when the option is off", async () => {
+  const off = await make({ live: { payAsYouSell: { basisPoints: 0 } } });
   await assert.rejects(off.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" }), /isn't open to new choices/);
   assert.equal(paymentWayView(await off.ways.status(SHOP), off.settings).button, null);
 });
@@ -185,14 +179,14 @@ test("the page's two calls check the owner and answer the section's words", asyn
 });
 
 test("a press paying as they sell can add the stockroom (the cap follows the price) but not keep the stockroom alone", async () => {
-  const w = await make({ founding: true });
+  const w = await make();
   await w.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" });
   w.tick(14 * DAY);
   const sub = w.stripe.world.subscriptions.get(w.subId());
   sub.status = "canceled";
   await w.event("customer.subscription.deleted", w.stripe.subscription(sub.id));
   const cap = w.registry.shops.get(SHOP).payAsYouSell.capMinor;
-  assert.equal(cap, 2175, "the founding offer's 25% off the $29 cap");
+  assert.equal(cap, 2900);
 
   await assert.rejects(w.billing.changePlan({ shopId: SHOP, plan: "stockroom" }), (error) => error.status === 409 && /switch to paying monthly first/.test(error.message));
   assert.equal(w.registry.shops.get(SHOP).plan, "shop", "nothing changed");
@@ -202,15 +196,15 @@ test("a press paying as they sell can add the stockroom (the cap follows the pri
   assert.equal(after.changed, true);
   assert.equal(w.stripe.requests.length, requests, "no subscription runs, so Stripe isn't asked");
   assert.equal(w.registry.shops.get(SHOP).plan, "both", "the stockroom opens at once");
-  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.capMinor, Math.floor((2175 * 3900) / 2900), "the cap follows the price, keeping the founding share off");
-  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.basisPoints, 150, "the share of each sale stays as chosen");
+  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.capMinor, 3900, "the cap follows the price");
+  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.basisPoints, 200, "the share of each sale stays as chosen");
   assert.equal(w.stores.subscriptions.rows.get(SHOP).access, "open");
 
   // Monthly is chosen; until it starts the pay-as-you-sell terms still apply, so dropping the stockroom brings the cap back.
   await w.ways.switchPaymentWay({ shopId: SHOP, to: "monthly" });
   assert.ok(w.registry.shops.get(SHOP).payAsYouSell.until, "pay as you sell runs to the end of this month");
   await w.billing.changePlan({ shopId: SHOP, plan: "shop" });
-  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.capMinor, Math.floor((Math.floor((2175 * 3900) / 2900) * 2900) / 3900), "the cap follows the price down again");
+  assert.equal(w.registry.shops.get(SHOP).payAsYouSell.capMinor, 2900, "the cap follows the price down again");
 });
 
 test("after a switch to pay as you sell the plan isn't shown as cancelled, and Keep can't bring back the monthly bill on top of the fees", async () => {

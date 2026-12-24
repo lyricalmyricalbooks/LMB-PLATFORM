@@ -107,7 +107,7 @@ function fillDetails(info) {
   $("#publishes-hint").textContent = PUBLISHES.hint;
   $("#publishes").replaceChildren(...PUBLISHES.options.map((o) => choice(PUBLISHES.id, o.id, o.label, "", false)));
   termsVersion = info.termsVersion ?? "";
-  planInfo = { byPlan, founding: Boolean(info.foundingOffer?.percentOff), plusTax: Boolean(info.plusTax) };
+  planInfo = { byPlan, plusTax: Boolean(info.plusTax) };
   updateSummary();
 }
 let termsVersion = "";
@@ -122,7 +122,7 @@ function updateSummary() {
   $("#summary-address").textContent = address.endsWith(ADDRESS_SUFFIX) && !address.startsWith("…") ? address : `yourpress${ADDRESS_SUFFIX}`;
   // One plan for every shop: its fee, plus what the shop costs to run (pay what you use).
   const plan = planInfo.byPlan?.both;
-  if (plan) $("#summary-price").textContent = `${plan.foundingPriceText && planInfo.founding ? plan.foundingPriceText : plan.priceText} a month + running cost${planInfo.plusTax ? " + tax" : ""}`;
+  if (plan) $("#summary-price").textContent = `${plan.priceText} a month + running cost${planInfo.plusTax ? " + tax" : ""}`;
   const sells = [...form.querySelectorAll(`input[name="${PUBLISHES.id}"]:checked`)].map((input) => input.closest("label").textContent.trim());
   $("#summary-sells").textContent = sells.length ? sells.join(" & ") : "Your shop";
 }

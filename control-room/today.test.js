@@ -1,4 +1,4 @@
-// Today (code plan 9.2): counts by billing state, monthly income with the founding discount, and the needs-you list.
+// Today (code plan 9.2): counts by billing state, monthly income, and the needs-you list.
 import { TIERED_PRICES_ENV } from "../services/billing/fakes.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,6 @@ const shop = (shopId, billing, extra = {}) => ({ shopId, pressName: shopId, plan
 const rows = [
   shop("trial-a", { status: "trialing", access: "open", plan: "shop" }, { createdAt: "2026-10-26T00:00:00Z" }),
   shop("paying-both", { status: "active", access: "open", plan: "both" }),
-  shop("founding", { status: "active", access: "open", plan: "both", percentOff: 25 }),
   shop("old-price", { status: "active", access: "open", plan: "shop", amount: 2500 }),
   shop("retrying", { status: "past_due", access: "open", plan: "stockroom" }),
   shop("paused", { status: "paused", access: "paused", plan: "shop" }),
@@ -23,17 +22,16 @@ const rows = [
 
 test("counts each billing state once and leaves the test shop out", () => {
   const { counts } = todaySummary({ rows, settings, now: NOW });
-  assert.deepEqual(counts, { shops: 8, live: 7, trial: 1, paying: 5, paused: 2, closed: 1, signupsThisWeek: 1, failedPayments: 1 });
+  assert.deepEqual(counts, { shops: 7, live: 6, trial: 1, paying: 4, paused: 2, closed: 1, signupsThisWeek: 1, failedPayments: 1 });
 });
 
-test("monthly income: paying shops at their price, less their founding discount; trials, pauses and the test shop count nothing", () => {
+test("monthly income: paying shops at their price; trials, pauses and the test shop count nothing", () => {
   assert.equal(monthlyCents(rows[0], settings), 0);
-  assert.equal(monthlyCents(rows[2], settings), 2925);
-  assert.equal(monthlyCents(rows[3], settings), 2500);
-  assert.equal(monthlyCents(rows[8], settings), 0);
+  assert.equal(monthlyCents(rows[2], settings), 2500);
+  assert.equal(monthlyCents(rows[7], settings), 0);
   const { monthlyIncome, currency } = todaySummary({ rows, settings, now: NOW });
-  // both 3900 + founding 2925 + old price 2500 + retrying stockroom 1900 + closed-for-abuse shop 2900 (still billed)
-  assert.equal(monthlyIncome, 3900 + 2925 + 2500 + 1900 + 2900);
+  // both 3900 + old price 2500 + retrying stockroom 1900 + closed-for-abuse shop 2900 (still billed)
+  assert.equal(monthlyIncome, 3900 + 2500 + 1900 + 2900);
   assert.equal(currency, "CAD");
 });
 
@@ -138,7 +136,6 @@ test("a snoozed line leaves the list until its snooze ends, and only that kind f
 test("pay what you use: a paying shop counts its fee plus the running cost last billed, at cost", () => {
   const five = platformSettings({});
   assert.equal(monthlyCents(shop("owl", { plan: "both", status: "active", lastRunningCost: { month: "2026-10", cents: 253 } }), five), 753);
-  assert.equal(monthlyCents(shop("owl", { plan: "both", status: "active", percentOff: 25, lastRunningCost: { month: "2026-10", cents: 253 } }), five), 375 + 253, "the founding share comes off the fee only");
   assert.equal(monthlyCents(shop("owl", { plan: "both", status: "trialing", lastRunningCost: { month: "2026-10", cents: 253 } }), five), 0);
 });
 

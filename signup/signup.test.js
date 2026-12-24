@@ -215,8 +215,9 @@ test("the plans route lists the three plans with their fee, what shops pay to ru
   assert.equal(body.trialDays, 14);
   assert.equal(body.productName, "Colophon");
   // The front door's preview: the fee in the shop's billing currency, and which countries can open a shop today.
-  assert.deepEqual(body.fees, { CAD: { feeCents: 500, feeText: "$5", foundingFeeText: "$3.75" }, USD: { feeCents: 500, feeText: "US$5", foundingFeeText: "US$3.75" } });
+  assert.deepEqual(body.fees, { CAD: { feeCents: 500, feeText: "$5" }, USD: { feeCents: 500, feeText: "US$5" } });
   assert.deepEqual(body.openCountries, ["CA", "US"]);
+  assert.doesNotMatch(JSON.stringify(body), /founding/i);
   assert.equal((await ask("GET", "/api/nothing")).status, 404);
 });
 

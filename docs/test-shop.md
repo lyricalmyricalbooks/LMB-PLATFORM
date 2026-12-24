@@ -55,7 +55,7 @@ Each test shop also gets sample records (`setup/test-sample-data.js`), so every 
 - In the book shop only, a 50% author royalty on those two items (royalties are a book-shop feature).
 - Sample billing (`services/billing/sampleBilling.js`, updated 3 December 2026): a test shop is never billed in Stripe, so
   its `platform/plan` (marked `sample: true`) and `platform/status` start like a regular new shop: on a 14-day free
-  trial with no card yet, the founding offer, running-cost tracker, payment-way view, and made-up billing details in
+  trial with no card yet, the running-cost tracker, payment-way view, and made-up billing details in
   the shop's own currency (the US shop in US dollars, no tax; the Canadian ones with Ontario HST). Every billing and
   website-closing action works and persists per test shop on `sampleBilling` through both `/api/shop-billing/*`
   (`accounts/shopBillingDoor.js`) and `/api/billing/*` (`accounts/billingRoutes.js`): adding/switching/removing test

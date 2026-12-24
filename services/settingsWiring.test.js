@@ -19,9 +19,6 @@ export const READERS = Object.freeze({
   "prices.stockroom": [["services/billing/billing.js", /now\.prices/], ["signup/api.js", /now\.prices/]],
   "usdPrices.both": [["services/billing/billing.js", /now\.usdPrices/], ["signup/api.js", /now\.usdPrices/]],
   trialDays: [["services/billing/billing.js", /now\.trialDays/]],
-  "foundingOffer.percentOff": [["services/billing/founding.js", /live\?\.foundingOffer\?\.percentOff/]],
-  "foundingOffer.presses": [["services/billing/founding.js", /live\?\.foundingOffer\?\.presses/]],
-  "foundingOffer.giveBackUnpaid": [["services/billing/billing.js", /\(await live\(\)\)\?\.foundingOffer\?\.giveBackUnpaid/]],
   "payAsYouSell.basisPoints": [["services/billing/paymentWay.js", /live\?\.payAsYouSell\?\.basisPoints/]],
 });
 

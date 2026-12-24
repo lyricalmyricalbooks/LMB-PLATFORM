@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings › Plan and Settings › Billing (code plan 22.3) against a pretend platform: the plan with the founding price,
+// Settings › Plan and Settings › Billing (code plan 22.3) against a pretend platform: the plan with its price,
 // changing plan through its preview, cancelling with a reason, saved cards, Pay now after a decline, billing details,
 // bills, and a paid plan's change sent to the account page to finish with two-step sign-in.
 import { act, createElement as h } from "react";
@@ -14,7 +14,7 @@ const { CloseShopCard } = await import("./CloseShopCard");
 
 const PLAN = {
   plan: "both", state: "trial", access: "open", trialEnd: "2026-11-17T12:00:00Z", nextPaymentAt: null, hasCard: true, cancelAtPeriodEnd: false, endsAt: null,
-  paymentWay: "monthly", link: "https://platform.example/account/billing?shop=moth-press", hub: "https://platform.example/api/shop-billing/", shopId: "moth-press", founding: true, closing: null,
+  paymentWay: "monthly", link: "https://platform.example/account/billing?shop=moth-press", hub: "https://platform.example/api/shop-billing/", shopId: "moth-press", closing: null,
 } as const;
 
 function status(over: Record<string, unknown> = {}) {
@@ -22,7 +22,7 @@ function status(over: Record<string, unknown> = {}) {
     plan: "both", planName: "Shop and stockroom", price: "$39.00", plusTax: true, status: "trialing", access: "open", trialEnd: "2026-11-17T12:00:00Z", trialDaysLeft: 14,
     currentPeriodEnd: null, nextPaymentAt: "2026-11-17T12:00:00Z", cancelAtPeriodEnd: false, hasCard: true, card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, words: "Visa ending 4242" },
     appsClosing: null, plans: [{ plan: "shop", name: "Shop", price: "$29.00", apps: ["shop"] }, { plan: "stockroom", name: "Stockroom", price: "$19.00", apps: ["stockroom"] }, { plan: "both", name: "Shop and stockroom", price: "$39.00", apps: ["shop", "stockroom"] }],
-    paymentWay: "monthly", founding: { percentOff: 25, price: "$29.25" }, paymentProblem: null, canPayNow: false, ...over,
+    paymentWay: "monthly", paymentProblem: null, canPayNow: false, ...over,
   };
 }
 
@@ -92,11 +92,10 @@ const type = async (label: string, value: string) => {
 };
 
 describe("Settings › Plan", () => {
-  it("shows the plan with its founding price, the trial and the card", async () => {
+  it("shows the plan with its price, the trial and the card", async () => {
     await mount(PlanPage);
     expect(text()).toContain("Shop and stockroom");
-    expect(text()).toContain("$29.25 a month plus tax");
-    expect(text()).toContain("Founding: 25% off the fee for good");
+    expect(text()).toContain("$39.00 a month plus tax");
     expect(text()).toContain("14 days left");
     expect(text()).toContain("Visa ending 4242");
     expect(text()).toContain("Switch to pay as you sell");
@@ -212,7 +211,7 @@ describe("Settings › Plan", () => {
 
 describe("Settings › Billing", () => {
   it("pay what you use: the price says running cost comes on top, last month's cost shows, and the email amount saves", async () => {
-    world.status = status({ price: "$5.00", founding: null, usage: { fee: "$5.00", lastMonth: { month: "2026-10", monthWords: "October 2026", cents: 253, text: "$2.53" }, alert: { cents: 2500, text: "$25.00" } } });
+    world.status = status({ price: "$5.00", usage: { fee: "$5.00", lastMonth: { month: "2026-10", monthWords: "October 2026", cents: 253, text: "$2.53" }, alert: { cents: 2500, text: "$25.00" } } });
     await mount(PlanPage);
     expect(text()).toContain("$5.00 a month + running cost plus tax");
     act(() => root?.unmount()); root = null; document.body.innerHTML = "";
@@ -229,15 +228,15 @@ describe("Settings › Billing", () => {
 
   it("the running-cost tracker: so far, the month-end estimate, the bill, where it goes and the months before", async () => {
     const $ = (cents: number) => ({ cents, text: `$${(cents / 100).toFixed(2)}` });
-    world.status = status({ price: "$5.00", founding: null, usage: { fee: "$5.00", lastMonth: { month: "2026-10", monthWords: "October 2026", cents: 268, text: "$2.68" }, alert: { cents: 2500, text: "$25.00" } } });
+    world.status = status({ price: "$5.00", usage: { fee: "$5.00", lastMonth: { month: "2026-10", monthWords: "October 2026", cents: 268, text: "$2.68" }, alert: { cents: 2500, text: "$25.00" } } });
     world.costs = {
       month: "2026-11", monthWords: "November 2026", monthName: "November", day: 14, days: 30, measured: true, currency: "CAD", plusTax: true, updatedAt: "2026-11-14T06:00:00Z",
       soFar: $(150), monthEnd: $(321),
       groups: [{ id: "visitors", words: "Visitors", used: "5.6 GB of pages and photos shown", ...$(116) }, { id: "emails", words: "Emails", used: "236 emails sent", ...$(34) }, { id: "records", words: "Shop records", used: "About 142,000 looks and saves", ...$(9) }, { id: "storage", words: "Photos and files", used: "", ...$(0) }],
-      estimate: { fee: $(500), discount: $(125), percentOff: 25, running: $(321), beforeTax: $(696), freeTrial: false },
+      estimate: { fee: $(500), running: $(321), beforeTax: $(821), freeTrial: false },
       trend: [{ month: "2026-09", words: "Sep", now: false, cents: null, text: "" }, { month: "2026-10", words: "Oct", now: false, ...$(268) }, { month: "2026-11", words: "Nov", now: true, ...$(321) }],
       lastMonth: { month: "2026-10", monthWords: "October 2026", ...$(268) }, average: $(268), change: 20,
-      alert: { ...$(2500), on: true, watched: $(696), passing: false, used: 0.28, sent: false },
+      alert: { ...$(2500), on: true, watched: $(821), passing: false, used: 0.28, sent: false },
     };
     await mount(BillingPage);
     const card = document.querySelector("[data-running-cost]")!;
@@ -247,12 +246,12 @@ describe("Settings › Billing", () => {
     expect(card.querySelector('[data-rc="month-end"]')!.textContent).toContain("By 30 November, about$3.21");
     expect(card.querySelector('[data-rc="month-end"]')!.textContent).toContain("20% more than October");
     // This test's next bill carries no cents, so the estimate is before tax and says tax comes on top.
-    expect(card.querySelector('[data-rc="estimate"]')!.textContent).toContain("$6.96");
-    expect(card.querySelector('[data-rc="estimate"]')!.textContent).toContain("$5.00 fee · −$1.25 founding discount · $3.21 running cost · plus tax");
+    expect(card.querySelector('[data-rc="estimate"]')!.textContent).toContain("$8.21");
+    expect(card.querySelector('[data-rc="estimate"]')!.textContent).toContain("$5.00 fee · $3.21 running cost · plus tax");
     expect([...card.querySelectorAll(".rp-rc-group")].map((li) => li.textContent)).toEqual(["Visitors5.6 GB of pages and photos shown$1.16", "Emails236 emails sent$0.34", "Shop recordsAbout 142,000 looks and saves$0.09", "Photos and filesNothing yet$0.00"]);
     // A month before the first bill isn't drawn; this month is marked as the estimate.
     expect([...card.querySelectorAll(".rp-rc-month")].map((li) => li.textContent)).toEqual(["$2.68Oct", "$3.21Nov (estimate)"]);
-    expect(card.textContent).toContain("On track: about $6.96 before tax, under your $25.00.");
+    expect(card.textContent).toContain("On track: about $8.21 before tax, under your $25.00.");
     expect(card.textContent).not.toMatch(/database|egress|invocation/i);
   });
 
@@ -261,7 +260,7 @@ describe("Settings › Billing", () => {
     expect(document.querySelector("[data-running-cost]")).toBeNull();
   });
 
-  it("shows the next bill with the founding discount and tax, saved cards and past bills", async () => {
+  it("shows the next bill with a discount and tax, saved cards and past bills", async () => {
     await mount(BillingPage);
     expect(text()).toContain("−$9.75");
     expect(text()).toContain("$33.05");
