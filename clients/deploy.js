@@ -236,6 +236,15 @@ export function deployClient({ fetch, token, run, buildDir, ownerEmailOf, profil
         }
       }
       if (app !== "shop") await ensureSite(projectId, site);
+      // A deploy takes the last build's files away, while each shop's own pages still name them until they are drawn again
+      // one shop at a time (and Google's copies live 5 minutes more). So the last build's files go out again beside the new.
+      if (app === "shop") {
+        try {
+          await run("node", ["scripts/carry-previous-assets.mjs"], { cwd: join(buildDir(version), "apps", "shop"), env: { SITE_URL: `https://${site}.web.app` } });
+        } catch {
+          // Best effort: the release matters more than the older copies.
+        }
+      }
       await firebase(version, app, ["deploy", "--only", "hosting", "--project", projectId, "--message", `lmb-release ${version}`]);
       return { url: `https://${site}.web.app` };
     },
