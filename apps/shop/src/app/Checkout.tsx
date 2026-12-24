@@ -90,6 +90,9 @@ import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs,
 
 import { LabelsAbove } from "./features/site/CheckoutFields";
 import { openSignIn } from "./features/site/account/openSignIn";
+import type { AccountHome } from "./features/site/account/accountHome";
+import { accountChoices } from "../shared/orderChanges";
+import type { SavedAddress } from "../shared/customerLists";
 import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/CheckoutAddressStep";
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
@@ -271,6 +274,21 @@ export function Checkout() {
   const cardCanPay = onSquare || stripeRoute.canPay;
 
   const [currentUser, setCurrentUser] = useState<any>(null);
+  // A signed-in customer's other addresses and gift cards, offered here. An extra: checkout never waits for it or needs it.
+  const [accountHome, setAccountHome] = useState<AccountHome | null>(null);
+  useEffect(() => {
+    setAccountHome(null);
+    if (!currentUser) return;
+    let on = true;
+    void import("./features/site/account/accountHome").then((m) => m.loadAccountHome()).then((home) => { if (on) setAccountHome(home); }).catch(() => {});
+    void import("./lib/savedSync").then((m) => m.syncSaved()).catch(() => {});
+    return () => { on = false; };
+  }, [currentUser?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** One of their own addresses, or an empty form for a new one (the country stays, so prices don't jump). */
+  const sendToSaved = (to: SavedAddress | null) => setCustomer(prev => ({
+    ...prev, name: to?.name || prev.name, phone: to?.phone || prev.phone,
+    address: to ? { street: to.street, unit: to.unit, city: to.city, state: cleanRegion(to.state), zip: to.zip, country: to.country } : { street: "", unit: "", city: "", state: "", zip: "", country: prev.address.country },
+  }));
 
   // ⚡ Bolt: Cache book catalog in an O(1) Map to prevent O(N * M)
   // nested lookups during checkout cart and discount iteration.
@@ -290,7 +308,7 @@ export function Checkout() {
           if (profSnap.exists()) {
             const data = profSnap.data();
             setCustomer(prev => ({
-              name: data.name || u.displayName || prev.name,
+              name: data.defaultAddress?.name || data.name || u.displayName || prev.name,
               email: u.email || prev.email,
               phone: data.phone || prev.phone,
               billingAddress: prev.billingAddress,
@@ -1036,8 +1054,8 @@ export function Checkout() {
   };
 
   // Checkout's "Gift card" box: checks the balance now; the server re-checks and holds it at payment.
-  const applyGiftCard = async () => {
-    const code = giftCardInput.trim().toUpperCase();
+  const applyGiftCard = async (own?: string) => {
+    const code = (own || giftCardInput).trim().toUpperCase();
     if (!code || giftCardApplying) return;
     if (giftCards.length >= 5) { setGiftCardError(c("coGiftCardTooMany")); return; }
     setGiftCardApplying(true);
@@ -2079,6 +2097,9 @@ export function Checkout() {
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode);
   const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false;
+  // The next of their own cards not yet on this order, while there is something left to pay.
+  const ownCard = finalTotal > 0 && giftCards.length < 5 && accountChoices((settings as any)?.accountChoices).giftCards
+    ? accountHome?.giftCards.find(own => !giftCards.some(card => card.code.replace(/[^A-Z0-9]/g, "") === own.code.replace(/[^A-Z0-9]/g, ""))) : undefined;
   const policyLinks = checkoutPolicies.map((k, i) => (
     <span key={k}>
       {i > 0 && (i === checkoutPolicies.length - 1 ? ` ${c("coPolicyAnd")} ` : ", ")}
@@ -2133,6 +2154,12 @@ export function Checkout() {
       )}
       {giftCardBoxOn && (
         <div {...regionProps("checkoutGiftCard")}>
+          {ownCard && (
+            <div className="fm-co-box mb-3 flex items-center justify-between gap-4">
+              <p className="text-sm">{c("coGiftCardYours", { balance: formatPrice(ownCard.balanceMinor / 100) })}</p>
+              <button type="button" onClick={() => applyGiftCard(ownCard.code)} disabled={giftCardApplying} aria-busy={giftCardApplying} className="fm-co-btn-outline fm-co-mono">{c("coGiftCardUse")}</button>
+            </div>
+          )}
           {!(giftCardOpen || giftCards.length || giftCardInput) ? (
             <button type="button" onClick={() => setGiftCardOpen(true)} className="fm-co-link fm-co-mono">
               <CreditCard size={14} aria-hidden="true" /> {c("coGiftCardOpen")}
@@ -2153,7 +2180,7 @@ export function Checkout() {
                   spellCheck={false}
                   className="fm-co-input"
                 />
-                <button type="button" onClick={applyGiftCard} disabled={giftCardApplying || !giftCardInput.trim()} className="fm-co-btn-outline fm-co-mono">
+                <button type="button" onClick={() => applyGiftCard()} disabled={giftCardApplying || !giftCardInput.trim()} className="fm-co-btn-outline fm-co-mono">
                   {giftCardApplying ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="sr-only">{c("coGiftCardApplying")}</span></> : c("coGiftCardApply")}
                 </button>
               </div>
@@ -2239,7 +2266,8 @@ export function Checkout() {
             )}
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
-              fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
+              fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}
+              savedAddresses={accountHome?.addresses} onSavedAddress={sendToSaved} />
 
             {!digitalOnly && (
             <CheckoutDeliveryStep reviewEstimate={reviewEstimate} c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}

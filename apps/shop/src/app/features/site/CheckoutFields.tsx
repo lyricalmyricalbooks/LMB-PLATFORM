@@ -10,6 +10,29 @@ export const LabelsAbove = React.createContext(false);
 export const Chevron = () => <svg className="fm-co-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>;
 
 // ─── State / province drop-down for countries with a fixed list ──────────────
+/** A plain choice in checkout's own field look. */
+export function SelectField({ value, onChange, label, options }: { value: string; onChange: (v: string) => void; label: string; options: [string, string][] }) {
+  const stacked = React.useContext(LabelsAbove);
+  const id = useId();
+  const choices = options.map(([key, text]) => <option key={key} value={key} className="bg-white text-slate-900">{text}</option>);
+  if (stacked) {
+    return (
+      <div className="fm-co-field">
+        <label htmlFor={id} className="fm-co-label fm-co-mono">{label}</label>
+        <div className="fm-co-select"><select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="fm-co-input">{choices}</select><Chevron /></div>
+      </div>
+    );
+  }
+  return (
+    <div className="relative">
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
+        className="peer w-full rounded-lg border border-slate-300 bg-white px-3.5 pb-2 pt-6 text-sm text-slate-900 outline-none transition focus:border-[color:var(--accent)] focus:ring-1 focus:ring-[color:var(--accent)] appearance-none cursor-pointer">{choices}</select>
+      <label htmlFor={id} className="absolute left-3.5 top-2 text-xs text-slate-500 pointer-events-none">{label}</label>
+      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none text-xs">▾</span>
+    </div>
+  );
+}
+
 export function RegionField({ value, onChange, label, choose, regions, id, error }: { value: string; onChange: (v: string) => void; label: string; choose: string; regions: [string, string][]; id?: string; error?: string }) {
   // Saved addresses may hold the full name ("Ontario"); match it to its code.
   const match = regions.find(([code, name]) => code === value.toUpperCase() || name.toLowerCase() === value.toLowerCase());

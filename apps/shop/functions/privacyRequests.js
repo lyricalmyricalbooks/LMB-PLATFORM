@@ -184,6 +184,8 @@ function privacyActions({
     let user = null;
     try { user = await admin.auth().getUserByEmail(email); } catch { user = null; }
     const profile = user ? await db.collection("customers").doc(user.uid).get() : null;
+    // What they keep in their account: saved products and addresses (customerAccount.js).
+    const accountLists = user ? await db.collection("customerLists").doc(user.uid).get() : null;
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
@@ -220,6 +222,7 @@ function privacyActions({
       look,
       returnEmails,
       savedList,
+      accountLists,
       newslettersRead,
       incompleteScan,
     };
@@ -264,6 +267,7 @@ function privacyActions({
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
+      accountSaved: data.accountLists?.exists ? { productIds: data.accountLists.data().saved || [], addresses: data.accountLists.data().addresses || [], updatedAt: data.accountLists.data().updatedAt || null } : null,
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
@@ -366,6 +370,7 @@ function privacyActions({
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
       if (data.intro?.exists) ops.push(b => b.delete(data.intro.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
+      if (data.accountLists?.exists) ops.push(b => b.delete(data.accountLists.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));
       const redactedOrders = data.orders.filter(d => neverPaid(d.data()));
       const keptOrders = data.orders.filter(d => !neverPaid(d.data()));

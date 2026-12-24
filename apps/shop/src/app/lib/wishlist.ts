@@ -5,6 +5,9 @@ export const WISHLIST_KEY = "fm_wishlist_v1";
 const KEY = WISHLIST_KEY;
 const EVENT = "fm_wishlist_change";
 
+/** Set once this browser agreed its list with a customer's account (savedSync.ts). */
+export const SAVED_SYNC_KEY = "fm_wishlist_synced";
+
 function read(): string[] {
   try {
     const raw = localStorage.getItem(KEY);
@@ -22,6 +25,8 @@ function write(ids: string[]) {
     window.dispatchEvent(new CustomEvent(EVENT));
   } catch {}
 }
+
+export { read as readWishlist, write as writeWishlist };
 
 export function useWishlist() {
   const [ids, setIds] = useState<string[]>(() => (typeof window === "undefined" ? [] : read()));
@@ -66,6 +71,20 @@ export function onSavedList(tell: (ids: string[]) => void, wait = 3000): () => v
   let timer: ReturnType<typeof setTimeout> | undefined;
   const later = () => { clearTimeout(timer); timer = setTimeout(() => tell(read()), wait); };
   if (read().length) later();
+  window.addEventListener(EVENT, later);
+  return () => { clearTimeout(timer); window.removeEventListener(EVENT, later); };
+}
+
+/** Keeps a signed-in customer's list the same on all their devices: a moment after the visit starts and after each change. A
+ *  browser nobody ever signed in on asks nothing and loads nothing (the account page and checkout start it). */
+export function onAccountList(sync: () => void, wait = 3000): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = () => {
+    try { if (!localStorage.getItem(SAVED_SYNC_KEY)) return; } catch { return; }
+    clearTimeout(timer);
+    timer = setTimeout(sync, wait);
+  };
+  later();
   window.addEventListener(EVENT, later);
   return () => { clearTimeout(timer); window.removeEventListener(EVENT, later); };
 }
