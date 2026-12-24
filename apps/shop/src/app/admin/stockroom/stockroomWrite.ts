@@ -20,6 +20,7 @@ import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction } 
 import { get, ref, runTransaction as runRealtimeTransaction } from "firebase/database";
 
 import { SHOP_FOLDER } from "../../../lib/shopFolder";
+import { changedMonths, closedMonthsOf, closedRefusal } from "./closedMonths";
 import { deriveRecords, partTextsOf, planSave, UnreadablePartError, type BookLike, type BookState, type Derive, type PartTexts, type SaveConflict } from "./planSave";
 import { isRefusal, stockroomPlace, type StockroomReads } from "./stockroomData";
 import { stockroomDatabase, stockroomFirestore } from "./stockroomStores";
@@ -39,11 +40,13 @@ export type StockroomIO = StockroomReads & {
 
 // ── Results: every outcome is one of these; nothing is silent ─────────────────────────────────────────────────────
 
-export type RefusalReason = "no-permission" | "plan-paused" | "unknown-book" | "preview-copy";
+export type RefusalReason = "no-permission" | "plan-paused" | "unknown-book" | "preview-copy" | "month-closed";
 export type FailureReason = "offline" | "read-failed" | "write-failed" | "too-big" | "unreadable" | "two-copies" | "moved" | "needs-base";
 
 /** A change that was made on a private copy and not yet stored: enough to try again later (an offline queue can keep it). */
-export type PendingBookSave = { kind: "book"; bookId: string; store: "parts" | "old"; base: PartTexts; local: BookState };
+export type PendingBookSave = { kind: "book"; bookId: string; store: "parts" | "old"; base: PartTexts; local: BookState; evenClosed?: boolean };
+/** `evenClosed`: save even when it changes a closed month (closedMonths.ts says which three writers may). */
+export type BookSaveOptions = { evenClosed?: boolean };
 
 export type SaveRefused = { status: "refused"; reason: RefusalReason; message: string };
 export type SaveFailed = { status: "failed"; reason: FailureReason; message: string; pending?: PendingBookSave };
@@ -198,6 +201,22 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
       return { status: "failed", reason: "moved", message: "This item moved to different storage on another device. Reload, then make the change again.", pending };
     }
 
+    // A closed month's money can't change from a page (closedMonths.ts). The Tax centre is read only when this save
+    // touches a month that is over, so an ordinary sale costs no extra read.
+    if (!pending.evenClosed) {
+      const past = await attempt("read", async () => {
+        const before = stitchState(assemble(pending.base).parts);
+        const thisMonth = new Date().toISOString().slice(0, 7);
+        const touched = changedMonths(before, pending.local).filter((m) => m < thisMonth);
+        if (!touched.length) return "";
+        const global = (await io.flags()).fs_mode_global === true;
+        const tc = parseText(await readSettingText(io, "taxCenter", global)) as Record<string, unknown> | null | undefined;
+        return closedRefusal(touched, closedMonthsOf(tc).map((m) => m.id));
+      });
+      if (!past.ok) return past.result;
+      if (past.value) return { status: "refused", reason: "month-closed", message: past.value };
+    }
+
     let plan: ReturnType<typeof planSave> | null = null;
     const title = String(book.title ?? pending.bookId);
     const check = (state: BookState, firestore: boolean) => {
@@ -238,7 +257,7 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
    * the copy and return it, or return a new object). It runs once, before anything is stored; if it throws, nothing
    * is written and the error reaches the caller. The result says what happened: see `describeResult`.
    */
-  async function saveBookState(bookId: string, mutate: (state: BookState) => BookState | Promise<BookState>): Promise<BookSaveResult> {
+  async function saveBookState(bookId: string, mutate: (state: BookState) => BookState | Promise<BookState>, opts: BookSaveOptions = {}): Promise<BookSaveResult> {
     const routed = await attempt("read", () => route(bookId));
     if (!routed.ok) return routed.result;
     if ("refused" in routed.value) return routed.value.refused;
@@ -250,7 +269,7 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
     }
     const next = await mutate(JSON.parse(JSON.stringify(loaded.value.state)) as BookState);
     if (!next || typeof next !== "object") throw new Error("mutate must return the book's records");
-    return commitBookState({ kind: "book", bookId, store, base: loaded.value.base, local: next });
+    return commitBookState({ kind: "book", bookId, store, base: loaded.value.base, local: next, ...(opts.evenClosed ? { evenClosed: true } : {}) });
   }
 
   async function writeSetting(key: string, value: unknown, base: string | null | undefined, global: boolean): Promise<SettingSaveResult> {
@@ -307,7 +326,7 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
    * new one) and stores it, merging with anything another device saved in between. Use this for `catalog` and
    * `taxCenter`.
    */
-  async function updateSetting(key: string, mutate: (current: unknown) => unknown | Promise<unknown>): Promise<SettingSaveResult> {
+  async function updateSetting(key: string, mutate: (current: unknown) => unknown | Promise<unknown>, opts: BookSaveOptions = {}): Promise<SettingSaveResult> {
     const prepared = await attempt("read", async () => {
       const plan = await io.plan();
       if (plan && typeof plan === "object" && plan.access !== undefined && plan.access !== "open") return { paused: true as const };
@@ -321,6 +340,13 @@ export function createStockroomWriter(io: StockroomIO, options: WriterOptions = 
     if (prepared.value.paused) return { status: "refused", reason: "plan-paused", message: "Your plan is paused, so the stockroom is read-only. Nothing was changed." };
     const { global, text, current } = prepared.value;
     const next = await mutate(current == null ? null : JSON.parse(JSON.stringify(current)));
+    if (key === "taxCenter" && !opts.evenClosed && next && typeof next === "object") {
+      // Closed before and after: opening a month and changing it in one step is the owner's own doing.
+      const after = new Set(closedMonthsOf(next as Record<string, unknown>).map((m) => m.id));
+      const closed = closedMonthsOf(current as Record<string, unknown> | null).map((m) => m.id).filter((m) => after.has(m));
+      const refusal = closed.length ? closedRefusal(changedMonths(current as Record<string, unknown>, next as Record<string, unknown>), closed) : "";
+      if (refusal) return { status: "refused", reason: "month-closed", message: refusal };
+    }
     return writeSetting(key, next, text, global);
   }
 
@@ -417,8 +443,8 @@ function told<T extends { status: string }>(result: Promise<T>): Promise<T> {
 
 /** What the pages call (the admin fixture can swap `stockroomWriteApi` for sample data, as it does for reads). */
 export const stockroomWriteApi = {
-  saveBookState: (bookId: string, mutate: (state: BookState) => BookState | Promise<BookState>) => told(liveWriter().saveBookState(bookId, mutate)),
+  saveBookState: (bookId: string, mutate: (state: BookState) => BookState | Promise<BookState>, opts?: BookSaveOptions) => told(liveWriter().saveBookState(bookId, mutate, opts)),
   commitBookState: (pending: PendingBookSave) => told(liveWriter().commitBookState(pending)),
-  updateSetting: (key: string, mutate: (current: unknown) => unknown | Promise<unknown>) => told(liveWriter().updateSetting(key, mutate)),
+  updateSetting: (key: string, mutate: (current: unknown) => unknown | Promise<unknown>, opts?: BookSaveOptions) => told(liveWriter().updateSetting(key, mutate, opts)),
   saveSetting: (key: string, value: unknown, opts?: { base?: string | null }) => told(liveWriter().saveSetting(key, value, opts)),
 };

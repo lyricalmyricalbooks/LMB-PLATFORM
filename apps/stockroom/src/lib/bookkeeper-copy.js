@@ -34,6 +34,8 @@ const DRIVE_FIELDS = ['id', 'date', 'purpose', 'distance', 'unit', 'roundTrip'];
 function figuresOf(taxCenter) {
   const out = {};
   for (const k of ['mileage', 'carYears', 'taxPot']) if (taxCenter?.[k] && typeof taxCenter[k] === 'object') out[k] = taxCenter[k];
+  // Which months are closed, and what they added up to then (the shop admin's closedMonths.ts).
+  if (Array.isArray(taxCenter?.closedMonths) && taxCenter.closedMonths.length) out.closedMonths = taxCenter.closedMonths.filter(m => m && m.id).map(m => Object.fromEntries(['id', 'at', 'by', 'in', 'out'].filter(k => m[k] !== undefined && m[k] !== null).map(k => [k, m[k]])));
   const drives = (Array.isArray(taxCenter?.drives) ? taxCenter.drives : []).filter(d => d && typeof d === 'object' && !d.voided && d.date);
   if (drives.length) out.drives = drives.map(d => Object.fromEntries(DRIVE_FIELDS.filter(k => d[k] !== undefined && d[k] !== null).map(k => [k, d[k]])));
   return out;
