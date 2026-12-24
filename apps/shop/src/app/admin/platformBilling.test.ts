@@ -95,13 +95,7 @@ describe("the running-cost tracker's words", () => {
     expect(textsWords(costs({ texts: { count: 1200, ...$(1920) }, estimate: { ...costs().estimate, freeTrial: true } }))).toBe("Text reminders: 1,200 texts this month, free during your trial.");
   });
 
-  it("taxes the estimate at the next bill's own rate, and says so when there is no bill to go by", () => {
-    // No tax on the next bill (nowhere it must be collected): none on the estimate, and no "plus tax".
-  });
-
-  it("US dollars stay US dollars, a trial month is free", () => {
-    const us = costs({ monthEnd: $(321, "US$"), estimate: { fee: $(500, "US$"), running: $(321, "US$"), beforeTax: $(821, "US$"), freeTrial: false } });
-    const trial = costs({ estimate: { fee: $(500), running: $(0), beforeTax: $(500), freeTrial: true } });
+  it("writes an amount the way the platform wrote the others", () => {
     expect(moneyLike("CA$5.00", 123456)).toBe("CA$1,234.56");
   });
 

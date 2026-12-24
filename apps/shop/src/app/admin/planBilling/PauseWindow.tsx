@@ -86,7 +86,7 @@ export function PauseWindow({ plan, offer, change, months: first = 1, onClose }:
         right={<>
           <Pan title="What shoppers see">
             <div className="pb-shut" aria-live="polite"><Coffee size={34} aria-hidden /><strong>{shown.title}</strong><span>{shown.message}</span></div>
-            <TextField label="Your message (optional)" maxLength={240} placeholder="We're away printing the spring books." value={message} onChange={(e) => setMessage(e.target.value)} />
+            <TextField label="Your message (optional)" maxLength={240} placeholder="We're away until spring. Thank you for waiting." value={message} onChange={(e) => setMessage(e.target.value)} />
           </Pan>
           <Problem error={change.error} />
         </>} />

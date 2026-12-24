@@ -137,7 +137,7 @@
 .pb-tips small { display: block; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
 .pb-tips .rp-btn, .pb-cards .rp-btn { flex: none; background: var(--rp-surface); }
 .pb-under { margin: 0; padding: 0 4px; }
-.pb-sheet { display: block; width: 100%; height: min(62vh, 680px); border: 0; border-radius: 18px; background: #fff; }
+.pb-sheet { display: block; width: 100%; height: min(62vh, 680px); border: 0; border-radius: 18px; background: var(--rp-sheet); }
 .pb-pick { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 300px; overflow: auto; }
 .pb-pick .rp-check { display: flex; font-size: 15px; }
 .pb-pick-row { display: flex; flex: 1; justify-content: space-between; gap: 12px; }
@@ -149,12 +149,12 @@
 .pb-with { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--rp-text-muted); }
 .pb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 /* Paper stays paper at night. */
-.pb-paper { display: grid; gap: 16px; padding: 20px; border-radius: 18px; background: #fff; color: #1b1b18; font-size: 14px; line-height: 1.45; }
+.pb-paper { display: grid; gap: 16px; padding: 20px; border-radius: 18px; background: var(--rp-sheet); color: var(--rp-on-sheet); font-size: 14px; line-height: 1.45; }
 .pb-paper-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .pb-paper-top strong { font: 600 24px/1 var(--rp-font-body); letter-spacing: -0.03em; }
-.pb-paper-to { display: grid; padding: 10px 12px; margin: 0 -4px; border-radius: 12px; background: #a8e8c6; overflow-wrap: anywhere; }
+.pb-paper-to { display: grid; padding: 10px 12px; margin: 0 -4px; border-radius: 12px; background: var(--rp-sheet-mark); overflow-wrap: anywhere; }
 .pb-paper dl { display: grid; margin: 0; }
-.pb-paper dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #e6e4dd; }
+.pb-paper dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rp-sheet-line); }
 .pb-paper dd { margin: 0; font-variant-numeric: tabular-nums; }
 .pb-paper [data-total] { font-weight: 600; }
 .pb-shut { display: grid; gap: 8px; justify-items: center; padding: 36px 20px; border-radius: 20px; background: var(--rp-tile-sky); color: var(--rp-on-tile); text-align: center; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
