@@ -763,6 +763,16 @@ export const ARTICLES = Object.freeze([
     ],
   },
   {
+    id: "refer-a-shop",
+    topic: "Your account",
+    question: "How do I refer another shop?",
+    answer: [
+      "Send them your own link. When they start a shop from it and pay their first bill, you each get a month's fee free. Yours comes off your next bill by itself.",
+      "What your shop uses each month is still billed. The other shop has to be new to Colophon. The page shows how far each shop you invited has got, and your next bill.",
+    ],
+    where: ["Settings › Refer a shop"],
+  },
+  {
     id: "trial-ends",
     topic: "Your account",
     question: "What happens when my free trial ends?",

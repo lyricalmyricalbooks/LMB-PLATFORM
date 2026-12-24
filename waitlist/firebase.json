@@ -10,7 +10,8 @@
       { "source": "/.well-known/oauth-protected-resource/**", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } },
       { "source": "/.well-known/oauth-authorization-server/**", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } },
       { "source": "/tips/off", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } },
-      { "source": "/checkup/off", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } }
+      { "source": "/checkup/off", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } },
+      { "source": "/from/**", "run": { "serviceId": "platform-api", "region": "northamerica-northeast1" } }
     ],
     "headers": [
       {

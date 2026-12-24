@@ -382,6 +382,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Just a quiet season?", text: "Pause for one to three months at a lower price instead. Your address and products stay.", at: ["Just a quiet season?"] },
     ],
   },
+  "settings/refer": {
+    intro: "Invite another shop with your own link. Once they pay their first bill, you both get a free month.",
+    parts: [
+      { title: "Your link", text: "Copy it, email it or message it. It's yours for good, so send it to as many people as you like.", at: ["Know someone who'd like their own shop?"] },
+      { title: "Your next bill", text: "What it comes to, with any free month already taken off. What your shop uses is still billed.", at: ["Your next bill"] },
+      { title: "Shops you invited", text: "How far each one has got: signed up, on their free trial, then paying.", at: ["Shops you invited"] },
+    ],
+  },
   "settings/plan": {
     intro: "Your plan, your card, your bills and what next month will cost.",
     parts: [

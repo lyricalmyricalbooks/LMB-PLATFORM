@@ -12,7 +12,7 @@ const zlib = require("zlib");
 const { shopRelative } = require("./shopScope");
 
 /** Collections that are only short-lived counters; restoring them would be wrong, so they are left out. */
-const SKIP_COLLECTIONS = ["rate-limits"];
+const SKIP_COLLECTIONS = ["rate-limits", "sign-in-codes"];
 /** Sub-collection names (firestore.rules lists books/{id}/private only). */
 const SUBCOLLECTION_GROUPS = ["private"];
 /**

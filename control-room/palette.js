@@ -29,6 +29,7 @@ export const GROUPS = [
     { words: "Costs", pages: [["costs"]] },
     { words: "Tax", pages: [["tax"]] },
     { words: "Prices", pages: [["settings"]] },
+    { words: "Referrals", pages: [["referrals"]] },
   ] },
   { id: "offer", name: "What shops get", tabs: [
     { words: "Websites", pages: [["starters", "Starter websites"], ["phone-speed", "Speed on phones"]] },
@@ -80,6 +81,7 @@ export const PLACES = Object.freeze([
   { words: "When to register for tax", go: "tax-watch", group: "Money", keywords: "tax lines hst gst vat threshold registration" },
   { words: "Shops moving off an old plan", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
   { words: "Prices", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security" },
+  { words: "Shops that brought other shops", go: "referrals", group: "Money", keywords: "refer a shop referral invite friend free month offer cost" },
   { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Speed on phones", go: "phone-speed", group: "What shops get", keywords: "slow fast page speed heavy photos big images mobile pagespeed seconds" },
   { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches" },

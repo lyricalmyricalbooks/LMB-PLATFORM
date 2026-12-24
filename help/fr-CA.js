@@ -125,6 +125,8 @@ export const HELP_FR = Object.freeze({
     "Exportez vos données et traitez les commandes en attente. Dans les paramètres, ouvrez la fermeture de boutique. Lisez les dates et les conséquences indiquées avant de confirmer."],
   "what-help": ["Comment obtenir de l’aide de Colophon?",
     "Dans votre compte, ouvrez la demande d’aide. Décrivez la tâche, la dernière étape réussie et le message affiché. Ne joignez aucun mot de passe ni renseignement de paiement."],
+  "refer-a-shop": ["Comment recommander Colophon à une autre boutique?",
+    "Envoyez votre lien, dans les paramètres. Quand la boutique invitée paie sa première facture, vous recevez chacun un mois de frais gratuit. Le vôtre est retiré de votre prochaine facture. L’utilisation du mois reste facturée, et la boutique invitée doit être nouvelle sur Colophon."],
   "trial-ends": ["Que se passe-t-il à la fin de mon essai?",
     "Dans votre compte, ouvrez la facturation et vérifiez la date de fin de l’essai. Si vous souhaitez continuer, vérifiez le prix et le moyen de paiement. Sans carte, la boutique est mise en pause à la fin de l’essai."],
 });

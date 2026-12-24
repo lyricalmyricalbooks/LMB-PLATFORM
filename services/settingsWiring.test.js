@@ -20,6 +20,9 @@ export const READERS = Object.freeze({
   "usdPrices.both": [["services/billing/billing.js", /now\.usdPrices/], ["signup/api.js", /now\.usdPrices/]],
   trialDays: [["services/billing/billing.js", /now\.trialDays/]],
   "payAsYouSell.basisPoints": [["services/billing/paymentWay.js", /live\?\.payAsYouSell\?\.basisPoints/]],
+  "referrals.months": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
+  "referrals.cents": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
+  "referrals.yearlyCap": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
 });
 
 test("every setting the control room can change has a reader listed here", () => {

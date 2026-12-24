@@ -36,7 +36,7 @@ export const PAGES = [
   "stockroom/books", "stockroom/expenses", "stockroom/receipts", "stockroom/reconcile", "stockroom/bkreports",
   "stockroom/pos", "stockroom/backups", "stockroom/artists", "stockroom/shipping", "stockroom/qrcodes", "stockroom/sheets",
   "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/notifications", "settings/google",
-  "settings/apps", "settings/data", "settings/team", "settings/security", "settings/plan",
+  "settings/apps", "settings/data", "settings/team", "settings/security", "settings/plan", "settings/refer",
 ];
 const SIZES = { laptop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 // Every way to sell switched on and the alerts showing, so each page carries its busiest top.
