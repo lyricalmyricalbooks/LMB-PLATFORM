@@ -10,6 +10,7 @@
 // Abuse limit: at most `dailyLimit` emails per shop in 24 hours (sentLog.countSince), so a broken or misused shop can't
 // spend the platform's sending reputation.
 import { createHash, timingSafeEqual } from "node:crypto";
+import { BadEmailError } from "./index.js";
 
 export const DAILY_LIMIT = 2000;
 
@@ -48,6 +49,10 @@ export async function handleShopEmail(request, { service, registry, sentLog, dai
     return reply(200, { ok: true, id: result.id, alreadySent: result.alreadySent });
   } catch (error) {
     if (typeof error.retryable === "boolean") return reply(error.retryable ? 503 : 422, { ok: false, retryable: error.retryable, message: error.message });
-    return reply(400, { ok: false, retryable: false, message: error.message });
+    // The email itself is wrong (index.js BadEmailError): no retry can fix it.
+    if (error instanceof BadEmailError) return reply(400, { ok: false, retryable: false, message: error.message });
+    // Anything else is a fault here (sending switched off, the database not answering): the shop keeps the email in its
+    // own queue and tries again. Saying "never" here lost order confirmations for good.
+    return reply(503, { ok: false, retryable: true, message: error.message });
   }
 }

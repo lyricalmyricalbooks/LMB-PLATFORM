@@ -4,17 +4,18 @@
 // A colour can also be the owner's own (a hex code). A button's words carry its look too: filled or outline, and its colour.
 // Nothing set = nothing drawn, so a page without word styles is exactly as it was.
 
+import { UP_TO } from "./breakpoints";
 import { readableOn } from "./colorSchemes";
 
 export type ButtonLook = "filled" | "outline" | "link";
-export type WordStyle = { size?: "S" | "L"; bold?: boolean; italic?: boolean; color?: WordColor | string; /** Buttons only: the look picked, what it was before, and the button's own colour. */ look?: "filled" | "outline"; was?: ButtonLook; fill?: string };
+export type WordStyle = { size?: "S" | "L"; /** On phones only; none = the same as everywhere. */ phoneSize?: "S" | "M" | "L"; bold?: boolean; italic?: boolean; color?: WordColor | string; /** Buttons only: the look picked, what it was before, and the button's own colour. */ look?: "filled" | "outline"; was?: ButtonLook; fill?: string };
 export type WordColor = "text" | "soft" | "accent";
 export type WordStyles = Record<string, WordStyle>;
 
 /** The site's own colours, by the names the storefront already uses, so a section's colour scheme moves them too. */
 export const WORD_COLORS: Record<WordColor, string> = { text: "rgb(var(--fg-rgb))", soft: "var(--muted)", accent: "var(--accent)" };
 /** Every heading has its own size rules, so S and L scale what is there instead of naming a size. */
-const SIZES = { S: "0.8", L: "1.3" } as const;
+const SIZES = { S: "0.8", M: "1", L: "1.3" } as const;
 
 const isHex = (c: unknown): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 const safeId = (id: unknown) => String(id ?? "").replace(/[^\w:.-]/g, "");
@@ -52,7 +53,8 @@ function rulesFor(styles: unknown, selector: (field: string) => string, button: 
   return Object.entries(styles as WordStyles).map(([key, style]) => {
     if (!/^[\w-]+$/.test(key)) return "";
     const field = `[data-theme-field="${key}"]`, body = declarations(style), around = buttonDeclarations(style);
-    return (around ? `${button(field)}{${around}}` : "") + (body ? `${selector(field)}{${body}}` : "");
+    const phone = style?.phoneSize && Object.hasOwn(SIZES, style.phoneSize) ? `@media ${UP_TO.mobile}{${selector(field)}{${outrank([`zoom:${SIZES[style.phoneSize]}`])}}}` : "";
+    return (around ? `${button(field)}{${around}}` : "") + (body ? `${selector(field)}{${body}}` : "") + phone;
   }).join("");
 }
 
@@ -81,6 +83,7 @@ export function mergeWordStyle(styles: unknown, key: string, patch: Record<strin
   const all: WordStyles = { ...(styles && typeof styles === "object" ? styles as WordStyles : {}) };
   const next: WordStyle = { ...all[key] };
   if ("size" in patch) { if (patch.size === "S" || patch.size === "L") next.size = patch.size; else delete next.size; }
+  if ("phoneSize" in patch) { if (patch.phoneSize === "S" || patch.phoneSize === "M" || patch.phoneSize === "L") next.phoneSize = patch.phoneSize; else delete next.phoneSize; }
   if (typeof patch.bold === "boolean") next.bold = patch.bold; else if (patch.bold === null) delete next.bold;
   if (typeof patch.italic === "boolean") next.italic = patch.italic; else if (patch.italic === null) delete next.italic;
   if ("color" in patch) { if (typeof patch.color === "string" && (Object.hasOwn(WORD_COLORS, patch.color) || isHex(patch.color))) next.color = patch.color; else delete next.color; }

@@ -86,6 +86,9 @@ describe("payment link reminders", () => {
     const o = order();
     const queued = await run([o], { A1: linkFor(o) }, { sendOrderEmailOnce: async () => { throw Object.assign(new Error("down"), { queued: "q1" }); } });
     expect(queued.db.writes.map(w => w.data)).toEqual([{ reminderSentAt: iso(NOW) }]);
+    // A bad address is stamped as well: it used to be tried, and logged as failed, every 15 minutes for two days.
+    const bad = await run([o], { A1: linkFor(o) }, { sendOrderEmailOnce: async () => { throw Object.assign(new Error("no such address"), { permanent: true }); } });
+    expect(bad.db.writes.map(w => w.data)).toEqual([{ reminderSentAt: iso(NOW) }]);
     const failed = await run([o], { A1: linkFor(o) }, { sendOrderEmailOnce: async () => { throw new Error("down"); } });
     expect(failed.result.sent).toBe(0);
     expect(failed.db.writes).toEqual([]);

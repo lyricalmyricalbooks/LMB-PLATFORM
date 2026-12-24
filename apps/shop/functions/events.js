@@ -32,6 +32,7 @@ const {
 } = require("./shared/eventTickets");
 const { waysOn } = require("./shared/waysToSell");
 const { markPagesChanged } = require("./catalogVersion");
+const { watchReads, worthWaiting } = require("./cardPages");
 const { ticketDiscountMinor, tooSmallForCard, TicketCodeProblem, NOT_FOR_TICKETS } = require("./eventDiscount");
 
 /** How long an order's places are kept while the customer pays. */
@@ -438,7 +439,8 @@ function eventActions({
   async function sweep() {
     const snap = await orders().where("status", "==", "held").limit(100).get();
     if (snap.empty) return { confirmed: 0, freed: 0 };
-    const { checkout } = await standalone();
+    const reads = watchReads((await standalone()).checkout);
+    const { checkout } = reads;
     let confirmed = 0;
     let freed = 0;
     for (const doc of snap.docs) {
@@ -447,8 +449,11 @@ function eventActions({
       if (Date.parse(o.holdUntil || "") > now().getTime()) continue;
       // Close every page first, then read once more: a payment that landed just before the close still counts.
       for (const sid of o.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       o = await refreshOrder(doc.id, o, checkout);
       if (o.status === "paid") { confirmed += 1; continue; }
+      // A page that couldn't be read may have been paid: keep the hold and read it again next time (cardPages.js).
+      if (reads.unread() && worthWaiting(o.createdAt, now().getTime())) continue;
       await freeOrder(doc.id, o, "not paid in time");
       freed += 1;
     }

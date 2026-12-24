@@ -29,9 +29,10 @@ function setup({ checkout = undefined, admin = true } = {}) {
   const db = fakeDb();
   const opened = [];
   const sessions = new Map();
+  const down = { on: false };
   const card = checkout === null ? null : {
     async open(params, key) { const id = `cs_test_${String(opened.length).padStart(8, '0')}`; opened.push({ params, key }); sessions.set(id, { id, payment_status: 'unpaid', status: 'open', amount_total: params.line_items[0].price_data.unit_amount, currency: params.line_items[0].price_data.currency, metadata: params.metadata }); return { id, url: `https://pay.example/${id}` }; },
-    async read(id) { return sessions.get(id) || null; },
+    async read(id) { if (down.on) throw Object.assign(new Error('Stripe is down'), { statusCode: 502 }); return sessions.get(id) || null; },
   };
   let n = 0;
   const actions = invoicePayActions({
@@ -46,7 +47,7 @@ function setup({ checkout = undefined, admin = true } = {}) {
     now: () => new Date('2026-11-11T12:00:00Z'),
     randomToken: () => String(++n).padStart(32, 'a'),
   });
-  return { db, actions, opened, sessions };
+  return { db, actions, opened, sessions, down };
 }
 
 function call(handler, body) {
@@ -143,6 +144,22 @@ describe('making, opening and reading a link', () => {
     expect(second.data).toMatchObject({ ok: true, paid: false });
     expect(db.docs.get(unpaid.data.token).status).toBe('closed');
     expect((await call(actions.handleInvoicePayOpen, { token: unpaid.data.token, op: 'open' })).data.url).toBeUndefined();
+  });
+  test("while the first page can't be read, nobody is asked to pay twice and a link they paid is never closed as unpaid", async () => {
+    const { actions, sessions, db, opened, down } = setup();
+    const made = await call(actions.handleInvoicePay, { op: 'make', link: { ref: 'inv-1', amount: 50, currency: 'CAD' } });
+    const token = made.data.token;
+    await call(actions.handleInvoicePayOpen, { token, op: 'open' });
+    const id = db.docs.get(token).sessions[0];
+    sessions.set(id, { ...sessions.get(id), payment_status: 'paid', status: 'complete' });
+    down.on = true;
+    expect((await call(actions.handleInvoicePayOpen, { token, op: 'open' })).code).toBe(502);
+    expect((await call(actions.handleInvoicePay, { op: 'close', token })).code).toBe(502);
+    expect((await call(actions.handleInvoicePayOpen, { token })).data).toMatchObject({ open: true });
+    expect(opened).toHaveLength(1);
+    expect(db.docs.get(token).status).toBe('open');
+    down.on = false;
+    expect((await call(actions.handleInvoicePay, { op: 'close', token })).data).toMatchObject({ paid: true });
   });
   test('refuses without card payments, a stranger, or a made-up link', async () => {
     expect((await call(setup({ checkout: null }).actions.handleInvoicePay, { op: 'make', link: { ref: 'inv-1', amount: 50 } })).code).toBe(409);

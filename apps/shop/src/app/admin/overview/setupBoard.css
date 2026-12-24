@@ -40,6 +40,7 @@
 
 /* Ready, open and found: the success tint. */
 .rp:not(.studio-editor) .rp-sb-good { background: var(--rp-success-tint); color: var(--rp-text); border-color: var(--rp-success-tint); }
+.rp:not(.studio-editor) .rp-sb-good .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); }
 .rp:not(.studio-editor) .rp-sb-good .rp-sb-eyebrow { color: var(--rp-text); }
 
 /* What stops a sale: dots and words. */

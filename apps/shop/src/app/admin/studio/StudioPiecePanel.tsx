@@ -14,12 +14,13 @@ const LOOKS: { id: ButtonLook; label: string }[] = [{ id: "filled", label: "Fill
 const SIZES = [{ id: "S", label: "Small" }, { id: "M", label: "Normal" }, { id: "L", label: "Large" }] as const;
 const WORD_TILES = [{ id: "", label: "Original" }, { id: "text", label: "Words" }, { id: "soft", label: "Soft" }, { id: "accent", label: "Bright" }] as const;
 
-export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colours, onStyle, onAdd }: {
+export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colours, onStyle, onPhones, onAdd }: {
   piece: Piece; says: ReactNode; goesTo?: ReactNode;
   /** The words themselves, for the pictures of the button. */
   words: string; /** Words with formatting of their own: bold and italic are for the words picked on the page. */ rich?: boolean;
   style: WordStyle; /** The part's own colours, for the tiles. */ colours: { background: string; text: string; soft: string; accent: string; button: string; buttonText: string };
   onStyle: (patch: Record<string, unknown>, meta: { label: string; coalesce?: string }) => void;
+  /** Something only phones get was picked: show the page at phone size. */ onPhones: () => void;
   /** Buttons with a free place beside them. */
   onAdd?: () => void;
 }) {
@@ -55,6 +56,11 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
         <h3>Size</h3>
         <div className="studio-segments" role="group" aria-label="Size">
           {SIZES.map(s => <button key={s.id} type="button" aria-pressed={(style.size || "M") === s.id} onClick={() => onStyle({ size: s.id }, { label: `Size: ${s.label}` })}>{s.label}</button>)}
+        </div>
+        <h4>On phones</h4>
+        <div className="studio-segments" role="group" aria-label="Size on phones" data-phone-size>
+          <button type="button" aria-pressed={!style.phoneSize} onClick={() => onStyle({ phoneSize: null }, { label: "Size on phones: the same" })}>Same</button>
+          {SIZES.map(s => <button key={s.id} type="button" aria-pressed={style.phoneSize === s.id} onClick={() => { onStyle({ phoneSize: s.id }, { label: `Size on phones: ${s.label}` }); onPhones(); }}>{s.label}</button>)}
         </div>
       </section>
       {!button && !rich && <section className="studio-choice" data-piece-letters>

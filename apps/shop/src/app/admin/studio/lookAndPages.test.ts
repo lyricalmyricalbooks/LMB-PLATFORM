@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { allPages } from "./allPages";
 import { previewPath } from "./previewPaths";
-import { looksFor } from "./looks";
+import { contrastRatio } from "../../features/site/colorSchemes";
+import { applyButton, logoLooks, looksFor } from "./looks";
 import { stylesFor, withStyle } from "./starterStyles";
 import { applyLook } from "./themeSwitch";
 import { libraryLook } from "../lookGallery";
-import { SITE_FONTS } from "./siteStyles";
+import { applyPairing, SITE_FONTS } from "./siteStyles";
 
 describe("previewPath", () => {
   const ctx = { productSlug: "mug", collectionSlug: "cups", sharedPageSlug: "gone", pages: [{ slug: "draft", status: "draft" }, { slug: "about", status: "published" }] };
@@ -58,5 +59,35 @@ describe("looksFor", () => {
     for (const l of looks) expect(looksFor(l.apply!({}), []).current).toBe(l.id);
     expect(new Set(looks.map(l => l.font)).size).toBe(looks.length);
     expect(looks.every(l => SITE_FONTS.some(f => f.heading === l.font))).toBe(true);
+  });
+});
+
+describe("whole looks and logo colours", () => {
+  const logo = ["#c2410c", "#111111"];
+  it("each ready look brings a button, readable when it is only an outline", () => {
+    for (const l of looksFor({}).looks) {
+      const worn = l.apply!({ buttonRadius: 7 });
+      expect([worn.buttonStyle, worn.buttonRadius, worn.buttonUppercase]).toEqual([l.button!.style, l.button!.radius, l.button!.capitals]);
+      expect(contrastRatio(worn.buttonColor, worn.buttonStyle === "solid" ? worn.buttonTextColor : worn.backgroundColor)!, l.id).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it("a look with its button changed since is the owner's own", () => {
+    const worn = looksFor({}).looks[0].apply!({});
+    expect(looksFor(applyButton(worn, { radius: 12 })).current).toBe("yours");
+  });
+  it("takes colours from the logo and leaves the letters and buttons alone", () => {
+    const design = { headingFont: "Lora", bodyFont: "Inter", buttonStyle: "outline", buttonRadius: 4 };
+    const { looks } = logoLooks(design, logo);
+    expect(looks.map(l => l.id)).toEqual(["logo-light", "logo-dark", "logo-bold"]);
+    for (const l of looks) {
+      const worn = l.apply!(design);
+      expect([worn.headingFont, worn.bodyFont, worn.buttonStyle, worn.buttonRadius]).toEqual(["Lora", "Inter", "outline", 4]);
+      expect(contrastRatio(worn.buttonColor, worn.backgroundColor)!, l.id).toBeGreaterThanOrEqual(4.5);
+      expect(logoLooks(worn, logo).current).toBe(l.id);
+    }
+    expect(logoLooks(design, ["#111111", "#888888"]).looks).toEqual([]);
+  });
+  it("a font pair reaches the reading text of a website whose look names one font for everything", () => {
+    expect(applyPairing({ font: "Archivo" }, SITE_FONTS[0]).font).toBe(SITE_FONTS[0].body);
   });
 });

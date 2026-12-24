@@ -42,6 +42,7 @@ function fakeDb(seed) {
     const ref = {
       id, path: `${name}/${id}`,
       get: async () => snap(),
+      collection: sub => query(`${name}_${id}_${sub}`),
       set: async (data, opts) => { col(name).set(id, opts?.merge ? { ...(col(name).get(id) || {}), ...data } : data); },
     };
     const snap = () => ({ id, ref, exists: col(name).has(id), data: () => col(name).get(id) });
@@ -315,6 +316,50 @@ describe("memberships in the privacy export and erase", () => {
     expect(m.get('m1')).toMatchObject({ customer: { name: '', email: 'ada@example.com', uid: '' }, card: null });
     expect(m.get('m2')).toMatchObject({ customer: { name: '', email: '', uid: '' } });
     expect(m.get('m3')).toMatchObject({ customer: { name: 'Bo', email: 'bo@example.com' } });
+  });
+});
+
+describe("monthly gifts, loyalty points and booking rules in the privacy export and erase", () => {
+  const seeded = () => {
+    const made = setup();
+    const put = (name, docs) => made.db.store.set(name, new Map(Object.entries(docs)));
+    put('givingPledges', {
+      gp1: { status: 'ended', amountMinor: 1000, startedAt: '2026-10-01T00:00:00.000Z', customer: { name: 'Ada', email: 'ada@example.com' }, note: 'Keep going', honour: { name: 'Mum' }, receiptAddress: { street: '1 Main St' }, keyHashes: ['k'], manageKey: 'k-raw', subscription: 'sub_9', sessions: ['cs_9'], invoices: ['in_1'], mode: 'test' },
+      gp2: { status: 'active', customer: { name: 'Bo', email: 'bo@example.com' }, keyHashes: ['b'] },
+    });
+    put('loyalty', { [emailHash('ada@example.com')]: { email: 'ada@example.com', points: 40 }, [emailHash('bo@example.com')]: { email: 'bo@example.com', points: 5 } });
+    put('bookingClients', { [emailHash('ada@example.com').slice(0, 32)]: { email: 'ada@example.com', blockOnline: true, note: 'Late twice' } });
+    return made;
+  };
+
+  it('are in the export, without link keys or provider ids', async () => {
+    const { res, handlePrivacyAdmin } = seeded();
+    const out = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyExport', email: 'ada@example.com' } }, out);
+    expect(out.body.monthlyGifts).toMatchObject([{ id: 'gp1', amountMinor: 1000, note: 'Keep going' }]);
+    for (const key of ['keyHashes', 'manageKey', 'sessions', 'subscription', 'invoices', 'mode']) expect(out.body.monthlyGifts[0]).not.toHaveProperty(key);
+    expect(out.body.loyaltyPoints).toMatchObject({ points: 40 });
+    expect(out.body.bookingRule).toMatchObject({ note: 'Late twice' });
+  });
+
+  it("an erase is refused while the gift runs, then clears all three and nobody else's", async () => {
+    const { db, res, handlePrivacyAdmin } = seeded();
+    const pledges = db.store.get('givingPledges');
+    pledges.get('gp1').status = 'active';
+    const refused = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, refused);
+    expect(refused.code).toBe(409);
+    expect(refused.body).toMatchObject({ code: 'monthly_gift_running', monthlyGifts: ['gp1'] });
+    expect(db.store.get('bookingForms').has('f1')).toBe(true);
+
+    pledges.get('gp1').status = 'ended';
+    const out = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, out);
+    expect(out.code).toBe(200);
+    expect(pledges.get('gp1')).toMatchObject({ customer: { name: BOOKING_NAME_REMOVED, email: '' }, note: '', honour: null, receiptAddress: null, keyHashes: [], manageKey: null });
+    expect(pledges.get('gp2')).toMatchObject({ customer: { name: 'Bo' }, keyHashes: ['b'] });
+    expect([...db.store.get('loyalty').keys()]).toEqual([emailHash('bo@example.com')]);
+    expect(db.store.get('bookingClients').size).toBe(0);
   });
 });
 
