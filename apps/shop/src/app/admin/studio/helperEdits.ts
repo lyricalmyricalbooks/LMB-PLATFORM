@@ -109,6 +109,17 @@ function putRight(e: NonNullable<SiteAnswer["edits"]>[number], facts: SiteFacts,
   return e;
 }
 
+/** Places a new colour set already colours, and the words an owner names each by (English and French). */
+const COLOURED_BY_SET: [key: RegExp, named: RegExp][] = [
+  [/^footer/, /foot|bottom|pied de page/i], [/^(header|nav)/, /header|menu|en-t[eê]te/i], [/^button/, /button|bouton/i],
+  [/^(text|muted|smallPrint)/, /text|words|writing|mots/i], [/^(background|surface)/, /background|fond/i],
+  [/^(primary|secondary|link|border)/, /accent|link|line|lien|ligne/i],
+];
+/** A colour sent beside a whole new set, for a place the set colours and the owner never named: it only undoes the set
+ *  ("calmer" came back with a bright footer, 23 December 2026). */
+const undoesTheSet = (ref: Ref | undefined, ask: string) => ref?.kind === "look" && ref.field.kind === "color"
+  && COLOURED_BY_SET.some(([key, named]) => key.test(ref.field.key) && !named.test(ask));
+
 /** The edits an answer stands for, checked against what was on the page when it was asked, and how many it couldn't use. */
 export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { edits: SiteEdit[]; missed: number } {
   const { design, surface, books, words: w } = ctx;
@@ -135,6 +146,7 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
     if (pair && !facts.refs.has(e.part) && [e.value, ...e.words.map((x) => x.value)].includes(pair.id)) continue;
     const before = out.length;
     const ref = facts.refs.get(e.part);
+    if (c && undoesTheSet(ref, facts.ask)) continue;
     const field = (name: string) => e.words.find((x) => x.field === name)?.value;
     const sayWords = (patch: Record<string, any>) => clip(Object.values(patch).map(plain).find((v) => v && !SAFE_LINK.test(v)) || "", 90);
 

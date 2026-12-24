@@ -124,7 +124,7 @@ export function LinkPicker({ label, value, onChange }: { label: string; value: a
       </div>
       {open && <OptionSearch options={options} label={w("Find a page, category or book")} placeholder={w("Find a page, category or book…")}
         selected={href} onPick={(o) => { onChange(o.value); setOpen(false); }} onClose={() => setOpen(false)} />}
-      <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address: /page/about or https://…"
+      <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address, such as instagram.com/yourshop"
         onChange={(e) => onChange(e.target.value)} onBlur={() => { const tidy = tidyAddress(href); if (tidy !== href) onChange(tidy); }} className="studio-field-picker-input" />
     </div>
   );

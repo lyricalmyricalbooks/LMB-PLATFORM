@@ -165,6 +165,9 @@
 .studio-preview-wrap { position: relative; flex: 1; width: 100%; min-width: 0; min-height: 240px; display: flex; }
 .studio-preview-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 16px; text-align: center; pointer-events: none; background: var(--rp-surface-sunken); color: var(--rp-text-subtle); font-size: 14px; font-weight: 700; }
 .studio-preview-viewport { flex: 1; min-width: 0; width: 100%; min-height: 240px; display: flex; overflow: auto; }
+/* Fitted, the page always has room, so nothing here scrolls. A scroll bar for one frame (a notice opens, the page gets shorter) took
+   room from the size being measured, which brought the next bar: the page shook until the notice went. */
+.studio-preview-viewport[data-zoom="fit"] { overflow: hidden; }
 .studio-preview-viewport .studio-preview-frame { flex: none; margin-inline: auto; }
 
 /* Friendlier settings homes (settingsMap.ts / StudioSettingsHome.tsx) */
