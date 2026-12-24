@@ -2,7 +2,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { SecondaryButton, SectionCard } from "./riso/components";
-import { IssueDialog } from "./GiftCards";
+import { IssueDialog } from "./GiftCardIssue";
 import { canGiveCredit, creditForm } from "./storeCredit";
 
 export function StoreCreditCard({ order }: { order: any }) {

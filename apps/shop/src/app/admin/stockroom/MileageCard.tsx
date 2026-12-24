@@ -1,5 +1,6 @@
 // Bookkeeping › Expenses › Drives: log business drives and turn them into a deduction, as the business share of what the
 // car really cost (a Canadian owner's way) or at a rate for each km or mile (the US way). Rules in mileage.ts.
+import { Chips } from "../riso/popup";
 import { fmtD } from "@stockroom/money.js";
 import { Car } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -12,7 +13,7 @@ import { FormChoice, FormField, FormRow, FormToggle } from "../riso/FormKit";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import {
   carYearOf, distanceText, driveProblem, drivesCsv, driveToForm, driveTotal, mileageOf, mileageYear, presetsFor, rateText, ratesProblem,
-  removeDrive, saveCar, saveDrive, saveMileage, UNIT_WORD, withPreset, type CarMethod, type DriveForm, type Mileage, type MileageRate, type PricedDrive, type Unit,
+  removeDrive, saveCar, saveDrive, saveMileage, UNIT_WORD, withPreset, type CarMethod, type DriveForm, type Mileage, type MileageRate, type PricedDrive, type Unit, usualDrives,
 } from "./mileage";
 
 type Row = Record<string, any>;
@@ -84,6 +85,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
     const next = withPreset(fromDraft(r.unit, r.rows), id);
     return { unit: next.unit, rows: next.rates.map(toDraft) };
   });
+  const usual = useMemo(() => usualDrives(taxCenter, settings.unit), [taxCenter, settings.unit]);
   const formTotal = editing ? driveTotal({ distance: parseFloat(editing.form.distance) || 0, roundTrip: editing.form.roundTrip }) : 0;
 
   const table = (
@@ -106,6 +108,9 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           footerStart={editing.id ? <GhostButton onClick={() => { const d = y.drives.find((x) => String(x.id) === editing.id) || null; setEditing(null); setRemoving(d); }}>Remove</GhostButton> : undefined}
           footer={<><SecondaryButton onClick={() => setEditing(null)}>Cancel</SecondaryButton><PrimaryButton disabled={!!problem || busy} onClick={submitDrive}>{editing.id ? "Save changes" : "Log drive"}</PrimaryButton></>}>
           <form className="rp-money-form" onSubmit={(e) => { e.preventDefault(); submitDrive(); }}>
+            {!editing.id && usual.length > 0 && <Chips label="Same as before" options={usual.map((d) => ({ value: d.key, label: `${d.from ? `${d.from} to ` : ""}${d.to} · ${d.distance} ${unitWord.short}` }))}
+              value={usual.find((d) => d.from === editing.form.from && d.to === editing.form.to && d.distance === editing.form.distance && d.roundTrip === editing.form.roundTrip)?.key || null}
+              onChange={(k) => { const d = usual.find((x) => x.key === k); if (d) setForm({ from: d.from, to: d.to, purpose: d.purpose, distance: d.distance, roundTrip: d.roundTrip, stockist: d.stockist }); }} />}
             <FormField label="Date" required empty={!editing.form.date}>
               {(p) => <input {...p} className="rp-input" type="date" value={editing.form.date} onChange={(e) => setForm({ date: e.target.value })} />}
             </FormField>

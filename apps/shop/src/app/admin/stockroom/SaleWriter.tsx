@@ -1,12 +1,11 @@
-// Record a sale and void one, for the Sales records page. Every save goes through `stockroomWriteApi.saveBookState`
+// Saving a sale and voiding one. The Record a sale window and page are SaleBasket.tsx. Every save goes through `stockroomWriteApi.saveBookState`
 // (WRITING.md); the rules are in recordSale.ts. Every result is shown: saving, saved, saved with a conflict, refused,
 // and failed (offered again, and tried again by itself when the connection comes back).
 import { useEffect, useRef, useState } from "react";
 
-import { Dialog, PrimaryButton, SecondaryButton, DestructiveButton, SelectField, TextArea, TextField, ConfirmDialog } from "../riso/components";
+import { SecondaryButton, DestructiveButton, ConfirmDialog } from "../riso/components";
 import { useShopWords } from "../shopWords";
-import { addSale, blankSale, checkSale, newSaleId, priceOf, SALE_CHANNELS, SaleRefusal, voidBlock, voidSale, type SaleForm, type SaleFormErrors } from "./recordSale";
-import type { StockroomRecords } from "./stockroomData";
+import { SaleRefusal, voidBlock, voidSale } from "./recordSale";
 import { describeResult, stockroomWriteApi, type BookSaveResult, type PendingBookSave } from "./stockroomWrite";
 import type { BookState } from "./planSave";
 
@@ -83,82 +82,6 @@ export function SaveNoteLine({ note }: { note: SaveNote | null }) {
       <span>{note.text}</span>
       {note.retry && <SecondaryButton size="sm" onClick={note.retry}>Try again</SecondaryButton>}
     </p>
-  );
-}
-
-/**
- * One sale being typed, checked and saved: the Sales records dialog and the Record a sale page share it. `submit`
- * resolves true once saved; `reset` starts a fresh sale (a new id, so a second tap or a retry can't add one twice).
- */
-export function useSaleForm(records: StockroomRecords, save: ReturnType<typeof useStockroomSave>) {
-  const w = useShopWords();
-  const books = records.books;
-  const [form, setForm] = useState<SaleForm>(() => blankSale(books));
-  const [errors, setErrors] = useState<SaleFormErrors>({});
-  const id = useRef(newSaleId());
-  const reset = () => { setForm(blankSale(books)); setErrors({}); id.current = newSaleId(); };
-  const set = (patch: Partial<SaleForm>) => setForm((f) => ({ ...f, ...patch }));
-  const onHand = (bookId: string) => { const n = Number(records.states[bookId]?.stock); return Number.isFinite(n) ? n : null; };
-  const book = books.find((b) => b.id === form.bookId);
-  const pickBook = (bookId: string) => { const b = books.find((x) => x.id === bookId);
-    // A price still at the last product's list price moves to the new one's; a price typed by hand stays.
-    set({ bookId, price: form.price && form.price !== priceOf(book) ? form.price : priceOf(b) });
-  };
-
-  async function submit(): Promise<boolean> {
-    const checked = checkSale(form, books, w, book && Number.isFinite(book.maxPrint as number) ? onHand(form.bookId) : null);
-    if (!checked.ok) { setErrors(checked.errors); return false; }
-    setErrors({});
-    return save.run(checked.sale.bookId, addSale(checked.sale, book!, id.current, w), `Sale recorded: ${checked.sale.qty} × ${book!.title}.`);
-  }
-  return { form, set, errors, books, onHand, pickBook, submit, reset };
-}
-
-/** The book choice, each with what is on hand. */
-export function SaleBookField({ sale }: { sale: ReturnType<typeof useSaleForm> }) {
-  const w = useShopWords();
-  return (
-    <SelectField label={w("Book")} value={sale.form.bookId} error={sale.errors.bookId} onChange={(e) => sale.pickBook(e.target.value)}>
-      <option value="">{w("Choose a book")}</option>
-      {sale.books.map((b) => <option key={b.id} value={b.id}>{b.title}{sale.onHand(b.id) != null ? ` (${sale.onHand(b.id)} on hand)` : ""}</option>)}
-    </SelectField>
-  );
-}
-
-export function RecordSaleDialog({ open, onClose, records, save }: {
-  open: boolean; onClose: () => void; records: StockroomRecords; save: ReturnType<typeof useStockroomSave>;
-}) {
-  const w = useShopWords();
-  const sale = useSaleForm(records, save);
-  const { form, set, errors } = sale;
-  useEffect(() => { if (open) sale.reset(); }, [open]);
-
-  async function submit() { if (await sale.submit()) onClose(); }
-
-  return (
-    <Dialog open={open} onClose={save.busy ? () => {} : onClose} title="Record a sale" description={w("Copies sold by hand, at a fair or anywhere the stockroom didn't see.")}
-      footer={<>
-        <SecondaryButton onClick={onClose} disabled={save.busy}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={submit} busy={save.busy}>{save.busy ? "Saving…" : "Record sale"}</PrimaryButton>
-      </>}>
-      <form className="rp-sr-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <SaleBookField sale={sale} />
-        <div className="rp-sr-form-row">
-          <TextField label={w("Copies")} type="number" inputMode="numeric" min={1} step={1} value={form.qty} error={errors.qty} onChange={(e) => set({ qty: e.target.value })} />
-          <TextField label="Price each" type="number" inputMode="decimal" min={0} step="0.01" value={form.price} error={errors.price} onChange={(e) => set({ price: e.target.value })} />
-        </div>
-        <div className="rp-sr-form-row">
-          <SelectField label="Channel" value={form.chan} error={errors.chan} onChange={(e) => set({ chan: e.target.value })}>
-            {SALE_CHANNELS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </SelectField>
-          <TextField label="Date" type="date" value={form.date} error={errors.date} onChange={(e) => set({ date: e.target.value })} />
-        </div>
-        <TextField label="Order number (optional)" value={form.num} error={errors.num} onChange={(e) => set({ num: e.target.value })} />
-        <TextArea label="Note (optional)" rows={2} value={form.notes} error={errors.notes} onChange={(e) => set({ notes: e.target.value })} />
-        <button type="submit" hidden />
-      </form>
-      <SaveNoteLine note={save.note?.tone === "error" || save.note?.tone === "busy" ? save.note : null} />
-    </Dialog>
   );
 }
 

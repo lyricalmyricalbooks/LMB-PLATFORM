@@ -8,7 +8,8 @@ import { loadStPresets, removeStPreset, saveStPresets, stPresetMissingBooks, stP
 import { Checkbox, Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { todayText } from "./invoiceMake";
-import { PickList } from "./PickList";
+import { FootSum } from "../riso/popup";
+import { leftOf, PickList } from "./PickList";
 import type { StockroomRecords } from "./stockroomData";
 import { tallySheetHtml } from "./tallySheet";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -28,6 +29,11 @@ export function TallySheetDialog({ records, onClose }: { records: StockroomRecor
   const [listName, setListName] = useState("");
   const [listNote, setListNote] = useState("");
   const cur = String(books.find((b) => picked[b.id])?.currency || books[0]?.currency || SHOP_CURRENCY);
+
+  const left = leftOf(records.states);
+  const going = books.filter((b) => picked[b.id]);
+  const packedAll = going.reduce((n, b) => n + (parseInt(packed[b.id] || "", 10) || 0), 0);
+  const packStock = () => setPacked((all) => ({ ...all, ...Object.fromEntries(going.flatMap((b) => { const n = left(b.id); return n ? [[b.id, String(n)]] : []; })) }));
 
   function openList(id: string) {
     const list = lists.find((l) => l.id === id);
@@ -59,6 +65,7 @@ export function TallySheetDialog({ records, onClose }: { records: StockroomRecor
 
   return (
     <Dialog open onClose={onClose} title="Tally sheet" description="A paper sheet for a fair: tick a box for each sale, add them up at the end."
+      footerStart={<FootSum title={w(`${going.length} ${going.length === 1 ? "book" : "books"}`)}>{packedAll ? `${packedAll} packed` : undefined}</FootSum>}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={print}>Print</PrimaryButton></>}>
       {lists.length > 0 && (
         <SelectField label="Packing list" value="" onChange={(e) => openList(e.target.value)}>
@@ -72,7 +79,8 @@ export function TallySheetDialog({ records, onClose }: { records: StockroomRecor
       <TextField label="Boxes per row" type="number" min={1} max={30} value={cols} onChange={(e) => setCols(e.target.value)} />
       </div>
       <Checkbox label="Add a row to write each price paid" checked={notes} onChange={(e) => setNotes(e.target.checked)} />
-      <PickList books={books} picked={picked} onChange={setPicked} extra={(b) => (
+      {going.some((b) => left(b.id)) && <GhostButton size="sm" onClick={packStock}>Pack everything in stock</GhostButton>}
+      <PickList books={books} picked={picked} onChange={setPicked} left={left} extra={(b) => (
         <TextField label={`Packed: ${b.title || "Untitled"}`} hideLabel placeholder="Packed" type="number" min={0} value={packed[b.id] || ""} disabled={!picked[b.id]}
           onChange={(e) => setPacked((all) => ({ ...all, [b.id]: e.target.value }))} style={{ width: 96 }} />
       )} />

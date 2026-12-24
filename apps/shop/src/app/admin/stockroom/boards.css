@@ -62,13 +62,6 @@
 .sb-sold > span:first-child { display: block; margin-bottom: 5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Record a sale: the products sold lately, to tap. */
-.sb-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.sb-picks button { display: grid; gap: 7px; width: 100%; padding: 5px 5px 8px; border: 0; border-radius: 16px; background: none; color: var(--rp-text); font: 600 12px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
-.sb-picks button:hover { background: var(--rp-surface-2); }
-.sb-picks button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.sb-picks button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.sb-picks .rp-photo { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 22px; }
-.sb-picks button > span:last-child { padding: 0 2px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sb-railpic .rp-photo { width: 100%; height: 200px; margin-bottom: 10px; border-radius: 14px; font-size: 40px; }
 
 /* Backups */
@@ -91,7 +84,6 @@ button.bk-main:focus-visible { outline: 2px solid var(--rp-focus); outline-offse
 .bk-main span { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
 .bk-two { display: flex; gap: 6px; }
 @media (max-width: 767px) {
-  .sb-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bk-list li { padding-inline: 14px; }
   .bk-nights { gap: 3px; }
   .bk-nights i { height: 40px; border-radius: 5px; }
@@ -100,8 +92,23 @@ button.bk-main:focus-visible { outline: 2px solid var(--rp-focus); outline-offse
 }
 
 /* Record a sale: the products to tap are the size of a till button. */
-.rp .sb-picks { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
-.rp .sb-picks button { padding: 6px 6px 12px; border-radius: 18px; background: var(--rp-surface-2); font-size: 13px; }
-.rp .sb-picks button:hover { background: var(--rp-surface-inset); }
-.rp .sb-picks button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp .sb-picks button > span:last-child { padding: 0 5px; }
+
+/* Record a sale: price and stock on each product, how many are in the sale, and the sale itself. */
+.sb-lines li:last-child { padding-bottom: 0; }
+.sb-none { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
+.sb-none[data-error] { color: var(--rp-danger); font-weight: 600; }
+.sb-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.sb-lines li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 14px 0; }
+.sb-lines li:first-child { padding-top: 0; }
+.sb-lines li + li { border-top: 1px solid var(--rp-divider); }
+.sb-line-name { display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.sb-line-name strong { font-weight: 600; overflow-wrap: anywhere; }
+.sb-line-name span { font-size: 13px; color: var(--rp-text-muted); }
+.sb-line-nums { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sb-lines .rp-error-text { grid-column: 1 / -1; margin: 0; }
+.sb-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--rp-divider); font-size: 14px; }
+.sb-total strong { font: 600 26px/1 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+/* Mark paid: the amount, first. */
+.sb-owed { display: grid; gap: 6px; margin: 0; font-size: 14px; color: var(--rp-text-muted); }
+.sb-owed strong { font: 600 40px/1 var(--rp-font-body); letter-spacing: -0.035em; color: var(--rp-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

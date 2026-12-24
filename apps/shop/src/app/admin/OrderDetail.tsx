@@ -21,7 +21,6 @@ import {
   packingKey,
   queueOf,
   dispatchProblem,
-  defaultRestockOnRefund,
   booksLeftOutAfterRefund,
   suggestedParcelWeightGrams,
   canMarkManualPaid,
@@ -37,6 +36,7 @@ import { invoiceLine, invoiceOpen } from "./invoices";
 import { PaymentLinkCard } from "./PaymentLinkCard";
 import { StoreCreditCard } from "./StoreCreditCard";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
+import { RefundDialog, type RefundAsk, type RefundStart } from "./RefundDialog";
 import { AddedItemsCard } from "./AddedItemsCard";
 import { ChangeOrder } from "./orderChange/ChangeOrder";
 import { BankCard } from "./dispute/BankCard";
@@ -48,7 +48,7 @@ import { PastImportUndo, PastOrderRate } from "./PastOrdersDialog";
 import { refreshOrdersCache } from "./ordersStore";
 import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
-import { discountLabel, giftCardConflictOpen, giftCardPaid, issuedGiftCards, copiesValueMinor, takeOffProblem, chargedOf, refundedMinor, refundableMinor, formatMinor, parseMoneyToMinor, customerMailto, customerTrackUrl, telHref } from "./orderLines";
+import { discountLabel, giftCardConflictOpen, giftCardPaid, issuedGiftCards, chargedOf, refundedMinor, refundableMinor, formatMinor, customerMailto, customerTrackUrl, telHref } from "./orderLines";
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink } from "lucide-react";
 import { adminApi } from "./api";
@@ -156,15 +156,14 @@ export function OrderDetail({
   const [showHold, setShowHold] = useState(false);
   const [stockItem, setStockItem] = useState<any>(null);
   useEffect(() => setStockItem(null), [orderId]);
-  const [showRefund, setShowRefund] = useState(false);
+  // Refund the order, or take items off it before it is sent (RefundDialog.tsx).
+  const [refunding, setRefunding] = useState<RefundStart | null>(null);
   // Add items to this order (code plan 24.6, part B): a linked order to pay that ships with this one.
   const [addingItems, setAddingItems] = useState(false);
   // Change order: its own page over this one (orderChange/ChangeOrder.tsx).
   const [changing, setChanging] = useState(false);
   const [isVoiding, setIsVoiding] = useState(false);
   const voidingRef = useRef(false);
-  const [restockOnRefund, setRestockOnRefund] = useState(false);
-  const [refundReason, setRefundReason] = useState("Customer request");
   const [working, setWorking] = useState(false);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [holdReason, setHoldReason] = useState("");
@@ -187,28 +186,12 @@ export function OrderDetail({
   useEffect(() => {
     loadEmailLog();
   }, [orderId]);
-  const [refundAmount, setRefundAmount] = useState("");
-  const [refundOther, setRefundOther] = useState("");
-  const [refundRestockLines, setRefundRestockLines] = useState<Record<number, number>>({});
-  // Take items off this order (code plan 24.6): the refund dialog lists the lines first and fills in their price.
-  const [takeOff, setTakeOff] = useState(false);
-  const takeOffAmount = useRef(true);
-  const pickTakeOff = (index: number, copies: number) => {
-    const next = { ...refundRestockLines, [index]: copies };
-    setRefundRestockLines(next);
-    if (!takeOffAmount.current) return;
-    // In the payment's currency: line prices are in the shop currency, a US-dollar order is refunded in US dollars.
-    const minor = copiesValueMinor(order, next);
-    setRefundAmount(minor > 0 ? (minor / 100).toFixed(2) : "");
-  };
   const [confirmAction, setConfirmAction] = useState<null | "markPaid" | "mismatch" | "giftConflict" | "requestHandled" | "resendConfirmation" | "resetDownloads" | "restockRefunded" | "invoicePaid">(null);
   const [confirmReleasePreorder, setConfirmReleasePreorder] = useState(false);
   const [timelineFilter, setTimelineFilter] = useState<
     "all" | "event" | "note"
   >("all");
-  const [confirming, setConfirming] = useState<null | "refund" | "cancel">(
-    null,
-  );
+  const [confirming, setConfirming] = useState<null | "cancel">(null);
 
   useEffect(() => {
     // Packing ticks are restored per order from sessionStorage once the order loads.
@@ -293,11 +276,7 @@ export function OrderDetail({
   useEffect(() => {
     if (!filled || order?.id !== orderId) return;
     if (filled.refund && order.paymentStatus === "paid" && order.source !== "import") {
-      setTakeOff(false);
-      setRestockOnRefund(defaultRestockOnRefund(order));
-      setRefundAmount(filled.refund.amount); setRefundReason(filled.refund.reason); setRefundOther(filled.refund.other);
-      setRefundRestockLines({});
-      setShowRefund(true);
+      setRefunding({ takeOff: false, ...filled.refund });
       setFilled(null);
     }
     // The packing steps come first when they aren't done; the carrier and number wait for Mark as sent.
@@ -467,20 +446,17 @@ export function OrderDetail({
     }
   };
 
-  const handleRefund = async () => {
+  const handleRefund = async ({ plan, reason, restock, restockLines }: RefundAsk) => {
     if (voidingRef.current) return;
     voidingRef.current = true;
-    setConfirming(null);
     setIsVoiding(true);
     try {
-      const plan = refundAmountPlan();
-      const reasonText = refundReason === "Other" && refundOther.trim() ? `Other: ${refundOther.trim()}` : refundReason;
       if (plan.partial) {
         const result = await adminApi.refundOrder(orderId, {
-          reason: reasonText,
+          reason,
           restock: false,
           amountMinor: plan.minor,
-          restockLines: Object.entries(refundRestockLines).filter(([, q]) => q > 0).map(([index, quantity]) => ({ index: Number(index), quantity })),
+          restockLines,
         });
         toast.success(result?.provider === "manual"
           ? `Partial refund of ${formatMinor(plan.minor, plan.currency)} recorded. Send the money back the way the customer paid.`
@@ -489,8 +465,8 @@ export function OrderDetail({
         return;
       }
       const result = await adminApi.refundOrder(orderId, {
-        reason: reasonText,
-        restock: restockOnRefund,
+        reason,
+        restock,
       });
       const pending = result?.status === "pending";
       const giftPaid = Number(order?.giftCardAmount) > 0;
@@ -510,24 +486,9 @@ export function OrderDetail({
     } finally {
       voidingRef.current = false;
       setIsVoiding(false);
+      setRefunding(null);
     }
   };
-
-  // What the Refund dialog's amount box means: blank / everything left = full refund.
-  function refundAmountPlan(): { partial: boolean; minor: number; currency: string; error: string } {
-    const charged = order ? chargedOf(order) : { minor: 0, currency: SHOP_CURRENCY };
-    const left = order ? refundableMinor(order) : 0;
-    const takeOffError = takeOff ? takeOffProblem(refundRestockLines, refundAmount) : "";
-    if (takeOffError) return { partial: false, minor: 0, currency: charged.currency, error: takeOffError };
-    if (!refundAmount.trim()) return { partial: false, minor: left, currency: charged.currency, error: "" };
-    const minor = parseMoneyToMinor(refundAmount);
-    if (minor == null || minor <= 0) return { partial: false, minor: 0, currency: charged.currency, error: "Enter an amount like 12.50." };
-    if (minor > left) return { partial: false, minor, currency: charged.currency, error: `At most ${formatMinor(left, charged.currency)} can be refunded.` };
-    // Taking items off keeps the rest of the order going: everything left would be a full refund, which cancels the
-    // order and puts every copy back, including any part already sent.
-    if (takeOff && minor >= left) return { partial: false, minor, currency: charged.currency, error: "That's everything left to refund. Use Refund order instead, which cancels the whole order." };
-    return { partial: minor < left, minor, currency: charged.currency, error: "" };
-  }
 
   const runConfirmed = async () => {
     const action = confirmAction;
@@ -802,14 +763,7 @@ export function OrderDetail({
                           ? [{
                               label: "Take items off this order",
                               onSelect: () => {
-                                setTakeOff(true);
-                                takeOffAmount.current = true;
-                                setRestockOnRefund(true);
-                                setRefundAmount("");
-                                setRefundOther("");
-                                setRefundReason("Customer request");
-                                setRefundRestockLines({});
-                                setShowRefund(true);
+                                setRefunding({ takeOff: true });
                               },
                             }]
                           : []),
@@ -820,13 +774,7 @@ export function OrderDetail({
                           label: "Refund order",
                           tone: "danger" as const,
                           onSelect: () => {
-                            setTakeOff(false);
-                            // Default for this order: shipped/delivered books aren't back on the shelf.
-                            setRestockOnRefund(defaultRestockOnRefund(order));
-                            setRefundAmount("");
-                            setRefundOther("");
-                            setRefundRestockLines({});
-                            setShowRefund(true);
+                            setRefunding({ takeOff: false });
                           },
                         },
                       ]
@@ -982,7 +930,7 @@ export function OrderDetail({
       )}
       <div className="fw-layout">
         <div className="rp-stack fw-main">
-        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setShowRefund(true)} />}
+        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setRefunding({ takeOff: false })} />}
         <OrderAnswers order={order} />
         <RuleReminder order={order} onChanged={loadOrder} />
         {/* A parcel on its way still has its steps: marking it delivered is proof for the bank. */}
@@ -1612,109 +1560,11 @@ export function OrderDetail({
           placeholder="e.g. Confirm replacement address with customer"
         />
       </Dialog>
-      <Dialog
-        open={showRefund}
-        onClose={() => !isVoiding && setShowRefund(false)}
-        title={takeOff ? "Take items off this order" : "Refund order"}
-        description={takeOff
-          ? "Tick what the customer will no longer get. It goes back in stock, they're refunded what they paid for it (change the amount to add tax or shipping), and the rest of the order carries on as usual."
-          : w("Choose the refund reason and whether books should return to stock. You will review the refund before it is submitted.")}
-        footer={
-          <>
-            <SecondaryButton onClick={() => setShowRefund(false)}>
-              Cancel
-            </SecondaryButton>
-            <DestructiveButton
-              disabled={!!refundAmountPlan().error || (refundReason === "Other" && !refundOther.trim())}
-              onClick={() => {
-                setShowRefund(false);
-                setConfirming("refund");
-              }}
-            >
-              Review refund
-            </DestructiveButton>
-          </>
-        }
-      >
-        <div className="rp-stack">
-          <TextField
-            label={`Amount to refund (${chargedOf(order).currency})`}
-            inputMode="decimal"
-            value={refundAmount}
-            onChange={(e) => { takeOffAmount.current = false; setRefundAmount(e.target.value); }}
-            placeholder={(refundableMinor(order) / 100).toFixed(2)}
-            error={refundAmountPlan().error || undefined}
-            hint={`Leave blank to refund everything left: ${formatMinor(refundableMinor(order), chargedOf(order).currency)}${refundedMinor(order) ? ` (${formatMinor(refundedMinor(order), chargedOf(order).currency)} already refunded)` : ""}. A smaller amount is a partial refund: the order stays paid.`}
-          />
-          <SelectField
-            label="Refund reason"
-            value={refundReason}
-            onChange={(e) => setRefundReason(e.target.value)}
-          >
-            {[
-              "Customer request",
-              "Damaged in transit",
-              "Out of stock",
-              "Wrong item sent",
-              "Duplicate order",
-              "Other",
-            ].map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </SelectField>
-          {refundReason === "Other" && (
-            <TextField label="Your reason" value={refundOther} maxLength={300} onChange={(e) => setRefundOther(e.target.value)} placeholder="e.g. Price adjustment" />
-          )}
-          {takeOff ? (
-            <fieldset style={{ margin: 0 }} className="rp-stack">
-              <legend className="rp-label" style={{ float: "left", width: "100%" }}>Items to take off</legend>
-              {(order.items || []).map((item: any, index: number) => {
-                const max = isDigitalItem(item) ? 0 : copiesToSend(order, index);
-                if (!max) return null;
-                return (
-                  <div key={index} style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-                    <Checkbox
-                      label={`${item.title}${item.variantName ? ` · ${item.variantName}` : ""}`}
-                      checked={(refundRestockLines[index] || 0) > 0}
-                      onChange={(e) => pickTakeOff(index, e.target.checked ? max : 0)}
-                    />
-                    {(refundRestockLines[index] || 0) > 0 && max > 1 && (
-                      <TextField label="Copies" type="number" min={1} max={max} step={1} style={{ width: 90 }}
-                        value={refundRestockLines[index]}
-                        onChange={(e) => pickTakeOff(index, Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0))))} />
-                    )}
-                  </div>
-                );
-              })}
-            </fieldset>
-          ) : refundAmountPlan().partial ? (
-            <fieldset style={{ margin: 0 }} className="rp-stack">
-              <legend className="rp-label" style={{ float: "left", width: "100%" }}>Put copies back in stock (optional)</legend>
-              <p className="rp-hint" style={{ margin: 0 }}>Nothing goes back to stock unless you tick it.</p>
-              {(order.items || []).map((item: any, index: number) => isDigitalItem(item) ? null : (
-                <div key={index} style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-                  <Checkbox
-                    label={`${item.title}${item.variantName ? ` · ${item.variantName}` : ""}`}
-                    checked={(refundRestockLines[index] || 0) > 0}
-                    onChange={(e) => setRefundRestockLines((prev) => ({ ...prev, [index]: e.target.checked ? 1 : 0 }))}
-                  />
-                  {(refundRestockLines[index] || 0) > 0 && (
-                    <TextField label="Copies" type="number" min={1} max={item.quantity} step={1} style={{ width: 90 }}
-                      value={refundRestockLines[index]}
-                      onChange={(e) => setRefundRestockLines((prev) => ({ ...prev, [index]: Math.max(0, Math.min(Number(item.quantity) || 0, Math.floor(Number(e.target.value) || 0))) }))} />
-                  )}
-                </div>
-              ))}
-            </fieldset>
-          ) : (
-            <Checkbox
-              label="Restock items"
-              checked={restockOnRefund}
-              onChange={(e) => setRestockOnRefund(e.target.checked)}
-            />
-          )}
-        </div>
-      </Dialog>
+      {refunding && (
+        <RefundDialog key={orderId} order={order} start={refunding} byHand={!!isManualPayment} busy={isVoiding}
+          emails={emailSettingsFailed ? null : emailOn("order_refunded")}
+          onClose={() => setRefunding(null)} onRefund={(ask) => void handleRefund(ask)} />
+      )}
       <Dialog
         open={!!editAddress}
         onClose={() => !working && setEditAddress(null)}
@@ -1762,16 +1612,6 @@ export function OrderDetail({
         )}
       </Dialog>
 
-      <ConfirmDialog
-        open={confirming === "refund"}
-        title="Refund this order?"
-        confirmLabel="Refund order"
-        message={refundAmountPlan().partial
-          ? `Refund ${formatMinor(refundAmountPlan().minor, refundAmountPlan().currency)} of this order${isManualPayment ? " (recorded only — send the money back yourself)" : order.paypalCaptureId ? " through PayPal" : ` through ${providerName()}`}? The order stays paid.${Object.values(refundRestockLines).some((q) => q > 0) ? ` ${Object.values(refundRestockLines).reduce((a, b) => a + b, 0)} ticked cop${Object.values(refundRestockLines).reduce((a, b) => a + b, 0) === 1 ? "y goes" : "ies go"} back to stock.` : " Nothing is restocked."} This can't be undone.`
-          : `${formatMinor(refundableMinor(order), chargedOf(order).currency)} — ${isManualPayment ? "Refund this paid manual order?" : order.paypalCaptureId ? "Refund this paid order through PayPal?" : `Refund this paid order through ${providerName()}?`}${restockOnRefund ? " The purchased quantities will also be restocked." : ""} This action is irreversible.`}
-        onConfirm={handleRefund}
-        onCancel={() => setConfirming(null)}
-      />
       <ConfirmDialog
         open={confirmAction === "markPaid"}
         title="Payment received?"

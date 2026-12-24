@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { UserPlus } from "lucide-react";
 import { useShopWords } from "./shopWords";
-import { ActionMenu, Checkbox, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField, TextField, useConfirm, type MenuAction } from "./riso/components";
+import { ActionMenu, Checkbox, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, TextField, useConfirm, type MenuAction } from "./riso/components";
 import { MoreMenu } from "./riso/calm";
 import { shopOwnerEmail } from "../lib/ownerDevice";
 import { auth } from "../../lib/firebase";
@@ -31,7 +31,7 @@ const ROLE_WORDS: Record<TeamRole, RoleWords> = {
   // Bookings plan 4, 4.1 (Beta): the team desk instead of the admin (TeamDesk.tsx; the server holds them to it).
   frontDesk: { label: "Front desk", detail: "Bookings only: every calendar, booking and cancelling for anyone, checking people in. Never your money, reports or settings." },
   provider: { label: "Service provider", detail: "Bookings only: their own day and clients, and checking them in. Add the same email to their entry in Bookings › Team & rooms." },
-  bookkeeper: { label: "Accountant", detail: `Reads and downloads the books: sales, tax collected${STOCKROOM ? ", expenses with their receipts, the ledger, profit and loss" : ""} and payouts. Changes nothing.` },
+  bookkeeper: { label: "Accountant", detail: `Reads and downloads your accounts: sales, tax collected${STOCKROOM ? ", expenses with their receipts, the ledger, profit and loss" : ""} and payouts. Changes nothing.` },
 };
 
 /** The role words in this shop's words ("Maker" and "products" in a shop that sells no books). */
@@ -216,7 +216,7 @@ export function TeamSettings() {
             </ul>
           )}
       </SectionCard>
-      <Dialog open={inviting} onClose={() => setInviting(false)} title="Invite someone" description="They get an email with a link and sign in with Google."
+      <Dialog open={inviting} size="lg" onClose={() => setInviting(false)} title="Invite someone" description="They get an email with a link and sign in with Google."
         footer={<>
           <SecondaryButton onClick={() => setInviting(false)}>Cancel</SecondaryButton>
           <PrimaryButton type="submit" form="rp-team-invite" busy={busy === "add"}>Send invite</PrimaryButton>
@@ -227,10 +227,14 @@ export function TeamSettings() {
               error={tried ? problem || undefined : undefined} placeholder="name@example.com" />
           </div>
           <TextField label="Name" hint="Optional" autoComplete="off" value={name} maxLength={80} onChange={e => setName(e.target.value)} />
-          <SelectField label="Role" value={role} onChange={e => setRole(e.target.value as TeamRole)}>
-            {roleChoices(bookingsOn).map(r => <option key={r} value={r}>{roles[r].label}</option>)}
-          </SelectField>
-          <p className="rp-hint rp-team-role-detail" aria-live="polite">{roles[role].detail}</p>
+          <div className="rp-team-roles" role="radiogroup" aria-label="What they can do">
+            {roleChoices(bookingsOn).map(r => (
+              <label key={r} data-on={role === r || undefined}>
+                <input type="radio" name="team-role" value={r} checked={role === r} onChange={() => setRole(r)} />
+                <span><strong>{roles[r].label}</strong><small>{roles[r].detail}</small></span>
+              </label>
+            ))}
+          </div>
           {role === "fairHelper" && (
             <Checkbox label="Just for today: remove them automatically tonight" checked={todayOnly} onChange={e => setTodayOnly(e.target.checked)} />
           )}

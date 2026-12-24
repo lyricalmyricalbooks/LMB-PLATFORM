@@ -34,17 +34,9 @@
 .rp .evt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
 
 /* Editor */
-.rp .evt-form { display: grid; gap: 16px; }
 .rp .evt-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rp .evt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.rp .evt-tickets { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; min-width: 0; }
-.rp .evt-tickets legend { padding: 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
-.rp .evt-ticket { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 10px; align-items: start; }
-.rp .evt-ticket > .rp-icon-btn { margin-top: 26px; }
-.rp .evt-ticket-gap { width: 40px; }
-.rp .evt-extra { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; }
-.rp .evt-extras-hint { margin: 0; font-size: 13px; color: var(--rp-text-muted); }
-.rp .evt-tickets > .rp-btn { justify-self: start; }
+.rp .evt-date-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 
 
 /* Who's coming */
@@ -105,11 +97,7 @@
   .rp .evt-date { width: 56px; height: 60px; }
   .rp .evt-date strong { font-size: 22px; }
   .rp .evt-grid-3, .rp .evt-grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .rp .evt-ticket { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 12px; border-bottom: 1px solid var(--rp-border); }
-  .rp .evt-ticket > :first-child { grid-column: 1 / -1; }
-  .rp .evt-ticket > .rp-icon-btn { margin-top: 0; justify-self: end; }
-  .rp .evt-ticket-gap { display: none; }
-  .rp .evt-codes { gap: 12px; }
+    .rp .evt-codes { gap: 12px; }
   .rp .evt-codes li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .rp .evt-code-state { grid-column: 1 / -1; justify-content: flex-start; }
 }

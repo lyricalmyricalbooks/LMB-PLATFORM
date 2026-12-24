@@ -3,6 +3,7 @@
 // tiles + giving.css, tokens only). Shown only when Donations & tips is on for the shop (both switches, Dashboard.tsx).
 // Gifts are server-only records, so every read and change goes through the server (givingApi.ts). The tile of blocked
 // tries shows the card-testing guard at work.
+import { Chips } from "./riso/popup";
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, ShieldCheck, Undo2, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -330,7 +331,15 @@ function UpdateDrawer({ fundraiser, updates, onClose, onChanged }: {
   }, [fundraiser.id]);
   const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
+  const at = fundraiserLines(fundraiser, (n) => moneyText(n, SHOP_CURRENCY));
+  // The figures are the fundraiser's own, so a first draft is already true. Dots mark what only the owner knows.
+  const ideas = [
+    { label: "How it's going", subject: `${at.percent.replace("of the goal", "of the way there")}`, body: `Thanks to you, ${fundraiser.title} is at ${at.raised}.\n\nNext, we …` },
+    { label: "Thank you", subject: "Thank you", body: `Thank you for giving to ${fundraiser.title}. ${people(fundraiser.supporters)} helped us get to ${at.raised}.` },
+    { label: "Rewards are on the way", subject: "Your reward is on its way", body: `We're packing the thank-you rewards for ${fundraiser.title}. They go out …` },
+  ];
   const send = async (op: "updateTest" | "updateSend") => {
+    if (body.includes("…")) { setProblem({ field: "body", words: "Fill in the gaps marked with … first." }); return; }
     if (!subject.trim()) { setProblem({ field: "subject", words: "Give the update a subject line." }); return; }
     if (!body.trim()) { setProblem({ field: "body", words: "Write something in the update before sending it." }); return; }
     if (op === "updateSend" && !(await ask({
@@ -375,6 +384,7 @@ function UpdateDrawer({ fundraiser, updates, onClose, onChanged }: {
             : ` It goes to ${people(audience)}, once each, with a link to stop these emails.`}
         </p>
         {going && <p className="gvg-hint" role="note">Your last update is still going out. You can send another once it's done or stopped.</p>}
+        {!body.trim() && <Chips label="Start with" options={ideas.map((i) => ({ value: i.subject, label: i.label }))} value={null} onChange={(s) => { const i = ideas.find((x) => x.subject === s); if (i) { setSubject(i.subject); setBody(i.body); setProblem(null); } }} />}
         <TextField label="Subject" maxLength={150} value={subject} error={problem?.field === "subject" ? problem.words : undefined} placeholder="We reached our goal!"
           onChange={(e) => { setSubject(e.target.value); setProblem(null); }} />
         <TextArea label="Message" rows={9} maxLength={10000} value={body} error={problem?.field === "body" ? problem.words : undefined}

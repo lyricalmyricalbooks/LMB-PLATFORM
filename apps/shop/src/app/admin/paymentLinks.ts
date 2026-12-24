@@ -4,6 +4,7 @@
 import { catalogUnitPrice } from "../CartContext";
 import { isGiftCardProduct } from "../features/site/promotions";
 import { customerTrackUrl } from "./orderLines";
+import { SHOP_COUNTRY } from "./moneySign";
 import { fulfillmentMethod, queueOf } from "./fulfillment";
 
 export type LinkRow = { key: string; bookId: string; variantId: string; quantity: string; price: string };
@@ -17,7 +18,14 @@ export type LinkForm = {
 export const LINK_DAYS = [7, 14, 30, 60, 90];
 let rowCount = 0;
 export const newRow = (): LinkRow => ({ key: `row-${++rowCount}`, bookId: "", variantId: "", quantity: "1", price: "" });
-export const emptyLinkForm = (country = "CA"): LinkForm => ({
+/** A product picked by its photo: one more of the same, or its own row (the empty row the form starts with goes). */
+export function withPicked(rows: LinkRow[], book: any): LinkRow[] {
+  const editions = Array.isArray(book?.variants) ? book.variants : [];
+  const same = editions.length ? undefined : rows.find((r) => r.bookId === book.id);
+  if (same) return rows.map((r) => (r === same ? { ...r, quantity: String(Math.min(MAX_LINE_QUANTITY, (Math.floor(Number(r.quantity)) || 0) + 1)) } : r));
+  return [...rows.filter((r) => r.bookId), { ...newRow(), bookId: book.id, variantId: editions.length === 1 ? String(editions[0].id) : "" }];
+}
+export const emptyLinkForm = (country = SHOP_COUNTRY): LinkForm => ({
   name: "", email: "", phone: "", street: "", unit: "", city: "", state: "", zip: "", country,
   ship: true, shipping: "", note: "", days: "30", rows: [newRow()],
 });
@@ -140,7 +148,7 @@ export function quoteRequestOf(m: { name?: string; email?: string; phone?: strin
  * they asked for (up to a line's limit). The product is found by its page address, else by its exact title; the edition
  * by its name. Nothing found leaves an empty line to choose.
  */
-export function linkFormFromQuote(request: QuoteRequest, books: any[], country = "CA"): LinkForm {
+export function linkFormFromQuote(request: QuoteRequest, books: any[], country = SHOP_COUNTRY): LinkForm {
   const form = emptyLinkForm(country);
   const list = linkableBooks(books);
   const lower = (v: unknown) => String(v || "").trim().toLowerCase();
@@ -181,7 +189,7 @@ export function addItemsProblem(order: any): string {
 }
 
 /** The form for items added to `order`: its customer and address, shipping 0 (they go in the same parcel) and a note. */
-export function linkFormForAddOn(order: any, country = "CA"): LinkForm {
+export function linkFormForAddOn(order: any, country = SHOP_COUNTRY): LinkForm {
   const form = emptyLinkForm(country);
   const c = order?.customer || {};
   const a = c.address || {};

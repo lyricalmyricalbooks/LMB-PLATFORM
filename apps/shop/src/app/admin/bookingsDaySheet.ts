@@ -39,9 +39,9 @@ ${documentFrame({ press: { name: shopName }, title, reference: `${count} ${peopl
 }
 
 /** Opens the print dialog for the day's list. */
-export function printDaySheet(html: string) {
+export function printDaySheet(html: string, title = "") {
   const frame = document.createElement("iframe");
-  frame.title = /^fr/i.test(document.documentElement.lang) ? "Liste du jour" : "Day list"; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
+  frame.title = title || (/^fr/i.test(document.documentElement.lang) ? "Liste du jour" : "Day list"); frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
   frame.onload = () => { frame.contentWindow?.addEventListener("afterprint", () => frame.remove(), { once: true }); frame.contentWindow?.focus(); frame.contentWindow?.print(); };
   frame.srcdoc = html;
   document.body.appendChild(frame);

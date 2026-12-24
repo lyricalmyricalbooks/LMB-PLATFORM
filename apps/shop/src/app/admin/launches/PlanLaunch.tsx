@@ -6,13 +6,24 @@ import { adminApi } from "../api";
 import { catalogPublishIssues } from "../catalogPublishReview";
 import { isExampleProduct } from "../exampleProducts";
 import { plainError } from "../plainError";
-import { Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
+import { priceNote, ProductPicks } from "../ProductPicks";
+import { productPhoto } from "../productPhoto";
+import { Photo } from "../riso/board";
+import { Dialog, GhostButton, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
+import { Chips, FootSum, Pan, TwoCols } from "../riso/popup";
 import { useTypeApproval } from "../typeApprovalApi";
 import { useShopWords } from "../shopWords";
 import { launchesApi } from "./launchesApi";
 import { clockWords, dateProblem, dayWords, suggestedLocal, untilWords } from "./launchDates";
 
-const NEW = "new";
+/** The days shops launch on most, at the hour already picked. */
+function quickDays(local: string): { value: string; label: string }[] {
+  const time = /T(\d{2}:\d{2})/.exec(local)?.[1] || "10:00";
+  const today = isoToTorontoLocal(new Date().toISOString()).slice(0, 10);
+  const plus = (n: number) => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const friday = (5 - new Date(`${today}T12:00:00Z`).getUTCDay() + 7) % 7 || 7;
+  return [["This Friday", friday], ["In two weeks", 14], ["In a month", 30]].map(([label, n]) => ({ value: `${plus(Number(n))}T${time}`, label: String(label) }));
+}
 
 /** A day and a time, or "I don't know yet". `value` is the shop's own clock ("2027-01-15T10:00"), "" for no date. */
 function WhenFields({ value, onChange, noDate, problem }: { value: string; onChange: (value: string) => void; /** What happens without a date. */ noDate: string; problem: string }) {
@@ -26,6 +37,7 @@ function WhenFields({ value, onChange, noDate, problem }: { value: string; onCha
       <label data-on={known || undefined}><input type="radio" name="lm-when" checked={known} onChange={() => onChange(kept)} /><span><strong>I have a date</strong></span></label>
       {known && (
         <div className="lm-when-date">
+          <Chips label="Quick days" hideLabel options={quickDays(value)} value={quickDays(value).some((d) => d.value === value) ? value : null} onChange={pick} />
           <TextField label="Day and time" type="datetime-local" value={value === "?" ? "" : value} onChange={(e) => pick(e.target.value)} error={problem || undefined}
             hint={iso ? `${dayWords(iso)} at ${clockWords(iso)}, ${untilWords(iso)}. ${timeZoneWords()}.` : undefined} />
         </div>
@@ -61,7 +73,6 @@ export function PlanLaunch({ open, onClose, onPlanned }: { open: boolean; onClos
     ...(approval && approval.state !== "approved" ? ["This kind of product needs our check before it shows on your website. Ask for one on its page."] : [])] : [];
   const onSale = book?.status === "published";
   const problem = problemOf(when);
-  const drafts = (books || []).filter((b) => b.status !== "published"), live = (books || []).filter((b) => b.status === "published");
   const save = async () => {
     setSaving(true); setError("");
     try {
@@ -69,26 +80,29 @@ export function PlanLaunch({ open, onClose, onPlanned }: { open: boolean; onClos
       onPlanned(book.id);
     } catch (err) { setError(plainError(err, "That launch wasn't saved")); } finally { setSaving(false); }
   };
-  const option = (b: any) => <option key={b.id} value={b.id}>{b.title || "No name yet"}</option>;
   return (
-    <Dialog open={open} onClose={onClose} title="Plan a launch" size="sm" footer={<>
-      <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-      {id === NEW
-        ? <PrimaryButton onClick={() => { onClose(); window.location.hash = "catalog"; }}>{w("Go to Books")}</PrimaryButton>
-        : <PrimaryButton onClick={() => { void save(); }} disabled={!book || !!missing.length || !!problem || saving}>{saving ? "Saving…" : "Plan it"}</PrimaryButton>}
-    </>}>
-      <div className="lm-form">
-        <SelectField label="What are you launching?" value={id} disabled={!books} onChange={(e) => setId(e.target.value)}
-          hint={id === NEW ? w("Add the book first, with its photo and price. Then plan its launch here.") : onSale && !missing.length ? "This is on sale now. It comes off sale until the launch." : undefined}>
-          <option value="">{books ? w("Pick a book") : "Loading…"}</option>
-          {drafts.length > 0 && <optgroup label="Not on your website yet">{drafts.map(option)}</optgroup>}
-          {live.length > 0 && <optgroup label="On sale now">{live.map(option)}</optgroup>}
-          {books && <option value={NEW}>Something else, not added yet</option>}
-        </SelectField>
+    <Dialog open={open} onClose={onClose} title="Plan a launch" size="wide" unsaved={!!book}
+      footerStart={<FootSum title={book ? book.title || "No name yet" : w("Pick a book")}>{book && !problem ? (when ? `On sale ${dayWords(torontoLocalToIso(when) || "")}` : "Coming soon, no date yet") : undefined}</FootSum>}
+      footer={<>
+        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+        <PrimaryButton onClick={() => { void save(); }} disabled={!book || !!missing.length || !!problem || saving}>{saving ? "Saving…" : "Plan it"}</PrimaryButton>
+      </>}>
+      <TwoCols left={
+        <Pan title="What are you launching?">
+          {books ? <ProductPicks books={books} tick where="picked" inIt={(x) => (x === id ? 1 : 0)} onPick={(b) => setId(b.id === id ? "" : b.id)}
+            note={(b) => <>{priceNote(b)}<em>{b.status === "published" ? "On sale now" : "Not on your website"}</em></>} /> : <p className="rp-hint">Loading…</p>}
+          <GhostButton size="sm" className="rp-pop-more" onClick={() => { onClose(); window.location.hash = "catalog"; }}>Something else, not added yet</GhostButton>
+        </Pan>
+      } right={<>
+        <Pan><WhenFields value={when} onChange={setWhen} problem={problem} noDate="People can join the list now. You add the date later." /></Pan>
         {missing.length > 0 && <p className="lm-missing" role="status">{missing.join(" ")} <a href={`#catalog/book/${encodeURIComponent(id)}`}>Open it</a></p>}
-        {id !== NEW && <WhenFields value={when} onChange={setWhen} problem={problem} noDate="People can join the list now. You add the date later." />}
+        {book && !missing.length && <Pan title="Until then, on your website">
+          <div className="lm-seen"><Photo src={productPhoto(book)} name={String(book.title || "")} size={72} />
+            <div><strong>{book.title}</strong><span>{when && !problem ? `Coming ${dayWords(torontoLocalToIso(when) || "")}` : "Coming soon"}</span><em>Tell me when it's out</em></div></div>
+          <p className="rp-hint">{onSale ? "This is on sale now. It comes off sale until the launch. " : ""}People leave their email, and get one message the moment it goes on sale.</p>
+        </Pan>}
         {error && <p className="lm-missing" role="alert">{error}</p>}
-      </div>
+      </>} />
     </Dialog>
   );
 }

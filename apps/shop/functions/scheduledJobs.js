@@ -18,6 +18,7 @@ const { launchEmailValues } = require("./launches");
 const { passFor } = require("./earlyAccess");
 const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
 const { taxDateEmailEnabled, sendTaxDateReminders } = require("./taxDateAlert");
+const { sendDueGiftCards } = require("./giftCardSend");
 const { shopCountry, shopSign } = require("./shopMoney");
 const { cleanOwnerRules } = require("./shared/ownerRules");
 
@@ -30,7 +31,7 @@ function scheduledJobs({
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk, emailGiftCard,
 }) {
   const ownerRules = async () => { const snap = await db.collection("ruleBook").doc("main").get(); return cleanOwnerRules(snap.exists ? snap.data() : null); };
   // ──────────────────────────────────────────────────────────────
@@ -46,6 +47,11 @@ function scheduledJobs({
         await flipReleasedPreorders(db);
       } catch (err) {
         console.error("Pre-order release flip failed", err);
+      }
+      try {
+        await sendDueGiftCards({ db, emailGiftCard });
+      } catch (err) {
+        console.error("Gift cards due today failed", err);
       }
       // Settings › Notifications › Shop alerts › Daily "orders needing you" email, and Running low (plan 24.3).
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);

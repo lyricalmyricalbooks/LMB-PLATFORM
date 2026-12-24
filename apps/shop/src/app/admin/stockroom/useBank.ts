@@ -100,7 +100,7 @@ export function useBank({ taxCenter, onTaxCenter, onState, api = bankFeedApi, sa
       }, "The bill is paid and its cost is in your books.");
     },
     payInvoice: (line: BankLine, invoice: { id: string; ownerBookId: string }) => run(`line:${line.id}`, async () => {
-      const saved = await saveBook(invoice.ownerBookId, markInvoicePaid(invoice.id, Date.parse(`${line.date}T12:00:00Z`)) as any);
+      const saved = await saveBook(invoice.ownerBookId, markInvoicePaid(invoice.id, Date.parse(`${line.date}T12:00:00Z`), "Bank transfer") as any);
       if (saved.status !== "saved" && saved.status !== "unchanged") throw new Error(describeResult(saved).text);
       if ((saved as Row).state) onState?.(invoice.ownerBookId, (saved as Row).state);
       return api.decide(only(line.id, "invoice", invoice.id));
