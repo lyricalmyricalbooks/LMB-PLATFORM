@@ -132,6 +132,9 @@ export function blocksFor(letter, shop, { french = false, now = new Date() } = {
   return out;
 }
 
+/** The page of the admin an email is about: where its first button goes, of the pages that can be told (letters.js). */
+export const aboutPlace = (blocks, canTell) => blocks?.find((b) => b.kind === "button" && canTell.includes(b.to))?.to ?? null;
+
 /** The four ways to start. `news` are the newest things in shops ([{ title, text, art, tint, to }]), for the month. */
 export function startingPoint(kind, { news = [], month = null, takesEffect = null } = {}) {
   const hello = "Hello {name},";

@@ -26,7 +26,7 @@ import { START_DOC, shopTypeOf } from "./shopTypes.js";
 import { funnelStage } from "./signupFunnel.js";
 import { shopMailLanguage } from "../services/email/templatesFr.js";
 import { PLANS } from "../setup/steps.js";
-import { GROUPS, blocksFor, goesTo, isDue, keepBlocks, keepFrench, keepLine, keepSubject, missing, monthBefore, monthName, monthOrders, personal, reaches, shopClock, startingPoint } from "./letterWords.js";
+import { GROUPS, aboutPlace, blocksFor, goesTo, isDue, keepBlocks, keepFrench, keepLine, keepSubject, missing, monthBefore, monthName, monthOrders, personal, reaches, shopClock, startingPoint } from "./letterWords.js";
 
 const DAY = 86_400_000;
 /** News emails a day and a run. The mailbox sends about 2,000 a day in all. */
@@ -52,8 +52,7 @@ const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;",
 const page = (title, inner) => ({ status: 200, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }, html: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)}</title><body style="margin:0;background:#f5f2ec;color:#111"><main style="font:17px/1.55 Archivo,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:72px 20px"><p style="margin:0 0 14px"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:#111;color:#f5f2ec;font-size:14px;font-weight:700">Colophon</span></p><div style="background:#fff;border-radius:28px;padding:32px 30px"><h1 style="margin:0 0 10px;font-size:32px;line-height:1.1;letter-spacing:-0.03em;font-weight:600">${escape(title)}</h1>${inner}</div></main></body></html>` });
 const press = (href, words) => `<form method="post" action="${escape(href)}" style="margin:22px 0 0"><button style="font:inherit;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#111;color:#fff;cursor:pointer">${escape(words)}</button></form>`;
 
-/** The page of the admin a letter is about: where its first button goes, when that can be told. */
-export const aboutOf = (letter) => letter.blocks?.find((b) => b.kind === "button" && canTell(b.to))?.to ?? null;
+const aboutOf = (letter) => aboutPlace(letter.blocks, Object.keys(USES));
 
 export function createLetters({ store, photos, state, registry, shopData, auditLog, email = null, messages = null, signups = null, activity = null, admins, settings, now = () => new Date(), random = randomBytes, log = console.error }) {
   const nowMs = () => now().getTime();

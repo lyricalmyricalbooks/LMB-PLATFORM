@@ -58,6 +58,7 @@ export const MOUNTS = Object.freeze({
   "/terms/": "terms",
   "/trust/": "trust",
   "/control/pictures/": "apps/shop/public/starters/thumbs",
+  "/mail/": "site/mail",
   "/control/": "control-room",
   "/status/": "status",
   "/look/": "walkthrough/look",

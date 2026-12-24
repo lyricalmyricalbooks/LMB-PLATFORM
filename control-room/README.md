@@ -54,9 +54,25 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   matters most. "Send a card" emails the owner and puts the card on the shop's Home for two weeks; one card a moment, ever.
   The email's picture comes from `/api/card-picture`, whose address can't be guessed. The Monday email says the same week,
   and Today shows the newest moment that hasn't had a card.
-- **News to shops** (`messages.js` "card", `newsArt.js`, `ui/newsUi.js`): a headline, a drawing or a photo, perhaps a button,
-  with a shop's Home beside the form. The shop's side is `apps/shop/src/app/admin/overview/NewsTile.tsx`; it keeps what
-  its owner saw and pressed, which "Sent before" counts. A new drawing or page for the button goes in `newsArt.js`.
+- **News on a shop's Home** (`messages.js` "card", `newsArt.js`): the tile a letter below puts on Home. The shop's side is
+  `apps/shop/src/app/admin/overview/NewsTile.tsx`; it keeps what its owner saw and pressed, which "Sent" counts. A new
+  page for the button goes in `newsArt.js`.
+
+## Round three (24 December 2026): emails to shops, and Marketing
+
+Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-12-24-emails-to-shops.md`.
+
+- **Emails and news** (Inbox; `letters.js` on the server, `letterWords.js` shared with the page, `ui/lettersPage.js`,
+  `ui/lettersUi.js`, `ui/letterWriter.js`, `ui/letterView.js`, `letters.css`). One letter is a list of blocks. The page
+  draws them in `letterView.js`; the real email draws the same shapes in `services/email/letterParts.js`: **change both
+  together**. A new block also needs `keepBlocks`, `missing` and `blocksFor` in `letterWords.js`.
+- **Who**: `GROUPS` in `letterWords.js`, joined with "and". The list is fixed the moment it is sent or set.
+- **When**: each shop's own clock (`shopClock`). The ten-minute job sends what is due, 200 a run and 800 a day, so sign-in
+  codes and order emails always have room.
+- **Pressed**, never opened: links go through `/n/go`, `/n/stop` stops the news and brings it back. Neither says who
+  the owner is; the key in it is random.
+- **Drawings** (`artwork.js`): one set for the control room, emails, posts and ads. Add one there, then
+  `npm run artwork` makes its pictures for emails.
 
 ## Today (`today.js`, plan 9.2)
 

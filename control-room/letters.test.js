@@ -37,7 +37,7 @@ async function world({ address = "PO Box 1, Halifax", emailFails = () => false }
   ];
   for (const [shopId, more] of shops) {
     await registry.createShop(shopId, { shopId, projectId: shopId, pressName: shopId[0].toUpperCase() + shopId.slice(1), ownerEmail: `${shopId}@example.com`, plan: "both", status: "live", ...more });
-    await registry.saveProfile(shopId, { siteUrl: `https://${shopId}.web.app` });
+    await registry.saveProfile(shopId, { siteUrl: `https://${shopId}.example` });
   }
   await shopData.set("harbor", "firstWeek/start", { sells: "services" });
   await shopData.set("moth", "settings/website", { design: { showUnderConstruction: false } });
@@ -163,7 +163,7 @@ test("a person's press counts once, a mail filter's doesn't, and the link only g
   await w.ask("/send", { id: letter.id, count: 3 });
   const link = new URL(w.sent.find((m) => m.shopId === "northline").data.blocks.find((b) => b.kind === "button").link);
   const path = `${link.pathname}${link.search}`;
-  assert.equal((await w.open(path, { "user-agent": "Mozilla" })).headers.Location, "https://northline.web.app/admin#gift-cards");
+  assert.equal((await w.open(path, { "user-agent": "Mozilla" })).headers.Location, "https://northline.example/admin#gift-cards");
   assert.equal((await w.ask("/result", { id: letter.id })).body.letter.pressedCount, 0);
   w.pass(60_000);
   await w.open(path, { "user-agent": "SomeBot/1" });
@@ -235,7 +235,7 @@ test("news waits for a mailing address, a test comes to the writer and counts no
   assert.equal(await w.letters.mailingAddress(), "PO Box 12, Halifax NS");
   await w.ask("/test", { id: letter.id, shopId: "northline" });
   assert.equal(w.sent[0].to, "admin@example.com");
-  assert.equal(w.sent[0].data.blocks.find((b) => b.kind === "button").link, "https://northline.web.app/admin#gift-cards");
+  assert.equal(w.sent[0].data.blocks.find((b) => b.kind === "button").link, "https://northline.example/admin#gift-cards");
   assert.match(w.sent[0].parts.text, /Maya/);
 });
 
