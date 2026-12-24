@@ -142,7 +142,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, `send your products to ${placeOf(n)}`) }); }
   });
   const disconnect = async (n: NetworkStatus) => {
-    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: n.network === "ebay" ? "Your listings stay up there, but their stock and orders stop following your shop. Take them off first if you want them gone." : n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
+    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: n.network === "ebay" ? "Your listings there come down first, and new orders stop arriving here." : n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
     await run(`disconnect-${n.network}`, async () => {
       try { await adminApi.social("disconnect", { network: n.network }); setNotice({ tone: "success", text: `${n.name} is disconnected.` }); await load(); }
       catch (err) { setNotice({ tone: "danger", text: socialError(err, `disconnect ${n.name}`) }); }
