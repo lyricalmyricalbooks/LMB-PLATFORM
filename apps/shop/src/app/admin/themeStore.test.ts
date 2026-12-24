@@ -170,6 +170,23 @@ describe("Studio theme store", () => {
     expect(store.get("themes/workspace").draft).toEqual({ ...draftBefore, copy: { ...(draftBefore.copy || {}), seoReturnDays: "30" } });
   });
 
+  it("Settings › Customer accounts saves its choices alone, and closing accounts wins over a page's own value live and in the draft", async () => {
+    store.set("settings/website", { ...store.get("settings/website"), design: { ...draft, customerAccounts: true, storefront: { gap: 4, customerAccounts: true } } });
+    await openWorkspace(clone(store.get("settings/website")));
+    const before = clone(store.get("settings/website").design), rev = store.get("themes/workspace").rev;
+    await adminApi.saveCustomerAccounts({ choices: { askCancel: false } });
+    expect(store.get("settings/website").accountChoices).toMatchObject({ askCancel: false, changeAddress: true, suggestions: false });
+    expect(store.get("settings/website").design).toEqual(before);
+    expect(store.get("themes/workspace").rev).toBe(rev);
+    await adminApi.saveCustomerAccounts({ choices: {}, open: false });
+    expect(store.get("settings/website").design).toEqual({ ...before, customerAccounts: false, storefront: { gap: 4, customerAccounts: false } });
+    expect(store.get("themes/workspace").draft.customerAccounts).toBe(false);
+    // A settings form that was open meanwhile holds the older choices: saving it leaves these alone.
+    await adminApi.saveCustomerAccounts({ choices: { addItems: false } });
+    await adminApi.updateSettings({ info: { name: "Moth" }, accountChoices: { addItems: true } });
+    expect(store.get("settings/website").accountChoices.addItems).toBe(false);
+  });
+
   it("a Studio opened before a field update can't save or publish its older copy over it", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);

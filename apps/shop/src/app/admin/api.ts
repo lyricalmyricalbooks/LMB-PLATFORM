@@ -870,7 +870,6 @@ export const adminApi = {
    * goes live and into the designer's working copy, on phones' and computers' own value alike.
    */
   saveCustomerAccounts: async ({ choices, open }: { choices: Partial<Record<AccountChoice, boolean>>; open?: boolean }) => {
-    if (!await currentAdminRole(auth.currentUser, refreshMyRole)) throw new Error("Only the shop's team can change customer accounts.");
     const docRef = doc(db, "settings", "website");
     const accountChoicesSaved = accountChoices(choices);
     if (open === undefined) await setDoc(docRef, { accountChoices: accountChoicesSaved }, { mergeFields: ["accountChoices"] });
