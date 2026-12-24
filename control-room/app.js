@@ -34,7 +34,7 @@ import {
 } from "./ui/offerUi.js";
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
-import { growthLine, renderFound, renderHouses, renderJourney, renderWhatIf } from "./ui/growthUi.js";
+import { createMarketingPage } from "./ui/marketingPage.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
@@ -1329,22 +1329,14 @@ setInterval(() => {
 }, 10_000);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !document.querySelector('[data-page="live"]').hidden && !document.querySelector("dialog[open]")) location.hash = "#today"; });
 
-// ── Growth (growth.js). ──
-async function loadGrowth() {
-  const host = $("#growth");
-  if (!host.childElementCount) fill(host, el("div", { className: "cr-tile" }, renderStoryWaiting({ el })));
-  try {
-    const growth = await api("GET", "/control/growth");
-    const now = Date.now();
-    $("#growth-line").textContent = growthLine(growth, now);
-    fill(host,
-      el("div", { className: "cr-grow" }, renderJourney({ el, growth }), renderHouses({ el, growth, now })),
-      el("div", { className: "cr-grow" }, renderFound({ el, found: growth.found }), renderWhatIf({ el, growth, money })),
-      growth.unread.length ? el("p", { className: "cr-steps-note", role: "status", textContent: `Not read just now: ${growth.unread.join(", ")}.` }) : null);
-  } catch (failure) {
-    unread(host, "Growth couldn’t be read", failure, loadGrowth);
-  }
-}
+// ── Marketing (marketing.js, ui/marketingPage.js). ──
+const marketingPage = createMarketingPage({
+  el, api, money, askYes, openDrawer, closeDrawer, unread, say: (words) => { status.textContent = words; },
+  hosts: Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, $(`#marketing-${id}`)])),
+  waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds),
+});
+for (const id of ["#campaign-new", "#campaign-new-2"]) $(id).addEventListener("click", () => marketingPage.start("campaign"));
+$("#person-new").addEventListener("click", () => marketingPage.start("person"));
 
 // ── Today: a verdict first, then what needs you with its next step, then the numbers. ──
 let lastToday = null;
@@ -3060,6 +3052,7 @@ function paintActivityShops() {
 // Every old address still works: a group's id (#onboarding), a page's own name (#support), or an element id (#test-shop).
 const ALIASES = {
   offer: "starters",
+  marketing: "growth",
   run: "jobs",
   inbox: "support",
   onboarding: "signups",
@@ -3154,7 +3147,7 @@ function pageFor(hash) {
   if (id === "shop") id = "shops";
   if (id.startsWith("shop/")) id = "shop";
   if (id.startsWith("ticket/")) id = "support";
-  if (id.startsWith("messages/")) id = "messages";
+  if (/^(messages|campaigns|posts)\//.test(id)) id = id.split("/")[0];
   id = ALIASES[id] ?? id;
   const page = PAGES.find((p) => p.dataset.page === id) ?? document.getElementById(id)?.closest("[data-page]");
   return page && (shellRole !== "backup" || page.dataset.page === "runbook") ? page : null;
@@ -3186,7 +3179,7 @@ function route() {
   }
   syncShopRoute();
   // A link to something on the page (the test shop, the stuck sign-ups) scrolls to it, opening "More on Today" if it is in it.
-  const target = id === page.dataset.page || /^(shop|ticket|messages)\//.test(id) ? null : document.getElementById(id);
+  const target = id === page.dataset.page || /^(shop|ticket|messages|campaigns|posts)\//.test(id) ? null : document.getElementById(id);
   if (target && target !== page && page.contains(target)) {
     const fold = target.closest("details");
     if (fold) fold.open = true;
@@ -3204,7 +3197,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -3561,7 +3554,7 @@ async function loadBills() {
   }
 }
 
-/** Money › Referrals (referralDesk.js): read when its tab opens. */
+/** Marketing › Refer a shop (referralDesk.js): read when its tab opens. */
 async function loadReferrals() {
   const host = $("#referrals");
   try {
@@ -4208,6 +4201,10 @@ const lettersPage = createLettersPage({
 });
 $("#letters-new").addEventListener("click", (event) => lettersPage.begin("new", event.currentTarget));
 Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "mailing-address-saved": "saved the mailing address" });
+Object.assign(ACTIVITY_WORDS, {
+  "campaign-made": "made a campaign", "campaign-changed": "changed a campaign", "campaign-spend": "wrote down what a campaign cost", "campaign-stopped": "stopped a campaign", "campaign-started": "started a campaign again", "campaign-removed": "threw away a campaign",
+  "story-asked": "asked a shop to be shown on the website", "story-on-site": "put a shop’s story on the website", "story-off-site": "took a shop’s story off the website",
+});
 
 // ── The week (week.js): last week's orders, the shop of the week, and the moments worth a card. ──
 let weekBack = 0;

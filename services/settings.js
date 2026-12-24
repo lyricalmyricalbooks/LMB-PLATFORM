@@ -180,7 +180,7 @@ export function platformSettings(env = process.env) {
     openCountries,
     signupDailyCap: whole("SIGNUP_DAILY_CAP", DEFAULT_SETTINGS.signupDailyCap, LIMITS.signupDailyCap),
     payAsYouSell: { basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
-    // Changed only in the control room (Money › Referrals), so there is no environment value to read.
+    // Changed only in the control room (Marketing › Refer a shop), so there is no environment value to read.
     referrals: { ...DEFAULT_SETTINGS.referrals },
   };
   if (problems.length) throw new Error(`The platform settings have problems: ${problems.join("; ")}`);
@@ -212,7 +212,7 @@ export const EDITABLE = Object.freeze({
   "prices.stockroom": { kind: "cents", ...LIMITS["prices.stockroom"], label: "Older stockroom-only plan's fee", hidden: true },
   trialDays: { kind: "whole", ...LIMITS.trialDays, label: "Free trial days", reach: "Changes shops that sign up from now on. A trial already running keeps its length." },
   "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale (0 turns it off)" },
-  // Refer a shop: hidden here because Money › Referrals shows and saves them (control-room/referralDesk.js).
+  // Refer a shop: hidden here because Marketing › Refer a shop shows and saves them (control-room/referralDesk.js).
   "referrals.months": { kind: "whole", ...LIMITS["referrals.months"], label: "Refer a shop: free months each side gets", hidden: true },
   "referrals.cents": { kind: "cents", ...LIMITS["referrals.cents"], label: "Refer a shop: a set amount instead of months (0 uses months)", hidden: true },
   "referrals.yearlyCap": { kind: "whole", ...LIMITS["referrals.yearlyCap"], label: "Refer a shop: most free months one shop can earn in a year", hidden: true },

@@ -1,4 +1,4 @@
-// What Refer a shop gives each side (shopReferrals.js), as the control room sets it (Money › Referrals; services/settings.js
+// What Refer a shop gives each side (shopReferrals.js), as the control room sets it (Marketing › Refer a shop; services/settings.js
 // `referrals`): a number of months' fee, or a set amount in cents in each shop's own currency.
 
 /** One month's fee each, and at most twelve free months a year for the shop doing the inviting (Julian, 24 December 2026). */

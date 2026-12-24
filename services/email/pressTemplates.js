@@ -96,6 +96,21 @@ export function pressTemplates({ layout, safeLink, signOff }) {
       });
     },
 
+    /**
+     * Asks a shop's owner if Colophon may show their shop (control-room/marketing.js). `data`: { pressName, orders (how
+     * many so far), link (their own page to answer on) }.
+     */
+    "story-ask": ({ orders, link }, { settings, pressName }) => layout({
+      subject: `Can we show ${pressName} to people?`,
+      greeting: "Hello,",
+      paragraphs: [
+        orders > 1 ? `${pressName} has had ${orders} orders, and we'd love to tell people about it.` : `We'd love to tell people about ${pressName}.`,
+        `If you say yes, your shop goes on ${settings.platformName}'s website and in our posts: a picture of your website, a few words from you, and a link to your shop. Nothing is shown unless you say yes, and you can take it back any time.`,
+      ],
+      buttons: [["Say yes or no", safeLink(link)]],
+      footer: signOff(settings),
+    }),
+
     "press-message": ({ title, words, endsOn, link }, { settings, pressName }) => {
       if (typeof words !== "string" || !words.trim()) throw new Error("the message has no words");
       return layout({
