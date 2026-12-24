@@ -596,6 +596,17 @@ service cloud.firestore {
         allow read: if isAdminReader();
         allow write: if isAdmin();
       }
+      // "Try it first" (features/site/tryout.ts): how many shoppers saw each of two looks and how many bought. A shopper
+      // may add one to one of the two seen counts and nothing else; who bought is counted by the server alone.
+      match /designTests/{testId} {
+        function oneMore(field) {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field])
+            && request.resource.data[field] is int && request.resource.data[field] == resource.data[field] + 1;
+        }
+        allow read: if isAdminReader();
+        allow create, delete: if isAdmin();
+        allow update: if isAdmin() || (resource.data.status == 'running' && (oneMore('seenA') || oneMore('seenB')));
+      }
       // Share previews (Studio 3.4): an unpublished design behind an unguessable token. Anyone holding the link can
       // read that one document until it expires; nobody but the admin can list, create, change or remove them.
       match /previewTokens/{token} {

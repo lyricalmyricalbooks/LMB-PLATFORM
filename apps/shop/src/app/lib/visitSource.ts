@@ -6,6 +6,7 @@
 // ACQUISITION_JSON_MAX characters (`encodeAcquisition`; firestore.rules checks only that, because a per-key check
 // of a map went past the rules' expression budget). functions/acquisition.js is the server's copy.
 import { referralSourceOf } from "./referralSource";
+import { orderTryout } from "../features/site/tryout";
 
 export type Acquisition = {
   source: string;
@@ -17,9 +18,11 @@ export type Acquisition = {
   landingPage?: string;
   clickId?: string;
   firstSeenAt: string;
+  /** "id:A" or "id:B": which look this shopper saw while the owner tries two (features/site/tryout.ts). Orders only. */
+  tryout?: string;
 };
 
-export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt"] as const;
+export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt", "tryout"] as const;
 export const ACQUISITION_MAX = 200;
 export const ACQUISITION_JSON_MAX = 2000;
 export const VISIT_SOURCE_KEY = "lm:visit-source";
@@ -135,5 +138,7 @@ export function recordVisitSource(): void {
 /** The saved source for a new order, as the order's JSON string, or null. */
 export function orderAcquisition(): string | null {
   if (typeof window === "undefined") return null;
-  return encodeAcquisition(readSaved());
+  const tryout = orderTryout();
+  const saved = readSaved();
+  return encodeAcquisition(tryout ? { ...(saved || { source: "direct", firstSeenAt: new Date().toISOString() }), tryout } : saved);
 }

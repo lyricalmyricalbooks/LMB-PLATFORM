@@ -908,6 +908,32 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't read another shop's members", assertFails(getDoc(doc(ownerS2, "memberships/m2"))));
 }
 
+// "Try it first" (features/site/tryout.ts): a shopper adds one to one seen count of a running test, and nothing else.
+{
+  const test = { name: "New look", status: "running", startedAt: "2026-12-24T12:00:00.000Z", seenA: 0, seenB: 0, boughtA: 0, boughtB: 0 };
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(ctx.firestore(), "shops/s1/designTests/running1"), test),
+    setDoc(doc(ctx.firestore(), "shops/s1/designTests/ended001"), { ...test, status: "done" }),
+    setDoc(doc(ctx.firestore(), "shops/s2/designTests/theirs01"), test),
+  ]));
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  const ownerInS2 = signedIn("o1", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  const ref = (who, id = "running1") => doc(who, "designTests", id);
+  await check("a shopper is counted for one half", assertSucceeds(updateDoc(ref(anon), { seenA: increment(1) })));
+  await check("and for the other", assertSucceeds(updateDoc(ref(anon), { seenB: increment(1) })));
+  await check("not by two at once", assertFails(updateDoc(ref(anon), { seenA: increment(2) })));
+  await check("not for both halves at once", assertFails(updateDoc(ref(anon), { seenA: increment(1), seenB: increment(1) })));
+  await check("a count can't go down", assertFails(updateDoc(ref(anon), { seenA: increment(-1) })));
+  await check("a shopper can't say who bought", assertFails(updateDoc(ref(anon), { boughtB: increment(1) })));
+  await check("a shopper can't rename or end a test", assertFails(updateDoc(ref(anon), { status: "done" })));
+  await check("an ended test counts nobody", assertFails(updateDoc(ref(anon, "ended001"), { seenA: increment(1) })));
+  await check("a shopper can't start a test", assertFails(setDoc(ref(anon, "made-up1"), test)));
+  await check("a shopper can't read the counts", assertFails(getDoc(ref(anon))));
+  await check("owner starts, reads and ends a test", assertSucceeds(setDoc(ref(owner, "mine0001"), test).then(() => getDoc(ref(owner, "mine0001"))).then(() => updateDoc(ref(owner, "mine0001"), { status: "done" }))));
+  await check("owner can't read another shop's test", assertFails(getDoc(ref(ownerInS2, "theirs01"))));
+  await check("owner can't change another shop's test", assertFails(updateDoc(ref(ownerInS2, "theirs01"), { boughtA: 9 })));
+}
+
 // Walls between shops (docs/shared-system.md). Shop s2 has its own records; nobody from s1's sign-in list may touch
 // them, and nobody from s2's (or from no list at all) may touch s1's, whatever role or address the pass carries.
 {

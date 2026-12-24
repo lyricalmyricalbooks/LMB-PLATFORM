@@ -34,11 +34,11 @@ describe("schedule checks", () => {
     expect(scheduleProblems({ kind: "publish", startAt: "2026-10-09T10:00:00Z" }, [], now)[0]).toMatch(/already passed/);
     expect(scheduleProblems({ kind: "publish", startAt: "2026-10-10T10:00:00Z" }, [], now)).toEqual([]);
     expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-10T10:00:00Z", endAt: "2026-10-10T09:00:00Z" }, [], now)).toEqual(["The end must be after the start."]);
-    expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-10T10:00:00Z", endAt: null }, [], now)).toEqual(["Choose when the campaign should end."]);
+    expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-10T10:00:00Z", endAt: null }, [], now)).toEqual(["Choose when it should end."]);
   });
   it("runs campaigns one at a time", () => {
     const existing: any[] = [{ id: "x", kind: "campaign", name: "Autumn sale", status: "scheduled", startAt: "2026-10-12T00:00:00Z", endAt: "2026-10-20T00:00:00Z" }];
-    expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-15T00:00:00Z", endAt: "2026-10-25T00:00:00Z" }, existing, now)).toEqual(["It overlaps “Autumn sale”. Campaigns run one at a time."]);
+    expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-15T00:00:00Z", endAt: "2026-10-25T00:00:00Z" }, existing, now)).toEqual(["It overlaps “Autumn sale”. Looks that end by themselves run one at a time."]);
     expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-20T00:00:00Z", endAt: "2026-10-25T00:00:00Z" }, existing, now)).toEqual([]);
     expect(scheduleProblems({ kind: "campaign", startAt: "2026-10-15T00:00:00Z", endAt: "2026-10-25T00:00:00Z" }, [{ ...existing[0], status: "cancelled" }], now)).toEqual([]);
   });

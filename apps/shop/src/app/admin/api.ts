@@ -21,6 +21,7 @@ import { newPartShipment, partShipmentProblem, partShipmentsOf } from "./partShi
 import { deleteRefusal } from "./orderListHelpers";
 import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
+import { changeThemeSchedule, scheduledDesign, tryoutApi } from "./tryoutApi";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
 import { campaignLink, campaignSlug, type CampaignLink } from "../../shared/campaignLinks";
 import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
@@ -1163,6 +1164,8 @@ export const adminApi = {
       out.push({ label: `Scheduled › ${name}`, design: data.design });
       if (data.revertDesign) out.push({ label: `Scheduled › ${name} (the design restored when it ends)`, design: data.revertDesign });
     }
+    const trying = await tryoutApi.design();
+    if (trying) out.push({ label: "Try it first › the new look", design: trying });
     const links = await getDocs(collection(db, "previewTokens"));
     const now = Date.now();
     for (const d of links.docs as any[]) {
@@ -1240,6 +1243,10 @@ export const adminApi = {
   endCampaignNow: async (id: string) => {
     await updateDoc(doc(db, "themeSchedule", id), { endAt: new Date().toISOString() });
   },
+  changeThemeSchedule,
+  scheduledDesign,
+  /** "Try it first": half the shoppers see a changed look (tryoutApi.ts). */
+  tryouts: tryoutApi,
   /** When the Functions scheduler last ran (themes/scheduler.lastRunAt). */
   getSchedulerStatus: async () => {
     const snap = await getDoc(doc(db, "themes", "scheduler"));

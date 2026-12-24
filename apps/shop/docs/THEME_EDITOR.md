@@ -546,7 +546,7 @@ the image; existing images are not migrated into the library.
   `ThemePreviewBanner` (Text & labels › Site & sharing `themePreview*`, cannot be hidden) with Exit preview; expired or
   removed links fall back to the live shop and say so. Until `firestore.rules` is deployed, Studio says links need the
   rules. Style › Theme look links to Themes.
-- [x] 3.5 Scheduling & campaigns. Theme actions › **Schedule publishing…** (also **Choose a time** in the Publish
+- [x] 3.5 Scheduling & campaigns. ⋯ › **Plan changes…** (a calendar since 24 December 2026, `docs/agent-notes/studio/2026-12-24-plan-changes.md`; it was a **Schedule publishing** dialog) (also **Choose a time** in the Publish
   confirmation, Themes › ··· › **Schedule…**, Find "schedule") — `studio/StudioSchedule.tsx`, pure rules in
   `studio/themeSchedule.ts` (Toronto wall-clock ↔ UTC, checks: future start, end after start, ≤120 days, one campaign at a
   time; scheduler health). Entries are admin-only `themeSchedule/{id}` (`kind` publish | campaign, `design` copied at
