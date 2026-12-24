@@ -18,9 +18,11 @@ export function stockAlertId(email: string, bookId: string, variantId = "") {
  * owner's test address at the next restock). One alert per address + book + edition (the id): asking twice is done.
  * The fields are kept inside firestore.rules' limits, so a "permission-denied" answer means the alert already
  * exists (shoppers may create, never overwrite); every other failure (network, unavailable…) is thrown.
+ * True when the alert is new. `leaveKey`: what lets someone leave a launch's list again (launchList.ts).
  */
-export async function saveStockAlert(input: { email: string; bookId: string; bookTitle: string; variantId?: string; variantName?: string }): Promise<void> {
-  if (inEditorPreview()) return;
+export async function saveStockAlert(input: { email: string; bookId: string; bookTitle: string; variantId?: string; variantName?: string; leaveKey?: string }): Promise<boolean> {
+  if (inEditorPreview()) return true;
+  let fresh = true;
   const clean = input.email.trim().toLowerCase();
   const { doc, setDoc, liteDb } = await lite();
   await setDoc(doc(liteDb, "stockAlerts", stockAlertId(clean, input.bookId, input.variantId || "")), {
@@ -29,10 +31,12 @@ export async function saveStockAlert(input: { email: string; bookId: string; boo
     bookTitle: String(input.bookTitle || "").slice(0, 300),
     variantId: input.variantId || "",
     variantName: String(input.variantName || "").slice(0, 120),
+    ...(input.leaveKey ? { leaveKey: input.leaveKey } : {}),
     status: "waiting",
     createdAt: new Date().toISOString(),
-  }).catch((err: any) => { if (err?.code !== "permission-denied") throw err; });
+  }).catch((err: any) => { if (err?.code !== "permission-denied") throw err; fresh = false; });
   ga4Event("back_in_stock_signup", { items: [{ item_id: input.bookId, item_name: String(input.bookTitle || "Book").slice(0, 100), ...(input.variantName ? { item_variant: String(input.variantName).slice(0, 100) } : {}) }] });
+  return fresh;
 }
 
 /** "Notify me when back in stock" signup shown on sold-out product pages. */

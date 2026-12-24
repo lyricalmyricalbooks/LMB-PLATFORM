@@ -7,6 +7,11 @@ describe("a launch in words", () => {
     expect(launchMoment(at, { now: at - 86400000, zone, theirs: zone })).toEqual({ day: "Friday", time: "10 am" });
     expect(launchMoment(at, { now: at - 20 * 86400000, zone, theirs: zone }).day).toBe("Friday, January 15");
   });
+  it("says today and tomorrow by the shop's calendar, not by hours", () => {
+    const near = (hours: number, lang = "en") => launchMoment(at, { now: at - hours * 3600000, zone, theirs: zone, near: true, lang }).day;
+    expect([near(9), near(11), near(33), near(35)]).toEqual(["today", "tomorrow", "tomorrow", "Friday"]);
+    expect(near(11, "fr")).toBe("demain");
+  });
   it("says whose time it is to a shopper on another clock", () => {
     expect(launchMoment(at, { now: at, zone, theirs: "America/Los_Angeles" }).time).toBe("10 am EST");
   });

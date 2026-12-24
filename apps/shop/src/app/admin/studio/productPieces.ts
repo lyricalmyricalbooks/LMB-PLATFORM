@@ -169,7 +169,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   addOns: { first: [], more: /^pdpField/, region: "productAddOns", words: /^pdpAddOn/ },
   giftCard: { first: [], more: /^pdpField/, region: "productGiftCardForm", words: /^pdpGift/ },
   boxSet: { first: [], more: /^$/, region: "productBoxSet", words: /^pdpBoxSet/ },
-  buy: { first: ["showQtyStepper", "showPdpWishlist", "showSocialShare", "showPdpShipBy"], more: /^(addToBagLabel|productCta(?!$)|pdpShowBuyNow|pdpShowExpressCheckout|pdpShowBuyBoxTrust|pdpShipBy(Days|Cutoff|CountdownHours|ClosedDays)$|showPdp(Pickup|InBag|AskQuestion|BulkQuote|PaymentIcons|FreeShipping|OrderLimit|EarlyAccess)|pdpEarly|showBundleWidget|productBundle|showComingSoonSignup)/ },
+  buy: { first: ["showQtyStepper", "showPdpWishlist", "showSocialShare", "showPdpShipBy"], more: /^(addToBagLabel|productCta(?!$)|pdpShowBuyNow|pdpShowExpressCheckout|pdpShowBuyBoxTrust|pdpShipBy(Days|Cutoff|CountdownHours|ClosedDays)$|showPdp(Pickup|InBag|AskQuestion|BulkQuote|PaymentIcons|FreeShipping|OrderLimit|EarlyAccess|LaunchList|LaunchCountdown)|pdpEarly|pdpList|showBundleWidget|productBundle|showComingSoonSignup)/ },
   backInStock: { first: ["showBackInStock"], more: /^pdpAlert/, words: /^alert[A-Z]/ },
   details: { first: ["productDetailsLayout", "pdpDetailsPlacement", "showPdpSizeGuide", "showPdpPolicyTab"], more: /^(productDetailsLayoutPhone|pdpDetailLines|pdpTab|pdpPanel|pdpSpecs|showSpecs|showPdpArtistBio|showPdpEditionDetails|showPdpFacts|pdpShowDetailIcons|pdpDesc|pdpRuled(Text|EveryLine))/ },
   text: { first: [], more: /^$/ }, collapsible: { first: [], more: /^$/ }, badge: { first: [], more: /^$/ },
