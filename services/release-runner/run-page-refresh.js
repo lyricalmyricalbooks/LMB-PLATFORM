@@ -26,6 +26,7 @@ import { metadataToken } from "../../server/metadata.js";
 import { BUILT_MARK, releaseBuilder } from "./builder.js";
 import { commandRunner } from "./run.js";
 import { sharedProjects } from "./run-shared.js";
+import { keepSitePictures } from "./sitePictures.js";
 import { lastChange, refreshShopPages } from "./pageRefresh.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -84,10 +85,11 @@ export async function realPageRefresh({ listOnly = false, packaged = null, env =
       const startedAt = new Date().toISOString();
       // Built once per version: a finished build is kept and reused (builder.js).
       await builder.build(version);
-      const { indexNow } = await buildAndPublish({
+      const { indexNow, pictures } = await buildAndPublish({
         shop: { id: row.shopId, record, tenant: record.tenant }, siteFiles: google.siteFiles, projectId: row.projectId,
         appDir: join(builder.dir(version), "apps", "shop"), print,
       });
+      await keepSitePictures({ registry, row, pictures, at: startedAt, print });
       await tellSearchEngines({ registry, row, indexNow, siteUrl: record.profile?.siteUrl, startedAt, print });
     },
   });

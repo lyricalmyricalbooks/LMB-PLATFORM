@@ -162,10 +162,13 @@ test("IndexNow's key file is published and the list of pages comes back to the c
     if (basename(script) !== "generate-sitemap.mjs") return;
     await writeFile(join(options.env.SHOP_BUILD_DIR, `${key}.txt`), key);
     await writeFile(join(options.env.SHOP_BUILD_DIR, ".indexnow.json"), JSON.stringify({ key, urls: [] }));
+    await writeFile(join(options.env.SHOP_BUILD_DIR, ".pictures.json"), JSON.stringify({ sign: "00" }));
   };
   const bucket = fakeBucket();
   const result = await buildAndPublish({ shop: SHOP("press-a"), siteFiles: bucket, projectId: "lmb-test-shop", distDir: dist, run });
   assert.deepEqual(result.indexNow, { key, urls: [] });
   assert.equal(bucket.objects.get(`shops/press-a/site/${key}.txt`).body, key);
   assert.equal(bucket.objects.has("shops/press-a/site/.indexnow.json"), false);
+  assert.deepEqual(result.pictures, { sign: "00" }, "the home page's pictures come back to whoever published");
+  assert.equal(bucket.objects.has("shops/press-a/site/.pictures.json"), false);
 });

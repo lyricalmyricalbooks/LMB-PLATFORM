@@ -116,6 +116,7 @@ import { createLimits } from "../signup/limits.js";
 import { createAccessRequests } from "../control-room/accessRequests.js";
 import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
+import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
@@ -669,6 +670,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...accessRequestRoutes({ requests: accessRequests, accounts, activity, registry, auditLog, now }),
     ...businessRoutes(business),
     ...timelineRoutes(timeline),
+    ...sitePictureRoutes(createSitePictures({ admins, registry, now })),
     ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, meters: usageMeters, texts, helper, now })),
     ...jobsRoutes(jobsPage),
     ...notesRoutes(notes),

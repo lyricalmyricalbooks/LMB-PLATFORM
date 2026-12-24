@@ -17,3 +17,6 @@ Choices made while building:
 - Sample shops are kept answers from the walkthrough, not a second set of screens: the pages are the real ones, and the switch
   works for one browser tab only, so a new tab always opens on the real shops.
 - Nothing in this round uses AI, and nothing is charged to a shop.
+- A website's picture is taken by the job that already draws the shop's pages, so it costs nothing extra and nobody visits the
+  shop to take it. A new picture replaces the last one when only the products moved, and joins the history when the page
+  really looks different. A deleted shop's pictures go with it.

@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { resolve, dirname, extname, sep } from 'node:path';
 import { publicRoutes, routeOutputPath, captureDocument } from './prerenderHtml.mjs';
 import { answerSection, isSectionRoute, sectionReady } from './prerenderSections.mjs';
+import { homePictures, PICTURES_FILE } from './homePicture.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopSiteUrl } from './shopProfile.mjs';
 
 const dist = SHOP_BUILD_DIR;
@@ -37,6 +38,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const captures = [];
   let publishedCache;
+  let pictures = null;
   // One copy of each shop picture/video per build: every page gets a fresh context (no shared browser cache),
   // and scrolling each page loads its photos again. Storage files never change at a given address, so
   // later pages are answered from memory with the same bytes. Saves most of the Storage download per build.
@@ -134,6 +136,7 @@ try {
       if (errors.length) throw new Error(`Render failed for ${route}: ${errors.join('; ')}`);
       const publicUrl = siteUrl + route;
       captures.push({ file: routeOutputPath(route), html: await page.evaluate(captureDocument, { template, publicUrl, localOrigin }) });
+      if (route === '/') pictures = await homePictures(page);
       console.log(`Rendered public HTML: ${route}`);
     } finally { await context.close(); }
   }
@@ -142,6 +145,7 @@ try {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, capture.html);
   }
+  if (pictures) await writeFile(resolve(dist, PICTURES_FILE), JSON.stringify(pictures));
   console.log(`Wrote ${captures.length} public HTML pages; customer/admin/payment pages excluded.`);
   console.log(`Downloaded ${storageFiles.size} shop pictures once for all pages.`);
 } finally {
