@@ -6384,6 +6384,8 @@ exports.frontDoor = require("firebase-functions/v2/https").onRequest(
     routeCheck: require("./frontDoorRoutes").routeChecker({ db: () => sdk.firestore() }),
     // An address that leads nowhere is counted for the shop's Helper to point out.
     missed: require("./missedPagesStore").missedCounter({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n) }),
+    // Marketing › Campaign links: where a short address leads, and one more visit for it.
+    campaignLink: require("./campaignVisits").campaignLinks({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n), remove: () => admin.firestore.FieldValue.delete() }),
     bookingCalendar: (shop, id, key) => require("./bookings").customerBookingIcs({ db: sdk.firestore(), shopId: shop.id, id, key, shopName: shop.record?.profile?.name || "" }),
     calendarFeed: (shop, token) => require("./bookings").bookingsFeed({ db: sdk.firestore(), shopId: shop.id, token, shopName: shop.record?.profile?.name || "" }),
   }),

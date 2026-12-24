@@ -16,12 +16,14 @@
 //                                                  made the shop's own (`shopShell`); 404 for a page the shop doesn't
 //                                                  have, 301 for one the owner redirected (frontDoorRoutes.js); asked
 //                                                  for on another of the shop's addresses, 301 to its main address
-// An address that names no shop, or a closed shop, gets a short page saying so. Nothing here writes.
+//   /go/<slug>                                     a campaign link (campaignVisits.js): on to its page, one visit counted
+// An address that names no shop, or a closed shop, gets a short page saying so. Nothing else here writes.
 
 const zlib = require("node:zlib");
 const { usageLine } = require("./usageLog");
 const { isShopId } = require("./shopScope");
 const { withAiCrawlersBlocked } = require("./shared/aiCrawlers");
+const { isVisit } = require("./campaignVisits");
 const { isSectionPage, plainSectionQuery } = require("./shared/sectionPages");
 
 /** Files every shop publishes for itself, served from its own site folder. */
@@ -104,6 +106,8 @@ function profileScript(profile) {
   return `// Written by the platform. Do not edit by hand.\nwindow.__SHOP_PROFILE__ = ${json};\n`;
 }
 
+/** A campaign link's short address (the admin's Marketing › Campaign links). */
+const CAMPAIGN_PATH = /^\/go\/([^/]+)\/?$/;
 // The owner's private bookings calendar (Google or Apple Calendar subscribes to it).
 const CALENDAR_PATH = /^\/calendar\/([a-f0-9]{48})\.ics$/;
 // One booking as a calendar file, for the customer (its id and the customer's own key).
@@ -191,6 +195,7 @@ const page = (title, words) => `<!doctype html><html lang="en"><head><meta chars
  * @param {(shop: object, pathname: string) => Promise<{ state: string, to?: string }>} [deps.routeCheck]  does a page
  *   with no drawn copy exist (frontDoorRoutes.js routeChecker); without it every such page answers the blank page
  * @param {(miss: object) => Promise<void>} [deps.missed]  told of each address answered "not found" (missedPages.js)
+ * @param {(visit: object) => Promise<string>} [deps.campaignLink]  where /go/<slug> leads, counting the visit (campaignVisits.js)
  * @param {(shop: object, token: string) => Promise<string|null>} [deps.calendarFeed]  the owner's bookings calendar (bookings.js bookingsFeed)
  */
 /** The path and query the visitor asked for, as given ("/books/x?ref=1"); the bare path when that can't be read. */
@@ -234,7 +239,7 @@ function defaultRobots(site) {
   return "User-agent: *\nAllow: /\n" + ["admin", "checkout", "account", "wishlist", "track"].map((route) => `Disallow: /${route}\n`).join("") + `\nSitemap: ${site}/sitemap.xml\n`;
 }
 
-function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, calendarFeed = null, bookingCalendar = null, missed = null, fetch = globalThis.fetch, now = () => Date.now(), log = console, usage = usageLine }) {
+function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, calendarFeed = null, bookingCalendar = null, missed = null, campaignLink = null, fetch = globalThis.fetch, now = () => Date.now(), log = console, usage = usageLine }) {
   const addresses = new Map();
   const files = new Map();
   let fileCacheBytes = 0;
@@ -363,6 +368,14 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
       return body ? send(200, "text/calendar; charset=utf-8", body, "private, max-age=300") : send(404, TYPES[".txt"], "This calendar link no longer works. Get a new one in your shop's Bookings page.");
     }
 
+    // A campaign link (Marketing › Campaign links): on to its page at once. Never kept, so every visit is counted and a
+    // link the owner changes leads to its new page straight away.
+    const go = CAMPAIGN_PATH.exec(pathname);
+    if (go) {
+      const to = campaignLink ? await campaignLink({ shop: shop.id, slug: go[1], counts: isVisit(req), timeZone: shop.record?.profile?.timeZone }) : "/";
+      return res.status(302).set("Location", to).set("Cache-Control", "private, no-store").set("X-Robots-Tag", "noindex").send("");
+    }
+
     const name = pathname.replace(/^\/+/, "");
     if (SITE_FILES.has(name)) {
       const type = TYPES[name.slice(name.lastIndexOf("."))];
@@ -431,4 +444,4 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
   };
 }
 
-module.exports = { appScript, refit, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, KEY_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };
+module.exports = { CAMPAIGN_PATH, appScript, refit, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, KEY_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };

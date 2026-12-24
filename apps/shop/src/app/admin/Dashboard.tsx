@@ -114,6 +114,7 @@ const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.T
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
+const CampaignLinks = lazy(() => import("./CampaignLinks").then(m => ({ default: m.CampaignLinks })));
 const BringBack = lazy(() => import("./BringBack").then(m => ({ default: m.BringBack })));
 const TellFriend = lazy(() => import("./TellFriend").then(m => ({ default: m.TellFriend })));
 const SearchPage = lazy(() => import("./SearchPage").then(m => ({ default: m.SearchPage })));
@@ -1103,6 +1104,7 @@ export function Dashboard() {
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
+      case "campaignLinks": return <CampaignLinks settings={settings} />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}

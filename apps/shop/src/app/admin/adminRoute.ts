@@ -9,7 +9,7 @@ import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combined
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 // QuickBooks moved into Settings › Apps (12 November 2026): its old address opens Apps with QuickBooks open.
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications", bookkeeping: "apps", billing: "plan" };
@@ -70,6 +70,7 @@ export function routeFromHash(hash: string, combined: boolean = combinedAdmin())
   // Marketing › Search (search helpers plan, 3 December 2026).
   if (head === "tell-a-friend") return { tab: "tellFriend" };
   if (head === "bring-people-back") return { tab: "bringBack" };
+  if (head === "campaign-links") return { tab: "campaignLinks" };
   if (head === "search-check" || head === "searchCheck") return withSub({ tab: "searchCheck" }, rest);
   if (head === "orders") return { tab: "orders", ...(rest ? { orderId: decode(rest) } : {}) };
   // Social posts (`#social-posts`), and a post started from a book (`#social-posts/book/<id>`).
@@ -134,6 +135,7 @@ export function hashForRoute(r: AdminRoute): string {
   if (r.tab === "takePayment") return "#take-payment";
   if (r.tab === "tellFriend") return "#tell-a-friend";
   if (r.tab === "bringBack") return "#bring-people-back";
+  if (r.tab === "campaignLinks") return "#campaign-links";
   if (r.tab === "searchCheck") return `#search-check${sub}`;
   if (r.tab === STOCKROOM_TAB) return `#${STOCKROOM_TAB}/${stockroomPage(r.subTab)?.id ?? DEFAULT_STOCKROOM_PAGE}`;
   if (r.tab === SALES_TAB) return `#${SALES_TAB}`;
