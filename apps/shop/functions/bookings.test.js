@@ -3219,6 +3219,17 @@ describe("loyalty points (plan 4, 5.5)", () => {
     expect((await t.pub({ action: "bookingView", id: r.body.id, key: r.body.key })).body.points).toBeUndefined();
   });
 
+  test("nobody earns while the control room has points off, and what they had is kept", async () => {
+    const t = setup();
+    await seedPoints(t);
+    expect(await t.desk.tillPointsFor("ada@example.com", "sale-one", 2500)).toBe(25);
+    await t.db.collection("settings").doc("website").set({ featuresOff: ["points"] }, { merge: true });
+    expect(await t.desk.tillPointsFor("ada@example.com", "sale-two", 2500)).toBe(0);
+    expect(await t.desk.tillPointsOf("ada@example.com")).toBeNull();
+    expect(await t.desk.sweepLoyalty()).toEqual({ visits: 0, orders: 0, rewards: 0 });
+    expect(account(t).points).toBe(25);
+  });
+
   test("the rules keep every setting inside its limits", () => {
     const s = cleanLoyalty({ on: true, perDollar: 99, rewardPoints: 5, rewardDays: 7, bonusWeeks: [{ from: "2026-02-30", to: "2026-03-01" }, { from: "2026-03-01", to: "2026-03-07", times: 9 }] });
     expect(s).toMatchObject({ perDollar: 1, rewardPoints: 100, rewardDays: 180, bonusWeeks: [{ from: "2026-03-01", to: "2026-03-07", times: 2 }] });
