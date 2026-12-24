@@ -65,6 +65,8 @@ export function pageGridCss(d: any): string {
     // Goes with, on a product's page: the same columns and heading size as a product row on any other page.
     + `${S} .fm-related.fm-related{margin:0;border:0;}${S} .fm-related .fm-related-in{padding:var(--page-space) var(--page-side);}${S} .fm-related .fm-related-rule{display:none;}${S} .fm-related .fm-related-in > :first-child{margin-bottom:28px;}${S} .fm-related .fm-related-photo{margin:0;border:0;}`
     + `${S} .fm-related .fm-related-grid.fm-related-grid{gap:var(--page-row) var(--page-gap);}`
+    // A plain page with no parts of its own (policies, a written page, a post): the same sides, its title where every page has it.
+    + `${S} > main > section > [data-studio-spacing].px-6{max-width:none;padding:64px var(--page-side) var(--page-space);}@media${UP_TO.mobile}{${S} > main > section > [data-studio-spacing].px-6{padding-top:36px;}}`
     // The shop page: its parts sit inside the sides, its own sections run to the screen edges like anywhere else.
     + `${S} .fm-shop-main.fm-shop-main{max-width:none;padding:0 0 var(--page-space);}`
     + `${S} .fm-shop-main [data-page-part]{padding-inline:var(--page-side);}`

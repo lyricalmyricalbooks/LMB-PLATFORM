@@ -30,8 +30,8 @@ const small = "font-family:var(--body-font, inherit);text-transform:none;letter-
  * hairline cards and fields with no shadow, buttons in the shop's button colours and lettering, headings in the heading
  * font in sentence case. Swaps the building blocks above; every rule below reads them.
  */
-function pickKit(kind: "soft" | "quiet") {
-  quiet = kind === "quiet";
+function pickKit(kind: "soft" | "quiet" | "open") {
+  quiet = kind !== "soft";
   const base = "display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;";
   card = `background:var(--surface);border:1px solid ${hair};border-radius:${R(24)};box-shadow:none;`;
   field = `background:var(--bg-color);border:1px solid ${hair};border-radius:${R(999)};color:rgb(var(--fg-rgb));font:400 15px/1.4 var(--body-font, inherit);text-transform:none;letter-spacing:0;`;
@@ -374,18 +374,74 @@ function emptyStatesCss(): string {
   ].join("\n");
 }
 
+/**
+ * "open" (Tilbrook, 24 December 2026): the quiet pages with no boxes. A large page title at the page's own left side, words
+ * and fields straight on the page with one line under each field, and only the order summary on the shop's tinted colour.
+ */
+function openPagesCss(): string {
+  const side = "var(--page-side, 24px)";
+  const title = "font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:clamp(48px, 6.1vw, 88px);line-height:.98;letter-spacing:-.035em;text-transform:none;";
+  const h2 = "font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:30px;line-height:1.15;letter-spacing:-.02em;text-transform:none;";
+  const line = "1px solid rgba(var(--fg-rgb), .4)";
+  const bare = "background:none;border:0;border-radius:0;box-shadow:none;";
+  const input = `${bare}border-bottom:${line};padding-inline:0;font-size:20px;`;
+  const inputOn = "border-bottom-color:currentColor;box-shadow:0 1px 0 currentColor;outline:0;";
+  const label = "font-weight:400;font-size:15px;color:var(--text-muted, rgba(var(--fg-rgb), .72));";
+  const button = "font-size:1em;letter-spacing:0;min-height:56px;padding-inline:32px;";
+  const T = `${X}.fm-track`, A = `${X} [data-store-region=accountLogin]`, H = `${X} [data-store-region=wishlistHeader]`, E = `${X} [data-store-region=wishlistEmpty]`, C = `${X}.fm-co`, D = `${X} .fm-search-drawer`;
+  return [
+    // Order tracking and the pages that share its look.
+    `${T} [data-store-region=trackingHeader]{display:none;}`,
+    `${T} > .max-w-5xl{max-width:none;padding:36px ${side} 0;}${WIDE}{${T} > .max-w-5xl{padding-top:64px;}}`,
+    `${T} [data-store-region=trackingForm]{max-width:560px;margin:0;}`,
+    `${T} [data-store-region=trackingIntro]{margin-bottom:56px;}${T} [data-store-region=trackingIntro] > p:first-child{display:none;}`,
+    `${T} [data-store-region=trackingIntro] h1{${title}}${T} [data-store-region=trackingIntro] h1 + p{margin-top:28px;font-size:20px;line-height:1.45;color:inherit;}`,
+    `${T} form.fm-track-card{${bare}padding:0;}${T} form.fm-track-card > * + *{margin-top:24px;}`,
+    `${T} form.fm-track-card .fm-track-mono{${label}}`,
+    `${T} .fm-track-input{${input}min-height:44px;}${T} .fm-track-input:focus-visible{${inputOn}}`,
+    `${T} .fm-track-btn{${button}}${T} form.fm-track-card .fm-track-btn{width:auto;}`,
+    `${T} .fm-track-card:not(form){background:var(--surface);border:0;}`,
+    // Sign-in.
+    `${X} div:has(> [data-store-region=accountLogin]){align-items:flex-start;justify-content:flex-start;padding:36px ${side} 96px;}${WIDE}{${X} div:has(> [data-store-region=accountLogin]){padding-top:64px;}}`,
+    `${A}{${bare}padding:0;max-width:560px;}${A} h1{${title}}${A} [data-store-region=accountIntro] p{margin-top:28px;font-size:20px;line-height:1.45;color:inherit;}`,
+    `${A} button{${button}}${A} label{${label}}${A} input{${input}height:48px;padding-left:32px;}${A} input:focus{${inputOn}}${A} form .relative svg{left:0;}`,
+    `${A} form button[type=submit]{min-height:56px;margin-top:24px;}${A} > .text-center:last-child{text-align:left;}`,
+    // The saved list.
+    `${H}{max-width:none;padding:36px ${side} 0;}${H} > a{display:none;}${H} [data-store-region=wishlistTitle][data-store-region]{${title}font-size:clamp(48px, 6.1vw, 88px) !important;}${WIDE}{${H}{padding-top:64px;}}`,
+    `${X} [data-store-region=wishlistGrid]{max-width:none;padding:56px ${side} var(--page-space, 96px);gap:var(--page-row, 36px) var(--page-gap, 16px);}${X} [data-store-region=wishlistPhoto]{border:0;aspect-ratio:4/5;}`,
+    `${X} [data-store-region=wishlistShareBar]{max-width:none;padding-inline:${side};}`,
+    `${E}{${bare}align-items:flex-start;max-width:none;margin:0;padding:28px ${side} 96px;gap:32px;}${E} > div:first-child{display:none;}${E} p{${small}font-size:20px;text-align:left;}${E} :is(a,button){${button}}`,
+    // Checkout: numbered boxes become open parts with a line between them; the summary keeps the tinted colour.
+    `${C} .fm-co-header{border-bottom:0;}${C} .fm-co-grid{max-width:none;padding-inline:${side};}`,
+    `${WIDE}{${C} .fm-co-grid{column-gap:min(112px, 8vw);}}`,
+    `${C} .fm-co-title{${title}}${C} .fm-co-marker{display:none;}${C} .fm-co-h2{${h2}}`,
+    `${C} .fm-co-section{${bare}padding:0;gap:24px;}${C} .fm-co-section + .fm-co-section{border-top:1px solid ${hair};padding-top:40px;}`,
+    `${C} .fm-co-label{${label}}${C} .fm-co-input:not(#fm-studio){padding-inline:0;font-size:18px;box-shadow:inset 0 -1px 0 rgba(var(--fg-rgb), .4);}${C} .fm-co-input:not(#fm-studio):focus{box-shadow:inset 0 -2px 0 currentColor;}${C} .fm-co-input:not(#fm-studio)[aria-invalid="true"]{box-shadow:inset 0 -2px 0 var(--danger, currentColor);}${C} .fm-co-select .fm-co-input{padding-right:44px;}`,
+    `${C} .fm-co-lines .fm-co-line{grid-template-columns:auto minmax(0,1fr) auto;align-items:start;}`,
+    `${C} .fm-co-paybtn{font-size:1em;letter-spacing:0;min-height:56px;}${C} .fm-co-btn-outline{${button}}`,
+    `${C} .fm-co-slip{border:0;}${C} .fm-co-slip-title{${h2}}${C} .fm-co-line-num{display:none;}${C} .fm-co-thumb{aspect-ratio:4/5;}${C} .fm-co-slipbar{border:0;}`,
+    `${C} .fm-co-total-amount{color:inherit;font-size:24px;}${C} .fm-co-total-label{font-size:24px;}`,
+    // Search.
+    `${D} .fm-search-input{${input}height:64px;font-size:30px;letter-spacing:-.02em;}${D} .fm-search-input:focus,${D} .fm-search-input:focus-visible{${inputOn}}`,
+    `${D} :is(.fm-search-top,.fm-search-col,.fm-search-foot,[data-store-region=searchEmpty]){padding-inline:${side};}${D} .fm-search-foot{margin-inline:0;}`,
+    `${D} [data-store-region=searchClose]{background:none;color:inherit;font-size:22px;}${D} :is([data-store-region=searchSeeAll],.fm-search-chip,[data-store-region=searchCategories] .fm-search-row){letter-spacing:0;}${D} .fm-search-cap{font-weight:var(--rp-heading-weight, 600);}`,
+    `${D} .fm-search-hit [data-store-region=searchPhoto],${D} [data-store-region=searchNewIn] [data-store-region=searchPhoto]{aspect-ratio:4 / 5;}`,
+    `${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-title{font-weight:400;font-size:1em;}${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-price{font-weight:400;font-size:1em;color:var(--text-muted, inherit);}`,
+  ].join("\n");
+}
+
 /** The soft look for search, the saved list, sign-in, checkout, order pages and empty states; "" unless chosen. */
 export function softPagesCss(design: any): string {
   const kind = design?.utilityPagesDesign;
-  if (kind !== "soft" && kind !== "quiet") return "";
+  if (kind !== "soft" && kind !== "quiet" && kind !== "open") return "";
   pickKit(kind);
-  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss()].join("\n");
+  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss(), ...(kind === "open" ? [openPagesCss()] : [])].join("\n");
 }
 
 /** The soft "Notify me" signup on product pages (BookDetail draws its own styles, not the shop frame's). */
 export function softSignupBoxCss(design: any): string {
   const kind = design?.utilityPagesDesign;
-  if (kind !== "soft" && kind !== "quiet") return "";
+  if (kind !== "soft" && kind !== "quiet" && kind !== "open") return "";
   pickKit(kind);
   return signupBoxSoftCss();
 }

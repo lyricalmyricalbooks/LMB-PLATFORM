@@ -96,7 +96,7 @@ const BAG_PAGE_CSS = (() => {
     + `@media (min-width:1024px){${P}{grid-template-columns:minmax(0,1fr) 400px;column-gap:min(112px, 8vw);padding-top:64px;}${P} .fm-bag-head{grid-column:1/-1;padding-bottom:72px;}`
     + `${P} .fm-bag-lines,${P} .fm-bag-meter{grid-column:1;}${P} .fm-bag-summary{grid-column:2;grid-row:2 / span 2;margin-top:0;position:sticky;top:24px;}`
     + `${P} .fm-bag-picks{grid-column:1/-1;}${P} .fm-bag-picks ul{grid-template-columns:repeat(4,minmax(0,1fr));}${P}[data-empty] .fm-bag-lines{grid-column:1/-1;}}`
-    + `@media (max-width:${767}px){${P} .fm-bag-item{gap:16px;}${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:104px;}${P} .fm-bag-lines > ul .fm-bag-name,${P} .fm-bag-line{font-size:19px;}${P} .fm-bag-pick-line{display:block;line-height:1.4;padding-top:10px;}${P} .fm-bag-pick-line > span{display:block;}${P} .fm-bag-summary{padding:28px 20px 36px;margin-inline:calc(${side} * -1);}}`;
+    + `@media (max-width:${767}px){${P} .fm-bag-item{gap:16px;}${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:104px;}${P} .fm-bag-lines > ul .fm-bag-name,${P} .fm-bag-line{font-size:19px;}${P} .fm-bag-pick-line{display:block;line-height:1.4;padding-top:10px;}${P} .fm-bag-pick-line > span{display:block;}${P} .fm-bag-summary{margin-top:52px;padding:28px 20px 36px;margin-inline:calc(${side} * -1);}}`;
 })();
 
 export function cartDrawerCss(design: any): string {
