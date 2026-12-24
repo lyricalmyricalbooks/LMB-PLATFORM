@@ -1,3 +1,4 @@
+import { PageBeside } from "./PagePhoto";
 import { ParcelNumber } from "./ParcelNumber";
 import { OrderRefresh } from "./OrderRefresh";
 import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
@@ -310,6 +311,8 @@ function OrderTrackingContent() {
         </div>
       </nav>
 
+      {/* A photo sits beside the look-up form only: an order needs the room. */}
+      <PageBeside design={maker || stockist || order ? null : settings?.design}>
       <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
         <AnimatePresence mode="wait">
           {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : stockist ? <StockistPage key="stockist" token={stockist} design={settings?.design} /> : !order ? (
@@ -595,6 +598,7 @@ function OrderTrackingContent() {
           )}
         </AnimatePresence>
       </div>
+      </PageBeside>
 
       {/* On/off is Style › Customer accounts (showPrivacyRequestForm); the region is `required` so it has no second switch. */}
       {!order && settings?.design?.showPrivacyRequestForm === true && <div className="px-5 sm:px-8 relative z-10"><PrivacyRequestBox design={settings?.design} /></div>}

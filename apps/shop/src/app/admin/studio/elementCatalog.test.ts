@@ -62,6 +62,13 @@ describe("element inspector catalog", () => {
     expect(tabs.words.map(f => f.key)).toContain(field.key);
   });
 
+  it("leaves out words that only appear inside a longer sentence of the page", () => {
+    const fields = [{ key: "a", label: "A", default: "" }, { key: "b", label: "B", default: "" }] as any;
+    const design = { copy: { a: "Orders", b: "See your orders and addresses" } };
+    expect(wordsShown(fields, design, "See your orders and addresses").map(f => f.key)).toEqual(["b"]);
+    expect(wordsShown(fields, design, "Orders. See your orders and addresses").map(f => f.key)).toEqual(["a", "b"]);
+  });
+
   it("opens something for every clickable part of the storefront", () => {
     const empty = storefrontElements().filter(e => !visibleTabs(elementTabs(e, "desktop", {})).length && !/^(menus:|pages)/.test(e.target));
     expect(empty.map(e => `${e.label} <${e.target}>`)).toEqual([]);

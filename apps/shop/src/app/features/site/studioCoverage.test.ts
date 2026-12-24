@@ -45,6 +45,8 @@ const NOT_STYLE_CONTROLS = new Set([
   "designFormat",
   // The shop's own font files (Look › Fonts one by one › Your own font).
   "ownFonts",
+  // The bag's own colours (the bag's panel › Colours › Yours).
+  "elementOwnColours",
   "bilingual",
 ]);
 

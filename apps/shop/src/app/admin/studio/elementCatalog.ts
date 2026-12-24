@@ -40,14 +40,18 @@ function fixedPiece(template: string): string {
   return template.split(/\{\w+\}/).map(norm).sort((a, b) => b.length - a.length)[0] || "";
 }
 
-/** Copy fields whose current text shows inside `text`. */
+/** Copy fields whose current text shows inside `text`. The longest match first, and each stretch of the page counts once:
+ *  "Orders" isn't on a page that only says "See your orders and addresses". */
 export function wordsShown(fields: CopyField[], design: any, text: string): CopyField[] {
-  const haystack = norm(text || "");
-  if (!haystack) return [];
-  return fields.filter(f => {
-    const piece = fixedPiece(getCopyTemplate(design, f.key));
-    return piece.length >= 3 && haystack.includes(piece);
-  });
+  let left = norm(text || "");
+  if (!left) return [];
+  const pieces = fields.map(f => fixedPiece(getCopyTemplate(design, f.key))), found = new Set<string>();
+  for (const piece of [...new Set(pieces)].filter(p => p.length >= 3).sort((a, b) => b.length - a.length)) {
+    if (!left.includes(piece)) continue;
+    found.add(piece);
+    left = left.split(piece).join("\n");
+  }
+  return fields.filter((_, i) => found.has(pieces[i]));
 }
 
 /** Which group a setting belongs to: its look, its spacing and size, or whether it shows. */

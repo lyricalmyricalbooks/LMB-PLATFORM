@@ -117,7 +117,7 @@ const DESIGN_STRUCTURE_KEYS = new Set([
   "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder", "navOneList", "footerGroups", "footerPlaces", "navLinkOverrides", "headerPlaces",
   "secondaryNavKeys", "colorSchemes", "hero", "headerLinks", "sectionPresets", "typeScale", "mobileOverrides",
   "themeLibraryPreset", "palettePreset", "footerBadges", "sharedBlocks", "sharedLists", "headerSections", "overlaySections",
-  "announcements", "alternateTemplates", "productInfoBlocks", "shopPieces", "regions", "elementSchemes", "showHero", "themeStyle",
+  "announcements", "alternateTemplates", "productInfoBlocks", "shopPieces", "regions", "elementSchemes", "elementOwnColours", "showHero", "themeStyle",
   "ownFonts", "onePhotoShape", "letterSpacing", "wordmarkStyle", "fontSize", "cornerStyle", "animationLevel",
   // The look a press started from, kept apart from their own edits (themeSwitch.ts, plan 3.5).
   "themeBase",

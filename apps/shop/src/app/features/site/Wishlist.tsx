@@ -1,3 +1,5 @@
+import { pageKind } from "./pageLook";
+import { PageBeside } from "./PagePhoto";
 import { isLiveBook } from "./liveBook";
 import { displayPrice } from "./displayPrice";
 import { regionProps } from "./storefrontRegions";
@@ -107,7 +109,7 @@ function WishlistContent() {
         <Link to="/" className="flex items-center gap-2 text-[10px] tracking-[0.3em] text-white/50 hover:text-white uppercase">
           <ArrowLeft size={14} /> {getCopy(settings?.design, "backToCatalog")}
         </Link>
-        <span {...regionProps("wishlistTitle")} className={settings?.design?.utilityPagesDesign === "open" ? "" : "text-[10px] tracking-[0.4em] text-white/40 uppercase"}>{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
+        <span {...regionProps("wishlistTitle")} className={pageKind(settings?.design) === "open" ? "" : "text-[10px] tracking-[0.4em] text-white/40 uppercase"}>{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
         <span {...regionProps("wishlistCount")} className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, "wishlistCount", { count: items.length })}</span>
       </TitleBar>
 
@@ -148,7 +150,7 @@ function WishlistContent() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
+        <PageBeside design={settings?.design}><div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
           <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center">
             <Heart size={20} strokeWidth={1.4} className="text-white/40" />
           </div>
@@ -159,7 +161,7 @@ function WishlistContent() {
           >
             {getCopy(settings?.design, "wishlistBrowse")}
           </Link>
-        </div>
+        </div></PageBeside>
       ) : (
         <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {items.map(book => {

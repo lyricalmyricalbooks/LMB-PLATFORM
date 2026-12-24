@@ -1,3 +1,4 @@
+import { PageBeside } from "./PagePhoto";
 import { historyPage, PAGE_SIZE } from "./orderHistoryPage";
 import { OrderHistorySearch } from "./OrderHistorySearch";
 import { accountChoices } from "../../../shared/orderChanges";
@@ -465,6 +466,7 @@ function AccountContent() {
       <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="fm-acct fm-track min-h-screen fm-page flex flex-col">
         <StorefrontThemeStyle design={settings?.design} />
         <style>{TRACKING_CSS}{ACCOUNT_CSS}{SIGN_IN_CSS}</style>
+        <PageBeside design={settings?.design}>
         <main {...regionProps("accountLogin")} className="fm-signin-page">
           {confirmingLink ? (
             // An emailed sign-in link opened on a device that didn't ask for it.
@@ -478,6 +480,7 @@ function AccountContent() {
           ) : <SignInBox page design={settings?.design} email={emailLinkInput} />}
           {!inChrome && <Link to="/" className="fm-acct-u">{say("accountBackToStore")}</Link>}
         </main>
+        </PageBeside>
         <TemplateSections design={settings?.design} templateId="accountPage" books={books} />
         <GlobalSections design={settings?.design} books={books} />
       </div>

@@ -234,7 +234,8 @@ export type ElementSchemeTarget = keyof typeof ELEMENT_SCHEME_TARGETS;
  * picking a scheme always shows.
  */
 export const elementScheme = (design: any, target: ElementSchemeTarget): ColorScheme | null =>
-  findScheme(schemeList(design), design?.elementSchemes?.[target]);
+  design?.elementSchemes?.[target] === OWN_SCHEME_ID ? ownScheme(design?.elementOwnColours?.[target]) as ColorScheme | null
+    : findScheme(schemeList(design), design?.elementSchemes?.[target]);
 
 /**
  * Button colours for a button inside a part that may follow a scheme. Buttons that paint the
@@ -301,7 +302,7 @@ export function schemeCss(design: any): string {
   const chosen = design?.elementSchemes;
   if (chosen && typeof chosen === "object") {
     for (const [key, target] of Object.entries(ELEMENT_SCHEME_TARGETS)) {
-      const s = findScheme(schemes, chosen[key]);
+      const s = elementScheme(design, key as ElementSchemeTarget);
       if (!s) continue;
       // Variables on the element itself: its own Studio rules fall back to these tokens, and skip
       // their colour keys while the part follows a scheme (elementScheme), so the scheme shows.
