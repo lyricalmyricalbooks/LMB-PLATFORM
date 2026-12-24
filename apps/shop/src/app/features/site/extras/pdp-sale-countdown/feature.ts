@@ -6,7 +6,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-sale-countdown",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showComingSoonSignup", after: "pdpTabOrder5",
+    group: "productPage", after: "pdpTabOrder5",
     fields: [
       { key: "showPdpSaleCountdown", label: "Sale countdown under the price (“Sale ends in 5h 12m” in a dated sale's last hours instead of “Sale ends …”; needs Books › edit › Pricing › Sale ends; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
       { key: "pdpSaleCountdownWithin", label: "Sale countdown: start counting this many hours before the sale ends", kind: "number", min: 1, max: 336, step: 1, defaultValue: 72 },

@@ -92,7 +92,7 @@ export const STYLE_TARGET_FIELDS: Record<string, RegExp> = {
 
 export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
   ...REGION_GROUPS.map(group => ({ id: group.id, title: group.title,
-    hint: "Words are in Text & labels. Blank styling inherits the current layout. Required forms, purchases and recovery actions stay available.",
+    hint: "Pick one to change only that. A tablet or a phone can have its own look: switch the preview first.",
     fields: group.regions.flatMap(region => REGION_DEVICES.flatMap(device => {
       const field = (suffix: string, label: string, rest: any): StyleField => ({ key: 'regions.' + regionKey(region.id, suffix, device), label: region.label + ' · ' + (device === "desktop" ? "" : REGION_DEVICE_LABELS[device] + ' ') + label, ...rest });
       return [
@@ -108,7 +108,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
         field("ElementWidth", "Element width", { kind: "number", min: 0, max: 2400, suffix: "px" }),
         field("Height", "Element height", { kind: "number", min: 0, max: 2400, suffix: "px" }),
         ...(region.image ? [
-          field("ImageFit", "Image fit", { kind: "select", options: [{ value: "", label: "Inherit layout" }, ...opts("cover", "contain", "fill", "none", "scale-down")] }),
+          field("ImageFit", "Image fit", { kind: "select", options: [{ value: "", label: "Automatic" }, ...opts("cover", "contain", "fill", "none", "scale-down")] }),
           field("ImagePositionX", "Image focal point across", { kind: "number", min: 0, max: 100, suffix: "%" }),
           field("ImagePositionY", "Image focal point down", { kind: "number", min: 0, max: 100, suffix: "%" }),
         ] : []),
@@ -118,10 +118,10 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
         field("Size", "Text size", { kind: "number", min: 6, max: 180, suffix: "px" }),
         field("LineHeight", "Line height", { kind: "number", min: 0.5, max: 3, step: 0.05 }),
         field("LetterSpacing", "Letter spacing", { kind: "number", min: -5, max: 20, step: 0.1, suffix: "px" }),
-        field("Weight", "Text weight", { kind: "select", options: [{ value: "", label: "Inherit layout" }, ...weights] }),
+        field("Weight", "Text weight", { kind: "select", options: [{ value: "", label: "Automatic" }, ...weights] }),
         field("Font", "Font", { kind: "select", options: [{ value: "", label: "Use the website's font" }, ...FONT_SELECT_OPTIONS] }),
-        field("Case", "Letter case", { kind: "select", options: [{ value: "", label: "Inherit layout" }, ...opts("none", "uppercase", "lowercase", "capitalize")] }),
-        field("Align", "Text alignment", { kind: "select", options: [{ value: "", label: "Inherit layout" }, ...opts("left", "center", "right")] }),
+        field("Case", "Letter case", { kind: "select", options: [{ value: "", label: "Automatic" }, ...opts("none", "uppercase", "lowercase", "capitalize")] }),
+        field("Align", "Text alignment", { kind: "select", options: [{ value: "", label: "Automatic" }, ...opts("left", "center", "right")] }),
         ...(region.grid ? [field("Columns", "Columns", { kind: "number", min: 1, max: 6 })] : []),
       ];
     })) })),

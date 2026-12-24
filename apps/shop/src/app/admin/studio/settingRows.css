@@ -44,27 +44,21 @@
   /* The way back: an arrow and where it leads. The page under it says its own name, so the path doesn't say it twice. */
   .studio-left-col .studio-breadcrumb { gap: 8px; padding: 12px 20px 0; border: 0; font-size: 13px; }
   .studio-left-col .studio-crumbs { flex-wrap: nowrap; overflow: hidden; }
+  .studio-left-col .studio-crumb:not(:nth-last-child(-n+2)) { display: none; }
+  .studio-left-col .studio-crumb > button { max-width: 30ch; }
   .studio-left-col .studio-crumb:last-child, .studio-left-col .studio-crumb:nth-last-child(2) .studio-crumb-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .studio-left-col .studio-crumb > button { text-decoration: none; font-weight: 500; color: var(--rp-text-muted); }
   .studio-left-col .studio-crumb > button:hover { color: var(--rp-text); }
 
   /* A category: its name, which pages a change goes to, and its short lists. */
   .studio-category-header { gap: 4px; padding: 14px 20px 14px; border: 0; }
-  .studio-category-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .studio-category-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .studio-category-title h3 { min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
   .studio-category-header .studio-hint { font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
   .studio-scope-pill { flex: none; width: auto; max-width: 150px; min-height: 32px; padding: 0 28px 0 12px; border: 1px solid var(--rp-border); border-radius: 999px !important; font-size: 12.5px; font-weight: 500; text-overflow: ellipsis; }
   .studio-scope-pill[data-scope=page] { border-color: var(--rp-text); background-color: var(--rp-tile-mint, var(--rp-surface-sunken)); }
   .studio-row > select, .studio-scope-pill { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2378716c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5l3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 
-  .studio-lists { border-top: 1px solid var(--rp-divider); }
-  .studio-subsection-toggle { gap: 10px; min-height: 58px; padding: 10px 16px 10px 20px; border-radius: 0 !important; background: none; }
-  .studio-subsection-toggle:hover { background: var(--rp-surface-sunken); }
-  .studio-subsection-toggle > svg { flex: none; color: var(--rp-text-subtle); }
-  .studio-subsection-name { display: grid; gap: 2px; min-width: 0; }
-  .studio-subsection-name b { font-size: 14px; font-weight: 600; line-height: 1.3; }
-  .studio-subsection-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 400; color: var(--rp-text-muted); }
-  .studio-subsection[data-open] > .studio-subsection-toggle { min-height: 48px; }
   .studio-changed-badge { padding: 2px 8px; border-radius: 999px; background: var(--rp-surface-sunken); font-size: 11.5px; font-weight: 600; color: var(--rp-text-muted); }
 
   /* Every setting: one line per category; what it holds shows when pointed at. */
@@ -104,11 +98,8 @@
   .studio-category-cards { gap: 0; overflow: hidden; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface); }
   .studio-category-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; }
   .studio-category-item + .studio-category-item { border-top: 1px solid var(--rp-divider); }
-  .studio-category-card { min-height: 46px; padding: 6px 14px; border: 0; border-radius: 0 !important; background: none; }
   .studio-category-card:only-child { grid-column: 1 / -1; }
   .studio-category-item:has(.studio-show-on-page) .studio-category-card { padding-right: 4px; }
-  .studio-category-item:has(.studio-show-on-page) .studio-category-card-side > svg { display: none; }
-  .studio-category-card-text strong { font-size: 14px; font-weight: 500; }
   .studio-category-item:is(:hover, :focus-within) { background: var(--rp-surface-sunken); }
   .studio-show-on-page { justify-self: end; display: grid; place-items: center; width: 34px; height: 34px; margin-right: 6px; padding: 0; border-radius: 999px !important; color: var(--rp-text-subtle); }
   .studio-show-on-page:hover { background: var(--rp-surface); color: var(--rp-text); }

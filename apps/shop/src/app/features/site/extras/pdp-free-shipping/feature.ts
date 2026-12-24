@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-free-shipping",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpReleaseCountdownWithin", after: "pdpReleaseCountdownWithin",
+    group: "productPage", after: "pdpReleaseCountdownWithin",
     fields: [
       { key: "showPdpFreeShipping", label: "Free-shipping line under the buy buttons (“Free shipping on orders over …”, needs a free-shipping amount in Settings › Shipping; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],

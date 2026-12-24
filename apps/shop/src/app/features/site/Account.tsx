@@ -68,7 +68,7 @@ import { AccountRepeats } from "./account/AccountRepeats";
 import { accountSuggestions, loadAccountHome, reviewAsk, type AccountHome } from "./account/accountHome";
 import { WaitingForYou } from "./account/WaitingForYou";
 import { GiftCards } from "./account/GiftCards";
-import { TradeAccount } from "./account/TradeAccount";
+import { TradeOrder } from "./account/TradeOrder.tsx";
 import { LatestOrder, OrderCards, OrderView } from "./account/AccountOrders";
 import { SavedItems, Suggestions } from "./account/SavedItems";
 import { SignInBox } from "./account/SignInBox";
@@ -500,7 +500,7 @@ function AccountContent() {
   const name = firstName(profile, user);
   const heading = view === "order" ? (shownOrder ? orderTitle(shownOrder, copy) : copy("accountOrdersMenu"))
     : view === "home" ? (name ? copy("accountGreeting", { name }) : copy("accountTitle"))
-    : copy({ orders: "accountHistory", deliveries: "accountRepeats", saved: "accountWishlist", "gift-cards": "accountCards", trade: "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
+    : copy({ orders: "accountHistory", deliveries: "accountRepeats", saved: "accountWishlist", "gift-cards": "accountCards", trade: home?.trade || sampling ? "accountTradeTitle" : "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
   const shape = aspectRatioValue((design as any)?.storefront?.imageAspectRatio ?? (design as any)?.imageAspectRatio, "4 / 5");
   const waiting = <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountHistoryLoading")}</p>;
   const failed = (
@@ -527,12 +527,12 @@ function AccountContent() {
       <StorefrontThemeStyle design={design} />
       {/* The account cards (bookings, membership, your data) use the order slip's buttons, calmed by ACCOUNT_CSS. */}
       <style>{TRACKING_CSS}{ACCOUNT_CSS}</style>
-      <div className="fm-acct-wrap" style={{ maxWidth: contentMaxWidth({ ...(design || {}), ...((design as any)?.storefront || {}) }) }}>
-        <AccountMenu design={design} home={home || null} choices={choices} onSignOut={leave} />
+      <div className="fm-acct-wrap" data-wide={view === "trade" ? "" : undefined} style={{ maxWidth: contentMaxWidth({ ...(design || {}), ...((design as any)?.storefront || {}) }) }}>
+        {view !== "trade" && <AccountMenu design={design} home={home || null} choices={choices} onSignOut={leave} />}
         <main className="fm-acct-page">
           <div {...regionProps("accountProfile")}>
             {!inChrome && <Link to="/" className="fm-acct-u">{copy("accountBackToStore")}</Link>}
-            {(view === "order" || view === "orders") && <Link to={view === "order" ? ACCOUNT_PATHS.orders : ACCOUNT_PATHS.home} className="fm-acct-u">{view === "order" ? copy("accountHistory") : copy("accountTitle")}</Link>}
+            {(view === "order" || view === "orders" || view === "trade") && <Link to={view === "order" ? ACCOUNT_PATHS.orders : ACCOUNT_PATHS.home} className="fm-acct-u">{view === "order" ? copy("accountHistory") : copy("accountTitle")}</Link>}
             <h1 ref={headingRef} tabIndex={-1} className={`fm-acct-h1${view === "order" ? " fm-acct-h1-long" : ""}`}>{heading}</h1>
           </div>
 
@@ -602,8 +602,7 @@ function AccountContent() {
           {view === "saved" && <SavedItems design={design} items={saved} />}
 
           {view === "gift-cards" && (home ? <GiftCards design={design} home={home} formatPrice={formatPrice} /> : homeMissing)}
-          {view === "trade" && (home?.trade ? <TradeAccount design={design} trade={home.trade} formatPrice={formatPrice} />
-            : home ? <p className="fm-acct-sec fm-acct-soft">{copy("accountTradeNot")}</p> : homeMissing)}
+          {view === "trade" && <TradeOrder design={design} user={user} books={books} invoices={home?.trade?.invoices || []} formatPrice={formatPrice} />}
 
           {view === "details" && <>
             <section className="fm-acct-sec fm-acct-part" aria-label={copy("accountFieldName")}>

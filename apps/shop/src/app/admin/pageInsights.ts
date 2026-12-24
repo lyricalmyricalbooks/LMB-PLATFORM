@@ -14,7 +14,7 @@ export function seoHints(title: string, seoTitle: string, meta: string, formatTi
   else if (t.length < 20) hints.push({ level: "warn", text: `Title is short (${t.length}${withName}). Aim for 30–60 characters.` });
   else if (t.length > 60) hints.push({ level: "warn", text: `Title may be cut off in search (${t.length}${withName}). Aim for 30–60 characters.` });
   else hints.push({ level: "good", text: `Title length is good (${t.length}${withName}).` });
-  if (!m) hints.push({ level: "warn", text: "Add a meta description (70–160 characters)." });
+  if (!m) hints.push({ level: "warn", text: "Add a description (70–160 characters)." });
   else if (m.length < 70) hints.push({ level: "warn", text: `Description is short (${m.length}). Aim for 70–160 characters.` });
   else if (m.length > 160) hints.push({ level: "warn", text: `Description may be cut off (${m.length}). Aim for 70–160 characters.` });
   else hints.push({ level: "good", text: `Description length is good (${m.length}).` });

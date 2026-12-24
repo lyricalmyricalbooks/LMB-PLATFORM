@@ -16,7 +16,7 @@ const DOWNLOAD_LIMIT = 10;
 const SIGNED_URL_MINUTES = 15;
 
 // Same list as fulfillmentGuard: a settled dispute no longer blocks anything.
-const SETTLED_DISPUTES = ["won", "lost", "warning_closed", "closed", "charge_refunded"];
+const SETTLED_DISPUTES = ["won", "lost", "warning_closed", "closed", "charge_refunded", "prevented"];
 
 const MAX_DOWNLOAD_LIMIT = 100;
 

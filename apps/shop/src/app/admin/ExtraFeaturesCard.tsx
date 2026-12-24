@@ -1,0 +1,56 @@
+// Settings › General › Extra features: one switch for each thing most shops don't need (shared/extraFeatures.ts). All
+// start off; a page joins the menu when its switch goes on.
+import { useEffect, useId, useState } from "react";
+import toast from "react-hot-toast";
+import { Handshake, Repeat, type LucideIcon } from "lucide-react";
+import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
+import { adminApi } from "./api";
+import { extrasData } from "./extrasApi";
+import { FormSection } from "./riso/FormKit";
+import { SecondaryButton } from "./riso/components";
+import "./extraFeatures.css";
+
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"] };
+
+function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
+  const id = useId();
+  const [Icon, tone] = LOOK[feature.id];
+  return (
+    <div className="rp-extra">
+      <span className="rp-group-pic" data-tone={tone} aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
+      <span className="rp-fk-toggle-text">
+        <span className="rp-fk-toggle-label" id={id}>{feature.label}</span>
+        <span className="rp-fk-hint">{feature.line}</span>
+      </span>
+      {on && <SecondaryButton onClick={onOpen} aria-label={`Open ${feature.label}`}>Open</SecondaryButton>}
+      <button type="button" role="switch" aria-checked={on} aria-labelledby={id} disabled={busy} className="rp-fk-switch" onClick={() => onChange(!on)} />
+    </div>
+  );
+}
+
+export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void }) {
+  const [settings, setSettings] = useState<any>(undefined);
+  const [busy, setBusy] = useState<ExtraId | null>(null);
+  // Shops approved for trade before there was a switch still get trade prices, so the switch says on until the owner chooses.
+  const [hadTrade, setHadTrade] = useState(false);
+  useEffect(() => extrasData.watch(setSettings), []);
+  useEffect(() => { extrasData.leftover("trade").then(setHadTrade, () => {}); }, []);
+  const isOn = (id: ExtraId) => extraChoice(settings, id) ?? (id === "trade" && hadTrade);
+  const set = async (feature: ExtraFeature, on: boolean) => {
+    setBusy(feature.id);
+    try {
+      await adminApi.setExtraFeature(feature.id, on);
+      setSettings((was: any) => ({ ...was, extras: { ...was?.extras, [feature.id]: on } }));
+      toast.success(on ? `${feature.label} is on. It's in your menu now.` : `${feature.label} is off. ${feature.kept}`);
+    } catch {
+      toast.error("Couldn't save that. Check your connection and try again.");
+    } finally { setBusy(null); }
+  };
+  return (
+    <FormSection title="Extra features" description="Turn on only what you'd use. The rest stays out of your way.">
+      {settings === null
+        ? <p className="rp-fk-hint" role="status">We couldn't read your switches. Reload the page to try again.</p>
+        : EXTRA_FEATURES.map((f) => <ExtraRow key={f.id} feature={f} on={isOn(f.id)} busy={settings === undefined || busy === f.id} onChange={(on) => { void set(f, on); }} onOpen={() => onOpen(f.id)} />)}
+    </FormSection>
+  );
+}

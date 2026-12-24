@@ -2,6 +2,7 @@ import { useShopSells, useShopWords } from "../shopWords";
 import { sellsBooks } from "../../../shared/shopSells";
 import { alternatesFor } from "../../features/site/templateAlternates";
 import { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { Checkbox, Dialog, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField } from "../riso/components";
 import { CATEGORIES } from "../../features/site/constants";
@@ -133,6 +134,7 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
   const refShown = new Set(refLimit ? referenceNavCategories(cats, design).map(c => c.id) : []);
   const menuState = (c: any) => c.showInNav === false ? "Hidden from menu"
     : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header" : "Shown in menu";
+  const counted = (n: number) => w(n === 1 ? "1 book" : `${n} books`);
   const feedback = <>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</>;
   return <section className="studio-categories" data-studio-panel="menus:categories">
     <h3>Shop categories</h3>
@@ -144,15 +146,13 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
     {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Style › Shop page masthead & covers › Max categories in the nav.</p>}
     {cats.length === 0 && <p>No categories yet. Add one to organize the shop.</p>}
     {cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase())).map(c => <article key={c.id} className="studio-category-row">
-      <div><strong>{c.name}</strong><p>{loading ? "Loading counts…" : !loaded ? "Counts unavailable" : w(`${books.filter(b => directlyAssigned(b, c)).length} directly assigned books`)} · {menuState(c)}</p>
-        {parentOf(c, cats) && <p>Under {cats.find(p => p.id === parentOf(c, cats))?.name}</p>}
-      </div>
-      <div className="studio-category-actions">
-        <SecondaryButton onClick={() => open(c)} aria-label={`Edit ${c.name}`}>Edit</SecondaryButton>
-        <SecondaryButton onClick={() => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); }} aria-label={`Delete ${c.name}`}>Delete</SecondaryButton>
-        <SecondaryButton disabled={cats[0].id === c.id} onClick={() => move(c.id, -1)} aria-label={`Move ${c.name} up`}>↑</SecondaryButton>
-        <SecondaryButton disabled={cats[cats.length - 1].id === c.id} onClick={() => move(c.id, 1)} aria-label={`Move ${c.name} down`}>↓</SecondaryButton>
-      </div>
+      <button type="button" className="studio-category-open" onClick={() => open(c)} aria-label={`Edit ${c.name}`}>
+        <strong>{c.name}</strong>
+        <small>{[loading ? "Loading counts…" : !loaded ? "Counts unavailable" : counted(books.filter(b => directlyAssigned(b, c)).length), menuState(c), parentOf(c, cats) && `Under ${cats.find(p => p.id === parentOf(c, cats))?.name}`].filter(Boolean).join(" · ")}</small>
+      </button>
+      <button type="button" disabled={cats[0].id === c.id} onClick={() => move(c.id, -1)} aria-label={`Move ${c.name} up`} title="Move up"><ChevronUp size={16} aria-hidden="true" /></button>
+      <button type="button" disabled={cats[cats.length - 1].id === c.id} onClick={() => move(c.id, 1)} aria-label={`Move ${c.name} down`} title="Move down"><ChevronDown size={16} aria-hidden="true" /></button>
+      <button type="button" onClick={() => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); }} aria-label={`Delete ${c.name}`} title="Delete"><Trash2 size={15} aria-hidden="true" /></button>
     </article>)}
     <Dialog open={!!editor} onClose={() => { if (!busy) setEditor(null); }} title={current ? `Edit ${current.name}` : "Add category"} size="lg" appearance="light"
       footer={<><SecondaryButton disabled={busy} onClick={() => setEditor(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy} onClick={saveDetails}>Apply category details</PrimaryButton></>}>

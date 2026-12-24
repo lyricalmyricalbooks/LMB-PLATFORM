@@ -6,7 +6,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-launch-countdown",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpDescriptionFoldLines", after: "pdpReleaseCountdownWithin",
+    group: "productPage", after: "pdpReleaseCountdownWithin",
     fields: [
       { key: "showPdpLaunchCountdown", label: "Launch countdown (“Out in 2d 5h 12m” in place of “Coming soon” on a product with a launch time; set it in Books › edit › Coming soon; words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
     ],

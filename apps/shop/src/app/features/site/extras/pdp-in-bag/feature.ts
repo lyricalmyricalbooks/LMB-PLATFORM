@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-in-bag",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpReleaseCountdownWithin", after: "pdpDescriptionFoldLines",
+    group: "productPage", after: "pdpDescriptionFoldLines",
     fields: [
       { key: "showPdpInBag", label: "“Already in your bag” line under the buy buttons (“2 copies already in your bag · View bag”, only once the shopper has that edition in the bag; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],

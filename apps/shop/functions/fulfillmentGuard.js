@@ -1,9 +1,6 @@
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { waitingPreorderLines, shipDateOf } = require("./shared/preorder");
-const { providerName } = require("./payments");
 const { reviewProblem } = require("./orderReview");
-// The shop's card payment company, as the press sees it (code plan 5.2). Read when asked: shopConfig reads the env.
-const cardName = () => providerName(require("./shopConfig").shopConfig.paymentProvider);
 // Kept in parity with admin/fulfillment.ts; money-spending label operations recheck fresh records.
 // The admin stores these exact strings when the address is reviewed / items are packed.
 const addressKey = order => {
@@ -24,7 +21,7 @@ function labelProblem(order, operations = {}) {
  if (operations.labelPurchasePending) return "A label purchase is pending. Check Shippo before attempting another purchase.";
  if (order.customerRequest?.type === "cancel" && order.customerRequest.status === "open") return "Resolve the cancellation request before buying a label.";
  if (order.customerRequest?.type === "return" && order.customerRequest.status === "open") return "Finish the open return before buying a label.";
- if (order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded"].includes(String(order.disputeStatus))) return `This payment is disputed. Don't buy a label until the dispute is settled in ${cardName()}.`;
+ if (order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded", "prevented"].includes(String(order.disputeStatus))) return `This payment is disputed. Don't buy a label until the customer's bank decides.`;
  { const review = reviewProblem(order, operations); if (review) return review; }
  if (operations.hold) return "Release the fulfillment hold before buying a label.";
  const waiting = waitingPreorderLines(order, operations);
@@ -38,7 +35,7 @@ function labelProblem(order, operations = {}) {
 // fulfillment.ts dispatchProblem, kept in parity by dispatchGuard.parity.test.ts) except the
 // website's own address-review and packing steps, which the owner did in the inventory app.
 const terminal = order => order.status === "cancelled" || ["refunded", "refund_pending"].includes(order.paymentStatus) || ["cancelled", "refunded"].includes(order.fulfillmentStatus);
-const disputeOpen = order => !!order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded"].includes(String(order.disputeStatus));
+const disputeOpen = order => !!order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded", "prevented"].includes(String(order.disputeStatus));
 const shippingMethod = order => ["pickup", "local_delivery"].includes(order.fulfillmentSelection?.method) ? order.fulfillmentSelection.method : "shipping";
 const alreadyDispatched = order => ["shipped", "out_for_delivery", "delivered", "collected"].includes(order.fulfillmentStatus) || order.status === "completed";
 function externalDispatchProblem(order, operations = {}) {
@@ -50,7 +47,7 @@ function externalDispatchProblem(order, operations = {}) {
  if (alreadyDispatched(order)) return "This order has already shipped.";
  if (order.customerRequest?.type === "return" && order.customerRequest.status === "open") return "Finish the open return before shipping the order.";
  if (order.customerRequest?.status === "open") return "The customer asked to cancel this order. Answer their request in the website's Orders before shipping.";
- if (disputeOpen(order)) return `This payment is disputed. Don't ship until the dispute is settled in ${cardName()}.`;
+ if (disputeOpen(order)) return `This payment is disputed. Don't ship until the customer's bank decides.`;
  if (order.paymentStatus === "paid" && order.refund?.status === "failed") return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";
  { const review = reviewProblem(order, operations); if (review) return review; }
  if (operations.hold) return `Order on hold: ${operations.hold}`;

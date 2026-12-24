@@ -14,9 +14,12 @@
 // the very many fine-tune "single element" controls last unless the query names that element.
 
 import type { Section } from "./studioModel";
+import type { StyleGroup } from "./styleSchema";
 import { regionFieldDevice } from "../../features/site/storefrontRegions";
 import { SHORTCUTS, type ShortcutAction } from "./shortcuts";
-import { MORE_SETTINGS, STYLE_SUBSECTIONS, THEME_HEADINGS, TEXT_HEADINGS, textSubsectionsFor } from "./settingsMap";
+import { THEME_HEADINGS, TEXT_HEADINGS } from "./settingsMap";
+import { MORE_SETTINGS, styleTopicsFor } from "./settingTopics";
+import { textSubsectionsFor } from "./wordTopics";
 
 export type StudioTab = "sections" | "style" | "text" | "menus" | "pages" | "media";
 export type StudioActionId =
@@ -25,7 +28,7 @@ export type StudioActionId =
   | "workbench-health" | "workbench-changes" | "workbench-setup" | "brand-kit" | "site-health" | "ai-draft";
 
 export type SearchTarget =
-  | { type: "style"; groupId: string; key?: string }
+  | { type: "style"; groupId: string; list?: string; key?: string }
   | { type: "copy"; group: string; key?: string }
   | { type: "tab"; tab: StudioTab }
   | { type: "menus"; panel: string }
@@ -292,11 +295,11 @@ const COPY_GROUP_WORDS: Record<string, string> = {
 export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   const out: SearchEntry[] = [];
 
-  for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Designer", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
+  for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Designer", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id]), { bias: a.id.startsWith("device-") ? 3 : 0 }));
   for (const t of TABS) out.push(staticEntry(`tab:${t.tab}`, "area", t.title, "Designer", t.keywords, { type: "tab", tab: t.tab }, keysFor(`go:${t.tab}` as ShortcutAction), { bias: 1 }));
   for (const m of MENU_PANELS) out.push(staticEntry(m.panel, "menu", m.title, /^menus:(header|footer|links)/.test(m.panel) ? "Page" : "Menus", m.keywords, { type: "menus", panel: m.panel }, undefined,
     { trail: m.panel === "menus:header-main" ? "Page › Header and menu" : m.panel === "menus:header-links" ? "Page › Header and menu › Menu links" : m.panel === "menus:footer-main" ? "Page › Footer" : m.panel === "menus:links" ? "Page › Footer › Links" : `Menus › ${m.title}`, bias: 3 }));
-  for (const h of HOW_TO) out.push(staticEntry(h.id, "area", h.title, h.where.split(" › ")[0], h.keywords, h.target, undefined, { trail: h.where, bias: 2 }));
+  for (const h of HOW_TO) out.push(staticEntry(h.id, "area", h.title, h.where.split(" › ")[0], h.keywords, h.target, undefined, { trail: h.where, bias: 1 }));
 
   for (const t of input.templates) {
     out.push(staticEntry(`template:${t.id}`, "page", t.label, "Pages you can design", `edit sections ${t.pageSlug || ""}`, { type: "template", id: t.id }, undefined, { trail: `Page › ${t.label}` }));
@@ -332,9 +335,12 @@ export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   for (const g of input.styleGroups) {
     const heading = THEME_HEADINGS.find(h => h.groups.includes(g.id))?.title || "";
     const base = ["Style", heading].filter(Boolean).join(" › ");
-    const subs = STYLE_SUBSECTIONS[g.id];
-    const subOf = (key: string) => subs ? (subs.find(s => s.keys.includes(key))?.title ?? MORE_SETTINGS) : "";
+    const topics = g.fields.some(f => f.key.startsWith("regions.")) ? [] : styleTopicsFor(g as StyleGroup);
+    const subs = topics.length > 1 ? new Map(topics.flatMap(t => t.fields.map(x => [x.field.key, t.title] as const))) : undefined;
+    const subOf = (key: string) => subs?.get(key) || "";
     out.push(staticEntry(`style-group:${g.id}`, "style", g.title, "Style", `${STYLE_GROUP_WORDS[g.id] || ""} all settings group`, { type: "style", groupId: g.id }, undefined, { trail: base, bias: 5, detail: normalizeSearchText(g.hint || "") }));
+    // A thing in a category ("Price" of the product cards) is a place of its own.
+    if (subs) for (const t of topics) out.push(staticEntry(`style-list:${g.id}:${t.id}`, "style", t.title, `Style › ${g.title}`, `${g.title} settings`, { type: "style", groupId: g.id, list: t.id }, undefined, { trail: `${base} › ${g.title}`, bias: 1 }));
     for (const f of g.fields) {
       // An element setting exists once per screen size; index it once (the desktop field) and let
       // "tablet"/"phone" match it — the element's controls follow the previewed size anyway.

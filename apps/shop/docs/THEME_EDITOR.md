@@ -297,8 +297,8 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       list), **Parts of your shop** (header/menu/footer, shop & book pages, bag/checkout/accounts, pages & features)
       and **Advanced**. Each part card has **Show on page**: `CATEGORY_PAGES` (settingsMap.ts) names the preview page
       or pop-over, Studio switches the preview, waits for the `STRUCTURE` scan and opens the first part whose
-      target is `style:<group>` in the element inspector. Long Text & labels groups split into sub-sections
-      (`TEXT_SUBSECTIONS` / `textSubsectionsFor`; leftovers in **More words**, error messages last). Find anything
+      target is `style:<group>` in the element inspector. Text & labels groups are sorted by the thing on the page
+      (`wordTopics.ts`, `StudioWordTopics.tsx`; a thing opens on its own page). Find anything
       no longer indexes each region field three times (desktop entry carries "tablet phone mobile" keywords).
       Deviation from plan: no new Brand/Colours/… heading per category and no presets-gallery rebuild — the
       existing category cards already are those headings; Page starters stay in Add section.

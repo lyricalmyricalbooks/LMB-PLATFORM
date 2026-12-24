@@ -4,7 +4,7 @@
 // in settingTopics.ts. Used by the section settings (StudioInspector.tsx) and the built-in parts' (StudioElementInspector.tsx).
 import { createContext, useContext, type ReactNode } from "react";
 import {
-  AlignLeft, ArrowLeft, Blend, ChevronRight, Clock, Code2, Component, Copy, Eye, Image, Layers, LayoutTemplate, Link2, List, ListOrdered, Mail, Menu, MousePointerClick, MoveVertical,
+  AlignLeft, ArrowLeft, Blend, ChevronRight, Clock, Code2, Component, Copy, Eye, EyeOff, Image, Layers, LayoutTemplate, Link2, List, ListOrdered, Mail, Menu, MousePointerClick, MoveVertical,
   Palette, PenLine, Search, Smartphone, Sparkles, SquareDashed, Star, Tag, TagsIcon, Type, type LucideIcon,
 } from "lucide-react";
 import type { DrawnTopic, TopicIcon } from "./settingTopics";
@@ -19,7 +19,7 @@ export function BackPill({ label, onClick }: { label: string; onClick: () => voi
 
 const ICONS: Record<TopicIcon, LucideIcon> = {
   photo: Image, letters: Type, price: Tag, lines: AlignLeft, button: MousePointerClick, tag: TagsIcon, soldOut: SquareDashed, card: Layers, colour: Palette, space: MoveVertical, edges: SquareDashed,
-  eye: Eye, layout: LayoutTemplate, phone: Smartphone, link: Link2, menu: Menu, clock: Clock, mail: Mail, box: SquareDashed, star: Star, move: Sparkles, code: Code2, search: Search, words: PenLine, inside: Component, reuse: Copy, order: ListOrdered, logo: Blend, list: List,
+  eye: Eye, layout: LayoutTemplate, phone: Smartphone, link: Link2, menu: Menu, clock: Clock, mail: Mail, box: SquareDashed, star: Star, move: Sparkles, code: Code2, search: Search, words: PenLine, inside: Component, reuse: Copy, order: ListOrdered, logo: Blend, list: List, hidden: EyeOff,
 };
 
 export type MoreGroup = { id: string; title: string; hint?: string; icon?: TopicIcon; /** Settings in it the owner has changed. */ changed?: number; render: () => ReactNode };
@@ -36,9 +36,9 @@ export function PanelPages({ open, onOpen, label }: { open: boolean; onOpen: (op
 }
 
 /** One topic in a list: its picture, its name, what is in it. */
-export function TopicRow({ group: g, onClick, ...rest }: { group: Omit<MoreGroup, "render">; onClick: () => void } & Record<`data-${string}`, string>) {
+export function TopicRow({ group: g, onClick, className = "", ...rest }: { group: Omit<MoreGroup, "render">; onClick: () => void; className?: string; title?: string } & Record<`data-${string}`, string>) {
   const Icon = ICONS[g.icon || "list"];
-  return <button type="button" className="studio-topic-row" aria-expanded={false} onClick={onClick} {...rest}>
+  return <button type="button" className={`studio-topic-row ${className}`.trim()} aria-expanded={false} onClick={onClick} {...rest}>
     <span className="studio-topic-icon"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span>
     <span className="studio-topic-name"><strong>{g.title}</strong>{g.hint && <small>{g.hint}</small>}</span>
     {g.changed ? <span className="studio-topic-changed" title={`${g.changed} changed by you`}>{g.changed}<span className="sr-only"> changed by you</span></span> : null}
@@ -73,12 +73,12 @@ export function MoreChoices({ groups, group, onGroup, label, top, results, foot 
 }
 
 /** One topic: small titled lists. A switch's own settings show while it is on. */
-export function TopicSettings({ topic, renderField, note }: { topic: DrawnTopic; renderField: (picked: PickedField) => ReactNode; note?: ReactNode }) {
+export function TopicSettings({ topic, renderField, note, showKey }: { topic: DrawnTopic; renderField: (picked: PickedField) => ReactNode; note?: ReactNode; /** Shown even while its switch is off (Find went to it). */ showKey?: string }) {
   const now = useContext(SettingValues);
   return <>
     {note}
     {topic.sets.map((s, i) => {
-      const on = !s.on || !now || Boolean(now.value(s.on.field.key));
+      const on = !s.on || !now || Boolean(now.value(s.on.field.key)) || s.fields.some(x => x.field.key === showKey);
       return <div key={s.title || s.on?.field.key || i} className="studio-topic-set" data-switch-set={s.on ? (on ? "on" : "off") : undefined}>
         {s.title && <h3>{s.title}</h3>}
         {s.on && renderField(s.on)}

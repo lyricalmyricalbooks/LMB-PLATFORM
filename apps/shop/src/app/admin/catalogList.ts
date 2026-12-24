@@ -38,6 +38,8 @@ export const publicationBadge = (book: any, nowISO?: string) => STATE_BADGE[publ
 /** The Books list's status pill, in the mockup's words: Live, Sold out, Pre-order, Scheduled, Draft, Archived. */
 export function listStatus(book: any, stock: StockInfo, nowISO?: string): { tone: BadgeTone; text: string } {
   const state = publicationState(book, nowISO);
+  // Settings › Rules hid it; it comes back by itself with stock.
+  if (state === "draft" && book.hiddenSoldOut) return { tone: "danger", text: "Hidden, sold out" };
   if (state !== "published") return STATE_BADGE[state];
   if (preorderActive(book)) return { tone: "info", text: "Pre-order" };
   if (stock.kind === "soldout") return { tone: "danger", text: "Sold out" };
@@ -176,6 +178,7 @@ export function duplicateBookData(data: any, nowISO = new Date().toISOString()):
   const copy: any = { ...data };
   delete copy.id;
   delete copy._lastDoc;
+  delete copy.hiddenSoldOut;
   for (const key of ["isbn", "isbn13", "sku", "barcode", "slug", "digitalFileUrl", "digitalFilePath", "digitalFileName"]) copy[key] = "";
   copy.digitalFiles = [];
   // Adding products round 3, Make a copy: everything but the photos and stock, so the copy is a new product to finish.

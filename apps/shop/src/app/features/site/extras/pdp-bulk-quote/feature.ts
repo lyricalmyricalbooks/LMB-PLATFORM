@@ -5,7 +5,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-bulk-quote",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showPdpPickup", after: "showPdpAskQuestion",
+    group: "productPage", after: "showPdpAskQuestion",
     fields: [
       { key: "showPdpBulkQuote", label: "“Ask for a bulk quote” under the buy buttons (a small form for big orders; requests arrive in Admin › Messages; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],
