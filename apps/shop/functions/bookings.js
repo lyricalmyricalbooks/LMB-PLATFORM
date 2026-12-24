@@ -85,6 +85,7 @@ const { servicePages } = require("./shared/servicePages");
 const { hooksFor } = require("./bookingHooks");
 const { cleanFeedUrl, feedHostAllowed, busyFromIcs, looksLikeCalendar, MAX_FEEDS, FEED_DAYS } = require("./shared/calendarFeeds");
 const { cleanPromo, cleanGroup, promoBody, promoHours, phoneKey, RECENT_DAYS, MAX_PROMO_TEXTS, PROMO_GAP_HOURS, PROMO_FROM_HOUR, PROMO_UNTIL_HOUR } = require("./shared/promoTexts");
+const { shopHas } = require("./featureGate");
 const { cleanLoyalty, loyaltyEarns, visitPoints, orderPoints, rewardsDue, pointsToNext, rewardCode, cleanAdjust, LOYALTY_WINDOW_DAYS } = require("./shared/loyalty");
 const { cleanShift, clockState, clockStep, shiftMinutes, MAX_SHIFT_HOURS } = require("./shared/timeClock");
 const { cleanRotaShift, cleanTimeOff, daysBetween, timeOffWhen, MAX_ROTA_WEEK, MAX_NOTE } = require("./shared/teamRota");
@@ -3054,7 +3055,7 @@ function bookingActions({
         if (b.restOpen) b = await refreshRest(id, b, (await standalone()).checkout);
         if (Date.parse(b.end) > nowMs) b = await withCheckInCode(id, b);
         // Loyalty points (plan 4, 5.5): the client's balance and how far to the next reward, while points are on.
-        const loyal = cleanLoyalty(settings.loyalty);
+        const loyal = await loyaltyNow(settings);
         const points = loyal.on && b.customer?.email ? await pointsOf(b.customer.email, loyal).catch(() => null) : null;
         return res.status(200).json({ booking: await withForm(await withEarlier(publicBooking(id, b, settings, nowMs), b), b, settings), ...(await runOf(id, b, key)),
           ...(points ? { points: { points: points.points, toNext: points.toNext, rewardMinor: points.rewardMinor } } : {}) });
@@ -3452,7 +3453,9 @@ function bookingActions({
       if (op === "saveSettings") {
         // Blocked time has its own ops (an open Hours page must never undo a block made on the calendar meanwhile).
         const { blocks: _sent, ...cleaned } = cleanBookingSettings(req.body?.settings);
-        const next = settings.blocks?.length ? { ...cleaned, blocks: settings.blocks } : cleaned;
+        // Points have their own page (pointsDesk.js), so a Bookings page left open never puts old rules back.
+        const { loyalty: _points, ...own } = cleaned;
+        const next = { ...own, ...(settings.loyalty ? { loyalty: settings.loyalty } : {}), ...(settings.blocks?.length ? { blocks: settings.blocks } : {}) };
         await settingsRef().set({ ...next, updatedAt: now().toISOString(), updatedBy: by });
         await tellWebsite(next.live);
         // Someone taken off the team: their Google Calendar link goes too, so Colophon stops holding their access.
@@ -3713,9 +3716,9 @@ function bookingActions({
         // A client's loyalty points (client card): the balance and newest rows; pointsAdjust adds or takes points by hand.
         const email = String(req.body?.email || "").trim().toLowerCase();
         if (!EMAIL.test(email)) return fail(res, 400, "Unknown client.");
-        const s = cleanLoyalty(settings.loyalty);
+        const s = await loyaltyNow(settings);
         if (op === "pointsAdjust") {
-          if (!s.on) return fail(res, 400, "Turn on loyalty points first.");
+          if (!s.on) return fail(res, 400, "Switch on Points in Settings first.");
           const points = cleanAdjust(req.body?.points);
           if (points === null) return fail(res, 400, "Type a whole number of points to add or take, not zero.");
           const note = String(req.body?.note || "").trim().slice(0, 120);
@@ -5455,6 +5458,11 @@ function bookingActions({
   // made in the same transaction and emailed after it. Rules: shared/loyalty.ts.
   const MAX_LOYALTY = 200;
   const LOYALTY_VISIT_WAIT_HOURS = 24;
+  /** The points rules, off while the control room has points off for the shop (featureGate.js): what people have is kept. */
+  async function loyaltyNow(settings) {
+    const s = cleanLoyalty(settings.loyalty);
+    return s.on && !(await shopHas(db, "points")) ? { ...s, on: false } : s;
+  }
   const loyaltyDoc = (email) => db.collection("loyalty").doc(hash(email));
 
   /** The discount record a reward makes: fixed money off, one use, only for this email, until `expiry` (a shop day). */
@@ -5474,7 +5482,7 @@ function bookingActions({
    * `{ added, balance, codes }` (`added` false when that key was already counted). The reward codes are made inside the
    * transaction, so a reward is never paid twice and never lost.
    */
-  async function earnPoints(email, key, points, s, row) {
+  async function earnPoints(email, key, points, s, row, name = "") {
     const who = String(email || "").trim().toLowerCase();
     const nowMs = now().getTime();
     const nowIso = new Date(nowMs).toISOString();
@@ -5506,6 +5514,8 @@ function bookingActions({
         earned: (before.earned || 0) + Math.max(0, points),
         spent: (before.spent || 0) + rewards * s.rewardPoints + Math.max(0, -points),
         rewards: (before.rewards || 0) + rewards, updatedAt: nowIso,
+        // For the Points page's list: the name they last bought with, and how many times they earned.
+        name: String(name || before.name || "").trim().slice(0, 120), buys: (before.buys || 0) + (row.kind === "visit" || row.kind === "order" ? 1 : 0),
       });
       return { added: true, balance: left, codes };
     });
@@ -5543,9 +5553,8 @@ function bookingActions({
    */
   async function sweepLoyalty() {
     const none = { visits: 0, orders: 0, rewards: 0 };
-    if (!(await featureOn())) return none;
     const settings = await readSettings();
-    const s = cleanLoyalty(settings.loyalty);
+    const s = await loyaltyNow(settings);
     if (!loyaltyEarns(s)) return none;
     const nowMs = now().getTime();
     const stateRef = db.collection("loyaltyState").doc("main");
@@ -5558,9 +5567,11 @@ function bookingActions({
     };
     let budget = MAX_LOYALTY;
 
-    // Visits: ended after the last sweep's mark, up to a day ago.
+    // Visits: ended after the last sweep's mark, up to a day ago. A shop without bookings has none.
+    const withVisits = await featureOn();
     const visitsUpTo = new Date(nowMs - LOYALTY_VISIT_WAIT_HOURS * HOUR).toISOString();
     let visitsTo = startOf(state.visitsTo);
+    if (!withVisits) visitsTo = visitsUpTo;
     if (visitsTo < visitsUpTo) {
       const snap = await bookings().where("end", ">", visitsTo).where("end", "<=", visitsUpTo).orderBy("end").limit(MAX_LOYALTY).get();
       let stopped = false;
@@ -5574,7 +5585,7 @@ function bookingActions({
           const points = visitPoints(s, paidMinor, dayOf(Date.parse(b.start), zone()));
           if (points > 0) {
             budget -= 1;
-            const result = await earnPoints(email, `visit_${doc.id}`, points, s, { kind: "visit", ref: doc.id, service: visitName(b), paidMinor });
+            const result = await earnPoints(email, `visit_${doc.id}`, points, s, { kind: "visit", ref: doc.id, service: visitName(b), paidMinor }, b.customer.name);
             if (result.added) { out.visits += 1; await pay(email, result, { id: doc.id, ...b }); }
           }
         }
@@ -5600,7 +5611,7 @@ function bookingActions({
           const points = orderPoints(s, paidMinor, dayOf(Date.parse(o.paidAt), zone()));
           if (points > 0) {
             budget -= 1;
-            const result = await earnPoints(email, `order_${doc.id}`, points, s, { kind: "order", ref: doc.id, paidMinor });
+            const result = await earnPoints(email, `order_${doc.id}`, points, s, { kind: "order", ref: doc.id, paidMinor }, o.customer.name);
             if (result.added) { out.orders += 1; await pay(email, result, { customer: o.customer }); }
           }
         }
@@ -5612,6 +5623,24 @@ function bookingActions({
     }
     await stateRef.set({ visitsTo, ordersTo, at: new Date(nowMs).toISOString() }, { merge: true });
     return out;
+  }
+
+  /** The till's part of points (tillTabs.js): where someone stands, or null while points are off. */
+  async function tillPointsOf(email) {
+    const s = await loyaltyNow(await readSettings());
+    if (!s.on) return null;
+    const { points, toNext, rewardMinor, rewardPoints } = await pointsOf(email, s);
+    return { points, toNext, rewardMinor, rewardPoints };
+  }
+  /** Points for a sale at the till, counted once under its key, with the reward emails. Answers the points added. */
+  async function tillPointsFor(email, key, paidMinor, name = "") {
+    const settings = await readSettings();
+    const s = await loyaltyNow(settings);
+    const points = orderPoints(s, paidMinor, dayOf(now().getTime(), zone()));
+    if (!points) return 0;
+    const result = await earnPoints(email, `till_${key}`, points, s, { kind: "order", till: true, ref: key, paidMinor }, name);
+    for (const c of result.codes) await tellReward(email, c.code, c.expiry, s, settings, name ? { customer: { email, name } } : null);
+    return result.added ? points : 0;
   }
 
   /** A client's points for the client card and their booking page: balance, to the next reward, newest rows. */
@@ -5999,7 +6028,7 @@ function bookingActions({
     }
   }
 
-  return { handlePublic, handleAdmin, handleDesk, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepServicePages, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
+  return { handlePublic, handleAdmin, handleDesk, tillPointsOf, tillPointsFor, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepServicePages, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
 }
 
 /** A pickup time checkout can't take; `code` goes back to the shop's page with the words. */

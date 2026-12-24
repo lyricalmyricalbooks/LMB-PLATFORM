@@ -11,6 +11,8 @@ const featureSwitches_1 = require("./featureSwitches");
 exports.EXTRA_FEATURES = [
     { id: "repeats", label: "Repeat deliveries", line: "Customers get the same thing again every week or month.", kept: "Repeats customers already have keep going." },
     { id: "trade", label: "Trade accounts", line: "Other shops buy from you at trade prices.", kept: "Your trade shops are kept, and pay your normal prices for now." },
+    // Its switch is also the one that earns (functions/pointsDesk.js): the shop's points rules came before this list did.
+    { id: "points", label: "Points", line: "Customers earn points when they buy, then money off.", kept: "The points people have are kept for when it's on again." },
 ];
 /** What the owner chose: on, off, or null when they never touched the switch. Off whenever the control room has it off. */
 function extraChoice(settings, id) {

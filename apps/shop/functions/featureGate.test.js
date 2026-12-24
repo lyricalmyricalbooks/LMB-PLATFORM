@@ -32,7 +32,7 @@ describe("features the control room has off", () => {
   });
   it("are each stopped by name when neither a page nor the website would stop them", () => {
     const asked = new Set([...source.matchAll(/(?:shopHas\(db|featureOn\(\w+(?:\.exists \? \w+\.data\(\) : null)?), "(\w+)"/g)].map((m) => m[1]));
-    for (const id of ["paylinks", "giftcards", "backinstock", "launches", "discounts", "pickthree", "newsletter", "friend", "reviews", "social", "rules", "questions"]) expect(asked.has(id), id).toBe(true);
+    for (const id of ["paylinks", "giftcards", "backinstock", "launches", "discounts", "pickthree", "newsletter", "friend", "reviews", "social", "rules", "questions", "points"]) expect(asked.has(id), id).toBe(true);
     for (const [id, one] of Object.entries(FEATURE_SWITCHES)) if (!Object.keys(one).length) expect(asked.has(id), id).toBe(true);
   });
 });

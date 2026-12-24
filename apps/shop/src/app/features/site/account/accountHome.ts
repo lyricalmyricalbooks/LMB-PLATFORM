@@ -10,7 +10,9 @@ import { inAccountPreview } from "./accountPreview";
 export type OwnCard = { code: string; last4: string; balanceMinor: number; expiresOn: string; from: string };
 export type OwnPoints = { balance: number; toNext: number; rewardMinor: number; rewards: { code: string; minor: number; until: string }[] };
 export type OwnInvoice = { id: string; orderId: string; dueAt: string; total: number; expectedAmountMinor?: number | null; expectedCurrency?: string | null };
-export type AccountHome = { saved: string[]; addresses: SavedAddress[]; giftCards: OwnCard[]; points: OwnPoints | null; trade: { name: string; terms: number; invoices: OwnInvoice[] } | null; reviewed: string[]; deliveries?: boolean };
+export type AccountHome = { saved: string[]; addresses: SavedAddress[]; giftCards: OwnCard[]; points: OwnPoints | null; trade: { name: string; terms: number; invoices: OwnInvoice[] } | null; reviewed: string[]; deliveries?: boolean;
+  /** Only while the shop sends a birthday treat: the day they told us ("MM-DD", or ""), and what they get. */
+  birthday?: { day: string; offer: string } | null };
 
 export const loadAccountHome = async (): Promise<AccountHome | null> => {
   const home = await customerAsk({ action: "accountHome" });
@@ -22,6 +24,13 @@ export const saveAddresses = async (addresses: SavedAddress[]): Promise<SavedAdd
   if (inAccountPreview()) return addresses;
   const answer = await customerAsk({ action: "accountAddresses", addresses });
   return Array.isArray(answer?.addresses) ? answer.addresses : null;
+};
+
+/** The birthday as the account now keeps it ("" when taken off), or null when it couldn't be saved. */
+export const saveBirthday = async (birthday: string): Promise<string | null> => {
+  if (inAccountPreview()) return birthday;
+  const answer = await customerAsk({ action: "accountBirthday", birthday });
+  return typeof answer?.birthday === "string" ? answer.birthday : null;
 };
 
 const lineId = (item: any) => item?.itemId ?? item?.id;

@@ -51,6 +51,7 @@ export const FEATURE_SWITCHES = {
   discounts: { pages: ["discounts"], look: { cartDrawerShowDiscountCode: false }, parts: ["checkoutDiscount"], settings: (s) => ({ ...s, setsLive: false }) },
   newsletter: { pages: ["newsletter"], look: { hideNewsletter: true }, parts: ["newsletterPanel", "constructionSignup"], sections: ["NewsletterSection", "NewsletterPopupSection"], settings: (s) => ({ ...s, welcomeOffer: null }) },
   friend: { pages: ["tellFriend"], parts: ["checkoutFriend", "accountFriend"], settings: (s) => ({ ...s, referrals: { ...s.referrals, on: false } }) },
+  points: { pages: ["points"], parts: ["accountPoints", "accountBirthday", "bookingsPoints"], settings: (s) => ({ ...s, extras: { ...s.extras, points: false } }) },
   bringback: { pages: ["bringBack"] },
   welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
   campaign: { pages: ["campaignLinks"] },

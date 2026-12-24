@@ -17,6 +17,7 @@ async function shopHas(db, ...ids) {
 const FEATURE_EMAILS = {
   reviews: ["review_request"],
   bringback: ["first_hello", "missed_you", "still_thinking", "price_drop", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"],
+  points: ["birthday_treat"],
   welcome: ["welcome_offer"],
   newsletter: ["welcome_offer"],
   launches: ["launch_joined", "launch_early", "launch_out"],

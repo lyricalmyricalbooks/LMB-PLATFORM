@@ -13,7 +13,7 @@ export type TemplateId =
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
   | "return_answer"
   | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "payment_failed"
-  | "order_picked_up" | "still_thinking" | "price_drop" | "launch_joined" | "launch_early" | "launch_out" | "first_hello" | "missed_you" | "abandoned_cart_step2" | "abandoned_cart_step3" | "welcome_offer";
+  | "order_picked_up" | "still_thinking" | "price_drop" | "launch_joined" | "launch_early" | "launch_out" | "first_hello" | "missed_you" | "abandoned_cart_step2" | "abandoned_cart_step3" | "welcome_offer" | "birthday_treat";
 
 export type TemplateFields = {
   subject: string; body: string; buttonText: string; signoff: string; enabled?: boolean;
@@ -30,6 +30,7 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   abandoned_cart_step2: ["customer_name", "items_table", "shop_name"],
   abandoned_cart_step3: ["customer_name", "offer", "code", "items_table", "shop_name"],
   welcome_offer: ["offer", "code", "expires", "shop_name"],
+  birthday_treat: ["customer_name", "offer", "code", "expires", "shop_name"],
   order_cancelled: ["customer_name", "order_id", "shop_name"],
   payment_link: ["customer_name", "order_id", "total_price", "expires_on", "note", "shop_name"],
   payment_link_reminder: ["customer_name", "order_id", "total_price", "expires_on", "shop_name"],
@@ -58,12 +59,14 @@ export const REQUIRED_PLACEHOLDERS: Partial<Record<TemplateId, Record<string, st
   gift_card: { code: "Your gift card code: {{code}}" },
   abandoned_cart_step3: { code: "Your code: {{code}}" },
   welcome_offer: { code: "Your code: {{code}}" },
+  birthday_treat: { code: "Your code: {{code}}" },
 };
 /** The same lines in a French email (functions/emailOutbox.js REQUIRED_PLACEHOLDERS_FR). */
 export const REQUIRED_PLACEHOLDERS_FR: Partial<Record<TemplateId, Record<string, string>>> = {
   gift_card: { code: "Votre code de carte-cadeau : {{code}}" },
   abandoned_cart_step3: { code: "Votre code : {{code}}" },
   welcome_offer: { code: "Votre code : {{code}}" },
+  birthday_treat: { code: "Votre code : {{code}}" },
 };
 export type EmailLanguage = "en" | "fr";
 const requiredLines = (templateId: TemplateId, language: EmailLanguage) =>

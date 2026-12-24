@@ -53,6 +53,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("discounts", "Discounts", "Codes and automatic offers.", "tag", "Codes stop working at checkout. Orders already paid stay as they are."),
     f("newsletter", "Newsletter", "Write to everyone who asked for news.", "mail", "The reader list is kept, and people can still leave it."),
     f("friend", "Tell a friend", "Share a link, earn a gift card.", "people", "Gift cards already earned can still be spent."),
+    f("points", "Points and birthday treats", "Money off for customers who come back.", "spark", "The points people have are kept. Rewards already sent can still be spent."),
     f("bringback", "Bring people back", "Emails about a bag left behind.", "cart"),
     f("welcome", "Welcome offer", "Something off the first order.", "gift", "Codes already sent still work until they run out.", { needs: "newsletter" }),
     f("campaign", "Campaign links", "A QR code for each poster or parcel.", "link", "Codes already printed still open the shop."),
