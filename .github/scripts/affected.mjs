@@ -25,6 +25,9 @@ export const BROWSER = {
   starters: { pages: ["demo.html"], scripts: ["starter-check"], extra: ["scripts/starter-screens-a11y-baseline.json"], cut: ADMIN },
 };
 
+/** The designer's lists of settings and how they reach the preview (check `settings`). */
+const SETTINGS = /\/(styleSchema|sectionStyleSchema|settingsMap|designModel|previewBridge|studioWorkflow|ThemeEditorExtensions|StudioEditor)\.tsx?$/;
+
 const graphs = {};
 export function graphOf(name, root = ROOT) {
   const { pages, scripts, cut } = BROWSER[name];
@@ -55,6 +58,12 @@ export const CHECKS = {
   admin: browserHit("admin"),
   storefront: browserHit("storefront"),
   starters: browserHit("starters"),
+  // Every website's pages before and after: whatever the sample shops draw, or how the two are compared.
+  websites: (f, removed) => browserHit("starters")(f, removed) || graphFrom(`${SHOP}scripts/pages-before-after.mjs`).has(f),
+  // Every designer setting still changes the page: what the shop draws, the settings themselves, and the check. The
+  // designer's own panels can't stop a setting from reaching the page, so a change to those skips it.
+  settings: (f, removed) => (browserHit("studio")(f, removed) && (!f.startsWith(`${SHOP}src/app/admin/`) || SETTINGS.test(f)) && f !== `${SHOP}scripts/studio-e2e.mjs`)
+    || f.startsWith(`${SHOP}scripts/studio-control-baseline/`) || ["studio-control-audit", "studio-speed-check"].some((s) => graphFrom(`${SHOP}scripts/${s}.mjs`).has(f)),
   // The website cards' pictures: whatever changes a sample shop, or how its pictures are taken.
   pictures: (f, removed) => browserHit("starters")(f, removed) || f === `${SHOP}scripts/starter-thumbs.mjs` || f === "control-room/starterSites.js",
   shop: (f) => f.startsWith(SHOP) || f === "control-room/starterSites.js" || (!f.startsWith("apps/") && !under(f, ...PLATFORM_ONLY) && !/^[^/]+$/.test(f)) || f.startsWith("apps/stockroom/src/lib/"),

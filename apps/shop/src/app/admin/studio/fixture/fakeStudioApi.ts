@@ -146,7 +146,7 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
       record("deleteThemeVersion", id);
       fixture.versions = fixture.versions.filter(v => v.id !== id);
     },
-    createPage: async (page: any) => { record("createPage", page); const created = { ...page, id: `p${fixture.pages.length + 1}` }; fixture.pages.push(created); return created; },
+    createPage: async (page: any, options: { id?: string } = {}) => { record("createPage", page, ...(options.id ? [options] : [])); const created = { ...page, id: options.id || `p${fixture.pages.length + 1}` }; fixture.pages.push(created); return created; },
     updatePage: async (id: string, page: any) => { record("updatePage", id, page); fixture.pages = fixture.pages.map(p => p.id === id ? { ...p, ...page } : p); return clone(fixture.pages.find(p => p.id === id)); },
     deletePage: async (id: string) => { record("deletePage", id); fixture.pages = fixture.pages.filter(p => p.id !== id); },
     getRedirects: async () => clone(fixture.redirects || []),

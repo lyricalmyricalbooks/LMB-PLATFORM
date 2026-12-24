@@ -1,5 +1,10 @@
 # How the checks stay fast
 
+## 24 December 2026: two new checks, two machines
+
+`websites-before-after` (about 5 minutes) and `designer-settings` (about 10) run only when a change can reach the pages or the
+designer's settings (`websites` and `settings` in `affected.mjs`). Each does its work side by side on one machine.
+
 ## 22 December 2026: fewer machines, not faster ones
 
 Julian: "optimize the github setup for all 3 repos, cut timing to merge". Pull requests here waited a median of 39 minutes

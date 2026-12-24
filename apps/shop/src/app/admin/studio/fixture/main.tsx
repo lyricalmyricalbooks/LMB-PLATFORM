@@ -42,6 +42,13 @@ const fixture = createStudioFixture({
 // `&fresh=1`: only in the draft, as right after picking it. Shoppers still have the plain design every shop is made with.
 const fresh = new URLSearchParams(location.search).has("fresh");
 if (starterBuilt) { if (!fresh) fixture.settings.design = starterBuilt; fixture.settings.draftDesign = JSON.parse(JSON.stringify(starterBuilt)); }
+// `?audit=1` (scripts/studio-control-audit.mjs): the shop has what its settings are about, so each has something to change.
+if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.settings, {
+  social: { instagram: "https://instagram.com/yourpress", facebook: "https://facebook.com/yourpress" },
+  // Made up: it only has the shape of a test key, so the card box and its settings are drawn.
+  payments: { testMode: true, stripe: { connected: true, testPublicKey: "pk_test_abcdefghijklmnopqrstuvwxyz" } },
+  policies: { shipping: "We ship twice a week.", returns: "Send it back within 30 days.", privacy: "We keep only what an order needs." },
+});
 // `?bookings=1` shows Studio as a shop that takes bookings sees it (the Book a time links in the header and footer).
 // ── Starter websites (platform/starters, control-room/starterSites.js): `?starters=aurel-editorial*,juniper-catalogue`
 // offers those starters in that order, a trailing * marks one New; the rest are hidden. None without it (every starter). ──

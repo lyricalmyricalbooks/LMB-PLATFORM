@@ -69,6 +69,16 @@ function stillCopy(frame: HTMLIFrameElement, root: Element): string {
   return copy.outerHTML;
 }
 
+/** Looks while every part that slides or fades in as shoppers scroll has arrived; otherwise it counts as hidden. */
+export function arrived<T>(doc: Document, look: () => T): T {
+  const still = doc.createElement("style"), waiting = [...doc.querySelectorAll<HTMLElement>("[style*=opacity]")].filter(el => Number(el.style.opacity || 1) < 1 && (Number(el.style.opacity) < 0.02 || /translate|scale/.test(el.style.transform)));
+  still.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}[data-draw-later]{content-visibility:visible!important}";
+  doc.head.append(still);
+  const was = waiting.map(el => [el.style.opacity, el.style.transform]);
+  waiting.forEach(el => { el.style.opacity = "1"; el.style.transform = "none"; });
+  try { return look(); } finally { still.remove(); waiting.forEach((el, i) => { [el.style.opacity, el.style.transform] = was[i]; }); }
+}
+
 /** The page's colour behind a part. */
 function paperOf(frame: HTMLIFrameElement, part: Element): string {
   const win = frame.contentWindow!, clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
@@ -124,6 +134,8 @@ export type PageCamera = {
   page: (path: string, state: State, wanted?: () => boolean, width?: number) => Promise<Snap | null>;
   /** The parts with these ids on the page at `path`. One that has no place of its own on the page is null. */
   parts: (path: string, state: State, ids: string[], wanted?: () => boolean) => Promise<Record<string, Snap | null>>;
+  /** Looks at the page at `path` drawn `width` wide, without taking a picture. */
+  look: <T>(path: string, state: State, width: number, at: (doc: Document, win: Window) => T, wanted?: () => boolean) => Promise<T | null>;
   dispose: () => void;
 };
 
@@ -177,6 +189,7 @@ export function createPageCamera(): PageCamera {
   return {
     page: (path, state, wanted, width = PICTURE_WIDTH) => shoot(path, state, width, f => snapPage(f, width), wanted),
     parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted)) || {},
+    look: (path, state, width, at, wanted) => shoot(path, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted),
     dispose: () => { over = true; window.clearTimeout(idle); drop(); },
   };
 }

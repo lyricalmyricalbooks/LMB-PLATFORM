@@ -7,6 +7,7 @@
 //   AUDIT_ONLY=type,header node scripts/...               (only these Style categories)
 //   AUDIT_OUT=file.json                                   (where the results go)
 //   CHROMIUM_PATH=/path/to/chrome                         (use an installed Chromium)
+//   AUDIT_KEYS=a,b                                        (only these controls)
 //   AUDIT_CHECK=1                                         (CI: compare with scripts/studio-control-baseline/ and
 //                                                          fail when a control that worked stops, or a new one isn't listed)
 //   AUDIT_UPDATE=1                                        (rewrite the baseline from this run, keeping its reasons)
@@ -28,7 +29,7 @@ const STARTER = process.env.AUDIT_STARTER || "";
 const starterFile = STARTER ? new URL(`./studio-control-starter-baseline/${STARTER}.json`, import.meta.url) : null;
 const starterKnown = starterFile && existsSync(starterFile) ? JSON.parse(readFileSync(starterFile, "utf8")) : {};
 const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE || STARTER) ? { controls: readBaseline() } : null;
-const studioPage = `${"/studio-fixture.html?live=1"}${STARTER ? `&starter=${encodeURIComponent(STARTER)}` : ""}`;
+const studioPage = `${"/studio-fixture.html?live=1&audit=1"}${STARTER ? `&starter=${encodeURIComponent(STARTER)}` : ""}`;
 const RANK = { none: 0, "dom-only": 1, "css-only": 2, visible: 3 };
 /** What the baseline expects of a control: its result, or "none" with the reason it can't show on the fixture. */
 const expected = (id) => {
@@ -50,6 +51,9 @@ if (!(shardCount >= 1 && shardNo >= 1 && shardNo <= shardCount)) throw new Error
 const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
+// The checkout asks for the shop's saved policies and payments. Without an answer it uses the test shop below, so the
+// result never depends on what is saved in a real shop that day.
+await page.route(/firestore\.googleapis\.com/, route => route.abort());
 page.on("pageerror", e => console.warn("[studio error]", e.message));
 await page.goto(`${base}${studioPage}`).catch(() => {});
 await page.waitForTimeout(6000); // first visit: Vite finishes bundling and may reload once
@@ -85,11 +89,16 @@ const ROUTES = {
 // Site-wide controls whose only drawing on the home page is a loading placeholder (gone once photos load,
 // so the result depended on the network): check them where they are drawn at rest.
 const KEY_ROUTES = {
+  utilityPagesDesign: ROUTES.cartPage, // pop-ups, sign-in and checkout: nothing of theirs is on the home page
+  buttonIcons: ROUTES.productPage, // the Add to bag button
+  showThanksOffer: "/checkout?success=true&order_id=sample", // the thank-you page
   surfaceRaisedColor: ROUTES.cartPage, // checkout's order summary panel
   // The missing page's own switches (Style › Custom pages) only draw on a missing page.
   showNotFoundMessage: ROUTES.page404, showNotFoundBack: ROUTES.page404, showNotFoundSearch: ROUTES.page404, showNotFoundProducts: ROUTES.page404,
   notFoundDesign: ROUTES.page404, notFoundDrawing: ROUTES.page404,
 };
+/** A setting that only shows beside another choice: it is tried with that choice made. */
+const WITH = { footerCardRadius: { footerDesign: "card" }, hideCheckoutPolicyLinks: { requireCheckoutTerms: false } };
 const pageFor = (f) => {
   if (KEY_ROUTES[f.key]) return { route: KEY_ROUTES[f.key] };
   const where = f.where || {};
@@ -179,6 +188,7 @@ const FINGERPRINT = () => {
     for (const p of BOX) s += cs.getPropertyValue(p) + "|";
     const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     if (own || el.matches("input,textarea,select,button,svg,img")) for (const p of TEXT) s += cs.getPropertyValue(p) + "|";
+    if (el.matches("input:not([type=password]),textarea,select")) s += el.value + "|";
     if (own) s += [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(" ");
     for (const pe of ["::before", "::after"]) {
       const ps = getComputedStyle(el, pe);
@@ -207,6 +217,32 @@ async function compare() {
     else for (let i = 0; i < n; i++) if (!noisy.has(i) && now.out[i] !== base.out[i]) { changed++; if (samples.length < 2) samples.push([base.out[i].slice(0, 160), now.out[i].slice(0, 160)]); }
     return { changed, css: now.css !== base.css, dom: now.html !== base.html, samples };
   }, FINGERPRINT.toString());
+}
+
+/**
+ * Shows the page with one setting changed and says what it did. A change counts when putting the setting back undoes it:
+ * a page still loading a photo or a letter moves by itself, and would make a setting that does nothing look alive. A
+ * setting that only acts one way (it opens something) is tried again on a freshly opened page that has stopped moving.
+ */
+async function effectOf(before, after) {
+  await send(after);
+  let r = await compare();
+  if (r.changed) {
+    await send(before);
+    if ((await compare()).changed) {
+      const { route, overlay, device } = current;
+      current = { ...current, route: null };
+      await go(route, overlay, device);
+      for (let i = 0; i < 5; i++) {
+        await send(before); await baseline(); await send(before);
+        if (!(await compare()).changed) break;
+        await page.waitForTimeout(500);
+      }
+      await send(after);
+      r = await compare();
+    }
+  }
+  return { ...r, status: r.changed ? "visible" : r.css ? "css-only" : r.dom ? "dom-only" : "none" };
 }
 
 // ── values to try ────────────────────────────────────────────────
@@ -261,7 +297,8 @@ for (const [i, f] of todo.entries()) {
   // A preview reload mid-check ("Frame was detached") says nothing about the control: reopen and try it once more.
   for (let attempt = 1; attempt <= 2; attempt++) try {
     await go(where.route, where.overlay, device);
-    const design = baselineState.design;
+    const design = WITH[f.key] ? { ...baselineState.design, ...WITH[f.key] } : baselineState.design;
+    if (WITH[f.key]) { await send(design); await baseline(); }
     const cur = get(design, f.key);
     let best = { status: "none", value: null };
     const want = expected(f.key);
@@ -269,9 +306,7 @@ for (const [i, f] of todo.entries()) {
     for (const wait of want ? [350, 1200] : [350]) {
       settle = wait;
       for (const value of trialValues(f, cur)) {
-        await send(setRoot(design, f.key, value));
-        const r = await compare();
-        const status = r.changed ? "visible" : r.css ? "css-only" : r.dom ? "dom-only" : "none";
+        const { status, ...r } = await effectOf(design, setRoot(design, f.key, value));
         if (RANK[status] > RANK[best.status]) best = { status, value, changed: r.changed, samples: r.samples };
         if (status === "visible") break;
       }
@@ -279,7 +314,8 @@ for (const [i, f] of todo.entries()) {
       await send(design); await baseline();
     }
     settle = 350;
-    await send(design);
+    await send(baselineState.design);
+    if (WITH[f.key]) await baseline();
     results.push({ ...f, options: undefined, route: where.route, overlay: where.overlay || null, device, current: cur ?? null, ...best });
     break;
   } catch (e) {
@@ -293,7 +329,7 @@ for (const [i, f] of todo.entries()) {
 
 // Per-section fields: the published design may have no sections, so add a few common ones to Home
 // (registry defaults) and change each Style/Layout/Visibility field on each of them.
-if (!only.length || only.includes("sections")) {
+if (!keysOnly.length && (!only.length || only.includes("sections"))) {
   const TYPES = (process.env.AUDIT_SECTION_TYPES || "ImageWithTextSection,RichTextSection,FeatureGridSection,NewsletterSection").split(",");
   const registry = await page.evaluate(async types => {
     const { SECTION_REGISTRY } = await import("/src/app/admin/ThemeEditorExtensions.tsx");
@@ -322,9 +358,7 @@ if (!only.length || only.includes("sections")) {
         settle = wait;
         for (const value of f.key === "customCss" ? ["& { outline: 5px solid red; }"] : trialValues(f, s.settings?.[f.key])) {
           const next = { ...d, heroPage: { ...d.heroPage, sections: sections.map(x => x.id === s.id ? { ...x, settings: { ...x.settings, [f.key]: value } } : x) } };
-          await send(next);
-          const r = await compare();
-          const status = r.changed ? "visible" : r.css ? "css-only" : r.dom ? "dom-only" : "none";
+          const { status, ...r } = await effectOf(d, next);
           if (rank[status] > rank[best.status]) best = { status, value, changed: r.changed, samples: r.samples };
           if (status === "visible") break;
         }
@@ -376,7 +410,7 @@ if (STARTER) {
 if (process.env.AUDIT_UPDATE && !STARTER) {
   // Keep each "none" control's written reason; a new one gets TODO, which studioControlBaseline.test.ts refuses.
   // A partial run (AUDIT_ONLY) keeps every other entry; studioControlBaseline.test.ts catches stale ones.
-  const controls = { ...baselineFile.controls };
+  const controls = { ...readBaseline() }; // read again: other parts of the same run write theirs too
   for (const r of results) {
     if (r.status === "error") continue;
     const old = baselineFile.controls[idOf(r)];
