@@ -2397,14 +2397,17 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                   </p>
                 )}
                 {settings.title && (
-                  <h2 className={plain ? "fm-plain-head" : "text-3xl md:text-4xl tracking-tight"} style={hStyle(settings)} data-theme-field="title">
+                  <h2 className={plain ? "fm-plain-head" : "text-3xl md:text-4xl tracking-tight"} style={hStyle(settings)} data-theme-field={settings.__standIn ? undefined : "title"}>
                     {settings.title}
                   </h2>
+                )}
+                {settings.__standIn && inStudioPreview() && !(window as any).__studioPreviewOnly && (
+                  <p className="mt-2 text-sm fm-muted">Your shop has nothing in “{settings.__standIn}” yet, so shoppers see your newest products here. Choose a shop category for this row to change it.</p>
                 )}
               </div>
               {settings.linkText && (
                 <a href={siteHref(settings.linkUrl || "/collections/all")} className="fm-showcase-link text-[13px] underline underline-offset-4 decoration-1 whitespace-nowrap">
-                  <span data-theme-field="linkText">{settings.linkText}</span>
+                  <span data-theme-field={settings.__standIn ? undefined : "linkText"}>{settings.linkText}</span>
                 </a>
               )}
             </div>

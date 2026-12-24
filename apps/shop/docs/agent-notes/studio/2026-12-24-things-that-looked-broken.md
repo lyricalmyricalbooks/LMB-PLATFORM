@@ -1,8 +1,12 @@
-# Four things that looked broken, and a colour nobody asked for
+# Five things that looked broken, and a colour nobody asked for
 
 - **A product row with no products shows shoppers nothing** (`EmptyProductRow`, SectionComponents.tsx). Test Press US wore the
   candle website and showed "All candles" over nothing. Studio keeps the heading and says what the row waits for. A row with
   a big photo beside its products still shows, because the photo is something to see.
+- **A home page never opens without the shop's own products** (`withProductsOnHome`, merchandising.ts). Most of the
+  websites have rows for their sample shop's categories ("Candles"), which the shop that chose one may not have. When no row on
+  the home page finds a product, the first shows the newest ones under "New in the shop" until a category matches, and
+  Studio says why. The saved row is untouched. Test Press US failed every update check without this.
 - **The "Under construction" page fits any shop.** Its default words no longer mention printing. Words of ours a design
   already saved (`RETIRED` in sells.ts) read as today's. Its heading stays inside the panel in wide letters, and
   outside Riso Press it is drawn in the shop's own colours (nothing set `--accent-color` there, so the sticker was white on white).
