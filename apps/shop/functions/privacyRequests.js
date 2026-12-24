@@ -198,7 +198,11 @@ function privacyActions({
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
     let user = null;
-    try { user = await admin.auth().getUserByEmail(email); } catch { user = null; }
+    try { user = await admin.auth().getUserByEmail(email); } catch (err) {
+      // Only "no such account" means there is none: any other answer must stop here, or an erase would say it finished
+      // with the account still there.
+      if (err?.code && !["auth/user-not-found", "auth/invalid-email"].includes(err.code)) throw err;
+    }
     const profile = user ? await db.collection("customers").doc(user.uid).get() : null;
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)

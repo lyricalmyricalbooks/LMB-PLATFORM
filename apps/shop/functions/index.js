@@ -87,6 +87,7 @@ const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, gi
 const { expiryChange } = require("./giftCards");
 const { MAX_CARDS_PER_ORDER, GIFT_CARD_MESSAGES, GiftCardError, newGiftCardCode, normalizeGiftCardCode, giftCardId, last4, giftCardProblem, availableMinor, allocateGiftCards, chargedRedemptions, reserveGiftCards, releaseGiftCards, readGiftCards, debitShortfall, writeGiftCardChange, cardsForOrder, withHistory } = require("./giftCards");
 const { readBooks, writeStock } = require("./inventory");
+const { takeManualStock, restockManualOrder } = require("./manualStock");
 const { planExchange } = require("./exchanges");
 const { resolveCountry } = require("./shared/shippingZones");
 const { digitalCountryAllowed } = require("./shared/digitalFiles");
@@ -4447,6 +4448,14 @@ async function handleOrderUpdated(event) {
     if (after.paymentStatus === "paid" && !["paid", "pending", "refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) await phoneAlerts.orderAlert(orderId, after);
     await phoneAlerts.alert("returns", requestAlertWords(orderId, before, after));
     await phoneAlerts.alert("payments", paymentFailedWords(orderId, before, after));
+    // An order paid by e-Transfer or cash takes its copies out of stock now, whether or not it has an email address.
+    if (before.paymentStatus !== "paid" && after.paymentStatus === "paid") {
+      try {
+        await takeManualStock(db, orderId, after);
+      } catch (err) {
+        console.error(`Failed to take stock for manual order ${orderId}:`, err);
+      }
+    }
     if (!after.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();
@@ -4494,29 +4503,6 @@ async function handleOrderUpdated(event) {
       } catch (err) {
         console.error(`Could not hand out licence keys for ${orderId}:`, err);
       }
-    }
-    if (becamePaid) {
-      // If it is a manual payment method, decrement stock levels
-      const isManual = after.paymentMethod && after.paymentMethod !== "Stripe" && after.paymentMethod !== "PayPal";
-      if (isManual && after.inventoryDecrementedAt == null) {
-        const itemList = after.items || [];
-        try {
-          await reserveStock(db, orderId, itemList, Date.now(), holdOwner(after));
-          await db.runTransaction(async transaction => {
-            const books = await readBooks(transaction, db, itemList);
-            const oversold = writeStock(transaction, db, itemList, books, -1, new Date().toISOString());
-            if (oversold) transaction.update(db.collection("orders").doc(orderId), { oversold: true });
-            // Mark as decremented on the order document
-            transaction.update(db.collection("orders").doc(orderId), {
-              inventoryDecrementedAt: new Date().toISOString()
-            });
-          });
-          console.log(`Successfully decremented inventory for manual order ${orderId}`);
-        } catch (err) {
-          console.error(`Failed to decrement inventory for manual order ${orderId}:`, err);
-        }
-      }
-
     }
     // Admin "Resend order confirmation" (Order detail › More order actions) stamps
     // confirmationEmailRequestedAt; each stamp sends the customer's confirmation once more.
@@ -4897,26 +4883,10 @@ async function handleOrderUpdated(event) {
     // 4. Order Refunded
     const becameRefunded = before.paymentStatus !== "refunded" && after.paymentStatus === "refunded";
     if (becameRefunded) {
-      // If it is a manual payment method, handle restocking
-      const isManual = after.paymentMethod && after.paymentMethod !== "Stripe" && after.paymentMethod !== "PayPal";
-      // applyOrderRefund already handled stock (or the admin's "don't restock" choice) when it set refund.provider.
-      const shouldRestock = isManual && !after.refund?.provider && after.refundRequest?.restock !== false
-        && after.restockOnRefund !== false && after.inventoryRestockedAt == null;
-      if (shouldRestock) {
-        const itemList = after.items || [];
-        try {
-          await db.runTransaction(async transaction => {
-            const books = await readBooks(transaction, db, itemList);
-            writeStock(transaction, db, itemList, books, 1, new Date().toISOString());
-            // Mark as restocked on the order document
-            transaction.update(db.collection("orders").doc(orderId), {
-              inventoryRestockedAt: new Date().toISOString()
-            });
-          });
-          console.log(`Successfully restocked manual order ${orderId}`);
-        } catch (err) {
-          console.error(`Failed to restock manual order ${orderId}:`, err);
-        }
+      try {
+        await restockManualOrder(db, orderId, after);
+      } catch (err) {
+        console.error(`Failed to restock manual order ${orderId}:`, err);
       }
 
       const facts = refundEmailFacts(after, chargedRedemptions(after));
