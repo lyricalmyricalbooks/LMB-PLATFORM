@@ -51,10 +51,10 @@ export function paymentSettled(status: string | undefined): boolean {
  */
 export function cardAttemptKey(parts: {
   items: unknown; total: unknown; customer: unknown; currency: string; fulfillmentSelection: unknown;
-  discountCode?: string | null; giftCardCodes?: string[]; orderNote?: string | null; gift?: string | null; addressVerified?: boolean;
+  discountCode?: string | null; giftCardCodes?: string[]; orderNote?: string | null; gift?: string | null; addressVerified?: boolean; answers?: unknown;
 }): string {
   return JSON.stringify([
     parts.items, parts.total, parts.customer, parts.currency, parts.fulfillmentSelection,
-    parts.discountCode || null, parts.giftCardCodes || [], parts.orderNote || "", parts.gift ?? null, Boolean(parts.addressVerified),
+    parts.discountCode || null, parts.giftCardCodes || [], parts.orderNote || "", parts.gift ?? null, Boolean(parts.addressVerified), parts.answers || null,
   ]);
 }

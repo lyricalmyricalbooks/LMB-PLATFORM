@@ -17,12 +17,13 @@ export type CheckoutCustomer = {
   billingAddress: { state: string; country: string };
 };
 
-export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSignIn, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly, savedAddresses = [], onSavedAddress }: {
+export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSignIn, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly, savedAddresses = [], onSavedAddress, between }: {
   c: Copy; mark: (key: string) => string | null; checkoutDesign: any; currentUser: any; onSignIn: () => void;
   customer: CheckoutCustomer; setCustomer: React.Dispatch<React.SetStateAction<CheckoutCustomer>>;
   fieldErrors: Partial<Record<DetailField, string>>; labelsAbove: boolean; pinnedCountryCodes: string[]; showShipTo: boolean; digitalOnly: boolean;
   /** A signed-in customer's own addresses, offered when they have more than one. */
   savedAddresses?: SavedAddress[]; onSavedAddress?: (address: SavedAddress | null) => void;
+  /** The shop's own questions, after who it is and before where it goes. */ between?: React.ReactNode;
 }) {
   return (
     <>
@@ -50,6 +51,8 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSi
           <Field label={c("coPhone")} type="tel" value={customer.phone} onChange={v => setCustomer({ ...customer, phone: v })} autoComplete="tel" inputMode="tel" />
         </div>
       </section>
+
+      {between}
 
       {showShipTo && (
       <section className="fm-co-section">

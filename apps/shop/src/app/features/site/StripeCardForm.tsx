@@ -68,7 +68,9 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   /** The shopper's email and name from checkout, so Link recognises a saved card (fast saved-card checkout). */
   payerEmail?: string;
   payerName?: string;
-}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fontFaces, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName }, ref) {
+  /** The bag holds a repeat delivery: cards only, and the card is kept for the next ones (the server's payment says the same). */
+  keepCard?: boolean;
+}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fontFaces, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName, keepCard = false }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
   const expressCallbacks = useRef({ expressEnabled, onExpressConfirm });
@@ -128,6 +130,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
           mode: "payment",
           amount: initial.amount,
           currency: initial.currency,
+          ...(keepCard ? { setupFutureUsage: "off_session" as const, paymentMethodTypes: ["card"] } : {}),
           fonts: fontFaces?.length ? fontFaces : fontName ? [{ cssSrc: googleFontHref(fontName) }] : [],
           appearance: {
             theme: "flat",
@@ -206,7 +209,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
     return () => { cancelled = true; clearTimeout(deadline); cleanup?.(); paymentRef.current = null; elementsRef.current = null; stripeRef.current = null; applied.current = null; };
     // amount/currency changes are pushed with elements.update below
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publishableKey, stripeAccount, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style?.background, showExpress]);
+  }, [publishableKey, stripeAccount, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style?.background, showExpress, keepCard]);
 
   // Checkout's email or name changed after the form loaded: tell the form, so Link can offer the shopper's saved card.
   useEffect(() => {

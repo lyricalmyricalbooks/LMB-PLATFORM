@@ -104,6 +104,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "accounts" },
   },
   {
+    id: "topic-questions",
+    label: "Settings · Checkout questions",
+    group: "Settings",
+    keywords: ["checkout questions", "ask at checkout", "delivery date", "engraving", "personalise", "personalize", "custom field", "wrapping"],
+    target: { kind: "settings", tab: "questions" },
+  },
+  {
     id: "topic-refer",
     label: "Settings · Refer a shop",
     group: "Settings",

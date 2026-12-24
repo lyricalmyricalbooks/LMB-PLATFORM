@@ -11,6 +11,8 @@ const { shouldUseStripeAutomaticTax } = require("./shared/taxMode");
 const { idOf, loadStockist, invoiceRecord } = require("./stockists");
 const { DIGITAL_CONSENT_NOTE } = require("./sellerDetails");
 const { giftOf } = require("./giftNote");
+const { answersOf } = require("./checkoutAnswers");
+const { shopCalendarDay, shopTimeZone } = require("./shared/shopTimeZone");
 
 function checkoutPaymentActions({
   ALLOWED_ORIGINS, canViewOrder, checkoutCurrencyOf, checkoutRefusal, clientIpOf, completeOrderWithoutCard,
@@ -71,6 +73,7 @@ function checkoutPaymentActions({
         appliedDiscount: typeof source.appliedDiscount?.code === 'string' ? { code: source.appliedDiscount.code.slice(0, 100) } : null,
         ...(typeof source.orderNote === 'string' ? { orderNote: source.orderNote.slice(0, 500) } : {}),
         ...giftOf(source),
+        ...answersOf(source, settings, shopCalendarDay(new Date(), shopTimeZone())),
         // A tip: priceOrder checks it (whole cents, in bounds, the shop takes tips).
         ...(source.tipMinor !== undefined && source.tipMinor !== null ? { tipMinor: source.tipMinor } : {}),
         ...(typeof source.locale === 'string' ? { locale: source.locale.slice(0, 20) } : {}),
@@ -105,7 +108,7 @@ function checkoutPaymentActions({
       }
       return res.status(200).json({ orderId, trackingKey, shipping: trusted.shipping, tax: trusted.tax, total: trusted.total, fulfillment: trusted.fulfillment, ...(stockist ? { invoice: true } : {}) });
     } catch (err) {
-      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(["hold_limit", "store_closed", "shop_paused", "shipping_rates_changed"].includes(err.code) || /^pickup_/.test(String(err.code || "")) ? { code: err.code } : {}) });
+      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(["hold_limit", "store_closed", "shop_paused", "shipping_rates_changed", "question_answers"].includes(err.code) || /^pickup_/.test(String(err.code || "")) ? { code: err.code } : {}), ...(err.code === "question_answers" ? { problems: err.problems } : {}) });
     }
   }
 
@@ -204,7 +207,7 @@ function checkoutPaymentActions({
       //      shipping, tax and gift cards. Client-supplied prices are never trusted.
       let priced;
       try {
-        priced = await priceOrder(order, { orderId, ...(practice ? { settings: practice.settings } : {}) });
+        priced = await priceOrder(order, { orderId, repeatOk: paymentElement === true, ...(practice ? { settings: practice.settings } : {}) });
       } catch (pricingErr) {
         if (pricingErr instanceof PricingError) return res.status(400).json({ error: pricingErr.message, ...(pricingErr.code ? { code: pricingErr.code } : {}) });
         throw pricingErr;
@@ -393,14 +396,22 @@ function checkoutPaymentActions({
       // total through a PaymentIntent instead of a Checkout Session.
       if (paymentElement) {
         const amount = chargeMinor;
+        // Repeat deliveries (repeatOrders.js): the card is kept for the next ones, under a holder made once per order.
+        const repeats = items.some(item => item.repeat);
+        let saveFor = repeats ? String(order.repeatCustomer || "") : "";
+        if (repeats && !saveFor) {
+          saveFor = await card.createCustomer({ email: String(order.customer.email).trim().toLowerCase(), name: String(order.customer.name || "").slice(0, 200), orderId });
+          await orderRef.update({ repeatCustomer: saveFor });
+        }
         const intent = await card.createCardIntent({
           amount, currency: checkoutCurrency, orderId,
-          idempotencyKey: stripeIntentKey(orderId, amount, checkoutCurrency, order.stripePaymentIntentId),
+          idempotencyKey: `${stripeIntentKey(orderId, amount, checkoutCurrency, order.stripePaymentIntentId)}${saveFor ? "-keep" : ""}`,
+          ...(saveFor ? { saveFor } : {}),
         });
         // The webhook marks the order paid only for exactly this amount and currency.
         await orderRef.update({ stripePaymentIntentId: intent.id, expectedAmountMinor: amount, expectedCurrency: checkoutCurrency, chargedGiftCards: giftCardRedemptions, updatedAt: new Date().toISOString() });
         // stripeMode lets the browser check its card form uses the same Stripe mode.
-        res.status(200).json({ clientSecret: intent.client_secret, amount, currency: checkoutCurrency, stripeMode: testMode ? "test" : "live" });
+        res.status(200).json({ clientSecret: intent.client_secret, amount, currency: checkoutCurrency, stripeMode: testMode ? "test" : "live", ...(repeats ? { keepsCard: true } : {}) });
         return;
       }
 

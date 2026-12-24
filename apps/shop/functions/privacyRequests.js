@@ -133,7 +133,7 @@ function privacyActions({
   // shopper's own copy) uses indexed lookups only, so a signed-in visitor can never make the shop read whole collections.
   async function personalDataFor(email, { scan = true } = {}) {
     const find = (collection, field, options = {}) => findByEmailData(db, collection, field, email, { ...options, scan });
-    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals, launchLists, launchGuests, pledges] = await Promise.all([
+    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals, launchLists, launchGuests, pledges, repeats] = await Promise.all([
       find("orders", "customer.email"), find("stockAlerts", "email"),
       find("abandoned-carts", "email"), find("reviewContacts", "email"),
       find("contactMessages", "email"), db.collection("newsletter").doc(email).get(),
@@ -174,6 +174,8 @@ function privacyActions({
       find("launchGuests", "email"),
       // Gifts they give every month (giving.js): the arrangement itself; each month's gift is among `gifts`.
       find("givingPledges", "customer.email"),
+      // Their repeat deliveries (repeatOrders.js).
+      find("repeats", "customer.email"),
     ]);
     const memberGifts = Object.assign([...new Map([...giftsBought, ...giftsReceived].map((d) => [d.id, d])).values()], { truncated: !!(giftsBought.truncated || giftsReceived.truncated) });
     // The owner's private note on them, and what the shop helper recorded when it wrote one (shopDo/customers.js). Both are
@@ -213,7 +215,7 @@ function privacyActions({
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
-    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["launchPeople", launchLists], ["launchGuests", launchGuests], ["givingPledges", pledges], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
+    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["launchPeople", launchLists], ["launchGuests", launchGuests], ["givingPledges", pledges], ["repeats", repeats], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
     // One to a line, so two features adding their own don't clash.
     return {
       orders,
@@ -243,6 +245,7 @@ function privacyActions({
       memberGifts,
       rentals,
       pledges,
+      repeats,
       loyalty,
       loyaltyEntries,
       clientRule,
@@ -299,6 +302,8 @@ function privacyActions({
       ...(data.clientRule?.exists ? { bookingRule: data.clientRule.data() } : {}),
       // Memberships: the plan, its state and dates, and the card's last four; the card pages and provider ids stay out.
       memberships: rows(data.memberships || []).filter(m => !m.neverStarted).map(({ sessions, cardSessions, subscription, stripeCustomer, checkAfter, mode, ...m }) => m),
+      // Repeat deliveries (repeatOrders.js): what is sent, how often and where; the card's keys and pages stay out.
+      repeatDeliveries: rows(data.repeats || []).map(({ card, cardSessions, cardOpen, busyUntil, dueDay, noticeDay, mode, redo, lastChangeBy, ...r }) => ({ ...r, card: card ? { brand: card.brand || "", last4: card.last4 || "" } : null })),
       // Gift memberships: the plan, the months, who it was from or for and the message; the card page stays out.
       membershipGifts: rows(data.memberGifts || []).map(({ sessions, paymentIntent, checkAfter, mode, ...g }) => g),
       // Rentals: the item, times and money; the link keys, card ids and payment pages stay out (the card's last four stay).
@@ -377,6 +382,12 @@ function privacyActions({
       const running = (data.memberships || []).filter(d => ["trial", "active", "ending", "pastDue"].includes(d.data()?.state));
       if (running.length) {
         res.status(409).json({ error: "This customer still has a membership running. End it on the Members page first, then erase.", code: "membership_running", memberships: running.map(d => d.id) });
+        return;
+      }
+      // Repeat deliveries still set up (running or paused) would charge them again: stop those first (Orders).
+      const repeating = (data.repeats || []).filter(d => d.data()?.state !== "ended");
+      if (repeating.length) {
+        res.status(409).json({ error: "This customer still has a repeat delivery. Stop it in Orders, under Repeat deliveries, then erase.", code: "repeat_running", repeats: repeating.map(d => d.id) });
         return;
       }
       // A rental not yet settled (held, paid, out) still needs the customer: the owner may charge a fee on the kept card.
@@ -463,6 +474,8 @@ function privacyActions({
         const m = d.data() || {};
         ops.push(b => b.update(d.ref, { "customer.name": "", "customer.uid": "", card: null, ...(m.startedAt ? {} : { "customer.email": "" }), privacyRedactedAt: now }));
       }
+      // Repeat deliveries that have stopped hold nothing the paid orders don't: they go.
+      for (const d of data.repeats || []) ops.push(b => b.delete(d.ref));
       // Monthly gifts (none running: refused above): the months paid stay payment records among the gifts, so the
       // arrangement itself keeps nothing about the person, and its link stops working.
       for (const d of data.pledges || []) {
@@ -519,6 +532,7 @@ function privacyActions({
         memberships: (data.memberships || []).length,
         membershipGifts: (data.memberGifts || []).length,
         rentals: (data.rentals || []).length,
+        repeatDeliveries: (data.repeats || []).length,
         monthlyGifts: (data.pledges || []).length,
         ...(photosLeft.length || reviewPhotosLeft.length ? { photosNotDeleted: [...photosLeft, ...reviewPhotosLeft] } : {}),
         ...(filesLeft.length ? { filesNotDeleted: filesLeft } : {}),

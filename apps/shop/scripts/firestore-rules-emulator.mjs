@@ -915,6 +915,23 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't read another shop's members", assertFails(getDoc(doc(ownerS2, "memberships/m2"))));
 }
 
+// Repeat deliveries (functions/repeatOrders.js): they hold a saved card, so they are server-only for everyone.
+{
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(folder(ctx.firestore()), "repeats/r1"), { state: "active", customer: { email: "reader@example.com" }, card: { paymentMethod: "pm_1" } }),
+    setDoc(doc(ctx.firestore(), "shops/s2/repeats/r2"), { state: "active", customer: { email: "reader@example.com" } }),
+  ]));
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  const reader = signedIn("u1", { email: "reader@example.com", email_verified: true });
+  const ownerS2 = signedIn("o1", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  const ownerThereInS1 = signedIn("o9", { email: "owner2@example.com", email_verified: true }, { tenant: "tenant-s2" });
+  for (const [who, db] of [["owner", owner], ["the shopper", reader], ["anon", anon], ["another shop's owner", ownerThereInS1]]) {
+    await check(`${who} can't read a repeat delivery directly`, assertFails(getDoc(doc(db, "repeats/r1"))));
+    await check(`${who} can't change a repeat delivery directly`, assertFails(setDoc(doc(db, "repeats/r1"), { state: "ended" }, { merge: true })));
+  }
+  await check("owner can't read another shop's repeat deliveries", assertFails(getDoc(doc(ownerS2, "repeats/r2"))));
+}
+
 // "Try it first" (features/site/tryout.ts): a shopper adds one to one seen count of a running test, and nothing else.
 {
   const test = { name: "New look", status: "running", startedAt: "2026-12-24T12:00:00.000Z", seenA: 0, seenB: 0, boughtA: 0, boughtB: 0 };

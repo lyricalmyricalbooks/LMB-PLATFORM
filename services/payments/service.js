@@ -244,6 +244,14 @@ const subscriptionUpdateParams = (params) => {
   if (out.metadata !== undefined && (!plainObject(out.metadata) || !Object.values(out.metadata).every((v) => typeof v === "string" && v.length <= 500))) throw bad("metadata must be short text values");
   return out;
 };
+// Repeat deliveries: the holder of a card a shopper agreed to keep, by email, name and the order it began with.
+const customerParams = (params) => {
+  const out = only(params, ["email", "name", "metadata"]);
+  if (typeof out.email !== "string" || !/^[^\s@]+@[^\s@]+$/.test(out.email) || out.email.length > 254) throw bad("email is needed");
+  if (out.name !== undefined && (typeof out.name !== "string" || out.name.length > 200)) throw bad("name must be short text");
+  if (out.metadata !== undefined && (!plainObject(out.metadata) || !Object.values(out.metadata).every((v) => typeof v === "string" && v.length <= 500))) throw bad("metadata must be short text values");
+  return out;
+};
 const invoiceListParams = (params) => {
   const out = only(params, ["subscription", "limit", "status", "starting_after"]);
   idFor("sub", out.subscription);
@@ -263,6 +271,7 @@ const SHOP_OPS = Object.freeze({
   // The card a booking page saved (card on file): its setup or payment intent, with the card's brand and last four.
   "checkout.sessions.retrieve": { method: "GET", path: (a) => `/v1/checkout/sessions/${idFor("cs", a.id)}`, params: (p) => expandOnly(p, ["setup_intent.payment_method", "payment_intent.payment_method"]) },
   "checkout.sessions.expire": { method: "POST", path: (a) => `/v1/checkout/sessions/${idFor("cs", a.id)}/expire`, params: (p) => only(p, []) },
+  "customers.create": { method: "POST", path: () => "/v1/customers", params: customerParams },
   "subscriptions.retrieve": { method: "GET", path: (a) => `/v1/subscriptions/${idFor("sub", a.id)}`, params: (p) => expandOnly(p, ["default_payment_method", "latest_invoice"]) },
   "subscriptions.update": { method: "POST", path: (a) => `/v1/subscriptions/${idFor("sub", a.id)}`, params: subscriptionUpdateParams },
   "subscriptions.cancel": { method: "DELETE", path: (a) => `/v1/subscriptions/${idFor("sub", a.id)}`, params: (p) => only(p, []) },
