@@ -56,6 +56,7 @@ function setup({ platform = true, owner = true, checkout = "card", admin = true,
   const closed = [];
   const refunds = [];
   const sessions = new Map();
+  const down = { on: false }; // the card provider can't be reached
   const subs = new Map();
   const ended = [];
   // Per bucket and key, like the real limiter: a counter per window that never resets inside a test.
@@ -67,11 +68,11 @@ function setup({ platform = true, owner = true, checkout = "card", admin = true,
       sessions.set(id, { id, payment_status: "unpaid", status: "open", amount_total: params.line_items[0].price_data.unit_amount, metadata: params.metadata, payment_intent: null });
       return { id, url: `https://pay.example/${id}` };
     },
-    async read(id) { return sessions.get(id) || null; },
-    async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.payment_status !== "paid") s.status = "expired"; },
+    async read(id) { if (down.on) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return sessions.get(id) || null; },
+    async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.payment_status !== "paid" && s.status !== "complete") s.status = "expired"; },
     ...(checkout === "card" ? { subscriptions: {
       async read(id) { return subs.get(id) ? { id, status: subs.get(id).status, periodEnd: "2026-12-18T13:00:00.000Z", endedAt: "" } : null; },
-      async invoices(id) { return (subs.get(id)?.invoices || []).slice().reverse(); },
+      async invoices(id) { if (down.invoices) throw new Error("Stripe is down"); return (subs.get(id)?.invoices || []).slice().reverse(); },
       async endNow(id) { subs.get(id).status = "canceled"; ended.push(id); return { id, status: "canceled" }; },
     } } : {}),
   };
@@ -121,7 +122,7 @@ function setup({ platform = true, owner = true, checkout = "card", admin = true,
   const pay = (i = 0) => { const s = sessions.get(`cs_test_${String(i).padStart(8, "0")}`); s.payment_status = "paid"; s.status = "complete"; s.payment_intent = `pi_${i}`; };
   const doc = async (c, id) => (await db.collection(c).doc(id).get()).data();
   const blockedToday = async () => doc("givingBlocked", clock.now.toISOString().slice(0, 10));
-  return { db, desk, clock, emails, opened, closed, refunds, sessions, subs, ended, seed, pub, adm, later, form, give, pay, doc, blockedToday };
+  return { db, desk, down, clock, emails, opened, closed, refunds, sessions, subs, ended, seed, pub, adm, later, form, give, pay, doc, blockedToday };
 }
 
 describe("on only while both switches are", () => {
@@ -181,6 +182,18 @@ describe("giving", () => {
     await t.give();
     expect((await t.pub({ action: "giftView", giftId: "gift0001", key: "b".repeat(48) })).statusCode).toBe(404);
   });
+  test("a page that can't be read is never taken for unpaid: the gift waits and is confirmed later", async () => {
+    const t = setup();
+    await t.seed();
+    await t.give();
+    t.pay(0);
+    t.down.on = true;
+    t.later(3 * 3600);
+    expect(await t.desk.sweep()).toMatchObject({ confirmed: 0, closed: 0 });
+    t.down.on = false;
+    expect(await t.desk.sweep()).toMatchObject({ confirmed: 1, closed: 0 });
+  });
+
   test("an unpaid page is closed by the sweep after it runs out", async () => {
     const t = setup();
     await t.seed();
@@ -593,6 +606,53 @@ describe("monthly gifts (M3d)", () => {
     t.later(7 * 3600);
     await t.desk.sweep();
     expect((await t.doc("givingPledges", "gift0001")).months).toBe(2);
+  });
+
+  test("a month written down but never confirmed (the server stopped in between) is finished on the next look", async () => {
+    const t = setup();
+    await t.seed();
+    await start(t);
+    subscribe(t);
+    paidMonth(t, 1);
+    await t.desk.sweep();
+    const [path, gift] = [...t.db.store.entries()].find(([k, g]) => k.startsWith("gifts/") && g.pledgeId);
+    // As it stood when the server stopped: written, not paid, the month not noted on the pledge.
+    t.db.store.set(path, { ...gift, status: "held", paidAt: undefined });
+    t.db.store.set("givingPledges/gift0001", { ...t.db.store.get("givingPledges/gift0001"), invoices: [], months: 0, checkAfter: null });
+    await t.desk.sweep();
+    await t.desk.sweep();
+    expect(t.db.store.get(path)).toMatchObject({ status: "paid", paymentIntent: "pi_m1" });
+  });
+
+  test("a finished page that can't be read keeps the monthly gift waiting, and ending it then isn't pretended", async () => {
+    const t = setup();
+    await t.seed();
+    await start(t);
+    subscribe(t);
+    t.down.on = true;
+    t.later(40 * 60);
+    await t.desk.sweep();
+    expect((await t.doc("givingPledges", "gift0001")).status).toBe("held");
+    expect((await t.pub({ action: "pledgeEnd", pledgeId: "gift0001", key: "1".padStart(48, "a") })).statusCode).toBe(409);
+    t.down.on = false;
+    expect((await t.pub({ action: "pledgeEnd", pledgeId: "gift0001", key: "1".padStart(48, "a") })).body.pledge.status).toBe("ended");
+    expect(t.ended).toEqual(["sub_1"]);
+  });
+
+  test("a gift that ended isn't closed until its last paid month was read", async () => {
+    const t = setup();
+    await t.seed();
+    await start(t);
+    subscribe(t);
+    paidMonth(t, 1);
+    t.subs.get("sub_1").status = "canceled";
+    t.down.invoices = true;
+    await t.desk.sweep();
+    expect(await t.doc("givingPledges", "gift0001")).toMatchObject({ status: "active", months: 0 });
+    t.down.invoices = false;
+    t.later(7 * 3600);
+    await t.desk.sweep();
+    expect(await t.doc("givingPledges", "gift0001")).toMatchObject({ status: "ended", months: 1 });
   });
 
   test("the giver ends it from their link; a wrong key finds nothing", async () => {

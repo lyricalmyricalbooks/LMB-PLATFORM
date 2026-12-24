@@ -238,8 +238,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   bringBack: {
-    intro: "Two emails that go out by themselves, to people who said yes to email. Both are off until you turn them on.",
+    intro: "Emails that go out by themselves: about a cart left at checkout, and after an order. Only the first cart reminder is on until you turn on more.",
     parts: [
+      { title: "Left in the cart", text: "Up to three reminders after someone leaves the checkout. They stop once they buy or empty the cart.", at: ["Left in the cart"] },
+      { title: "A code in the last one", text: "The last reminder can give 10% off or something else. Each person gets their own code, and it works once.", at: ["Last reminder"] },
       { title: "A hello after the first order", text: "Goes a few days after someone buys from you for the first time, with what they bought.", at: ["A hello after the first order"] },
       { title: "We've missed you", text: "Goes once, after a while without an order, with your three newest products.", at: ["We've missed you"] },
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
@@ -378,6 +380,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Close your shop", text: "Close it to shoppers. You can still sign in, download everything or open it again.", at: ["Close your shop"] },
       { title: "What happens next", text: "The dates: closed to shoppers, reminder emails, then deleted after 90 days.", at: ["What happens next"] },
       { title: "Just a quiet season?", text: "Pause for one to three months at a lower price instead. Your address and products stay.", at: ["Just a quiet season?"] },
+    ],
+  },
+  "settings/refer": {
+    intro: "Invite another shop with your own link. Once they pay their first bill, you both get a free month.",
+    parts: [
+      { title: "Your link", text: "Copy it, email it or message it. It's yours for good, so send it to as many people as you like.", at: ["Know someone who'd like their own shop?"] },
+      { title: "Your next bill", text: "What it comes to, with any free month already taken off. What your shop uses is still billed.", at: ["Your next bill"] },
+      { title: "Shops you invited", text: "How far each one has got: signed up, on their free trial, then paying.", at: ["Shops you invited"] },
     ],
   },
   "settings/plan": {

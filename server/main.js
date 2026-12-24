@@ -1,7 +1,7 @@
 // The hosted server's start. The same code runs as two Cloud Run services, told apart by PLATFORM_ROLE:
 //
 //   PLATFORM_ROLE=api    platform-api: the web door and the other public addresses (server/world.js handle). Firebase
-//                        Hosting sends /api/**, /tips/off and /checkup/off here (waitlist/firebase.json).
+//                        Hosting sends /api/**, /tips/off, /checkup/off and /from/** here (waitlist/firebase.json).
 //   PLATFORM_ROLE=jobs   platform-jobs: POST /jobs/<name> runs one scheduled job (server/jobs.js). Private: Cloud Run
 //                        lets only the scheduler's account call it.
 //

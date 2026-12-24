@@ -42,4 +42,14 @@ describe("photos on the page", () => {
     expect(photoTarget(d, { sectionId: "cols", blockId: "zz", key: "imageUrl" }, schema)).toBeNull();
     expect(applyPhotoFocus(d, { sectionId: "hero", key: "title", x: 10, y: 10 }, schema)).toBe(d);
   });
+
+  it("at phone size, moves the photo phones have of their own and leaves the other alone", () => {
+    const own = applyPhotoPatch(design(), { sectionId: "hero", key: "imageUrl" }, { imageUrl__phone: "https://example.com/p.jpg" }, schema);
+    const moved = sectionOf(applyPhotoFocus(own, { sectionId: "hero", key: "imageUrl", x: 10, y: 20 }, schema, true), "hero").settings;
+    expect(moved).toMatchObject({ imageUrl__phone__focalX: 10, imageUrl__phone__focalY: 20 });
+    expect(moved.imageUrl__focalX).toBeUndefined();
+    expect(photosOf(moved, getSectionFields("ImageWithTextSection"), "hero", null, true)[0]).toMatchObject({ focalX: 10, focalY: 20 });
+    // Without one of their own, phones share the photo and its place.
+    expect(sectionOf(applyPhotoFocus(design(), { sectionId: "hero", key: "imageUrl", x: 10, y: 20 }, schema, true), "hero").settings.imageUrl__focalX).toBe(10);
+  });
 });

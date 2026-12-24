@@ -38,6 +38,7 @@
 // Screen 2 (plan 6.2): the press may choose its web address (`checkAddress` rules, free in the registry and among
 // sign-ups), answers "What do you sell?" (skippable) and ticks the terms box. The terms' version and the date are
 // stored on the sign-up row once (terms/terms.js acceptanceRecord); signing up again keeps the first agreement.
+import { SHOP_ID } from "../services/billing/referralOffer.js";
 import { createHash, randomBytes } from "node:crypto";
 import { ADDRESS_SUFFIX, checkAddress, checkSignup, isEmail, slugFromPressName } from "./form.js";
 import { offerOf } from "./kinds.js";
@@ -75,6 +76,9 @@ export function personOf(claims) {
   if (!claims.email || claims.email_verified !== true) throw new SignupError(403, "Confirm your email address first: use the link we sent, or sign in with Google.");
   return { accountId: claims.uid, email: String(claims.email).toLowerCase(), name: typeof claims.name === "string" ? claims.name.slice(0, 120) : "" };
 }
+
+/** The shop whose invite was opened (Refer a shop), when it is a shop id at all; billing checks that it is a real, open one. */
+const fromOf = (input) => (typeof input?.from === "string" && SHOP_ID.test(input.from) ? { from: input.from } : {});
 
 export function createSignup({ accounts, signups, registry, billing, email, auth, throttle, settings, invites = null, admins = [], live = () => liveSettings(), now = () => new Date(), suffix = randomSuffix }) {
   const at = () => now().toISOString();
@@ -129,7 +133,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
   /** Starts the trial (once) and makes the person the shop's owner on their account (once). */
   async function begin(row, person) {
     if (!row.trialStartedAt) {
-      const plan = await billing.startTrial({ account: person, shopId: row.shopId, pressName: row.pressName, plan: row.plan, country: row.country, ...(row.language ? { language: row.language } : {}) });
+      const plan = await billing.startTrial({ account: person, shopId: row.shopId, pressName: row.pressName, plan: row.plan, country: row.country, ...(row.language ? { language: row.language } : {}), ...(row.from ? { from: row.from } : {}) });
       row = { ...row, trialStartedAt: at(), billingStatus: plan.status, trialEnd: plan.trialEnd ?? null };
       await signups.set(row.shopId, row);
     }
@@ -184,7 +188,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         // The email language too: a choice made now replaces the earlier one, and none (automatic) clears it.
         const { language: _earlier, ...kept } = row;
         const { alsoSells: _asked, productGroups: _groups, sellsProducts: _both, kinds: _kinds, otherSells: _words, leadSide: _lead, ...rest } = kept;
-        row = { ...rest, ...(details.alsoSells ? { alsoSells: details.alsoSells } : {}), ...(details.productGroups ? { productGroups: details.productGroups } : {}), ...(details.sellsProducts ? { sellsProducts: true } : {}), ...offerOf(input), pressName, plan, country, currency, answer, publishes, paymentProvider, ...(details.language ? { language: details.language } : {}), ...(details.timeZone ? { timeZone: details.timeZone } : {}) };
+        row = { ...rest, ...fromOf(input), ...(details.alsoSells ? { alsoSells: details.alsoSells } : {}), ...(details.productGroups ? { productGroups: details.productGroups } : {}), ...(details.sellsProducts ? { sellsProducts: true } : {}), ...offerOf(input), pressName, plan, country, currency, answer, publishes, paymentProvider, ...(details.language ? { language: details.language } : {}), ...(details.timeZone ? { timeZone: details.timeZone } : {}) };
         await signups.set(row.shopId, row);
       }
       if (!row) {
@@ -217,6 +221,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
           ...(details.productGroups ? { productGroups: details.productGroups } : {}),
           ...(details.sellsProducts ? { sellsProducts: true } : {}),
           ...offerOf(input),
+          ...fromOf(input),
           ...(details.language ? { language: details.language } : {}),
           ...agreement,
           paymentProvider: details.paymentProvider,

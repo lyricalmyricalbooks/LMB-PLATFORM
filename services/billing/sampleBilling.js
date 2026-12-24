@@ -38,7 +38,7 @@ const HST = Object.freeze({ words: "HST (13%), Ontario", rate: 0.13 });
 /** The shop documents the sample plan and status live in (shopPlan.js PLAN_DOC, STATUS_DOC). */
 export { PLAN_DOC as SAMPLE_PLAN_DOC, STATUS_DOC as SAMPLE_STATUS_DOC } from "./shopPlan.js";
 /** The read calls answered from the sample; `download` and `open-bookings` pass through to the real handlers. */
-export const SAMPLE_READS = Object.freeze(["status", "costs", "upcoming", "payment-methods", "invoices", "details", "payment-way"]);
+export const SAMPLE_READS = Object.freeze(["status", "costs", "upcoming", "payment-methods", "invoices", "details", "payment-way", "referrals"]);
 const NOT_BILLING = new Set(["download", "open-bookings", "terms", "agree-terms"]);
 
 /** The first of the month `back` months before `now`'s, as an ISO time. */
@@ -428,6 +428,21 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
         tax: tax ? money(tax) : "",
         total: money(beforeTax + tax),
         cents: { beforeTax, tax },
+      },
+    };
+  }
+  if (call === "referrals") {
+    // Refer a shop: made-up friends, one at each step. A test shop's link opens sign-up like any other but earns nothing.
+    const days = (n) => new Date(now.getTime() + n * DAY).toISOString();
+    return {
+      referrals: {
+        link: `${settings?.platformUrl ?? ""}/from/${row.shopId}`,
+        offer: { months: 1, amount: "" }, left: "",
+        bill: sampleBillingAnswer("upcoming", row, { settings, now, email }).bill,
+        shops: [
+          { name: "Harbour Ceramics", invitedAt: days(-5), step: 2, state: "trial", until: days(9) },
+          { name: "Juniper Tea", invitedAt: days(-74), step: 3, state: "paid" },
+        ],
       },
     };
   }

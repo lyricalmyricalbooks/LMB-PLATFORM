@@ -34,6 +34,8 @@
 //   POST /api/billing/details                  { shopId } -> { details }: name, email for bills, address, tax number
 //   POST /api/billing/details/save             { shopId, name, email, address, taxNumber } -> { saved }
 //   POST /api/billing/upcoming                 { shopId } -> { bill }: the next bill line by line, or null
+//   POST /api/billing/referrals                { shopId } -> { referrals }: Refer a shop: the invite link, the offer, the
+//                                  next bill and each shop invited (services/billing/shopReferrals.js)
 //   POST /api/billing/pay-now                  { shopId } -> { paid } or { needsConfirming, url }
 //   POST /api/billing/add-on                   { shopId, addOn: "bank-feed", on } -> { addOns }: the bank feed add-on
 //                                  (given `bankFeed`, services/bankfeed); off disconnects the shop's banks first
@@ -190,6 +192,7 @@ export function billingCalls({ billing, paymentWay = null, settings, exports = n
       "payment-methods/remove": { run: payerOnly(async (shopId, body) => billing.removeCard({ shopId, cardId: cardId(body) })), secondStep: true },
       details: { run: async (shopId) => ({ details: await billing.billingDetails(shopId) }) },
       "details/save": { run: payerOnly(async (shopId, { name, email, address, taxNumber }) => billing.saveBillingDetails({ shopId, name, email, address, taxNumber })), secondStep: true },
+      referrals: { run: async (shopId) => ({ referrals: await billing.referrals(shopId) }) },
       upcoming: { run: async (shopId) => ({ bill: await billing.upcomingBill(shopId) }) },
       "pay-now": { run: async (shopId) => billing.payNow({ shopId }) },
     });
@@ -285,6 +288,7 @@ export function billingRoutes({ billing, paymentWay = null, bankFeed = null, met
  * the app closes, and nothing but keeping the closing app. It is held to a per-network limit (signup/limits.js).
  *
  *   POST /api/billing/keep-by-link  { shopId, token } -> { plan, changed }
+ *   GET  /api/invite?from=<shopId>  -> { invite: { name, offer } | null }
  */
 export const billingPublicRoutes = ({ billing }) => ({
   "POST /api/billing/keep-by-link": async (request) => {
@@ -295,4 +299,6 @@ export const billingPublicRoutes = ({ billing }) => ({
     const row = await billing.keepClosingAppsByLink({ shopId, token });
     return { plan: row.plan, changed: row.changed };
   },
+  // The sign-up page opened from a shop's invite link: that shop's public name and the offer, or null for no such invite.
+  "GET /api/invite": async (request) => ({ invite: await billing.referralInvite(String(request.query?.from ?? "")).catch(() => null) }),
 });

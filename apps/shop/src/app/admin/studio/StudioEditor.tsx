@@ -122,7 +122,8 @@ import { categoryOptions } from "./pickers";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaPickerContext } from "./mediaPicker";
 import { collectStrings, pickPatch, type UsagePlace } from "./mediaLibrary";
-import { altKeyOf, applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem } from "./canvasPhoto";
+import { altKeyOf, applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem, photoRecord } from "./canvasPhoto";
+import { phoneKey } from "../../features/site/mediaRef";
 import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
@@ -154,7 +155,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 // Connected text (a $dyn value or {{tokens}}) opens the inspector instead of being typed over in the preview.
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
-import { createPageCamera, type PageCamera, type Snap } from "./pageCamera";
+import { createPageCamera, PART_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import { previewPath } from "./previewPaths";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
 import { deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock } from "./sectionLibrary";
@@ -333,6 +334,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const canvasWidth = device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10);
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches);
   const narrowRef = useRef(narrow); narrowRef.current = narrow;
+  const deviceRef = useRef(device); deviceRef.current = device;
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
     if (!media) return;
@@ -353,7 +355,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
   /** One piece of words clicked on the page, whose own short panel is open. */
   const [piece, setPiece] = useState<Piece | null>(null);
-  const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string } | null>(null);
+  const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string; /** Choosing the photo phones get. */ phone?: boolean } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
   // The section list's search and filters, and the preview's screen width and zoom: both wait in a ⋯ menu until asked for.
@@ -801,6 +803,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const setScopedStyle = (group: string, path: string, value: any) => {
     if (WIDTH_KEYS.has(path) && device === "desktop" && value != null) setDesktopWidth(w => screenForWidth(w, Number(value)));
     if (styleScope === "page" && PAGE_STYLE_GROUPS.has(group)) change(d => applyPageStyle(d, template.id, path, value));
+    // Most looks also name one font for the whole website, which would win over the reading font picked here.
+    else if (path === "bodyFont" && value && design.font) change(d => applyGlobalStyle(applyGlobalStyle(d, "font", undefined, surfaceIds), path, value, surfaceIds), { label: "Change the reading font" });
     else setStyle(path, value);
   };
 
@@ -949,6 +953,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return taken.get(path) ?? null;
   }, [books, pages, settings, productSlug, collectionSlug, sharedPageSlug]);
 
+  /** The page being designed, as it would look with another look on (Look). */
+  const lookPicture = useCallback((d: any, wanted: () => boolean) =>
+    camera().page(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages }), pictureState.current(d), wanted, PART_WIDTH),
+  [template.id, template.pageSlug, productSlug, collectionSlug, sharedPageSlug, pages]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Full-screen "Preview in new tab" windows listen on this channel (features/site/previewTab.ts).
   const channelRef = useRef<BroadcastChannel | null>(null);
   const tabSeenRef = useRef(false);
@@ -1016,7 +1025,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const blockKeys = getBlockFields(section.type).map(f => f.key);
       for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? ""), style: block.wordStyles?.[field.key], link: linkKeyFor(field.key, blockKeys) });
       canvas.push({sectionId:section.id,blockId:block.id,actions:contextCapabilities(designRef.current, section.id, block.id, getBlocksKey),gaps:[],bounds:{}});
-      photos.push(...photosOf(block, getBlockFields(section.type), section.id, block.id));
+      photos.push(...photosOf(block, getBlockFields(section.type), section.id, block.id, device === "mobile"));
       scanBlocks(section, block.children || [], linked || Boolean(block.sharedBlockId));
     });
     // Every section list the preview can render, including the header (under the header) and pop-up groups,
@@ -1035,7 +1044,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       canvas.push({sectionId:section.id,blockId:null,name:sectionTitle(section).label,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
       const sectionKeys = getSectionFields(section.type).map(f => f.key);
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? ""), style: section.settings.wordStyles?.[field.key], link: linkKeyFor(field.key, sectionKeys) });
-      photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null));
+      photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null, device === "mobile"));
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
@@ -1178,7 +1187,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** Choose a photo, for one photo on the page. */
   const choosePhoto = (at: { sectionId: string; blockId: string | null; key: string }) => {
     setLeftTab("sections"); setAdding(null); setSelectedElement(null); setSelectedId(at.sectionId); setBlockId(at.blockId);
-    setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key }); setMobilePanel("settings");
+    const record = photoRecord(designRef.current, at.sectionId, at.blockId, getBlocksKey)?.record;
+    setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key, phone: device === "mobile" && !!record?.[phoneKey(at.key)] }); setMobilePanel("settings");
   };
   /** Words Make it yours is about to have typed: asked again when the page has loaded, until it answers. */
   const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; blockId?: string; key?: string } | null>(null);
@@ -1556,7 +1566,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (!target) return;
         const where = { sectionId: target.sectionId, blockId: target.blockId, key: target.key };
         if (d.type === "PHOTO_FOCUS") {
-          change(current => applyPhotoFocus(current, { ...where, x: d.x, y: d.y }, schema), { label: "Photo focus point" });
+          change(current => applyPhotoFocus(current, { ...where, x: d.x, y: d.y }, schema, deviceRef.current === "mobile"), { label: "Photo focus point" });
           say("ok", "That part of the photo now always shows, whatever the screen size.", undoAction());
           return;
         }
@@ -2447,7 +2457,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               nameField={(() => { const hit = essentialCopyField("siteName"); return hit ? <StudioCopyField field={hit.field} design={design} settings={settings} aiWhere={hit.group} onChange={value => setCopy("siteName", value)} /> : null; })()}
               logoField={(() => { const hit = essentialStyleField("logoUrl"); return hit ? renderStyleField(hit.group, hit.field) : null; })()}
               nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
-            {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change}
+            {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change} picture={lookPicture}
               starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds}
               field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }) : null; }}
               onEverySetting={() => { setLookOn(false); setLeftTab("style"); }}
@@ -2893,7 +2903,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
   );
   const inspectorPanel = partPanel || selected && (
-          <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null}
+          <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
             onSaveColours={async colours => {
               const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });
@@ -2982,15 +2992,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const photoAlt = photoNow ? altKeyOf(photoNow.key, photoNow.fields) : undefined;
   const usedPhotos = useMemo(() => photoPick ? [...new Set(collectStrings(design)
     .filter(s => /(image|photo|picture|poster)url$|^(image|photo|src)$/i.test(String(s.path[s.path.length - 1])) && /^(https?:\/\/|\/|data:image)/.test(s.value)).map(s => s.value))].slice(0, 24) : [], [photoPick, design]);
+  // Phones can have a photo of their own. A field with a phone twin already (Image banner) keeps using that one.
+  const photoKey = photoNow ? (photoPick!.phone ? phoneKey(photoNow.key) : photoNow.key) : "";
+  const phoneChoice = photoNow && !photoNow.key.startsWith("mobile") && !photoNow.fields.some(f => f.key === `mobile${photoNow.key[0].toUpperCase()}${photoNow.key.slice(1)}`);
   const putPhoto = (patch: (record: any) => Record<string, any>) => {
     const where = photoPick;
     if (!where) return;
-    change(current => { const now = photoTarget(current, where, photoSchema); return now ? applyPhotoPatch(current, where, patch(now.record), photoSchema) : current; }, { label: "Change photo" });
+    change(current => { const now = photoTarget(current, where, photoSchema); return now ? applyPhotoPatch(current, where, patch(now.record), photoSchema) : current; }, { label: where.phone ? "Change photo on phones" : "Change photo" });
   };
   const photoPanel = photoNow && selected && <div className="studio-inspector">
     <div className="studio-inspector-top"><BackPill label={sectionTitle(selected).label} onClick={() => setPhotoPick(null)} /></div>
-    <StudioPhotoPanel lib={mediaLib} current={String(photoNow.record?.[photoNow.key] || "")} used={usedPhotos} say={(kind, text) => say(kind, text)}
-      onPick={item => putPhoto(record => pickPatch(photoNow.key, item, record))} onUse={url => putPhoto(() => ({ [photoNow.key]: url, [`${photoNow.key}__media`]: undefined }))}
+    <StudioPhotoPanel lib={mediaLib} current={String(photoNow.record?.[photoKey] || photoNow.record?.[photoNow.key] || "")}
+      phones={phoneChoice ? { on: !!photoPick!.phone, own: !!photoNow.record?.[phoneKey(photoNow.key)],
+        onSwitch: on => { setPhotoPick(p => p && { ...p, phone: on }); if (!narrow) setDevice(on ? "mobile" : "desktop"); },
+        onSame: () => putPhoto(() => Object.fromEntries(["", "__media", "__focalX", "__focalY"].map(k => [`${phoneKey(photoNow.key)}${k}`, undefined]))) } : undefined} used={usedPhotos} say={(kind, text) => say(kind, text)}
+      onPick={item => putPhoto(record => pickPatch(photoKey, item, record))} onUse={url => putPhoto(() => ({ [photoKey]: url, [`${photoKey}__media`]: undefined }))}
       shows={photoAlt ? String(photoNow.record?.[photoAlt] ?? "") : undefined} onShows={text => { const where = photoPick!; change(current => applyPhotoAlt(current, where, text, photoSchema), { label: "Photo description" }); }}
       onMore={() => { const where = photoPick!; setPhotoPick(null); setSectionField({ sectionId: where.sectionId, key: where.key, nonce: Date.now() }); }} />
   </div>;

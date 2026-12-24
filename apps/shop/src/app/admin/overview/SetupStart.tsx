@@ -5,9 +5,10 @@ import { platformCardsProvider, shopProfile } from "../../../lib/shopProfile";
 import { sellsGroups, shopGroups } from "../../../shared/productTypes";
 import { adminApi } from "../api";
 import type { BringMarker } from "../bringShop";
-import { firstWeekSteps, growSteps, progressToSave, shopIsOpen, showGrow, type FirstWeekDoc, type FirstWeekFacts, type WelcomeDone } from "../firstWeek";
+import { firstWeekSteps, growIntro, growSteps, progressToSave, shopIsOpen, showGrow, type FirstWeekDoc, type FirstWeekFacts, type WelcomeDone } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import type { PaymentsMarker } from "../paymentsStage";
+import { MOVE_HIDDEN, moveSteps, moveUnfinished, movingShop } from "../moveProgress";
 import { returnNotice } from "../platformPayments";
 import { usePlatformStarters } from "../platformStarters";
 import { GROUPS_CHANGED_EVENT } from "../productGroups";
@@ -18,12 +19,13 @@ import { givenShopName } from "../pressDetails";
 import { jumpWhenShown } from "../settingsLayout";
 import { chosenDesign, chosenLook, keptFile, type SetupHandover } from "../setupHandover";
 import type { ShippingMarker } from "../shippingStage";
-import { SELLS_CHANGED_EVENT } from "../shopWords";
+import { SELLS_CHANGED_EVENT, useShopWords } from "../shopWords";
 import { startersForKind } from "../websiteChoice";
 import { AddressStage } from "./AddressStage";
 import { firstOrderToCelebrate } from "./firstOrder";
 import { FirstOrderCard } from "./FirstOrderCard";
 import { OPEN_ASKED_EVENT, setRunLeft, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
+import { HomeRow, Ring } from "./HomeTiles";
 import { HoursStage } from "./HoursStage";
 import { KeptFileCard } from "./KeptFileCard";
 import { MoveNow } from "./MoveNow";
@@ -64,9 +66,11 @@ export type SetupView = "page" | "board" | null;
  * platform writes when a shop is made; a shop without it shows none of this. `settings` is settings/website as Home read
  * it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, shippingProfiles, failed = false, onView, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onBookCreated, onStockChanged, growSlot }: {
-  /** Where Grow your shop is drawn once the shop is open (under Home's figures); null while Home hasn't drawn it, absent to draw it here. */
-  growSlot?: HTMLElement | null;
+export function SetupStart({ books, orders, readiness, settings, bookings, shippingProfiles, failed = false, onView, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onBookCreated, onStockChanged, minuteSlot, onMinute }: {
+  /** Once the shop is open, moving in and Grow your shop are rows of Home's "When you have a minute" (HomeMinute.tsx), drawn here; null until that tile is there. */
+  minuteSlot?: HTMLElement | null;
+  /** How many rows there are for it. */
+  onMinute?: (rows: number) => void;
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
   bookings?: BookingsFacts | null;
   shippingProfiles?: any[] | null;
@@ -86,6 +90,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   /** The whole old shop came over, or was taken back: read the shop's products again. */
   onStockChanged?: () => void;
 }) {
+  const w = useShopWords();
   const [doc, setDoc] = useState<FirstWeekDoc | null>(null);
   // Which whole-website starters the control room offers (control-room/starterSites.js).
   const starters = usePlatformStarters();
@@ -163,6 +168,10 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
 
   const board = !!doc && doc.plan !== "stockroom" && (opened ? settings !== null : setupBoardShows(doc, settings, orders));
   const growing = !!doc && !board && shopIsOpen(facts.settings) && showGrow(doc, growSteps(doc, facts as FirstWeekFacts), facts as FirstWeekFacts);
+  const moving = !!doc && !board && movingShop(doc) && !doc.done?.[MOVE_HIDDEN];
+  const [listOpen, setListOpen] = useState<"move" | "grow" | null>(null);
+  const minuteRows = (moving ? 1 : 0) + (growing ? 1 : 0);
+  useEffect(() => { onMinute?.(minuteRows); }, [minuteRows, onMinute]);
   const firstOrder = doc && !board ? firstOrderToCelebrate(orders, doc.done?.firstOrder) : null;
   const look = doc?.welcome?.theme && !doc.welcome.skipped ? { theme: doc.welcome.theme, style: (doc.welcome as WelcomeDone & { style?: string }).style } : null;
   const tiles = useMemo(() => (doc && board ? setupTiles(doc, facts as any, websiteName(look, starters)) : []), [doc, board, facts, starters]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -329,6 +338,17 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
     return null;
   };
 
+  // Home's "When you have a minute": each list is one row with a ring of how far along it is, and opens in a window.
+  const moveRow = () => {
+    const steps = moveSteps(doc), done = steps.filter((x) => x.done).length, next = steps.find((x) => !x.done);
+    return <HomeRow key="move" pic={<Ring done={done} of={steps.length} />} title={next ? "Finish moving in" : "You're all moved in"}
+      note={next ? `${done} of ${steps.length} done, ${w(next.title).toLowerCase()} next` : "See what came over"} onOpen={() => setListOpen("move")} />;
+  };
+  const growRow = () => {
+    const steps = growSteps(doc, facts as FirstWeekFacts).filter((x) => x.group === "grow"), done = steps.filter((x) => x.done).length;
+    return <HomeRow key="grow" pic={<Ring done={done} of={steps.length} />} title="Grow your shop" note={`${done} of ${steps.length} done`} onOpen={() => setListOpen("grow")} />;
+  };
+
   const extra = [
     { label: "Sales tax", onClick: () => leaveTo("taxes") },
     { label: "Policies", onClick: () => toDetails("gs-policies") },
@@ -343,8 +363,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
       {showLateFile && <KeptFileCard books={books!} kept={lateFile!} onDone={() => record({ done: { setupFile: new Date().toISOString() } }, null, () => {})} />}
       {!board ? <>
         {firstOrder && <FirstOrderCard order={firstOrder} onDone={() => record({ done: { firstOrder: new Date().toISOString() } }, null, () => {})} onOpen={onOpen} />}
-        {growing && (growSlot === undefined ? <SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} />
-          : growSlot && createPortal(<SetupGuideCard doc={doc} setDoc={setDoc} facts={facts} onOpen={onOpen} />, growSlot))}
+        {minuteSlot && createPortal(<>{moving && moveRow()}{growing && growRow()}</>, minuteSlot)}
       </> : onPage ? <SetupPage key={page} onClose={closePage}>{stage()}</SetupPage>
         : reading ? <SectionCard collapsible={false}><LoadingState label="Opening Home…" /></SectionCard>
         : <SetupHome tiles={tiles} needs={needs} name={shopName} just={just} look={look} websites={startersForKind(kind, starters)}
@@ -375,7 +394,14 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
         {practice && <PracticeBooking locale="en-CA" t={(en) => en} onEdit={() => { setPractice(false); leaveTo("bookings"); }} />}
       </Dialog>
       {!onPage && <MoveNow onOpen={() => { if (board) openPage("bring"); else window.location.hash = "#settings/move"; }} />}
-      {!onPage && <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />}
+      {board && !onPage && <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />}
+      <Dialog open={listOpen === "move" && moving} onClose={() => setListOpen(null)} title={moveUnfinished(doc) ? "Your move so far" : "You're all moved in"} mark={null}
+        description={moveUnfinished(doc) ? "Each part is optional and safe to repeat." : "Everything from your old shop has come over."}>
+        <MoveProgressCard inWindow doc={doc} setDoc={setDoc} onOpen={onOpen} />
+      </Dialog>
+      <Dialog open={listOpen === "grow" && growing} onClose={() => setListOpen(null)} title="Grow your shop" description={growIntro(doc)} mark={null}>
+        <SetupGuideCard inWindow doc={doc} setDoc={setDoc} facts={facts} onOpen={(tab) => { setListOpen(null); onOpen?.(tab); }} />
+      </Dialog>
     </OpenerShopContext.Provider>
   );
 }

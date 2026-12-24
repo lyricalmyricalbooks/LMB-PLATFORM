@@ -100,6 +100,8 @@ const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests
 const { reviewPhotoActions } = require("./reviewPhotos");
 const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./priceDrop");
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
+const cartReminderWords = require("./shared/cartReminders");
+const { noteCartBought } = require("./cartReminderJobs");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -3831,6 +3833,9 @@ const DEFAULT_NOTIFICATIONS = {
     signoff: "Thanks,\nThe {{shop_name}} team",
     enabled: true
   },
+  // Marketing › Bring people back › Left in the cart: the second and last reminder, both off by default.
+  abandoned_cart_step2: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
+  abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -4188,6 +4193,11 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   // A required line (the gift-card code) comes back even if an edit removed it.
   let body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
   if (transform) body = transform(body);
+  // The last cart reminder with no offer says nothing about one.
+  if (templateId === "abandoned_cart_step3" && !vars.offer) {
+    subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
+    body = cartReminderWords.bodyWithoutOffer(body);
+  }
   let buttonText = template.buttonText !== undefined ? template.buttonText : fallback.buttonText;
   let signoff = template.signoff || fallback.signoff;
 
@@ -4472,6 +4482,7 @@ async function handleOrderUpdated(event) {
     }
     // Marketing › Bring people back: an order soon after one of its emails counts as "bought again" (bringBack.js).
     if (becamePaid) {
+      await noteCartBought({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a cart reminder's order for ${orderId}:`, err.message));
       await noteCameBack({ db, email: after.customer.email, order: after, optOutId }).catch(err => console.warn(`Could not note a returning customer for ${orderId}:`, err.message));
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {
@@ -5019,7 +5030,7 @@ const RESTOCK_BATCH = 5;
 const RESTOCK_BUDGET_MS = 240 * 1000;
 
 const jobs = scheduledJobs({
-  onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
+  onSchedule, admin, db, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
