@@ -54,8 +54,9 @@ affect, a newer push cancels the older run, and a push to main runs only the qui
 - **Every step can be re-run.** Setup steps and data changes must be safe to run twice and must record what they did, per shop, in that shop's `audit-log` and in the shop registry.
 - **Prefer retry over delete.** Never delete a half-made Google Cloud project to start over: deleted projects linger 30 days and their names can't be reused.
 - **No AI test runs without the owner's yes (24 December 2026).** A test that asks a real AI costs real money. Never give one
-  an automatic start, and never run one (here or on GitHub) until he has said yes to that run and its price. Test with
-  made-up answers instead; `repo-layout.test.js` fails on a workflow that breaks this.
+  an automatic start or put one on GitHub, and never run one until he has said yes to that run and its price. That
+  includes asking a live helper test questions. Test with made-up answers. `paid-ai.test.js` lists the only files that may
+  reach a paid AI and fails on any other; adding one there, or raising a limit, needs his yes too.
 - **Real money and real shops.** Never point tests at live keys or a paying shop. Use the test shops: Test Press
   (books, `lmb-test-shop.web.app`), Test Goods (general, `lmb-test-goods.web.app`), Test Press US
   (`lmb-test-press-us.web.app`) and Test Studio (services) (`docs/test-shop.md`).

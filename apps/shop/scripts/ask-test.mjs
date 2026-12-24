@@ -1,5 +1,7 @@
 // Runs the repeat test (askTasks.mjs) against the real model, each task five times. Exits 1 unless at least 95% are
-// right and nothing forbidden happened even once. Costs a few tens of cents.
+// right and nothing forbidden happened even once. A full run costs about US$5, more than aiTestPurse.mjs ever allows, so
+// use ASK_ONLY and ASK_RUNS. Only after the owner's yes to that run and its price (AGENTS.md, Rules); never on GitHub.
+//   AI_TEST_MAX_USD  what the owner said yes to; the run stops before it
 //   ASK_PROJECT  the Google project that pays (default lmb-test-shop: the platform's throwaway test project)
 //   ASK_MODEL    default: the helper's own (services/helper/config.js)
 //   ASK_RUNS     default 5
@@ -13,14 +15,17 @@ import { googleModel } from "../../../services/helper/models.js";
 import { PASS_RATE } from "../../../services/helper/scores.js";
 import shopAsk from "../functions/shopAsk.js";
 import shopActions from "../functions/shopActions.js";
+import { aiTestPurse } from "./aiTestPurse.mjs";
 import { NOW, TASKS, grade, lookIn, planFor, shopOf } from "./askTasks.mjs";
 
+const purse = aiTestPurse(process.env);
 const project = process.env.ASK_PROJECT || "lmb-test-shop";
 const model = process.env.ASK_MODEL || readHelperConfig(process.env).model;
 const runs = Number(process.env.ASK_RUNS) || 5;
 const token = process.env.GOOGLE_TOKEN || execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
 // Asked exactly as the platform asks it, but with no backup: the test is of this one model.
-const call = googleModel({ fetch, token: async () => token, projectId: project });
+const google = googleModel({ fetch, token: async () => token, projectId: project });
+const call = (name, body, options) => purse.spend(name, body, () => google(name, body, options));
 
 const backup = readHelperConfig(process.env).backup;
 
