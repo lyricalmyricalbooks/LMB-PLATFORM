@@ -1,0 +1,79 @@
+/* Tax & Bookkeeping › Reports (round two, 24 December 2026). The paper and its table are taxCentre.css. Tokens only (riso/adminThemes.css). */
+.rp-board.rp-rep { grid-template-columns: minmax(230px, 27fr) minmax(0, 73fr); align-items: stretch; }
+.rp-rep > * { grid-column: auto !important; align-self: stretch; }
+.rp-rep > .rp-rep-list { align-self: start; }
+.rp-btile.rp-rep-list { display: grid; gap: 14px; min-height: 0; padding: 16px 12px 14px; }
+.rp-rep-list select { display: none; }
+.rp-rep-list p { margin: 0 0 6px; padding: 0 10px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
+.rp-rep-list > div { display: grid; gap: 2px; }
+.rp-rep-list button { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: center; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 14px; background: none; color: var(--rp-text); font: 600 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-rep-list button:hover { background: var(--rp-surface-2); }
+.rp-rep-list button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: -2px; }
+.rp-rep-list i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--rp-surface-2); }
+.rp-rep-list button:hover i { background: var(--rp-surface); }
+.rp-rep-list [aria-current] { background: var(--rp-tile-sky) !important; color: var(--rp-on-tile); }
+.rp-rep-list [aria-current] i { background: color-mix(in srgb, var(--rp-surface) 82%, transparent); color: var(--rp-text); }
+
+.rp-rep-take { display: flex; flex: none; gap: 8px; }
+.rp:not(.studio-editor) .rp-rep-take .rp-btn { min-height: 38px; padding: 0 15px; font-size: 13.5px; }
+.rp:not(.studio-editor) .rp-rep-paper .rp-state[data-inline] { margin-top: 26px; padding: 0; }
+.rp-rep-table :is([data-slim], [data-slim-line]) { display: none; }
+.rp-rep-table [data-short] { overflow-wrap: normal !important; white-space: nowrap !important; }
+.rp:not(.studio-editor) .rp-rep-paper .rp-state .rp-btn { margin-top: 6px; padding: 0 15px; background: var(--rp-surface-2); }
+.rp-rep-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.rp-rep-day { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+.rp-rep-day .rp-input { width: auto; min-height: 38px; }
+.rp-rep-table { background: none !important; }
+.rp-rep-table :is(th, td) { padding-right: 16px; background: none !important; }
+.rp-rep-table :is(th, td):last-child { padding-right: 0; padding-left: 0; }
+.rp-rep-table :is(th, td):not([data-num]) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.rp-rep-table :is(th, td)[data-num] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-rep-table td:last-child { font-weight: 400; }
+.rp-rep-table [data-sum] td { font-weight: 600; }
+.rp-rep-table [data-head] th { padding-top: 22px; font-size: 15px; font-weight: 600; color: var(--rp-text); }
+.rp-rep-table tbody tr[data-head]:first-child th { padding-top: 8px; }
+.rp-rep-table [data-tone="bad"] { color: var(--rp-danger); }
+.rp-rep-table [data-tone="good"] { color: var(--rp-success); }
+.rp-rep-note { margin-top: 14px !important; max-width: 68ch; }
+.rp-rep-note + .rp-rep-note { margin-top: 4px !important; }
+.rp-rep-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 18px; }
+.rp:not(.studio-editor) .rp-rep-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+
+/* Three figures over the cash bars */
+.rp-rep-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.rp-rep-figs > div { container-type: inline-size; min-width: 0; padding: 14px 16px; border-radius: 14px; background: var(--rp-surface-2); }
+.rp-rep-figs > [data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-rep-figs > [data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp-rep-figs dt { font-size: 13.5px; line-height: 1.35; }
+.rp-rep-figs dd { margin: 4px 0 0; font-size: clamp(16px, 13cqi, 24px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The tax pack window */
+.rp-rep-pack { display: grid; gap: 20px; }
+.rp-rep-in { margin: 0; padding: 0; list-style: none; }
+.rp-rep-in li { display: flex; align-items: center; gap: 14px; padding: 11px 0; }
+.rp-rep-in li + li { border-top: 1px solid var(--rp-divider); }
+.rp-rep-in :is(b, small) { display: block; font-size: 14px; line-height: 1.4; }
+.rp-rep-in b { font-weight: 600; }
+.rp-rep-in small { font-size: 13px; color: var(--rp-text-muted); }
+
+@media (max-width: 1100px) { .rp-board.rp-rep { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) {
+  .rp-btile.rp-rep-list { padding: 0; background: none; }
+  .rp-rep-list > div { display: none; }
+  .rp-rep-list select { display: block; width: 100%; }
+}
+@media (max-width: 719px) {
+  .rp-rep-table [data-wide] { display: none; }
+  .rp-rep-table [data-slim] { display: table-cell; }
+  .rp-rep-table [data-slim-line] { display: block; }
+  .rp-rep-table [data-num]:has(+ [data-wide]:last-child) { padding-right: 0; }
+  .rp-rep-view .rp-ov-pills { flex-wrap: nowrap; }
+  .rp:not(.studio-editor) .rp-rep-view .rp-ov-pills button { padding: 0 12px; }
+  .rp-rep-figs { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .rp-rep-figs > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; container-type: normal; }
+  .rp-rep-figs dd { margin: 0; font-size: 18px; }
+  .rp-rep-table :is(th, td) { padding-right: 10px; }
+  .rp-rep-figs dt { font-size: 13px; }
+  .rp-rep-figs > div { padding: 12px; }
+}
+@media (max-width: 560px) { .rp-rep .rp-tc-paperhead { flex-direction: column; gap: 14px; } }

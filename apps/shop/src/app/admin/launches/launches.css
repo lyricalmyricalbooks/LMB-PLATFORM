@@ -60,6 +60,9 @@
   .rp .bb-card.lm-mail, .rp .lm-half .bb-card { padding: 20px 16px; }
 }
 
+/* From 560 to 767 the board's tiles have wider edges (riso/frame.css), and the photo still reaches them. */
+@media (min-width: 560px) and (max-width: 767px) { .rp .lm-next .rp-btile-media { margin: -20px -22px -20px 0; } }
+
 /* A name opens its launch; the whole row is easy to hit. */
 .rp .lm-rows li { position: relative; }
 .rp button.lm-name { padding: 0; border: 0; background: none; color: var(--rp-text); text-align: left; cursor: pointer; }

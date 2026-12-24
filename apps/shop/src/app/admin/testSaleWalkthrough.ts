@@ -34,7 +34,7 @@ export function testSaleSteps({ payments, orders = [], webhook = null, emailLog 
         ? "Only while your shop is private: set Store status to Maintenance or the wall first."
         : "Press Try a practice order. It lasts an hour, and only you can use it.", done: practice?.active === true || !!order, link: "practice" },
       { id: "order", label: "Pay with the practice card", howTo: `Card ${card}, any future date, any security code.`, done: !!order, link: "storefront" },
-      { id: "email", label: "See the confirmation email", howTo: "See Email sender › Deliveries.", done: confirmed, link: "notifications" },
+      { id: "email", label: "See the confirmation email", howTo: "See Emails › Deliveries.", done: confirmed, link: "notifications" },
       { id: "refund", label: "Refund it", howTo: "Refund it from Orders, and put the items back in stock.", done: !!refunded, link: "orders" },
     ];
   }
@@ -43,7 +43,7 @@ export function testSaleSteps({ payments, orders = [], webhook = null, emailLog 
     { id: "testKey", label: "Store a Stripe test secret key", howTo: "Paste sk_test_… under Stripe › Test keys.", done: keyStored, link: "payments" }, // Stripe shops only (own keys)
     { id: "order", label: "Place a test order on the shop", howTo: "Card 4242 4242 4242 4242, any future date, any CVC.", done: !!order, link: "storefront" },
     { id: "webhook", label: "Stripe confirms the payment", howTo: "It turns paid. Stuck? Check webhook below.", done: !!order && !!testWebhookAt && Date.parse(testWebhookAt) >= Date.parse(order.createdAt || ""), link: "payments" }, // Stripe shops only (own keys)
-    { id: "email", label: "The customer gets “Order confirmed”", howTo: "See Email sender › Deliveries.", done: confirmed, link: "notifications" },
+    { id: "email", label: "The customer gets “Order confirmed”", howTo: "See Emails › Deliveries.", done: confirmed, link: "notifications" },
     { id: "refund", label: "Refund the test order", howTo: "Refund it from Orders.", done: !!refunded, link: "orders" },
     { id: "liveMode", label: "Switch test mode off again", howTo: "Test mode off, so real cards work.", done: !testMode && !!refunded, link: "payments" },
   ];

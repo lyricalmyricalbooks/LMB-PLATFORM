@@ -36,14 +36,14 @@ export function scheduleProblems(entry: { kind: ScheduleKind; startAt: string | 
   if (start < now - 60_000) out.push("The start time has already passed. Choose a time in the future.");
   if (entry.kind === "campaign") {
     const end = Date.parse(String(entry.endAt || ""));
-    if (!Number.isFinite(end)) out.push("Choose when the campaign should end.");
+    if (!Number.isFinite(end)) out.push("Choose when it should end.");
     else if (end <= start) out.push("The end must be after the start.");
-    else if (end - start > MAX_CAMPAIGN_DAYS * 86_400_000) out.push(`A campaign can run for up to ${MAX_CAMPAIGN_DAYS} days.`);
+    else if (end - start > MAX_CAMPAIGN_DAYS * 86_400_000) out.push(`A look that ends by itself can stay on for up to ${MAX_CAMPAIGN_DAYS} days.`);
     else {
       // Overlapping campaigns would switch back to each other's look; one at a time keeps the ending predictable.
       const clash = existing.find(e => e.kind === "campaign" && (e.status === "scheduled" || e.status === "live")
         && Date.parse(e.startAt) < end && Date.parse(String(e.endAt)) > start);
-      if (clash) out.push(`It overlaps “${clash.name}”. Campaigns run one at a time.`);
+      if (clash) out.push(`It overlaps “${clash.name}”. Looks that end by themselves run one at a time.`);
     }
   }
   return out;
@@ -53,13 +53,13 @@ export type SchedulerHealth = { state: "ok" | "stale" | "never"; text: string };
 /** Whether the server scheduler (Cloud Functions) is running: it stamps lastRunAt every 15 minutes. */
 export function schedulerHealth(lastRunAt: string | null | undefined, now = Date.now()): SchedulerHealth {
   const t = Date.parse(String(lastRunAt || ""));
-  if (!Number.isFinite(t)) return { state: "never", text: "The shop's scheduler hasn't checked in yet, so scheduled changes won't go live on their own until it does. If this stays after a day, ask whoever looks after the website's server side to check it." };
-  if (now - t > 45 * 60_000) return { state: "stale", text: `The scheduler last checked ${formatToronto(lastRunAt)}. It normally checks every 15 minutes, so scheduled changes may be late. If this stays, ask whoever looks after the website's server side to check it.` };
-  return { state: "ok", text: `The scheduler checks every 15 minutes (last check ${formatToronto(lastRunAt)}). Changes go live within 15 minutes of their time.` };
+  if (!Number.isFinite(t)) return { state: "never", text: "Planned looks can’t go live by themselves yet. If this message stays for a day, contact support." };
+  if (now - t > 45 * 60_000) return { state: "stale", text: `Planned looks may go live late: the last check was ${formatToronto(lastRunAt)}, and there is normally one every 15 minutes. If this message stays, contact support.` };
+  return { state: "ok", text: `Planned looks go live within 15 minutes of their time (last check ${formatToronto(lastRunAt)}).` };
 }
 
 export const STATUS_WORDS: Record<ScheduleStatus, string> = {
-  scheduled: "Scheduled", live: "Running now", done: "Done", cancelled: "Cancelled", skipped: "Skipped",
+  scheduled: "Planned", live: "Running now", done: "Done", cancelled: "Cancelled", skipped: "Skipped",
 };
 export const NOTE_WORDS: Record<string, string> = {
   "kept-later-publish": "You published something else while it ran, so that was kept instead of switching back.",

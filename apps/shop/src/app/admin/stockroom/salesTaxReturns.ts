@@ -128,6 +128,7 @@ export function costsMissingTax(taxCenter: Row | null | undefined, start: string
 type Inputs = {
   setup: SalesTaxSetup; home: string; services: boolean; orders: BookkeepingOrder[]; ledgerRows: Row[]; states: Record<string, Row>;
   taxCenter: Row | null; currency: string; now: number;
+  /** Count nothing after this day (a balance sheet for a past date). */ until?: string;
 };
 
 function stateFor(net: number, saved: SavedReturn, period: ReturnPeriod, today: string, nothing: boolean): ReturnState {
@@ -231,8 +232,11 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
   const today = shopDayKey(now);
   const saved = savedReturns(input.taxCenter);
   const out: OfficeReturn[] = [];
-  const modelFor = (p: { start: string; end: string; id: string }) =>
-    taxPeriodModel({ orders: input.orders, ledgerRows: input.ledgerRows, states: input.states, period: { ...p, label: "", open: false, quarter: false }, currency: input.currency });
+  const cut = <P extends { end: string }>(p: P): P => (input.until && p.end > input.until ? { ...p, end: input.until } : p);
+  const modelFor = (whole: { start: string; end: string; id: string }) => {
+    const p = cut(whole);
+    return taxPeriodModel({ orders: input.orders, ledgerRows: input.ledgerRows, states: input.states, period: { ...p, label: "", open: false, quarter: false }, currency: input.currency });
+  };
 
   for (const office of taxOffices(setup)) {
     const us = office.id.startsWith("us-");
@@ -256,7 +260,7 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
           ? craLines(modelFor({ id: "before", start: fiscalStart, end: prevDay(period.start) }), { ...input, setup: { ...setup, method: "quick" } }, period, ONE_PERCENT_ON_CENTS, 0).salesCents : 0;
         const carried = s.filedAt ? s.carried || {} : carriedInto(saved, changes, key);
         const carriedIn = sum(Object.values(carried));
-        const { lines, salesCents } = craLines(model, input, period, before, carriedIn);
+        const { lines, salesCents } = craLines(model, input, cut(period), before, carriedIn);
         const r = finish(key, office, period, lines, salesCents, setup.method === "quick", s, today, carried);
         if (r.changedCents) changes[key] = r.changedCents;
         const lastYear = done[done.length - 1];
@@ -376,9 +380,10 @@ export function salesTaxNeeds(returns: OfficeReturn[], watch: NexusLine[], money
     out.push({ id: `return:${id}`, title, detail, amount: net ? -net / 100 : null });
   }
   for (const r of returns) {
-    const owed = r.netCents - r.paidCents;
+    // What was sent, not what today's records add up to, so this row and the Tax centre always name the same sum.
+    const owed = (r.saved?.netCents ?? r.netCents) - r.paidCents;
     if (r.state === "filed" && owed > 0) out.push({ id: `return:${r.key}`, title: `Pay the ${r.office.name} return, ${r.period.label}`,
-      detail: `Filed · ${money(owed)} still to pay`, amount: -owed / 100 });
+      detail: "Filed · not paid yet", amount: -owed / 100 });
   }
   for (const l of watch.filter((x) => x.over)) out.push({ id: `permit:${l.code}`, title: `${l.name}: you may need a sales tax permit`,
     detail: `${nexusAmount(l, money)} shipped there in a year`, amount: null });

@@ -107,7 +107,7 @@ function WishlistContent() {
         <Link to="/" className="flex items-center gap-2 text-[10px] tracking-[0.3em] text-white/50 hover:text-white uppercase">
           <ArrowLeft size={14} /> {getCopy(settings?.design, "backToCatalog")}
         </Link>
-        <span {...regionProps("wishlistTitle")} className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
+        <span {...regionProps("wishlistTitle")} className={settings?.design?.utilityPagesDesign === "open" ? "" : "text-[10px] tracking-[0.4em] text-white/40 uppercase"}>{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
         <span {...regionProps("wishlistCount")} className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, "wishlistCount", { count: items.length })}</span>
       </TitleBar>
 

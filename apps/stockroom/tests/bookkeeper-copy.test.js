@@ -31,6 +31,8 @@ describe("the bookkeeper's copy", () => {
     const more = bookkeeperTaxCopy({ ...TAX_CENTER, mileage: { unit: 'km', method: 'share' }, carYears: { 2026: { total: 1000, unit: 'km', costs: 500 } }, taxPot: { percent: 22 },
       drives: [{ id: 'd1', date: '2026-03-01', from: '12 Home Street', to: 'Fair hall', purpose: 'Fair', distance: 10, unit: 'km', roundTrip: true }, { id: 'd2', date: '2026-03-02', distance: 5, voided: true }] });
     expect(more.drives).toEqual([{ id: 'd1', date: '2026-03-01', purpose: 'Fair', distance: 10, unit: 'km', roundTrip: true }]);
+    const made = bookkeeperTaxCopy({ ...TAX_CENTER, makers: { ana: { name: 'Ana', kind: 'royalty', email: 'ana@shop.test', address: '5 Elm Street', away: false } } });
+    expect(made.makers).toEqual({ ana: { name: 'Ana', kind: 'royalty', away: false } });
     expect(more.taxPot).toEqual({ percent: 22 });
     expect(JSON.stringify(more)).not.toContain('Home Street');
     const closed = bookkeeperTaxCopy({ ...TAX_CENTER, closedMonths: [{ id: '2026-03', at: '2026-04-02T10:00:00.000Z', in: 10, out: 4, note: 'x' }] });

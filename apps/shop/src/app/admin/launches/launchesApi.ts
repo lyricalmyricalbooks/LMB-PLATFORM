@@ -10,11 +10,17 @@ import type { EarlyChoice, EarlyReach, EarlySaved, EarlyWho } from "./earlyWords
 export type LaunchRow = { id: string; title: string; slug: string; photo: string };
 /** `early`: who gets in before everyone else, how many they are and when it opens. */
 export type ComingLaunch = LaunchRow & { launchAt: string; waiting: number; early: { who: EarlyWho; people: number; at: string } | null };
-export type PastLaunch = LaunchRow & { launchedAt: string; waited: number | null };
+export type PastLaunch = LaunchRow & { launchedAt: string; waited: number | null; /** What it took by the end of its first day. */ firstDay: number };
 export type JoinWeek = { from: string; n: number };
 export type LaunchList = { upcoming: ComingLaunch[]; past: PastLaunch[]; weeks: JoinWeek[] };
 export type LaunchPerson = { email: string; name: string; joinedAt: string; best: boolean };
-export type OneLaunch = LaunchRow & { upcoming: boolean; launchAt: string; launchedAt: string; waiting: number; weeks: JoinWeek[]; newest: LaunchPerson[]; people: LaunchPerson[]; early: EarlySaved | null };
+export type OneLaunch = LaunchRow & { upcoming: boolean; launchAt: string; launchedAt: string; waiting: number; weeks: JoinWeek[]; newest: LaunchPerson[]; people: LaunchPerson[]; early: EarlySaved | null; /** Only once it has gone on sale. */ results: LaunchResults | null };
+type Buyers = { people: number; money: number };
+/** How a launch went by the end of its first day, and who is still waiting now (functions/launchResults.js). */
+export type LaunchResults = {
+  over: boolean; money: number; pieces: number; orders: number; left: number | null;
+  early: (Buyers & { who: EarlyWho; first: number; of: number }) | null; list: Buyers & { of: number }; others: Buyers; hours: number[]; waiting: number;
+};
 
 async function ask(body: Record<string, unknown>): Promise<any> {
   const idToken = await auth.currentUser?.getIdToken();

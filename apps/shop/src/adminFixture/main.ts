@@ -1501,7 +1501,7 @@ const known: Record<string, (...a: any[]) => any> = {
     ? { ok: true, latest: { id: "u1", status: "queued", audience: 12, sent: 0, failed: 0, createdAt: new Date().toISOString(), finishedAt: "", lastError: "" } }
     : { buyers: 12, latest: null }),
   newsletterAdmin: async (op: string, payload: Record<string, any> = {}) => {
-    const counts = { list: 412, buyers: 236, everyone: 540 };
+    const counts = { list: 412, buyers: 236, everyone: 540, launch: 145 };
     const groups = [
       { id: "g1", name: "Newsletter regulars", audience: 64, leftOut: 0, names: ["Noor Haddad", "Ben Okafor", "June Park", "Lea Roy"] },
       { id: "g2", name: "Best customers", audience: 38, leftOut: 9, names: ["June Park", "Ann Lee", "Ravi Shah", "Mia Cole"] },
@@ -2769,6 +2769,11 @@ if (new URLSearchParams(location.search).get("accountant") === "1") {
       { id: "a2", date: "2026-10-12", desc: "Fair table", vendor: "Harbour Fair", cat: "Fairs & events", currency: "CAD", amount: 60, baseAmount: 60 }],
       bookkeeperQuestions: [{ id: "tax:fair-1", title: "Fair sales have no tax recorded", detail: "Before you file Q4", askedAt: "2026-12-04" }] };
     return { ...r, taxCenter: taxCenterFromCopy(bookkeeperTaxCopy(taxCenter)), invoiceSettings: null, submissions: {} };
+  };
+  // The reports the owner's last visit saved for them.
+  stockroomApi.bookkeeperSetting = async () => {
+    const [{ bookkeeperReports }, { sourcesOf }, records, orders] = await Promise.all([import("../app/admin/stockroom/bookkeeperReports"), import("../app/admin/stockroom/moneyReports"), stockroomApi.load(), adminApi.getAllOrders()]);
+    return JSON.parse(JSON.stringify(bookkeeperReports({ records, sources: sourcesOf(records), orders: orders as any, today: new Date().toISOString().slice(0, 10) }, "Fern & Kiln")));
   };
   const { createElement } = await import("react");
   const { createRoot } = await import("react-dom/client");

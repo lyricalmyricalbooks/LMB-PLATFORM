@@ -1,6 +1,7 @@
 // Settings › Shipping › Carrier & labels (Julian's shipping handoff, frame 1e): connect Shippo, then live carrier rates at
 // checkout, the countries that use them and an extra amount on top. A Colophon shop connects its own Shippo account
 // (ShippoConnectCard); a shop on its own account pastes a Shippo key. Moved out of ShopSettings.tsx on 5 December 2026.
+import { MONEY_SIGN } from "../moneySign";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
@@ -132,7 +133,7 @@ function LiveRateExtraField({ config, onSave }: { config: any; onSave: (extra: {
     setSaving(true);
     try {
       await onSave({ enabled, amount: Math.round(value * 100) / 100 });
-      toast.success(enabled ? `Live rates now include an extra $${value.toFixed(2)}` : "Live rates now show the carrier's price");
+      toast.success(enabled ? `Live rates now include an extra ${MONEY_SIGN}${value.toFixed(2)}` : "Live rates now show the carrier's price");
     } catch (err: any) {
       toast.error(friendlyError(err, "save the extra amount on live rates"));
     } finally {

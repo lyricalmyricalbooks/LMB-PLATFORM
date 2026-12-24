@@ -138,6 +138,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "cartAddedCheckout", label: "“Added to your bag” notice · Checkout button", default: "Check out" },
       { key: "cartAddedContinue", label: "“Added to your bag” notice · Continue shopping link", default: "Continue shopping" },
       { key: "cartAddedClose", label: "“Added to your bag” notice · Close button (read aloud by screen readers, not shown)", default: "Close" },
+      { key: "cartPagePicksHeading", label: "Heading over the suggestions (bag on its own page)", default: "Goes with" },
       { key: "cartUpsellHeading", label: "Upsell heading", default: "Complete your collection" },
       { key: "cartUpsellAdd", label: "Upsell add button", default: "+ Add to bag" },
       { key: "cartEachLabel", label: "Price per copy", default: "{price} each", hint: "Use {price} for the price of one copy." },
@@ -381,6 +382,9 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "specCare", label: "Spec: care (products that aren't books)", default: "Care" },
       { key: "specFor", label: "Spec: who it's for (products that aren't books)", default: "For" },
       { key: "specAge", label: "Spec: age group (products that aren't books)", default: "Age" },
+      { key: "specDelivery", label: "Delivery line: heading", default: "Delivery" },
+      { key: "specDeliveryText", label: "Delivery line: words (empty = the link alone)", default: "" },
+      { key: "specDeliveryLink", label: "Delivery line: link", default: "Delivery and returns" },
       { key: "specAvailability", label: "Spec: availability", default: "Availability" },
       { key: "specRemaining", label: "Spec: stock left", default: "{count} remaining", hint: "Use {count} for the number left." },
       { key: "priceOnRequest", label: "Price missing text", default: "Price on request" },
@@ -463,6 +467,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       },
       { key: "notFoundCode", label: "404 number", default: "404" },
       { key: "notFoundTitle", label: "404 message", default: "Page not found" },
+      { key: "notFoundBody", label: "Words under the 404 message (the Large title design)", default: "It may have moved, or the link may be wrong. Everything we sell is in the shop." },
+      { key: "notFoundShop", label: "Button to the shop (the Large title design)", default: "Go to the shop" },
       { key: "notFoundBack", label: "404 back link", default: "Back to home" },
     ],
   },
@@ -544,6 +550,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "catalogLoadError", label: "Catalog load error", default: "The catalog could not be loaded. Please try again." },
       { key: "catalogRetry", label: "Catalog load error: Try again button", default: "Try again" },
       { key: "navMenu", label: "Mobile menu", default: "Menu" },
+      { key: "navMenuCloseWord", label: "Close, as a word in the phone menu", default: "Close" },
       { key: "navMenuClose", label: "Phone menu panel: close button (read aloud)", default: "Close menu" },
       { key: "navShopLabel", label: "Shop link (Style › Header layout › Shop link in the menu)", default: "Shop" },
       { key: "navSearch", label: "Nav: Search", default: "Search" },
@@ -2328,7 +2335,16 @@ export function shopCopyFallback(settings: any, key: string): string | undefined
   return undefined;
 }
 
+/** Built-in words written in capitals (ADD TO BAG, JOIN), which `sentenceWords` turns into ordinary ones (Add to bag). */
+const CAPITAL_WORDS = new Set(["newsletterButton", "preorderButton", "comingSoonButton", "addToBagLabel", "alertButton", "productDescriptionLabel", "catalogAllCategories", "pageHomeLink", "currencyLabel", "coDiscountExpired"]);
+const sentence = (text: string) => text !== text.toUpperCase() ? text : text.toLowerCase().replace(/(^|· )\p{L}/gu, (c) => c.toUpperCase());
+
 export function getCopyTemplate(design: any, key: string): string {
+  const text = writtenCopy(design, key);
+  return design?.sentenceWords === true && CAPITAL_WORDS.has(key) ? sentence(text) : text;
+}
+
+function writtenCopy(design: any, key: string): string {
   const override = design?.copy?.[key];
   if (typeof override === "string") return override;
   const legacy = design?.[key];

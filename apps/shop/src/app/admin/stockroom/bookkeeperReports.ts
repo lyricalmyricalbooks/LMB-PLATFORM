@@ -54,7 +54,7 @@ export function readBookkeeperReports(raw: unknown): BookkeeperReports | null {
 export function profitAndLossRows(pl: ProfitAndLoss, pressName: string, currency: string): string[][] {
   const m = (n: number) => n.toFixed(2);
   return [[`${pressName} profit and loss`, pl.year, currency], [], ["Sales", m(pl.revenue)], ["Cost of goods sold", m(-pl.cogs)],
-    ["Gross profit", m(pl.revenue - pl.cogs)], ["Expenses", m(-pl.opex)], ...(pl.shares ? [["Artist shares", m(-pl.shares)]] : []), ["Net profit", m(pl.profit)]];
+    ["Gross profit", m(pl.revenue - pl.cogs)], ["Expenses", m(-pl.opex)], ...(pl.shares ? [["Makers' shares", m(-pl.shares)]] : []), ["Net profit", m(pl.profit)]];
 }
 
 export { balanceSheetRows };

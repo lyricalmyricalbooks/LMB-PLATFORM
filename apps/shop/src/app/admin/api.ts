@@ -21,6 +21,7 @@ import { newPartShipment, partShipmentProblem, partShipmentsOf } from "./partShi
 import { deleteRefusal } from "./orderListHelpers";
 import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
+import { changeThemeSchedule, scheduledDesign, tryoutApi } from "./tryoutApi";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
 import { campaignLink, campaignSlug, type CampaignLink } from "../../shared/campaignLinks";
 import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
@@ -1163,6 +1164,8 @@ export const adminApi = {
       out.push({ label: `Scheduled › ${name}`, design: data.design });
       if (data.revertDesign) out.push({ label: `Scheduled › ${name} (the design restored when it ends)`, design: data.revertDesign });
     }
+    const trying = await tryoutApi.design();
+    if (trying) out.push({ label: "Try it first › the new look", design: trying });
     const links = await getDocs(collection(db, "previewTokens"));
     const now = Date.now();
     for (const d of links.docs as any[]) {
@@ -1240,6 +1243,10 @@ export const adminApi = {
   endCampaignNow: async (id: string) => {
     await updateDoc(doc(db, "themeSchedule", id), { endAt: new Date().toISOString() });
   },
+  changeThemeSchedule,
+  scheduledDesign,
+  /** "Try it first": half the shoppers see a changed look (tryoutApi.ts). */
+  tryouts: tryoutApi,
   /** When the Functions scheduler last ran (themes/scheduler.lastRunAt). */
   getSchedulerStatus: async () => {
     const snap = await getDoc(doc(db, "themes", "scheduler"));
@@ -2476,7 +2483,7 @@ export const adminApi = {
    * Ticks a step by hand (`done.<id>`), hides the guide (`hiddenAt`), records Choose your look (`welcome`, plan 6.3) or
    * the guide's progress for the trial emails (`progress`, plan 6.10). Merges, so nothing else changes.
    */
-  updateFirstWeek: async (change: { sells?: string; sellsProducts?: boolean; leadSide?: import("./servicesSetup").LeadSide; otherSells?: string; otherService?: string; typeChange?: import("./shopTypeChange").TypeChange; offer?: import("./offerStage").OfferMarker; productGroups?: string[]; ways?: Partial<Record<import("../../shared/waysToSell").WayId, boolean>>; done?: Record<string, string>; hiddenAt?: string; details?: { at: string }; bring?: import("./bringShop").BringMarker; shipping?: import("./shippingStage").ShippingMarker; finalCheck?: import("./finalCheckStage").FinalCheckMarker; google?: import("./googleStage").GoogleMarker; payments?: import("./paymentsStage").PaymentsMarker; welcome?: import("./firstWeek").WelcomeDone; progress?: import("./firstWeek").GuideProgress }) => {
+  updateFirstWeek: async (change: { sells?: string; sellsProducts?: boolean; sellsMakers?: boolean; leadSide?: import("./servicesSetup").LeadSide; otherSells?: string; otherService?: string; typeChange?: import("./shopTypeChange").TypeChange; offer?: import("./offerStage").OfferMarker; productGroups?: string[]; ways?: Partial<Record<import("../../shared/waysToSell").WayId, boolean>>; done?: Record<string, string>; hiddenAt?: string; details?: { at: string }; bring?: import("./bringShop").BringMarker; shipping?: import("./shippingStage").ShippingMarker; finalCheck?: import("./finalCheckStage").FinalCheckMarker; google?: import("./googleStage").GoogleMarker; payments?: import("./paymentsStage").PaymentsMarker; welcome?: import("./firstWeek").WelcomeDone; progress?: import("./firstWeek").GuideProgress }) => {
     await setDoc(doc(db, "firstWeek", "start"), { ...change, updatedAt: new Date().toISOString() }, { merge: true });
   },
 

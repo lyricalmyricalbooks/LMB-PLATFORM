@@ -88,6 +88,7 @@ const KEY_ROUTES = {
   surfaceRaisedColor: ROUTES.cartPage, // checkout's order summary panel
   // The missing page's own switches (Style › Custom pages) only draw on a missing page.
   showNotFoundMessage: ROUTES.page404, showNotFoundBack: ROUTES.page404, showNotFoundSearch: ROUTES.page404, showNotFoundProducts: ROUTES.page404,
+  notFoundDesign: ROUTES.page404, notFoundDrawing: ROUTES.page404,
 };
 const pageFor = (f) => {
   if (KEY_ROUTES[f.key]) return { route: KEY_ROUTES[f.key] };
@@ -248,7 +249,8 @@ const sectionId = (type, key, device) => `section:${type}:${key}@${device}`;
 // Region controls (Fine-tune one element at a time) share one CSS writer: AUDIT_REGIONS=1 samples
 // their desktop text/box controls; whether each region is on its page is a separate check.
 const REGION_SAMPLE = /(?:Padding|Background|Color|Size|LineHeight|LetterSpacing|Visible)$/;
-const todo = fields.filter(f => (!only.length || only.includes(f.group))
+const keysOnly = (process.env.AUDIT_KEYS || "").split(",").filter(Boolean); // only these controls, by key
+const todo = fields.filter(f => (!keysOnly.length || keysOnly.includes(f.key)) && (!only.length || only.includes(f.group))
   && (!f.key.startsWith("regions.") || (process.env.AUDIT_REGIONS && !/Mobile|Tablet/.test(f.key) && REGION_SAMPLE.test(f.key))))
   .filter((_, i) => inShard(i));
 console.log(`Auditing ${todo.length} Style controls and ${sectionFields.length} section fields`);

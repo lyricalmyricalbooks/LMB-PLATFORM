@@ -34,6 +34,7 @@ import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
 import { currentStorefrontData, fetchStorefrontDataFile } from "./storefrontDataFile";
 import { inThemePreview, loadThemePreview } from "./themePreview";
+import { withTryout } from "./tryout";
 import { withShopStartFor, withShopWordsFor } from "../../admin/sells";
 import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
@@ -83,10 +84,10 @@ async function readSiteData(): Promise<[any[], any, any]> {
   const only = previewSnapshot();
   if (only && (window as any).__studioPreviewOnly === true) return [only.books || [], { ...DEFAULT_SETTINGS, ...(only.settings || {}) }, only.pages || []];
   const file = await currentStorefrontData(fetchStorefrontDataFile, publicApi.getCatalogVersion);
-  if (file) return [newestFirst(file.books as any[]), publicApi.publicSettingsFrom(file.settings), publicApi.sortPages(file.pages)];
+  if (file) return [newestFirst(file.books as any[]), await withTryout(publicApi.publicSettingsFrom(file.settings)), publicApi.sortPages(file.pages)];
   return Promise.all([
     loadCatalog((size, cursor) => publicApi.getStorefrontBooks(size, cursor)).then(newestFirst),
-    publicApi.getPublicSettings(),
+    publicApi.getPublicSettings().then(s => withTryout(s)),
     publicApi.getPublishedPages(),
   ]);
 }

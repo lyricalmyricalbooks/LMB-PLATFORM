@@ -2623,26 +2623,77 @@ await check("the hero's Height control (found by the theme check) changes the he
   await preview.waitForSelector("section.min-h-\\[320px\\]", { timeout: 10000 });
 });
 
-await check("Schedule publishing saves a campaign in Toronto time and lists it, from the Publish dialog", desktop, async page => {
+await check("Plan changes: a look planned from the Publish question lies on the calendar, in the shop's time", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByRole("button", { name: "Choose a time" }).click();
-  const dialog = page.getByRole("dialog", { name: "Schedule publishing" });
-  await dialog.locator("[data-scheduler-health='never']").waitFor({ timeout: 5000 });
-  await dialog.getByLabel("Campaign: from a time until a time, then switch back").check();
-  const fields = dialog.locator('input[type="datetime-local"]');
-  await fields.nth(0).fill("2031-03-02T09:00");
-  await fields.nth(1).fill("2031-03-09T18:30");
-  await dialog.getByRole("button", { name: "Schedule campaign" }).click();
-  await dialog.locator("[data-schedule-id]").first().waitFor({ timeout: 5000 });
+  const plan = page.locator("[data-studio-plan=calendar]");
+  await plan.locator("[data-scheduler-health='never']").waitFor({ timeout: 5000 });
+  await plan.getByRole("button", { name: "Ends by itself" }).click();
+  await plan.getByLabel("Name, for you").fill("Holiday look");
+  await plan.getByLabel("Starts").fill("2031-03-02T09:00");
+  await plan.getByLabel("Ends", { exact: true }).fill("2031-03-09T18:30");
+  await plan.getByRole("button", { name: "Plan it" }).click();
+  await plan.locator("[data-schedule-id]").first().waitFor({ timeout: 5000 });
   const add = (await calls(page)).find(c => c.method === "addThemeSchedule");
   if (add?.args[0].startAt !== "2031-03-02T14:00:00.000Z" || add?.args[0].endAt !== "2031-03-09T22:30:00.000Z") throw new Error(`saved ${JSON.stringify(add?.args[0])}`);
-  if ((await calls(page)).some(c => c.method === "saveDesign" && c.args[1]?.publish)) throw new Error("scheduling published the draft");
-  await dialog.locator("[data-schedule-id]").first().getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("dialog", { name: /^Cancel “/ }).getByRole("button", { name: "Cancel schedule" }).click();
+  if ((await calls(page)).some(c => c.method === "saveDesign" && c.args[1]?.publish)) throw new Error("planning published the draft");
+  // The calendar turned to that month, with the look across its week, and the first day shows it from nine.
+  await plan.getByRole("heading", { name: "March 2031" }).waitFor();
+  if (await plan.locator(".studio-plan-bar").count() !== 2) throw new Error("the look doesn't lie across both its weeks");
+  await plan.locator("[data-plan-day='2031-03-05']").click();
+  await plan.getByText("Shoppers see Holiday look").waitFor();
+  await plan.locator("[data-plan-shot][data-drawn]").waitFor({ timeout: 20000 });
+  if (shots) await page.screenshot({ path: `${shots}/plan-changes.png` });
+  await plan.locator("[data-plan-day='2031-03-12']").click();
+  await plan.getByText("Shoppers see your website as it is now").waitFor();
+  await plan.locator("[data-plan-day='2031-03-05']").click();
+  await plan.getByRole("button", { name: "Look around" }).click();
+  await page.locator("[data-studio-theme-preview]", { hasText: "Holiday look" }).waitFor();
+  await page.getByRole("button", { name: "Back to the calendar" }).click();
+  await plan.getByRole("heading", { name: "March 2031" }).waitFor();
+  await plan.locator("[data-schedule-id]").first().getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("dialog", { name: /^Cancel “/ }).getByRole("button", { name: "Cancel this plan" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "cancelThemeSchedule"));
+});
+
+await check("Plan changes: dragging across days plans a look for them", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.locator(".studio-tools-menu").first().click();
+  await page.getByText("Plan changes…").click();
+  const plan = page.locator("[data-studio-plan=calendar]");
+  await plan.getByRole("button", { name: "Month after" }).click();
+  const all = plan.locator("[data-plan-day]:not([data-out])"), a = await all.nth(9).boundingBox(), b = await all.nth(11).boundingBox();
+  const [from, to] = [await all.nth(9).getAttribute("data-plan-day"), await all.nth(11).getAttribute("data-plan-day")];
+  await page.mouse.move(a.x + 40, a.y + 60); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y + 60, { steps: 8 }); await page.mouse.up();
+  const starts = await plan.getByLabel("Starts").inputValue(), ends = await plan.getByLabel("Ends", { exact: true }).inputValue();
+  if (starts !== `${from}T09:00` || ends !== `${to}T23:59`) throw new Error(`${starts} to ${ends}, dragged ${from} to ${to}`);
+});
+
+await check("Try it first: half the shoppers get the draft, the numbers name the better look, and a yes gives it to everyone", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.evaluate(() => { const f = window.__studioFixture; f.settings.design ??= JSON.parse(JSON.stringify(f.settings.draftDesign || {})); });
+  await openAdd(page);
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
+  await page.locator(".studio-tools-menu").first().click();
+  await page.getByText("Plan changes…").click();
+  const plan = page.locator("[data-studio-plan]");
+  await plan.getByRole("button", { name: "Try it first" }).click();
+  await plan.locator("[data-tryout=new] [data-plan-shot][data-drawn]").nth(1).waitFor({ timeout: 30000 });
+  await plan.getByRole("button", { name: "Start trying it" }).click();
+  await plan.locator("[data-tryout=running]").waitFor();
+  await plan.getByText("Too early to tell").waitFor();
+  await page.evaluate(() => Object.assign(window.__studioFixture.tryouts[0], { startedAt: new Date(Date.now() - 16 * 864e5).toISOString(), seenA: 812, seenB: 798, boughtA: 18, boughtB: 47 }));
+  await plan.getByRole("button", { name: "Calendar", exact: true }).click();
+  await plan.getByRole("button", { name: "Try it first" }).click();
+  await plan.getByText("The new look sells more").waitFor();
+  if (shots) await page.screenshot({ path: `${shots}/try-it-first.png` });
+  await plan.getByRole("button", { name: "Use the new look" }).click();
+  await page.getByRole("dialog", { name: /Give everyone/ }).getByRole("button", { name: "Use the new look" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "tryouts.finish" && c.args[1] === "new"));
+  await plan.locator("[data-tryout=new]").waitFor();
 });
 
 await check("Pages shows the page being edited in the canvas, with unsaved words", desktop, async page => {

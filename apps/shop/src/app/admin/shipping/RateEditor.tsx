@@ -1,6 +1,7 @@
 // Settings › Shipping › Profiles › a zone's "More rates and rules" (Julian's shipping handoff, frame 1d): one rate in a
 // dialog. How it's priced, its price, when checkout offers it, and a live line of what a customer pays. Saving puts the
 // rate back into the profile's draft; nothing is written until the workspace's Save.
+import { MONEY_SIGN } from "../moneySign";
 import { useEffect, useState } from "react";
 import { Dialog, Toggle } from "../riso/components";
 import { useShopWords } from "../shopWords";
@@ -107,7 +108,7 @@ export function RateEditor({ open, rate, zoneName, otherNames, canDelete, onSave
         <p className="spw-preview" role="status">
           {preview === null
             ? w(`A customer in ${zoneName || "this zone"} with 2 books wouldn't see this rate: its rules leave that order out.`)
-            : <>{w(`A customer in ${zoneName || "this zone"} with 2 books pays `)}<b>{preview === 0 ? "nothing" : `$${preview.toFixed(2)}`}</b>.</>}
+            : <>{w(`A customer in ${zoneName || "this zone"} with 2 books pays `)}<b>{preview === 0 ? "nothing" : `${MONEY_SIGN}${preview.toFixed(2)}`}</b>.</>}
         </p>
       </div>
     </Dialog>

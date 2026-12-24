@@ -1,3 +1,4 @@
+import { plainRow } from "./starterMaker/recipeParts";
 // Each starter's own pages (26 November 2026, plan "Starters on par", step 2, owner's yes and pick C): About, Contact and
 // Shipping & returns written for the starter's made-up brand instead of bracketed prompts, an About photo beside the
 // story, a contact form on Contact (and a map for starters with a shop or studio to visit), and the two booking
@@ -26,6 +27,8 @@ export type StarterPageSet = {
    * footer sign-up, thank-you page and back-in-stock box). A new shop gets them under its own words (`applyStarter`).
    */
   shopWords?: Record<string, string>;
+  /** Page templates this starter lays out its own way (`page:about`…), in place of the shared About and Contact ones. */
+  sections?: Record<string, { type: string; settings?: Record<string, any> }[]>;
 };
 
 const h2 = (t: string) => `<h2>${t}</h2>`;
@@ -167,6 +170,31 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "New shades first", newsletterText: "About once a month. Unsubscribe whenever you like.", footerAbout: "" },
   },
+  "starter-homeware": {
+    words: {
+      about: page(p("Tilbrook started with a cup. We couldn't find a plain one that felt good to hold, so we asked a potter to make us forty and sold the ones we didn't keep."), p("The shop is still small. We work with four makers, order in short runs, and live with each piece for a few months before we put it on sale."), p("If it chips, sticks or annoys us, you never see it.")),
+      contact: page(p("Ask about an order or a product. We answer within one working day.")),
+      shipping: page(p("Orders leave within two working days. We email you a tracking link when the parcel is on its way."), p("Delivery is worked out at checkout from your address and the weight of the parcel."), p("You have 30 days to send something back unused. We refund you the day it arrives."), p("If something breaks on the way, keep the pieces, send us a photo and we post another one.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/tilbrook/shelfwide.jpg", alt: "Shelves of cups and bowls beside a white panelled wall", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Ask about an order or a product. We answer within one working day.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "story", titleOverride: "We sell twelve things and use all of them", showTitle: true, showBody: false } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, paddingTop: 0, items: [{ title: "", imageUrl: "/starters/tilbrook/shelfwide.jpg", alt: "Shelves of cups and bowls beside a white panelled wall" }] } },
+        { type: "PageContentSection", settings: { design: "story", showTitle: false, showBody: true, imageUrl: "/starters/tilbrook/armchair.jpg", imageAlt: "Coffee on a tray, on the seat of an armchair" } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, photoHeightPhone: 520, items: [{ title: "", imageUrl: "/starters/tilbrook/room.jpg", imageUrl__focalX: 50, imageUrl__focalY: 100, alt: "A walnut sideboard and a woven chair" }, { title: "", imageUrl: "/starters/tilbrook/light.jpg", imageUrl__focalX: 50, imageUrl__focalY: 80, alt: "Afternoon light on a white wall" }] } },
+        plainRow("From the shop", "Shop all", "/collections/all", { headingSize: 40, mobileHeadingSize: 30, productSource: "manual", productSort: "picked", manualSlugs: "dipped-mug, walnut-bowl, pleated-vase, speckled-tumbler", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", title: "Contact", subtitle: "Ask about an order or a product. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@tilbrook.example", imageUrl: "/starters/tilbrook/chair.jpg", imageAlt: "A vase of leaves on a sideboard beside a chair" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, linkText: "Ask us something else", linkUrl: "/page/contact", imageUrl: "/starters/tilbrook/cup-books.jpg", imageAlt: "A clay tumbler on a pile of books" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
+  },
   "starter-residence": {
     words: {
       about: page(p("Lisgar makes sofas and chairs in our own workshop, and buys tables, shelves and lamps from people we know. There are eleven of us."), h2("How a sofa is made"), p("The frame is beech, glued and screwed. One person covers it from start to finish and signs the underside, so you can see who to thank."), h2("Repairs"), p("We fix our own sofas for as long as you own them. New cushions cost $90 each, and new covers are about a third of the price of the sofa.")),
@@ -254,7 +282,7 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
         ...content,
         pageWords: set.words,
         // A starter's own page sections (Larder's bakery and contact pages) win over the shared About and Contact ones.
-        sections: { ...starterPageSections(look.id, calm), ...(content.sections || {}) },
+        sections: { ...starterPageSections(look.id, calm), ...set.sections, ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
         ...(set.shopWords ? { shopWords: set.shopWords } : {}),

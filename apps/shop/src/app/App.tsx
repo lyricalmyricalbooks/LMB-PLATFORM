@@ -23,7 +23,8 @@ import { ThemeProvider } from "./components/theme/ThemeProvider";
 import { BootSplash } from "./components/BootSplash";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { endPrerenderedHandoff, prerenderedHtml, whenPrerenderedReady } from "./lib/prerenderedPage";
-import { preloadSiteData } from "./features/site/useSiteData";
+import { bagIsPage } from "./features/site/bagMode";
+import { preloadSiteData, useSiteData } from "./features/site/useSiteData";
 
 // import.meta.env.BASE_URL is the Vite `base` config (e.g. "/shop/").
 // Strip the trailing slash so React Router treats it as a basename.
@@ -33,6 +34,7 @@ const ROUTER_BASENAME = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 const loadMotionFeatures = () => import("./lib/motionFeatures").then(m => m.default);
 
 // Lazy-loaded components for performance
+const BagPage = lazy(() => import("./features/site/BagPage"));
 const NotFoundPage = lazy(() => import("./features/site/NotFoundPage"));
 // Toasts only follow a shopper's action, so react-hot-toast stays out of the first load; toasts raised before it
 // arrives wait in its store and show once the toaster mounts.
@@ -61,9 +63,9 @@ const JournalPostPage = lazy(() => import("./features/site/JournalPostPage"));
 // the page instead of inside the first download. It still mounts on every page as soon as it arrives.
 // If its code can't load (a dropped connection, a page open across a deploy) the page carries on without the bag
 // rather than falling into the route's error view.
-const CartDrawer = lazy<() => ReactNode>(() => import("./components/CartDrawer")
+const CartDrawer = lazy<(props: { page?: boolean }) => ReactNode>(() => import("./components/CartDrawer")
   .then(m => ({ default: m.CartDrawer }))
-  .catch(() => ({ default: () => null })));
+  .catch(() => ({ default: (_: { page?: boolean }) => null })));
 
 /** One Google Analytics page view per route (the page's title is set just after it renders). */
 function Ga4PageViews() {
@@ -116,6 +118,13 @@ function CartRoute({ children }: { children: ReactNode }) {
     else if (opened.current) navigate("/", { replace: true });
   }, [isCartOpen, navigate]);
   return <>{children}</>;
+}
+
+/** /cart: the bag's own page for shops that chose one (features/site/BagPage.tsx), else the shop with the bag open. */
+function CartAddress({ children }: { children: ReactNode }) {
+  const { settings, loading } = useSiteData();
+  if (loading) return null;
+  return bagIsPage(settings?.design) ? <BagPage /> : <CartRoute>{children}</CartRoute>;
 }
 
 function RouteErrorBoundary({ children }: { children: ReactNode }) {
@@ -215,7 +224,7 @@ export default function App() {
                     />
                   } />
                   <Route path="/cart" element={
-                    <CartRoute>
+                    <CartAddress>
                       <MainSite
                         setShowCatalog={setShowCatalog}
                         showCatalog={showCatalog}
@@ -224,7 +233,7 @@ export default function App() {
                         nextPage={nextPage}
                         prevPage={prevPage}
                       />
-                    </CartRoute>
+                    </CartAddress>
                   } />
                   <Route path="/wishlist" element={<WishlistPage />} />
                   <Route path="/account/*" element={<AccountPage />} />

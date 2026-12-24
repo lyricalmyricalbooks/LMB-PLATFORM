@@ -270,7 +270,8 @@ export async function seedRoom(world) {
   await world.shopData.set("kestrel", "settings/bookFields", { fields: [{ key: "series", label: "Series", kind: "text", details: true }, { key: "signed", label: "Signed copies", kind: "yesno", groups: ["books"], details: true }] });
   await world.shopData.set("kestrel", "books/field-sample", { title: "Birdsong", custom: { series: "Coastal Notes", signed: "yes" }, standardKind: { id: "me-1-3", auto: true }, tags: ["fair"], maxPerOrder: 3 });
   // Products, round two: a launch ahead, two collections (one self-filling) and a save in the product table.
-  await world.shopData.set("kestrel", "books/winter-novel", { title: "The Winter Novel", standardKind: { id: "me-1-3" }, comingSoon: true, launchAt: daysAgo(-9), relatedBookIds: ["field-sample"] });
+  await world.shopData.set("kestrel", "books/winter-novel", { title: "The Winter Novel", standardKind: { id: "me-1-3" }, comingSoon: true, launchAt: daysAgo(-9), early: { round: "seed", minutes: 1440, keep: 0, max: 0 }, relatedBookIds: ["field-sample"] });
+  await world.shopData.set("kestrel", "launches/field-sample", { bookId: "field-sample", title: "Birdsong", launchedAt: daysAgo(20), waited: 145, early: { openedAt: daysAgo(21) } });
   await world.shopData.set("kestrel", "settings/website", { ...((await world.shopData.get("kestrel", "settings/website")) ?? {}), collections: [
     { id: "new-in", name: "New in", productIds: ["field-sample"] },
     { id: "on-sale", name: "On sale", rules: { match: "all", conditions: [{ field: "onSale" }] } },

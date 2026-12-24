@@ -3,7 +3,7 @@
 // in the dialog, and the copy made by a profile's Duplicate button.
 import { countryName } from "./shippingCountries";
 import { kindStarterPrices } from "./kindShippingStarters";
-import { SHOP_COUNTRY } from "./moneySign";
+import { MONEY_SIGN, SHOP_COUNTRY } from "./moneySign";
 
 export type ProfileStarterId = "world" | "north-america" | "canada" | "copy" | "blank";
 
@@ -170,5 +170,5 @@ export function profileSummary(profile: any): string {
     .map((r: any) => (r?.type === "free" ? 0 : Number(r?.base) || 0));
   const from = prices.length ? Math.min(...prices) : null;
   const where = places.length > 4 ? `${places.slice(0, 4).join(" · ")} · +${places.length - 4} more` : places.join(" · ");
-  return from === null ? `${where} · no prices yet` : `${where} · from ${from === 0 ? "free" : `$${from.toFixed(2)}`}`;
+  return from === null ? `${where} · no prices yet` : `${where} · from ${from === 0 ? "free" : `${MONEY_SIGN}${from.toFixed(2)}`}`;
 }

@@ -268,6 +268,26 @@ test("a group that can't be worked out sends to nobody and tries again", async (
   expect(data.newsletterIssues.n1.lastError).toMatch(/stockroom away/);
 });
 
+test('a newsletter to the people still waiting for a launch says why they get it', async () => {
+  const { db, data } = fakeDb({ issues: { n1: issue({ to: 'launch', group: { id: 'mug', name: 'Dipped mug' } }) } });
+  const d = deps(db, []), asked = [];
+  await runNewsletterIssues({ ...d.deps, listSubscribers: async (after, _limit, to, group) => { asked.push([to, group.id]); return after ? [] : [{ id: 'ann@x.example', data: { email: 'ann@x.example', status: 'buyer' } }]; } });
+  expect(asked[0]).toEqual(['launch', 'mug']);
+  expect(d.sentTo.map(m => m.to)).toEqual(['ann@x.example']);
+  expect(d.sentTo[0].html).toContain('because you asked us to tell you about Dipped mug.');
+  expect(data.newsletterIssues.n1.status).toBe('sent');
+});
+
+test('a launch that is gone is refused, and one everybody bought has nobody to write to', async () => {
+  const { db } = fakeDb({});
+  const { handle } = admin(db, { launchList: async id => (id === 'mug' ? { name: 'Dipped mug', emails: [] } : null), countAudience: async () => 0 });
+  expect((await handle({ op: 'audience', to: 'launch', group: 'mug' })).body).toEqual({ audience: 0, name: 'Dipped mug' });
+  expect((await handle({ op: 'audience', to: 'launch', group: 'no' })).code).toBe(404);
+  const refused = await handle({ op: 'send', subject: 'Hi', body: 'Still here', to: 'launch', group: 'mug' });
+  expect(refused.code).toBe(400);
+  expect(refused.body.error).toContain('Everyone on that list has bought it');
+});
+
 test('sending to a group keeps its rules, and a group that is gone is refused', async () => {
   const { db, data } = fakeDb();
   const about = [{ id: 'g2', name: 'Best customers', audience: 2, leftOut: 1, names: ['Ann Lee'] }];

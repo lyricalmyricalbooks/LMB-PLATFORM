@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artistRows } from "./ArtistPayouts";
+import { artistRows } from "./makers";
 import { booksOf, makerKey, makersOf, makerView } from "./makerView";
 
 const half = [{ revenueUpTo: null, artistPct: 50 }];

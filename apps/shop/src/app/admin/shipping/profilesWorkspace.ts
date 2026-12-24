@@ -1,5 +1,6 @@
 // The Shipping › Profiles workspace (Julian's "Shipping Profiles v2" mockup), pure parts: each zone's one price,
 // what stops Save, the "Try it" answer and the list of writes Save makes. The workspace keeps every edit as a draft.
+import { MONEY_SIGN } from "../moneySign";
 import { computeShippingCost, findCountry, matchShippingZone, regionList } from "../../features/site/shippingZones";
 import { quoteShipping } from "../../features/site/shippingEngine";
 import { isEmpty, picksOf } from "./zonePlaces";
@@ -49,7 +50,7 @@ export type TryResult =
   | { ok: false }
   | { ok: true; zone: string; days: string; price: number; free: boolean; line: string; more: number };
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 
 /** What a customer in `dest` ("CA" or "CA-YT") pays for `count` items of `unit` each, using the unsaved zones. */
 export function tryIt(profile: any, dest: string, count: number, unit: number): TryResult {

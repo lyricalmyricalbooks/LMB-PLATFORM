@@ -111,7 +111,7 @@
 /* The board on top and the sent issues with a picture and two bars (admin redesign, 23 December 2026). */
 .rp .nl-page { gap: 16px; }
 .rp .nl-later { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
-.rp .rp-btile .nl-stop { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rp .rp-btile .nl-stop { padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .rp .nl-sent[data-pics] button { grid-template-columns: 54px minmax(0, 2fr) minmax(110px, 150px) minmax(110px, 150px) 110px 18px; gap: 20px; min-height: 82px; padding: 13px 0; }
 .rp .nl-sent[data-pics] button > svg { grid-column: 6; }
 .rp .nl-sent[data-pics] .nl-sent-name strong { font-size: 16px; }

@@ -15,7 +15,7 @@ import { sellerWithPlace, soldByWords } from "./sellerLine";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle, wordmarkTyped } from "../../components/LogoMark";
-import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
+import { footerDesign, footerDesignCss, footerDrawingCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
 import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
 import { FOOTER_PLACES_CSS, FOOTER_SPOTS, footerPlaced, footerSpot, type BarPiece, type FooterSpot } from "./footerPlaces";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
@@ -24,6 +24,7 @@ import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { NewsletterBox } from "./NewsletterBox";
+import { drawingIn, footerDrawingSize, ShopDrawing } from "./shopDrawing";
 
 // ──────────────────────────────
 // The one storefront footer (Studio 2.0 · 2.1): home, catalog, collections, product, custom pages,
@@ -83,9 +84,11 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const socialHere = socialInBrand && socialIcons.length > 0;
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
+  const drawing = drawingIn(d, "footerDrawing");
+  const smallWords = [getCopy(d, "footerCopyright"), soldBy, d.showCookieBanner !== false ? getCopy(d, "footerCookieSettings") : ""].filter(Boolean).join(" · ");
   // The bottom bar's pieces, each drawn once: in the ordinary bar, or where the owner put them (footerPlaces.ts).
   const smallPrint = (
-    <p className="fm-footer-copy text-[9px] tracking-widest text-white/80 uppercase">
+    <p className={`fm-footer-copy ${design === "signup" ? "" : "text-[9px]"} tracking-widest text-white/80 uppercase`}>
       <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
       {soldBy && <>{" · "}<span data-studio-copy="footerSoldBy">{soldBy}</span></>}
       {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
@@ -143,10 +146,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
       data-footer-design={design}
       data-footer-signup={signupHere && design !== "card" ? "" : undefined}
+      data-footer-drawing={drawing ? "" : undefined}
+      data-small-print={drawing && smallWords.length > 56 ? "long" : undefined}
       className="border-t-2 border-white/30 bg-black/40"
       style={elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : d?.footerBg ? { backgroundColor: d.footerBg } : undefined}
     >
-      <style>{footerStyleCss(d) + footerDesignCss(d) + (placed ? FOOTER_PLACES_CSS : "")}</style>
+      <style>{footerStyleCss(d) + footerDesignCss(d) + (drawing ? footerDrawingCss(footerDrawingSize(d)) : "") + (placed ? FOOTER_PLACES_CSS : "")}</style>
+      {/* Look › Your drawing › In the footer (features/site/shopDrawing.tsx). */}
+      {drawing && <ShopDrawing design={d} className="fm-footer-drawing" style={d.footerTextColor && !elementScheme(d, "footer") ? { color: d.footerTextColor } : undefined} />}
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
       <div style={{ maxWidth: contentMaxWidth(d) }} className="mx-auto px-6">

@@ -8,7 +8,8 @@ import { starterWords } from "../sells";
 describe("starter product pages", () => {
   it.each(STARTER_SITES.map((id) => [id]))("%s has a sticky Add to bag bar and fold-open details on phones", (id) => {
     const look: any = THEME_LIBRARY.find((t: any) => t.id === id);
-    expect(look.global.pdpStickyBar).toBe(true);
+    // Homeware's approved design (24 December 2026) has no bar over its photos: Add to bag is one short scroll away.
+    expect(look.global.pdpStickyBar).toBe(id !== "starter-homeware");
     expect(look.global.productDetailsLayoutPhone).toBe("accordions");
   });
   it("Northline's and Pellerin's sized clothes carry their size guide, and nothing else does", () => {

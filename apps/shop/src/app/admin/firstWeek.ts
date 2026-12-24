@@ -49,6 +49,8 @@ export interface FirstWeekDoc {
   sells?: string | null;
   /** A services shop that also sells a few products (Settings › What you sell): it keeps the Products and stock pages. */
   sellsProducts?: boolean;
+  /** A shop with no book tools that sells other people's work for a share (Settings › What you sell): it keeps the Shares tab. */
+  sellsMakers?: boolean;
   /** Which side a shop selling both leads with ("What do most customers come for?"; servicesSetup.ts `leadSideOf`). */
   leadSide?: "products" | "services";
   /** The owner's own words when what they sell or what people book isn't in the list (offerStage.ts `otherWords`). */

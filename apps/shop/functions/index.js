@@ -2594,14 +2594,19 @@ async function newsletterOptedOutIds() {
   const snap = await db.collection("marketing-optout").select().limit(50000).get();
   return new Set(snap.docs.map(d => d.id));
 }
-async function listNewsletterSubscribers(afterId, limit, to = "list") {
+/** The people still waiting for a launch, as rows to mail: they asked to hear about this one product (launches.js). */
+async function launchWaitingRows(group) {
+  const found = await launches.waitingFor(db, group?.id);
+  return (found?.emails || []).map(email => ({ id: email, data: { email, status: "buyer" } }));
+}
+async function listNewsletterSubscribers(afterId, limit, to = "list", group = null) {
   if (to === "list") {
     let query = db.collection("newsletter").orderBy("__name__");
     if (afterId) query = query.startAfter(afterId);
     const snap = await query.limit(limit).get();
     return snap.docs.map(d => ({ id: d.id, data: d.data() }));
   }
-  return (await newsletterRecipients(to)).filter(r => !afterId || r.id > afterId).slice(0, limit);
+  return (await (to === "launch" ? launchWaitingRows(group) : newsletterRecipients(to))).filter(r => !afterId || r.id > afterId).slice(0, limit);
 }
 // Past buyers (newsletterSend.js pastBuyerEmails), merged with the list when asked. Read whole: a shop's two years of orders.
 const NEWSLETTER_BUYER_FIELDS = ["customer", "paymentStatus", "paidAt", "createdAt", "isTest", "sandboxPayment", "practiceOrder"];
@@ -2649,6 +2654,7 @@ async function newsletterAudiences() {
 async function newsletterAudience(to = "list", group = null) {
   if (to === "group") return group ? (await newsletterGroupsNow([group]))[0].audience : 0;
   const optedOut = await newsletterOptedOutIds();
+  if (to === "launch") return audienceCount((await launchWaitingRows(group)).map(r => r.data), optedOut, optOutId);
   if (to === "list") {
     const subscribers = await db.collection("newsletter").limit(20000).get();
     return audienceCount(subscribers.docs.map(d => d.data()), optedOut, optOutId);
@@ -2680,7 +2686,7 @@ async function newsletterItems(ids) {
   }));
 }
 const { handleNewsletterAdmin } = newsletterAdminActions({
-  db, requireAdmin, countAudience: newsletterAudience, savedGroups: customerGroups.saved, groupsNow: newsletterGroupsNow, audiences: newsletterAudiences, compileEmailTemplate, loadNotificationSettings, escapeHtml,
+  db, requireAdmin, countAudience: newsletterAudience, savedGroups: customerGroups.saved, launchList: id => launches.waitingFor(db, id), groupsNow: newsletterGroupsNow, audiences: newsletterAudiences, compileEmailTemplate, loadNotificationSettings, escapeHtml,
   unsubscribeLink: newsletterUnsubscribeLink, loadItems: newsletterItems, results: ({ id }) => refreshNewsletterResults({ db, id, optOutId }),
   sendEmail: message => lateSendEmail({ ...message, secret: resendSecretValue() }),
 });

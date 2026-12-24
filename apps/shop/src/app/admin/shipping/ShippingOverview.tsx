@@ -1,5 +1,6 @@
 // Settings › Shipping › Overview (Julian's shipping handoff, frame 1a): what stops customers buying first, with a Fix for
 // each, then three figures and every profile at a glance. Problems come from summarizeShipping and carrierIssues.
+import { MONEY_SIGN } from "../moneySign";
 import { useShopWords } from "../shopWords";
 import { isFlatPriced, type ShippingIssue } from "../shippingHealth";
 import { GENERAL, zoneRate } from "./profilesWorkspace";
@@ -10,7 +11,7 @@ import { Board, BoardTile, Meter, PhotoStack } from "../riso/board";
 import { TileArt } from "../riso/tileArt";
 import "./shippingOverview.css";
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
 const priced = (zone: any) => (zone?.rates || []).some((r: any) => r?.enabled !== false && (r?.type || "flat") !== "pickup");
 
 /** The cheapest first price a profile offers anywhere, or null when no zone has a price yet. */

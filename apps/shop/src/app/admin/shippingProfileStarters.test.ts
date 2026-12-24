@@ -75,7 +75,7 @@ describe("copying a profile", () => {
 describe("profile summary line", () => {
   it("says where it ships and the cheapest price", () => {
     const profile = buildNewProfile({ name: "W", starter: "world", prices: starterPrices("world") }, ids());
-    expect(profileSummary(profile)).toBe("Canada · The territories · United States · everywhere else · from $8.00");
+    expect(profileSummary(profile)).toBe("Canada · The territories · United States · everywhere else · from CA$8.00");
     expect(profileSummary({ zones: [] })).toBe("Ships nowhere yet");
     expect(profileSummary({ zones: [{ name: "CA", rates: [] }] })).toBe("CA · no prices yet");
   });

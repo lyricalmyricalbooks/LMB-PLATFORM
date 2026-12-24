@@ -7,7 +7,7 @@ import { adminApi } from "../api";
 import { Dialog } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { useSettingsDirty } from "../settingsDirty";
-import { SHOP_COUNTRY } from "../moneySign";
+import { MONEY_SIGN, SHOP_COUNTRY } from "../moneySign";
 import { starterPrices, buildNewProfile, copyZones, type ProfileStarterId, type QuickZonePrice } from "../shippingProfileStarters";
 import { describeRateConditions, describeRatePrice, isFlatPriced } from "../shippingHealth";
 import { pickedChips, picksOf, takenBy, zoneFromPicks, zoneSummary, lacksEverywhereElse, uncoveredRegions, type Picks } from "./zonePlaces";
@@ -282,7 +282,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           {result.ok ? (
             <div className="spw-result" role="status">
               <span><b>{result.zone}{result.days ? ` · ${result.days} days` : ""}</b><small>{result.line}{result.more ? ` · ${result.more} more option${result.more === 1 ? "" : "s"} at checkout` : ""}</small></span>
-              <strong>${result.price.toFixed(2)}</strong>
+              <strong>{MONEY_SIGN}{result.price.toFixed(2)}</strong>
             </div>
           ) : (
             <div className="spw-result no" role="status"><span><b>Can't check out</b><small>No zone covers this place.</small></span></div>

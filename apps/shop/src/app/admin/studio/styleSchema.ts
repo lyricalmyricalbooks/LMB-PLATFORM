@@ -30,20 +30,24 @@ export type StyleGroup = { id: string; title: string; hint?: string; fields: Sty
  * announcement bar). Studio says so beside the control and offers to turn the switch on; the control audit counts a
  * control whose switch is off as waiting, not broken.
  */
-const NEEDS: { match: RegExp; key: string; label: string }[] = [
+const NEEDS: { match: RegExp; key: string; label: string; /** The switch is off until the owner turns it on. */ offByDefault?: true }[] = [
   { match: /^announcementSpeed$/, key: "announcementScrolling", label: "Scrolling ticker" },
   { match: /^announcement/, key: "showAnnouncement", label: "Show announcement bar" },
   { match: /^footerSocialPlace$/, key: "showSocialInFooter", label: "Show your social media icons" },
   { match: /^cartDrawerShow(Secure|Tracked|Returns)Badge$/, key: "showCartTrustBadges", label: "Secure / Tracked / Returns badges" },
   { match: /^backToTopPosition$/, key: "showBackToTop", label: "Show a “Back to top” button once shoppers scroll down" },
   { match: /^pdpShowBackArrow$/, key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb" },
+  { match: /^pageGrid(Side|Gap|Row|Space)$/, key: "pageGrid", label: "One grid for the whole page", offByDefault: true },
+  { match: /^footerDrawingSize$/, key: "footerDrawing", label: "Show it in the corner of the footer", offByDefault: true },
+  { match: /^phoneMenu(FooterColours|LinkSize|Drawing)$/, key: "phoneMenuFullScreen", label: "Menu button opens a full-screen panel", offByDefault: true },
+  { match: /^pdpDeliveryLink$/, key: "pdpDeliveryLine", label: "A delivery line under every product's details", offByDefault: true },
 ];
 /** The switch a control waits for, if any. */
 export const needFor = (key: string) => NEEDS.find((n) => n.match.test(key)) || null;
 /** The switch a control waits for, when that switch is off in `design`; else null. */
 export function unmetNeed(key: string, design: any): { key: string; label: string } | null {
   const need = needFor(key);
-  return need && design?.[need.key] === false ? { key: need.key, label: need.label } : null;
+  return need && (design?.[need.key] ?? (need.offByDefault ? false : undefined)) === false ? { key: need.key, label: need.label } : null;
 }
 
 /** "No scheme": the part keeps the theme's own colours. */
@@ -165,6 +169,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "buttonHoverTextColor", label: "Hover text", kind: "color" },
       { key: "buttonRadius", label: "Corner radius", kind: "range", min: 0, max: 999, step: 1, suffix: "px" },
       { key: "buttonUppercase", label: "UPPERCASE labels", kind: "toggle" },
+      { key: "sentenceWords", label: "Built-in button words without capitals (Add to bag, not ADD TO BAG)", kind: "toggle", defaultValue: false },
       { key: "buttonIcons", label: "Small icons on the Add to bag and newsletter buttons", kind: "toggle", defaultValue: true },
       { key: "buttonShadow", label: "Drop shadow (on a template that draws none, adds its hard shadow; Print style & template details › Hard shadow distance 0 takes one away)", kind: "toggle" },
     ],
@@ -211,6 +216,11 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     title: "Layout & spacing",
     fields: [
       { key: "fullWidth", label: "Use the full screen width (header, shop, book pages, custom pages and footer run to the screen edges; Content width and Shop page masthead & covers › Header width are then ignored)", kind: "toggle", defaultValue: false },
+      { key: "pageGrid", label: "One grid for the whole page: the header, sections, shop, product page and footer share the four spaces below (the content width is then the full screen)", kind: "toggle", defaultValue: false },
+      { key: "pageGridSide", label: "Space at the sides of the page (one grid; phones get half)", kind: "range", min: 0, max: 160, step: 4, suffix: "px", defaultValue: 40 },
+      { key: "pageGridGap", label: "Space between products and photos side by side (one grid)", kind: "range", min: 0, max: 80, step: 2, suffix: "px", defaultValue: 16 },
+      { key: "pageGridRow", label: "Space between rows of products (one grid)", kind: "range", min: 0, max: 160, step: 4, suffix: "px", defaultValue: 64 },
+      { key: "pageGridSpace", label: "Space between the parts of a page (one grid)", kind: "range", min: 0, max: 240, step: 4, suffix: "px", defaultValue: 140 },
       { key: "contentWidthMode", label: "How the content width is set (Side margins keeps the same look on every screen size)", kind: "select", defaultValue: "fixed", options: [{ value: "fixed", label: "Fixed width (Content width below)" }, { value: "margins", label: "Side margins (a share of the screen)" }] },
       { key: "containerWidth", label: "Content width (when set to Fixed width)", kind: "range", min: 800, max: 2560, step: 20, suffix: "px" },
       { key: "contentSideMargin", label: "Side margins (when set to Side margins; space each side as % of the screen width)", kind: "range", min: 0, max: 20, step: 1, suffix: "%", defaultValue: 5 },
@@ -218,6 +228,19 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "sectionSpacing", label: "Space between rows of books in the shop grid (at most 1.5× the grid gap)", kind: "range", min: 0, max: 160, step: 4, suffix: "px" },
       { key: "cardRadius", label: "Card corner radius (boxed card style only; a Design scales corner set wins)", kind: "range", min: 0, max: 30, step: 1, suffix: "px" },
       { key: "lazySections", label: "Draw sections lower on the page only when shoppers scroll near them (faster first load)", kind: "toggle", defaultValue: true },
+    ],
+  },
+  {
+    id: "drawing",
+    title: "Your drawing",
+    hint: "One picture that is only yours: a drawing, a stamp, a pattern. A picture with a see-through background works best.",
+    fields: [
+      { key: "shopDrawingUrl", label: "Picture", kind: "image" },
+      { key: "shopDrawingOneColour", label: "Draw it in one colour (the colour of the words beside it)", kind: "toggle", defaultValue: false },
+      { key: "footerDrawing", label: "Show it in the corner of the footer", kind: "toggle", defaultValue: false },
+      { key: "footerDrawingSize", label: "Its width in the footer", kind: "range", min: 160, max: 1000, step: 20, suffix: "px", defaultValue: 560 },
+      { key: "notFoundDrawing", label: "Show it on the page a wrong link opens", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuDrawing", label: "Show it in the full-screen phone menu", kind: "toggle", defaultValue: false },
     ],
   },
   {
@@ -233,7 +256,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "phoneSpaceScale", label: "Spacing on phones", kind: "range", min: 40, max: 100, step: 5, suffix: "%", defaultValue: 75 },
       { key: "siteCorners", label: "One corner everywhere (cards, boxes and photos on every page; wins over the corner set)", kind: "select", options: [{ value: "", label: "Off (each part's own corners)" }, ...Object.entries(SITE_CORNERS).map(([value, c]) => ({ value, label: c.label }))] },
       { key: "radiusScale", label: "Corner set (cards, buy card, order slip)", kind: "select", options: [{ value: "", label: "Off (each part's own corners)" }, ...Object.entries(RADIUS_SCALES).map(([value, r]) => ({ value, label: r.label }))] },
-      { key: "utilityPagesDesign", label: "Pop-ups, menus, search, sign-in, checkout and order pages", kind: "select", defaultValue: "", options: [{ value: "", label: "Shop look: lines and capitals" }, { value: "soft", label: "Soft: rounded cards, pill buttons and plain sentences" }, { value: "quiet", label: "Quiet: square hairline cards, your button colours and plain sentences" }] },
+      { key: "utilityPagesDesign", label: "Pop-ups, menus, search, sign-in, checkout and order pages", kind: "select", defaultValue: "", options: [{ value: "", label: "Shop look: lines and capitals" }, { value: "soft", label: "Soft: rounded cards, pill buttons and plain sentences" }, { value: "quiet", label: "Quiet: square hairline cards, your button colours and plain sentences" }, { value: "open", label: "Open: large titles, no boxes, one line under each field" }] },
       { key: "focusRingWidth", label: "Keyboard focus ring width (its colour: Print style & template details › Keyboard focus ring)", kind: "range", min: 1, max: 6, step: 1, suffix: "px", defaultValue: 2 },
       { key: "inputFocusColor", label: "Box border while typing in it", kind: "color" },
       { key: "buttonPress", label: "Buttons when pressed", kind: "select", options: [{ value: "", label: "No change" }, { value: "shrink", label: "Shrink slightly" }, { value: "sink", label: "Sink into their shadow" }] },
@@ -245,6 +268,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     hint: "One look for every custom page (About, History, Journal…). A page's Page content section can opt out with its own style.",
     fields: [
       { key: "showPageFooter", label: "Show page footer", kind: "toggle", defaultValue: true },
+      { key: "notFoundDesign", label: "Missing page design", kind: "select", defaultValue: "", options: [{ value: "", label: "Centred: 404 and a link home (default)" }, { value: "large", label: "Large title on the left, a line of words and a button to the shop" }] },
       { key: "showNotFoundMessage", label: "Show missing-page message", kind: "toggle", defaultValue: true },
       { key: "showNotFoundBack", label: "Show return to store link (missing page)", kind: "toggle", defaultValue: true },
       { key: "pageChromeStyle", label: "Page colours", kind: "select", options: [{ value: "theme", label: "Match your website" }, { value: "classic", label: "Classic white page" }] },
@@ -281,6 +305,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     id: "products",
     title: "Book cards in the shop grid",
     fields: [
+      { key: "shopPhotoUrl", label: "A photo among the products (two wide and two rows tall; needs eight products)", kind: "image" },
+      { key: "shopPhotoAlt", label: "What the photo shows (for people who can't see it)", kind: "text" },
+      { key: "shopPhotoLink", label: "Where the photo goes (empty = nowhere)", kind: "link" },
       { key: "shopPageLayout", label: "Shop page layout", kind: "select", defaultValue: "", options: SHOP_PAGE_LAYOUT_OPTIONS },
       { key: "cardDesign", label: "Card design", kind: "select", defaultValue: "", options: CARD_DESIGN_OPTIONS },
       { key: "cardPriceLayout", label: "Name and price on shop cards", kind: "select", defaultValue: "", options: CARD_PRICE_LAYOUT_OPTIONS },
@@ -359,6 +386,8 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "headerFloating", label: "Float the header as a rounded bar over the page (computers; phones keep a full-width bar)", kind: "toggle", defaultValue: false },
       { key: "stickyHeaderHideOnScroll", label: "Hide the header while shoppers scroll down; it slides back as soon as they scroll up (needs Stick header to top)", kind: "toggle", defaultValue: false },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
+      { key: "hideHeaderLine", label: "Leave out the thin line under the header", kind: "toggle", defaultValue: false },
+      { key: "headerRowHeight", label: "Header height (0 = as tall as its words; phones get about three quarters)", kind: "range", defaultValue: 0, min: 0, max: 160, step: 4, suffix: "px" },
       { key: "headerBg", label: "Header background", kind: "color" },
       { key: "headerColor", label: "Header text", kind: "color" },
       { key: "showAnnouncement", label: "Show announcement bar", kind: "toggle" },
@@ -379,14 +408,18 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showMobileNavigation", label: "Show phone navigation", kind: "toggle", defaultValue: true },
       { key: "phoneCompactHeader", label: "Compact header on phones (thin announcement line, one-line logo, search & bag)", kind: "toggle", defaultValue: true },
       { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }, { value: "icon", label: "Menu button beside the name (one row)" }], defaultValue: "tabs" },
+      { key: "phoneMenuWord", label: "Menu button as a word at the end of the phone header, after the bag (with Menu button beside the name)", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuFooterColours", label: "Full-screen phone menu in the footer's colours", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuLinkSize", label: "Full-screen phone menu: size of the links", kind: "range", defaultValue: 28, min: 18, max: 64, step: 1, suffix: "px" },
       { key: "phoneMenuFullScreen", label: "Menu button opens a full-screen panel with big links instead of a small box (with Phone navigation style › Menu button beside the name, or the Minimal header)", kind: "toggle", defaultValue: false },
       { key: "phoneMenuFoldSubs", label: "Phone menu: sub-categories fold under a + beside their category", kind: "toggle", defaultValue: false },
-      { key: "navShopLink", label: "Shop link in the menu (words: Text & labels › Header; not on the Classic header)", kind: "select", options: [{ value: "off", label: "None" }, { value: "link", label: "A Shop link to every product" }, { value: "menu", label: "A Shop drop-down with your categories" }], defaultValue: "off" },
+      { key: "navShopLink", label: "Shop link in the menu (words: Text & labels › Header; not on the Classic header)", kind: "select", options: [{ value: "off", label: "None" }, { value: "link", label: "A Shop link to every product" }, { value: "menu", label: "A Shop drop-down with your categories" }, { value: "only", label: "A Shop link, and your categories only on the shop page" }], defaultValue: "off" },
       { key: "mobileNavTabSize", label: "Phone tab text size", kind: "range", min: 11, max: 22, step: 1, suffix: "px", defaultValue: 14 },
       { key: "showSocialInMobileMenu", label: "Social media icons in the phone navigation (your accounts from Settings › Your shop › Social media)", kind: "toggle", defaultValue: true },
       { key: "showStoreChromeOnUtilityPages", label: "Show the shop header & footer on wishlist, account, order tracking and missing pages", kind: "toggle", defaultValue: true },
       { key: "phoneHeaderBagOnly", label: "On phones, only the menu button, your name and the bag in the header (search and account stay in the phone menu)", kind: "toggle", defaultValue: false },
       { key: "phoneLogoFirstWord", label: "Only the first word of your shop's name in the phone header (for a long name in a wide font)", kind: "toggle", defaultValue: false },
+      { key: "headerWordsSize", label: "Size of the plain words in the header (0 = small)", kind: "range", defaultValue: 0, min: 0, max: 28, step: 1, suffix: "px" },
       { key: "headerActionsAsWords", label: "Search and bag as plain words (“Search”, “Bag (2)”) instead of an icon and a button; words: Text & labels › Header", kind: "toggle", defaultValue: false },
       { key: "headerSearch", label: "Search in the header (computers; phones keep the small icon)", kind: "select", defaultValue: "", options: [{ value: "", label: "As the header layout draws it" }, { value: "word", label: "A word" }, { value: "icon", label: "An icon" }, { value: "box", label: "A box to type in" }] },
       { key: "showHeaderButton", label: "Button in the header (words: Text & labels › Header; phones have it in the menu)", kind: "toggle", defaultValue: false },
@@ -457,6 +490,8 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "footerDesign", label: "Footer design", kind: "select", defaultValue: "", options: FOOTER_DESIGN_OPTIONS },
       { key: "footerGiantSize", label: "Big name size (Big name design; lower it for a wide font so the whole name fits)", kind: "range", defaultValue: 100, min: 30, max: 100, step: 5, suffix: "%" },
       { key: "footerCardRadius", label: "Card corners (Card design; 0 = a plain band from edge to edge)", kind: "range", defaultValue: 32, min: 0, max: 48, step: 4, suffix: "px" },
+      { key: "footerSignupSize", label: "Size of the sign-up line (Sign-up first design)", kind: "range", min: 20, max: 140, step: 2, suffix: "px", defaultValue: 64 },
+      { key: "footerLinksSpace", label: "Space above the links (Sign-up first design)", kind: "range", min: 24, max: 300, step: 4, suffix: "px", defaultValue: 120 },
       { key: "footerSignup", label: "Newsletter sign-up in the footer, in place of the name and about words (the Card design always has it; words: Text & labels › Newsletter)", kind: "toggle", defaultValue: false },
       { key: "footerNameFit", label: "Big name always reaches from edge to edge (Big name design)", kind: "toggle", defaultValue: false },
       { key: "hideFooterBrand", label: "Hide the name and about words", kind: "toggle", defaultValue: false },
@@ -546,6 +581,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showShopFilterBar", label: "Show the shop filter bar beside the heading (All · your shop categories · In stock)", kind: "toggle", defaultValue: false },
       { key: "shopFilterBarCounts", label: "Shop filter bar: show how many books each button finds", kind: "toggle", defaultValue: false },
       { key: "shopFilterBarInStock", label: "Shop filter bar: include an “In stock” button", kind: "toggle", defaultValue: true },
+      { key: "shopFilterBarLook", label: "Shop filter bar: buttons", kind: "select", defaultValue: "", options: [{ value: "", label: "Outlined boxes in small capitals" }, { value: "words", label: "Plain words on the heading's line, the chosen one underlined (category pages too)" }] },
       { key: "shopFilterBarFont", label: "Shop filter bar font", kind: "select", defaultValue: "DM Mono", options: FONT_SELECT_OPTIONS },
       { key: "shopFilterBarBorderColor", label: "Shop filter bar button outline", kind: "color" },
       { key: "shopFilterBarActiveColor", label: "Shop filter bar chosen button (outline and text)", kind: "color" },
@@ -653,6 +689,8 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "glowIntensity", label: "Glow strength", kind: "range", defaultValue: 18, min: 0, max: 60, step: 1, suffix: "%" },
       { key: "productImageGlowColor", label: "Glow color", kind: "color" },
       { key: "productDetailsLayout", label: "Details layout", kind: "select", options: [{ value: "sections", label: "Sections" }, { value: "tabs", label: "Tabs" }, { value: "accordions", label: "Accordions" }] },
+      { key: "pdpDescriptionFirst", label: "Description above the choices (Sections layout)", kind: "toggle", defaultValue: false },
+      { key: "pdpGalleryWide", label: "Fourth and later photos across the whole page (Gallery design, five photos or more)", kind: "toggle", defaultValue: true },
       { key: "productDetailsLayoutPhone", label: "Details on phones", kind: "select", defaultValue: "same", options: [{ value: "same", label: "Same as computers" }, { value: "accordions", label: "Fold-open rows (when the layout is Tabs: a row of tabs wraps on a phone)" }] },
       { key: "pdpDetailLines", label: "Lines and boxes around the details and the quantity", kind: "select", defaultValue: "", options: [{ value: "", label: "Outlined boxes" }, { value: "thin", label: "Thin lines, no boxes" }] },
       { key: "productCtaWidth", label: "Add-to-bag width", kind: "select", options: [{ value: "full", label: "Full" }, { value: "auto", label: "Auto" }] },
@@ -664,6 +702,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "relatedHeadingStyle", label: "Related row heading", kind: "select", defaultValue: "label", options: [{ value: "label", label: "Small label" }, { value: "heading", label: "Section heading" }] },
       { key: "relatedByArtist", label: "More by this artist (the related-books row shows other books by the same artist, when the shop has any; a book's own picked recommendations still win; heading: Text & labels › Product page)", kind: "toggle", defaultValue: false },
       { key: "showSpecs", label: "Specifications", kind: "toggle", defaultValue: true },
+      { key: "pdpQtyBesideCta", label: "On phones, the quantity beside a full-width Add to bag button (off = on the line above it)", kind: "toggle", defaultValue: false },
+      { key: "pdpDeliveryLine", label: "A delivery line under every product's details, with a link (words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
+      { key: "pdpDeliveryLink", label: "Where the delivery line's link goes (empty = your shipping policy)", kind: "link" },
       { key: "pdpShowDetailIcons", label: "Show icons next to product detail headings", kind: "toggle", defaultValue: false },
       { key: "showSocialShare", label: "Share button", kind: "toggle", defaultValue: true },
       { key: "showPdpWishlist", label: "Heart (save to wishlist) button next to Add to bag", kind: "toggle", defaultValue: true },
@@ -721,12 +762,12 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "pdpViewerButtonBg", label: "Enlarged photo viewer: button background (enlarge, close, arrows)", kind: "color" },
       { key: "pdpViewerButtonIcon", label: "Enlarged photo viewer: button icon colour", kind: "color" },
       { key: "pdpViewerButtonBorderColor", label: "Enlarged photo viewer: button outline colour", kind: "color" },
-      { key: "pdpViewerButtonShape", label: "Enlarged photo viewer: button shape", kind: "select", defaultValue: "", options: [{ value: "", label: "Round" }, { value: "soft", label: "Softly rounded" }, { value: "square", label: "Square" }] },
+      { key: "pdpViewerButtonShape", label: "Enlarged photo viewer: button shape", kind: "select", defaultValue: "", options: [{ value: "", label: "Round" }, { value: "soft", label: "Softly rounded" }, { value: "square", label: "Square" }, { value: "photo", label: "No button: shoppers click the photo itself" }] },
       { key: "pdpViewerShade", label: "Enlarged photo viewer: background behind the photo", kind: "color" },
       { key: "pdpViewerShowCount", label: "Enlarged photo viewer: show the photo count (“2 of 5”)", kind: "toggle", defaultValue: true },
       { key: "pdpViewerCountColor", label: "Enlarged photo viewer: photo count colour", kind: "color" },
       { key: "pdpEditionPicker", label: "Edition picker (signed / unsigned…)", kind: "select", options: [{ value: "", label: "Buttons (first edition picked)" }, { value: "dropdown", label: "Drop-down menu (shopper must choose)" }] },
-      { key: "pdpSwatchStyle", label: "How shoppers pick sizes and colours", kind: "select", defaultValue: "buttons", options: [{ value: "buttons", label: "Text buttons (default)" }, { value: "swatches", label: "Colour dots, buttons for the rest" }, { value: "dropdown", label: "Drop-down lists" }] },
+      { key: "pdpSwatchStyle", label: "How shoppers pick sizes and colours", kind: "select", defaultValue: "buttons", options: [{ value: "buttons", label: "Text buttons (default)" }, { value: "swatches", label: "Colour dots, buttons for the rest" }, { value: "dropdown", label: "Drop-down lists" }, { value: "photos", label: "Small photos of each colour, buttons for the rest" }] },
       { key: "pdpSwatchSize", label: "Colour dots: size", kind: "range", defaultValue: 36, min: 24, max: 56, step: 2, suffix: "px" },
       { key: "pdpSwatchShape", label: "Colour dots: shape", kind: "select", defaultValue: "", options: [{ value: "", label: "Round (default)" }, { value: "soft", label: "Softly rounded square" }, { value: "square", label: "Square" }] },
       { key: "pdpChipShowPrice", label: "Edition choices: show each edition's price", kind: "toggle", defaultValue: true },
@@ -909,7 +950,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       // Panel
       { key: "cartDrawerDesign", label: "Bag design", kind: "select", defaultValue: "", options: [{ value: "", label: "Order slip: ruled rows and outlined parts" }, { value: "soft", label: "Soft: rounded parts, no lines between sections" }] },
-      { key: "cartDrawerSide", label: "Slides in from", kind: "select", defaultValue: "right", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "full", label: "Whole screen (rises from the bottom)" }] },
+      { key: "cartDrawerSide", label: "Where the bag opens", kind: "select", defaultValue: "right", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "page", label: "Its own page, with the header and footer" }, { value: "full", label: "Whole screen (rises from the bottom)" }] },
       { key: "cartDrawerWidth", label: "Bag width", kind: "range", defaultValue: 460, min: 320, max: 640, step: 10, suffix: "px" },
       { key: "cartDrawerPadding", label: "Inner side spacing", kind: "range", defaultValue: 28, min: 12, max: 48, step: 2, suffix: "px" },
       { key: "cartAddAction", label: "After a shopper adds a book", kind: "select", defaultValue: "drawer", options: [{ value: "drawer", label: "Open the bag" }, { value: "notice", label: "Show a small “Added to your bag” notice in the corner (words: Text & labels › Cart)" }] },
@@ -949,7 +990,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "cartDrawerShowLineTotal", label: "Show line total (price × quantity)", kind: "toggle", defaultValue: true },
       { key: "cartDrawerShowPreorder", label: "Pre-order note under pre-ordered books", kind: "toggle", defaultValue: true },
       { key: "cartDrawerShowLineOptions", label: "Extras, gift-card recipient & box-set contents under each book", kind: "toggle", defaultValue: true },
-      { key: "cartDrawerQtyStyle", label: "Quantity buttons", kind: "select", defaultValue: "boxes", options: [{ value: "boxes", label: "Outlined boxes" }, { value: "pill", label: "Soft pill" }] },
+      { key: "cartDrawerQtyStyle", label: "Quantity buttons", kind: "select", defaultValue: "boxes", options: [{ value: "boxes", label: "Outlined boxes" }, { value: "pill", label: "Soft pill" }, { value: "line", label: "One quiet outline, roomy" }] },
       { key: "cartDrawerRemoveStyle", label: "Remove button", kind: "select", defaultValue: "text", options: [{ value: "text", label: "Word (Text & labels › Cart)" }, { value: "icon", label: "Bin icon" }] },
       { key: "cartDrawerShowSavings", label: "Sale savings: the regular price struck through beside a book on sale, “You save” under it and a “You save” row above the total (display only; words: Text & labels › Cart)", kind: "toggle", defaultValue: false },
       { key: "cartDrawerShowSaveForLater", label: "Save for later button beside Remove (moves the book from the bag to the wishlist, with Undo; not on gift cards; words: Text & labels › Cart)", kind: "toggle", defaultValue: false },
@@ -967,6 +1008,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "cartDrawerCheckoutText", label: "Checkout button text", kind: "color" },
       { key: "cartDrawerCheckoutHeight", label: "Checkout button height", kind: "range", defaultValue: 56, min: 40, max: 80, step: 2, suffix: "px" },
       { key: "cartDrawerCheckoutShadow", label: "Offset shadow on the checkout button", kind: "toggle", defaultValue: true },
+      { key: "cartDrawerShowExpress", label: "Express checkout button in the bag (it also shows at checkout)", kind: "toggle", defaultValue: true },
       { key: "cartDrawerShowCheckoutArrow", label: "Arrow on the checkout button", kind: "toggle", defaultValue: true },
       { key: "cartDrawerShowShippingPreview", label: "Shipping cost preview in cart", kind: "toggle", defaultValue: true },
       { key: "cartDrawerShippingPreviewLayout", label: "Shipping cost preview: show", kind: "select", defaultValue: "open", options: [{ value: "open", label: "Open in the bag" }, { value: "link", label: "Behind one “Estimate shipping” link (a calmer bag; words: Text & labels › Cart)" }] },

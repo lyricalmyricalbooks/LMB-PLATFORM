@@ -93,7 +93,9 @@ export function checkoutSlipCss(design: any): string {
   // the field controls below still win when the owner sets them.
   const soft = d.utilityPagesDesign === "soft";
   // The quiet page style keeps square fields, on the page colour with the hairline.
-  const calm = soft || d.utilityPagesDesign === "quiet";
+  // The open style draws one line under each field instead of a box (softPagesStyle.ts › openPagesCss).
+  const open = d.utilityPagesDesign === "open";
+  const calm = soft || d.utilityPagesDesign === "quiet" || open;
   const fieldBg = color(d, "checkoutFieldBg", calm ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
   const fieldBorder = color(d, "checkoutFieldBorder", calm ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");
@@ -163,7 +165,7 @@ export function checkoutSlipCss(design: any): string {
     // Fields with their label above
     `${P} .fm-co-field{display:flex;flex-direction:column;gap:8px;min-width:0;position:relative;}`,
     `${P} .fm-co-label{color:var(--co-muted);}`,
-    `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:1px solid ${fieldBorder} !important;border-radius:var(--co-field-r, ${radius}) !important;font:400 16px/24px var(--body-font, inherit);outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
+    `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:${open ? "0" : `1px solid ${fieldBorder}`} !important;border-radius:var(--co-field-r, ${radius}) !important;font:400 16px/24px var(--body-font, inherit);outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
     `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;${soft && !has(d.checkoutInputRadius) ? "--co-field-r:20px;" : ""}}`,
     `${P} .fm-co-input::placeholder{color:rgba(var(--fg-rgb), .4);}`,
     `${P} .fm-co-input:not(#fm-studio):focus{border-color:${accent} !important;box-shadow:inset 0 0 0 1px ${accent};outline:none;}`,
