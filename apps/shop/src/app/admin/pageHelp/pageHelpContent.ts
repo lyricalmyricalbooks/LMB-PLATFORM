@@ -29,7 +29,6 @@ export interface PageHelpEntry {
 
 const TABS = "$[role=tablist]";
 const TABLE = "$table";
-const YEAR = "$.rp-yearswitch";
 
 /** Bookkeeping's pills share one title; each still explains itself. */
 const BOOKKEEPING_INTRO = "Bookkeeping is the record of money in and out. Each pill along the top is one job.";
