@@ -16,15 +16,15 @@ export const partName = (type: string, fallback = "Section"): string => NAMES[ty
 
 // A layout's name under its picture. Named layouts ("Photo on top") keep theirs; these are the plain ones.
 const LAYOUTS: Record<string, string> = {
-  HeroSection: "Words over a photo", ImageBannerSection: "Photo banner", VideoHeroSection: "Video", SlideshowSection: "Slideshow", SplitOpeningSection: "Photo beside words", PhotoOpeningSection: "Full photo, big words",
-  ProductGridHeaderSection: "Heading and grid", ProductShowcaseGridSection: "Grid", ProductCoverCarouselSection: "Carousel", FeaturedProductSection: "One product", FeaturedCollectionSection: "One category",
+  HeroSection: "Words over a photo", ImageBannerSection: "Photo banner", VideoHeroSection: "Video, centred", SlideshowSection: "Slideshow, centred", "VideoHeroSection~photo": "Video", "SlideshowSection~photo": "Slideshow", SplitOpeningSection: "Photo beside words", PhotoOpeningSection: "Full photo, big words",
+  ProductGridHeaderSection: "Heading and grid", ProductShowcaseGridSection: "Three across", ProductCoverCarouselSection: "Carousel", FeaturedProductSection: "One product", FeaturedCollectionSection: "One category",
   BookSpotlightSection: "One, up close", CollectionListSection: "Categories", StaffNotesTableSection: "List with notes", PricingTableSection: "Price table", ShoppablePhotoSection: "Shop the photo", LookbookSection: "Lookbook", BuildBoxSection: "Build a box",
   TextContentSection: "Plain words", RichTextSection: "Words", ImageWithTextSection: "Photo and words", BigIntroSection: "Big introduction", FeatureDuoSection: "Two colour blocks", StoryOrbitSection: "Big letter",
   MulticolumnSection: "Columns", FeatureGridSection: "Highlights", FAQSection: "Questions", CollapsibleSection: "Fold-out rows", BlogPostsSection: "Blog posts",
   GallerySection: "Photo grid", ImageCollageSection: "Collage", TestimonialsSection: "Kind words", PraiseQuotesSection: "Press quotes", LogoListSection: "Logos", StatsCounterSection: "Numbers",
   MarqueeSection: "Moving words", PromoStripSection: "Message strip", EphemeraRowSection: "Small products", NewsletterSection: "Email sign-up", ContactFormSection: "Contact form",
 };
-export const layoutName = (design: { id: string; type: string; label: string }): string => design.id.includes("~") ? design.label : LAYOUTS[design.type] || design.label;
+export const layoutName = (design: { id: string; type: string; label: string }): string => LAYOUTS[design.id] || design.label;
 
 const PHOTO_KEYS = ["imageUrl", "sideImageUrl", "bgImageUrl", "posterUrl", "logoUrl"];
 /** The first photo a part shows, for its row in the list. */

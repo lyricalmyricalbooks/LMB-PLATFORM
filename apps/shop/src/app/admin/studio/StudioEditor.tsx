@@ -94,7 +94,7 @@ import { fineTuneConflict } from "./fineTuneConflicts";
 import { WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioTopBar } from "./StudioTopBar";
-import { partName, partPhoto } from "./partNames";
+import { layoutName, partName, partPhoto } from "./partNames";
 import { readyPart, websitePhotos } from "./readyPart";
 import { BackPill } from "./StudioMoreChoices";
 import { StudioShareLink } from "./StudioShareLink";
@@ -128,7 +128,7 @@ import { runsOnColophon } from "../../../lib/shopProfile";
 import type { StudioLocation } from "../../lib/studioLocation";
 import { StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
-import { currentDesignId, designsToTry, withDesign } from "./sectionDesigns";
+import { currentDesignId, designsToTry, keptWords, kindOf, withDesign } from "./sectionDesigns";
 import { StudioAiContext, type StudioAiValue } from "./StudioAiRewrite";
 import { useAiWriter } from "../shopHelper";
 import { StudioBlockPicker } from "./StudioBlockPicker";
@@ -655,12 +655,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     meta ? { label: meta.label } : { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
   // Try another design (starters rethink, step 6): the section flips to another design of its kind, words kept.
   const selectedDesigns = useMemo(() => selected ? designsToTry(selected, SECTION_REGISTRY as any[]) : [], [selected?.id, selected?.type]);
+  const asDesign = (id: string) => id === currentDesignId(selected!) ? selected! : withDesign(selected!, id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys, getSectionFields as any) as Section;
   const changeDesign = (id: string) => {
     if (!selected) return;
-    const label = selectedDesigns.find(d => d.id === id)?.label || "another design";
-    setList((l) => l.map(s => s.id === selected.id ? withDesign(s, id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys) as Section : s), { label: `Change design to ${label}` });
+    const picked = selectedDesigns.find(d => d.id === id), label = picked ? layoutName(picked) : "another layout";
+    const waiting = keptWords(asDesign(id));
+    setList((l) => l.map(s => s.id === selected.id ? withDesign(s, id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys, getSectionFields as any) as Section : s), { label: `Change layout to ${label}` });
     setBlockId(null);
-    say("ok", `Now showing “${label}”. Your words and photos came along.`, undoAction());
+    say("ok", waiting ? `Now showing “${label}”. It has no place for your ${waiting}, so we kept that for your next layout.` : `Now showing “${label}”. Your ${kindOf(selected.type) === "products" ? "words and products" : "words and photos"} came along.`, undoAction());
   };
   const saveSharedBlock = (id: string, name: string) => {
     if (!selected) return;
@@ -2890,7 +2892,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onMoveBlock={outlineActions.moveBlock}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }}
-            design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} listProps={listProps}
+            design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} outcome={asDesign} listProps={listProps}
             onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? { ...x, sample: false } : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
   );

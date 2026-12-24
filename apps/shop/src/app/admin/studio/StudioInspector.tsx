@@ -20,7 +20,7 @@ import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
-import { ColourChoice, LayoutChoice, SpaceChoice } from "./StudioPartChoices";
+import { ColourChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
 import { partName } from "./partNames";
 import type { SectionDesign } from "./sectionDesigns";
 import type { ThumbLook } from "./sectionThumbs";
@@ -28,7 +28,7 @@ import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, WHICH
 
 const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
 
-export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   section: Section; blockId: string | null; colorSchemes: any[];
@@ -49,6 +49,8 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   onMoveBlock?: (sectionId: string, blockId: string) => void;
   /** Try another design: the designs of this section's kind, the one it is now, and the switch (one undoable change). */
   designs?: SectionDesign[]; designId?: string; onDesign?: (id: string) => void;
+  /** The part as it would be with a layout, for the layout pictures. */
+  outcome?: (id: string) => { type: string; settings: Record<string, any> };
   onNotice?: (text: string) => void;
   /** A section still as the starter wrote it (`sample: true`): keep it as it is, or start it blank (plan "Starters on a real shop", part 4). */
   onKeepSample?: () => void; onBlankSample?: () => void;
@@ -94,7 +96,7 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   // little else, so it shows everything.
   const pictured = !block && Boolean(onDesign && designs && designs.length > 1);
   // A photo that isn't there yet can't be clicked either, so its box shows (and stays while this part is picked).
-  const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl"].filter(k => !section.settings[k])), [section.id]);
+  const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl", ...(section.settings.layout === "pair" ? ["secondImageUrl"] : [])].filter(k => !section.settings[k])), [section.id, section.type, section.settings.layout]);
   const inSight = (f: { key: string; kind?: string }) => (WHICH_KEYS.has(f.key) && f.kind !== "richtext") || noPhoto.has(f.key);
   const top = pictured ? common.filter(inSight) : common, words = pictured ? common.filter(f => !inSight(f)) : [];
   // Words clicked on the page: their own box shows, opening More choices when it waits in there.
@@ -305,7 +307,8 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
         </>}
       </div>}
       {!block && <>
-        {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} />}
+        {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
+        <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
         <ColourChoice settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
         <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
       </>}

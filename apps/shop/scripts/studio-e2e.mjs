@@ -1595,6 +1595,54 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   if (!split.settings?.colorSchemeId) throw new Error(`colours not set: ${JSON.stringify(split.settings)}`);
 });
 
+// The bar of the primetime plan (24 December 2026): whichever layout an owner tries, on a computer and on a phone, their
+// photo and headline are there, the headline stays inside the part and reads against what is behind it.
+await check("Every opening layout keeps the photo and headline, readable on a computer and a phone", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  await page.locator(".studio-tree-section .studio-tree-label").filter({ hasText: "Opening" }).first().click();
+  const layouts = page.locator("[data-studio-design-switch]"), frame = page.frameLocator('iframe[title="Live preview"]');
+  await layouts.getByRole("button", { name: /^Show all/ }).click();
+  const ids = await layouts.locator("[data-design]").evaluateAll(tiles => tiles.map(t => t.dataset.design));
+  if (ids.length < 9) throw new Error(`only ${ids.length} layouts: ${ids.join(", ")}`);
+  const wrong = [];
+  for (const device of ["computer", "phone"]) {
+    if (device === "phone") await page.getByRole("button", { name: "Phone preview" }).click();
+    for (const id of ids) {
+      const tile = layouts.locator(`[data-design="${id}"]`);
+      if (await tile.getAttribute("aria-pressed") !== "true") await tile.click();
+      const title = frame.locator("[data-fm-section]").first().locator("h1, h2").first();
+      const seen = await title.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      if (!seen) { wrong.push(`${id} on a ${device}: no headline`); continue; }
+      await title.evaluate(el => new Promise(done => { el.scrollIntoView({ block: "center", behavior: "instant" }); setTimeout(done, 500); }));
+      const at = await title.evaluate(el => {
+        const part = el.closest("[data-fm-section]"), p = part.getBoundingClientRect(), t = el.getBoundingClientRect();
+        const photo = [...part.querySelectorAll("img")].reduce((sum, i) => { const r = i.getBoundingClientRect(); return i.complete && i.naturalWidth ? sum + r.width * r.height : sum; }, 0);
+        return { inside: t.top >= p.top - 1 && t.bottom <= p.bottom + 1 && t.left >= p.left - 1 && t.right <= p.right + 1, wide: el.scrollWidth <= el.clientWidth + 1, photo: photo / (p.width * p.height), text: el.textContent, color: getComputedStyle(el).color };
+      });
+      if (!/Hoodies/.test(at.text)) wrong.push(`${id} on a ${device}: headline reads "${at.text}"`);
+      if (!at.inside || !at.wide) wrong.push(`${id} on a ${device}: the headline runs out of the part`);
+      if (!id.endsWith("~words") && at.photo < 0.2) wrong.push(`${id} on a ${device}: the photo is missing or tiny (${at.photo.toFixed(2)})`);
+      const shot = (await title.screenshot({ animations: "disabled" })).toString("base64");
+      const contrast = await page.evaluate(async ([png, color]) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+        const canvas = new OffscreenCanvas(image.width, image.height), ctx = canvas.getContext("2d"); ctx.drawImage(image, 0, 0);
+        const light = ([r, g, b]) => { const [x, y, z] = [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+        const own = color.match(/[\d.]+/g).slice(0, 3).map(Number), px = ctx.getImageData(0, 0, image.width, image.height).data, behind = [];
+        for (let i = 0; i < px.length; i += 16) { const c = [px[i], px[i + 1], px[i + 2]]; if (Math.hypot(...c.map((v, n) => v - own[n])) > 60) behind.push(light(c)); }
+        if (behind.length < 50) return 1; // the words can't be told from what is behind them
+        // Nearly all of what is behind the words, not its average: one bright patch hides a letter.
+        behind.sort((a, b) => a - b); const mine = light(own), worst = behind[Math.floor(behind.length * (mine > 0.4 ? 0.9 : 0.1))];
+        return (Math.max(mine, worst) + 0.05) / (Math.min(mine, worst) + 0.05);
+      }, [shot, at.color]);
+      if (contrast < 3) wrong.push(`${id} on a ${device}: the headline is hard to read (${contrast.toFixed(1)} to 1)`);
+      else console.log(`  ${device} ${id}: ${contrast.toFixed(1)}`);
+      if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/layout-${device}-${id}.png` });
+    }
+  }
+  if (wrong.length) throw new Error(wrong.join("\n"));
+}, "?starter=starter-warehouse&starterPages=1#designer?tab=sections");
+
 await check("+ Add section between two sections opens Add section at that spot", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   for (const type of ["HeroSection", "NewsletterSection"]) {
