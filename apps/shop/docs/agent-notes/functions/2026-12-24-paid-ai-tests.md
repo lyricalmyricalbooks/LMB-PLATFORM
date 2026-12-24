@@ -11,3 +11,11 @@ merges, and signed in to Google directly, so none of the Helper's own limits (sh
 - **The test project has no use for Google's AI:** shops ask through the platform's project, so `setup/steps.js` no longer
   switches it on in a shop's project.
 - The figures count every word at full price; Google charges about a tenth for repeated text, so the real cost is lower.
+
+## Hard stops at Google (Julian's yes, 24 December 2026)
+
+- Google's AI is switched off in the test shop's project. Only the tests used it there; the test shops' helpers run in the
+  platform's project. A paid test needs it switched on first, with the owner's yes.
+- A Google spend cap pauses the AI for the rest of the month at CA$10 in the platform's project. It counts with a delay, so it
+  can run a little over. The ceiling for all shops (`DEFAULT_CEILING_CENTS`) is the same CA$10 and stops at once.
+- Raising either needs the owner's yes. Before real shops use the helper, raise both: CA$10 is for test shops.
