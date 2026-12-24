@@ -21,7 +21,7 @@ describe("unset Studio fields", () => {
     expect(el.querySelector("[data-color-unset=true]")).not.toBeNull();
     const text = el.querySelector("input:not([type=color])") as HTMLInputElement;
     expect(text.value).toBe("");
-    expect(text.placeholder).toMatch(/^default$/i);
+    expect(text.placeholder).toMatch(/^automatic$/i);
     expect((el.querySelector("[title]") as HTMLElement).style.background).not.toMatch(/#000|rgb\(0, 0, 0\)/);
   });
 
@@ -31,27 +31,39 @@ describe("unset Studio fields", () => {
     expect((el.querySelector("input:not([type=color])") as HTMLInputElement).value).toBe("#e8402a");
   });
 
-  it("shows an empty slider as Default instead of its minimum", async () => {
+  it("shows an empty slider as Auto instead of its minimum", async () => {
     const field = { key: "headingSize", label: "Heading size", kind: "range", min: 14, max: 120, suffix: "px" };
     let el = await mount(field, undefined);
-    expect(el.textContent).toContain("Default");
+    expect(el.textContent).toContain("Auto");
     expect(el.textContent).not.toContain("14px");
     await act(async () => root!.unmount());
     el = await mount(field, 32);
     expect(el.textContent).toContain("32px");
   });
 
-  it("shows an unset drop-down as Default, so its first choice can still be picked", async () => {
-    const field = { key: "align", label: "Alignment", kind: "select", options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }] };
+  it("shows an unset drop-down as Automatic, so its first choice can still be picked", async () => {
+    const field = { key: "align", label: "Alignment", kind: "select", options: ["Left", "Center", "Right", "Justified"].map(label => ({ value: label.toLowerCase(), label })) };
     let el = await mount(field, undefined);
     let select = el.querySelector("select") as HTMLSelectElement;
     expect(select.value).toBe("");
-    expect(select.selectedOptions[0].textContent).toMatch(/default/i);
+    expect(select.selectedOptions[0].textContent).toBe("Automatic");
     await act(async () => root!.unmount());
     el = await mount(field, "left");
     select = el.querySelector("select") as HTMLSelectElement;
     expect(select.value).toBe("left");
-    expect([...select.options].some(o => /default/i.test(o.textContent || ""))).toBe(false);
+    expect([...select.options].some(o => /automatic/i.test(o.textContent || ""))).toBe(false);
+  });
+
+  it("shows two or three short choices side by side, with none picked until the owner picks", async () => {
+    const field = { key: "align", label: "Alignment", kind: "select", options: [{ value: "left", label: "Left (default)" }, { value: "center", label: "Center" }] };
+    let el = await mount(field, undefined);
+    expect([...el.querySelectorAll("[data-value]")].map(b => b.textContent)).toEqual(["Left", "Center"]);
+    expect(el.querySelector("[aria-pressed=true]")).toBeNull();
+    expect(el.textContent).toContain("Automatic until you pick one");
+    await act(async () => root!.unmount());
+    el = await mount(field, "center");
+    expect(el.querySelector("[aria-pressed=true]")!.textContent).toBe("Center");
+    expect(el.textContent).not.toContain("Automatic");
   });
 
   it("shows a default-on switch as on until it is turned off", async () => {

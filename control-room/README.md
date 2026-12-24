@@ -46,7 +46,7 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   (shop, amount, time; never who or what), kept nine days. The page reads the day once, then only what is new: every ten
   seconds while Live is open, once a minute on Today, never while the tab is hidden. A test shop's orders show as
   "Practice" and are never in a total. An order paid some other way than by card isn't on Live; it is in the daily totals.
-- **Growth** (`growth.js`, `ui/growthUi.js`): visits to Colophon's website (`waitlist/visit.js`, `signup/visits.js`: a
+- **Growth** (Marketing; `growth.js`, `ui/growthUi.js`): visits to Colophon's website (`waitlist/visit.js`, `signup/visits.js`: a
   number for each day and kind of visit, no cookie, nobody's name or address), then who asked to join, made a shop,
   opened and sold. "What if you had" takes the fee less about 2.9% and 30 cents a bill.
 - **The week** (`week.js`, `ui/weekUi.js`): Monday to Sunday, from the daily counts on each shop's row (`sales.js`, whose
@@ -73,6 +73,17 @@ Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-
   the owner is; the key in it is random.
 - **Drawings** (`artwork.js`): one set for the control room, emails, posts and ads. Add one there, then
   `npm run artwork` makes its pictures for emails.
+- **Marketing** (`marketing.js` on the server, `marketingWords.js` shared with the page, `ui/marketingPage.js`,
+  `ui/marketingUi.js`, `marketing.css`; why: `docs/decisions/2026-12-24-marketing.md`). `GET /api/control/marketing`
+  answers for every tab, Growth included.
+- **Campaigns**: `/go/<name>` opens `campaignPage.js`; a press is one more on that day, never a person. The name travels as
+  `?go=` through the website to sign-up or the waitlist (`waitlist/visit.js`, `join/`), which is how a shop is counted
+  under it. A name is fixed once made: flyers carry it. Its code is drawn here (`qr.js`). Spend is typed in; the
+  ten-minute job emails the owner once when it reaches the limit they set. No ad account is connected.
+- **Posts and ads** (`ui/postMaker.js`): drawn in the browser and saved from there; nothing is stored or sent.
+- **Shop stories**: an owner answers on `/n/story` with a key of their own. A yes waits for "Put it on the website"
+  (`GET /api/stories`, filled into the front page by `waitlist/site.js`); a no takes it down at once.
+- **People to reach**: a list with reminders, which show on Today (`toReach`) on their day.
 
 ## Today (`today.js`, plan 9.2)
 
@@ -87,8 +98,8 @@ counts each paying shop at its plan price (`billing.amount` when billing keeps i
 
 Plain HTML and browser JavaScript, like the sign-up page; sign in with Google.
 
-**Redesign four (Julian picked it 22 December 2026).** Six places in the menu: Today, Shops, Inbox, Money, What shops get
-and Behind the scenes (`palette.js` `GROUPS`; a place has tabs, and a tab with several pages shows them as pills under it;
+**Redesign four (Julian picked it 22 December 2026; Marketing joined on the 24th).** Seven places in the menu: Today, Shops,
+Inbox, Money, Marketing, What shops get and Behind the scenes (`palette.js` `GROUPS`; a place has tabs, and a tab with several pages shows them as pills under it;
 `placeOf(pageId)` says where a page lives). Only Today and Inbox carry a number in the menu; every other count sits on its
 tab. Every page is: a title that is its place's name, one line, at most two buttons, the tabs, then the page. The last
 block of `room.css` ("Redesign four") holds the look; add to it, not to the older layers above. Test shops never show on
@@ -121,7 +132,7 @@ Today or in its counts, except before the first real shop.
   (`moneyMonth.js`, `GET /api/control/money-month`); a second currency has its own total. Bills lists every shop's bills
   from Stripe (`GET /api/control/bills`, `billing.recentBills`). Costs, Tax, and Prices follow. A new price
   setting gets its plain words in `PRICE_TILES`; without them it shows the server's own.
-  **Referrals** (`ui/referralsUi.js`, `referralDesk.js`) sets what Refer a shop gives each side and its yearly most, and
+  **Refer a shop**, now under Marketing (`ui/referralsUi.js`, `referralDesk.js`) sets what Refer a shop gives each side and its yearly most, and
   lists who brought whom and what it has cost.
   Costs also has **Turn AI off**, the one switch for every shop's AI and for Ask here (`switchAi`, the flag `shop-helper-calls`).
 - **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health

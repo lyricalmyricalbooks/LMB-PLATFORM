@@ -1,6 +1,6 @@
 import { validShopZone, countryFromTimeZone, ALSO_SELLS, PLAN_CHOICES, PRODUCT_GROUPS, QUESTION, cleanAlsoSells, cleanProductGroups } from "./form.js";
 import { OTHER_WORDS_MAX, validKinds } from "./kinds.js";
-import { CAME_BY } from "../waitlist/cameBy.js";
+import { CAME_BY, GO_NAME } from "../waitlist/cameBy.js";
 import { SHOP_ID } from "../services/billing/referralOffer.js";
 import { cleanHandle, handleProblem } from "../services/domains/freeAddress.js";
 
@@ -29,7 +29,7 @@ export const PRESS_STATUSES = Object.freeze(["setup", "opening", "open", "expire
 // Something else, and `leadSide` ("products" or "") which side comes first in a shop doing both.
 // `from` is the shop whose invite link was opened (Refer a shop, services/billing/shopReferrals.js); billing decides whether it counts.
 // `sellsProducts` is the sign-up's Both (form.js SHOP_TYPES): true for a services shop that sells products too.
-export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "kinds", "otherSells", "leadSide", "from", "cameBy", "design"]);
+export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "kinds", "otherSells", "leadSide", "from", "cameBy", "go", "design"]);
 /** The largest design kept, as JSON in UTF-8 bytes: well under a document's 1 MiB with the rest of the record. */
 export const MAX_DESIGN_BYTES = 400_000;
 const TEXT_LIMITS = Object.freeze({ plan: 9, pressName: 120, sells: 300, country: 2, timeZone: 64, look: 40, lookStyle: 40, adminLook: 40, moving: 5, language: 2, domainChoice: 4, freeName: 60, sellingToday: 20, kinds: 120, otherSells: OTHER_WORDS_MAX, leadSide: 8 });
@@ -82,6 +82,11 @@ export function setupChange(current, change) {
     if (key === "cameBy") {
       // How they found Colophon, one of a short list (waitlist/cameBy.js); anything else is simply not kept.
       fields.cameBy = CAME_BY.includes(value) ? value : "";
+      continue;
+    }
+    if (key === "go") {
+      // The campaign whose link brought them (control-room/marketing.js).
+      fields.go = typeof value === "string" && GO_NAME.test(value) ? value : "";
       continue;
     }
     if (key === "alsoSells") {

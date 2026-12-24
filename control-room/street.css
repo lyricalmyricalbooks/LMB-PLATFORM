@@ -168,10 +168,10 @@
 .rp.cl .cr-step-block > b { font-size: clamp(26px, 2.7vw, 38px); font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
 .rp.cl .cr-step-block svg { display: block; width: 100%; max-height: 158px; }
 .rp.cl .cr-step-block path { stroke: currentColor; stroke-width: 3.1; stroke-linecap: round; }
-.rp.cl [data-tint="sky"]:is(.cr-step-block, .cr-found-bar i) { background: var(--cl-sky); }
-.rp.cl [data-tint="lilac"]:is(.cr-step-block, .cr-found-bar i) { background: var(--cl-lilac); }
-.rp.cl [data-tint="apricot"]:is(.cr-step-block, .cr-found-bar i) { background: var(--cl-apricot); }
-.rp.cl [data-tint="mint"]:is(.cr-step-block, .cr-found-bar i) { background: var(--cl-mint); }
+.rp.cl .cr-step-block[data-tint="sky"] { background: var(--cl-sky); }
+.rp.cl .cr-step-block[data-tint="lilac"] { background: var(--cl-lilac); }
+.rp.cl .cr-step-block[data-tint="apricot"] { background: var(--cl-apricot); }
+.rp.cl .cr-step-block[data-tint="mint"] { background: var(--cl-mint); }
 .rp.cl .cr-step-block[data-tint="deep"] { background: var(--cl-ring); color: var(--cl-art-ink); }
 .rp.cl .cr-step-words h3 { margin: 12px 0 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: 0; }
 .rp.cl .cr-step-words p { margin: 1px 0 0; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
@@ -181,12 +181,6 @@
 .rp.cl .cr-houses .cr-ready-grid i[data-done="lilac"] { background: var(--cl-art-lilac); }
 .rp.cl .cr-houses .cr-ready-grid i[data-done="apricot"] { background: var(--cl-art-apricot); }
 .rp.cl .cr-houses .cr-ready-grid i[data-done="mint"] { background: var(--cl-art-mint); }
-.rp.cl .cr-found { display: grid; gap: 15px; margin: 18px 0 4px; padding: 0; list-style: none; }
-.rp.cl .cr-found li { display: grid; grid-template-columns: 168px minmax(0, 1fr) 118px; align-items: center; gap: 14px; font-size: 15px; line-height: 1.35; }
-.rp.cl .cr-found-bar { height: 26px; border-radius: 9px; background: var(--rp-canvas); overflow: hidden; }
-.rp.cl .cr-found-bar i { display: block; height: 100%; border-radius: 9px; }
-.rp.cl .cr-found b { font-weight: 600; text-align: right; }
-.rp.cl .cr-found small { display: block; font-size: 14px; font-weight: 400; color: var(--rp-text-muted); }
 .rp.cl .cr-what .cr-board-head { align-items: baseline; }
 .rp.cl .cr-what-shops { font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -0.02em; }
 .rp.cl .cr-range { appearance: none; width: 100%; height: 44px; margin: 13px 0 17px; padding: 0; border: 0; background: linear-gradient(var(--cl-on-tile), var(--cl-on-tile)) 0 50% / var(--at, 10%) 8px no-repeat, linear-gradient(var(--cl-track), var(--cl-track)) 0 50% / 100% 8px no-repeat; border-radius: 9px; cursor: pointer; }
@@ -207,8 +201,6 @@
   .rp.cl .cr-step-block svg { display: none; }
   .rp.cl .cr-step-words h3 { margin: 0; }
   .rp.cl .cr-steps-tile .cr-board-aside { display: none; }
-  .rp.cl .cr-found li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
-  .rp.cl .cr-found-bar { grid-column: 1 / -1; grid-row: 2; height: 16px; }
   .rp.cl .cr-what-foot { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 

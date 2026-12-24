@@ -1,10 +1,10 @@
-// The control room's menu (six places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
+// The control room's menu (seven places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
 // every page and place, recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and
 // palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
 /**
- * The menu's six places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
+ * The menu's seven places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
  * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
  * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
@@ -12,7 +12,6 @@ export const GROUPS = [
   { id: "today", name: "Today", tabs: [
     { words: "To do", pages: [["today"]] },
     { words: "Live", pages: [["live"]] },
-    { words: "Growth", pages: [["growth"]] },
     { words: "The week", pages: [["week"]] },
   ] },
   { id: "shops", name: "Shops", tabs: [
@@ -34,7 +33,14 @@ export const GROUPS = [
     { words: "Costs", pages: [["costs"]] },
     { words: "Tax", pages: [["tax"]] },
     { words: "Prices", pages: [["settings"]] },
-    { words: "Referrals", pages: [["referrals"]] },
+  ] },
+  { id: "marketing", name: "Marketing", tabs: [
+    { words: "Growth", pages: [["growth"]] },
+    { words: "Campaigns", pages: [["campaigns"]] },
+    { words: "Posts and ads", pages: [["posts"]] },
+    { words: "Shop stories", pages: [["shop-stories"]] },
+    { words: "People to reach", pages: [["reach"]] },
+    { words: "Refer a shop", pages: [["referrals"]] },
   ] },
   { id: "offer", name: "What shops get", tabs: [
     { words: "Websites", pages: [["starters", "Starter websites"], ["phone-speed", "Speed on phones"]] },
@@ -64,7 +70,6 @@ export function placeOf(pageId) {
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
   { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
-  { words: "Growth", go: "growth", group: "Today", keywords: "visits website visitors funnel found google instagram sign-ups fifty 50 shops what if pace" },
   { words: "The week", go: "week", group: "Today", keywords: "monday weekly summary best moments first sale congratulations card shop of the week milestones" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
   { words: "Every shop this morning", go: "morning", group: "Shops", keywords: "daily health line last sale last email backup stuck waiting quiet send again" },
@@ -89,7 +94,12 @@ export const PLACES = Object.freeze([
   { words: "When to register for tax", go: "tax-watch", group: "Money", keywords: "tax lines hst gst vat threshold registration" },
   { words: "Shops moving off an old plan", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
   { words: "Prices", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security" },
-  { words: "Shops that brought other shops", go: "referrals", group: "Money", keywords: "refer a shop referral invite friend free month offer cost" },
+  { words: "How Colophon is growing", go: "growth", group: "Marketing", keywords: "growth marketing visits website visitors funnel found google instagram sign-ups fifty 50 shops what if pace cost of a new shop" },
+  { words: "Campaigns", go: "campaigns", group: "Marketing", keywords: "ads advertising advertisement flyer qr code link spend budget limit promote" },
+  { words: "Make a post or an ad", go: "posts", group: "Marketing", keywords: "picture instagram story facebook linkedin google social ad design drawings" },
+  { words: "Shop stories", go: "shop-stories", group: "Marketing", keywords: "testimonial quote case study customer website review ask a shop" },
+  { words: "People to reach", go: "reach", group: "Marketing", keywords: "outreach contacts newsletter podcast market fair teacher press partner remind" },
+  { words: "Shops that brought other shops", go: "referrals", group: "Marketing", keywords: "refer a shop referral invite friend free month offer cost" },
   { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Speed on phones", go: "phone-speed", group: "What shops get", keywords: "slow fast page speed heavy photos big images mobile pagespeed seconds" },
   { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches marketing welcome offer cart reminders campaign links qr newsletter group" },

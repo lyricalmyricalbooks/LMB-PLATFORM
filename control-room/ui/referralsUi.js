@@ -1,4 +1,4 @@
-// Money › Referrals (referralDesk.js): how many paying shops came from other shops, the offer, and who brought whom. Pure
+// Marketing › Refer a shop (referralDesk.js): how many paying shops came from other shops, the offer, and who brought whom. Pure
 // DOM through the `el` the page passes in.
 import { board, nothing, pair } from "./rows.js";
 import { figureTile } from "./tiles.js";

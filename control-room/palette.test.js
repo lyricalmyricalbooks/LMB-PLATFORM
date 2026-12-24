@@ -53,9 +53,9 @@ test("empty find bar shows recent pages first followed by quick actions instead 
   assert.equal(results.filter((r) => r.kind === "action").length, ACTIONS.length);
 });
 
-test("every page sits in exactly one of the six places of the menu, and in one of its tabs", () => {
+test("every page sits in exactly one of the seven places of the menu, and in one of its tabs", () => {
   const pages = [...page.matchAll(/data-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(GROUPS.map((g) => g.name), ["Today", "Shops", "Inbox", "Money", "What shops get", "Behind the scenes"]);
+  assert.deepEqual(GROUPS.map((g) => g.name), ["Today", "Shops", "Inbox", "Money", "Marketing", "What shops get", "Behind the scenes"]);
   for (const id of pages) {
     assert.equal(GROUPS.filter((g) => g.pages.includes(id)).length, 1, `#${id} is in one group`);
     assert.ok(placeOf(id).tab.pages.some(([tabPage]) => tabPage === id), `#${id} is in a tab`);
