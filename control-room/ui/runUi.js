@@ -2,7 +2,7 @@
 // where it is, what to do when something goes wrong, then web addresses, backups, emails, repairs, the daily jobs, the
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
 import { waitsFor } from "./addressWords.js";
-import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { face, figureTile, split } from "./tiles.js";
 import { icon } from "./todayUi.js";
 import { PROTECTION_ROWS, protectionCount } from "./protectionUi.js";
@@ -300,7 +300,7 @@ export function addressSaid(d) {
 }
 /** Every shop's own web address, the ones in trouble first. `onCheck(address)` answers what it found. */
 export function renderAddresses({ el, data, siteOf, onCheck, onOpen }) {
-  if (!data.domains.length) return [board({ el }, {}, nothing({ el }, "No shop uses its own web address yet", "Each one shows here from the day a shop connects it. Until then shops open on their free address."))];
+  if (!data.domains.length) return [blank({ el }, { art: "signpost", tint: "sky", title: "No shop uses its own web address yet", words: "Each one shows here from the day a shop connects it. Until then shops open on their free address." })];
   const trouble = data.domains.filter((d) => ["bad", "warn"].includes(addressState(d)[0]));
   const stuck = data.domains.filter((d) => d.stuckDays);
   const host = el("div");
@@ -338,7 +338,7 @@ export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const proof = board({ el }, { title: "Does a copy really open?" },
     para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${last.pressName}’s copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
     el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
-  if (!data.shops.length) return [board({ el }, {}, nothing({ el }, "No open shops yet", "Each one is copied from its first night."))];
+  if (!data.shops.length) return [blank({ el }, { art: "boxes", tint: "apricot", title: "No open shops to copy yet", words: "Each one is copied from its first night." })];
   const wrong = (s) => !s.backupOk || s.drillOk === false;
   const shops = [...data.shops].sort((a, b) => wrong(b) - wrong(a) || Boolean(a.testShop) - Boolean(b.testShop) || a.pressName.localeCompare(b.pressName));
   const look = shops.filter(wrong);

@@ -3,7 +3,7 @@
 // being made, and the waitlist. Pure DOM through the `el` the page passes in; app.js reads and does the work.
 import { pictureOf } from "../shopPicture.js";
 import { cardActions, cardHead, chipOf, chips, face, figureTile, mark, ring } from "./tiles.js";
-import { board, facts, nothing, pair, rows } from "./rows.js";
+import { blank, board, facts, nothing, pair, rows } from "./rows.js";
 import { icon } from "./todayUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -77,7 +77,7 @@ function setupCard({ el, person, day, planWords, lookWords, onOpen, onWrite }) {
 
 /** Everyone setting up, a card each. `mayOpen(person)` says whether there is a shop to open yet. */
 export function renderSettingUp({ el, people, mayOpen, ...rest }) {
-  if (!people.length) return board({ el }, {}, nothing({ el }, "Nobody is setting up", "A shop shows here as soon as it signs up."));
+  if (!people.length) return blank({ el }, { art: "street", tint: "mint", title: "Nobody is setting up", words: "A shop shows here as soon as it signs up." });
   return el("div", { className: "cr-cards", dataset: people.length === 1 ? { alone: "" } : {} }, ...people.map((person) => setupCard({ el, person, ...rest, onOpen: mayOpen(person) ? rest.onOpen : null })));
 }
 

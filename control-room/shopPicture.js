@@ -47,11 +47,34 @@ export const initialOf = (name) => (String(name ?? "").replace(/^the\s+/i, "").m
 const TINTS = ["mint", "sky", "lilac", "apricot"];
 export const tintOf = (name) => TINTS[[...String(name ?? "")].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7) % TINTS.length];
 
+// Real pictures of shops' websites (sitePictures.js), by the shop's name, which every caller already passes. Two shops with
+// one name keep the drawn picture, so neither ever shows the other's website.
+const REAL = new Map();
+export function useRealPictures(pictures, doc = document) {
+  const names = new Map();
+  for (const { name } of pictures) names.set(name, (names.get(name) ?? 0) + 1);
+  REAL.clear();
+  for (const { name, src } of pictures) if (names.get(name) === 1) REAL.set(name, src);
+  // The ones already on the page change where they stand.
+  for (const box of doc.querySelectorAll?.(".cr-shot[data-shop]") ?? []) if (REAL.has(box.dataset.shop) && box.querySelector("img")?.src !== REAL.get(box.dataset.shop)) realPicture(box, REAL.get(box.dataset.shop), doc);
+}
+function realPicture(box, src, doc) {
+  const image = doc.createElement("img");
+  image.src = src;
+  image.alt = "";
+  image.decoding = "async";
+  box.classList.remove("cr-shot-plain", "cr-shot-mint", "cr-shot-sky", "cr-shot-lilac", "cr-shot-apricot");
+  box.replaceChildren(image);
+  return box;
+}
+
 /** The picture as an element. `off` greys it out (the shop isn't opening). It is decoration: the name is always beside it. */
-export function shopPicture({ name, website, off = false, size = "" } = {}, doc = document) {
+export function shopPicture({ name, website, off = false, size = "", drawn = false } = {}, doc = document) {
   const box = doc.createElement("div");
   box.className = `cr-shot${size ? ` cr-shot-${size}` : ""}${off ? " cr-shot-off" : ""}`;
   box.setAttribute("aria-hidden", "true");
+  if (box.dataset && name) box.dataset.shop = name;
+  if (!drawn && REAL.has(name)) return realPicture(box, REAL.get(name), doc);
   const picture = pictureOf(website);
   const plain = () => {
     box.replaceChildren();

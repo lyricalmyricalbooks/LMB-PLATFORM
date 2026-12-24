@@ -8,6 +8,7 @@
     "demo": "node demo/run.js",
     "walkthrough": "node walkthrough/run.js",
     "website-pictures": "node site/website-pictures.js",
+    "samples": "node control-room/samples/make.mjs",
     "walkthrough:all": "node walkthrough/run.js --with-demo",
     "test": "node --test \"*.test.js\" \"profile/*.test.js\" \"waitlist/*.test.js\" \"setup/*.test.js\" \"services/*.test.js\" \"services/*/*.test.js\" \"clients/*.test.js\" \"release-check/*.test.js\" \"signup/*.test.js\" \"join/*.test.js\" \"see-your-shop/*.test.js\" \"accounts/*.test.js\" \"control-room/*.test.js\" \"status/*.test.js\" \"help/*.test.js\" \"terms/*.test.js\" \"trust/*.test.js\" \"demo/*.test.js\" \"google/*.test.js\" \"walkthrough/*.test.js\" \"walkthrough/site/*.test.js\" \"plain-words/*.test.js\" \"shared/*/*.test.js\" \"security/*.test.js\" \"features/*.test.js\" \"server/*.test.js\" \"site/*.test.js\" \"site/pages/*.test.js\""
   }

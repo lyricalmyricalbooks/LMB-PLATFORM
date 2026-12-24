@@ -2,7 +2,7 @@
 // then features, apps, emails and search as plain rows. Pure DOM through the `el` the page passes in; the figures come
 // from the desks named in app.js, and every switch calls back there, where a yes or no is asked first.
 import { shopPicture } from "../shopPicture.js";
-import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { mark } from "./tiles.js";
 import { icon } from "./todayUi.js";
 
@@ -359,7 +359,7 @@ export function searchLine(view) {
 }
 
 export function renderSearch({ el, view, when, websiteOf, onOpen }) {
-  if (!view.shops.length) return [board({ el }, {}, view.at ? nothing({ el }, "No live websites yet", "A shop shows here once its website is live.") : nothing({ el }, "Not checked yet", "Every live website is read each night before dawn."))];
+  if (!view.shops.length) return [blank({ el }, { art: "finder", tint: "sky", ...(view.at ? { title: "No live websites yet", words: "A shop shows here once its website is live." } : { title: "Not checked yet", words: "Every live website is read each night before dawn." }) })];
   const rank = { error: 0, warning: 1, fine: 2 };
   const list = [...view.shops].sort((a, b) => rank[searchStateOf(a)] - rank[searchStateOf(b)] || (b.searchConsole?.clicks ?? -1) - (a.searchConsole?.clicks ?? -1));
   const row = (s) => {

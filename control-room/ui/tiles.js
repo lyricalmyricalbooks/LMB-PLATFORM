@@ -87,6 +87,12 @@ const DRAWINGS = {
   // Two cards, one behind the other.
   card: [["rect", 24, 14, 92, 58, 11, "var(--cl-art-lilac)"], ["rect", 4, 32, 92, 60, 11, PAPER], ["rect", 4, 46, 92, 13, 0, INK], ["rect", 16, 70, 28, 9, 4, "var(--cl-art-mint)"]],
   // Boxes moving along a line by themselves.
+  bill: [["rect", 58, 10, 50, 78, 9, "var(--cl-art-apricot)"], ["rect", 24, 4, 56, 84, 9, PAPER], ["path", "M36 24h32M36 38h32M36 52h18", INK], ["rect", 58, 60, 40, 28, 14, INK], ["path", "M70 74l6 6 11-12", PAPER]],
+  phone: [["rect", 34, 2, 52, 90, 12, INK], ["rect", 39, 9, 42, 70, 6, PAPER], ["rect", 44, 15, 32, 26, 4, "var(--cl-art-apricot)"], ["rect", 44, 46, 14, 14, 3, "var(--cl-art-sky)"], ["rect", 62, 46, 14, 14, 3, "var(--cl-art-lilac)"], ["path", "M8 30h15M4 46h19M12 62h11", INK]],
+  signpost: [["rect", 55, 8, 10, 84, 5, INK], ["rect", 20, 16, 82, 24, 8, PAPER], ["rect", 34, 48, 78, 24, 8, "var(--cl-art-apricot)"], ["path", "M32 28h40M48 60h30", INK]],
+  boxes: [["rect", 6, 48, 50, 42, 9, PAPER], ["rect", 62, 48, 50, 42, 9, "var(--cl-art-sky)"], ["rect", 34, 4, 50, 40, 9, "var(--cl-art-apricot)"], ["path", "M31 48v14M87 48v14M59 4v13", INK]],
+  finder: [["rect", 4, 14, 84, 66, 10, PAPER], ["path", "M18 32h30M18 46h22M18 60h26", INK], ["rect", 56, 30, 44, 44, 22, "var(--cl-art-sky)"], ["path", "M78 34a18 18 0 1 0 .1 0M91 66l17 18", INK]],
+  letterbox: [["rect", 50, 56, 12, 36, 4, INK], ["rect", 12, 18, 90, 42, 20, PAPER], ["rect", 12, 18, 44, 42, 20, "var(--cl-art-apricot)"], ["rect", 24, 34, 20, 6, 3, INK], ["path", "M80 30V8h16", INK]],
   belt: [["rect", 0, 74, 120, 12, 6, INK], ["rect", 8, 44, 28, 28, 7, PAPER], ["rect", 46, 34, 32, 38, 7, "var(--cl-art-apricot)"], ["rect", 88, 48, 24, 24, 7, "var(--cl-art-sky)"]],
 };
 /** One of the small drawings. It is decoration: the words beside it say everything. */
