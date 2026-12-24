@@ -713,6 +713,7 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* Words straight on the plain right half of a photo. */
 .fm-po-clear { display: flex; align-items: center; min-height: clamp(520px, 50vw, 820px); background: var(--block); color: var(--block-words); }
 .fm-po-clear .fm-po-copy { width: 50%; max-width: none; margin-left: 50%; padding: 40px clamp(24px, 4vw, 72px); }
+.fm-po-clear .fm-po-wash { background: linear-gradient(270deg, var(--block) 0%, var(--block) 52%, transparent 88%); }
 .fm-po-clear .fm-po-title { margin: 0 0 18px; font-size: clamp(42px, 5.3vw, 92px); line-height: .98; letter-spacing: -.035em; text-transform: none; }
 .fm-po-clear .fm-po-body { max-width: 36ch; margin: 0 0 28px; font-size: clamp(17px, 1.35vw, 21px); }
 .fm-po-clear .fm-po-btn { background: var(--block-words); color: var(--block); }
@@ -866,6 +867,8 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
   .fm-po-clear { flex-direction: column-reverse; align-items: stretch; min-height: 0; }
   .fm-po-clear .fm-po-img { position: static; aspect-ratio: 5 / 4; }
   .fm-po-clear .fm-po-copy { width: auto; margin: 0; padding: 32px 16px 28px; }
+  .fm-po-clear .fm-po-wash { display: none; }
+  .fm-po-clear.fm-po-has-phone .fm-po-wash { display: block; background: linear-gradient(180deg, var(--block) 0%, var(--block) 52%, transparent 88%); }
   .fm-po-at.fm-po-card .fm-po-copy { max-width: none; padding: 24px 16px 28px; }
   .fm-po-words { min-height: 0; } .fm-po-words .fm-po-copy { padding: 56px 16px; }
   .fm-po-words .fm-po-title { font-size: min(clamp(48px, 17vw, 86px), calc((100vw - 32px) / (var(--fit-chars, 6) * 0.62))); }

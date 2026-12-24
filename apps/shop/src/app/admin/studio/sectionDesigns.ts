@@ -108,7 +108,7 @@ const EXTRA: Extra[] = [
   { type: "PhotoOpeningSection", key: "pair", label: "Two photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
   { type: "PhotoOpeningSection", key: "bottom", label: "Words on the photo", description: "One wide photo with large words on it. You choose where they sit.", settings: { layout: "bottom" } },
   { type: "PhotoOpeningSection", key: "card", label: "Words on a card", description: "One wide photo with your headline and buttons on a solid block in the corner.", settings: { layout: "card", linkStyle: "buttons" } },
-  { type: "PhotoOpeningSection", key: "clear", label: "Words on a plain photo", description: "A photo that is plain on the right, with your headline straight on it.", settings: { layout: "clear", linkStyle: "buttons" } },
+  { type: "PhotoOpeningSection", key: "clear", label: "Words on a plain photo", description: "A photo that is plain on the right, with your headline straight on it.", settings: { layout: "clear", linkStyle: "buttons", shadeOpacity: 0.9 } },
   { type: "PhotoOpeningSection", key: "words", label: "Big words, no photo", description: "Your headline as large as the screen allows, on your page colour.", settings: { layout: "words", linkStyle: "buttons" } },
   { type: "CollectionListSection", key: "names", label: "Very large names", description: "Your categories as big words, with a photo that changes as shoppers point at them.", settings: { design: "names", align: "left" } },
   { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },

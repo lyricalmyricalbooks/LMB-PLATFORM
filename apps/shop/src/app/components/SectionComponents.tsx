@@ -1258,6 +1258,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       {settings.phoneImageUrl && !words && <div className="fm-po-img fm-po-img-phone"><StyledImage src={settings.phoneImageUrl} settings={settings} fieldKey="phoneImageUrl" loading="eager" decoding="async" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {settings.imageUrl && !words && <div className={`fm-po-img${clear && !settings.phoneImageUrl ? "" : " absolute inset-0"}`}><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {!card && !clear && !words && <div className="fm-po-shade" style={{ opacity: shade }} />}
+      {/* A photo that isn't plain there: the block's own colour behind the words (their pair is always readable). */}
+      {clear && settings.shadeOpacity > 0 && settings.imageUrl && <div className="fm-po-shade fm-po-wash" style={{ opacity: settings.shadeOpacity }} />}
       <div className="fm-po-copy" data-studio-spacing="" style={{ ...spacingStyle(settings), ...(card && settings.cardColor ? { background: settings.cardColor } : {}) }}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-po-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}

@@ -814,7 +814,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       // Heading + count, with the filter bar beside them when the buttons follow the title.
       const headingBar = buttonsWithTitle ? filterBar : null;
       const heading = (catalogTitle || storefrontDesign?.showCatalogCount || headingBar || catalogIntro) ? (
-      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`fm-catalog-top flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
+      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" data-collection-page={categoryOnLine && activeCategory.collection?.id || undefined} className={`fm-catalog-top flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
         {(catalogTitle || storefrontDesign?.showCatalogCount) && (
           <div className="flex items-baseline flex-wrap gap-4">
             {catalogTitle && <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{catalogTitle}</h1>}

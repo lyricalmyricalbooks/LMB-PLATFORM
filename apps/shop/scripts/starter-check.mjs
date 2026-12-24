@@ -422,11 +422,13 @@ async function walkKind(starter, kind) {
         await page.waitForFunction(() => {
           const shown = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
           const buttons = [...document.querySelectorAll("main button")].filter(shown);
-          return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip")).length >= 2;
+          return buttons.filter((b) => /\(\d+\)\s*$/.test(b.textContent || "")).length >= 2 || buttons.filter((b) => b.classList.contains("fm-cat-chip") || b.closest(".fm-filter-bar")).length >= 2;
         }, null, { timeout: 10000 }).catch(() => {});
         // Chips without counts (Category chips as plain words) carry the fm-cat-chip class.
         const counted = page.locator("main button").filter({ hasText: /\(\d+\)\s*$/ }).filter({ visible: true });
-        const chips = (await counted.count()) >= 2 ? counted : page.locator("main button.fm-cat-chip").filter({ visible: true });
+        // The shop filter bar has none either.
+        const plain = page.locator("main button.fm-cat-chip").filter({ visible: true });
+        const chips = (await counted.count()) >= 2 ? counted : (await plain.count()) >= 2 ? plain : page.locator("main .fm-filter-bar button").filter({ visible: true });
         if (await chips.count() < 2) return false;
         await chips.nth(1).click();
         await page.waitForTimeout(900);
@@ -445,7 +447,13 @@ async function walkKind(starter, kind) {
             await go(path);
             if (screen.whenPage && step.go.split("?")[0] === screen.whenPage && await page.locator('[data-store-region="notFoundPanel"]').isVisible()) { problem = "skip"; break; }
           } else if ("click" in step) {
-            const button = target(step.click);
+            let button = target(step.click);
+            // A phone header with only the bag and the menu keeps this button in its menu.
+            if (step.inMenu && !(await button.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false))) {
+              await page.locator('header [aria-haspopup="dialog"]').filter({ visible: true }).first().click({ timeout: 5000 });
+              await page.waitForTimeout(900);
+              button = target(step.click);
+            }
             opened = await button.getAttribute("aria-controls", { timeout: 5000 });
             await button.click({ timeout: 5000 });
             await page.waitForTimeout(900);
