@@ -863,7 +863,7 @@ async function generateColophon({ helper, task, input, ctx = {} }) {
   const pctx = { ...ctx, aiName: "The AI" };
   const answer = await helper.ask(buildRequest(task, input, pctx, ""));
   if (!answer?.ok) {
-    const status = answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : ["off", "unavailable", "paused", "unpaid"].includes(answer?.code) ? 412 : 502;
+    const status = answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : ["off", "off-for-all", "unavailable", "paused", "unpaid"].includes(answer?.code) ? 412 : 502;
     throw Object.assign(new Error(answer?.message || "The AI couldn't answer just now. Try again in a minute."), { status, friendly: true });
   }
   return { ...parseResponse(task, answer.data, pctx), model: "colophon" };
@@ -1100,11 +1100,13 @@ function receiptFile(input) {
  * readSettings → { apiKey (Gemini), openrouterKey, openrouterModel, provider, voice }, allow → rate limit.
  */
 async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, siteName = "", bucket = "", now = Date.now, helper = null, readSells = async () => "" }) {
-  const settings = await readSettings();
+  const saved = await readSettings();
+  // A Colophon shop writes only through the platform's helper, where the owner's switch, the limit and Colophon's own
+  // switch are kept. A key left from before it moved in is never used: with the helper off, nothing may ask an AI.
+  const settings = helper ? { voice: saved?.voice } : saved;
   const wanted = body?.op === "check" && (body?.provider === "gemini" || body?.provider === "openrouter") ? body.provider : settings?.provider;
   let provider = pickProvider({ ...settings, provider: wanted });
-  // A Colophon shop with no key of its own writes through the platform's helper.
-  if (!provider && helper) provider = { name: "colophon", helper };
+  if (helper) provider = { name: "colophon", helper };
   if (!provider || (body?.op === "check" && wanted && provider.name !== wanted)) {
     return { status: 412, body: { error: "Add an AI key first: Settings › General › AI writing assistant (a free Google AI key, or an OpenRouter key).", needsKey: true } };
   }

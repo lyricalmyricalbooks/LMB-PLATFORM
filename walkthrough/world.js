@@ -107,6 +107,7 @@ import { bookingsBetaRoutes, createBookingsBeta } from "../control-room/bookings
 import { createProductApproval, productApprovalRoutes } from "../control-room/productApproval.js";
 import { createWaysBeta, waysBetaRoutes } from "../control-room/waysBeta.js";
 import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
+import { createRollout } from "../services/featureRollout.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
@@ -409,6 +410,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     missDone: async (id) => { const i = pretendMisses.findIndex((m) => m.id === id); if (i >= 0) pretendMisses.splice(i, 1); return i >= 0; },
     askForRoom: pretendAnswer,
     ceilingCents: async () => helperCeiling,
+    offForAll: () => createRollout({ platformState }).paused("shop-helper-calls"),
     setCeiling: async (cents) => (helperCeiling = Math.max(0, Math.round(Number(cents) || 0))),
     monthUse: async () => ({ kestrel: { calls: 41, micros: 620_000 }, fieldnote: { calls: 12, micros: 180_000 } }),
     cents: (_currency, micros) => Math.round(micros / 10_000),

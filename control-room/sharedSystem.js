@@ -130,6 +130,8 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
       return {
         month: wanted, connected: true, shops,
         helperCeilingCents: helper ? await helper.ceilingCents() : null,
+        // The one switch for every shop's AI (services/featureRollout.js "shop-helper-calls").
+        aiOff: helper?.offForAll ? await helper.offForAll() : false,
         reconciled: shops.length > 0 && shops.every((s) => s.reconciled),
         totals: { invocations: sum("invocations"), computeGbSeconds: sum("computeGbSeconds"), egressGb: sum("egressGb"), fileGb: sum("fileGb"), storageGb: sum("storageGb"), emails: sum("emails"), texts: sum("texts"), textCents: sum("textCents"), helperCalls: sum("helperCalls"), helperCents: sum("helperCents"), costCents: sum("costCents"), soFarCents: sum("soFarCents"), monthEndCents: sum("monthEndCents") },
       };
