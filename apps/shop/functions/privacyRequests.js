@@ -8,6 +8,7 @@ const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
 const { readerHistory } = require("./newsletterResults");
 const { referralCodeFor } = require("./shared/referrals");
+const { welcomeKey } = require("./welcomeOfferJobs");
 const { deleteReviewPhotos } = require("./reviewPhotos");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
@@ -17,6 +18,7 @@ function privacyActions({
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
   purposeToken, purposeTokenMatches, readAdminSecret, redactedOperationsFields, redactedOrderFields,
   requireAdmin, reviewErasure, sendEmail, siteLink, unsubscribeToken,
+  sendWelcome = async () => false,
 }) {
   // ──────────────────────────────────────────────────────────────
   // Newsletter double opt-in. Signup stores a PENDING record (+ consent text and time) and mails a signed
@@ -75,8 +77,10 @@ function privacyActions({
       if (!snap.exists) return res.status(410).json({ error: "expired" });
       const next = confirmedRecord(snap.data(), new Date().toISOString());
       if (next !== snap.data()) await ref.set(next);
+      const { unsubscribeUrl } = await newsletterLinks(email);
+      const welcome = await sendWelcome({ email, record: next, unsubscribeUrl });
       // The browser that opened the link has proven the address, so product pages may name it (stillThinking.js).
-      return res.status(200).json({ confirmed: true, reader: purposeToken(email, key, "still-thinking") });
+      return res.status(200).json({ confirmed: true, reader: purposeToken(email, key, "still-thinking"), ...(welcome ? { welcome: true } : {}) });
     } catch (err) {
       console.error("Newsletter confirm failed:", err);
       return res.status(500).json({ error: "failed" });
@@ -183,6 +187,8 @@ function privacyActions({
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
     // The hello and "we've missed you" emails they had (bringBack.js).
     const returnEmails = await db.collection("returnEmails").doc(optOutId(email)).get();
+    // The welcome code they were sent for joining the newsletter (welcomeOfferJobs.js).
+    const welcomeOffer = await db.collection("welcomeOffers").doc(welcomeKey(email)).get();
     // Codes an email made for them alone (cartReminderJobs.js).
     const personalCodes = (await db.collection("discounts").where("allowedCustomerEmails", "==", email).get()).docs.filter(d => d.data()?.madeFor);
     // What they saved, for the "It's cheaper now" email (priceDrop.js).
@@ -192,7 +198,11 @@ function privacyActions({
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
     let user = null;
-    try { user = await admin.auth().getUserByEmail(email); } catch { user = null; }
+    try { user = await admin.auth().getUserByEmail(email); } catch (err) {
+      // Only "no such account" means there is none: any other answer must stop here, or an erase would say it finished
+      // with the account still there.
+      if (err?.code && !["auth/user-not-found", "auth/invalid-email"].includes(err.code)) throw err;
+    }
     const profile = user ? await db.collection("customers").doc(user.uid).get() : null;
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
@@ -233,6 +243,7 @@ function privacyActions({
       operations,
       look,
       returnEmails,
+      welcomeOffer,
       personalCodes,
       savedList,
       newslettersRead,
@@ -283,6 +294,7 @@ function privacyActions({
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
+      welcomeOffer: data.welcomeOffer?.exists ? { sentAt: data.welcomeOffer.data().sentAt || null, usedAt: data.welcomeOffer.data().boughtAt || null } : null,
       personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
@@ -385,6 +397,7 @@ function privacyActions({
       if (data.look?.exists) ops.push(b => b.delete(data.look.ref));
       if (data.savedList?.exists) ops.push(b => b.delete(data.savedList.ref));
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
+      if (data.welcomeOffer?.exists) ops.push(b => b.delete(data.welcomeOffer.ref));
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
       if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
       if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));
