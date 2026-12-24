@@ -379,7 +379,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [piece, setPiece] = useState<Piece | null>(null);
   /** Choosing a built-in page's photo (StudioPagePart.tsx). */
   const [pagePhoto, setPagePhoto] = useState(false);
-  const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string; /** Choosing the photo phones get. */ phone?: boolean } | null>(null);
+  const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string; /** Choosing the photo phones get. */ phone?: boolean; /** The page can show this photo closer. */ crop?: boolean } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
   // The section list's search and filters, and the preview's screen width and zoom: both wait in a ⋯ menu until asked for.
@@ -1238,10 +1238,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return true;
   };
   /** Choose a photo, for one photo on the page. */
-  const choosePhoto = (at: { sectionId: string; blockId: string | null; key: string }) => {
+  const choosePhoto = (at: { sectionId: string; blockId: string | null; key: string }, crop = false) => {
     setLeftTab("sections"); setAdding(null); setSelectedElement(null); setSelectedId(at.sectionId); setBlockId(at.blockId);
     const record = photoRecord(designRef.current, at.sectionId, at.blockId, getBlocksKey)?.record;
-    setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key, phone: device === "mobile" && !!record?.[phoneKey(at.key)] }); setMobilePanel("settings");
+    setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key, crop, phone: device === "mobile" && !!record?.[phoneKey(at.key)] }); setMobilePanel("settings");
   };
   /** Words Make it yours is about to have typed: asked again when the page has loaded, until it answers. */
   const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; blockId?: string; key?: string } | null>(null);
@@ -1614,7 +1614,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "PHOTO_SELECT" || d.type === "PHOTO_REPLACE") {
         const target = photoTarget(designRef.current, d, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
         if (!target) return;
-        choosePhoto(target);
+        choosePhoto(target, d.crop === true);
         return;
       }
       // Photos on the page (Studio plan phase 1): Change photo, Move and Describe, checked in canvasPhoto.ts.
@@ -3278,6 +3278,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         onSwitch: on => { setPhotoPick(p => p && { ...p, phone: on }); if (!narrow) setDevice(on ? "mobile" : "desktop"); },
         onSame: () => putPhoto(() => Object.fromEntries(["", "__media", "__focalX", "__focalY"].map(k => [`${phoneKey(photoNow.key)}${k}`, undefined]))) } : undefined} used={usedPhotos} say={(kind, text) => say(kind, text)}
       onPick={item => putPhoto(record => pickPatch(photoKey, item, record))} onUse={url => putPhoto(() => ({ [photoKey]: url, [`${photoKey}__media`]: undefined }))}
+      close={photoPick!.crop && !photoPick!.phone ? { now: Math.max(100, Number(photoNow.record?.[`${photoNow.key}__zoom`]) || 100), onChange: size => { const where = photoPick!;
+        change(current => applyPhotoPatch(current, where, { [`${where.key}__zoom`]: size > 100 ? size : undefined }, photoSchema), { label: "How close the photo is", coalesce: `photo-close:${where.sectionId}:${where.blockId}:${where.key}` }); } } : undefined}
       shows={photoAlt ? String(photoNow.record?.[photoAlt] ?? "") : undefined} onShows={text => { const where = photoPick!; change(current => applyPhotoAlt(current, where, text, photoSchema), { label: "Photo description" }); }}
       onMore={() => { const where = photoPick!; setPhotoPick(null); setSectionField({ sectionId: where.sectionId, key: where.key, nonce: Date.now() }); }} />
   </div>;

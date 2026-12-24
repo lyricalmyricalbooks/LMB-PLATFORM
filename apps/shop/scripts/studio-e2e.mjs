@@ -722,6 +722,63 @@ await check("only on phones: words get their own size and a photo its own pictur
   await until(shown, src => src === before, "phones kept their own photo");
 }, "?starter=starter-gallery&starterPages=1");
 
+await check("Finishing touches: an edge, a photo shape, a photo that hangs over the next part, motion and How close, each undone to how it was", desktop, async page => {
+  await previewReady(page);
+  const shot = n => process.env.STUDIO_SHOTS && page.screenshot({ path: `${process.env.STUDIO_SHOTS}/finishing-${n}.png` });
+  await openAdd(page);
+  await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();
+  const touches = page.locator("[data-studio-finish]");
+  await touches.waitFor({ timeout: 8000 });
+  if (await touches.locator("[data-finish]").count()) throw new Error("Finishing touches opened by itself");
+  await touches.locator(".studio-finish-head").click();
+  const frame = page.frameLocator("iframe").first();
+  const part = frame.locator("[data-section-id]").filter({ has: page.locator("[data-photo-frame=tall]") }).first();
+  await part.waitFor({ timeout: 8000 });
+  await part.scrollIntoViewIfNeeded();
+  const style = (sel, key) => part.evaluate((el, [q, k]) => getComputedStyle(q ? el.querySelector(q) : el)[k], [sel, key]);
+  const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
+  const pick = (group, name) => touches.locator(`[data-finish=${group}]`).getByRole("button", { name, exact: true }).click();
+  const was = await style("[data-photo-frame]", "borderRadius");
+  await page.locator('[data-studio-colours] [data-scheme-tile="scheme-inverse"]').click();
+  for (const name of ["Slope", "Wave", "Curve"]) {
+    await pick("edge", name);
+    await until(() => style("", "maskImage"), v => /svg/.test(v), `${name} cut no edge`);
+    await shot(name.toLowerCase());
+  }
+  if (!(parseFloat(await style("", "marginBottom")) < -20)) throw new Error("the next part didn't move up under the edge");
+  // The last part of a page has nothing of its own kind to hang over, so the choice comes with a part below it.
+  if (await touches.locator("[data-finish=hang]").count()) throw new Error("the page's last part offers to hang over the next one");
+  await page.frameLocator("iframe").first().getByRole("button", { name: /up/i }).first().click();
+  await touches.locator("[data-finish=hang]").waitFor({ timeout: 6000 });
+  await pick("frame", "Arch");
+  await until(() => style("[data-photo-frame]", "borderTopLeftRadius"), v => v === "999px", "the photo didn't become an arch");
+  await shot("arch");
+  if (await touches.locator("[data-finish=hang]").count()) {
+    await pick("hang", "More");
+    await until(() => style("[data-photo-frame]", "marginBottom"), v => v === "-120px", "the photo doesn't hang over the next part");
+    if (/svg/.test(await style("", "maskImage"))) throw new Error("the edge still cuts the photo that hangs over");
+    const over = await part.evaluate(el => el.querySelector("[data-photo-frame]").getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+    if (Math.abs(over - 120) > 2) throw new Error(`the photo hangs ${over}px past its part, not 120`);
+    await shot("hangs");
+  } else throw new Error("no choice to let the photo hang over the next part");
+  await pick("over", "A little");
+  await until(() => style("", "marginTop"), v => v === "-48px", "the part doesn't sit over the one above");
+  await pick("over", "No");
+  await pick("enter", "Rise");
+  await pick("point", "Closer");
+  await until(() => touches.locator(".studio-finish-head small").innerText(), v => /arch photo/i.test(v) && /motion/.test(v), "the closed row doesn't say what is on");
+  await part.locator("[data-photo-frame] img").click();
+  const close = page.locator("[data-photo-close] input");
+  await close.waitFor({ timeout: 6000 });
+  await close.fill("160");
+  await until(() => style("[data-photo-frame] img", "transform"), v => /1\.6/.test(v), "the photo didn't come closer");
+  await shot("closer");
+  await part.locator("h2").first().click();
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 12 && await style("[data-photo-frame]", "borderRadius") !== was; i++) { await page.getByRole("button", { name: /^Undo/ }).first().click(); await page.waitForTimeout(250); }
+  await until(() => style("[data-photo-frame]", "borderRadius"), v => v === was, "Undo didn't bring the photo's own shape back");
+}, "?starter=starter-gallery&starterPages=1");
+
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
   await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();

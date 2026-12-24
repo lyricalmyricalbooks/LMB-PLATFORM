@@ -8,6 +8,7 @@ import { useShopWords } from "../shopWords";
 /** Names for labels that are a sentence. The sentence becomes the explanation. Book words are swapped for the shop's own. */
 export const SHORT_NAMES: Record<string, string> = {
   "elementSchemes.buyCard": "Buy card", "elementSchemes.newsletter": "Newsletter",
+  photoHang: "Photo hangs over",
   sentenceWords: "Button words in small letters", buttonIcons: "Icons on buttons",
   customerAccounts: "Customer accounts", showPrivacyRequestForm: "“Your data” box",
   pageGridGap: "Space between products", pageGridSpace: "Space between parts", sectionSpacing: "Space between rows", lazySections: "Faster first load",

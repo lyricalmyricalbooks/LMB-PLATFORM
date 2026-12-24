@@ -14,6 +14,8 @@
 //                               teamInvites/<id>
 //   firestoreAccessRequests     accessRequests/<id>                      control-room/fakes.js fakeAccessRequestStore
 //   firestorePressMessages      pressMessages/<id>                       control-room/messagesFakes.js
+//   firestoreLetters            shopLetters/<id>                         control-room/lettersFakes.js
+//   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
 //   firestoreShopRecords        trialTips/<shopId>, checkups/<shopId>    services/trial-tips/fakes.js fakeTipStore
 //   firestoreFrontDoorStores    presses/<pressId>,                       signup/fakes.js fakeFrontDoorStores
@@ -267,6 +269,21 @@ export function firestorePressMessages(firestore) {
     set: (id, row) => firestore.set(`pressMessages/${safe(id)}`, row),
     list: async () => rowsOf(await firestore.query("pressMessages", { limit: 5000 })),
   };
+}
+
+/** Emails to shops (control-room/letters.js) and the photos in them. No browser reads or writes either. */
+export function firestoreLetters(firestore) {
+  const path = (id) => `shopLetters/${safe(id)}`;
+  return {
+    get: (id) => firestore.get(path(id)),
+    list: async () => rowsOf(await firestore.query("shopLetters", { limit: 2000 })),
+    create: (id, row) => firestore.create(path(id), row),
+    update: updateIn(firestore, path),
+    remove: (id) => firestore.remove(path(id)),
+  };
+}
+export function firestoreLetterPhotos(firestore) {
+  return { get: (id) => firestore.get(`shopLetterPhotos/${safe(id)}`), set: (id, row) => firestore.set(`shopLetterPhotos/${safe(id)}`, row) };
 }
 
 /** A press's data on request (services/export/export.js, plan 19.16): each export made, and the owner's daily lock. */
