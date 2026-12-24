@@ -589,16 +589,14 @@ await check("your own colours: two clicks on any part, they show on the page as 
   const code = page.locator(".studio-colour-code input");
   await code.fill("#24423a"); await code.press("Enter");
   const has = (rgb, prop) => part.evaluate((el, [c, p]) => [el, ...el.querySelectorAll("*")].some(x => getComputedStyle(x)[p] === c), [rgb, prop]);
-  for (let i = 0; i < 20 && !await has("rgb(36, 66, 58)", "backgroundColor"); i++) await page.waitForTimeout(150);
-  if (!await has("rgb(36, 66, 58)", "backgroundColor")) throw new Error("the page didn't take the background");
+  const shows = async (rgb, prop) => { for (let i = 0; i < 20 && !await has(rgb, prop); i++) await page.waitForTimeout(150); return has(rgb, prop); };
+  if (!await shows("rgb(36, 66, 58)", "backgroundColor")) throw new Error("the page didn't take the background");
   await page.locator(".studio-colour-row", { hasText: "Words" }).locator(".studio-colour-line").click();
   await code.fill("#2b4a42"); await code.press("Enter");
   await page.locator(".studio-colour-low").waitFor({ timeout: 4000 });
   await code.fill("#f3ead7"); await code.press("Enter");
   await page.locator(".studio-colour-ok").waitFor({ timeout: 4000 });
-  // The panel answers at once; the page takes the colour a moment later, like the background above.
-  for (let i = 0; i < 20 && !await has("rgb(243, 234, 215)", "color"); i++) await page.waitForTimeout(150);
-  if (!await has("rgb(243, 234, 215)", "color")) throw new Error("the words didn't take the colour");
+  if (!await shows("rgb(243, 234, 215)", "color")) throw new Error("the words didn't take the colour");
   await savedByItself(page);
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop();
   if (!saved.args[0].design.heroPage.sections.some(s => s.settings?.colorSchemeId === "scheme-yours" && s.settings.ownColours?.background === "#24423a")) throw new Error("the colours weren't saved");
@@ -616,8 +614,9 @@ await check("click a thing, change that thing: a button and a photo open their o
   await panel.locator("[data-piece-tile=yours]").click();
   const code = page.locator(".studio-colour-code input");
   await code.fill("#7a2e1f"); await code.press("Enter");
-  await page.waitForTimeout(500);
-  if (!await part.evaluate(el => [...el.querySelectorAll("*")].some(x => getComputedStyle(x).backgroundColor === "rgb(122, 46, 31)"))) throw new Error("the button didn't take its own colour");
+  const filled = () => part.evaluate(el => [...el.querySelectorAll("*")].some(x => getComputedStyle(x).backgroundColor === "rgb(122, 46, 31)"));
+  for (let i = 0; i < 20 && !await filled(); i++) await page.waitForTimeout(150);
+  if (!await filled()) throw new Error("the button didn't take its own colour");
   if (await page.locator("[data-studio-more-group]").count()) throw new Error("More choices opened by itself");
   await page.locator("[data-studio-more-toggle]").first().waitFor({ timeout: 4000 });
   await part.locator("img").first().click();
@@ -1431,13 +1430,13 @@ const savedDraft = async page => {
   return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
 };
 
-await check("Header and menu: each of the six layouts redraws the header and keeps the same links", desktop, async page => {
+await check("Header and menu: each layout redraws the header and keeps the same links", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openHeaderPanel(page);
   const preview = page.frames().find(f => /preview=true/.test(f.url()));
   const linksOf = () => preview.evaluate(() => [...document.querySelectorAll("header [data-studio-label='Category bar'] a, header [data-studio-label='Category bar'] > button, header [data-studio-label='Category bar'] [aria-haspopup]")].filter(e => !e.closest("[data-hdr-fixed]")).map(e => e.textContent.trim().toLowerCase()).filter(t => t && t !== "search").join("|"));
   let links = "";
-  for (const [tile, layout] of [["bar", "modern"], ["middle", "split"], ["rows", "centered"], ["name", "classic"], ["side", "rail"], ["button", "minimal"]]) {
+  for (const [tile, layout] of [["bar", "modern"], ["middle", "split"], ["rows", "centered"], ["name", "classic"], ["side", "rail"], ["own", "own"], ["button", "minimal"]]) {
     await page.locator(`[data-header-layout-choice=${tile}]`).click();
     await preview.waitForFunction(l => document.querySelector("[data-fm-header]")?.dataset.hdrLayout === l, layout, { timeout: 10000 });
     await page.locator(`[data-header-layout-choice=${tile}][aria-pressed=true]`).waitFor({ timeout: 5000 });
@@ -1518,6 +1517,85 @@ await check("a header link with links under it can open as wide columns with a p
   await page.getByLabel("Words on the picture").fill("New this month");
   const item = (await savedDraft(page)).menus?.header?.at(-1);
   if (!item?.mega || item.featuredTitle !== "New this month" || item.children?.length !== 1) throw new Error(`mega menu not saved: ${JSON.stringify(item)}`);
+});
+
+await check("Header and menu: in Your own a piece is dragged to another place, or put there with a button, and it saves", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page);
+  await page.locator("[data-header-layout-choice=own]").click();
+  const preview = page.frames().find(f => /preview=true/.test(f.url()));
+  const inSpot = (spot, what, why) => preview.waitForFunction(([s, w]) => !!document.querySelector(`header [data-hdr-spot="${s}"] ${w}`), [spot, what], { timeout: 10000 }).catch(() => { throw new Error(why); });
+  const piece = page.locator("[data-board-piece=bag]"), left = page.locator("[data-board-spot=left]");
+  await piece.scrollIntoViewIfNeeded();
+  const from = await piece.boundingBox(), to = await left.boundingBox();
+  await page.mouse.move(from.x + 12, from.y + 12); await page.mouse.down();
+  await page.mouse.move(from.x, from.y + 4, { steps: 4 }); await page.mouse.move(to.x + to.width / 2, from.y, { steps: 12 });
+  await page.waitForTimeout(150); await page.mouse.up();
+  await page.locator("[data-board-spot=left] [data-board-piece=bag]").waitFor({ timeout: 5000 });
+  await inSpot("left", "[data-studio-label='Header bag']", "the bag didn't move to the left of the header");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/own-header.png` });
+  // A press opens the piece, where the same choice is a row of buttons.
+  await page.locator("[data-board-piece=logo]").click();
+  await page.locator("[data-studio-pills=spot] [data-pill=middle]").click();
+  await inSpot("middle", ".fm-logo, [data-studio-label*='ogo'], [data-studio-copy=siteName]", "the logo didn't move to the middle");
+  const places = (await savedDraft(page)).headerPlaces;
+  if (places?.left.at(-1) !== "bag" || !places.middle.includes("logo")) throw new Error(`the places were not saved: ${JSON.stringify(places)}`);
+});
+
+await check("Header and menu: the phone beside the page follows every change, opens its menu, and stays hidden once closed", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page);
+  await page.locator("[data-header-layout-choice=bar]").click();
+  await page.locator("[data-piece-row=links] .studio-tree-label").click();
+  const beside = page.locator("[data-studio-phone-beside]"), phone = page.frameLocator('iframe[title="The page on a phone"]');
+  await beside.locator("[data-loading]").waitFor({ state: "detached", timeout: 30000 });
+  await page.locator("[data-studio-pills=phone-links] [data-pill=icon]").click();
+  await page.locator("[data-studio-phone-beside=menu]").waitFor({ timeout: 5000 });
+  await phone.locator("details[data-ga-menu=phone][open]").first().waitFor({ timeout: 10000 });
+  await page.locator("[data-studio-pills=phone-panel] [data-pill=full]").click();
+  await phone.locator(".fm-menu-panel").waitFor({ timeout: 10000 });
+  // Typing in the panel keeps the keyboard, and the open menu says the new word.
+  await page.locator("[data-menu-link^='page:']", { hasText: "About" }).first().locator(".studio-tree-label").click();
+  await page.locator("[data-menu-word]").click();
+  await page.keyboard.type("Our story", { delay: 40 });
+  await phone.locator(".fm-menu-panel").getByText("Our story").waitFor({ timeout: 10000 });
+  if (await page.locator("[data-menu-word]").inputValue() !== "Our story") throw new Error("the phone took the keyboard while the owner was typing");
+  await beside.getByRole("button", { name: "Page", exact: true }).click();
+  await phone.locator(".fm-menu-panel").waitFor({ state: "detached", timeout: 10000 });
+  await beside.getByRole("button", { name: "Hide the phone" }).click();
+  await beside.waitFor({ state: "detached", timeout: 5000 });
+  await page.getByRole("button", { name: "See it on a phone" }).click();
+  await beside.waitFor({ timeout: 5000 });
+});
+
+await check("Header and menu: a menu opens with photos, and a link gets its own picture", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page, "links");
+  await page.getByRole("button", { name: "Add a link", exact: true }).click();
+  await page.locator("[data-add-piece=own]").click();
+  await page.locator("[data-menu-word]").fill("Gifts");
+  await page.getByRole("button", { name: "Add a link under it" }).click();
+  await page.locator("[data-menu-word]").fill("For the desk");
+  await settingsBack(page).click();
+  await page.locator("[data-studio-pills=mega] [data-pill=photos]").click();
+  const frame = page.frameLocator("iframe").first();
+  await frame.locator("header button[aria-haspopup]", { hasText: /gifts/i }).first().hover();
+  await frame.locator("[data-nav-photos]").getByText(/for the desk/i).waitFor({ timeout: 10000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/photo-menu.png` });
+  await page.locator("#studio-left [data-menu-link]", { hasText: "For the desk" }).locator(".studio-tree-label").click();
+  await page.locator("[data-studio-link-picture]").waitFor({ timeout: 5000 });
+  const item = (await savedDraft(page)).menus?.header?.at(-1);
+  if (item?.photos !== true || item.mega) throw new Error(`the photo menu was not saved: ${JSON.stringify(item)}`);
+});
+
+await check("Footer: a piece of the bottom line moves to the middle, and the phone beside shows the footer", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openFooterPanel(page, "small");
+  await page.locator("[data-studio-pills=footer-spot] [data-pill=middle]").click();
+  await page.frameLocator("iframe").first().locator("footer [data-footer-spot=middle] .fm-footer-copy").waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => { const w = document.querySelector('iframe[title="The page on a phone"]')?.contentWindow; return !!w && w.scrollY > 100 && w.document.querySelector("footer").getBoundingClientRect().top < w.innerHeight; }, null, { timeout: 30000 })
+    .catch(() => { throw new Error("the phone doesn't show the footer"); });
+  if ((await savedDraft(page)).footerPlaces?.small !== "middle") throw new Error("the place was not saved");
 });
 
 await check("Footer: each of the six layouts redraws the footer and keeps the same links", desktop, async page => {
@@ -3411,6 +3489,45 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await board.locator("[data-add-page]").click();
   await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
 });
+
+await check("Whole website: a part is dragged to another page, a look shows on every page, and a click opens the part", desktop, async page => {
+  await previewReady(page);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByRole("button", { name: "Whole website", exact: true }).click();
+  const on = id => page.locator(`[data-whole-page="${id}"]`), home = on("heroPage"), about = on("page:about");
+  await home.locator("[data-whole-part]").nth(1).waitFor({ timeout: 30000 });
+  await about.locator("[data-whole-part]").first().waitFor({ timeout: 30000 });
+  const part = home.locator("[data-whole-part]").nth(1), id = await part.getAttribute("data-whole-part");
+  const from = await part.boundingBox(), to = await about.locator("[data-whole-part]").first().boundingBox();
+  const drag = async () => {
+    await page.mouse.move(from.x + 30, from.y + 20); await page.mouse.down();
+    await page.mouse.move(from.x + 50, from.y + 30, { steps: 4 }); await page.mouse.move(to.x + 60, to.y + 3, { steps: 12 });
+    await about.locator("[data-whole-line]").waitFor({ timeout: 5000 });
+  };
+  await drag(); await page.keyboard.press("Escape"); await page.mouse.up();
+  if (!await home.locator(`[data-whole-part="${id}"]`).count()) throw new Error("Escape didn't call the drag off");
+  await drag(); await page.mouse.up();
+  await about.locator(`[data-whole-part="${id}"]`).waitFor({ timeout: 15000 });
+  await home.locator(`[data-whole-part="${id}"]`).waitFor({ state: "detached", timeout: 15000 });
+  const saved = await savedDraft(page), ids = d => (d?.sections || []).map(s => s.id);
+  if (ids(saved.heroPage).includes(id) || ids(saved["page:about"] || saved.pageSections?.about)[0] !== id) throw new Error("the part wasn't saved at the top of the other page");
+  const paper = () => about.locator("iframe").last().evaluate(f => {
+    // The colour painted behind the page's first part.
+    for (let el = f.contentDocument.querySelector("[data-fm-section]"); el; el = el.parentElement) { const c = f.contentWindow.getComputedStyle(el).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") return c; }
+  });
+  const was = await paper();
+  await page.getByRole("button", { name: "Colours and fonts" }).click();
+  await page.locator("[data-look=night]").click();
+  for (let i = 0; i < 80 && await paper() !== "rgb(19, 19, 19)"; i++) await page.waitForTimeout(150);
+  if (was === "rgb(19, 19, 19)" || await paper() !== "rgb(19, 19, 19)") throw new Error("the look didn't reach the other page");
+  // Home is drawn after the shop page in the same hidden frame, and must still be Home.
+  const first = home.locator("[data-whole-part]").first(), firstId = await first.getAttribute("data-whole-part");
+  if (!ids(saved.heroPage).includes(firstId)) throw new Error("Home's picture shows another page");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/whole-website.png` });
+  await first.click();
+  await page.locator("[data-studio-all-pages]").waitFor({ state: "detached", timeout: 5000 });
+  await page.locator(".studio-inspector").first().waitFor({ timeout: 5000 });
+}, "?starter=starter-gallery&starterPages=1#designer");
 
 // The five jobs from the owners' try-out sheet (23 December 2026): the places where the first try went wrong.
 await check("Five jobs: a headline at the bottom of the first screen shows without scrolling", desktop, async page => {

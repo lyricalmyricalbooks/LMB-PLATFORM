@@ -15,6 +15,9 @@ import { FormField } from "../riso/FormKit";
 import { closeMonth, monthNotes, openMonth } from "./closedMonths";
 import { MoneyKey } from "./MoneyBars";
 import { keepFor, profitSteps, taxPotOf, withTaxAside, withTaxPercent, type ChannelProfit, type MonthView } from "./overviewFigures";
+import { SHOP_COUNTRY } from "../moneySign";
+import { nextIncomePayment, taxDates, type TaxCountry } from "../../../shared/taxDates";
+import { shortDay } from "./taxDateWords";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import type { YearFigures } from "./yearReport";
 import "./moneyOverview.css";
@@ -46,6 +49,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
   onReceipts?: () => void; onOpen?: (page: string) => void; w: (s: string) => string; today: string;
 }) {
   const pot = taxPotOf(taxCenter, year);
+  const pay = useMemo(() => (running ? nextIncomePayment(taxDates({ country: SHOP_COUNTRY as TaxCountry, taxCenter, now: Date.parse(`${today}T12:00:00`) })) : null), [taxCenter, today, running]);
   const [adding, setAdding] = useState(false);
   const steps = profitSteps(f, pot.percent);
   const empty = !f.revenue && !f.opex && !f.cogs;
@@ -86,7 +90,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
             <p className="rp-money-note">After {w("makers' shares")}, what it cost to make and card fees. Running costs come off after.</p>
           </> : <EmptyState inline title="No sales yet" description="Once you sell, this shows which way of selling keeps the most." />}
         </SectionCard>
-        <TaxPotCard year={year} profit={yearProfit} pot={pot} money={money} onTaxCenter={onTaxCenter} />
+        <TaxPotCard year={year} profit={yearProfit} pot={pot} money={money} nextPay={pay ? `Next payment ${shortDay(pay.due, today.slice(0, 4))}` : undefined} onTaxCenter={onTaxCenter} />
       </div>
       <Dialog open={adding} onClose={() => setAdding(false)} title="How your profit adds up" description={spanText} mark={dialogMark("Bookkeeping")}
         footer={onOpen && <SecondaryButton onClick={() => onOpen("reconcile")}>See every line</SecondaryButton>}>
@@ -225,14 +229,14 @@ function YearRibbon({ months, money, onReceipts, onBank, taxCenter, onTaxCenter,
   );
 }
 
-function CheckLine({ ok, text, action }: { ok: boolean; text: string; action?: ReactNode }) {
+export function CheckLine({ ok, text, action }: { ok: boolean; text: string; action?: ReactNode }) {
   return <li><span className="rp-ov-state" data-state={ok ? "ok" : "todo"} aria-hidden="true">{ok ? <Check size={13} strokeWidth={2.4} /> : <Minus size={13} strokeWidth={2.4} />}</span><span>{text}</span>{action}</li>;
 }
 
 const PERCENTS = [15, 22, 30];
 
 /** The tax pot: a percent the owner picks (the app never says which), and what they have put aside so far. */
-function TaxPotCard({ year, profit, pot, money, onTaxCenter }: { year: string; profit: number; pot: ReturnType<typeof taxPotOf>; money: Money; onTaxCenter?: (tc: Row) => void }) {
+function TaxPotCard({ year, profit, pot, money, nextPay, onTaxCenter }: { year: string; /** "Next payment Mar 15", when the owner said what they run. */ nextPay?: string; profit: number; pot: ReturnType<typeof taxPotOf>; money: Money; onTaxCenter?: (tc: Row) => void }) {
   const [asking, setAsking] = useState<"" | "percent" | "aside">("");
   const [value, setValue] = useState("");
   const [note, setNote] = useState<SaveNote | null>(null);
@@ -250,7 +254,7 @@ function TaxPotCard({ year, profit, pot, money, onTaxCenter }: { year: string; p
   const fits = asking === "percent" ? typed > 0 && typed <= 100 : typed >= 0;
   const left = Math.max(0, goal - pot.aside);
   return (
-    <SectionCard title="Put aside for income tax" collapsible={false} actions={<span className="rp-ov-aside">{year}</span>}>
+    <SectionCard title="Put aside for income tax" collapsible={false} actions={<span className="rp-ov-aside">{nextPay || year}</span>}>
       <div className="rp-ov-pot">
         {pot.percent ? <>
           <p className="rp-ov-amount"><b>{money(pot.aside)}</b> of {money(goal)}</p>

@@ -4,6 +4,8 @@ import type { MouseEvent } from "react";
 import { inEditorPreview } from "../../../lib/trackingGuard";
 
 export const SIGN_IN_EVENT = "fm:sign-in";
+/** Someone just signed in through the panel: the page under it can look again at what they may see. */
+export const SIGNED_IN_EVENT = "fm:signed-in";
 export type SignInAsk = { email?: string; from?: "header" | "checkout" };
 
 export const openSignIn = (ask: SignInAsk = {}) => { window.dispatchEvent(new CustomEvent<SignInAsk>(SIGN_IN_EVENT, { detail: ask })); };

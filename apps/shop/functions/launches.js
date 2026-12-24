@@ -7,9 +7,11 @@
 //                        kept first, on `launches/{bookId}` { launchedAt, waited } and one `launchPeople/{bookId}__{hash of
 //                        the email}` { bookId, email, joinedAt, launch } each. `launch` is that release's own time, so a
 //                        product launched twice never mixes its two lists.
+//   launchLeave          "Leave the list", from the page or the email: the random key the sign-up carries takes it off.
 //   launchActions        what Products › Launches shows. Admin only.
 // Both collections are the server's alone; privacy export and erase cover the people.
 "use strict";
+const crypto = require("node:crypto");
 const { earlyAccessOf, launchArrived, launchTimeOf, stillComingSoon } = require("./shared/launchDay");
 const { buildCustomers, refundedOf } = require("./shared/customerGroups");
 const { productBase } = require("./shared/shopSells");
@@ -24,6 +26,7 @@ const PEOPLE = "launchPeople";
 const MAX_PEOPLE = 5000;
 const MAX_PAST = 24;
 const NEWEST = 4;
+const LEAVE_KEY = /^[a-f0-9]{32}$/;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 const LAUNCH_JOINED_TEMPLATE = {
@@ -70,6 +73,29 @@ function launchEmailValues(book, bookId, { notificationSettings = {}, siteLink, 
   };
 }
 
+/** "Leave the list", small, under the email. It opens the product's page, where one press takes them off. */
+function leaveLine({ siteLink, escapeHtml }, book, bookId, notificationSettings, key, french) {
+  const url = siteLink(`/${productBase(notificationSettings.sells)}/${encodeURIComponent(book.slug || bookId)}?leave=${key}`);
+  return `<p style="margin:28px 0 0;font-size:12px;color:#6b6b6b;">${french ? "Vous avez changé d'avis ?" : "Changed your mind?"} <a href="${escapeHtml(url)}" style="color:#6b6b6b;">${french ? "Quitter la liste" : "Leave the list"}</a></p>`;
+}
+
+/** Takes one sign-up off its list. The answer never says whether there was one. deps: { db, allowed(req) } */
+function leaveAction({ db, allowed }) {
+  return async function launchLeave(req, res) {
+    if (!(await allowed(req))) return res.status(429).json({ error: "too_many" });
+    const bookId = String(req.body?.bookId || ""), key = typeof req.body?.key === "string" ? req.body.key : "";
+    if (!ID.test(bookId) || !LEAVE_KEY.test(key)) return res.status(400).json({ error: "bad_request" });
+    try {
+      const found = await db.collection("stockAlerts").where("leaveKey", "==", key).limit(5).get();
+      for (const doc of found.docs) if (doc.data().bookId === bookId && doc.data().status === "waiting") await doc.ref.delete();
+      return res.status(200).json({ left: true });
+    } catch (err) {
+      console.error("launchLeave failed:", err);
+      return res.status(500).json({ error: "failed" });
+    }
+  };
+}
+
 /** Send me a test: the next thing coming, else the newest product, as if it launched in three weeks. */
 async function sampleValues(db, options) {
   const coming = await db.collection("books").where("comingSoon", "==", true).limit(50).get();
@@ -102,12 +128,14 @@ async function onLaunchSignup(deps) {
   const claimed = await db.runTransaction(async (tx) => {
     const cur = await tx.get(ref);
     if (!cur.exists || cur.data().joinedMailAt) return false;
-    tx.update(ref, { joinedMailAt: new Date().toISOString() });
-    return true;
+    // The page writes its own key; a sign-up without one (an older page) gets it here, for the email's link.
+    const leaveKey = LEAVE_KEY.test(cur.data().leaveKey) ? cur.data().leaveKey : crypto.randomBytes(16).toString("hex");
+    tx.update(ref, { joinedMailAt: new Date().toISOString(), leaveKey });
+    return leaveKey;
   });
   if (!claimed || !(await deps.claimEmailSend(db, "launchJoined", email, { failOpen: false }))) return { sent: false };
   const french = (await deps.language(db)) === "fr";
-  const compiled = deps.compileEmailTemplate("launch_joined", notificationSettings, launchEmailValues(book, bookId, { ...deps, notificationSettings, french }), "", { language: french ? "fr" : "en" });
+  const compiled = deps.compileEmailTemplate("launch_joined", notificationSettings, launchEmailValues(book, bookId, { ...deps, notificationSettings, french }), leaveLine(deps, book, bookId, notificationSettings, claimed, french), { language: french ? "fr" : "en" });
   await deps.sendEmail({ queue: "launchJoined", to: email, subject: compiled.subject, html: compiled.html });
   return { sent: true };
 }
@@ -262,6 +290,6 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
 }
 
 module.exports = {
-  launchActions, launchEmailValues, launchWhen, onLaunchSignup, recordRelease, sampleValues, joinedByWeek, peopleOf,
+  launchActions, leaveAction, launchEmailValues, launchWhen, onLaunchSignup, recordRelease, sampleValues, joinedByWeek, peopleOf,
   LAUNCH_JOINED_TEMPLATE, LAUNCH_OUT_TEMPLATE, LAUNCHES, PEOPLE, MAX_PEOPLE,
 };

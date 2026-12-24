@@ -200,9 +200,10 @@ export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWi
  * Studio › Style › Navigation links › "Category bar position": auto (default) moves
  * the bar to its own full-width row only when the links would collide with the
  * logo/icons; "inline" and "below" force a placement.
- * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref.
+ * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref. `row` names what the row is made of:
+ * another name measures again (a different layout draws a different row).
  */
-export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, navRef: RefObject<HTMLElement | null>) {
+export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, navRef: RefObject<HTMLElement | null>, row = "") {
   const mode = design?.navPlacement || "auto";
   // Auto starts on the safe row. The first layout measurement may move it inline,
   // but a slow webfont or restored page data can never briefly make links overlap
@@ -248,7 +249,7 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
       window.removeEventListener("resize", measure);
       fonts?.removeEventListener?.("loadingdone", measure);
     };
-  }, [mode, rowRef, navRef]);
+  }, [mode, rowRef, navRef, row]);
   return below;
 }
 

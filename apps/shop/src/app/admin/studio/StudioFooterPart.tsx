@@ -11,6 +11,8 @@ import { SortableList, SortableRow } from "../dndSortable";
 import { IconButton } from "../riso/components";
 import { COPY_SCHEMA } from "../../features/site/storeCopy";
 import { isAutomatic } from "../../features/site/footerNavigation";
+import { FOOTER_SPOTS, type FooterSpot } from "../../features/site/footerPlaces";
+import { SPOT_NAMES } from "./headerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
@@ -18,7 +20,7 @@ import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/sto
 import type { PickedField } from "./elementCatalog";
 import {
   addableFooterLinks, addableFooterPieces, addFooterLink, addGroup, countFooterLinks, editFooterLink, findFooterLink, findStored, FOOTER_PIECE_NAMES, FOOTER_TILES, footerGroupRows,
-  footerLook, footerParentView, footerPieces, footerPieceShown, footerTile, LINK_COPY, moveGroup, moveToGroup, nameGroup, pickFooterTile, removeFooterLink, removeGroup,
+  footerLook, footerParentView, footerPieces, footerPieceSpot, placeFooterPiece, footerPieceShown, footerTile, LINK_COPY, moveGroup, moveToGroup, nameGroup, pickFooterTile, removeFooterLink, removeGroup,
   reorderChildren, reorderFooterLinks, setSignupPlace, toggleFooterPiece,
   type FooterLinkRow, type FooterPieceId, type FooterView,
 } from "./footerPanel";
@@ -230,6 +232,8 @@ export function StudioFooterPart(p: FooterPartProps) {
     const hidden = !footerPieceShown(p.design, p.settings, key), inside = footerSignup(look), accounts = shopSocialLinks(p.settings);
     return <>
       {hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={() => p.change(d => toggleFooterPiece(d, key, true), { label: `Show ${FOOTER_PIECE_NAMES[key]}` })}>Show it</button></div>}
+      {!hidden && footerPieceSpot(p.design, key) !== null && pills("Where it sits", "footer-spot", FOOTER_SPOTS.map(id => ({ id, label: SPOT_NAMES[id] })), footerPieceSpot(p.design, key) || null,
+        next => p.change(d => placeFooterPiece(d, key, next as FooterSpot), { label: `Move ${FOOTER_PIECE_NAMES[key]}: ${SPOT_NAMES[next as FooterSpot].toLowerCase()}` }))}
       {INTRO[key] && <p className="studio-hint studio-piece-intro">{INTRO[key]}</p>}
       {key === "links" && links()}
       {key === "brand" && <>{look.footerLogo !== "image" && word("footerWordmark", "Name")}{word("footerAbout", "A few words under it")}</>}

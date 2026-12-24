@@ -37,4 +37,14 @@ describe("editable footer layouts", () => {
     const html = render({ footerBadges: ["visa", "mastercard", "amex", "paypal", "applepay", "googlepay", "afterpay", "klarna"], paymentIconsFullColour: true });
     expect(html).toMatch(/class="fm-footer-pay-icons flex flex-wrap /);
   });
+  it("draws the bottom line in places only once the owner placed a piece", () => {
+    const plain = render({}), bar = (html: string) => html.slice(html.indexOf('data-studio-label="Footer bottom bar"'));
+    expect(plain).not.toContain("data-footer-places");
+    expect(plain).not.toContain("fm-footer-spot");
+    expect(bar(plain)).toContain('class="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between"');
+    const placed = bar(render({ footerPlaces: { small: "middle" }, footerBadges: ["visa"] }));
+    expect(placed).toMatch(/data-footer-spot="middle"><p class="fm-footer-copy/);
+    expect(placed).toMatch(/data-footer-spot="right"><div class="fm-footer-pay-icons/);
+    expect(placed).not.toContain('data-footer-spot="left"');
+  });
 });

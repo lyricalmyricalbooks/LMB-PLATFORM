@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { launchWhen, launchEmailValues, onLaunchSignup, recordRelease, joinedByWeek, peopleOf, launchActions } = require("./launches");
+const { launchWhen, launchEmailValues, onLaunchSignup, recordRelease, joinedByWeek, leaveAction, peopleOf, launchActions } = require("./launches");
 
 const ZONE = "America/Los_Angeles";
 const DAY = 86400000;
@@ -14,7 +14,7 @@ function fakeDb(docs) {
   const store = new Map(Object.entries(docs));
   const snap = (path) => ({ id: path.split("/").pop(), exists: store.has(path), data: () => store.get(path), ref: ref(path) });
   const put = (path, data, merge) => store.set(path, merge ? { ...store.get(path), ...data } : data);
-  const ref = (path) => ({ path, get: async () => snap(path), set: async (d, o) => put(path, d, o?.merge), update: async (d) => put(path, d, true) });
+  const ref = (path) => ({ path, get: async () => snap(path), delete: async () => store.delete(path), set: async (d, o) => put(path, d, o?.merge), update: async (d) => put(path, d, true) });
   const query = (coll, tests = [], order = null, max = 1e9) => ({
     where: (f, op, v) => query(coll, [...tests, (d) => (op === "in" ? v.includes(d[f]) : d[f] === v)], order, max),
     orderBy: (f, dir) => query(coll, [...tests, (d) => d[f] !== undefined], [f, dir], max),
@@ -71,6 +71,39 @@ describe("You're on the list", () => {
     }
     expect((await run({ "books/vase": vase }, { loadNotificationSettings: async () => ({ launch_joined: { enabled: false } }) })).sent).toEqual([]);
     expect((await run({ "books/vase": vase }, { claimEmailSend: async () => false })).sent).toEqual([]);
+  });
+});
+
+describe("leaving the list", () => {
+  const key = "ab".repeat(16);
+  const ask = async (db, body, allowed = true) => {
+    let status = 0;
+    const res = { status: (n) => { status = n; return { json: () => {} }; } };
+    await leaveAction({ db, allowed: async () => allowed })({ body }, res);
+    return status;
+  };
+  test("only the sign-up holding the key goes, and only while it waits", async () => {
+    const db = fakeDb({ "stockAlerts/a": alert("ann@example.com", "vase", { leaveKey: key }), "stockAlerts/b": alert("bo@example.com"), "stockAlerts/c": alert("cy@example.com", "bowl", { leaveKey: key }),
+      "stockAlerts/d": alert("di@example.com", "vase", { leaveKey: "cd".repeat(16), status: "sending" }) });
+    expect(await ask(db, { bookId: "vase", key }, false)).toBe(429);
+    expect(await ask(db, { bookId: "vase", key: "" })).toBe(400);
+    expect(await ask(db, { bookId: "vase", key: { $ne: "" } })).toBe(400);
+    expect(db.store.size).toBe(4);
+    expect(await ask(db, { bookId: "vase", key })).toBe(200);
+    expect(await ask(db, { bookId: "vase", key })).toBe(200);
+    expect(await ask(db, { bookId: "vase", key: "cd".repeat(16) })).toBe(200);
+    expect([...db.store.keys()]).toEqual(["stockAlerts/b", "stockAlerts/c", "stockAlerts/d"]);
+  });
+  test("the email's link carries the page's own key, or a new one", async () => {
+    for (const more of [{ leaveKey: key }, {}]) {
+      const row = alert("ann@example.com", "vase", more), db = fakeDb({ "books/vase": vase, "stockAlerts/a": row });
+      let line = "";
+      await onLaunchSignup({ db, ref: db.collection("stockAlerts").doc("a"), alert: row, loadNotificationSettings: async () => ({}), claimEmailSend: async () => true, language: async () => "en",
+        compileEmailTemplate: (_id, _s, _v, extra) => { line = extra; return { subject: "", html: "" }; }, sendEmail: async () => {}, siteLink: (p) => `https://shop.example${p}`, escapeHtml: (v) => v, zone: () => ZONE });
+      const kept = db.store.get("stockAlerts/a").leaveKey;
+      expect(kept).toMatch(more.leaveKey ? key : /^[a-f0-9]{32}$/);
+      expect(line).toContain(`/tall-vase?leave=${kept}"`);
+    }
   });
 });
 

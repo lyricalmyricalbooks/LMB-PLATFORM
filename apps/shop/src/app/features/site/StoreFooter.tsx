@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link } from "react-router";
 import { Mail } from "lucide-react";
 import { shopSocialLinks } from "./socialAccounts";
@@ -16,6 +17,7 @@ import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle, wordmarkTyped } from "../../components/LogoMark";
 import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
 import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
+import { FOOTER_PLACES_CSS, FOOTER_SPOTS, footerPlaced, footerSpot, type BarPiece, type FooterSpot } from "./footerPlaces";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
@@ -81,6 +83,61 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const socialHere = socialInBrand && socialIcons.length > 0;
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
+  // The bottom bar's pieces, each drawn once: in the ordinary bar, or where the owner put them (footerPlaces.ts).
+  const smallPrint = (
+    <p className="fm-footer-copy text-[9px] tracking-widest text-white/80 uppercase">
+      <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
+      {soldBy && <>{" · "}<span data-studio-copy="footerSoldBy">{soldBy}</span></>}
+      {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
+          It is set in the copyright line's own small type, so the bottom bar reads as one line. */}
+      {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-cookie text-[1em] font-[inherit] leading-[inherit] text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
+        <span data-studio-copy="footerCookieSettings">{getCopy(d, "footerCookieSettings")}</span>
+      </button></>}
+    </p>
+  );
+  const payIcons = badges.length > 0 && (
+    <div className="fm-footer-pay-icons flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0 text-white/55 select-none" data-studio-target="style:paymentIcons|style:footer" data-studio-label="Payment icons">
+      {badges.map((badgeId: string) => {
+        const icon = paymentIcon(badgeId, d);
+        if (!icon) return null;
+        return (
+          <div key={badgeId} className="fm-footer-pay-icon opacity-30 hover:opacity-100 transition-opacity duration-300">
+            {icon}
+          </div>
+        );
+      })}
+    </div>
+  );
+  const accountIcons = (
+    <div className="flex items-center gap-2.5">
+      {!socialInBrand && socialIcons}
+      {/* A shop without an email keeps no envelope that opens an empty message. */}
+      {email && <a
+        href={`mailto:${email}`}
+        aria-label={getCopy(d, "footerEmailAria")}
+        className="fm-footer-icon fm-footer-icon-box text-white/55 hover:text-white transition-colors"
+      >
+        <Mail size={14} aria-hidden="true" />
+      </a>}
+    </div>
+  );
+  // Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer.
+  const adminLink = d.showFooterAdminLink === true && (
+    <Link to="/admin" rel="nofollow" {...regionProps("footerAdmin")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer admin link"
+      className="fm-footer-icon text-[9px] uppercase tracking-[0.3em] text-white/55 hover:text-white transition-colors">
+      <span data-studio-copy="footerAdmin">{getCopy(d, "footerAdmin")}</span>
+    </Link>
+  );
+  const currency = footerCurrencyOn(d) && <FooterCurrency design={d} />;
+  const language = d?.bilingual === true && d.hideFooterLanguage !== true && <LanguageSwitcher design={d} />;
+  const placed = footerPlaced(d);
+  const spot = (at: FooterSpot) => {
+    const here = (id: BarPiece) => footerSpot(d, id) === at;
+    const pieces = [here("small") && <Fragment key="small">{smallPrint}</Fragment>, here("currency") && currency && <Fragment key="currency">{currency}</Fragment>,
+      here("language") && language && <Fragment key="language">{language}</Fragment>, here("payment") && payIcons && <Fragment key="payment">{payIcons}</Fragment>,
+      here("social") && (email || (!socialInBrand && socialIcons.length > 0)) && <Fragment key="social">{accountIcons}</Fragment>, at === "right" && adminLink && <Fragment key="admin">{adminLink}</Fragment>].filter(Boolean);
+    return pieces.length > 0 && <div key={at} className="fm-footer-spot" data-footer-spot={at}>{pieces}</div>;
+  };
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
@@ -89,7 +146,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       className="border-t-2 border-white/30 bg-black/40"
       style={elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : d?.footerBg ? { backgroundColor: d.footerBg } : undefined}
     >
-      <style>{footerStyleCss(d) + footerDesignCss(d)}</style>
+      <style>{footerStyleCss(d) + footerDesignCss(d) + (placed ? FOOTER_PLACES_CSS : "")}</style>
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
       <div style={{ maxWidth: contentMaxWidth(d) }} className="mx-auto px-6">
@@ -215,55 +272,19 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
-        className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="fm-footer-copy text-[9px] tracking-widest text-white/80 uppercase">
-          <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
-          {soldBy && <>{" · "}<span data-studio-copy="footerSoldBy">{soldBy}</span></>}
-          {/* Shoppers can always change their cookie answer (EU/UK and Quebec rules); words in Text & labels › Footer.
-              It is set in the copyright line's own small type, so the bottom bar reads as one line. */}
-          {d.showCookieBanner !== false && <>{" · "}<button type="button" onClick={openCookieSettings} className="fm-footer-cookie text-[1em] font-[inherit] leading-[inherit] text-white/80 underline-offset-2 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rp-focus)]">
-            <span data-studio-copy="footerCookieSettings">{getCopy(d, "footerCookieSettings")}</span>
-          </button></>}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {/* Style › Footer & social links › Currency picker in the footer (off by default). */}
-          {footerCurrencyOn(d) && <FooterCurrency design={d} />}
-          {d?.bilingual === true && d.hideFooterLanguage !== true && <LanguageSwitcher design={d} />}
-          {badges.length > 0 && (
-            <div className="fm-footer-pay-icons flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0 text-white/55 select-none" data-studio-target="style:paymentIcons|style:footer" data-studio-label="Payment icons">
-              {badges.map((badgeId: string) => {
-                const icon = paymentIcon(badgeId, d);
-                if (!icon) return null;
-                return (
-                  <div key={badgeId} className="fm-footer-pay-icon opacity-30 hover:opacity-100 transition-opacity duration-300">
-                    {icon}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex items-center gap-2.5">
-            {!socialInBrand && socialIcons}
-            {/* A shop without an email keeps no envelope that opens an empty message. */}
-            {email && <a
-              href={`mailto:${email}`}
-              aria-label={getCopy(d, "footerEmailAria")}
-              className="fm-footer-icon fm-footer-icon-box text-white/55 hover:text-white transition-colors"
-            >
-              <Mail size={14} aria-hidden="true" />
-            </a>}
+        data-footer-places={placed ? "" : undefined}
+        className={`fm-footer-rule fm-footer-bar border-t border-white/20 ${placed ? "" : "flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between"}`}>
+        {placed ? FOOTER_SPOTS.map(spot) : <>
+          {smallPrint}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            {/* Style › Footer & social links › Currency picker in the footer (off by default). */}
+            {currency}
+            {language}
+            {payIcons}
+            {accountIcons}
+            {adminLink}
           </div>
-
-          {/* Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer. */}
-          {d.showFooterAdminLink === true && (
-            <Link to="/admin" rel="nofollow" {...regionProps("footerAdmin")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer admin link"
-              className="fm-footer-icon text-[9px] uppercase tracking-[0.3em] text-white/55 hover:text-white transition-colors">
-              <span data-studio-copy="footerAdmin">{getCopy(d, "footerAdmin")}</span>
-            </Link>
-          )}
-        </div>
+        </>}
       </div>
       </div>
       {/* Style › Footer & social links › Back to top button (off by default); fixed to a bottom corner. */}
