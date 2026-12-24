@@ -6,14 +6,17 @@ import { articlesFor } from "../../../../help/articles.js";
 import { helpAnswersFrom } from "./SetupHelp";
 import { SETUP_QUESTIONS } from "./pages";
 
+/** Everything a person reads when they open the answer. */
+const words = (a: { answer: string[]; steps?: string[] }) => [...a.answer, ...(a.steps ?? [])].join(" ");
+
 describe("setup mode's help answers follow what the shop sells", () => {
   it("a clothing shop's answers have no book words; a books shop's are the help centre's as written", () => {
     const clothing = helpAnswersFrom(articlesFor("both", "clothing"));
     const books = helpAnswersFrom(articlesFor("both", "books"));
     for (const q of SETUP_QUESTIONS) {
       expect(clothing.get(q.id), q.id).toBeTruthy();
-      expect(clothing.get(q.id)!.answer.join(" "), q.id).not.toMatch(/\bbooks?\b/i);
+      expect(words(clothing.get(q.id)!), q.id).not.toMatch(/\bbooks?\b/i);
     }
-    expect(books.get("bring-books")!.answer.join(" ")).toMatch(/\bbooks?\b/);
+    expect(words(books.get("bring-books")!)).toMatch(/\bbooks?\b/);
   });
 });

@@ -105,6 +105,7 @@ bookingsData.admin = (async (op: string, body: any) => {
     services = [...services, ...added];
     return { added: copy(added), skipped: [] };
   }
+  if (op === "times") return { times: ["10:00", "11:30", "14:00"] };
   return { ok: true, id: services[services.length - 1]?.id };
 }) as any;
 

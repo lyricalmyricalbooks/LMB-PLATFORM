@@ -547,7 +547,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             </section>
           )} />
       )}
-      {shippingView === "profiles" && (
+      {shippingView === "profiles" && !(profilesError && !profiles.length) && (
         <ProfilesWorkspace profiles={profiles} books={books} refreshProfiles={refreshProfiles} reloadBooks={loadBooks} focusProfileId={focusProfileId} wizardAsk={wizardAsk} />
       )}
     </div>

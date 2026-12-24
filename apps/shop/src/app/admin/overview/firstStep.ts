@@ -20,6 +20,20 @@ export function useSetupShowing(): boolean | null {
   return useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, getSetupShowing, getSetupShowing);
 }
 
+/**
+ * A setup page (choosing a website, the first product…) or its Open question fills Home: the welcome waits for it. Over
+ * the setup cards it doesn't wait, so a new owner is offered the tour the first time they are in (Julian, 24 December 2026).
+ */
+let setupBusy = false;
+export function setSetupBusy(on: boolean) {
+  if (setupBusy === on) return;
+  setupBusy = on;
+  listeners.forEach((l) => l());
+}
+export function useSetupBusy(): boolean {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => setupBusy, () => setupBusy);
+}
+
 /** Which first step Home shows: the setup steps first, then the tour offer, then Connect Google. */
 export function firstStepNow(setup: boolean | null, tourWaiting: boolean): "setup" | "tour" | "google" | "wait" {
   if (setup === null) return "wait";

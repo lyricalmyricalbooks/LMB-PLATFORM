@@ -24,7 +24,7 @@ import { startersForKind } from "../websiteChoice";
 import { AddressStage } from "./AddressStage";
 import { firstOrderToCelebrate } from "./firstOrder";
 import { FirstOrderCard } from "./FirstOrderCard";
-import { OPEN_ASKED_EVENT, setRunLeft, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
+import { OPEN_ASKED_EVENT, setRunLeft, setSetupBusy, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
 import { HomeRow, Ring } from "./HomeTiles";
 import { HoursStage } from "./HoursStage";
 import { KeptFileCard } from "./KeptFileCard";
@@ -220,11 +220,12 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   // Home's own parts, the tour offer and Connect Google wait while setup shows; the top bar counts the cards left.
   const showing = state === "loading" ? null : state === "error" || (!!doc && (board || growing || !!firstOrder));
   useEffect(() => { setSetupShowing(showing); }, [showing]);
+  useEffect(() => { setSetupBusy(board && (!!page || askOpen || reading)); }, [board, page, askOpen, reading]);
   useEffect(() => { if (state !== "loading") setRunLeft(board && !opened && !reading ? needs.length : null); }, [state, board, opened, reading, needs]);
   const onPage = board && !!page && page !== "yours";
   const view: SetupView = onPage ? "page" : board ? "board" : null;
   useEffect(() => { onView?.(view); }, [view, onView]);
-  useEffect(() => () => { setSetupShowing(false); setRunLeft(null); }, []);
+  useEffect(() => () => { setSetupShowing(false); setSetupBusy(false); setRunLeft(null); }, []);
 
   // A shop setup never wrote a document for (most shops made before the platform) sees nothing while it loads.
   if (state === "loading") return null;

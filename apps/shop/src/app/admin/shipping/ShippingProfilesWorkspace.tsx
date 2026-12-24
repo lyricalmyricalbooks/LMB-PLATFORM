@@ -39,7 +39,10 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   wizardAsk?: number;
 }) {
   const w = useShopWords();
-  const [draft, setDraft] = useState<any[]>(() => clone(profiles));
+  // A shop with no prices yet starts on an empty one: the first zone and Save make it, and it's then the default.
+  const [starter] = useState(() => ({ id: `new-${newId()}`, name: "Standard shipping", zones: [] as any[] }));
+  const base = profiles.length ? profiles : [starter];
+  const [draft, setDraft] = useState<any[]>(() => clone(base));
   const [assign, setAssign] = useState<Record<string, string>>(() => bookMap(books));
   const [selected, setSelected] = useState<string>(focusProfileId || profiles[0]?.id || GENERAL);
   const [bookPicker, setBookPicker] = useState(false);
@@ -60,25 +63,25 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   useEffect(() => {
     if (lastKey.current === savedKey) return;
     lastKey.current = savedKey;
-    setDraft(clone(profiles));
+    setDraft(clone(base));
     setAssign(bookMap(books));
   }, [savedKey]);
   useEffect(() => { if (focusProfileId) setSelected(focusProfileId); }, [focusProfileId]);
   useEffect(() => { if (wizardAsk > 0) setWizard(true); }, [wizardAsk]);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(profiles) || JSON.stringify(assign) !== JSON.stringify(bookMap(books));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(base) || JSON.stringify(assign) !== JSON.stringify(bookMap(books));
   useSettingsDirty("shipping-profiles", dirty);
 
   const profile = draft.find((p) => p.id === selected) || draft[0];
   const nameOfProfile = (id: string) => draft.find((p) => p.id === id)?.name || "General";
-  const booksOn = (id: string) => books.filter((b) => assign[b.id] === id);
-  const isGeneral = profile?.id === GENERAL;
+  const booksOn = (id: string) => books.filter((b) => assign[b.id] === (id === starter.id ? GENERAL : id));
+  const isGeneral = profile?.id === GENERAL || profile?.id === starter.id;
 
   const select = (id: string) => { setSelected(id); setBookPicker(false); setZonePage(null); };
   const patch = (fn: (p: any) => any) => setDraft((all) => all.map((p) => (p.id === profile.id ? fn(p) : p)));
   const patchZone = (zid: string, fn: (z: any) => any) => patch((p) => ({ ...p, zones: (p.zones || []).map((z: any) => (z.id === zid ? fn(z) : z)) }));
 
-  const discard = () => { setDraft(clone(profiles)); setAssign(bookMap(books)); setTriedSave(false); setZonePage(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL); };
+  const discard = () => { setDraft(clone(base)); setAssign(bookMap(books)); setTriedSave(false); setZonePage(null); if (!profiles.some((p) => p.id === selected)) setSelected(GENERAL); };
 
   const save = async () => {
     if (saving) return;
