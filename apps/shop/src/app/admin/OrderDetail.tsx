@@ -930,7 +930,7 @@ export function OrderDetail({
       )}
       <div className="fw-layout">
         <div className="rp-stack fw-main">
-        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setShowRefund(true)} />}
+        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setRefunding({ takeOff: false })} />}
         <OrderAnswers order={order} />
         <RuleReminder order={order} onChanged={loadOrder} />
         {/* A parcel on its way still has its steps: marking it delivered is proof for the bank. */}
