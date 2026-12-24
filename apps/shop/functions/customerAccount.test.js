@@ -13,7 +13,7 @@ function fakeDb(docs) {
     if (options.mergeFields) docs[path] = { ...(docs[path] || {}), ...Object.fromEntries(options.mergeFields.map((k) => [k, data[k]])) };
     else docs[path] = options.merge ? { ...(docs[path] || {}), ...data } : data;
   };
-  const doc = (path) => ({ path, get: async () => snap(path), collection: (name) => collection(`${path}/${name}`) });
+  const doc = (path) => ({ path, get: async () => snap(path), set: async (data, options) => put(path, data, options), collection: (name) => collection(`${path}/${name}`) });
   const collection = (name, tests = []) => ({
     doc: (id) => doc(`${name}/${id}`),
     where: (field, _op, value) => collection(name, [...tests, (d) => d[field] === value]),
