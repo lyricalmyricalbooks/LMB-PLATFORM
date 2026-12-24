@@ -27,7 +27,7 @@ import { renderCanJoin, renderFunnel, renderMaking, renderSettingUp, renderSetup
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import {
-  appsLine, bookingsLine, mailBoard, namesLine, offerSwitch, orderList, renderBookings, renderFailing, renderFlags, renderOwnApps, renderProductFeatures, renderReadyForGoogle,
+  appsLine, bookingsLine, mailBoard, namesLine, offerSwitch, orderList, renderBookings, renderFailing, renderFlags, renderOwnApps, renderMarketingFeatures, renderProductFeatures, renderReadyForGoogle,
   renderChoices, renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
 } from "./ui/offerUi.js";
 import { shopPicture } from "./shopPicture.js";
@@ -249,7 +249,7 @@ async function load() {
     loadStarters();
     loadSearch();
     loadEmails();
-    await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures()]);
+    await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures(), loadMarketingFeatures()]);
     await loadBookingsBeta();
     await loadWaysBeta();
     loadRevenueIntel();
@@ -4832,6 +4832,17 @@ async function loadProductFeatures() {
     fill(target, renderProductFeatures({ el, totals, unread: missed }));
   } catch (failure) {
     unread(target, "The product tools couldn’t be read", failure, loadProductFeatures);
+  }
+}
+
+// Features › In use (control-room/shopFeatures.js `marketingFeatures`): which shops use the newer marketing tools.
+async function loadMarketingFeatures() {
+  const target = $("#marketing-features");
+  if (!target) return;
+  try {
+    fill(target, renderMarketingFeatures({ el, view: await api("GET", "/control/marketing-features") }));
+  } catch (failure) {
+    unread(target, "The marketing tools couldn’t be read", failure, loadMarketingFeatures);
   }
 }
 

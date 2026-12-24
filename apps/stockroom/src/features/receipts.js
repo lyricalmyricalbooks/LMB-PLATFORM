@@ -2257,7 +2257,8 @@ const EXPENSE_CATEGORIES = [
   'ISBN, Barcodes & Cataloging', 'Shipping & Postage', 'Warehousing & Fulfillment',
   'Packaging Materials', 'Office Supplies', 'Home Office', 'Travel', 'Meals & Entertainment', 'Professional Services',
   'Sales Processing Fees',
-  'Books, Research & Reference', 'Events & Exhibitions', 'Other'
+  'Books, Research & Reference', 'Events & Exhibitions',
+  'Rent & Utilities', 'Insurance', 'Materials & Supplies', 'Equipment & Tools', 'Bank Charges', 'Other'
 ];
 
 function inferReceiptCategory(vendor, description) {

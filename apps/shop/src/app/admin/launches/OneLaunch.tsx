@@ -12,20 +12,23 @@ import { emailSenderData } from "../emailSenderApi";
 import { plainError } from "../plainError";
 import { Bars, Board, BoardTile, Initials } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
-import { ErrorState, LoadingState, PageActions, PageHead, SecondaryButton, type MenuAction } from "../riso/components";
+import { ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SecondaryButton, type MenuAction } from "../riso/components";
 import { useShopSells } from "../shopWords";
 import { joinBars, reopenLaunch } from "./launchBits";
 import { agoWords, clockWords, dayWords, untilWords } from "./launchDates";
 import { launchesApi, type OneLaunch } from "./launchesApi";
+import { EarlyAccess } from "./EarlyAccess";
+import { beforeWords, choiceProblem, sameChoice, type EarlyChoice, type EarlySaved } from "./earlyWords";
 
 type Step = { id: TemplateKey; when: string; title: string; who: string; sent: string; now: boolean };
+const choiceOf = ({ on, who, groupId, first, minutes, keep, max }: EarlySaved): EarlyChoice => ({ on, who, groupId, first, minutes, keep, max });
 const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
 
 /** "on Friday, January 15 at 10 am", as the server writes it (functions/launches.js launchWhen). */
 const emailDate = (iso: string, french: boolean) => (iso && !french ? `on ${dayWords(iso)} at ${clockWords(iso)}` : french ? "bientôt" : "soon");
 
-export function OneLaunchPage({ id, round, settings, onBack, actionsFor }: {
-  id: string; round: number; settings: any; onBack: () => void;
+export function OneLaunchPage({ id, round, settings, onBack, onAddDate, onSaved, actionsFor }: {
+  id: string; round: number; settings: any; onBack: () => void; onAddDate: (l: { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean }) => void; onSaved: () => void;
   actionsFor: (l: { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean }) => Array<MenuAction | false>;
 }) {
   const [launch, setLaunch] = useState<OneLaunch | null>(null);
@@ -33,12 +36,14 @@ export function OneLaunchPage({ id, round, settings, onBack, actionsFor }: {
   const [notes, setNotes] = useState<any>(null);
   const [at, setAt] = useState<TemplateKey>("launch_joined");
   const [testing, setTesting] = useState(false);
+  const [draft, setDraft] = useState<EarlyChoice | null>(null);
+  const [saving, setSaving] = useState(false);
   const sells = useShopSells();
   const asked = useRef(0);
   const load = useCallback(async () => {
     const mine = ++asked.current;
     setFailed(false);
-    try { const found = await launchesApi.one(id); if (mine === asked.current) setLaunch(found); } catch { if (mine === asked.current) setFailed(true); }
+    try { const found = await launchesApi.one(id); if (mine === asked.current) { setLaunch(found); setDraft(found.early && choiceOf(found.early)); } } catch { if (mine === asked.current) setFailed(true); }
   }, [id]);
   useEffect(() => { void load(); return () => { asked.current++; }; }, [load, round]);
   useEffect(() => {
@@ -55,21 +60,33 @@ export function OneLaunchPage({ id, round, settings, onBack, actionsFor }: {
   const defaults = emailDefaultsFor(sells, DEFAULT_SETTINGS);
   const data = withShopEmailWords(sells, {
     ...defaults, ...notes, brand: { ...DEFAULT_SETTINGS.brand, ...notes.brand },
-    launch_joined: { ...defaults.launch_joined, ...notes.launch_joined }, launch_out: { ...defaults.launch_out, ...notes.launch_out },
+    launch_joined: { ...defaults.launch_joined, ...notes.launch_joined }, launch_early: { ...defaults.launch_early, ...notes.launch_early }, launch_out: { ...defaults.launch_out, ...notes.launch_out },
   } as NotificationSettings, DEFAULT_SETTINGS);
-  const on = (key: "launch_joined" | "launch_out") => notes[key]?.enabled !== false;
+  const early = launch.early, earlyOn = !!draft?.on && !!launchAt;
+  const problem = draft && early ? choiceProblem(draft, early.pieces) : "";
+  const dirty = !!draft && !!early && !sameChoice(draft, choiceOf(early));
+  const earlyAt = earlyOn ? new Date(Date.parse(launchAt) - draft.minutes * 60000).toISOString() : "";
+  const begun = earlyOn && early?.on && Date.parse(earlyAt) <= Date.now();
+  const on = (key: "launch_joined" | "launch_early" | "launch_out") => notes[key]?.enabled !== false;
   const steps: Step[] = [
-    { id: "launch_joined", when: upcoming ? "Now" : "Before", title: "People join the list", who: upcoming ? `${waiting.toLocaleString("en-US")} waiting` : `${people(waiting)} joined`, now: upcoming,
+    { id: "launch_joined", when: upcoming ? "Now" : "Before", title: "People join the list", who: upcoming ? `${waiting.toLocaleString("en-US")} waiting` : `${people(waiting)} joined`, now: upcoming && !begun,
       sent: on("launch_joined") ? "Goes to each person as they join." : "This email is switched off." },
-    { id: "launch_out", when: upcoming ? (launchAt ? `${dayWords(launchAt)}, ${clockWords(launchAt)}` : "No date yet") : `${dayWords(launchedAt)}, ${clockWords(launchedAt)}`, title: "On sale to everyone", who: upcoming ? "The list hears first" : "On sale now", now: !upcoming,
-      sent: on("launch_out") ? (upcoming ? "Goes to everyone on the list when it opens." : "Went to everyone on the list.") : "This email is switched off." },
+    ...(earlyOn && draft.minutes > 0 ? [{ id: "launch_early" as const, when: `${dayWords(earlyAt)}, ${clockWords(earlyAt)}`, title: begun ? "Early access is open" : "Early access opens", who: beforeWords(draft.minutes).replace(/^./, (c) => c.toUpperCase()), now: !!begun,
+      sent: on("launch_early") ? "Each person gets their own link. It works for them alone." : "This email is switched off." }] : []),
+    { id: "launch_out", when: upcoming ? (launchAt ? `${dayWords(launchAt)}, ${clockWords(launchAt)}` : "No date yet") : `${dayWords(launchedAt)}, ${clockWords(launchedAt)}`, title: "On sale to everyone", who: upcoming ? (earlyOn ? "The rest of the list hears" : "The list hears first") : "On sale now", now: !upcoming,
+      sent: on("launch_out") ? (upcoming ? (earlyOn ? "Goes to the list, except anyone who already bought." : "Goes to everyone on the list when it opens.") : "Went to everyone on the list.") : "This email is switched off." },
   ];
-  const step = steps.find((s) => s.id === at)!;
+  const step = steps.find((s) => s.id === at) || steps[0];
   const french = settings?.design?.language === "fr";
   const words = data[step.id] || defaults[step.id];
   const shopName = String(settings?.communications?.fromName || "").trim() || pressName(settings);
   const html = compilePreviewHtml(step.id, data, null, shopName, defaults, french ? "fr" : "en", [{ title: launch.title, price: "", photo: launch.photo }] as any, { launch_date: emailDate(launchAt, french) });
   const heading = String(words.subject || defaults[step.id].subject).replace(/\{\{\s*item_title\s*\}\}/g, launch.title).replace(/\{\{[^}]*\}\}/g, "").trim();
+  const save = async () => {
+    if (!draft) return;
+    setSaving(true);
+    try { await launchesApi.early(id, launch.title, draft); toast.success(draft.on ? "Early access is set" : "Early access is off"); onSaved(); } catch (err) { toast.error(plainError(err, "Early access wasn't saved")); } finally { setSaving(false); }
+  };
   const changeWords = () => {
     reopenLaunch(id);
     openEmailNext(step.id, { label: launch.title, hash: "launches" });
@@ -88,14 +105,16 @@ export function OneLaunchPage({ id, round, settings, onBack, actionsFor }: {
       <PageHead title={launch.title} description={description} back={back} />
       <PageActions>
         <SecondaryButton onClick={() => { window.open(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${productHref(launch.slug)}`, "_blank", "noreferrer"); }}>See it on your website</SecondaryButton>
+        {dirty && <PrimaryButton onClick={() => { void save(); }} disabled={saving || !!problem}>{saving ? "Saving…" : "Save"}</PrimaryButton>}
         <MoreMenu label={`More for ${launch.title}`} actions={actionsFor({ id, title: launch.title, launchAt, waiting, upcoming })} />
       </PageActions>
+      {upcoming && early && draft && <EarlyAccess key={round} id={id} saved={early} choice={draft} onChange={(next) => { if (next.on && !draft.on) setAt("launch_early"); setDraft(next); }} hasDate={!!launchAt} mailOn={on("launch_early")} onAddDate={() => onAddDate({ id, title: launch.title, launchAt, waiting, upcoming })} problem={problem} />}
       <div className="lm-plan">
         <div className="lm-side">
           <ol className="lm-line" aria-label="What happens when">
             {steps.map((s) => (
-              <li key={s.id} data-now={s.now || undefined} data-shown={s.id === at || undefined}>
-                <button type="button" aria-pressed={s.id === at} onClick={() => setAt(s.id)}><em>{s.when}</em><strong>{s.title}</strong><span>{s.who}</span></button>
+              <li key={s.id} data-now={s.now || undefined} data-shown={s.id === step.id || undefined}>
+                <button type="button" aria-pressed={s.id === step.id} onClick={() => setAt(s.id)}><em>{s.when}</em><strong>{s.title}</strong><span>{s.who}</span></button>
               </li>
             ))}
           </ol>

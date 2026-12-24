@@ -13,6 +13,7 @@ import type { NativePageProps } from "./nativePages";
 import { booksWithoutLink, newCodeProblem, newOwnCode, paymentLinkOf, qrCodeList, type OwnCode, type QrCode } from "./qrCodes";
 import { qrCodesStore, qrPicture } from "./qrCodesStore";
 import { RecordsGate } from "./RecordsGate";
+import { printQr } from "../printQr";
 import { TallySheetDialog } from "./TallySheetDialog";
 import { HangTagsDialog } from "./HangTagsDialog";
 import { SaveNoteLine, type SaveNote } from "./SaleWriter";
@@ -20,23 +21,6 @@ import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
 import "./boards.css";
-
-const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-/** Prints one code on its own page: a large picture, its name and the link under it. False when the browser blocked the window. */
-async function printCode(code: QrCode): Promise<boolean> {
-  const sheet = window.open("", "_blank");
-  if (!sheet) return false;
-  const picture = await qrPicture(code.url, 12);
-  // A printed code must be black on white whatever the admin's look, so this page sets its own plain colours.
-  sheet.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(code.name)}</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;color:#000;background:#fff;display:grid;place-items:center;min-height:100vh;text-align:center}
-img{width:70vmin;max-width:420px;image-rendering:pixelated}h1{font-size:28px;margin:24px 0 8px}p{margin:0;font-size:14px;word-break:break-all}</style></head>
-<body><main><img src="${picture}" alt=""><h1>${escape(code.name)}</h1><p>${escape(code.url)}</p></main>
-<script>window.onload=function(){window.print()}</script></body></html>`);
-  sheet.document.close();
-  return true;
-}
 
 function CodePicture({ url, size }: { url: string; size: number }) {
   const [src, setSrc] = useState("");
@@ -81,7 +65,7 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
   };
   const remove = async (code: QrCode) => { if (await keep(mine.filter((c) => c.id !== code.id), `Code removed: ${code.name}.`)) setOpen(null); };
   const print = async (code: QrCode) => {
-    if (!(await printCode(code))) setNote({ tone: "error", text: "Your browser blocked the print window. Allow pop-ups for this page, or use Download." });
+    if (!(await printQr(code))) setNote({ tone: "error", text: "Your browser blocked the print window. Allow pop-ups for this page, or use Download." });
   };
   const download = async (code: QrCode) => {
     const a = document.createElement("a");

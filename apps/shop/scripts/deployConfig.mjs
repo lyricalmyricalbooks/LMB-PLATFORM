@@ -59,6 +59,8 @@ const FRONT_DOOR_VERIFICATION = "^/google[0-9a-f]{8,32}\\.html$";
 const FRONT_DOOR_KEY = "^/[0-9a-f]{32}\\.txt$";
 // The owner's private bookings calendar (functions/frontDoor.js CALENDAR_PATH).
 const FRONT_DOOR_CALENDAR = "^/calendar/(?:b/[A-Za-z0-9_-]{6,40}/)?[a-f0-9]{48}\\.ics$";
+// A campaign link's short address (functions/frontDoor.js CAMPAIGN_PATH).
+const FRONT_DOOR_LINK = "^/go/[^/]+/?$";
 
 function stripFrontDoorNoCache(headers = []) {
   return headers.map((rule) => {
@@ -89,6 +91,7 @@ export function frontDoorHosting(hosting, region) {
       { regex: FRONT_DOOR_VERIFICATION, ...to },
       { regex: FRONT_DOOR_KEY, ...to },
       { regex: FRONT_DOOR_CALENDAR, ...to },
+      { regex: FRONT_DOOR_LINK, ...to },
       ...(hosting.rewrites ?? []),
     ],
   };

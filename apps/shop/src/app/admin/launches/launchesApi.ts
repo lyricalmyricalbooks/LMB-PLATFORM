@@ -5,14 +5,16 @@ import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";
 import { adminApi } from "../api";
 import { toCsv } from "../spreadsheetFile";
+import type { EarlyChoice, EarlyReach, EarlySaved, EarlyWho } from "./earlyWords";
 
 export type LaunchRow = { id: string; title: string; slug: string; photo: string };
-export type ComingLaunch = LaunchRow & { launchAt: string; waiting: number };
+/** `early`: who gets in before everyone else, how many they are and when it opens. */
+export type ComingLaunch = LaunchRow & { launchAt: string; waiting: number; early: { who: EarlyWho; people: number; at: string } | null };
 export type PastLaunch = LaunchRow & { launchedAt: string; waited: number | null };
 export type JoinWeek = { from: string; n: number };
 export type LaunchList = { upcoming: ComingLaunch[]; past: PastLaunch[]; weeks: JoinWeek[] };
 export type LaunchPerson = { email: string; name: string; joinedAt: string; best: boolean };
-export type OneLaunch = LaunchRow & { upcoming: boolean; launchAt: string; launchedAt: string; waiting: number; weeks: JoinWeek[]; newest: LaunchPerson[]; people: LaunchPerson[] };
+export type OneLaunch = LaunchRow & { upcoming: boolean; launchAt: string; launchedAt: string; waiting: number; weeks: JoinWeek[]; newest: LaunchPerson[]; people: LaunchPerson[]; early: EarlySaved | null };
 
 async function ask(body: Record<string, unknown>): Promise<any> {
   const idToken = await auth.currentUser?.getIdToken();
@@ -37,7 +39,10 @@ export const launchesApi = {
   list: (): Promise<LaunchList> => ask({}),
   one: (id: string): Promise<OneLaunch> => ask({ op: "one", id }),
   /** The product shows as Coming soon until `launchAt` (ISO), or until the owner says so when it is "". */
-  plan: (id: string, title: string, launchAt: string) => change(id, { comingSoon: true, preorder: false, launchAt, status: "published" }, `Planned a launch: ${title}`),
+  plan: async (id: string, title: string, launchAt: string) => { await ask({ op: "early", id, on: false, reset: true }); await change(id, { comingSoon: true, preorder: false, launchAt, status: "published" }, `Planned a launch: ${title}`); },
+  early: async (id: string, title: string, choice: EarlyChoice) => { await ask({ op: "early", id, ...choice }); await adminApi.recordAuditLog("catalog", `${choice.on ? "Set early access" : "Switched off early access"}: ${title}`).catch(() => {}); },
+  /** How many people a choice lets in, before it is saved. */
+  who: (id: string, choice: { who: EarlyWho; groupId: string; first: number }): Promise<EarlyReach> => ask({ op: "who", id, ...choice }),
   setDate: (id: string, title: string, launchAt: string) => change(id, { launchAt }, `Changed the launch date: ${title}`),
   sellNow: (id: string, title: string) => change(id, { comingSoon: false, launchAt: "" }, `Put on sale: ${title}`),
   callOff: (id: string, title: string) => change(id, { status: "draft", launchAt: "" }, `Called off a launch: ${title}`),

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fmt } from "@stockroom/money.js";
 import { shopDayLabel } from "../discountDescribe";
-import { Checkbox, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
+import { Checkbox, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField } from "../riso/components";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import { categoryFromRules } from "./taxRules";
 import { usePublicSettings } from "./shopSettingsHook";
@@ -30,6 +30,9 @@ export type Prefill = { noteId: string | number; form: ExpenseForm };
  * `page`: the v4 New expense page (form kit: sections on the left, the amount in a rail, one status bar). Without it,
  * the card the Tax centre shows.
  */
+/** From this much, a cost may be something kept for years, so the page asks. */
+const BIG_FROM = 500;
+
 export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
   /** A receipt photo dropped on Bookkeeping › Receipts: read it as soon as the form opens. */ photoFile?: File | null;
   /** Filled in by the helper: the owner checks it and logs it. */ filled?: Partial<ExpenseForm> | null;
@@ -43,7 +46,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   const quick = claims && shopSettings?.taxes?.setup?.method === "quick";
   const taxHint = quick ? "Optional. Under the Quick Method it comes back only on big purchases." : "Optional. The GST/HST on the receipt, so you get it back.";
   // Quick Method: one tick says it's a big purchase kept for years, the only costs whose tax comes back.
-  const bigBox = () => quick && Number(form.taxPaid) > 0
+  const bigBox = () => (quick ? Number(form.taxPaid) > 0 : Number(form.amount) >= BIG_FROM || form.capital)
     ? <Checkbox label="Big purchase I'll keep for years (equipment, a computer)" checked={form.capital === true} onChange={(e) => set({ capital: e.target.checked })} />
     : null;
   const [form, setForm] = useState<ExpenseForm>(() => ({ ...blankExpense(base, todayText()), ...filled, ...(filled?.currency && !EXPENSE_CURRENCIES.includes(filled.currency) ? { currency: base } : {}) }));
@@ -93,7 +96,15 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
       setNote({ tone: "error", text: error?.message || "The receipt couldn't be read. Type it in instead." });
     } finally { setReading(false); if (photo.current) photo.current.value = ""; }
   }
-  useEffect(() => { if (photoFile) void readPhoto(photoFile); }, [photoFile]);
+  // The file itself is kept as the cost's receipt; the reading only fills in the form, where the shop has that help on.
+  const [kept, setKept] = useState<File | null>(photoFile || null);
+  const take = (file: File | undefined) => { if (!file) return; setKept(file); setNote(null); if (aiOn && file.type.startsWith("image/")) void readPhoto(file); };
+  const readOnce = useRef<File | null>(null);
+  useEffect(() => {
+    if (!photoFile) return;
+    setKept(photoFile);
+    if (aiOn && photoFile.type.startsWith("image/") && readOnce.current !== photoFile) { readOnce.current = photoFile; void readPhoto(photoFile); }
+  }, [photoFile, aiOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const trips = tripChoices(taxCenter);
   const currencies = [...new Set([base, ...EXPENSE_CURRENCIES])];
   useEffect(() => {
@@ -127,6 +138,15 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
         return;
       }
     }
+    if (!emailReceipt && kept) {
+      setNote({ tone: "busy", text: "Keeping the receipt…" });
+      try { receiptUrl = await upload(kept); }
+      catch (error: any) {
+        setBusy(false);
+        setNote({ tone: "error", text: /photo or a PDF|15 MB/.test(error?.message || "") ? error.message : "The receipt didn't upload, so nothing was added. Try again in a minute, or take the receipt off first." });
+        return;
+      }
+    }
     setNote({ tone: "busy", text: "Saving…" });
     try {
       // The rate for the expense's own date, looked up before the save (none found: saved as missing, filled in later).
@@ -141,7 +161,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
         onSaved((result.value as Row) || {});
         const d = describeResult(result);
         setNote({ tone: d.tone, text: d.tone === "ok" && !result.merged ? `Logged: ${form.desc.trim()}.` : d.text });
-        setForm(blankExpense(base, todayText()));
+        setForm(blankExpense(base, todayText())); setKept(null);
         catTouched.current = false; setRuled(null);
         if (prefill) onPrefillDone?.();
         id.current = Date.now() + Math.floor(Math.random() * 1000);
@@ -166,6 +186,9 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           <FormSection title="What for" description="A few words you’ll recognise later.">
             <FormField label="What was it for?" required empty={!form.desc.trim()} hint={errors.desc}>
               {(a) => <input {...a} placeholder="e.g. Packing tape" value={form.desc} onChange={(e) => set({ desc: e.target.value })} />}
+            </FormField>
+            <FormField label="Shop or company" hint="Optional. Who you paid.">
+              {(a) => <input {...a} value={form.vendor || ""} onChange={(e) => set({ vendor: e.target.value })} />}
             </FormField>
             <FormRow>
               <FormField label="Tax category" hint={errors.cat || (ruled ? "Filed here by one of your sorting rules." : undefined)}>
@@ -210,11 +233,10 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
               <p className="rp-money-note">{emailReceipt.hasFile ? `${emailReceipt.fileName || "The attached file"} is kept as the receipt when you add this.` : "The email itself is kept as a PDF receipt when you add this."}</p>
               {emailReceipt.snippet && <p className="rp-money-note">“{emailReceipt.snippet}…”</p>}
             </FormSection>
-          ) : aiOn && <FormSection title="Receipt" description="A photo of it fills in the details for you.">
-            <button type="button" className="rp-fk-drop" onClick={() => photo.current?.click()} disabled={reading}>
-              {reading ? "Reading the receipt…" : "Add a photo of the receipt"}
-            </button>
-            <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void readPhoto(e.target.files?.[0])} />
+          ) : <FormSection title="Receipt" description={aiOn ? "A photo of it fills in the details for you, and is kept with the cost." : "A photo or a PDF, kept with the cost."}>
+            {kept && <p className="rp-lx-kept"><span>{kept.name || "Your receipt"}</span><GhostButton size="sm" type="button" onClick={() => setKept(null)}>Take off</GhostButton></p>}
+            {!kept && <button type="button" className="rp-fk-drop" onClick={() => photo.current?.click()} disabled={reading}>Add the receipt</button>}
+            <input ref={photo} type="file" accept="image/*,application/pdf" aria-label="Receipt" hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
           </FormSection>}
         </FormPage>
         {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}

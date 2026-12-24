@@ -50,7 +50,7 @@ describe("firebase.deploy.json", () => {
     }
     expect(PER_SHOP_FILES).not.toContain("spa.html");
     const door = (path: string) => hosting.rewrites.find((r: any) => (r.source ? r.source === path : new RegExp(r.regex).test(path)));
-    for (const path of ["/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/", "/books/night-buses", "/collections/new"]) {
+    for (const path of ["/go/winter-market", "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/", "/books/night-buses", "/collections/new"]) {
       expect(door(path)?.function, path).toEqual({ functionId: FRONT_DOOR, region: "us-central1" });
     }
     // The app's own pages still go to the blank app, before the front door ever sees them.

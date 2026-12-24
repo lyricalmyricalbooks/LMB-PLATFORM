@@ -84,7 +84,7 @@ export const PLACES = Object.freeze([
   { words: "Shops that brought other shops", go: "referrals", group: "Money", keywords: "refer a shop referral invite friend free month offer cost" },
   { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
   { words: "Speed on phones", go: "phone-speed", group: "What shops get", keywords: "slow fast page speed heavy photos big images mobile pagespeed seconds" },
-  { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches" },
+  { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches marketing welcome offer cart reminders campaign links qr newsletter group" },
   { words: "Bookings", go: "bookings-beta", group: "What shops get", keywords: "appointments services calendar beta" },
   { words: "Ways to sell", go: "ways-beta", group: "What shops get", keywords: "digital downloads subscriptions bundles wholesale beta" },
   { words: "Turn features on and off", go: "flags", group: "What shops get", keywords: "flags kill switch emergency rollout canary bookings ways bank plaid sms texts receipts domains bulk email new shops toggle" },

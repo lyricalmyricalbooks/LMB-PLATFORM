@@ -58,6 +58,7 @@ const { liveRateExtra, withLiveRateExtra, cleanLiveRateExtra } = require("./live
 const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
+const { earlyAccessOpen, stillComingSoon } = require("./shared/launchDay");
 const { pressName } = require("./shared/shopIdentity");
 const { clearTestOrders } = require("./testOrders");
 const { phoneAlertActions, requestAlertWords, paymentFailedWords, messageAlertWords, bookingAlertWords, stockAlertWords } = require("./phoneAlerts");
@@ -101,6 +102,8 @@ const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests
 const { reviewPhotoActions } = require("./reviewPhotos");
 const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./priceDrop");
 const launches = require("./launches");
+const earlyAccess = require("./earlyAccess");
+const { LAUNCH_EARLY_TEMPLATE } = earlyAccess;
 const { LAUNCH_JOINED_TEMPLATE, LAUNCH_OUT_TEMPLATE } = launches;
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const cartReminderWords = require("./shared/cartReminders");
@@ -1443,7 +1446,15 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     const label = requested.title || requested.id;
     const book = await getBook(requested.id);
     if (!book) throw new PricingError(`Book ${label} not found in library catalog.`);
-    const problem = purchaseProblem(book, requested.variantId);
+    // Early access (earlyAccess.js): a guest may buy a product that is still Coming soon, on this line alone.
+    let earlyGuest = "";
+    if (!link && requested.earlyPass && stillComingSoon(book)) {
+      const pieces = (order.items || []).filter(i => i && i.id === requested.id).reduce((n, i) => n + Math.max(1, Math.min(99, Math.floor(Number(i.quantity) || 1))), 0);
+      const early = await earlyAccess.checkLine(db, { key: marketingUnsubscribeKey, bookId: requested.id, book, pass: requested.earlyPass, email: order.customer.email, pieces, optOutId });
+      if (early?.message) throw new PricingError(early.message, early.code);
+      earlyGuest = early?.guest || "";
+    }
+    const problem = purchaseProblem(earlyGuest ? { ...book, comingSoon: false } : book, requested.variantId);
     if (problem === "choose_edition") throw new PricingError(`Choose an edition of "${book.title || label}" before checking out.`);
     if (problem) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`);
     if (approvalTypeOf(book) && !mayPublish(book, await approvalsNow())) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`, "not_approved");
@@ -1504,7 +1515,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       }
     }
     // Only fields the browser may describe are kept; everything that prices or ships comes from the catalog.
-    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, ...rest } = requested;
+    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, earlyGuest: _eg, ...rest } = requested;
     // Each part weighs what its chosen edition weighs (falling back to the book).
     const partWeights = components.map(part => {
       const partBook = booksById[part.id] || {};
@@ -1521,6 +1532,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       price: Math.round((unitBase + picked.price) * 100) / 100,
       ...(wholesaleLine ? { wholesale: true } : {}),
       ...(memberLine ? { memberPrice: true } : {}),
+      ...(earlyGuest ? { earlyGuest } : {}),
       ...(basePrice !== listPrice ? { chosenPrice: basePrice } : {}),
       ...(picked.addOns.length ? { basePrice: unitBase, addOns: picked.addOns } : {}),
       ...(components.length ? { bundle: true, components } : {}),
@@ -1772,7 +1784,7 @@ async function reserveCheckout(orderId, items, order, giftCardRedemptions, testM
   // A payment link's quantities were set by the owner (plan 21.1), and an approved stockist (read again here) orders
   // wholesale quantities: the per-shopper hold caps apply to neither. Stock must still be there.
   const trade = order?.stockistId && order?.source !== "payment_link" ? await loadStockist(db, order.stockistId) : null;
-  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: order?.source !== "payment_link" && !trade, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits() });
+  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: order?.source !== "payment_link" && !trade, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits(), early: true });
   if (!(giftCardRedemptions || []).length) return;
   try {
     await reserveGiftCards(db, orderId, giftCardRedemptions, { testMode, owner: holdOwner(order) });
@@ -2613,7 +2625,17 @@ async function newsletterGroupMembers(groups, { list, optedOut, orderDocs } = {}
   const reachable = new Set(listed.map(d => mailable(d.data(), out, optOutId)).filter(Boolean));
   return customerGroups.membersOf(groups, { mayReach: email => reachable.has(email), optedOut: out, orderDocs });
 }
-const newsletterGroupsNow = async (groups, read) => (groups.length ? await newsletterGroupMembers(groups, read) : []).map(({ emails, ...g }) => ({ ...g, audience: emails.size }));
+/** Early access to a launch (earlyAccess.js): the same groups, and the same rule about who may be written to. */
+const launchDesk = earlyAccess.earlyDesk({
+  db, optOutId, groups: customerGroups, optedOut: newsletterOptedOutIds,
+  reachable: async () => {
+    const [list, out] = await Promise.all([db.collection("newsletter").limit(20000).get(), newsletterOptedOutIds()]);
+    return new Set(list.docs.map(d => mailable(d.data(), out, optOutId)).filter(Boolean));
+  },
+  waiting: async bookId => launches.peopleOf((await db.collection("stockAlerts").where("bookId", "==", bookId).limit(launches.MAX_PEOPLE).get()).docs.map(d => d.data()).filter(d => d.status === "waiting" || d.status === "sending")),
+  address: async () => footerAddress(((await db.collection("settings").doc("website").get()).data() || {}).location),
+});
+const newsletterGroupsNow = async (groups, read) => (groups.length ? await newsletterGroupMembers(groups, read) : []).map(({ emails, people: _people, ...g }) => ({ ...g, audience: emails.size }));
 /** Everyone a newsletter could go to, with how many that is: the orders and the list are read once for all of them. */
 async function newsletterAudiences() {
   const [list, optedOut, orders, saved] = await Promise.all([
@@ -2720,7 +2742,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
     sendDeps: () => priceDropSendDeps(),
   }),
   // Products › Launches (launches.js): what is coming, who is waiting, and past launches.
-  ...launches.launchActions({ db, requireAdmin, currency: () => shopCurrency() }),
+  ...launches.launchActions({ db, requireAdmin, currency: () => shopCurrency(), early: launchDesk }),
+  // A product page asks whether this visitor is in early (earlyAccess.js): their own link, or their sign-in.
+  launchEarly: earlyAccess.earlyAction({ db, key: () => marketingUnsubscribeKey(), identityOf: orderRequestIdentity, allowed: req => hitLimit(db, "track", req, LIMITS.track), optOutId }),
   // Photos in reviews (reviewPhotos.js): the shopper's review with photos, and what the owner decides about it.
   ...reviewPhotoActions({
     db, requireAdmin, hitLimit, LIMITS, remove: () => admin.firestore.FieldValue.delete(),
@@ -3574,7 +3598,8 @@ exports.cartShippingPreview = onBrowserRequest({}, async (req, res) => {
       if (typeof item?.id !== "string" || !item.id || item.id.includes("/") || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) throw new Error("invalid_cart");
       const snap = await db.collection("books").doc(item.id).get();
       const book = snap.data();
-      if (!snap.exists || purchaseProblem(book, item.variantId)) throw new Error("invalid_cart");
+      // An estimate only: someone buying early (earlyAccess.js) sees theirs too, and checkout decides who may.
+      if (!snap.exists || purchaseProblem(earlyAccessOpen(book) ? { ...book, comingSoon: false } : book, item.variantId)) throw new Error("invalid_cart");
       const variant = item.variantId ? (book.variants || []).find(value => value.id === item.variantId) : null;
       // An edition that no longer exists is refused here exactly as checkout refuses it.
       if (item.variantId && !variant) throw new Error("invalid_cart");
@@ -3830,6 +3855,7 @@ const DEFAULT_NOTIFICATIONS = {
   price_drop: PRICE_DROP_TEMPLATE,
   // Products › Launches (functions/launches.js): joining the list, and the moment it goes on sale. Both on.
   launch_joined: LAUNCH_JOINED_TEMPLATE,
+  launch_early: LAUNCH_EARLY_TEMPLATE,
   launch_out: LAUNCH_OUT_TEMPLATE,
   // Marketing › Bring people back, both off by default (functions/bringBack.js).
   first_hello: FIRST_HELLO_TEMPLATE,
@@ -5035,7 +5061,7 @@ const jobs = scheduledJobs({
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk,
 });
 
 exports.dailyOrderDigest = jobs.dailyOrderDigest;
@@ -5484,9 +5510,12 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
     return compileEmailTemplate("launch_out", restockSettings, values, "", { language: french ? "fr" : "en" });
   };
 
+  // Someone who bought in early access already has it: launch day doesn't write to them.
+  const bought = book.early?.round && docs.some(doc => isRelease(doc.data())) ? await earlyAccess.earlyBuyers(db, bookId, book.early.round).catch(() => new Set()) : new Set();
+
   const sendOne = async doc => {
     // The owner switched that email off: the wait is over all the same, so a later restock never writes to them.
-    if (launchOff && isRelease(doc.data())) {
+    if (isRelease(doc.data()) && (launchOff || bought.has(String(doc.data().email || "").trim().toLowerCase()))) {
       await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {});
       return;
     }
@@ -6443,6 +6472,8 @@ exports.frontDoor = require("firebase-functions/v2/https").onRequest(
     routeCheck: require("./frontDoorRoutes").routeChecker({ db: () => sdk.firestore() }),
     // An address that leads nowhere is counted for the shop's Helper to point out.
     missed: require("./missedPagesStore").missedCounter({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n) }),
+    // Marketing › Campaign links: where a short address leads, and one more visit for it.
+    campaignLink: require("./campaignVisits").campaignLinks({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n), remove: () => admin.firestore.FieldValue.delete() }),
     bookingCalendar: (shop, id, key) => require("./bookings").customerBookingIcs({ db: sdk.firestore(), shopId: shop.id, id, key, shopName: shop.record?.profile?.name || "" }),
     calendarFeed: (shop, token) => require("./bookings").bookingsFeed({ db: sdk.firestore(), shopId: shop.id, token, shopName: shop.record?.profile?.name || "" }),
   }),

@@ -1283,6 +1283,10 @@ export function Checkout() {
       setRatesRefresh(n => n + 1);
     }
     // Per-shopper hold cap (functions/stockHolds.js HOLD_LIMITS): the shop's own words.
+    // Early access to a launch (functions/earlyAccess.js): another address, over the limit each, or only launch-day pieces left.
+    if (data?.code === "early_email") return new CopyError(checkoutDesign, "coEarlyEmail");
+    if (data?.code === "early_limit") return new CopyError(checkoutDesign, "coEarlyLimit");
+    if (data?.code === "early_gone") return new CopyError(checkoutDesign, "coEarlyGone");
     if (data?.code === "hold_limit") return new CopyError(checkoutDesign, "coHoldLimit");
     // The pickup time filled up or passed while the shopper was paying: ask again and let them choose another.
     if (isPickupTimeCode(data?.code)) {
@@ -1471,6 +1475,7 @@ export function Checkout() {
           ...(item.addOns?.length ? { addOns: item.addOns.map(addOn => ({ id: addOn.id, ...(addOn.text ? { text: addOn.text } : {}) })) } : {}),
           ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
           ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}),
+          ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
         })),
         ...(giftCards.length ? { giftCards: giftCards.map(card => ({ code: card.code })) } : {}),
         subtotal: itemsSubtotal,
@@ -1564,6 +1569,7 @@ export function Checkout() {
               items: cart.map(item => ({ id: item.id, variantId: item.variantId || null, quantity: item.quantity,
                 ...(item.addOns?.length ? { addOns: item.addOns.map(addOn => ({ id: addOn.id, ...(addOn.text ? { text: addOn.text } : {}) })) } : {}),
                 ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
+                ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
                 ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}) })),
               ...(physicalItems.length ? { fulfillmentSelection: sentSelection } : {}),
               ...(orderData.shippingMethod ? { shippingMethod: orderData.shippingMethod } : {}),

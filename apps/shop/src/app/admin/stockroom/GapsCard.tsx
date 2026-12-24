@@ -33,7 +33,7 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
   // A product with no cost shows its own photo; a cost that is missing altogether shows its kind.
   const picOf = (g: Gap) => {
     const book = g.id.startsWith("no-production-cost:") ? books[g.id.slice(19)] : null;
-    return book ? <Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} size={44} /> : <RowPic icon={costIcon(g.category)} />;
+    return book ? <Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} size={44} /> : <RowPic icon={costIcon(g.category)} tone={tone ? undefined : "apricot"} />;
   };
   const [note, setNote] = useState<SaveNote | null>(null);
   const checks = openMismatches({ books, states, taxCenter }, today);

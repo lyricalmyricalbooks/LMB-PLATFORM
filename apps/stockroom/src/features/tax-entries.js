@@ -83,7 +83,7 @@ const TC_CATEGORIES = [
   'Editorial & Proofreading', 'Illustration & Photography', 'Rights & Permissions',
   'ISBN, Barcodes & Cataloging', 'Shipping & Postage', 'Warehousing & Fulfillment',
   'Packaging Materials', 'Office Supplies', 'Home Office', 'Travel', 'Meals & Entertainment', 'Professional Services',
-  'Books, Research & Reference', 'Events & Exhibitions', 'Artist Royalties',
+  'Books, Research & Reference', 'Events & Exhibitions', 'Rent & Utilities', 'Insurance', 'Materials & Supplies', 'Equipment & Tools', 'Bank Charges', 'Artist Royalties',
   'Inventory Valuation Adjustment', 'Other'
 ];
 

@@ -87,11 +87,11 @@ export function markedNoReceipt(tc: Row | null): Set<string> {
 }
 
 /** The edit form, filled from one business expense as the old Edit expense window did (its own amount and currency). */
-export function expenseToForm(e: Row): { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string } {
+export function expenseToForm(e: Row): { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string; vendor: string; taxPaid: string } {
   return {
     desc: String(e.desc || ""), cat: String(e.cat || "Other"), date: String(e.date || ""),
     amount: e.amountUnknown ? "" : String(e.origAmount ?? e.amount ?? ""), currency: String(e.origCurrency || e.currency || SHOP_CURRENCY),
-    trip: String(e.trip || ""), ref: String(e.ref || ""),
+    trip: String(e.trip || ""), ref: String(e.ref || ""), vendor: String(e.vendor || ""), taxPaid: Number(e.taxPaid) > 0 ? String(e.taxPaid) : "",
   };
 }
 
@@ -100,7 +100,7 @@ export function expenseToForm(e: Row): { desc: string; cat: string; date: string
  * trip and amount, its value worked out again at the rate for its (new) date. `rate` is that rate, 0 when none could
  * be found: then the expense is marked as missing a value, filled in later. Unchanged when the expense is gone.
  */
-export function editExpense(tc: Row | null, id: unknown, form: { desc: string; cat: string; date: string; currency: string; trip: string; ref: string }, amount: number, rate: number): Row {
+export function editExpense(tc: Row | null, id: unknown, form: { desc: string; cat: string; date: string; currency: string; trip: string; ref: string; vendor?: string; taxPaid?: string }, amount: number, rate: number): Row {
   const list = expensesOf(tc);
   const at = list.findIndex((e) => String(e.id) === String(id));
   if (at < 0) return tc || {};
@@ -111,7 +111,8 @@ export function editExpense(tc: Row | null, id: unknown, form: { desc: string; c
   next[at] = {
     ...rest, desc: form.desc.trim(), cat: form.cat, currency: form.currency, origCurrency: form.currency, amount: amt, origAmount: amt,
     fxRate: rate > 0 ? rate : null, baseAmount: rate > 0 ? cents(amt * rate) : null, fxMissing: !(rate > 0),
-    date: form.date, trip: form.trip.trim(), ref: form.ref.trim(),
+    date: form.date, trip: form.trip.trim(), ref: form.ref.trim(), ...(form.vendor !== undefined && (form.vendor.trim() || rest.vendor) ? { vendor: form.vendor.trim() } : {}),
   };
+  if (form.taxPaid !== undefined) { if (Number(form.taxPaid) > 0) next[at].taxPaid = cents(Number(form.taxPaid)); else delete next[at].taxPaid; }
   return { ...(tc || {}), businessExpenses: next };
 }
