@@ -61,14 +61,14 @@ export const GUIDES: Guide[] = [
     { title: "Pick a time", text: "Only free times show. Change the day with the arrows.", at: [".bkg-times"] },
     { title: "Save it", text: "Press the black button. It goes in your calendar right away.", at: ["=Book"], press: true },
   ] },
-  { id: "take-bookings", name: "Set up bookings", tone: "apricot", art: "clock", page: "bookings", answers: ["take-bookings"], side: "services", stops: [
+  { id: "take-bookings", name: "Set up bookings", tone: "sky", art: "clock", page: "bookings", answers: ["take-bookings"], side: "services", stops: [
     { title: "Press Set up", text: "Your services, team and hours are in here.", at: ["[aria-label='Set up bookings']"], press: true },
     { title: "Choose Services", text: "This is the list people pick from.", at: ["=Services"], press: true },
     { title: "Press Add a service", text: "It opens a short form.", at: ["=Add a service"], press: true },
     { title: "Fill it in", text: "A name, a length and a price are enough. Then press Save.", at: [".rp-dialog"], until: "Cancel" },
     { title: "Then set your hours", text: "Press Set up again and choose Hours & rules. People only see times when you're open.", at: ["[aria-label='Set up bookings']"] },
   ] },
-  { id: "website", name: "Change your website", tone: "lilac", art: "store", page: "design", answers: ["look"], stops: [
+  { id: "website", name: "Change your website", tone: "apricot", art: "store", page: "design", answers: ["look"], stops: [
     { title: "Pick a website you like", text: "Press its picture to walk around a sample shop.", at: [".rp-page-body .rp-site-pic"], press: true },
     { title: "Try its colours", text: "Press one and the shop changes with it.", at: ["~Colours"] },
     { title: "Use this website", text: "It goes in your draft with your own products. Shoppers see nothing until you publish.", at: [".rp-site-use"] },
@@ -106,6 +106,6 @@ export const guidesForPage = (page: string | null | undefined) => GUIDES.filter(
 export const TOUR = GUIDES.find((g) => g.id === "look-around")!;
 /** The three guides a new shop is offered on the welcome. */
 export function firstGuides(kind: "products" | "services" | "both" | null): Guide[] {
-  const ids = kind === "services" ? ["take-bookings", "get-paid", "website"] : kind === "both" ? ["add-product", "take-bookings", "get-paid"] : ["add-product", "website", "get-paid"];
+  const ids = kind === "services" ? ["take-bookings", "get-paid", "website"] : kind === "both" ? ["add-product", "get-paid", "take-bookings"] : ["add-product", "website", "get-paid"];
   return ids.flatMap((id) => GUIDES.find((g) => g.id === id) ?? []);
 }
