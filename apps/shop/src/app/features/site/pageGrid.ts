@@ -48,6 +48,8 @@ export function pageGridCss(d: any): string {
   const S = "[data-fm-store]";
   // Sections in the page itself; the strips in the header, above the footer and in pop-ups keep their own spacing.
   const P = `${S} [data-section-id][data-section-id]:not([data-page-part]):not([data-section="headerSections"]):not([data-section="overlaySections"])`;
+  // The words of a page the owner wrote (PageView.tsx).
+  const OWN = `${S}:where([data-seo-page]) > :where([data-page-content]) main > section > [data-studio-spacing].px-6`;
   const coloured = `:is([style*="background"],:has(> section[style*="background"]),:has(> div > section[style*="background"]))`;
   // Every page reads at the shop's own text size, not only the home and shop pages.
   const base = num(d?.baseFontSize, 0, 22);
@@ -98,7 +100,7 @@ export function pageGridCss(d: any): string {
     + `${S} .fm-related-meta{padding-top:12px;}${S} [data-page-part="ProductMainSection"] > .px-6:not([data-pdp-page="gallery"]){padding-inline:var(--page-side);}`
     + `${S} .fm-related .fm-related-grid.fm-related-grid{gap:var(--page-row) var(--page-gap);}`
     // A plain page with no parts of its own (policies, a written page, a post): the same sides, its title where every page has it.
-    + `${S} > main > section > [data-studio-spacing].px-6{max-width:none;padding:64px var(--page-side) var(--page-space);}@media${UP_TO.mobile}{${S} > main > section > [data-studio-spacing].px-6{padding-top:36px;}}`
+    + `${OWN}{max-width:none;padding:64px var(--page-side) var(--page-space);}@media${UP_TO.mobile}{${OWN}{padding-top:36px;}}`
     // The shop page: its parts sit inside the sides, its own sections run to the screen edges like anywhere else.
     + `${S} .fm-shop-main.fm-shop-main{max-width:none;padding:0 0 var(--page-space);}`
     + `${S} .fm-shop-main [data-page-part]{padding-inline:var(--page-side);}`

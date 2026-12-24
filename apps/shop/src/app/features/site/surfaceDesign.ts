@@ -12,7 +12,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname.startsWith("/collections/") ? "collectionPage"
     : pathname === "/checkout" ? "cartPage"
     // Pages with no surface of their own follow the shop, never the missing page's look.
-    : /^\/((fr|en)\/)?(cart|links|journal)(\/|$)/.test(pathname) ? null
+    : /^\/((fr|en)\/)?(cart|links)(\/|$)/.test(pathname) ? null
     : pathname.startsWith("/page/") ? "page"
     : pathname === "/wishlist" ? "wishlistPage"
     : pathname === "/account" || pathname.startsWith("/account/") ? "accountPage"
@@ -24,6 +24,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/membership" ? "membershipPage"
     : pathname === "/rentals" ? "rentalsPage"
     : pathname === "/sets" ? "setsPage"
+    : /^\/((fr|en)\/)?journal(\/|$)/.test(pathname) ? "journalPage"
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;
   if (!template) return design;
   const custom = template === "page" ? design[`page:${safeDecode(pathname.slice(6))}`] : null;
