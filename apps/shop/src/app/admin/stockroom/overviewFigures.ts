@@ -124,9 +124,13 @@ export function nextJobs(items: Need[], owing: Array<{ name: string; owed: numbe
 
 export type MonthState = "closed" | "ready" | "todo" | "running" | "ahead";
 export type MonthView = MonthFlow & { state: MonthState; lines: number; noCategory: number; noReceipt: number; noRate: number;
+  /** Bank lines of this month still to sort, and whether its accounts come to what the bank says (null: nothing to compare). */ toSort: number; agrees: boolean | null;
   /** Closed: who and when, and how far its money in and out have moved since (closedMonths.ts). */ closed?: ClosedMonth; movedIn: number; movedOut: number };
+/** What the bank says about a month (bankAccounts.ts `bankMonth`). */
+export type MonthBank = (month: string) => { toSort: number; agrees: boolean | null };
+const NO_BANK: MonthBank = () => ({ toSort: 0, agrees: null });
 /** Each month with what is still open in it. A month that has begun and not ended is running; later ones are ahead. */
-export function monthViews(flow: MonthFlow[], rows: Row[], receiptDates: string[], today: string, closedMonths: ClosedMonth[] = []): MonthView[] {
+export function monthViews(flow: MonthFlow[], rows: Row[], receiptDates: string[], today: string, closedMonths: ClosedMonth[] = [], bank: MonthBank = NO_BANK): MonthView[] {
   const now = today.slice(0, 7);
   const closedBy = new Map(closedMonths.map((c) => [c.id, c]));
   return flow.map((m) => {
@@ -134,8 +138,9 @@ export function monthViews(flow: MonthFlow[], rows: Row[], receiptDates: string[
     const noCategory = own.filter((r) => !r.isIncome && !String(r.cat || "").trim()).length;
     const noRate = own.filter((r) => r.hasRateError).length;
     const noReceipt = receiptDates.filter((d) => d.startsWith(m.key)).length;
+    const { toSort, agrees } = bank(m.key);
     const closed = closedBy.get(m.key);
-    const state: MonthState = closed ? "closed" : m.key > now ? "ahead" : m.key === now ? "running" : noCategory + noRate + noReceipt ? "todo" : "ready";
-    return { ...m, state, lines: own.length, noCategory, noReceipt, noRate, ...(closed ? { closed } : {}), movedIn: Number.isFinite(closed?.in) ? cents(m.in - closed!.in) : 0, movedOut: Number.isFinite(closed?.out) ? cents(m.out - closed!.out) : 0 };
+    const state: MonthState = closed ? "closed" : m.key > now ? "ahead" : m.key === now ? "running" : noCategory + noRate + noReceipt + toSort || agrees === false ? "todo" : "ready";
+    return { ...m, state, lines: own.length, noCategory, noReceipt, noRate, toSort, agrees, ...(closed ? { closed } : {}), movedIn: Number.isFinite(closed?.in) ? cents(m.in - closed!.in) : 0, movedOut: Number.isFinite(closed?.out) ? cents(m.out - closed!.out) : 0 };
   });
 }

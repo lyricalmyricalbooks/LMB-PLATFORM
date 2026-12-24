@@ -18,7 +18,8 @@ const card = (tab, title, run, args, rows = [], also) => ({ tab: `stockroom/${ta
 const EXPENSES = [
   "Software & Subscriptions", "Marketing & Advertising", "Printing & Production", "Editorial & Proofreading", "Illustration & Photography", "Rights & Permissions",
   "ISBN, Barcodes & Cataloging", "Shipping & Postage", "Warehousing & Fulfillment", "Packaging Materials", "Office Supplies", "Home Office", "Travel", "Meals & Entertainment",
-  "Professional Services", "Sales Processing Fees", "Books, Research & Reference", "Events & Exhibitions", "Other",
+  "Professional Services", "Sales Processing Fees", "Books, Research & Reference", "Events & Exhibitions",
+  "Rent & Utilities", "Insurance", "Materials & Supplies", "Equipment & Tools", "Bank Charges", "Other",
 ];
 /** One of the kinds, "" when none was said: the owner's sorting rules, else Other, are for the browser. */
 const kindOf = (value) => (given(value) ? EXPENSES.find((c) => c.toLowerCase() === lower(value)) || "Other" : "");

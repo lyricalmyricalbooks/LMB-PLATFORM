@@ -13,9 +13,14 @@ const { claimReminder, orderedSince, cartProducts, personalCode, dropOldCodes } 
 const { cartOffer, offerWords, cartLinesTable, CART_CODE_DAYS } = require("./shared/cartReminders");
 const { bookPhotos } = require("./socialLink");
 const { flipReleasedPreorders } = require("./preorderReleaseFlip");
-const { launchArrived, stillComingSoon } = require("./shared/launchDay");
+const { earlyAccessOf, earlyAccessOpen, launchArrived, stillComingSoon } = require("./shared/launchDay");
+const { launchEmailValues } = require("./launches");
+const { passFor } = require("./earlyAccess");
 const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
 const { shopCountry, shopSign } = require("./shopMoney");
+
+// Of the sweep's five minutes; the rest are for launch day and back in stock.
+const EARLY_BUDGET_MS = 60000;
 
 function scheduledJobs({
   onSchedule, admin, db, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
@@ -23,7 +28,7 @@ function scheduledJobs({
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk,
 }) {
   // ──────────────────────────────────────────────────────────────
   // 7. Abandoned cart sweep: every hour, recover carts older than 1h
@@ -377,6 +382,27 @@ function scheduledJobs({
       } catch (err) { console.error("storageImageSweep: cache headers failed:", err.message); }
     };
 
+  // Early access (earlyAccess.js): settles who is in just before it opens, then sends each of them their own link.
+  const earlyAccessRun = async deadline => {
+    const coming = (await db.collection("books").where("comingSoon", "==", true).limit(300).get()).docs.filter(d => earlyAccessOf(d.data()));
+    if (!coming.length) return;
+    await launchDesk.open(coming);
+    if (!coming.some(d => earlyAccessOpen(d.data()))) return;
+    const [notificationSettings, key, language] = [await loadNotificationSettings(), await marketingUnsubscribeKey(), await shopLanguage(db)];
+    const french = language === "fr";
+    await launchDesk.invite(coming, {
+      deadline, enabled: notificationSettings.launch_early?.enabled !== false,
+      claim: () => claimEmailSend(db, "launchEarly", "", { failOpen: false }),
+      send: async (guest, book, bookId, round) => {
+        const values = launchEmailValues(book, bookId, { notificationSettings, siteLink, escapeHtml, zone: shopTimeZone, french, pass: passFor(key, bookId, round, optOutId(guest.email)) });
+        const stop = siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(guest.email))}&t=${unsubscribeToken(guest.email, key)}`);
+        const compiled = compileEmailTemplate("launch_early", notificationSettings, { ...values, customer_name: reminderFirstName(guest.name) },
+          `<p style="margin-top:28px;font-size:11px;color:#888;">${french ? "Vous ne voulez plus recevoir nos nouvelles?" : "Don't want to hear from us?"} <a href="${escapeHtml(stop)}">${french ? "Se désabonner" : "Unsubscribe"}</a>.</p>`, { language: french ? "fr" : "en" });
+        await sendEmail({ queue: "launchEarly", to: guest.email, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value() });
+      },
+    });
+  };
+
   const backInStockSweep = onSchedule(
     { schedule: "every 15 minutes", name: "backInStockSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) },
     async () => {
@@ -384,6 +410,7 @@ function scheduledJobs({
       // which fires onBookRestocked and its "Out now" emails. Checkout already sells it from that moment (launchDay.js).
       await launchDueBooks(db).catch(err => console.error("launchDueBooks:", err.message));
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
+      await earlyAccessRun(Date.now() + EARLY_BUDGET_MS).catch(err => console.error("earlyAccess:", err.message));
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
       if (snap.empty) return;
       const byBook = new Map();

@@ -19,7 +19,8 @@ export function isBookkeeperPass(user, claims) {
 // The expense fields a bookkeeper needs, receipt links included (an accountant checks each cost against its receipt).
 // Email snippets, notes and anything else stay out.
 const EXPENSE_FIELDS = ['id', 'date', 'desc', 'vendor', 'cat', 'trip', 'ref', 'currency', 'amount', 'baseAmount', 'origCurrency', 'origAmount',
-  'fxRate', 'amountUnknown', 'fxMissing', 'voided', 'receipt', 'receiptFiles', 'receiptExempt'];
+  'fxRate', 'amountUnknown', 'fxMissing', 'voided', 'receipt', 'receiptFiles', 'receiptExempt',
+  'taxPaid', 'capital', 'big'];
 
 /** The saved exchange rates (`{ USD_CAD: 1.37 }`): plain numbers only, so the books add up as the owner sees them. */
 function ratesOf(taxCenter) {
@@ -30,10 +31,12 @@ function ratesOf(taxCenter) {
 
 // What else profit is worked out from (round two, 24 December 2026), so the accountant reads the owner's own figures: the
 // drives (when, how far and why; never the addresses), how the car counts, and the share kept for income tax.
+/** The parts copied whole. The shop admin's reader (stockroomData.ts `taxCenterFromCopy`) puts back this same list. */
+export const FIGURE_KEYS = ['mileage', 'carYears', 'taxPot', 'costLimits', 'homeYears', 'bothRight'];
 const DRIVE_FIELDS = ['id', 'date', 'purpose', 'distance', 'unit', 'roundTrip'];
 function figuresOf(taxCenter) {
   const out = {};
-  for (const k of ['mileage', 'carYears', 'taxPot']) if (taxCenter?.[k] && typeof taxCenter[k] === 'object') out[k] = taxCenter[k];
+  for (const k of FIGURE_KEYS) if (taxCenter?.[k] && typeof taxCenter[k] === 'object') out[k] = taxCenter[k];
   // Which months are closed, and what they added up to then (the shop admin's closedMonths.ts).
   if (Array.isArray(taxCenter?.closedMonths) && taxCenter.closedMonths.length) out.closedMonths = taxCenter.closedMonths.filter(m => m && m.id).map(m => Object.fromEntries(['id', 'at', 'by', 'in', 'out'].filter(k => m[k] !== undefined && m[k] !== null).map(k => [k, m[k]])));
   const drives = (Array.isArray(taxCenter?.drives) ? taxCenter.drives : []).filter(d => d && typeof d === 'object' && !d.voided && d.date);

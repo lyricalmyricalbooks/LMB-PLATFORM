@@ -12,6 +12,8 @@ const { soldAmount } = require("./shared/soldByAmount");
 const { ipKey } = require("./rateLimit");
 const { readStockPools, poolMembers } = require("./stockPools");
 
+const { earlyAccessOf, stillComingSoon } = require("./shared/launchDay");
+const { GUESTS, keptOrders, orderCounts } = require("./earlyAccess");
 const HOLD_MS = 30 * 60 * 1000; // matches the hosted Stripe session lifetime
 
 // Caps on what one shopper can hold at once, so a script can't lock the catalogue by opening
@@ -120,6 +122,49 @@ class HoldLimitError extends StockHoldError {
   }
 }
 
+// Early access: this person already bought as many as one person may, or the pieces for it are gone (the rest wait for launch day).
+class EarlyLimitError extends StockHoldError {
+  constructor(title, max, bought) {
+    super("", 0);
+    this.message = bought >= max ? `You already bought ${bought} of "${title}", the most one person can buy before everyone else.` : `You can buy ${max - bought} more of "${title}" before everyone else. Please lower the number in your bag.`;
+    this.code = "early_limit";
+  }
+}
+class EarlyGoneError extends StockHoldError {
+  constructor(title, left) {
+    super("", left);
+    this.message = left > 0 ? `Only ${left} of "${title}" can be bought before everyone else. Please lower the number in your bag.` : `The early ones of "${title}" are gone. The rest go on sale on launch day.`;
+    this.code = "early_gone";
+  }
+}
+
+function earlyByBook(items) {
+  const out = new Map();
+  for (const item of items || []) {
+    if (!item || !item.id || typeof item.earlyGuest !== "string" || !item.earlyGuest) continue;
+    const line = out.get(item.id) || { guest: item.earlyGuest, pieces: 0 };
+    line.pieces += Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1)));
+    out.set(item.id, line);
+  }
+  return out;
+}
+
+// Each guest with what they already bought, counting only orders that were really paid or placed: Map id -> { ref, data, orders, bought }.
+async function readGuests(tx, db, earlyLines, orderId) {
+  const out = new Map();
+  for (const [id, line] of earlyLines) {
+    const ref = db.collection(GUESTS).doc(line.guest);
+    const snap = await tx.get(ref);
+    if (!snap.exists) continue;
+    const orders = { ...(snap.data().orders || {}) };
+    delete orders[orderId];
+    const counted = new Set();
+    for (const doc of await Promise.all(Object.keys(orders).map(key => tx.get(db.collection("orders").doc(key))))) if (doc.exists && orderCounts(doc.data())) counted.add(doc.id);
+    out.set(id, { ref, data: snap.data(), orders: keptOrders(orders, counted), bought: [...counted].reduce((n, key) => n + (Number(orders[key]) || 0), 0) });
+  }
+  return out;
+}
+
 // The holder docs one checkout is counted in: the shopper's email hash and, when the request
 // came from a known address, a hash of that address (never the address itself).
 function holderKeys(owner, ip, limits = HOLD_LIMITS) {
@@ -164,12 +209,15 @@ function holderLimitProblem(orders, books, limits) {
 // StockHoldError when someone else's active holds leave too little. With `limits: true`
 // (a shopper starting a checkout) it also throws HoldLimitError when the shopper's email or
 // connection (`ip`) would hold more than HOLD_LIMITS; renewals at payment time pass no limits.
-async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { limits = false, ip = "", holdLimits = HOLD_LIMITS } = {}) {
+async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { limits = false, ip = "", holdLimits = HOLD_LIMITS, early = false } = {}) {
   const byBook = linesByBook(items);
   if (!byBook.size) return;
   const ids = [...byBook.keys()].sort(); // stable lock order
   const holders = limits ? holderKeys(owner, ip, holdLimits) : [];
+  // Early access (earlyAccess.js): lines priced for a guest, { productId: { guest, pieces } }.
+  const earlyLines = early ? earlyByBook(items) : new Map();
   await db.runTransaction(async tx => {
+    const guests = await readGuests(tx, db, earlyLines, orderId);
     const bookRefs = ids.map(id => db.collection("books").doc(id));
     const holdRefs = ids.map(id => db.collection("stock-holds").doc(id));
     const holderRefs = holders.map(h => db.collection("stock-hold-owners").doc(h.key));
@@ -178,6 +226,14 @@ async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { 
     const pools = await readStockPools(tx, db);
     const writes = [];
     const heldBooks = {};
+    for (const [id, line] of earlyLines) {
+      const at = ids.indexOf(id), book = at >= 0 && snaps[at].exists ? snaps[at].data() : null;
+      const found = guests.get(id);
+      if (!book || !found) continue;
+      const rule = earlyAccessOf(book);
+      if (rule && rule.max && stillComingSoon(book, now) && found.bought + line.pieces > rule.max) throw new EarlyLimitError(book.title, rule.max, found.bought);
+      writes.push([found.ref, { ...found.data, orders: { ...found.orders, [orderId]: line.pieces } }]);
+    }
     ids.forEach((id, i) => {
       const bookSnap = snaps[i];
       const holdSnap = snaps[ids.length + i];
@@ -188,6 +244,13 @@ async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { 
       // The shopper's newer attempt replaces their earlier holds, so holds never add up past stock.
       const others = activeHolds(existing, now, orderId, owner);
       const lines = byBook.get(id);
+      // Pieces kept for launch day stay out of reach of early access, over every size together.
+      const keep = earlyLines.has(id) && stillComingSoon(book, now) ? earlyAccessOf(book)?.keep || 0 : 0;
+      if (keep) {
+        const sizes = Array.isArray(book.variants) && book.variants.length ? book.variants.map(v => v.id) : ["_"];
+        const free = sizes.reduce((sum, key) => sum + stockOf(book, key), 0) - Object.values(others).reduce((sum, hold) => sum + Object.values(hold?.lines || {}).reduce((n, q) => n + (Number(q) || 0), 0), 0) - keep;
+        if (Object.values(lines).reduce((sum, q) => sum + q, 0) > free) throw new EarlyGoneError(book.title, Math.max(0, free));
+      }
       // A payment-time renewal passes no limits, so it names no holders: keep the ones this order was
       // counted in, or paying would leave it counting against the shopper's caps until it expires.
       const holderNames = holders.length ? holders.map(h => h.key) : (Array.isArray(existing?.[orderId]?.holders) ? existing[orderId].holders : []);

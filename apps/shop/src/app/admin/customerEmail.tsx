@@ -58,6 +58,7 @@ export type NotificationSettings = {
   price_drop: TemplateFields & PriceDropRules;
   /** Products › Launches (functions/launches.js), both on. */
   launch_joined: TemplateFields;
+  launch_early: TemplateFields;
   launch_out: TemplateFields;
   /** Marketing › Bring people back (functions/bringBack.js), both off unless switched on. */
   first_hello: TemplateFields & { delayDays?: number };
@@ -240,11 +241,18 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     dropPercent: 10,
     everyDays: 30
   },
-  // These two mirror functions/launches.js.
+  // These three mirror functions/launches.js and earlyAccess.js.
   launch_joined: {
     subject: "You're on the list",
     body: "{{item_title}} will be on sale {{launch_date}}. We'll write to you then.\n\n{{items_table}}",
     buttonText: "Have another look",
+    signoff: "The {{shop_name}} team",
+    enabled: true
+  },
+  launch_early: {
+    subject: "You're in early",
+    body: "Hi {{customer_name}},\n\n{{item_title}} is yours to buy now. It opens to everyone {{launch_date}}.\n\n{{items_table}}",
+    buttonText: "Buy it now",
     signoff: "The {{shop_name}} team",
     enabled: true
   },
@@ -278,17 +286,17 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 export const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "launch_joined", "launch_out", "first_hello", "missed_you", "welcome_offer"]);
+export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "launch_joined", "launch_early", "launch_out", "first_hello", "missed_you", "welcome_offer"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
 export const OFF_UNTIL_ON = new Set<string>(["review_request", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "first_hello", "missed_you", "welcome_offer"]);
 /** Emails that greet by first name. */
-export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"]);
+export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "launch_early", "first_hello", "missed_you", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"]);
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
 export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you", "abandoned_cart_step2", "abandoned_cart_step3", "welcome_offer"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
-export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS.filter((id) => id !== "welcome_offer"), "abandoned_cart", "launch_joined", "launch_out"]);
+export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS.filter((id) => id !== "welcome_offer"), "abandoned_cart", "launch_joined", "launch_early", "launch_out"]);
 /** Emails about a launch: the product's photo and name, no price. */
-export const LAUNCH_EMAILS = new Set<string>(["launch_joined", "launch_out"]);
+export const LAUNCH_EMAILS = new Set<string>(["launch_joined", "launch_early", "launch_out"]);
 /** The greeting name in a sample. */
 export const sampleName = (templateId: string): Record<string, string> => (FIRST_NAME_EMAILS.has(templateId) ? { customer_name: "Ann" } : {});
 export type WordField = typeof WORD_FIELDS[number];

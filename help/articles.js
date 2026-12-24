@@ -518,6 +518,30 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "check-against-bank",
+    topic: "Selling",
+    question: "How do I check my books against my bank?",
+    answer: [
+      "Download the list of transactions from your bank's website, as a spreadsheet file. Then open Money in and out, press Add a bank file and choose it. You see the lines before anything is added.",
+      "Each line then asks What is this? Lines already in your books are found for you, so you only say yes. For the rest, say whether it was a cost, a bill, money between your accounts, something personal or something else.",
+      "Your account says Agrees with the bank when the two match. When they don't, press find it and we show the lines that could explain the difference. Adding the same file twice is fine: lines already here are left out.",
+    ],
+    where: ["Tax & Bookkeeping › Money in and out"],
+    plans: ["shop"],
+  },
+  {
+    id: "costs-for-income-tax",
+    topic: "Selling",
+    question: "How do I claim my car, my home or a big purchase?",
+    answer: [
+      "Open Expenses and receipts, then Drives and home. Log your business drives, or press Add your home and type the size of the room and what your home costs in a year. We work out the part that belongs to the shop.",
+      "For something you keep for years, such as a computer or a kiln, log the cost, open its menu and choose It's a big purchase. Pick how it's claimed: all at once, a part each year, or the same each year. Already claimed some of it? Type the amount you claimed.",
+      "These figures are for your income tax return. A big purchase still counts in your profit here on the day you paid, and part of your home never changes it. Tax rules change, so check the amounts before you send your return.",
+    ],
+    where: ["Tax & Bookkeeping › Expenses and receipts"],
+    plans: ["shop"],
+  },
+  {
     id: "sales-tax-states",
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",
@@ -534,7 +558,7 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I pay my GST/HST, and in instalments?",
     answer: [
-      "Pay the Canada Revenue Agency the way you always do. When the payment shows up on your bank feed, it's offered as the match for the return it pays, so the return is marked paid. A refund from them matches the same way.",
+      "Pay the Canada Revenue Agency the way you always do. When the payment shows up in your bank lines, it's offered as the match for the return it pays, so the return is marked paid. A refund from them matches the same way.",
       "Filing once a year and owed $3,000 or more last year? The Tax centre shows four instalments and when each is due. Press I paid an instalment on the open return after each one.",
       "On the Quick Method, the tax you pay on most costs doesn't come back. Tick Big purchase I'll keep for years on equipment like a computer, and its GST/HST comes off what you owe.",
     ],

@@ -83,7 +83,7 @@ async function policy(ctx, request) {
 const PLACES = {
   overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
   customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
-  discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"],
+  discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
   events: ["Events", "tickets, guest list"], classes: ["Classes", "timetable, check-in"], giving: ["Donations"], memberships: ["Members"], rentals: ["Rentals"],
@@ -102,7 +102,7 @@ const PLACES = {
 // "people" pages can hold customers' names, so only the plainest box names leave the browser. The rest only open: they
 // have nothing to fill in, take a payment, or work the moment they are touched.
 const FILLS = {
-  boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "channels", "socialPosts", "searchCheck", "reorder",
+  boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "campaignLinks", "channels", "socialPosts", "searchCheck", "reorder",
     "stockroom/dashboard", "stockroom/qrcodes", "stockroom/taxcenter", "stockroom/books", "stockroom/bkreports"],
   people: ["orders", "customers", "giftCards", "reviews", "bookings", "events", "classes", "giving", "memberships", "rentals", "sales",
     "stockroom/history", "stockroom/manual", "stockroom/shipping", "stockroom/consignment", "stockroom/invoices", "stockroom/quotes", "stockroom/recurring",

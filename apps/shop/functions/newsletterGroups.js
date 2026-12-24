@@ -60,7 +60,7 @@ function newsletterGroups({ db, optOutId, currency, inPersonSales, now = Date.no
   }
 
   /**
-   * Who is in each of these groups now: [{ id, name, emails: Set, names: [], leftOut }]. `mayReach(email)` is the mailing
+   * Who is in each of these groups now: [{ id, name, emails: Set, names: [], leftOut, people: [{ email, name, on }] }]. `mayReach(email)` is the mailing
    * list's own answer; the rest are only counted. `orderDocs`: the orders (ORDER_FIELDS), when they are already read.
    */
   async function membersOf(groups, { mayReach, optedOut, orderDocs }) {
@@ -73,7 +73,7 @@ function newsletterGroups({ db, optOutId, currency, inPersonSales, now = Date.no
     return groups.map(g => {
       const inside = about.filter(a => inGroup(a.c, g, a));
       const reached = inside.filter(a => a.on);
-      return { id: g.id, name: g.name, emails: new Set(reached.map(a => a.c.key)), names: reached.map(a => a.c.name || a.c.email).slice(0, 4), leftOut: inside.length - reached.length };
+      return { id: g.id, name: g.name, emails: new Set(reached.map(a => a.c.key)), names: reached.map(a => a.c.name || a.c.email).slice(0, 4), leftOut: inside.length - reached.length, people: inside.map(a => ({ email: a.c.key, name: a.c.name || "", on: a.on })) };
     });
   }
 

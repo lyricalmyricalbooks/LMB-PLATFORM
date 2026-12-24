@@ -256,6 +256,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
     ],
   },
+  campaignLinks: {
+    intro: "A short link and QR code for each place people see your shop, so you know which ones sell.",
+    parts: [
+      { title: "Make a link", text: "Name it, say where people will see it and pick the page it opens. Then copy or print it.", at: ["Make a link"] },
+      { title: "Selling the most", text: "The link that brought in the most orders in the last four weeks.", at: ["Selling the most", "Opened the most", "Ready to share"] },
+      { title: "Visits from links", text: "How many times your links were opened or scanned, week by week.", at: ["Visits from links"] },
+      { title: "Orders", text: "Paid orders from people who came through the link, when they allow visit cookies.", at: [TABLE] },
+    ],
+  },
   tellFriend: {
     intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
     parts: [
@@ -544,20 +553,23 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/reconcile": {
-    intro: BOOKKEEPING_INTRO + " Transactions is every line of money in and out.",
+    intro: BOOKKEEPING_INTRO + " Money in and out is your accounts and every line in them.",
     parts: [
-      { title: "Bank feed", text: "Connect your bank and match each line to a sale or a cost.", at: ["Bank feed"] },
-      { title: "Ledger", text: "Every sale, cost and payout, newest first.", at: ["Ledger"] },
-      { title: "Log expense", text: "Add a cost with its receipt.", at: ["Log a cost", "Log expense"] },
+      { title: "In your accounts", text: "What each account holds. Pick one to see only its lines.", at: ["In your accounts today", "In less out"] },
+      { title: "What is this?", text: "One bank line at a time. Say what it was and it joins your books.", at: ["What is this?"] },
+      { title: "Check it against your bank", text: "Add the file your bank lets you download, and see if anything is missing.", at: ["Check it against your bank"] },
+      { title: "Everything", text: "Every sale, cost and payout, newest first.", at: ["Everything"] },
+      { title: "Log a cost", text: "Add a cost with its receipt.", at: ["Log a cost"] },
     ],
   },
   "stockroom/expenses": {
     intro: BOOKKEEPING_INTRO + " Expenses is what you spend to run the shop.",
     parts: [
-      { title: "Costs that may be missing", text: "Costs we expected but haven't seen, so nothing is forgotten.", at: ["Costs that may be missing"] },
-      { title: "Log an expense", text: "Add one cost, or several at once.", at: ["Log a business expense"] },
-      { title: "Recurring subscriptions", text: "Costs that come every month, added for you.", at: ["Recurring subscriptions"] },
-      { title: "Sorting rules", text: "Put costs from the same place in the same category every time.", at: ["Sorting rules"] },
+      { title: "Where the money goes", text: "What each kind of cost came to. Set a yearly limit and the bar turns darker when it goes over.", at: ["Where the money goes"] },
+      { title: "Receipts", text: "Drop a photo or a PDF, or forward the email. The ones still missing are gone through one at a time.", at: ["Drop a receipt here"] },
+      { title: "Drives and home", text: "The part of your car and home that belongs to the shop, for your income tax.", at: ["Drives and home"] },
+      { title: "Big purchases", text: "Things you keep for years, and how much of each to claim this year.", at: ["Big purchases"] },
+      { title: "More", text: "Costs that may be missing, costs to come, trips, sorting rules and logging several at once.", at: ["More"] },
     ],
   },
   "stockroom/receipts": {

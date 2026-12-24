@@ -1,10 +1,12 @@
 // Bookkeeping › Expenses › Drives: log business drives and turn them into a deduction, as the business share of what the
 // car really cost (a Canadian owner's way) or at a rate for each km or mile (the US way). Rules in mileage.ts.
 import { fmtD } from "@stockroom/money.js";
+import { Car } from "lucide-react";
 import { useMemo, useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
-import { ConfirmDialog, DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { ActionMenu, ConfirmDialog, DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { RowPic } from "../riso/board";
 import { dialogMark } from "../riso/dialogMark";
 import { FormChoice, FormField, FormRow, FormToggle } from "../riso/FormKit";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -26,12 +28,14 @@ const fromDraft = (unit: Unit, rows: RateDraft[]): Mileage => ({
   })),
 });
 
-export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = [], onSaved }: {
+export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = [], onSaved, look = "card" }: {
   taxCenter: Row | null; year: string; money: (n: number) => string; baseCurrency: string; stockists?: string[]; onSaved?: (taxCenter: Row) => void;
+  /** "row": one row of Expenses › Drives and home, with everything else behind its menu. */ look?: "card" | "row";
 }) {
   const [editing, setEditing] = useState<{ id: string | null; form: DriveForm } | null>(null);
   const [rates, setRates] = useState<{ unit: Unit; rows: RateDraft[] } | null>(null);
   const [car, setCar] = useState<{ method: CarMethod; total: string; costs: string } | null>(null);
+  const [listing, setListing] = useState(false);
   const [removing, setRemoving] = useState<PricedDrive | null>(null);
   const [note, setNote] = useState<SaveNote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,26 +86,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
   });
   const formTotal = editing ? driveTotal({ distance: parseFloat(editing.form.distance) || 0, roundTrip: editing.form.roundTrip }) : 0;
 
-  return (
-    <SectionCard title="Drives" flush
-      description={y.method === "share" ? "What you can claim is the shop's part of what your car really cost." : current ? `Rate: ${rateText(current, baseCurrency)}${current.label ? ` (${current.label})` : ""}.` : "Set a rate to turn your drives into a deduction."}
-      actions={onSaved ? <>
-        <SecondaryButton size="sm" onClick={openCar}>Your car</SecondaryButton>
-        {y.method === "rate" && <SecondaryButton size="sm" onClick={() => setRates({ unit: settings.unit, rows: settings.rates.map(toDraft) })}>Rates</SecondaryButton>}
-        <SecondaryButton size="sm" onClick={() => setEditing({ id: null, form: driveToForm(taxCenter, null, todayText()) })}>Log a drive</SecondaryButton>
-      </> : undefined}>
-      <div className="rp-tiles rp-money-pad">
-        <div className="rp-tile" data-tone="sky">
-          <span className="rp-tile-label">Driven in {year}</span>
-          <span className="rp-tile-value">{distanceText(y.distance, y.unit)}</span>
-          <span className="rp-tile-sub">{y.drives.length} {y.drives.length === 1 ? "drive" : "drives"}</span>
-        </div>
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">{y.method === "share" ? `Car costs to claim for ${year}` : `Deduction for ${year}`}</span>
-          <span className="rp-tile-value">{money(y.deduction)}</span>
-          <span className="rp-tile-sub">{y.method === "share" ? (y.car && y.share !== null ? `${Math.round(y.share * 1000) / 10}% of ${money(y.car.costs)}` : "Add your car's year to work it out") : y.noRate ? `${y.noRate} ${y.noRate === 1 ? "drive has" : "drives have"} no rate yet` : "At the rate of each drive's day"}</span>
-        </div>
-      </div>
+  const table = (
       <DataTable stackOnPhone caption={`Drives in ${year}`} rowKey={(d) => String(d.id)} rows={[...y.drives].reverse()}
         empty={<EmptyState inline title={`No drives in ${year}`} description="Log trips to fairs, printers, the post office and stockists." />}
         columns={[
@@ -112,11 +97,10 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : y.method === "share" ? "-" : "No rate") },
           ...(onSaved ? [{ key: "a", header: "", render: (d: PricedDrive) => <GhostButton size="sm" onClick={() => setEditing({ id: String(d.id), form: driveToForm(taxCenter, String(d.id), todayText()) })}>Edit</GhostButton> }] : []),
         ]} />
-      {y.drives.length > 0 && <div className="rp-money-pad">
-        <SecondaryButton size="sm" onClick={() => { const f = drivesCsv(y.drives, year, baseCurrency); downloadCsv(f.text, f.name); }}>Download drive log</SecondaryButton>
-      </div>}
-      {note && <p className="rp-sr-save rp-money-pad" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
-
+  );
+  const log = () => setEditing({ id: null, form: driveToForm(taxCenter, null, todayText()) });
+  const download = () => { const f = drivesCsv(y.drives, year, baseCurrency); downloadCsv(f.text, f.name); };
+  const dialogs = <>
       {editing && (
         <Dialog open onClose={() => setEditing(null)} title={editing.id ? "Edit drive" : "Log a drive"}
           footerStart={editing.id ? <GhostButton onClick={() => { const d = y.drives.find((x) => String(x.id) === editing.id) || null; setEditing(null); setRemoving(d); }}>Remove</GhostButton> : undefined}
@@ -223,6 +207,58 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
         message={removing ? `The drive to ${removing.to} on ${removing.date} comes off your log and your deduction.` : ""}
         onCancel={() => setRemoving(null)}
         onConfirm={() => { const id = String(removing!.id); setRemoving(null); void run((tc) => removeDrive(tc, id), "Drive removed."); }} />
+  </>;
+
+  // Tax & Bookkeeping › Expenses › Drives and home (round two): one row with what the drives come to, everything else behind it.
+  if (look === "row") {
+    const count = `${y.drives.length} ${y.drives.length === 1 ? "drive" : "drives"}`;
+    const part = y.method === "share" ? (y.car && y.share !== null ? `${Math.round(y.share * 1000) / 10}% of the year’s driving` : "") : y.noRate ? `${y.noRate} without a rate yet` : distanceText(y.distance, y.unit);
+    return (
+      <li className="rp-ex-row" data-tall="">
+        <RowPic icon={Car} tone="sky" />
+        <div className="rp-ex-what"><b>Business drives</b><small>{y.drives.length ? [count, part].filter(Boolean).join(", ") : "Trips to fairs, suppliers, the post office and customers."}</small></div>
+        <div className="rp-ex-mid">
+          {onSaved && (y.drives.length > 0 && y.method === "share" && !y.car
+            ? <SecondaryButton size="sm" onClick={openCar}>Add your car’s year</SecondaryButton>
+            : <SecondaryButton size="sm" onClick={log}>Log a drive</SecondaryButton>)}
+        </div>
+        <div className="rp-ex-sum">{y.deduction > 0 ? <><b>{money(y.deduction)}</b><small>{y.method === "share" ? "share of car costs" : "to claim"}</small></> : <small>{y.drives.length ? "Not worked out yet" : "Nothing yet"}</small>}</div>
+        <ActionMenu label="More for drives" actions={[
+          ...(y.drives.length ? [{ label: "See every drive", onSelect: () => setListing(true) }] : []),
+          ...(onSaved ? [...(y.method === "share" && !y.car && y.drives.length ? [{ label: "Log a drive", onSelect: log }] : []), { label: "Your car", onSelect: openCar }, ...(y.method === "rate" ? [{ label: "Rates", onSelect: () => setRates({ unit: settings.unit, rows: settings.rates.map(toDraft) }) }] : [])] : []),
+          ...(y.drives.length ? [{ label: "Download the drive log", onSelect: download }] : []),
+        ]} />
+        {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
+        <Dialog open={listing} onClose={() => setListing(false)} size="lg" title={`Drives in ${year}`} description={`${distanceText(y.distance, y.unit)} for the shop.`}>{table}</Dialog>
+        {dialogs}
+      </li>
+    );
+  }
+
+  return (
+    <SectionCard title="Drives" flush
+      description={y.method === "share" ? "What you can claim is the shop's part of what your car really cost." : current ? `Rate: ${rateText(current, baseCurrency)}${current.label ? ` (${current.label})` : ""}.` : "Set a rate to turn your drives into a deduction."}
+      actions={onSaved ? <>
+        <SecondaryButton size="sm" onClick={openCar}>Your car</SecondaryButton>
+        {y.method === "rate" && <SecondaryButton size="sm" onClick={() => setRates({ unit: settings.unit, rows: settings.rates.map(toDraft) })}>Rates</SecondaryButton>}
+        <SecondaryButton size="sm" onClick={() => setEditing({ id: null, form: driveToForm(taxCenter, null, todayText()) })}>Log a drive</SecondaryButton>
+      </> : undefined}>
+      <div className="rp-tiles rp-money-pad">
+        <div className="rp-tile" data-tone="sky">
+          <span className="rp-tile-label">Driven in {year}</span>
+          <span className="rp-tile-value">{distanceText(y.distance, y.unit)}</span>
+          <span className="rp-tile-sub">{y.drives.length} {y.drives.length === 1 ? "drive" : "drives"}</span>
+        </div>
+        <div className="rp-tile" data-tone="mint">
+          <span className="rp-tile-label">{y.method === "share" ? `Car costs to claim for ${year}` : `Deduction for ${year}`}</span>
+          <span className="rp-tile-value">{money(y.deduction)}</span>
+          <span className="rp-tile-sub">{y.method === "share" ? (y.car && y.share !== null ? `${Math.round(y.share * 1000) / 10}% of ${money(y.car.costs)}` : "Add your car's year to work it out") : y.noRate ? `${y.noRate} ${y.noRate === 1 ? "drive has" : "drives have"} no rate yet` : "At the rate of each drive's day"}</span>
+        </div>
+      </div>
+      {table}
+      {y.drives.length > 0 && <div className="rp-money-pad"><SecondaryButton size="sm" onClick={download}>Download drive log</SecondaryButton></div>}
+      {note && <p className="rp-sr-save rp-money-pad" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
+      {dialogs}
     </SectionCard>
   );
 }

@@ -3,7 +3,8 @@ import { emitShopSignal } from "./lib/shopSignals";
 import { useStudioOverlay } from "./features/site/studioOverlay";
 import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactNode } from "react";
 import { preorderActive, releaseDateOf } from "./features/site/preorder";
-import { notForSale } from "./features/site/comingSoon";
+import { comingSoonActive, exampleProductOnly, notForSale } from "./features/site/comingSoon";
+import { earlyAccessOf, earlyAccessOpen } from "../shared/launchDay";
 import { clearBagNote } from "./features/site/bagNote";
 import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, variantSalePrice, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -18,6 +19,8 @@ export type CartAddOn = { id: string; label: string; price: number; text?: strin
 export type CartGiftCardDetails = GiftCardDetails;
 /** What the shopper chose for a line beyond the book and edition. Only ids/texts and the gift form are kept. */
 export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number;
+  /** Early access (features/site/earlyAccess.ts): this shopper's pass for a product that isn't out yet. */
+  earlyPass?: string;
   /** The page already shows the pick (a Build a box panel): add without opening the bag or a notice. */
   quiet?: boolean };
 
@@ -53,6 +56,8 @@ export interface CartItem {
   bundleCount?: number;
   /** Pay what you want (Digital D2): the amount the buyer chose for one copy; the server checks it again. */
   chosenPrice?: number;
+  /** Early access: lets this line past Coming soon until the launch; the server checks it again. */
+  earlyPass?: string;
   /** Sold by the metre or the gram: the quantity counts steps of this size, never fewer than the smallest amount. */
   amount?: SoldAmount;
   /** Identity of the line (book + edition + add-ons + gift recipient). Derived; see cartLineKey. */
@@ -117,8 +122,11 @@ function lineCap(list: CartItem[], line: CartItem, key: string): number {
   const others = list.filter((i) => lineKeyOf(i) !== key);
   return Math.min(lineQuantityCap(lineStock(line.stockLimit, copiesElsewhere(list, line, key))), limitRoom(others, line));
 }
-const limitsOf = (book: any, variant: any) => {
-  const productLimit = productLimitOf(book);
+/** This line may be bought before the launch: the shopper has a pass and early access is open now. */
+const boughtEarly = (book: any, pass: unknown) => typeof pass === "string" && !!pass && !exampleProductOnly(book) && earlyAccessOpen(book);
+const limitsOf = (book: any, variant: any, pass?: string) => {
+  const most = [productLimitOf(book), boughtEarly(book, pass) ? earlyAccessOf(book)?.max : 0].filter((n): n is number => !!n);
+  const productLimit = most.length ? Math.min(...most) : null;
   const sizeLimit = variant ? sizeLimitOf(variant) : null;
   return { ...(productLimit ? { productLimit } : {}), ...(sizeLimit ? { sizeLimit } : {}) };
 };
@@ -182,7 +190,8 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     const stock = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel);
     const stockLimit = tracked && Number.isFinite(stock) ? Math.max(0, stock) : 999;
     // A book switched back to Coming soon can't be bought until it is out (the server refuses it too).
-    if (stockLimit === 0 || notForSale(book)) { drop(line); continue; }
+    const early = boughtEarly(book, line.earlyPass);
+    if (stockLimit === 0 || (notForSale(book) && !early)) { drop(line); continue; }
     // Sold by amount: the line follows the product's current step and smallest amount (raised to it when needed).
     const amount = soldAmount(book) || undefined;
     const least = minSteps(amount || null);
@@ -199,10 +208,13 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     if (!sameJson(addOns, line.addOns?.length ? line.addOns : undefined) || !sameJson(gift, line.giftCardDetails)) changed = true;
     const bundleCount = bundleCountOf(book);
     if (!!line.giftCard !== giftCard || !!line.bundle !== bundleCount > 0 || (line.bundleCount || 0) !== bundleCount) changed = true;
-    const limits = limitsOf(book, variant);
+    // A pass is over once everyone can buy.
+    if (line.earlyPass && !comingSoonActive(book)) changed = true;
+    const limits = limitsOf(book, variant, line.earlyPass);
     if ((line.productLimit || 0) !== (limits.productLimit || 0) || (line.sizeLimit || 0) !== (limits.sizeLimit || 0)) changed = true;
     const next: CartItem = { ...line, price, quantity, stockLimit, preorder, releaseDate };
     delete next.productLimit; delete next.sizeLimit;
+    if (!early) delete next.earlyPass;
     Object.assign(next, limits);
     if (base === listed) delete next.chosenPrice; else next.chosenPrice = base;
     delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount; delete next.amount;
@@ -342,7 +354,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = (product: any, variant?: any, quantity: number = 1, options?: CartLineOptions): boolean => {
     // Coming soon books and example products are shown, never sold (Books › edit › Inventory › Coming soon).
-    if (!product || notForSale(product)) return false;
+    // Someone the shop let in early has a pass for one that isn't out yet.
+    const early = !!product && boughtEarly(product, options?.earlyPass);
+    if (!product || (notForSale(product) && !early)) return false;
     const giftCard = isGiftCardProduct(product);
     // Gift cards have no stock; backorderable lines have no stock cap (same rule as repriceCart and the server).
     const stockLimit = giftCard || backorderable(product, variant) ? undefined : (variant ? (variant.stockLevel ?? variant.stock) : product.stockLevel);
@@ -385,7 +399,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...(bundleCount > 0 ? { bundle: true, bundleCount } : {}),
       ...(base !== listed ? { chosenPrice: base } : {}),
       ...(amount ? { amount } : {}),
-      ...limitsOf(product, variant),
+      ...(early ? { earlyPass: options?.earlyPass } : {}),
+      ...limitsOf(product, variant, options?.earlyPass),
     };
     const key = cartLineKey(draft);
     draft.lineKey = key;

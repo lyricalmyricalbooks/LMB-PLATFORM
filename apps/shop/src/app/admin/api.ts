@@ -22,6 +22,7 @@ import { deleteRefusal } from "./orderListHelpers";
 import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
+import { campaignLink, campaignSlug, type CampaignLink } from "../../shared/campaignLinks";
 import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
 import { MONEY_SIGN } from "./moneySign";
 import { splitWebsiteSecrets, splitNotificationSecrets, resendKeyProblem, type SecretPatch } from "./privateKeys";
@@ -974,6 +975,28 @@ export const adminApi = {
   },
 
   /** This month's orders that earned a sharer their gift card (functions/tellFriend.js). */
+  // Marketing › Campaign links: each link is one document named by its address. The front door adds to its visits
+  // (functions/campaignVisits.js), so a change here writes only what the owner chose.
+  getCampaignLinks: async (): Promise<CampaignLink[]> => {
+    const snap = await getDocs(collection(db, "campaignLinks"));
+    return snap.docs.map((d) => campaignLink(d.id, d.data())).filter((l): l is CampaignLink => !!l);
+  },
+  saveCampaignLink: async (slug: string | null, link: Pick<CampaignLink, "name" | "place" | "placeName" | "opens" | "path" | "opensName" | "discount">): Promise<CampaignLink> => {
+    const now = new Date().toISOString();
+    const at = (id: string) => doc(db, "campaignLinks", id);
+    if (slug) {
+      await updateDoc(at(slug), { ...link, updatedAt: now });
+      return campaignLink(slug, (await getDoc(at(slug))).data())!;
+    }
+    const base = campaignSlug(link.name);
+    for (let n = 1; ; n += 1) {
+      const id = n === 1 ? base : `${base}-${n}`;
+      const made = { ...link, createdAt: now, updatedAt: now, visits: 0, days: {} };
+      const free = await runTransaction(firestore, async (tx) => { if ((await tx.get(at(id))).exists()) return false; tx.set(at(id), made); return true; });
+      if (free) return campaignLink(id, made)!;
+    }
+  },
+  deleteCampaignLink: async (slug: string) => { await deleteDoc(doc(db, "campaignLinks", slug)); },
   getFriendOrders: async (now = new Date()): Promise<any[]> => {
     const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const snap = await getDocs(query(collection(db, "orders"), where("referralReward.at", ">=", start), limit(500)));

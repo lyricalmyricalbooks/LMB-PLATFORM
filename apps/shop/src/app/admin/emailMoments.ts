@@ -12,6 +12,7 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
     { id: "still_thinking", label: "Still thinking", when: "1 day after they looked at something" },
     { id: "price_drop", label: "It's cheaper now", when: "When you lower a price" },
     { id: "launch_joined", label: "On the list", when: "When someone joins the list for a launch" },
+    { id: "launch_early", label: "In early", when: "When early access to a launch opens" },
     { id: "launch_out", label: "It's on sale now", when: "The moment a launch goes on sale" },
     { id: "abandoned_cart", label: "Left in the cart", when: "1 hour after they leave" },
     { id: "abandoned_cart_step2", label: "Second cart reminder", when: "1 day after they leave" },
@@ -83,7 +84,7 @@ const TOKEN_LABELS: Record<string, string> = {
 };
 export function tokenLabel(name: string, templateId?: string): string {
   if (name === "items_table" && templateId === "first_hello") return "What they bought, with its photo";
-  if (name === "items_table" && (templateId === "launch_joined" || templateId === "launch_out")) return "The product, with its photo";
+  if (name === "items_table" && templateId?.startsWith("launch_")) return "The product, with its photo";
   if (name === "items_table" && templateId === "missed_you") return "Your three newest products";
   if (name === "items_table" && templateId?.startsWith("abandoned_cart")) return "What they left";
   if (name === "code" && templateId !== "gift_card") return "Their code";
