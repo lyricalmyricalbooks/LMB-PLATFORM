@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { closedShopsRoutes, createClosedShops } from "./closedShops.js";
-import { holdsWords, deleteQuestion } from "./ui/closedShopsUi.js";
+import { holdsList, deleteQuestion } from "./ui/closedShopsUi.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeRegistry } from "../setup/fakes.js";
 
@@ -40,6 +40,6 @@ test("only shops past their date are listed and deleted, and only for the platfo
 });
 
 test("what a shop holds is said in plain words, and the question says it can't be undone", () => {
-  assert.equal(holdsWords({ records: 1284, files: 212, bytes: 340_500_000, backups: 8, addresses: ["a.shops.example"] }), "1,284 records · 212 files (340.5 MB) · 8 backup files, kept 30 more days · a.shops.example");
+  assert.deepEqual(holdsList({ records: 1284, files: 212, bytes: 340_500_000, backups: 8, addresses: ["a.shops.example"] }), ["1,284 records", "212 files (340.5 MB)", "8 backup files, kept 30 more days", "a.shops.example"]);
   assert.match(deleteQuestion("Moth Press"), /can't be brought back/);
 });

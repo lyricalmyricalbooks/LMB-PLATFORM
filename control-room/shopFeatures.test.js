@@ -89,7 +89,7 @@ test("a team member deleting their own account shows on the timeline", () => {
 test("the shop drawer shows the section, and both web doors serve the route", () => {
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/shop-features"/);
-  assert.match(app, /"Newsletters, morning emails, changed orders, blog and own product details"/);
+  assert.match(app, /"What it uses"/);
   assert.match(app, /Own product details: none yet\./);
   assert.match(app, /App blocks: none\./);
   assert.match(app, /Blog: no posts yet\./);

@@ -221,8 +221,8 @@
 
             <section data-page="test-lab" aria-labelledby="h-test-lab" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-test-lab">Shops</h1><p class="rp-page-desc">Your four test shops. Try anything here, real shops are never touched.</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-secondary" id="test-lab-reset-all" hidden>Reset all sample data</button></div>
+                <div><h1 class="rp-page-title" id="h-test-lab">Shops</h1><p class="rp-page-desc">Pretend to be any kind of shop, at any moment, and see what its owner sees.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-secondary" id="test-lab-reset-all" hidden>Start all samples again</button></div>
               </div>
               <div id="test-shop" class="cr-test-lab-stack"></div>
             </section>
@@ -253,21 +253,10 @@
               <div id="tax-watch" class="cr-boards-stack"></div>
             </section>
 
-            <section data-page="failed-payments" aria-labelledby="h-failed" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-failed">Shops</h1><p class="rp-page-desc">A shop that can’t pay is paused, then closes 60 days later. It can still download everything for 90 days after that.</p></div></div>
-              <div id="payment-trouble"></div>
-            </section>
-
             <section data-page="brands-leaving" aria-labelledby="h-leaving" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Shops</h1><p class="rp-page-desc">Shops that have gone quiet, plans about to end, and why others left.</p></div></div>
-              <div class="cr-head"><h2>Shops at risk</h2></div>
-              <p class="rp-hint">Paying shops whose orders dropped or whose team stopped signing in. Snooze one you've spoken to: no check-in email until it ends.</p>
-              <div id="at-risk"></div>
-              <div class="cr-head"><h2>Still time to talk</h2></div>
-              <p class="rp-hint">Plans set to end, or paused for a missing card, soonest first.</p>
-              <div id="save-list"></div>
-              <div class="cr-head"><h2>Why shops leave</h2></div>
-              <div id="leaving" class="cr-grid"></div>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-leaving">Shops</h1><p class="rp-page-desc">Shops that have gone quiet, can’t pay, or have a plan about to end.</p></div></div>
+              <div id="might-leave" class="cr-boards-stack"></div>
+              <div id="leaving" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="launch" aria-labelledby="h-launch" hidden>
@@ -343,37 +332,38 @@
 
             <section data-page="signups" aria-labelledby="h-signups" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-signups">Shops</h1><p class="rp-page-desc" id="waitlist-summary"></p></div>
+                <div><h1 class="rp-page-title" id="h-signups">Shops</h1><p class="rp-page-desc">Who is waiting to join, and whether a new shop can be made.</p></div>
                 <div class="rp-page-actions"><button type="button" id="retry-all-stuck" class="rp-btn rp-btn-secondary" hidden>Retry all stuck</button></div>
               </div>
-              <div class="cr-head"><h2>Can new shops be made?</h2></div>
-              <div id="opening-doctor" class="cr-list"></div>
-              <div id="opening-rescue" class="cr-list" style="margin-top: 12px;"></div>
-              <div class="cr-head"><h2>Shops being made</h2></div>
-              <div id="making" class="cr-list" tabindex="-1"></div>
-              <div class="cr-head"><h2>The waitlist</h2></div>
+              <div class="cr-boards" data-shape="wide-first">
+                <div id="opening-doctor"></div>
+                <div class="cr-side-stack">
+                  <div id="waiting-count"></div>
+                  <section class="cr-tile cr-board-tile">
+                    <h2 id="h-invite">Invite someone else</h2>
+                    <p class="cr-board-lead">They skip the list.</p>
+                    <form id="invite-form" class="cr-invite-line" aria-labelledby="h-invite">
+                      <div class="rp-field"><label class="rp-sr-only" for="invite-email">Email address</label><input id="invite-email" class="rp-input" type="email" name="email" required autocomplete="off" placeholder="name@brand.example"></div>
+                      <button type="submit" class="rp-btn rp-btn-primary">Invite</button>
+                    </form>
+                  </section>
+                </div>
+              </div>
+              <div id="opening-rescue"></div>
+              <div id="making" tabindex="-1"></div>
               <div id="waitlist"></div>
-              <div class="cr-head"><h2>Invite someone not on the list</h2></div>
-              <form id="invite-form" class="cr-toolbar cr-short">
-                <div class="rp-field cr-grow"><label class="rp-label" for="invite-email">Email address</label><input id="invite-email" class="rp-input" type="email" name="email" required autocomplete="off" placeholder="name@brand.example"></div>
-                <button type="submit" class="rp-btn rp-btn-primary">Send invite</button>
-              </form>
             </section>
 
             <section data-page="setting-up" aria-labelledby="h-setting-up" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-setting-up">Shops</h1><p class="rp-page-desc">Shops being made, or made but not open to shoppers yet.</p></div>
-                
+                <div><h1 class="rp-page-title" id="h-setting-up">Shops</h1><p class="rp-page-desc" id="setup-line">Shops being made, or made but not open to shoppers yet.</p></div>
               </div>
-              <div id="setup-numbers" class="rp-kpi-grid" aria-label="Shops setting up in numbers"></div>
-              <div id="setup-needs"></div>
-              <div class="cr-head"><h2 id="h-setup-presses">Every shop setting up</h2></div>
-              <div id="setup-presses"></div>
-              <div class="cr-head"><h2 id="h-setup-funnel">From sign-up to first order</h2></div>
-              <div id="setup-funnel"></div>
-              <div class="cr-head"><h2 id="h-setup-looks">Looks shops picked</h2></div>
-              <div id="setup-looks" class="cr-grid"></div>
-              <p class="rp-hint">Which starter websites shops are offered, and who wears them, is on <a href="#starters">Websites</a>.</p>
+              <div class="cr-boards-stack">
+                <div id="setup-needs"></div>
+                <div id="setup-funnel"></div>
+                <div id="setup-presses"></div>
+                <div id="setup-looks"></div>
+              </div>
             </section>
 
             <section data-page="starters" aria-labelledby="h-starters" hidden>
@@ -476,9 +466,12 @@
 
             <section data-page="payments" aria-labelledby="h-payments" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-payments">Behind the scenes</h1><p class="rp-page-desc">Only if Colophon’s own Stripe account is paused: moves every shop’s card payments at once and emails each shop.</p></div>
+                <div><h1 class="rp-page-title" id="h-payments">Behind the scenes</h1><p class="rp-page-desc">For the day card payments stop: another way for shops to keep selling.</p></div>
               </div>
-              <div class="rp-card"><div class="rp-card-body" style="padding-top: 20px" id="all-payments"></div></div>
+              <div class="cr-boards" data-shape="wide-first">
+                <section class="cr-tile cr-board-tile"><h2>Move every shop at once</h2><p class="cr-board-lead">Only if Colophon’s own Stripe account is paused. Each shop is emailed.</p><div id="all-payments"></div></section>
+                <div id="payments-now"></div>
+              </div>
             </section>
 
             <section data-page="breaches" aria-labelledby="h-breaches" hidden>
@@ -602,8 +595,11 @@
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-costs">Money</h1><p class="rp-page-desc">What each shop cost to run. It goes on the shop’s next bill, at cost.</p></div>
               </div>
-              <div id="usage" class="cr-boards-stack"></div>
-              <div class="cr-boards" data-shape="even"><div id="costs"></div><div id="ceiling"></div></div>
+              <div class="cr-boards-stack">
+                <div class="cr-boards" data-shape="wide-first"><div id="use-total"></div><div id="ceiling"></div></div>
+                <div id="usage"></div>
+                <div id="costs"></div>
+              </div>
             </section>
           </div>
 

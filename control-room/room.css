@@ -652,6 +652,7 @@
 
 /* Test lab (mockup 2a): four cards, each a journey stepper, the sandbox apart from the tools. */
 .rp.cl .cr-test-lab-stack { gap: 0; }
+.rp.cl .cr-test-lab-stack { gap: 16px; }
 .rp.cl .cr-test-lab-stack > .cr-banner + .cr-test-shops, .rp.cl .cr-test-lab-stack > .cr-test-shops + * { margin-top: 0; }
 .rp.cl .cr-test-lab-stack > .cr-test-updates { margin-top: 16px; }
 .rp.cl .cr-test-tile { display: flex; flex-direction: column; gap: 12px; padding: 18px 22px 20px; }
@@ -1153,17 +1154,6 @@
 
 /* Shops past their date (Shops page). */
 .rp.cl #closed-shops { margin: 0 0 20px; }
-.rp.cl .cr-closed-card { padding: 20px 22px; }
-.rp.cl .cr-closed-card > .cr-card-title { margin-bottom: 4px; }
-.rp.cl .cr-closed-card > .rp-hint { margin: 0 0 6px; }
-.rp.cl .cr-closed-list { margin: 0; padding: 0; list-style: none; }
-.rp.cl .cr-closed-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid var(--rp-divider); }
-.rp.cl .cr-closed-row:last-child { padding-bottom: 0; }
-.rp.cl .cr-closed-words { flex: 1 1 320px; min-width: 0; }
-.rp.cl .cr-closed-words p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
-.rp.cl .cr-closed-name span, .rp.cl .cr-closed-holds { color: var(--rp-text-muted); }
-.rp.cl .cr-closed-holds { font-size: 13px; }
-.rp.cl .cr-closed-row .cr-closed-problem { margin-top: 4px; font-size: 13px; color: var(--rp-danger); }
 
 /*
  * ── Redesign four (Julian picked it 22 December 2026: "Build it, to-do list first") ─────────────────────────────────
@@ -1616,7 +1606,7 @@
   .rp.cl .cr-shop-bar > .cr-more-filters:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 16px; }
   .rp.cl .cr-shop-bar .cr-more-filters > :is(.cr-chips, .cr-saved-in-filters) { grid-column: 1 / -1; }
   .rp.cl .cr-own-row > .rp-btn { min-height: 44px; min-width: 92px; }
-  .rp.cl #shop-page summary:not(.rp-btn) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-block: 0; }
+  .rp.cl #shop-page summary:not(.rp-btn, .cr-row-line) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-block: 0; }
 }
 
 /* ── Redesign four, step 3: Money and Behind the scenes ──────────────────────────────────────────────────────────
@@ -2118,7 +2108,7 @@
 @media (max-width: 1240px) {
   .rp.cl .cr-offer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rp.cl .cr-who .cr-row-line { flex-wrap: wrap; gap: 10px; }
-  .rp.cl .cr-who .cr-row-words { flex-basis: 100%; }
+  .rp.cl .cr-who .cr-row-words { flex-basis: calc(100% - 50px); }
   .rp.cl .cr-mail { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); }
   .rp.cl .cr-asker.cr-tile { grid-column: 2; grid-template-columns: 132px minmax(0, 1fr); align-items: center; }
   .rp.cl .cr-asker > .cr-asker-words:first-child, .rp.cl .cr-asker-actions { grid-column: 1 / -1; }
@@ -2178,7 +2168,7 @@
 .rp.cl .cr-toggle-line { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 0; border-top: 1px solid var(--rp-divider); cursor: pointer; }
 .rp.cl .cr-toggle-lines > .cr-toggle-line:only-child { padding: 0; border: 0; }
 .rp.cl .cr-toggle-lines > .cr-toggle-line:last-child { padding-bottom: 4px; }
-.rp.cl .cr-toggle-line-words { display: grid; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp.cl .cr-toggle-line-words { flex: 1 1 0; display: grid; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
 .rp.cl .cr-toggle-line-words strong { font-size: 15.5px; font-weight: 600; color: var(--rp-text); }
 .rp.cl .cr-toggle-line .cr-switch-track { width: 46px; height: 28px; border-radius: 14px; }
 .rp.cl .cr-toggle-line .cr-switch-track::after { top: 3px; left: 3px; width: 22px; height: 22px; }
@@ -2262,4 +2252,210 @@
   .rp.cl .cr-morning-table .cr-morning-open .rp-btn { min-height: 44px; }
   .rp.cl .cr-speed-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }
   .rp.cl .cr-speed-list .cr-speed-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/*
+ * ── Redesign five (Julian picked it 24 December 2026: "Restyle the whole control room") ─────────────────────────────
+ * The rest of the room in the look of Today and Shops: one tinted tile that says how it stands, then white cards with a
+ * picture, a face or an icon in every row. Built by ui/tiles.js.
+ */
+.rp.cl .cr-board-tile[data-tint="mint"] { background: var(--cl-mint); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint="apricot"] { background: var(--cl-apricot); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint="sky"] { background: var(--cl-sky); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint="lilac"] { background: var(--cl-lilac); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint] .cr-rows > li + li { border-color: color-mix(in srgb, var(--cl-on-tile) 15%, transparent); }
+.rp.cl .cr-board-tile[data-tint] .cr-row-mark { background: var(--cl-soft); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint] .rp-btn:not(.rp-btn-primary, .cr-outline) { background: var(--rp-surface); color: var(--rp-text); }
+.rp.cl .cr-board-tile[data-tint] :is(.cr-link-btn, .cr-row-open, .cr-row-line > svg) { color: inherit; }
+.rp.cl .cr-row-mark[data-tint="apricot"] { background: var(--cl-apricot); }
+.rp.cl .cr-row-mark[data-tint="lilac"] { background: var(--cl-lilac); }
+
+.rp.cl .cr-figure-tile { position: relative; display: flex; flex-direction: column; }
+.rp.cl .cr-figure-tile > .cr-figure { font-size: 46px; line-height: 1.08; text-wrap: balance; }
+.rp.cl .cr-figure-tile > .cr-figure-small { font-size: 34px; }
+.rp.cl .cr-figure-tile > .cr-board-lead { margin-top: 8px; }
+.rp.cl .cr-figure-tile > :is(.cr-fill, .cr-share, .cr-squares) { margin-top: 20px; }
+.rp.cl .cr-figure-tile > .cr-card-actions { margin-top: auto; padding-top: 20px; }
+.rp.cl .cr-with-art { min-height: 206px; }
+.rp.cl .cr-with-art > .cr-board-lead { max-width: min(40ch, calc(100% - 148px)); }
+.rp.cl .cr-art { position: absolute; right: 24px; bottom: 22px; width: 120px; height: 96px; }
+
+.rp.cl .cr-fact-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-fact-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 11px; box-sizing: border-box; border-radius: 13px; background: var(--rp-canvas); color: var(--rp-text); font: 500 13px/1.35 var(--rp-font-body); }
+.rp.cl .cr-fact-chip[data-tint="mint"] { background: var(--cl-mint); color: var(--cl-on-tile); }
+.rp.cl .cr-fact-chip[data-tint="apricot"] { background: var(--cl-apricot); color: var(--cl-on-tile); }
+.rp.cl .cr-fact-chip[data-tint="sky"] { background: var(--cl-sky); color: var(--cl-on-tile); }
+.rp.cl .cr-fact-chip[data-tint="lilac"] { background: var(--cl-lilac); color: var(--cl-on-tile); }
+.rp.cl .cr-fact-chip[data-tint="alert"] { background: var(--cl-alert); color: var(--cl-on-tile); }
+.rp.cl .cr-board-tile[data-tint] .cr-fact-chip { background: var(--cl-soft); color: var(--cl-on-tile); }
+.rp.cl .cr-row-line > .cr-fact-chip { flex: none; }
+
+.rp.cl .cr-fill { position: relative; display: block; height: 10px; overflow: hidden; border-radius: 5px; background: var(--cl-track); }
+.rp.cl .cr-fill > i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--cr-bar); }
+.rp.cl .cr-fill > .cr-fill-ghost { opacity: 0.42; }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="mint"] { --cr-bar: var(--cl-bar-mint); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="apricot"] { --cr-bar: var(--cl-bar-apricot); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="sky"] { --cr-bar: var(--cl-bar-sky); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="lilac"] { --cr-bar: var(--cl-bar-lilac); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="alert"] { --cr-bar: var(--cl-dot-bad); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="ink"] { --cr-bar: var(--cl-on-tile); }
+.rp.cl :is(.cr-fill, .cr-share i)[data-tint="paper"] { --cr-bar: var(--cl-art-paper); }
+.rp.cl .cr-bar-lines { display: grid; grid-template-columns: fit-content(46%) minmax(0, 1fr) auto; gap: 10px 14px; margin: 0; padding: 0; list-style: none; }
+.rp.cl .cr-bar-lines > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: 14px; }
+.rp.cl .cr-board-tile > .cr-board-lead + .cr-bar-lines, .rp.cl .cr-board-tile > .cr-board-head + .cr-bar-lines { margin-top: 18px; }
+.rp.cl .cr-bar-lines b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.rp.cl .cr-bar-ends { display: flex; justify-content: space-between; gap: 12px; margin: 7px 0 0; font-size: 13px; color: var(--rp-text-muted); }
+.rp.cl .cr-board-tile[data-tint] .cr-bar-ends { color: inherit; }
+
+.rp.cl .cr-gauge { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(closest-side, var(--rp-surface) 75%, transparent 77%), conic-gradient(var(--cl-ring) calc(var(--turn) * 1%), var(--cl-track) 0); font: 600 14px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+.rp.cl .cr-share-bar { display: flex; gap: 3px; height: 34px; }
+.rp.cl .cr-share-bar i { min-width: 8px; border-radius: 8px; flex-basis: 0; background: var(--cr-bar); }
+.rp.cl .cr-share-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.rp.cl .cr-share-key li { display: inline-flex; align-items: center; gap: 7px; }
+.rp.cl .cr-share-key i { width: 10px; height: 10px; border-radius: 3px; background: var(--cr-bar); }
+.rp.cl .cr-squares { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 5px; }
+.rp.cl .cr-squares i { height: 16px; border-radius: 5px; background: var(--cl-track); }
+.rp.cl .cr-squares i[data-done] { background: var(--cl-on-tile); }
+
+.rp.cl .cr-initials { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--cl-sky); color: var(--cl-on-tile); font: 600 15px/1 var(--rp-font-body); }
+.rp.cl .cr-initials[data-tint="mint"] { background: var(--cl-mint); }
+.rp.cl .cr-initials[data-tint="lilac"] { background: var(--cl-lilac); }
+.rp.cl .cr-initials[data-tint="apricot"] { background: var(--cl-apricot); }
+
+.rp.cl .cr-board-tile[data-tint] .cr-initials { background: var(--cl-soft); }
+
+.rp.cl .cr-note-tile { display: flex; align-items: center; gap: 16px; }
+.rp.cl .cr-note-tile .cr-board-lead { margin-top: 1px; }
+.rp.cl .cr-note-tile > .rp-btn { flex: none; }
+.rp.cl .cr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.rp.cl .cr-cards[data-alone] { grid-template-columns: minmax(0, 1fr); }
+.rp.cl .cr-cards > .cr-board-tile { display: flex; flex-direction: column; gap: 16px; }
+.rp.cl .cr-card-head { display: flex; align-items: center; gap: 16px; }
+.rp.cl .cr-card-head > .cr-shot { width: 112px; }
+/* A website with a white top still has an edge on a white card. */
+.rp.cl :is(.cr-card-head, .cr-gallery) .cr-shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--rp-divider); }
+.rp.cl .cr-cards .cr-todo-why + .cr-fill { margin-top: 12px; }
+.rp.cl .cr-card-head .cr-row-words p { font-size: 14px; }
+.rp.cl .cr-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp.cl .cr-cards .cr-card-actions { margin-top: auto; }
+.rp.cl .cr-card-actions .rp-btn { min-height: 40px; padding: 0 17px; font-size: 14px; }
+.rp.cl .cr-card-actions .cr-remind-form { flex: 1 1 100%; }
+.rp.cl .cr-next-step { display: flex; align-items: center; gap: 14px; padding-top: 16px; border-top: 1px solid var(--rp-divider); }
+.rp.cl .cr-invite-line { display: flex; gap: 8px; margin-top: 14px; }
+.rp.cl .cr-invite-line .rp-field { flex: 1; min-width: 0; margin: 0; }
+.rp.cl .cr-invite-line :is(.rp-input, .rp-btn) { min-height: 44px; }
+.rp.cl .cr-side-stack { display: grid !important; grid-template-rows: auto 1fr; gap: 16px; }
+
+.rp.cl .cr-wants { flex: none; }
+.rp.cl .cr-rows[aria-label="The waitlist"] .cr-row-line { gap: 14px 18px; }
+.rp.cl .cr-rows[aria-label="The waitlist"] .cr-row-line > :is(.cr-row-btn, .cr-fact-chip) { justify-content: center; width: 92px; }
+
+/* From sign-up to first order: a column a step. */
+.rp.cl .cr-steps-up { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-steps-up li { display: grid; grid-template-rows: 164px 36px; gap: 8px; font-size: 14px; line-height: 1.28; }
+.rp.cl .cr-steps-up div { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.rp.cl .cr-steps-up b { font: 600 20px/1.1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+.rp.cl .cr-steps-up i { display: block; min-height: 6px; border-radius: 10px; background: color-mix(in srgb, var(--cl-on-tile) 62%, transparent); }
+.rp.cl .cr-steps-up li:first-child i { background: var(--cl-on-tile); }
+.rp.cl .cr-steps-up li[data-none] i { background: color-mix(in srgb, var(--cl-on-tile) 18%, transparent); }
+
+/* Pictures of the websites shops wear, with how many wear each. */
+.rp.cl .cr-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-gallery p { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; font-size: 15px; font-weight: 600; }
+.rp.cl .cr-gallery p span { font-weight: 400; color: var(--rp-text-muted); }
+.rp.cl .cr-gallery > li { display: flex; flex-direction: column; min-width: 0; }
+.rp.cl .cr-gallery .cr-shot { width: 100%; }
+.rp.cl .cr-gallery .cr-shot img { position: absolute; inset: 0; }
+.rp.cl .cr-foot-note a { color: inherit; text-underline-offset: 3px; }
+.rp.cl .cr-gallery-own { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 12px; background: var(--cl-lilac); color: var(--cl-on-tile); }
+
+/* Test shops, and rows that hold a bar, a pick-list or a switch. */
+.rp.cl .cr-small-head { margin: 0 0 9px; font: 600 15px/1.35 var(--rp-font-body); }
+.rp.cl .cr-test-card .cr-card-head > .cr-shot { width: 150px; }
+.rp.cl .cr-test-card .cr-card-head h2 { font-size: 20px; }
+.rp.cl .cr-test-card .cr-journey-step { min-height: 40px; padding: 0 2px; font-size: 13px; }
+.rp.cl .cr-row-pick { flex: none; width: 190px; min-height: 40px; padding-block: 0; font-size: 14px; }
+.rp.cl .cr-row-switch .cr-switch-track { width: 46px; height: 28px; border-radius: 14px; }
+.rp.cl .cr-row-switch .cr-switch-track::after { top: 3px; left: 3px; width: 22px; height: 22px; }
+.rp.cl .cr-row-switch .cr-switch-input { width: 46px; height: 28px; }
+.rp.cl .cr-row-switch .cr-switch-input:checked + .cr-switch-track::after { transform: translateX(18px); }
+.rp.cl .cr-row-bar { flex: 0 1 320px; min-width: 120px; }
+.rp.cl .cr-figure-tile > .cr-share, .rp.cl .cr-figure-tile > .cr-fill { margin-top: 18px; }
+.rp.cl .cr-figure-tile > .rp-btn { width: auto; margin-top: 14px; }
+.rp.cl .cr-figure-tile input[type="month"] { width: auto; min-height: 36px; padding-block: 0; border-radius: 18px; }
+.rp.cl .cr-ceiling[hidden] { display: none; }
+
+/* A shop's own tabs: its making steps, two columns of rows on a wide tile, a quiet note, and what was done when. */
+.rp.cl .cr-figure-tile > .rp-btn { align-self: flex-start; }
+.rp.cl .cr-steps-list { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.rp.cl .cr-steps-list li { position: relative; padding: 7px 0 7px 32px; font-size: 14px; line-height: 1.45; counter-increment: step; }
+.rp.cl .cr-steps-list li::before { content: counter(step); position: absolute; left: 0; top: 7px; width: 21px; height: 21px; border-radius: 50%; background: color-mix(in srgb, currentColor 13%, transparent); font-size: 12px; line-height: 21px; text-align: center; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-steps-list li[data-stopped] { font-weight: 600; }
+.rp.cl .cr-steps-list li p { margin: 2px 0 0; font-weight: 400; overflow-wrap: anywhere; }
+.rp.cl .cr-rows-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 40px; }
+.rp.cl .cr-board-tile div:has(> .cr-rows) + div > .cr-rows { margin-top: 10px; border-top: 1px solid var(--rp-divider); }
+.rp.cl #shop-page .cr-rows + .cr-card-actions, .rp.cl #shop-page .cr-rows + .rp-btn { margin-top: 22px; }
+.rp.cl #shop-page .cr-drawer-panel > * + * { margin-top: 16px; }
+.rp.cl #shop-page :is(.cr-todo-why, .rp-hint) + .cr-toolbar.cr-toolbar { margin: 16px 0 14px !important; }
+.rp.cl .cr-flag { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0 0; border: 0; }
+.rp.cl .cr-flag :is(b, small) { display: block; font-size: 15px; line-height: 1.4; }
+.rp.cl .cr-flag b { font-weight: 600; }
+.rp.cl .cr-flag small { font-size: 14px; color: var(--rp-text-muted); }
+.rp.cl .cr-small-head:not(:first-child) { margin-top: 22px; }
+.rp.cl #shop-page .cr-history { margin: 0; padding: 0; list-style: none; }
+.rp.cl #shop-page .cr-history li { display: flex; justify-content: space-between; gap: 6px 18px; padding: 10px 0; border-top: 1px solid var(--rp-divider); color: var(--rp-text); }
+.rp.cl #shop-page .cr-history li:first-child { border-top: 0; }
+.rp.cl #shop-page .cr-history li span { overflow-wrap: anywhere; }
+.rp.cl #shop-page .cr-history time { flex: none; font-family: var(--rp-font-body); color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+
+/* Tax rows with a mark, and the tile with the closest place. */
+.rp.cl .cr-tax { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 150px; gap: 14px 20px; }
+.rp.cl .cr-figure-tile > .cr-bar-lines { margin-top: 18px; }
+.rp.cl #all-payments { margin-top: 18px; }
+.rp.cl .cr-board-tile .rp-select { background-color: var(--rp-canvas); }
+.rp.cl .cr-cards > .cr-figure-tile { gap: 0; }
+.rp.cl .cr-board-tile[data-tint] .cr-shot:has(> span) { background: var(--cl-soft); }
+.rp.cl [data-page="payments"] .cr-boards > div { display: grid; }
+.rp.cl [data-page="backups"] .cr-boards { align-items: start; }
+
+@media (max-width: 1100px) {
+  .rp.cl .cr-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .rp.cl :is(.cr-cards, .cr-side-stack) { gap: 12px; }
+  .rp.cl .cr-figure-tile > .cr-figure { font-size: 40px; }
+  .rp.cl .cr-figure-tile > .cr-figure-small { font-size: 30px; }
+  .rp.cl .cr-art { right: 18px; bottom: 18px; width: 88px; height: 70px; }
+  .rp.cl .cr-with-art { min-height: 0; }
+  .rp.cl .cr-with-art > .cr-board-lead { max-width: calc(100% - 104px); min-height: 62px; }
+  .rp.cl .cr-card-head { gap: 12px; }
+  .rp.cl .cr-card-head > .cr-shot { width: 84px; }
+  .rp.cl .cr-card-actions .rp-btn { min-height: 44px; }
+  .rp.cl .cr-steps-up { gap: 7px; }
+  .rp.cl .cr-steps-up li { grid-template-rows: 130px 48px; font-size: 12px; }
+  .rp.cl .cr-note-tile { flex-wrap: wrap; gap: 12px 14px; align-items: flex-start; }
+  .rp.cl .cr-note-tile > .rp-btn { min-height: 44px; }
+  .rp.cl .cr-row-line > .cr-fact-chip { order: 5; }
+  .rp.cl .cr-bar-lines { column-gap: 10px; }
+  .rp.cl .cr-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .rp.cl .cr-rows[aria-label="The waitlist"] .cr-row-line { flex-wrap: nowrap; gap: 12px; }
+  .rp.cl .cr-rows[aria-label="The waitlist"] :is(.cr-wants, .cr-row-end) { display: none; }
+  .rp.cl .cr-test-card .cr-card-head > .cr-shot { width: 96px; }
+  .rp.cl .cr-test-card .cr-journey-step { min-height: 44px; }
+  .rp.cl .cr-row-pick { flex: 1 1 100%; width: 100%; min-height: 44px; }
+  .rp.cl .cr-row-line > .cr-row-switch { order: 0; }
+  .rp.cl .cr-row-line > .cr-row-bar { flex: 1 1 100%; order: 6; }
+  .rp.cl .cr-row-line:has(> .cr-face) > .cr-state { padding-left: 54px; }
+  .rp.cl .cr-rows-two { grid-template-columns: minmax(0, 1fr); }
+  .rp.cl .cr-rows-two .cr-rows + .cr-rows { margin-top: 10px; border-top: 1px solid var(--rp-divider); }
+  .rp.cl .cr-row-line > .cr-card-actions { order: 7; flex: 1 1 100%; margin-top: 6px; padding-left: 52px; }
+  .rp.cl #shop-page .cr-history li { flex-direction: column; }
+  .rp.cl .cr-steps-list li { padding-block: 9px; }
+  .rp.cl .cr-tax { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; }
+  .rp.cl .cr-tax > :is(.cr-tax-meter, .cr-state) { grid-column: 2; }
+}
+/* Half a screen: a row with a figure or a button still fits on one line. */
+@media (min-width: 600px) and (max-width: 767px) {
+  .rp.cl .cr-row-line:has(> .cr-row-end + .cr-row-btn, > .cr-state + :is(.cr-row-end, .rp-btn.cr-row-btn)) { flex-wrap: nowrap; }
+  .rp.cl .cr-row-line:has(> .cr-row-end + .cr-row-btn, > .cr-state + :is(.cr-row-end, .rp-btn.cr-row-btn)) > .cr-state { flex: 0 0 116px; padding-left: 0; }
 }

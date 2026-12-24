@@ -48,7 +48,7 @@ export function guideOf(record) {
   const look = website ? [{ id: "look", title: "Choose the website's look", done: Boolean(record.look) }] : [];
   const steps = [
     { id: "plan", title: "Pick what to set up", done: Boolean(record.plan) },
-    { id: "details", title: "Press details", done: Boolean(record.pressName && record.sells && record.country) },
+    { id: "details", title: "Shop details", done: Boolean(record.pressName && record.sells && record.country) },
     ...(record.moving === "fresh" ? [...look, books] : [books, ...look]),
     // Optional, as in the shop's guide: the free address always works.
     ...(website ? [{ id: "domain", title: "Choose the web address", done: record.domainChoice === "free" || (record.domainChoice === "own" && Boolean(record.domain)), optional: true }] : []),

@@ -1,24 +1,27 @@
-// Test lab (Julian's mockup 2a, 8 December 2026): one card per test shop with its customer journey as a stepper, the
-// sandbox settings apart from the tools, "Act as this shop" the one primary button. Pure DOM builders, no innerHTML.
+// Test shops (control-room/README.md "Redesign five"): a card per test shop with its picture, how it is, what it pretends
+// to be as a row of steps, what else can be pretended as rows, and "Open as the owner" the one main button. Pure DOM.
+import { cardActions, cardHead, chips } from "./tiles.js";
+import { rows } from "./rows.js";
 
 /** The journey in order, each step's short name and tint. Ids are the scenario ids in services/test-shops/scenarios.js. */
 export const JOURNEY = Object.freeze([
-  { id: "day-1", words: "Day 1", tint: "apricot" },
-  { id: "mid-setup", words: "Setup", tint: "apricot" },
-  { id: "trial-ending", words: "Trial", tint: "sky" },
-  { id: "live-paying", words: "Paid", tint: "mint" },
+  { id: "day-1", words: "New", tint: "apricot" },
+  { id: "mid-setup", words: "Setting up", tint: "apricot" },
+  { id: "trial-ending", words: "On trial", tint: "sky" },
+  { id: "live-paying", words: "Paying", tint: "mint" },
   { id: "payment-declined", words: "Declined", tint: "alert" },
   { id: "paused", words: "Paused", tint: "lilac" },
   { id: "closed", words: "Closed", tint: "line" },
 ]);
 
 const PAYOUTS = [
-  ["live", "Payouts: Connected & live"],
-  ["not_started", "Payouts: Not started"],
-  ["needs_details", "Payouts: Needs details"],
-  ["payouts_paused", "Payouts: Paused"],
+  ["live", "Connected and live"],
+  ["not_started", "Not started"],
+  ["needs_details", "Needs details"],
+  ["payouts_paused", "Paused"],
 ];
 
+const day = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric" });
 const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** "Test purchase passed, 8 Dec, 09:41" or "… failed at check 3, …". */
@@ -69,7 +72,6 @@ export function renderTestLabTile({
   scenarios = [],
   el,
   button,
-  pill,
   outLink,
   testShopAdminButton,
   askYes,
@@ -77,10 +79,11 @@ export function renderTestLabTile({
   onPreviewEmails,
   onPreviewSignup,
   onReset,
+  website = () => null,
 }) {
   const live = shop.status === "live";
-  const healthTone = { ok: "success", watch: "warning", problem: "danger" }[shop.health?.level] ?? "success";
-  const healthLabel = { ok: "OK", watch: "Look", problem: "Problem" }[shop.health?.level] ?? "OK";
+  const health = { ok: { words: "Working", tint: "mint" }, watch: { words: "Needs a look", tint: "apricot" }, problem: { words: "Has a problem", tint: "alert" } }[shop.health?.level] ?? { words: "Working", tint: "mint" };
+  const newest = shop.lastUpdate?.version && shop.lastUpdate.version === shop.version;
   const activeId = shop.scenario || "live-paying";
   const summaries = Object.fromEntries(scenarios.map((s) => [s.id, s.summary || s.label]));
   const offered = new Set(scenarios.map((s) => s.id));
@@ -106,7 +109,7 @@ export function renderTestLabTile({
     return segment;
   });
 
-  const payoutSelect = el("select", { className: "cr-sandbox-select", ariaLabel: `Payouts for ${shop.pressName}`, disabled: !live },
+  const payoutSelect = el("select", { className: "rp-input cr-row-pick", ariaLabel: `Taking money at ${shop.pressName}`, disabled: !live },
     ...PAYOUTS.map(([value, words]) => el("option", { value, textContent: words, selected: (shop.samplePaymentsState || "live") === value })));
   payoutSelect.addEventListener("change", () => onSwitchScenario(shop, activeId, { samplePaymentsState: payoutSelect.value }));
 
@@ -127,32 +130,30 @@ export function renderTestLabTile({
   emailsItem.addEventListener("click", busy(emailsItem, async () => { preview.open = false; await onPreviewEmails(shop); }));
   preview.append(el("div", { className: "cr-menu-list", role: "menu" }, signupItem, emailsItem));
 
-  const reset = button("Reset samples", "ghost", { disabled: !live });
-  reset.classList.add("cr-text-danger");
-  reset.setAttribute("aria-label", `Reset samples: ${shop.pressName}`);
+  const reset = button("Start its samples again", "ghost", { disabled: !live });
+  reset.setAttribute("aria-label", `Start the samples of ${shop.pressName} again`);
   reset.addEventListener("click", async () => {
-    if (!(await askYes(`Put ${shop.pressName}'s sample products back as they started? Its orders and settings stay as they are.`, { yes: "Reset samples" }))) return;
+    if (!(await askYes(`Put ${shop.pressName}'s sample products back as they started? Its orders and settings stay as they are.`, { yes: "Start them again" }))) return;
     await busy(reset, () => onReset(shop))();
   });
 
   const domains = Array.isArray(shop.sampleDomains) ? shop.sampleDomains.length : 0;
 
-  return el("article", { className: "cr-tile cr-test-tile", dataset: { testShop: shop.kind ?? "" } },
-    el("div", { className: "cr-test-top" },
-      el("h3", { className: "cr-test-name", textContent: shop.kindWords ?? shop.pressName }),
-      pill(healthTone, healthLabel)),
-    el("p", { className: "cr-test-meta" },
-      el("span", { textContent: [shop.pressName, sellsWords(shop)].filter(Boolean).join(" · ") }),
-      ...releaseDetails(shop).map(textContent => el("span", { className: "cr-mono", textContent })),
-      el("span", { textContent: shop.checkout?.ready === false ? "Test checkout pending. " + shop.checkout.action : previousCheck(shop) ? "Test checkout pending" : checkWords(shop.lastCheck) })),
-    el("div", { className: "cr-journey", role: "group", ariaLabel: `Customer state for ${shop.pressName}` }, ...steps),
-    el("div", { className: "cr-sandbox" },
-      payoutSelect,
-      el("label", { className: "cr-switch" }, twoStep, el("span", { className: "cr-switch-track", ariaHidden: "true" }), "Require 2-step on billing")),
-    el("p", { className: "cr-test-hint", textContent: domains ? `${domains} *.example ${domains === 1 ? "domain" : "domains"} active` : "Use any *.example domain in Settings › General" }),
-    el("div", { className: "cr-test-actions" },
-      testShopAdminButton(shop, "primary", "Act as this shop"),
-      shop.storefrontUrl ? outLink(shop.storefrontUrl, "Open shop", "secondary") : null,
-      preview,
-      reset));
+  const purchase = shop.checkout?.ready === false ? { sub: shop.checkout.action.replace(/^Connect test checkout\. t/, "T").replace(/\s*\(setup step \d+\)/, ""), words: "Not yet", level: "none" }
+    : previousCheck(shop) ? { sub: "The last one was on an older update", words: "Try again", level: "warn" }
+    : shop.lastCheck ? { sub: checkWords(shop.lastCheck), words: shop.lastCheck.ok ? "Passed" : "Failed", level: shop.lastCheck.ok ? "good" : "bad" } : { sub: "Buy and refund something with a pretend card", words: "Not yet", level: "none" };
+
+  return el("article", { className: "cr-tile cr-board-tile cr-test-card", dataset: { testShop: shop.kind ?? "" } },
+    cardHead({ el }, { name: shop.pressName, website: website(shop), sub: sellsWords(shop).replace(/^./, (c) => c.toUpperCase()) }),
+    chips({ el }, [health, !live ? { words: "Not switched on", tint: "apricot" } : null, shop.updatedAt ? { words: `${newest ? "Newest update" : "Older update"}, ${day(shop.updatedAt)}`, tint: newest ? null : "apricot" } : null]),
+    el("div", {}, el("h3", { className: "cr-small-head", textContent: "Pretend this shop is" }),
+      el("div", { className: "cr-journey", role: "group", ariaLabel: `What ${shop.pressName} pretends to be` }, ...steps)),
+    rows({ el }, [
+      { mark: "card", tint: "sky", title: "Taking money", sub: "Pretend how far its bank details are", action: payoutSelect },
+      { mark: "lock", tint: "lilac", title: "Second step on billing", sub: "Ask for a code before a card changes", action: el("label", { className: "cr-switch cr-row-switch" }, twoStep, el("span", { className: "cr-switch-track", ariaHidden: "true" }), el("span", { className: "rp-sr-only", textContent: `Second step on billing at ${shop.pressName}` })) },
+      { mark: "tag", tint: "apricot", title: "Test purchase", ...purchase },
+      { mark: "globe", tint: "mint", title: "Its own web address", sub: domains ? `${domains} made-up ${domains === 1 ? "address" : "addresses"} in use` : "Add any address ending in .example in its settings" },
+    ], { label: `What ${shop.pressName} pretends` }),
+    el("details", { className: "cr-row-fold cr-fold-plain" }, el("summary", { textContent: "Which update it runs" }), ...releaseDetails(shop).map((textContent) => el("p", { className: "cr-foot-note", textContent }))),
+    cardActions({ el }, testShopAdminButton(shop, "primary", "Open as the owner"), shop.storefrontUrl ? outLink(shop.storefrontUrl, "See the shop", "secondary") : null, preview, reset));
 }

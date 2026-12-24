@@ -61,6 +61,7 @@ test("across new shops, admins only", async () => {
   assert.equal(body.days, 90);
   assert.equal(body.shops, 3);
   assert.deepEqual(body.stages.map((s) => s.count), [3, 2, 1, 1, 1, 1]);
+  assert.deepEqual(Object.fromEntries(body.stopped.map((s) => [s.shopId, s.stage])), { moth: "firstOrder", wasp: "reachedHome", newt: "signedUp" }, "and where each one is now");
   assert.deepEqual(body.unread, []);
 });
 

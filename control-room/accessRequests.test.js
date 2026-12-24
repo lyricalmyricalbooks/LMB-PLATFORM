@@ -212,7 +212,7 @@ test("view mode still works without a yes; the account page lists the last 10 vi
 
 test("the pages: the shop drawer asks the press and opens on a yes; the account page answers and lists visits", () => {
   const room = readFileSync(new URL("./app.js", import.meta.url), "utf8");
-  assert.match(room, /"Ask the press"/);
+  assert.match(room, /"Ask the owner"/);
   assert.match(room, /"Open their admin"/);
   assert.doesNotMatch(room, /button\("Make changes"/);
   const account = readFileSync(new URL("../accounts/app.js", import.meta.url), "utf8");

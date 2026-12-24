@@ -1,6 +1,9 @@
 // Shops past their date, on Shops, Closed: one tile, only when there is something in it. Each row says what the shop
 // still holds and has one button, Delete for good. Pure DOM through the `el` and `button` the page passes in.
 
+import { board } from "./rows.js";
+import { cardActions, cardHead, chips } from "./tiles.js";
+
 const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString("en-CA")} ${n === 1 ? one : many}`;
 
 /** "2.4 MB" for a number of bytes. */
@@ -10,14 +13,14 @@ export function sizeWords(bytes) {
   return `${(bytes / 1e9).toFixed(2)} GB`;
 }
 
-/** What the shop still holds, in one line. */
-export function holdsWords(holds) {
+/** What the shop still holds, a few words each. */
+export function holdsList(holds) {
   return [
     plural(holds.records, "record"),
     holds.files === null ? null : holds.files ? `${plural(holds.files, "file")} (${sizeWords(holds.bytes)})` : "no files",
     holds.backups ? `${plural(holds.backups, "backup file")}, kept 30 more days` : null,
     holds.addresses.length ? holds.addresses.join(", ") : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean);
 }
 
 /** The question before deleting: what goes, and that it can't come back. */
@@ -27,7 +30,7 @@ export const deleteQuestion = (name) => `Delete ${name} for good? Its website, p
  * Fills `target` with the tile (or empties it when nothing is due) and gives back the ids of the shops in it. `api(method, path, body)`, `ask(words)` -> yes,
  * `say(words)` for the page's status line, `when(iso)` for a date, `done()` after a shop is deleted.
  */
-export async function showClosedShops({ target, el, button, api, ask, say, when, done = () => {} }) {
+export async function showClosedShops({ target, el, button, api, ask, say, when, websiteOf = () => null, done = () => {} }) {
   let answer;
   try {
     answer = await api("GET", "/control/closed-shops");
@@ -40,19 +43,17 @@ export async function showClosedShops({ target, el, button, api, ask, say, when,
   if (!answer.shops.length) { target.replaceChildren(); return []; }
 
   const rows = answer.shops.map((shop) => {
-    const holds = el("p", { className: "cr-closed-holds", textContent: answer.available ? "Counting what it holds…" : "Deleting isn't switched on here." });
+    const holds = el("div", {}, el("p", { className: "cr-board-lead", textContent: answer.available ? "Counting what it holds…" : "Deleting isn’t switched on here." }));
     const remove = button("Delete for good", "danger", { disabled: true });
-    const row = el("li", { className: "cr-closed-row" },
-      el("div", { className: "cr-closed-words" },
-        el("p", { className: "cr-closed-name" }, el("b", { textContent: shop.pressName }),
-          el("span", { textContent: ` closed ${when(shop.closedAt)}, due since ${when(shop.deleteAfter)}` })),
-        holds,
-        shop.problem ? el("p", { className: "cr-closed-problem", textContent: `Last try didn't finish: ${shop.problem}` }) : null),
-      remove);
+    const row = board({ el }, { tint: "apricot" },
+      cardHead({ el }, { name: shop.pressName, website: websiteOf(shop.shopId), off: true, sub: `Closed ${when(shop.closedAt)}. Ready to delete since ${when(shop.deleteAfter)}.` }),
+      holds,
+      shop.problem ? el("p", { className: "cr-board-lead", textContent: `The last try didn’t finish: ${shop.problem}` }) : null,
+      cardActions({ el }, remove));
     if (answer.available) {
       api("POST", "/control/closed-shops/holds", { shopId: shop.shopId }).then(
-        (found) => { holds.textContent = holdsWords(found.holds); remove.disabled = false; },
-        (failure) => { holds.textContent = failure.message; },
+        (found) => { holds.replaceChildren(chips({ el }, holdsList(found.holds))); remove.disabled = false; },
+        (failure) => { holds.replaceChildren(el("p", { className: "cr-board-lead", textContent: failure.message })); },
       );
     }
     remove.addEventListener("click", async () => {
@@ -72,9 +73,8 @@ export async function showClosedShops({ target, el, button, api, ask, say, when,
     return row;
   });
 
-  target.replaceChildren(el("div", { className: "rp-card cr-closed-card" },
-    el("h2", { className: "cr-card-title", textContent: answer.shops.length === 1 ? "1 shop is ready to delete" : `${answer.shops.length} shops are ready to delete` }),
-    el("p", { className: "rp-hint", textContent: "Closed for 90 days, with both warning emails sent. Nothing is deleted until you press the button." }),
-    el("ul", { className: "cr-closed-list" }, ...rows)));
+  target.replaceChildren(el("div", { className: "cr-boards-stack" },
+    el("div", { className: "cr-cards" }, ...rows),
+    el("p", { className: "cr-foot-note", textContent: "Closed for 90 days, with both warning emails sent. Nothing is deleted until you press the button." })));
   return answer.shops.map((shop) => shop.shopId);
 }
