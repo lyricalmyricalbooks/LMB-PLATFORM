@@ -24,3 +24,7 @@ Choices made while building:
   page say "card orders". Each line is kept nine days, enough to compare with the same day last week.
 - Visits to Colophon's website are counted without cookies, names or addresses, so one person on two days is two visits. A
   browser that asks not to be tracked isn't counted.
+- A shop gets at most one moment a week and one card for it, and a card is never sent by itself.
+- News travels with its picture inside the message, so nothing has to be uploaded or fetched, and each shop holds the three
+  newest cards at most. Closing one closes it for the whole shop. An older shop admin shows the words as a banner.
+- A round number of orders is only claimed for a shop whose orders have been counted since it was new.

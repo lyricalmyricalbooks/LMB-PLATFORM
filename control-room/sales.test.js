@@ -140,3 +140,13 @@ test("what works right now: only what was checked, a broken main address first, 
   assert.equal(say({ health: { checks: { pages: { ok: true }, checkout: { ok: false }, backup: { ok: false } } } }, "v3").join(" | "), "good: Website opens | bad: Shoppers can’t pay | bad: Wasn’t backed up last night | off: An update is waiting");
   assert.deepEqual(say({ status: "making" }), []);
 });
+
+test("orders that fall out of the twelve weeks stay in the shop's total, and an older shop's total stays unknown", async () => {
+  const day = (days) => ago(days).slice(0, 10);
+  const sales = { at: ago(1), days: { [day(90)]: { orders: 4, cents: 100 }, [day(9)]: { orders: 2, cents: 100 } }, fair: { [day(88)]: { orders: 3, cents: 100 } }, firstOrderOn: day(90), earlier: 5 };
+  const count = (more) => countSales({ row: row(more), shopData: fakeShopData(), nowMs: NOW });
+  assert.equal((await count({ sales })).earlier, 12);
+  assert.equal((await count({ sales: { ...sales, earlier: null } })).earlier, null);
+  assert.equal((await count({})).earlier, 0, "a new shop starts at none");
+  assert.equal((await count({ createdAt: ago(400) })).earlier, null);
+});

@@ -146,7 +146,8 @@ import { deliveryReader } from "../control-room/delivery.js";
 import { fakeDeliveryStats, fakeShopNotes } from "../control-room/visibilityFakes.js";
 import { createJobs } from "../services/jobs/index.js";
 import { fakeJobRuns } from "../services/jobs/fakes.js";
-import { createPressMessages, messageRoutes } from "../control-room/messages.js";
+import { cardPictureRoutes, createPressMessages, messageRoutes } from "../control-room/messages.js";
+import { createWeek, weekRoutes } from "../control-room/week.js";
 import { fakePressMessages } from "../control-room/messagesFakes.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { createCostReader } from "../services/costs/costs.js";
@@ -402,7 +403,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now: clock.date });
   // Messages to presses (19.14), what each shop costs (19.15; no billing export in the practice world, so the empty
   // state) and a press's data on request (19.16).
-  const pressMessages = createPressMessages({ store: fakePressMessages(), registry, auditLog, shopData, email, activity, admins, now: clock.date });
+  const pressMessageStore = fakePressMessages();
+  const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now: clock.date });
+  const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now: clock.date });
   // What each shop used, kept by month (seedRoom.js fills it), and the helper's ceiling: the Costs page has both.
   const usageRecords = new Map();
   const usageMeters = { get: async (shopId, month) => usageRecords.get(`${shopId}_${month}`) ?? null, set: async (shopId, month, record) => { usageRecords.set(`${shopId}_${month}`, record); } };
@@ -525,13 +528,14 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...notSellingRoutes(notSelling),
     ...driftRoutes(driftDesk),
     ...messageRoutes(pressMessages),
+    ...weekRoutes(week),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
     ...sloRoutes(createSloDesk({ admins, metrics: createMetrics() })),
     ...secretsRoutes(createSecretsDesk({ admins })),
   };
   const door = createApi({
-    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.
     limits: createLimits({ throttle: fakeThrottle(), admins, limits: generousLimits(), now: clock.date, log: () => {} }),
     log: () => {},
@@ -542,7 +546,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
-    pressMessages, costsDesk, dataExports, exportStorage,
+    pressMessages, pressMessageStore, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.
