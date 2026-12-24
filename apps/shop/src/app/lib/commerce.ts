@@ -4,6 +4,7 @@ import { cleanAcquisition } from "./visitSource";
 import { inEditorPreview, trackingAllowed } from "./trackingGuard";
 import { analyticsKey, cleanSearchTerm, deviceOf } from "./analyticsKeys";
 import { orderDay } from "./shopDay";
+import { noteTryoutOrder } from "../features/site/tryout";
 import { lite } from "../../lib/lite";
 import { shopCurrency } from "../../lib/shopProfile";
 
@@ -428,6 +429,7 @@ export const funnelApi = {
     let storage: Storage | null = null;
     try { storage = typeof window !== "undefined" ? window.localStorage : null; } catch { storage = null; }
     if (!shouldCountPurchase(orderId, order, storage)) return;
+    noteTryoutOrder();
     // Google Analytics revenue is money received: a manual (e-Transfer/cash) order still waiting for payment isn't sent.
     const purchase = order?.paymentStatus === "paid" ? purchaseEvent(orderId, order) : null;
     if (purchase) {

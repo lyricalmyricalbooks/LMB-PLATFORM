@@ -20,7 +20,7 @@ import { MORE_SETTINGS, STYLE_SUBSECTIONS, THEME_HEADINGS, TEXT_HEADINGS, textSu
 
 export type StudioTab = "sections" | "style" | "text" | "menus" | "pages" | "media";
 export type StudioActionId =
-  | "save" | "publish" | "discard" | "history" | "schedule" | "check" | "preview-tab" | "undo" | "redo"
+  | "save" | "publish" | "discard" | "history" | "schedule" | "try-first" | "check" | "preview-tab" | "undo" | "redo"
   | "device-desktop" | "device-tablet" | "device-mobile" | "mode-toggle" | "autofit-page" | "add-section" | "fill-page-seo"
   | "workbench-health" | "workbench-changes" | "workbench-setup" | "brand-kit" | "site-health" | "ai-draft";
 
@@ -197,7 +197,8 @@ const ACTIONS: { id: StudioActionId; title: string; keywords: string }[] = [
   { id: "publish", title: "Publish to the live shop", keywords: "go live release push shoppers make live put online save changes live customers see" },
   { id: "discard", title: "Discard draft", keywords: "throw away reset revert to live start over cancel changes" },
   { id: "history", title: "Version history", keywords: "restore previous older versions checkpoint save compare differences pin undo published go back" },
-  { id: "schedule", title: "Schedule publishing or a campaign", keywords: "schedule later timer date time campaign sale seasonal switch back automatically launch black friday christmas" },
+  { id: "try-first", title: "Try a change on half your shoppers", keywords: "try it first test compare half ab experiment which sells more better before publish" },
+  { id: "schedule", title: "Plan changes on a calendar", keywords: "schedule publishing calendar plan holiday later timer date time campaign sale seasonal switch back automatically launch black friday christmas" },
   { id: "check", title: "Website check (before publishing)", keywords: "health review accessibility problems warnings contrast alt text tap targets broken links speed seo pre-publish check errors mistakes" },
   { id: "preview-tab", title: "View website (your draft, in a new tab)", keywords: "preview in new tab full screen window open see my shop before publish draft" },
   { id: "undo", title: "Undo", keywords: "step back ctrl z mistake oops" },

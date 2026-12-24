@@ -9,7 +9,7 @@ import type { DiffItem } from "./designDiff";
 
 type Shot = { live: Snap | null; draft: Snap | null };
 
-export function StudioPublish({ items, firstTime, picture, sample, onFixSample, warning, health, busy, onSchedule, onPublish, onClose }: {
+export function StudioPublish({ items, firstTime, picture, sample, onFixSample, warning, health, busy, trying, onSchedule, onTry, onPublish, onClose }: {
   items: DiffItem[];
   /** Nothing was ever published, so shoppers see none of this yet. */
   firstTime: boolean;
@@ -20,7 +20,9 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
   /** What Studio Health found on this page, or null when there is nothing to look at. */
   health: { text: string; onReview: () => void } | null;
   busy: boolean;
-  onSchedule: () => void; onPublish: () => void; onClose: () => void;
+  /** Half the shoppers are trying a look now (Plan changes › Try it first); publishing ends that. */
+  trying: boolean;
+  onSchedule: () => void; onTry: () => void; onPublish: () => void; onClose: () => void;
 }) {
   const [shot, setShot] = useState<Partial<Shot>>({});
   const nothing = items.length === 0;
@@ -43,6 +45,7 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
   return (
     <Dialog open onClose={onClose} size="lg" mark={null} title={nothing ? "Nothing to publish yet" : "Ready to show this to shoppers?"} description={whereChanged(items)}
       footer={nothing ? undefined : <>
+        {!firstTime && !trying && <SecondaryButton onClick={onTry}>Try it first</SecondaryButton>}
         <SecondaryButton onClick={onSchedule}>Choose a time</SecondaryButton>
         <PrimaryButton disabled={busy} onClick={onPublish}>Publish now</PrimaryButton>
       </>}>
@@ -55,6 +58,7 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
           </div>
           <ul className="studio-publish-changes" aria-label="What changes" data-publish-count={items.length}>{changeChips(items).map(text => <li key={text}>{text}</li>)}</ul>
           {warning && <p className="studio-dialog-warn" role="status" data-publish-live-check-failed>{warning}</p>}
+          {trying && <p className="studio-dialog-warn" role="status" data-publish-trying>Half your shoppers are trying another look. Publishing ends that. <button type="button" className="studio-link-button" onClick={onTry}>See how it’s going</button></p>}
           {sample && <div className="studio-publish-sample" data-publish-samples>
             <p>Still the sample: {sample}.</p>
             <SecondaryButton onClick={onFixSample}>Fix these first</SecondaryButton>

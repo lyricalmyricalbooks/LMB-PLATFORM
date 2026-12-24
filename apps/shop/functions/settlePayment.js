@@ -7,6 +7,7 @@ const { readBooks, writeStock } = require("./inventory");
 const { chargedRedemptions, readGiftCards, debitShortfall, writeGiftCardChange } = require("./giftCards");
 const { discountUsedUp } = require("./paymentGuards");
 const { releaseStockForOrder } = require("./stockHolds");
+const { countTryoutBuyer } = require("./tryoutCount");
 
 // Does a sandbox (test-card) payment on this order take stock like a live one? Only on the platform's test shop
 // (shopConfig.testShop, plan 1.31b), so its release check can see stock drop and come back on refund, and for a
@@ -55,6 +56,7 @@ function createSettlement({ db, increment, testShop = false }) {
     const orderRef = db.collection("orders").doc(orderId);
     let result = null;
     let revenue = null;
+    let paidOrder = null;
     await db.runTransaction(async transaction => {
       revenue = null; // a retried attempt must not keep the last attempt's value
       const orderDoc = await transaction.get(orderRef);
@@ -113,6 +115,7 @@ function createSettlement({ db, increment, testShop = false }) {
       }
       transaction.update(orderRef, update);
       revenue = test ? null : Number(order.total) || 0;
+      paidOrder = order;
       result = { paid: true };
     });
 
@@ -120,6 +123,7 @@ function createSettlement({ db, increment, testShop = false }) {
     if (revenue !== null) {
       const today = new Date().toISOString().split("T")[0];
       await db.collection("analytics").doc(today).set({ date: today, orders: increment(1), revenue: increment(revenue) }, { merge: true });
+      await countTryoutBuyer(db, paidOrder, increment);
     }
     // The stock is now taken for real; the checkout hold has done its job.
     if (result.paid || result.reason === "already-paid") await releaseStockForOrder(db, orderId);
