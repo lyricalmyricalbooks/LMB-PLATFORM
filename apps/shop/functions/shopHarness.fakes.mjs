@@ -26,7 +26,7 @@ function resolvePatch(current, patch) {
 
 export function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000, mail = false } = {}) {
   docs.settings ||= { website: {} };
-  const stripeCalls = { refunds: [], intents: [] }, emails = [];
+  const stripeCalls = { refunds: [], intents: [], sessions: [] }, emails = [];
   const store = (name) => (docs[name] ||= {});
   const docRef = (name, id) => ({
     _name: name, _id: id, id,
@@ -83,7 +83,7 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
         create: async (payload, options) => { stripeCalls.refunds.push({ payload, options }); return { id: `re_${stripeCalls.refunds.length}`, status: stripeRefundStatus, amount: payload.amount ?? refundDefault, currency: 'cad' }; },
       };
       this.disputes = { list: async () => ({ data: [] }) };
-      this.checkout = { sessions: { create: async () => ({ id: 'cs_x', url: 'https://x' }), retrieve: async id => ({ id, status: 'open', payment_status: 'unpaid' }) } };
+      this.checkout = { sessions: { create: async payload => { stripeCalls.sessions.push(payload); return { id: 'cs_x', url: 'https://x' }; }, retrieve: async id => ({ id, status: 'open', payment_status: 'unpaid' }) } };
       this.webhooks = { constructEvent: body => JSON.parse(body) };
     }
   };

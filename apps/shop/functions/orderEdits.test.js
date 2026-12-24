@@ -1,10 +1,8 @@
 // Changing a paid order, run through the real index.js: the money that comes off, what goes on, and what is left.
 import { describe, expect, test } from 'vitest';
 import { baseSettings, harness, pickup } from './shopHarness.fakes.mjs';
-import { giftCardId } from './giftCards.js';
 import { changeProblem, readChange, worthOf } from './orderEdits.js';
 
-const HST = { rates: [{ id: 'hst', name: 'HST', country: 'CA', region: 'ON', rate: 13, enabled: true }] };
 const products = () => ({
   tea: { status: 'published', title: 'Loose leaf tea', format: 'Homeware', retailPrice: 18, trackInventory: true, stockLevel: 5 },
   jam: { status: 'published', title: 'Strawberry jam', format: 'Homeware', retailPrice: 12, trackInventory: true, stockLevel: 5 },
@@ -75,9 +73,12 @@ describe('the customer owes', () => {
     expect(stock(app).tea).toBe(6);
     expect(app.emails).toHaveLength(1);
     expect(app.emails[0].to).toContain('dana@example.com');
-    const pay = await app.call('createStripeCheckoutSession', { orderId: id, currency: 'cad', paymentElement: true }, { orderKey: more.trackingKey });
-    expect([pay.code, pay.value]).toEqual([200, expect.anything()]);
-    expect(app.stripeCalls.intents[0].amount).toBe(1300);
+    // The order page opens the card company's own page: one line, for the difference and nothing else.
+    const pay = await app.call('createStripeCheckoutSession', { orderId: id, currency: 'cad', embedded: false }, { orderKey: more.trackingKey });
+    expect([pay.code, pay.value]).toEqual([200, expect.objectContaining({ url: 'https://x' })]);
+    const lines = JSON.parse(JSON.stringify(app.stripeCalls.sessions[0].line_items));
+    expect(lines).toEqual([{ quantity: 1, price_data: { currency: 'cad', unit_amount: 1300, product_data: { name: "What's left to pay" } } }]);
+    expect(app.docs.orders[id].expectedAmountMinor).toBe(1300);
   });
   test('paid another way, or let go: the added order is settled now and the stock follows', async () => {
     const app = shop();

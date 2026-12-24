@@ -2927,6 +2927,9 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
+  const { changeApi } = await import("../app/admin/orderChange/changeApi");
+  const { sampleChange } = await import("./sampleChange");
+  Object.assign(changeApi, sampleChange(new URLSearchParams(location.search).get("change") || "", orders, products));
   // Checkout questions, and the newest order to pack with its answers.
   const settingsNow = api.getSettings;
   api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });

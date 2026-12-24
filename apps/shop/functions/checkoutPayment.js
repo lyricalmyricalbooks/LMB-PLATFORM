@@ -320,10 +320,11 @@ function checkoutPaymentActions({
 
       // Gift cards pay part of the order: the card is charged only what is left. Stripe's hosted page can't show that,
       // so it takes gift cards on the card form only; Square's page shows the gift card's share and charges the rest
-      // (code plan 5.3).
+      // (code plan 5.3). A link for what a changed order still owes (orderEdits.js) is one line for just that amount.
       const giftCardMinor = Math.round(giftCardAmount * exchangeRate * 100);
       const chargeMinor = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0) - giftCardMinor;
-      if (giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage) {
+      const owedOnly = giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage && order.source === "payment_link";
+      if (giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage && !owedOnly) {
         res.status(400).json({ error: "Gift cards can be used with the card form on the checkout page.", code: "gift_card_rejected" });
         return;
       }
@@ -443,13 +444,15 @@ function checkoutPaymentActions({
       const sessionAmount = chargeMinor;
       const sessionMinute = Math.floor(Date.now() / 60000);
       const session = await card.createCheckoutSession({
-        line_items: lineItems,
+        line_items: owedOnly
+          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: String(order.locale || "").startsWith("fr") ? "Reste à payer" : "What's left to pay" }, unit_amount: chargeMinor }, quantity: 1 }]
+          : lineItems,
         mode: "payment",
         client_reference_id: orderId,
         customer_email: order.customer.email,
         ...(shouldUseStripeAutomaticTax(settings) ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } } : {}),
         // Only a provider whose page shows it (Square) is ever given a gift card's share; it is refused above otherwise.
-        ...(giftCardMinor > 0 ? { gift_card_minor: giftCardMinor } : {}),
+        ...(giftCardMinor > 0 && !owedOnly ? { gift_card_minor: giftCardMinor } : {}),
         // Let Stripe select eligible methods from Dashboard configuration.
         // Delayed methods remain unpaid until the success webhook settles them.
         payment_intent_data: {

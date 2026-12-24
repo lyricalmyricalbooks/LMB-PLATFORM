@@ -3,7 +3,7 @@
 // refund restock defaults, Sync with Stripe on paid orders, shipping live-rate rules, box-set weights,
 // discount claims, PayPal total, gift-card adjust history and secret bindings.
 import { test, expect } from 'vitest';
-import { harness, baseSettings, pickup, realRequire, source } from './shopHarness.fakes.mjs';
+import { harness, baseSettings, realRequire, source } from './shopHarness.fakes.mjs';
 import { failedRefundId, ordersDueReversalCheck } from './stripeRecovery.js';
 import { refundRetrySuffix } from './partialRefund.js';
 import { sameOrderLines } from './paymentGuards.js';

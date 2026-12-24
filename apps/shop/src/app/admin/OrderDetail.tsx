@@ -37,6 +37,9 @@ import { PaymentLinkCard } from "./PaymentLinkCard";
 import { StoreCreditCard } from "./StoreCreditCard";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
 import { AddedItemsCard } from "./AddedItemsCard";
+import { ChangeOrder } from "./orderChange/ChangeOrder";
+import { ChangeNote } from "./orderChange/ChangeNote";
+import { canChangeOrder } from "./orderChange/changeView";
 import { addItemsProblem } from "./paymentLinks";
 import { PastImportUndo, PastOrderRate } from "./PastOrdersDialog";
 import { refreshOrdersCache } from "./ordersStore";
@@ -153,6 +156,8 @@ export function OrderDetail({
   const [showRefund, setShowRefund] = useState(false);
   // Add items to this order (code plan 24.6, part B): a linked order to pay that ships with this one.
   const [addingItems, setAddingItems] = useState(false);
+  // Change order: its own page over this one (orderChange/ChangeOrder.tsx).
+  const [changing, setChanging] = useState(false);
   const [isVoiding, setIsVoiding] = useState(false);
   const voidingRef = useRef(false);
   const [restockOnRefund, setRestockOnRefund] = useState(false);
@@ -719,6 +724,7 @@ export function OrderDetail({
     else goToStep("ship");
   };
 
+  if (changing) return <ChangeOrder order={order} books={books} onClose={() => setChanging(false)} onSaved={() => { setChanging(false); void loadOrder(); }} />;
   return (
     <div className="rp-stack fw-detail">
       {/* v4 (mockup 1b): the order is its own page; the shell's header carries its number, the way back and the buttons. */}
@@ -787,7 +793,9 @@ export function OrderDetail({
                   // A past order brought over from the old shop is history only: it was paid and refunded there.
                   ...(order.source === "import" ? [] : paid
                     ? [
-                        ...(!["In transit", "Completed"].includes(queueOf(order)) && (order.items || []).some((item: any, index: number) => !isDigitalItem(item) && copiesToSend(order, index) > 0)
+                        // One way to change what's in it; the two older ways stay for an order that can only take one of them.
+                        ...(canChangeOrder(order) ? [{ label: "Change order", onSelect: () => setChanging(true) }] : []),
+                        ...(!canChangeOrder(order) && !["In transit", "Completed"].includes(queueOf(order)) && (order.items || []).some((item: any, index: number) => !isDigitalItem(item) && copiesToSend(order, index) > 0)
                           ? [{
                               label: "Take items off this order",
                               onSelect: () => {
@@ -802,7 +810,7 @@ export function OrderDetail({
                               },
                             }]
                           : []),
-                        ...(!addItemsProblem(order) && !order.shipsWith
+                        ...(!canChangeOrder(order) && !addItemsProblem(order) && !order.shipsWith
                           ? [{ label: "Add items to this order", onSelect: () => setAddingItems(true) }]
                           : []),
                         {
@@ -870,6 +878,7 @@ export function OrderDetail({
         />
       )}
       <div className="od-urgent-stack" data-testid="order-urgent-banner">
+        <ChangeNote order={order} books={books} onChanged={loadOrder} onOpen={onNavigate} />
         {order.paymentMismatch && !order.paymentMismatch.resolvedAt && order.paymentStatus !== "paid" && (
           <SectionCard title={order.paymentMismatch.paidAfterHold ? "Paid after checkout closed" : order.paymentMismatch.paidAfterCancel ? "Paid after cancelling" : "Payment doesn't match"}>
             <p className="fw-summary">
@@ -936,10 +945,11 @@ export function OrderDetail({
             </ul>
           </SectionCard>
         )}
-        {refundedMinor(order) > 0 && order.paymentStatus === "paid" && (
+        {/* What a change took off to pay for something else isn't money back, so it isn't told here. */}
+        {refundedMinor(order) > (Number(order.refundedQuietMinor) || 0) && order.paymentStatus === "paid" && (
           <SectionCard title="Partly refunded">
             <p className="fw-summary">
-              {formatMinor(refundedMinor(order), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
+              {formatMinor(refundedMinor(order) - (Number(order.refundedQuietMinor) || 0), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
               {" "}{formatMinor(refundableMinor(order), chargedOf(order).currency)} remains. The order stays paid — check what still needs to ship.
             </p>
           </SectionCard>
@@ -1212,10 +1222,10 @@ export function OrderDetail({
                   <dd className="rp-money" style={{ margin: 0 }}>{formatMinor(Number(order.expectedAmountMinor), order.expectedCurrency)}</dd>
                 </div>
               )}
-              {refundedMinor(order) > 0 && (
+              {refundedMinor(order) > (Number(order.refundedQuietMinor) || 0) && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                   <dt>Refunded</dt>
-                  <dd className="rp-money" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order), chargedOf(order).currency)}</dd>
+                  <dd className="rp-money" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order) - (Number(order.refundedQuietMinor) || 0), chargedOf(order).currency)}</dd>
                 </div>
               )}
             </dl>

@@ -260,10 +260,9 @@ function orderEditActions({ db, requireAdmin, PricingError, publicErrorMessage, 
         currency: change.charged.currency, restockLines: restock, reason: "Order changed", actor, outside: true, quiet: true, credit: cardFor(creditMinor) });
     }
     // 2. What goes on, and how it is paid.
-    let added = null;
     if (change.on.length) {
       const addedId = change.addedOrderId;
-      added = await makeLinkOrder(linkInput(orderId, order, change.on), {
+      await makeLinkOrder(linkInput(orderId, order, change.on), {
         id: addedId, actor, createdBy: actor, parent: order, free: true, giftCards: creditMinor > 0 ? [change.creditCode] : [],
         extra: { changeOf: change.id, ...(change.settle === "link" && change.netMinor > 0 ? {} : { paymentMethod: "Other" }) },
         message: `Added when order ${name} was changed by ${actor}. Pack them together.`,
