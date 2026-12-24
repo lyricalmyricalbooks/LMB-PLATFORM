@@ -124,7 +124,7 @@ export function placeOf(type: string, s: Record<string, any> = {}): { place: str
   if (type === "ImageBannerSection") return { place: s.contentPosition || "center-center", height: ({ small: "short", full: "full" } as Record<string, string>)[s.height] || "tall",
     set: { place: id => ({ contentPosition: id, textAlign: id.split("-")[1] }), height: id => ({ height: id === "short" ? "small" : id === "full" ? "full" : "large" }) } };
   if ((type === "SlideshowSection" || type === "VideoHeroSection") && s.wordsLook === "photo") s = { ...s, layout: "bottom" };
-  else if (type !== "PhotoOpeningSection" || s.layout === "pair" || s.layout === "clear") return null;
+  else if (type !== "PhotoOpeningSection" || s.layout === "clear") return null;
   return { place: s.wordsAt || (s.layout === "bottom" || s.layout === "card" ? "bottom-left" : s.layout === "words" ? "center-left" : "top-left"), height: s.height === "short" ? "short" : s.height === "medium" ? "tall" : "full",
     set: { place: id => ({ wordsAt: id }), height: id => ({ height: id === "short" ? "short" : id === "tall" ? "medium" : "" }) } };
 }
@@ -132,8 +132,15 @@ const HEIGHTS = [{ id: "short", label: "Short" }, { id: "tall", label: "Tall" },
 export function PlaceChoice({ type, settings, onPatch }: { type: string; settings: any; onPatch: (patch: Record<string, any>, meta?: { label: string }) => void }) {
   const now = placeOf(type, settings);
   if (!now) return null;
+  const pair = type === "PhotoOpeningSection" && settings?.layout === "pair", on = settings?.pairWords === "on";
   return <>
-    {settings?.layout !== "drawing" && <section className="studio-choice" data-studio-place>
+    {pair && <section className="studio-choice" data-studio-pair>
+      <h3>Where the words sit</h3>
+      <div className="studio-segments" role="group" aria-label="Where the words sit">
+        {[{ id: "", label: "Under the photos" }, { id: "on", label: "On the photos" }].map(w => <button key={w.id} type="button" aria-pressed={on === !!w.id} onClick={() => { if (on !== !!w.id) onPatch({ pairWords: w.id || undefined }, { label: `Words: ${w.label.toLowerCase()}` }); }}>{w.label}</button>)}
+      </div>
+    </section>}
+    {settings?.layout !== "drawing" && !pair && <section className="studio-choice" data-studio-place>
       <h3>Where the words sit</h3>
       <div className="studio-place-grid" role="group" aria-label="Where the words sit">
         {PLACES.map(p => <button key={p.id} type="button" aria-label={p.name} title={p.name} aria-pressed={now.place === p.id} data-place={p.id}
@@ -144,6 +151,32 @@ export function PlaceChoice({ type, settings, onPatch }: { type: string; setting
       <h3>Height</h3>
       <div className="studio-segments" role="group" aria-label="Height">
         {HEIGHTS.map(h => <button key={h.id} type="button" aria-pressed={now.height === h.id} onClick={() => { if (now.height !== h.id) onPatch(now.set.height(h.id), { label: `Height: ${h.label}` }); }}>{h.label}</button>)}
+      </div>
+    </section>}
+  </>;
+}
+
+/** Parts that lay pictures side by side: how many, and the shape of each. */
+const GRIDS: Record<string, (s: Record<string, any>) => { cols: string; across: number; from: number; shape?: string; is?: string } | null> = {
+  CollectionListSection: s => s.design === "names" ? null
+    : { cols: "columns", across: s.columns ?? (s.design === "wide" ? 2 : 3), from: s.design === "wide" ? 1 : 2, ...(/^(wide|cards)$/.test(s.design || "") && { shape: "photoShape", is: s.photoShape || (s.design === "cards" ? "1:1" : s.columns === 1 ? "16:9" : "4:5") }) },
+  ProductShowcaseGridSection: s => s.gridStyle === "names" ? null : { cols: "columnsDesktop", across: s.columnsDesktop ?? 3, from: 2, shape: "imageAspectRatio", is: s.imageAspectRatio || "4:5" },
+};
+const SHAPES = [{ id: "1:1", label: "Square", w: 16, h: 16 }, { id: "4:5", label: "Tall", w: 14, h: 16 }, { id: "3:4", label: "Taller", w: 13, h: 17.5 }, { id: "3:2", label: "Wide", w: 21, h: 14 }];
+export function GridChoice({ type, settings, onPatch }: { type: string; settings: any; onPatch: Patch }) {
+  const now = GRIDS[type]?.(settings || {});
+  if (!now) return null;
+  return <>
+    <section className="studio-choice" data-studio-across>
+      <h3>Side by side</h3>
+      <div className="studio-segments" role="group" aria-label="Side by side">
+        {[0, 1, 2, 3].map(i => i + now.from).map(n => <button key={n} type="button" aria-pressed={now.across === n} onClick={() => { if (now.across !== n) onPatch({ [now.cols]: n }, { label: `Side by side: ${n}` }); }}>{n}</button>)}
+      </div>
+    </section>
+    {now.shape && <section className="studio-choice" data-studio-shape>
+      <h3>Photo shape</h3>
+      <div className="studio-segments" role="group" aria-label="Photo shape">
+        {SHAPES.map(x => <button key={x.id} type="button" data-shape={x.id} aria-pressed={now.is === x.id} onClick={() => { if (now.is !== x.id) onPatch({ [now.shape!]: x.id }, { label: `Photo shape: ${x.label.toLowerCase()}` }); }}><i aria-hidden="true" style={{ width: x.w, height: x.h }} />{x.label}</button>)}
       </div>
     </section>}
   </>;

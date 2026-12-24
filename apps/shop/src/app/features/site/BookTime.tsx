@@ -26,7 +26,7 @@ import { GlobalSections, TemplateSections } from "../../components/sectionRender
 import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
 import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
-import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
+import { DEMO_CONTACT, isBookingPreview, isShopDemo, previewBookings } from "./bookTimePreview";
 import { latestPreview, subscribePreview } from "./previewTab";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
@@ -282,10 +282,10 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
   const previewServices = useRef("");
   useEffect(() => {
     if (!isBookingPreview()) return;
-    previewServices.current = JSON.stringify(latestPreview()?.starterServices ?? null);
+    previewServices.current = JSON.stringify(latestPreview()?.starterServices ?? previewBookings(latestPreview())?.services ?? null);
     return subscribePreview((message) => {
       if (message.type !== "STUDIO_PREVIEW_STATE") return;
-      const next = JSON.stringify(message.starterServices ?? null);
+      const next = JSON.stringify(message.starterServices ?? previewBookings(message)?.services ?? null);
       if (next === previewServices.current) return;
       previewServices.current = next;
       setListed(null); setStep("service"); load();

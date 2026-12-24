@@ -154,7 +154,7 @@ const STYLE_LISTS: Record<string, { title: string; keys: string[] }[]> = withFea
     { title: "Text wordmark", keys: ["logoText", "wordmarkStyle", "wordmarkPrimary", "wordmarkSecondary", "wordmarkSecondaryMuted", "wordmarkSecondaryColor", "wordmarkSize", "wordmarkWeight"] },
   ],
   header: [
-    { title: "Header layout", keys: ["headerLayout", "headerStyle", "logoPosition", "navAroundLogo", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "hideHeaderLine", "headerRowHeight", "headerWordsSize", "navStyle", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "phoneMenuFullScreen", "phoneMenuWord", "phoneMenuFooterColours", "phoneMenuLinkSize", "phoneMenuFoldSubs", "navShopLink", "mobileNavTabSize", "showSocialInMobileMenu", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
+    { title: "Header layout", keys: ["headerLayout", "headerStyle", "logoPosition", "navAroundLogo", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "headerOnPhoto", "hideHeaderLine", "headerRowHeight", "headerWordsSize", "navStyle", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "phoneMenuFullScreen", "phoneMenuWord", "phoneMenuFooterColours", "phoneMenuLinkSize", "phoneMenuFoldSubs", "navShopLink", "mobileNavTabSize", "showSocialInMobileMenu", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
     { title: "Header colours", keys: ["headerBg", "headerColor"] },
     { title: "Announcement bar", keys: ["showAnnouncement", "announcementText", "announcementBg", "announcementColor", "announcementScrolling", "announcementFontSize", "announcementWeight", "announcementTracking", "announcementCase", "announcementSpeed", "announcementRotateSeconds", "announcementCountdown", "announcementCountdownWithin", "announcementDismissible"] },
     { title: "Icons & buttons in the header", keys: ["headerActionsAsWords", "phoneHeaderBagOnly", "phoneLogoFirstWord", "hideMenuLinks", "headerSearch", "showHeaderButton", "headerButtonLink", "showSocialInHeader", "hideHeaderSearch", "hideHeaderWishlist", "hideHeaderBookings", "hideHeaderEvents", "hideHeaderClasses", "hideHeaderSupport", "hideHeaderAccount", "hideCurrencySelector", "hideThemeToggle", "hideAdminLink", "hideCartButton"] },
@@ -263,7 +263,7 @@ const SHORTER_LISTS: Record<string, { from: string; into: { title: string; keys:
   ],
   header: [
     { from: "Header layout", into: [
-      { title: "While scrolling", keys: ["stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "headerStyle"] },
+      { title: "While scrolling", keys: ["stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "headerOnPhoto", "headerStyle"] },
       { title: "Header on phones", keys: ["phoneCompactHeader", "showMobileNavigation", "mobileNavStyle", "mobileNavTabSize"] },
       { title: "Phone menu", keys: ["phoneMenuFullScreen", "phoneMenuWord", "phoneMenuFooterColours", "phoneMenuLinkSize", "phoneMenuFoldSubs", "showSocialInMobileMenu"] },
     ] },

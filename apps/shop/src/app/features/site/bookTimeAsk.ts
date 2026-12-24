@@ -22,6 +22,8 @@ export async function askBooking(action: string, body: Record<string, unknown> =
 /** The shop's services for a section, asked once per visit however many pages show the section. */
 let services: Promise<BookingInfo> | null = null;
 export function bookingInfoOnce(): Promise<BookingInfo> {
+  // The designer's preview answers from what it was last sent, which can change while the page is open.
+  if (isBookingPreview()) return askBooking("bookingInfo") as Promise<BookingInfo>;
   services ||= (askBooking("bookingInfo") as Promise<BookingInfo>).catch((err) => { services = null; throw err; });
   return services;
 }

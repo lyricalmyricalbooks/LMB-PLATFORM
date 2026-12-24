@@ -13,6 +13,7 @@ import { getCopy, COPY_SCHEMA } from "../../features/site/storeCopy";
 import { writeDesignValue } from "../../features/site/designModel";
 import { headerSearchLook, type HeaderSearchLook } from "../../features/site/headerPieces";
 import { headerLayout } from "../../features/site/headerLayout";
+import { headerOnPhoto, openingPhoto } from "../../features/site/headerOnPhoto";
 import { mobileNavStyle } from "../../features/site/MobileStorefrontNav";
 import { HEADER_SPOTS, type HeaderSpot, type PlacedPiece } from "../../features/site/headerPlaces";
 import { shopLinkMode } from "../../features/site/navItems";
@@ -161,6 +162,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
           onPlace={(id, spot, before) => p.change(d => placePiece(d, id, spot, before), { label: `Move ${placedName(id)}: ${SPOT_NAMES[spot].toLowerCase()}` })} />
         <p className="studio-hint">Drag a piece where you want it. Phones keep one simple row.</p>
       </>}
+      {openingPhoto(p.design) && tile !== "side" && headerLayout(look) !== "classic" && pills("On your opening photo", "on-photo", [{ id: "off", label: "Above it" }, { id: "light", label: "On it, light" }, { id: "dark", label: "On it, dark" }], headerOnPhoto(look) || "off",
+        next => p.change(d => writeDesignValue(d, "headerOnPhoto", next === "off" ? "" : next, "all"), { label: next === "off" ? "Header above the opening photo" : `Header on the opening photo, ${next} words` }))}
       <h3 className="studio-part-sub">What is in it</h3>
       <div className="studio-pieces studio-value-rows" data-studio-pieces>
         {headerPieces(p.design, p.settings, rows.length).map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>

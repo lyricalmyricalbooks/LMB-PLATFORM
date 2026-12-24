@@ -17,9 +17,22 @@ export function applyPhotoShape(design: any, shape: string): any {
   return { ...updateSectionsById(next, ids, s => ({ ...s, settings: { ...s.settings, imageAspectRatio: shape } })), onePhotoShape: true };
 }
 
+/** What every part so far agrees on: capitals or not, and how openings draw their buttons. */
+const agreed = (sections: any[], key: string): unknown => {
+  const all = new Set(sections.map(s => s.settings?.[key]).filter(v => v !== undefined && v !== ""));
+  return all.size === 1 ? [...all][0] : undefined;
+};
+
 /** A part just added, in the website's own style. */
-export const inSiteStyle = <T extends { type: string; settings: any }>(design: any, section: T): T =>
-  design?.onePhotoShape && SHAPED.has(section.type) && design.imageAspectRatio ? { ...section, settings: { ...section.settings, imageAspectRatio: design.imageAspectRatio } } : section;
+export const inSiteStyle = <T extends { type: string; settings: any }>(design: any, section: T): T => {
+  const parts = sectionEntries(design || {}).flatMap(e => e.sections), settings = { ...section.settings };
+  if (design?.onePhotoShape && SHAPED.has(section.type) && design.imageAspectRatio) settings.imageAspectRatio = design.imageAspectRatio;
+  // A website whose page titles aren't in capitals doesn't get a part that shouts (older parts are capitals until told not to be).
+  const capitals = agreed(parts, "textTransform") ?? (design?.pageTitleUppercase === false ? "none" : undefined), links = agreed(parts.filter(s => s.type === section.type), "linkStyle");
+  if (capitals && settings.textTransform === undefined) settings.textTransform = capitals;
+  if (links && settings.linkStyle === undefined) settings.linkStyle = links;
+  return { ...section, settings };
+};
 
 /** Settings that make a part stop following the website. No starter sets one, so each was a choice made by hand. */
 const BY_HAND: { what: string; keys: string[] }[] = [
