@@ -85,7 +85,7 @@ export function FilterGroups({ rows, design, filters, counts, optionFilters, for
                         className={`fm-filter-value inline-flex min-h-11 items-center gap-2 border px-3.5 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-45 ${on ? "fm-active border-white" : "border-white/30 hover:border-white"}`}
                         style={{ borderRadius: radius }}>
                         <FilterDot value={value} />
-                        <span>{value.label}{count !== undefined && <span className="opacity-75"> ({count})</span>}</span>
+                        <span>{value.label}{count !== undefined && <span className="text-[0.86em]"> ({count})</span>}</span>
                       </button>
                     );
                   })}
