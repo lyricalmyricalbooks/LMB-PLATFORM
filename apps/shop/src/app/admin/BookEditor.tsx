@@ -1409,7 +1409,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const missingToPublish = checklist.filter((c) => !c.ok);
   const barWords = saveBarWords({ named, missing: missingToPublish.map((c) => c.label), live: !draftMode, dirty: isDirty, isNew: !book });
   const jumpToMissing = () => { const c = missingToPublish[0]; if (c) goTo(c.tab, "field" in c ? c.field : undefined); };
-  const autosaves = !bookProp && draftMode && named;
+  // A name carried over from "What is it?" isn't work to keep yet: the draft saves itself once the owner adds to it.
+  const onlyStartName = !book && !!(prefill as any)?.title && formData.title === (prefill as any).title
+    && !(formData.photos || []).length && !(formData.description || "").trim() && !num(formData.retailPrice);
+  const autosaves = !bookProp && draftMode && named && !onlyStartName;
   useEffect(() => {
     if (!autosaves || !isDirty || loading) return;
     const timer = window.setTimeout(() => void autosaveDraft(), 4000);
@@ -2114,7 +2117,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               </SectionCard></Part>
               </div>
               {!giftCard && !isDigital && (
-                <div role="tabpanel" id="bd-panel-customs" aria-labelledby="rp-tab-bd-customs" className="be-subpanel">
+                <div role="tabpanel" id="bd-panel-customs" aria-labelledby="rp-tab-bd-customs" className="be-subpanel" hidden={!showSubTab("shipping")}>
                 <Part id="customs" title={"International parcels (customs)"} summary={parts.customs} needed={parts.parcel}><SectionCard title="International parcels (customs)" foldKey="book-editor-customs"
                   description="Only used on customs forms for parcels leaving the country. Blank boxes use the defaults shown.">
                   <div className="be-grid">
@@ -2400,7 +2403,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
         <aside className="be-rail" aria-label={w("Book summary")}>
           {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
             if (item.field) { goTo("details", item.field); return; }
-            if (item.section !== "visibility" && item.section !== "organize") {
+            if (item.section !== "visibility" && item.part !== "organize") {
               const targetSub = subTabForSection(item.section || item.part || "");
               if (detailsSubTab !== "all" && targetSub !== detailsSubTab) setDetailsSubTab(targetSub);
             }

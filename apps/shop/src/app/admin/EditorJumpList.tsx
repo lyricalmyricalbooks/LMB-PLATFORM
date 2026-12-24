@@ -20,6 +20,8 @@ export function EditorJumpList({ items, onJump }: { items: JumpItem[]; onJump: (
       for (const e of entries) { const id = seen.get(e.target); if (!id) continue; if (e.isIntersecting) visible.add(id); else visible.delete(id); }
       const first = items.find((i) => visible.has(i.id));
       if (first) setCurrent(first.id);
+      // On another tab nothing here is on screen: mark no part, rather than one the owner can't see.
+      else setCurrent((id) => { const item = items.find((i) => i.id === id); return item && targetOf(item)?.offsetParent === null ? "" : id; });
     }, { rootMargin: "-15% 0px -55% 0px" });
     seen.forEach((_id, el) => io.observe(el));
     return () => io.disconnect();
