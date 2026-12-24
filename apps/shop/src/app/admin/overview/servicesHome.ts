@@ -1,5 +1,5 @@
 // Home for a services shop (services plan, phase 1): the day is its appointments, not parcels and stock. Pure rules for
-// HomeServices.tsx, over the bookings Home follows (two weeks back, to catch what was never marked paid, and a week on).
+// homeBookings.ts, over the bookings Home follows (two weeks back, to catch what was never marked paid, and a week on).
 import { addDays, balanceDue, dayOf, feeChargeable, moneyKept, moneyTaken, tipTaken } from "../../../shared/bookingTimes";
 import type { Booking } from "../bookingsApi";
 
@@ -61,6 +61,17 @@ function takenOn(list: readonly Booking[]): ServicesDay["taken"] {
   };
 }
 
+/** The last seven days' takings from appointments (kept after refunds, tips in), today last, and the seven before. */
+export function servicesWeek(rows: readonly Booking[], nowMs: number, zone: string) {
+  const todayKey = dayOf(nowMs, zone);
+  const on = new Map<string, number>();
+  for (const b of rows) if (b.status !== "held") { const d = dayOf(Date.parse(b.start), zone); on.set(d, (on.get(d) || 0) + moneyKept(b) + tipTaken(b)); }
+  const days = (from: number) => Array.from({ length: 7 }, (_, i) => (on.get(addDays(todayKey, from + i)) || 0) / 100);
+  const bars = days(-6);
+  const sum = (list: number[]) => list.reduce((n, v) => n + v, 0);
+  return { bars, week: sum(bars), lastWeek: sum(days(-13)), today: bars[6] };
+}
+
 /** "in 25 min", "in 1 hr 10 min", "now" (under way), for the Next client tile. */
 export function startsIn(startIso: string, nowMs: number): string {
   const mins = Math.round((Date.parse(startIso) - nowMs) / 60_000);
@@ -68,9 +79,4 @@ export function startsIn(startIso: string, nowMs: number): string {
   if (mins < 60) return `in ${mins} min`;
   const h = Math.floor(mins / 60), m = mins % 60;
   return `in ${h} hr${m ? ` ${m} min` : ""}`;
-}
-
-/** "3 appointments today", "1 appointment today", "Nothing booked today". */
-export function todayLine(count: number): string {
-  return count === 0 ? "Nothing booked today" : `${count} appointment${count === 1 ? "" : "s"} today`;
 }

@@ -10,6 +10,6 @@
 
 ## Home for a services shop
 
-The next seven days are bars inside the Today's appointments card (`HomeServices.tsx`, `servicesDay().bars`), so they fill the
+The next seven days are bars inside the Today's appointments card (now the week ahead tile, `HomeTiles.tsx`, `servicesDay().bars`), so they fill the
 room a long To do list leaves on a quiet day. They replaced the "Next 7 days" tile; never show the same count in both. Short
 words over a bar sit in its middle, also on the first one.

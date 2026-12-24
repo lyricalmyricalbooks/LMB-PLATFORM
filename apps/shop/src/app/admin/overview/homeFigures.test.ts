@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { greeting, itemsLine, recentBest, todayFigures, weekLine } from "./HomeToday";
-import { bookingsLine, shopLine } from "./HomeHead";
-import { feeWords } from "./HomeServices";
+import { agoText, dueText, greeting, itemsLine, quote, recentBest, todayFigures, weekNote } from "./homeFigures";
+import { feeWords } from "./homeBookings";
 import { shopDayKey } from "../../lib/shopDay";
 
 const NOON = Date.parse("2026-11-10T17:00:00Z"); // 12:00 in Toronto
@@ -27,32 +26,21 @@ describe("Home", () => {
   it("sets the last seven days against the seven before", () => {
     const f = todayFigures([order(20, NOON), order(5, NOON - 86_400_000), order(40, NOON - 8 * 86_400_000)] as any, null, NOON);
     expect([f.week, f.lastWeek]).toEqual([25, 40]);
-    expect(weekLine(f.week, f.lastWeek)).toMatch(/25\.00, down from .*40\.00\.$/);
-    expect(weekLine(40, 40)).toContain("the same as the week before");
-    expect(weekLine(40, 0)).toContain("nothing the week before");
-    expect(weekLine(0, 0)).toBe("");
+    expect(weekNote(20, 40)).toMatch(/20\.00 of it today\. .*40\.00 the week before\.$/);
+    expect(weekNote(0, 0)).toBe("Nothing yet today.");
   });
 
   it("keeps something to show in a quiet stretch: the last twelve weeks, and the month's best sellers", () => {
-    const old = { ...order(40, NOON - 16 * 86_400_000), items: [{ id: "mug", title: "Mug", quantity: 2, price: 20 }] } as any;
+    const old = { ...order(40, NOON - 16 * 86_400_000), items: [{ id: "mug", title: "Mug", quantity: 2, price: 15 }, { id: "bowl", title: "Bowl", quantity: 1, price: 10 }] } as any;
     const f = todayFigures([old], null, NOON);
     expect(Math.max(...f.bars)).toBe(0);
     expect(f.weeks).toHaveLength(12);
     expect(f.weeks.slice(-3)).toEqual([40, 0, 0]);
-    expect(recentBest([old], NOON)).toMatchObject({ title: "Best sellers, last 30 days", rows: [{ id: "mug", units: 2 }] });
+    expect(recentBest([old], NOON)).toMatchObject({ title: "Best sellers, last 30 days", rows: [{ id: "mug", units: 2 }, { id: "bowl", units: 1 }] });
     expect(recentBest([{ ...old, createdAt: new Date(NOON).toISOString() }], NOON).title).toBe("Best sellers this week");
+    // One product this week is no ranking, so it looks further back.
+    expect(recentBest([old, { ...old, id: "new", createdAt: new Date(NOON).toISOString(), items: [{ id: "mug", title: "Mug", quantity: 1, price: 15 }] }], NOON).title).toBe("Best sellers, last 30 days");
     expect(recentBest([], NOON).rows).toEqual([]);
-  });
-
-  it("sums the day up in one line under the greeting", () => {
-    expect(shopLine(null, 20)).toBe("");
-    expect(shopLine(0, 0)).toBe("Nothing needs you right now.");
-    expect(shopLine(1, 0)).toBe("1 thing needs you.");
-    expect(shopLine(3, 84)).toMatch(/^3 things need you\. You've taken .*84\.00 today\.$/);
-    const booking = { start: new Date(NOON + 25 * 60_000).toISOString(), customer: { name: "Flo Example" } };
-    expect(bookingsLine({ today: [booking], upcoming: [booking], next: booking } as any, NOON)).toMatch(/Flo is next at .*in 25 min\.$/);
-    expect(bookingsLine({ today: [booking], upcoming: [], next: null } as any, NOON)).toContain("All finished.");
-    expect(bookingsLine(null)).toBe("");
   });
 
   it("names the client when one missed visit can be charged, and counts them when there are more", () => {
@@ -68,5 +56,24 @@ describe("what an order holds, in a line", () => {
     expect(itemsLine([])).toBe("");
     expect(itemsLine([{ title: "Mug" }])).toBe("Mug");
     expect(itemsLine([{ name: "Mug" }, { title: "Bowl" }, { title: "Plate" }])).toBe("Mug and 2 more");
+  });
+});
+
+describe("the small tiles' words", () => {
+  it("says how late an invoice is, or when it is due", () => {
+    expect(dueText("2026-12-22", "2026-12-24")).toBe("2 days late");
+    expect(dueText("2026-12-23", "2026-12-24")).toBe("1 day late");
+    expect(dueText("2026-12-24", "2026-12-24")).toBe("Due today");
+    expect(dueText("2026-12-25", "2026-12-24")).toBe("Due tomorrow");
+    expect(dueText("2027-01-03", "2026-12-24")).toBe("Due in 10 days");
+    expect(dueText("", "2026-12-24")).toBe("No due date");
+  });
+
+  it("cuts a long message at a word, and says when it came", () => {
+    expect(quote("Hello   there\nMia")).toBe("Hello there Mia");
+    expect(quote("one two, three four", 9)).toBe("one two…");
+    expect(agoText(NOON - 20_000, NOON)).toBe("just now");
+    expect(agoText(NOON - 2 * 3_600_000, NOON)).toBe("2 hours ago");
+    expect(agoText(NOON - 86_400_000, NOON)).toBe("yesterday");
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The admin home's two-step reminder (plan 22.10): only an owner, only on a paid plan, only without two-step, and
+// The two-step line of Home's "When you have a minute" (plan 22.10): only an owner, only on a paid plan, only without two-step, and
 // "Not now" hides it on this browser for two weeks.
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -9,11 +9,17 @@ import type { TwoStepAuth } from "./adminTwoStep";
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: null } }));
 vi.mock("./api", () => ({ adminApi: { myRole: async () => "owner" } }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-const { TwoStepReminder, REMINDER_KEY, planIsPaid } = await import("./TwoStepReminder");
+const { useTwoStepDue, REMINDER_KEY, planIsPaid } = await import("./TwoStepReminder");
 
 const USER = { email: "owner@example.com" } as any;
 const twoWith = (factors: any[]) => ({ factors: () => factors } as unknown as TwoStepAuth);
 const plan = (state: string) => ({ state } as any);
+
+/** The hook alone: HomeMinute.tsx draws the row (the last test). */
+function Probe(props: any) {
+  const { due, notNow } = useTwoStepDue(props);
+  return due ? h("button", { "data-two-step-reminder": "", onClick: notNow }, "Not now") : null;
+}
 
 let root: Root | null = null;
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; localStorage.clear(); });
@@ -21,7 +27,7 @@ const flush = async () => { for (let i = 0; i < 10; i++) await act(async () => {
 const mount = async (props: Record<string, unknown>) => {
   const host = document.createElement("div"); document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(h(TwoStepReminder, { plan: plan("active"), two: twoWith([]), user: USER, role: async () => "owner", ...props } as any)));
+  act(() => root!.render(h(Probe, { plan: plan("active"), two: twoWith([]), user: USER, role: async () => "owner", ...props } as any)));
   await flush();
 };
 const shown = () => !!document.querySelector("[data-two-step-reminder]");
@@ -34,13 +40,9 @@ describe("two-step reminder on the admin home", () => {
     expect(planIsPaid(null)).toBe(false);
   });
 
-  it("asks a paid plan's owner without two-step, with a link to Security", async () => {
+  it("asks a paid plan's owner without two-step", async () => {
     await mount({});
     expect(shown()).toBe(true);
-    expect(document.body.textContent).toContain("Turn on two-step sign-in.");
-    const setUp = [...document.querySelectorAll("button")].find((b) => b.textContent === "Set it up")!;
-    await act(async () => { setUp.click(); });
-    expect(window.location.hash).toBe("#settings/security");
   });
 
   it("stays quiet for staff, on a trial, and once two-step is on", async () => {

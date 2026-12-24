@@ -1481,7 +1481,7 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "e2", status: "bounced", at: new Date(Date.now() - 7_200_000).toISOString(), to: "fan@example.com" },
     { id: "e3", status: "queued", outboxId: "q1", at: new Date(Date.now() - 600_000).toISOString() },
   ] : [],
-  getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 0, openPrivacyRequests: 0 }),
+  getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 1, openPrivacyRequests: 0 }),
   listNewsletterIssues: async () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     const kind = NEWSLETTERS;
@@ -2866,7 +2866,9 @@ if (new URLSearchParams(location.search).get("busy")) {
   const busy = await import("./busyShop");
   // `?busy=years`: the same shop after three years of trading (bigShop.ts), for judging how fast a page is.
   const years = new URLSearchParams(location.search).get("busy") === "years" ? await import("./bigShop") : null;
-  const orders = years?.YEARS_ORDERS || busy.BUSY_ORDERS;
+  // `&orders=sent`: everything already posted, so Home has nothing to pack.
+  const allSent = new URLSearchParams(location.search).get("orders") === "sent";
+  const orders = (years?.YEARS_ORDERS || busy.BUSY_ORDERS).map((o: any) => (allSent && o.paymentStatus === "paid" && !/^(shipped|delivered)$/.test(o.fulfillmentStatus || "") ? { ...o, fulfillmentStatus: "shipped" } : o));
   const products = years?.YEARS_PRODUCTS || busy.BUSY_PRODUCTS;
   const api = adminApi as any;
   const week = api.getFirstWeek;
