@@ -3,7 +3,8 @@
 //
 //   newsletterIssues/{id}            subject, body, buttonText, buttonUrl, status, audience, sent, skipped, failed,
 //                                    cursor, leaseUntil, failedRuns, lastError, createdAt, createdBy, finishedAt,
-//                                    items (up to 3 products: id, title, url, photo), sendAt, tracked, results
+//                                    items (up to 3 products: id, title, url, photo), sendAt, tracked, results,
+//                                    to ("list" | "buyers" | "everyone" | "group"), group (newsletterGroups.js)
 //   newsletterIssues/{id}/sent/{h}   one per address it went to (h = optOutId, a hash, never the address), created
 //                                    before sending, so a re-run or a second sweep never mails anyone twice
 //
@@ -20,6 +21,7 @@
 const { mayMail } = require("./newsletter");
 const { LINK } = require("./newsletterResults");
 const { risoPalette } = require("./emailTheme");
+const { keptGroup } = require("./newsletterGroups");
 
 const MAX_SUBJECT = 150;
 const MAX_BODY = 20000;
@@ -125,7 +127,8 @@ async function queueDue({ db, now, countAudience }) {
   let queued = 0;
   for (const doc of waiting.docs) {
     if (!(Date.parse(doc.data().sendAt || "") <= now)) continue;
-    const audience = countAudience ? await countAudience(audienceOf(doc.data().to)) : doc.data().audience;
+    // A count that can't be made keeps the last one: it must not hold up the other newsletters, and sending checks again.
+    const audience = countAudience ? await countAudience(audienceOf(doc.data().to), doc.data().group).catch(() => doc.data().audience) : doc.data().audience;
     queued += await db.runTransaction(async tx => {
       const fresh = await tx.get(doc.ref);
       // Moved, edited or stopped in the meantime: the owner's change wins.
@@ -141,7 +144,7 @@ async function queueDue({ db, now, countAudience }) {
  * Sends a page or more of one active issue. Called by the 15-minute sweep.
  * deps: { db, now, listSubscribers(afterId, limit) -> [{ id, data }], optedOutIds() -> Set, optOutId(email),
  *         sendEmail({ to, subject, html, bulk, kind }) (never `queue`: this run retries itself, the outbox must not), compileEmailTemplate, notificationSettings, escapeHtml,
- *         unsubscribeUrl(email), countAudience?(to), track?(issueId, hash) -> { url(raw, key), pixel }, budgetMs }
+ *         unsubscribeUrl(email), countAudience?(to, group), groupEmails(group) -> Set, track?(issueId, hash) -> { url(raw, key), pixel }, budgetMs }
  */
 async function runNewsletterIssues(deps) {
   const { db } = deps;
@@ -167,15 +170,22 @@ async function runNewsletterIssues(deps) {
 
   const draft = { ...newsletterDraft(issue), items: issue.items || [] };
   const optedOut = await deps.optedOutIds();
+  const to = audienceOf(issue.to);
+  // A group is part of the mailing list: the list is walked as usual and everyone outside the group is passed over.
+  let members = null;
   let cursor = String(issue.cursor || "");
   let sent = 0, skipped = 0, failed = 0, done = false, stop = "";
   const finish = {};
+  const willRetry = err => `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+  // Never the whole list because the group couldn't be worked out.
+  if (to === "group") try { members = await deps.groupEmails(issue.group); } catch (err) { stop = "failed"; finish.lastError = willRetry(err); }
 
-  outer: while (sent < MAX_SENDS_PER_RUN && Date.now() - started < budgetMs) {
-    const page = await deps.listSubscribers(cursor, PAGE, audienceOf(issue.to));
+  outer: while (!stop && sent < MAX_SENDS_PER_RUN && Date.now() - started < budgetMs) {
+    const page = await deps.listSubscribers(cursor, PAGE, members ? "list" : to);
     for (const row of page) {
       if (sent >= MAX_SENDS_PER_RUN || Date.now() - started >= budgetMs) break outer;
       const email = mailable(row.data, optedOut, deps.optOutId);
+      if (members && !members.has(email)) { cursor = row.id; continue; }
       if (!email) { cursor = row.id; skipped += 1; continue; }
       const claim = ref.collection("sent").doc(deps.optOutId(email));
       try {
@@ -200,7 +210,7 @@ async function runNewsletterIssues(deps) {
         stop = isPausedRefusal(err) ? "paused" : "failed";
         finish.lastError = isPausedRefusal(err)
           ? "Sending paused: too many people marked your newsletters as spam, or too many addresses bounced. Support will check your list with you, then sending can resume."
-          : `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+          : willRetry(err);
         break outer;
       }
     }
@@ -236,14 +246,26 @@ async function runNewsletterIssues(deps) {
 }
 
 /**
- * The admin action `newsletterAdmin` on createStripeCheckoutSession: op "audience" | "test" | "send" | "cancel" | "resume" | "results".
+ * The admin action `newsletterAdmin` on createStripeCheckoutSession: op "audience" | "audiences" | "test" | "send" | "cancel" | "resume" | "results".
  * "send" takes `sendAt` to wait for a time, and `id` to change one that is still waiting (its words, its time, or to go now).
- * deps: { db, requireAdmin, readBody?, countAudience() -> number, sendEmail, compileEmailTemplate, loadNotificationSettings,
+ * deps: { db, requireAdmin, readBody?, countAudience(to, group?) -> number, savedGroups() -> [group],
+ *         groupsNow([group]) -> [{ id, name, audience, leftOut, names }], audiences() -> { counts, groups }, sendEmail, compileEmailTemplate, loadNotificationSettings,
  *         loadItems(ids) -> [{ id, title, url, photo }], results({ id }), escapeHtml, unsubscribeLink() -> Promise<(email) => url>, recordAudit?(text), now? }
  */
 function newsletterAdminActions(deps) {
   const { db } = deps;
   const nowIso = () => new Date(deps.now ? deps.now() : Date.now()).toISOString();
+
+  /** The saved group asked for; one deleted since still stands for the newsletter that was waiting with it. */
+  async function groupFor(body) {
+    const id = String(body.group || "");
+    const found = (await deps.savedGroups()).find(g => g.id === id);
+    if (found) return keptGroup(found);
+    const issue = String(body.id || "");
+    if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(issue)) return null;
+    const had = await db.collection("newsletterIssues").doc(issue).get();
+    return had.exists && had.data().group?.id === id ? keptGroup(had.data().group) : null;
+  }
 
   async function handleNewsletterAdmin(req, res) {
     const who = await deps.requireAdmin(req, res);
@@ -252,7 +274,17 @@ function newsletterAdminActions(deps) {
     const op = String(body.op || "");
     try {
       if (op === "audience") {
-        res.status(200).json({ audience: await deps.countAudience(audienceOf(body.to)) });
+        const to = audienceOf(body.to);
+        if (to !== "group") { res.status(200).json({ audience: await deps.countAudience(to) }); return; }
+        const group = await groupFor(body);
+        if (!group) { res.status(404).json({ error: NO_GROUP }); return; }
+        const [about] = await deps.groupsNow([group]);
+        res.status(200).json({ audience: about.audience, leftOut: about.leftOut, names: about.names });
+        return;
+      }
+      // Everyone it could go to with how many that is, for the list under Send to.
+      if (op === "audiences") {
+        res.status(200).json(await deps.audiences());
         return;
       }
       if (op === "results") {
@@ -283,14 +315,16 @@ function newsletterAdminActions(deps) {
         const activeQuery = db.collection("newsletterIssues").where("status", "in", ACTIVE).limit(1);
         if (!sendAt && !(await activeQuery.get()).empty) { res.status(409).json({ error: busy }); return; }
         const to = audienceOf(body.to);
-        const audience = await deps.countAudience(to);
-        if (!audience) { res.status(400).json({ error: to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
+        const group = to === "group" ? await groupFor(body) : null;
+        if (to === "group" && !group) { res.status(404).json({ error: NO_GROUP }); return; }
+        const audience = await deps.countAudience(to, group);
+        if (!audience) { res.status(400).json({ error: group ? "Nobody in this group is on your mailing list yet, so there is no one to send to." : to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
         // Checked again and saved in one transaction: two Send presses at once (two tabs, a retried request) would
         // otherwise both find nothing sending and queue two issues, and everyone would get the newsletter twice.
         const doc = changing ? db.collection("newsletterIssues").doc(changing) : db.collection("newsletterIssues").doc();
         const refusal = await db.runTransaction(async tx => {
           if (!sendAt && !(await tx.get(activeQuery)).empty) return busy;
-          const words = { ...draft, to, audience, status: sendAt ? "scheduled" : "queued", sendAt, tracked: true };
+          const words = { ...draft, to, group, audience, status: sendAt ? "scheduled" : "queued", sendAt, tracked: true };
           if (changing) {
             const had = await tx.get(doc);
             if (!had.exists || had.data().status !== "scheduled") return "That newsletter has already gone or was stopped, so it can't be changed.";
@@ -340,8 +374,9 @@ function newsletterAdminActions(deps) {
   return { handleNewsletterAdmin };
 }
 
-/** Who a newsletter goes to: the mailing list, people who bought in the last two years, or both. */
-const AUDIENCES = ["list", "buyers", "everyone"];
+/** Who a newsletter goes to: the mailing list, people who bought in the last two years, both, or a saved group of customers. */
+const AUDIENCES = ["list", "buyers", "everyone", "group"];
+const NO_GROUP = "That group isn't there any more. Choose who it goes to again.";
 const audienceOf = (value) => (AUDIENCES.includes(value) ? value : "list");
 // Canada's anti-spam law lets a shop write to someone who bought from it in the last two years (implied consent).
 const BUYER_WINDOW_MS = 2 * 365 * 86_400_000;
@@ -384,6 +419,6 @@ function audienceCount(records, optedOut, optOutId) {
 }
 
 module.exports = {
-  newsletterDraft, newsletterDraftProblem, newsletterEmail, runNewsletterIssues, newsletterAdminActions, audienceCount, isPausedRefusal, pastBuyerEmails, recipientRows, audienceOf, sendAtOf, itemIdsOf,
+  newsletterDraft, newsletterDraftProblem, newsletterEmail, runNewsletterIssues, newsletterAdminActions, audienceCount, isPausedRefusal, pastBuyerEmails, recipientRows, audienceOf, mailable, sendAtOf, itemIdsOf,
   MAX_SENDS_PER_RUN, MAX_FAILED_RUNS, PAGE,
 };

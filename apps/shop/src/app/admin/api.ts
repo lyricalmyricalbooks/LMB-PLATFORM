@@ -2352,7 +2352,7 @@ export const adminApi = {
     const snap = await getDocs(query(collection(db, "newsletterIssues"), orderBy("createdAt", "desc"), limit(20)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }) as import("./newsletterIssues").NewsletterIssue);
   },
-  newsletterAdmin: async (op: "audience" | "test" | "send" | "cancel" | "resume" | "results", payload: Record<string, string | string[]> = {}) => {
+  newsletterAdmin: async (op: "audience" | "audiences" | "test" | "send" | "cancel" | "resume" | "results", payload: Record<string, string | string[]> = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin.");
     const response = await functionFetch("createStripeCheckoutSession", {
@@ -2362,7 +2362,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "The newsletter couldn't be sent. Try again in a minute.");
-    return result as { ok?: boolean; audience?: number; id?: string; to?: string; results?: Record<string, import("./newsletterIssues").NewsletterResults> };
+    return result as { ok?: boolean; audience?: number; leftOut?: number; names?: string[]; id?: string; to?: string; results?: Record<string, import("./newsletterIssues").NewsletterResults> } & Partial<import("./newsletterIssues").Audiences>;
   },
 
   // Books › edit › Digital product › Tell buyers about a new version (Digital D2b): the server emails each buyer their links.

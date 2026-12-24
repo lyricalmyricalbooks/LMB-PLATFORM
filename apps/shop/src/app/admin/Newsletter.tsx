@@ -6,7 +6,7 @@ import { ChevronRight, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { MONEY_SIGN } from "./moneySign";
-import { inHundred, isActiveIssue, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, type NewsletterIssue } from "./newsletterIssues";
+import { inHundred, isActiveIssue, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, readersText, type NewsletterIssue } from "./newsletterIssues";
 import { longDay, whenWords } from "./newsletterTimes";
 import { NewsletterWrite } from "./NewsletterWrite";
 import { postPhotos } from "./socialChannels";
@@ -19,7 +19,7 @@ const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-CA", Number.is
 const dateOf = (i: NewsletterIssue) => i.startedAt || i.finishedAt || i.createdAt || "";
 const gone = (i: NewsletterIssue) => i.status === "sent" || (i.status === "cancelled" && !!i.sent);
 
-type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "subject" | "body">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
+type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "group" | "subject" | "body">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
 
 export function Newsletter({ shopName }: { shopName: string }) {
   const [ask, confirmNode] = useConfirm();
@@ -67,7 +67,7 @@ export function Newsletter({ shopName }: { shopName: string }) {
   const back = () => setView({ at: "list" });
   if (view.at === "write") return <NewsletterWrite key={view.opened} productIds={view.productIds} issue={view.issue} start={view.start} followUp={view.followUp} shopName={shopName} onClose={back} onDone={() => { back(); void load(); }} />;
   const open = view.at === "issue" ? issues?.find((i) => i.id === view.id) : undefined;
-  if (open) return <IssueResults issue={open} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list" } })} />;
+  if (open) return <IssueResults issue={open} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list", group: open.group } })} />;
 
   const list = issues || [];
   const upNext = list.filter((i) => i.status === "scheduled").sort((a, b) => String(a.sendAt).localeCompare(String(b.sendAt)));
@@ -83,13 +83,13 @@ export function Newsletter({ shopName }: { shopName: string }) {
             {(upNext.length > 0 || sent.length > 0) && (
               <Board label="At a glance">
                 {upNext[0] ? (
-                  <BoardTile title={`Goes ${whenWords(upNext[0].sendAt || "")}`} tone="sky" className="nl-next" aside={`To ${peopleText(upNext[0].audience || 0)}`}
+                  <BoardTile title={`Goes ${whenWords(upNext[0].sendAt || "")}`} tone="sky" className="nl-next" aside={`To ${readersText(upNext[0], upNext[0].audience || 0)}`}
                     media={upNext[0].items?.some((x) => x.photo) ? upNext[0].items.filter((x) => x.photo).slice(0, 3).map((x) => <Photo key={x.id} src={x.photo} name={x.title} />) : undefined}>
                     <p className="rp-btile-big" data-size="name" data-long={longWord(upNext[0].subject)}>{upNext[0].subject}</p>
                     <div className="rp-btile-foot"><NextButtons issue={upNext[0]} onEdit={(issue, start) => setView({ at: "write", issue, start })} onStop={(issue) => void change(issue, "cancel")} /></div>
                   </BoardTile>
                 ) : (
-                  <BoardTile title={`Last one, ${longDay(dateOf(sent[0]))}`} tone="sky" className="nl-next" aside={`To ${peopleText(sent[0].sent || 0)}`}
+                  <BoardTile title={`Last one, ${longDay(dateOf(sent[0]))}`} tone="sky" className="nl-next" aside={`To ${readersText(sent[0], sent[0].sent || 0)}`}
                     media={sent[0].items?.some((x) => x.photo) ? sent[0].items.filter((x) => x.photo).slice(0, 3).map((x) => <Photo key={x.id} src={x.photo} name={x.title} />) : undefined}>
                     <p className="rp-btile-big" data-size="name" data-long={longWord(sent[0].subject)}>{sent[0].subject}</p>
                     <div className="rp-btile-foot"><SecondaryButton onClick={() => setView({ at: "issue", id: sent[0].id })}>See how it did</SecondaryButton></div>

@@ -14,6 +14,7 @@ const DIGITAL_FORMATS = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"];
 
 import type { BookRecord, OrderRecord } from "../../../shared/records";
 import { SHOP_CURRENCY } from "../moneySign";
+import { refundedOf } from "../../../shared/customerGroups";
 
 export type Order = OrderRecord;
 export type Book = BookRecord;
@@ -77,15 +78,7 @@ export function splitRange(orders: Order[], range: { startKey: string; endKey: s
  * The part of a paid order's total that was refunded (CAD). Refunds are recorded in the charged currency
  * (`refundedAmountMinor`), so the share is taken against `expectedAmountMinor` and applied to the CAD `total`.
  */
-export function refundedAmount(o: Order): number {
-  const minor = Number(o?.refundedAmountMinor) || 0;
-  const total = Number(o?.total) || 0;
-  if (minor <= 0 || total <= 0) return 0;
-  const expected = Number(o?.expectedAmountMinor) || 0;
-  if (expected > 0) return Math.min(total, (total * minor) / expected);
-  const cur = String(o?.checkoutCurrency || o?.expectedCurrency || SHOP_CURRENCY).toUpperCase();
-  return cur === SHOP_CURRENCY ? Math.min(total, minor / 100) : 0;
-}
+export const refundedAmount = (o: Order): number => refundedOf(o, SHOP_CURRENCY);
 
 export interface PeriodTotals {
   orders: number; revenue: number; refunded: number; net: number; units: number; aov: number;

@@ -4,19 +4,20 @@ import { X } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { NewsletterAiDraft } from "./NewsletterAiDraft";
-import { draftProblem, peopleText, type NewsletterIssue, type NewsletterItem, type NewsletterTo } from "./newsletterIssues";
+import { draftProblem, peopleText, readersText, type NewsletterGroup, type NewsletterIssue, type NewsletterItem, type NewsletterTo } from "./newsletterIssues";
 import { clock, dayOf, fromLocal, longDay, onDay, shortWhen, toLocal, weekDays, whenChoices, whenWords, zoneName, type WhenId } from "./newsletterTimes";
+import { NewsletterAudience, type Reach } from "./NewsletterAudience";
 import { postPhotos } from "./socialChannels";
 import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField, useConfirm } from "./riso/components";
 
-type Draft = { subject: string; body: string; buttonText: string; buttonUrl: string; items: NewsletterItem[]; to: NewsletterTo };
+type Draft = { subject: string; body: string; buttonText: string; buttonUrl: string; items: NewsletterItem[]; to: NewsletterTo; group?: NewsletterGroup | null };
 const EMPTY: Draft = { subject: "", body: "", buttonText: "", buttonUrl: "", items: [], to: "list" };
 const KEPT = "lm:newsletter-draft";
 const MAX_ITEMS = 3;
 
 const keptDraft = (): Draft => { try { return { ...EMPTY, ...JSON.parse(sessionStorage.getItem(KEPT) || "{}") }; } catch { return EMPTY; } };
 const keep = (draft: Draft | null) => { try { draft ? sessionStorage.setItem(KEPT, JSON.stringify(draft)) : sessionStorage.removeItem(KEPT); } catch { /* storage blocked */ } };
-const draftOf = (i: NewsletterIssue): Draft => ({ subject: i.subject, body: i.body || "", buttonText: i.buttonText || "", buttonUrl: i.buttonUrl || "", items: i.items || [], to: i.to || "list" });
+const draftOf = (i: NewsletterIssue): Draft => ({ subject: i.subject, body: i.body || "", buttonText: i.buttonText || "", buttonUrl: i.buttonUrl || "", items: i.items || [], to: i.to || "list", group: i.group || null });
 
 /** The email as it will look, in the shop's own name. */
 export function NewsletterPreview({ draft, shopName }: { draft: Pick<Draft, "subject" | "body" | "buttonText" | "buttonUrl" | "items">; shopName: string }) {
@@ -45,7 +46,9 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
   const [ask, confirmNode] = useConfirm();
   const [draft, setDraft] = useState<Draft>(() => (issue ? draftOf(issue) : followUp ? { ...EMPTY, ...followUp } : keptDraft()));
   const [step, setStep] = useState(start);
-  const [reach, setReach] = useState<number | null>(null);
+  const [counted, setCounted] = useState<Reach | null>(null);
+  const reach = counted?.audience ?? null;
+  const groupId = draft.to === "group" ? draft.group?.id || "" : "";
   const [books, setBooks] = useState<any[]>([]);
   const [busy, setBusy] = useState<"" | "test" | "send">("");
   const [pick, setPick] = useState<WhenId>(issue?.sendAt ? "other" : "tomorrow");
@@ -67,17 +70,19 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the products picked for it are put in once
   useEffect(() => {
     let live = true;
-    setReach(null);
-    adminApi.newsletterAdmin("audience", { to: draft.to }).then((r) => { if (live) setReach(r.audience ?? 0); }).catch(() => { /* the button says how to go on */ });
+    setCounted(null);
+    adminApi.newsletterAdmin("audience", { to: draft.to, ...(groupId ? { group: groupId } : {}), ...(issue ? { id: issue.id } : {}) })
+      .then((r) => { if (live) setCounted({ audience: r.audience ?? 0, leftOut: r.leftOut || 0, names: r.names || [] }); })
+      .catch((e: any) => { if (live) setCounted({ audience: 0, leftOut: 0, names: [], problem: e?.message || "The people couldn't be counted. Try again in a moment." }); });
     return () => { live = false; };
-  }, [draft.to]);
+  }, [draft.to, groupId, issue]);
 
   const set = (key: "subject" | "body" | "buttonText" | "buttonUrl") => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft((d) => ({ ...d, [key]: e.target.value }));
   const problem = draftProblem(draft);
   const touched = !!(draft.subject || draft.body || draft.buttonText || draft.buttonUrl);
   const payload = () => {
-    const { items, ...words } = draft;
-    return { ...words, itemIds: items.map((i) => i.id) };
+    const { items, group: _group, ...words } = draft;
+    return { ...words, ...(groupId ? { group: groupId } : {}), itemIds: items.map((i) => i.id) };
   };
 
   const choices = useMemo(() => whenChoices(now), [now]);
@@ -97,7 +102,7 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
 
   const send = async () => {
     if (pick === "now" && !(await ask({
-      title: `Send to ${peopleText(reach ?? 0)} now?`,
+      title: `Send to ${readersText(draft, reach ?? 0)} now?`,
       message: "Once it starts, it can't be taken back from inboxes it has reached. You can stop the rest while it's sending.",
       confirmLabel: "Send newsletter",
     }))) return;
@@ -143,12 +148,12 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
             </div>
             <div className="nl-sum" role="status">
               <strong>{pick === "now" ? "As soon as you send it" : chosen && !past ? `${longDay(chosen)} at ${clock(chosen)}` : "Choose a day and time"}</strong>
-              <span>{pick === "now" ? `To ${peopleText(reach ?? 0)}. It starts within 15 minutes.` : `${zoneName()}, to ${peopleText(reach ?? 0)}. You can change it or stop it until then.`}</span>
+              <span>{pick === "now" ? `To ${readersText(draft, reach ?? 0)}. It starts within 15 minutes.` : `${zoneName()}, to ${readersText(draft, reach ?? 0)}. You can change it or stop it until then.`}</span>
             </div>
             <PrimaryButton onClick={() => void send()} busy={busy === "send"} disabled={!!problem || !ready || !reach || !!busy}>
               {pick === "now" ? `Send it now to ${peopleText(reach ?? 0)}` : chosen && !past ? `Set it for ${whenWords(chosen, now).replace(/^on /, "").replace(" at ", ", ")}` : "Set the time"}
             </PrimaryButton>
-            {reach === 0 && <p className="rp-hint">{draft.to === "list" ? "Nobody has confirmed yet, so there is no one to send to. You can still send yourself a test." : "There is no one to send to yet."}</p>}
+            {reach === 0 && <p className="rp-hint">{counted?.problem ? counted.problem : draft.to === "group" ? "Nobody in this group is on your mailing list yet." : draft.to === "list" ? "Nobody has confirmed yet, so there is no one to send to. You can still send yourself a test." : "There is no one to send to yet."}</p>}
           </section>
         </div>
         {confirmNode}
@@ -188,12 +193,7 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
             <TextField label="Button words (optional)" value={draft.buttonText} onChange={set("buttonText")} maxLength={40} placeholder="See what's new" />
             <TextField label="Button opens" value={draft.buttonUrl} onChange={set("buttonUrl")} placeholder="https://" inputMode="url" />
           </div>
-          <SelectField label="Send to" value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value as NewsletterTo }))}
-            hint={`${reach === null ? "Counting…" : peopleText(reach)}${draft.to === "list" ? " who asked for your news." : ". Buyers from the last two years. Anyone who unsubscribed is left out."}`}>
-            <option value="list">Your mailing list</option>
-            <option value="buyers">Past buyers</option>
-            <option value="everyone">Mailing list and past buyers</option>
-          </SelectField>
+          <NewsletterAudience to={draft.to} group={draft.group} reach={counted} onPick={(to, group) => setDraft((d) => ({ ...d, to, group: group || null }))} />
           {problem && touched && <p className="rp-hint" role="status">{problem}</p>}
         </section>
         <div className="nl-stage"><NewsletterPreview draft={draft} shopName={shopName} /></div>
