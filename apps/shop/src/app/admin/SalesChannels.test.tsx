@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-// Sales channels and Social posts (plan 27.5, 27.6) against a pretend social service: connect, send products, the
-// coming-soon state with the by-hand steps, a lost connection, and posting now, later, cancelling and trying again.
+// Channels and Social posts (plan 27.5, 27.6; ads and channels plan) against a pretend social service: connect, send
+// products, adding a place by hand, a lost connection, and posting now, later, cancelling and trying again.
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROFILE_LINKS, profileLink, connectOutcome, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postablePlaces, starterCaption } from "./socialChannels";
 
-const api = vi.hoisted(() => ({ social: vi.fn(), getAllBooks: vi.fn() }));
+const api = vi.hoisted(() => ({ social: vi.fn(), getAllBooks: vi.fn(), getDailyAnalyticsBetween: vi.fn(), setChannelPlaces: vi.fn() }));
+const paid = vi.hoisted(() => ({ orders: vi.fn() }));
 vi.mock("./api", () => ({ adminApi: api }));
+vi.mock("./ordersCache", () => ({ getOrdersCached: paid.orders }));
+vi.mock("./googleConnect", () => ({ useGoogleConnect: () => ({ mode: "hand", status: null }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { SalesChannels } = await import("./SalesChannels");
 const { SocialPosts } = await import("./SocialPosts");
@@ -20,9 +23,11 @@ const button = (label: string) => [...document.querySelectorAll("button")].find(
 const click = async (label: string) => { const b = button(label); if (!b) throw new Error(`no button ${label}: ${text()}`); await act(async () => { b.click(); }); await flush(); };
 const text = () => document.body.textContent || "";
 const card = (network: string) => document.querySelector(`[data-channel="${network}"]`) as HTMLElement;
-/** Opens a channel's ⋯ menu, then picks one of its items. */
+/** Opens a place's own page from the list. */
+const visit = async (id: string) => { await act(async () => { (card(id).querySelector("button") as HTMLButtonElement).click(); }); await flush(); };
+/** On a place's page: opens More, then picks one of its items. */
 const pick = async (channel: string, item: string) => {
-  const menu = document.querySelector(`[aria-label="Actions for ${channel}"]`) as HTMLButtonElement;
+  const menu = document.querySelector(`[aria-label="More for ${channel}"]`) as HTMLButtonElement;
   if (!menu) throw new Error(`no menu for ${channel}: ${text()}`);
   await act(async () => { menu.click(); });
   await click(item);
@@ -35,12 +40,15 @@ const network = (id: string, fields: any = {}) => ({
 const META_ON = network("meta", { connected: true, accountName: "Jo Moth", places: [{ id: "fb:111", kind: "facebookPage", name: "Moth Press" }, { id: "ig:222", kind: "instagram", name: "@mothpress" }] });
 const BOOKS = [
   { id: "nm", slug: "night-moths", title: "Night Moths", retailPrice: 24, description: "<p>Poems for the dark.</p>", photos: [{ url: "https://img.example/a.jpg" }, { url: "https://img.example/b.png" }] },
-  { id: "draft", title: "No page yet", photoUrl: "https://img.example/c.jpg" },
+  { id: "draft", status: "draft", title: "No page yet", photoUrl: "https://img.example/c.jpg" },
 ];
 
 function fakeService(world: { status: any; posts?: any[]; fail?: Record<string, string> }) {
   world.posts ??= [];
   api.getAllBooks.mockResolvedValue(BOOKS);
+  api.getDailyAnalyticsBetween.mockResolvedValue([]);
+  api.setChannelPlaces.mockResolvedValue(undefined);
+  paid.orders.mockResolvedValue([]);
   api.social.mockImplementation(async (step: string, args: any = {}) => {
     if (world.fail?.[step]) throw Object.assign(new Error(world.fail[step]), { code: "refused" });
     if (step === "status") return world.status;
@@ -110,27 +118,69 @@ describe("the words and rules both pages share", () => {
   });
 });
 
-describe("Sales channels", () => {
-  it("while the one-button link is off: every channel says coming soon, and the by-hand steps open with the product file", async () => {
-    fakeService({ status: { enabled: false, networks: [] } });
+describe("Channels", () => {
+  const OFF = { status: { enabled: false, networks: [] } };
+  it("with nothing added: every place can be added, and says what it does", async () => {
+    fakeService(OFF);
     await mount(h(SalesChannels, { onOpen: vi.fn() }));
-    expect(text()).toContain("Online store");
-    expect(text()).toContain("Google & YouTube");
-    expect(document.querySelectorAll(".rp-badge").length).toBeGreaterThan(3);
-    expect(text().match(/Coming soon/g)?.length).toBe(3);
-    expect(card("tiktok").querySelector("button")).toBeNull();
-    await pick("Pinterest", "Set up by hand");
-    expect(text()).toContain("Feed address");
-    expect(text()).toContain("utm_source=instagram&utm_medium=social&utm_campaign=bio");
-    expect(api.getAllBooks).toHaveBeenCalled();
+    expect(text()).toContain("Nothing sold from other places yet");
+    expect([...document.querySelectorAll('[aria-label="Add a place"] [data-channel]')].map((li) => li.getAttribute("data-channel"))).toEqual(["google", "meta", "pinterest", "tiktok", "snapchat", "reddit", "microsoft"]);
+    expect(document.querySelector('[aria-label="Selling on"]')).toBeNull();
+  });
+
+  it("adds a place by hand: its link, its steps, and it moves to Selling on once the owner says so", async () => {
+    fakeService(OFF);
+    const onSettingsChange = vi.fn();
+    await mount(h(SalesChannels, { onOpen: vi.fn(), onSettingsChange, settings: { channelPlaces: { google: "2026-12-20T10:00:00Z" } } }));
+    await visit("snapchat");
+    expect(text()).toContain("/social-product-feed.csv");
+    expect(button("Connect Snapchat")).toBeUndefined();
+    await click("I've added it");
+    expect(api.setChannelPlaces).toHaveBeenCalledWith({ google: "2026-12-20T10:00:00Z", snapchat: expect.stringMatching(/^20\d\d-/) });
+    expect(onSettingsChange).toHaveBeenCalledWith({ channelPlaces: expect.objectContaining({ snapchat: expect.any(String) }) });
+    expect(text()).not.toContain("I've added it");
+    await click("← Channels");
+    expect(document.querySelector('[aria-label="Selling on"] [data-channel="snapchat"]')).toBeTruthy();
+    await visit("snapchat");
+    await pick("Snapchat", "Take it off this list");
+    expect(api.setChannelPlaces).toHaveBeenLastCalledWith({ google: "2026-12-20T10:00:00Z" });
+  });
+
+  it("a save that fails says so and leaves the steps on screen", async () => {
+    fakeService(OFF);
+    api.setChannelPlaces.mockRejectedValue(new Error("offline"));
+    await mount(h(SalesChannels, { onOpen: vi.fn(), place: "reddit", onPlace: vi.fn() }));
+    await click("I've added it");
+    expect(document.querySelector('[role="alert"]')).toBeTruthy();
+    expect(button("I've added it")).toBeTruthy();
+  });
+
+  it("lists what a place would refuse, with the button that opens the product", async () => {
+    fakeService(OFF);
+    api.getAllBooks.mockResolvedValue([...BOOKS, { id: "bare", slug: "bare", title: "Bare Mug", retailPrice: 9, photos: [] }]);
+    const onOpenBook = vi.fn();
+    await mount(h(SalesChannels, { onOpen: vi.fn(), onOpenBook }));
+    expect(text()).toContain("1 product is missing something");
+    await click("Fix it");
+    expect(text()).toContain("Bare Mug");
+    await click("Add a photo");
+    expect(onOpenBook).toHaveBeenCalledWith("bare");
+  });
+
+  it("sales that can't be read never take the page down", async () => {
+    fakeService(OFF);
+    paid.orders.mockRejectedValue(new Error("no"));
+    await mount(h(SalesChannels, { onOpen: vi.fn() }));
+    expect(text()).toContain("Your sales couldn't be read");
+    expect(card("google")).toBeTruthy();
   });
 
   it("connects: the sign-in page opens with a way back to this page", async () => {
     fakeService({ status: { enabled: true, networks: [network("meta"), network("pinterest"), network("tiktok")] } });
     const openSignIn = vi.fn();
     await mount(h(SalesChannels, { onOpen: vi.fn(), openSignIn }));
-    await act(async () => { (card("pinterest").querySelector('[aria-label="Connect Pinterest"]') as HTMLButtonElement).click(); });
-    await flush();
+    await visit("pinterest");
+    await click("Connect Pinterest");
     expect(api.social).toHaveBeenCalledWith("connect", { network: "pinterest", returnUrl: expect.stringMatching(/#channels$/) });
     expect(openSignIn).toHaveBeenCalledWith("https://signin.example/?network=pinterest");
   });
@@ -140,15 +190,16 @@ describe("Sales channels", () => {
     fakeService(world);
     const onOpen = vi.fn();
     await mount(h(SalesChannels, { onOpen }));
-    expect(card("meta").textContent).toContain("Connected as Jo Moth");
-    expect(card("meta").textContent).toContain("@mothpress");
-    await pick("Facebook & Instagram", "Send my products");
+    expect(card("meta").textContent).toContain("products not sent yet");
+    await visit("meta");
+    expect(text()).toContain("Connected as Jo Moth");
+    expect(text()).toContain("@mothpress");
+    await click("Send my products");
     expect(api.social).toHaveBeenCalledWith("sendCatalog", { network: "meta" });
     expect(text()).toContain("Products sent to Facebook & Instagram");
-    await act(async () => { (document.querySelector('[aria-label="Actions for Facebook & Instagram"]') as HTMLButtonElement).click(); });
-    expect(button("Send products again")).toBeTruthy();
     await click("Create a post");
     expect(onOpen).toHaveBeenCalledWith("socialPosts");
+    await pick("Facebook & Instagram", "Send products again");
     await pick("Facebook & Instagram", "Disconnect");
     expect(text()).toContain("Disconnect Facebook & Instagram?");
     const yes = [...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((b) => b.textContent?.trim() === "Disconnect") as HTMLButtonElement;
@@ -162,6 +213,7 @@ describe("Sales channels", () => {
     fakeService({ status: { enabled: true, networks: [network("meta", { problem: "lost" }), network("pinterest"), network("tiktok")] } });
     await mount(h(SalesChannels, { onOpen: vi.fn() }));
     expect(card("meta").textContent).toContain("Connection lost");
+    await visit("meta");
     expect(button("Connect again")).toBeTruthy();
   });
 
@@ -176,12 +228,12 @@ describe("Sales channels", () => {
 });
 
 describe("Social posts", () => {
-  it("with nothing connected, points to Sales channels", async () => {
+  it("with nothing connected, points to Channels", async () => {
     fakeService({ status: { enabled: true, networks: [network("meta"), network("pinterest"), network("tiktok")] } });
     const onOpen = vi.fn();
     await mount(h(SocialPosts, { onOpen }));
     expect(text()).toContain("Connect an account to start posting");
-    await click("Open Sales channels");
+    await click("Open Channels");
     expect(onOpen).toHaveBeenCalledWith("channels");
   });
 

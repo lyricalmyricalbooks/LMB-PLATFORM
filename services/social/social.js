@@ -15,7 +15,7 @@
 //                                                  shop, post and place, claimed before the network is called
 //   social.disconnect { network }                  gives the permission back; the catalog ids stay for a reconnect
 //
-// A token the network no longer accepts marks the connection lost: posting stops and the shop's Sales channels page
+// A token the network no longer accepts marks the connection lost: posting stops and the shop's Channels page
 // says to connect again. Each change is logged in the registry and the shop's audit log.
 //
 // Clients (fakes in fakes.js):
@@ -61,7 +61,7 @@ function httpsUrl(value, what) {
 
 /** Plain words for a network's refusal: what the press sees. The network's own words go to the control room only. */
 function refusalWords(network, err) {
-  if (err.lost) return `${nameOf(network)} stopped accepting this shop's connection. Connect it again from Sales channels.`;
+  if (err.lost) return `${nameOf(network)} stopped accepting this shop's connection. Connect it again from Channels.`;
   if (err.code === "no_business") return "Facebook needs a business portfolio to hold your catalog. Make one in Meta Business Suite, then try again.";
   if (err.code === "no_catalog") return "TikTok's catalog comes with TikTok Shop, which isn't linked yet. Your TikTok posts still link to your shop.";
   if (err.status >= 500) return `${nameOf(network)} didn't answer. Try again in a few minutes.`;
@@ -124,7 +124,7 @@ export function createSocialService({ clients, registry, auditLog, connections, 
    *  network no longer accepts it. */
   async function withTokens(row, network, job) {
     const conn = await connections.get(row.shopId, network);
-    if (!connected(conn)) throw new SocialError(409, "not_connected", `${nameOf(network)} isn't connected. Connect it from Sales channels.`);
+    if (!connected(conn)) throw new SocialError(409, "not_connected", `${nameOf(network)} isn't connected. Connect it from Channels.`);
     if (conn.problem === "lost") throw new SocialError(409, "lost", refusalWords(network, { lost: true }));
     const client = clients[network];
     let tokens = unseal(sealKey(), bound(row.shopId, network), conn.sealed);
@@ -289,14 +289,14 @@ export function createSocialService({ clients, registry, auditLog, connections, 
 
     /**
      * A network sends the press back here (GET /<network>/oauth) with `code` and `state`, or `error` when they said no.
-     * Answers with a redirect to the shop's Sales channels page (`?social=connected|denied|failed&network=…`), except
+     * Answers with a redirect to the shop's Channels page (`?social=connected|denied|failed&network=…`), except
      * for a state it doesn't know, which can't be sent anywhere safe.
      */
     async oauthCallback(network, query = {}) {
       const state = typeof query.state === "string" ? query.state : "";
       const saved = /^[0-9a-f]{48}$/.test(state) ? await states.take(state) : null;
       if (!saved || saved.expiresAt < now() || saved.network !== network) {
-        return { status: 400, body: { error: "This sign-in link has expired. Go back to your shop's Sales channels and press Connect again." } };
+        return { status: 400, body: { error: "This sign-in link has expired. Go back to your shop's Channels page and press Connect again." } };
       }
       const row = await registry.getShop(saved.shopId);
       if (!row || !offered(network)) return backTo(saved.returnUrl, network, "failed");

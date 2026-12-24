@@ -10,7 +10,7 @@ on the one Google sign-in in Settings › General.
 | --- | --- | --- |
 | Social service | `services/social` (platform) | Holds the platform's Meta, Pinterest and TikTok app keys and every press's sealed tokens. Signs in, finds Pages, Instagram accounts and boards, sends catalogs, publishes posts, disconnects. |
 | Shop link | `apps/shop/functions/socialLink.js` | Passes the admin's steps on with the shop's service key. Keeps posts in `socialPosts` (server only) and posts what is due every 5 minutes (`socialPostSweep`). |
-| Admin | `SalesChannels.tsx`, `SocialPosts.tsx`, `socialChannels.ts` | Sales channels (under Books) and Social posts (under Orders; Marketing in the combined admin). Each book row has Post to social. |
+| Admin | `SalesChannels.tsx`, `SocialPosts.tsx`, `socialChannels.ts` | Channels (Marketing › Channels, with a page per place: `apps/shop/docs/agent-notes/admin/2026-12-24-channels-page.md`) and Social posts (Marketing). Each product row has Post to social. |
 | Storefront | `features/site/ShareMenu.tsx`, `shareLinks.ts` | The product page's share button: the phone's share sheet on phones, a menu (Facebook, Pinterest, X, WhatsApp, email, Copy link) elsewhere. |
 
 ## Doors (social service)
@@ -25,8 +25,8 @@ connections, catalogs and recent post failures, with no tokens.
 
 ## Rules
 
-- **Off unless `SOCIAL_ENABLED=true`** and the network's app keys are set. While off, every channel shows Coming soon
-  and Facebook, Instagram and Pinterest keep the by-hand product file steps (plan 24.7).
+- **Off unless `SOCIAL_ENABLED=true`** and the network's app keys are set. While off, every place's page
+  shows the by-hand steps with the shop's product link instead of a Connect button.
 - Tokens are sealed with AES-256-GCM (`../payments/tokenSeal.js`, key `SOCIAL_TOKEN_KEY`), bound to shop and network.
 - Never twice: one `sent` claim per shop, post and place (stale after 10 minutes). The shop claims a due post in a
   transaction (stale after 15 minutes) before asking the service.

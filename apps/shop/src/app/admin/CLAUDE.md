@@ -118,7 +118,7 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Messages from Colophon (plan 19.14, 2 November 2026)
 - Setup mode (code plan 18.6, 3 November 2026)
 - One admin for shop + stockroom (3 November 2026)
-- Sales channels and Social posts (plan 27.5-27.7, 4 November 2026)
+- Channels and Social posts (plan 27.5-27.7, 4 November 2026)
 - Partner company logos (4 November 2026)
 - Design before the store (10 November 2026)
 - Every combination (11 November 2026)

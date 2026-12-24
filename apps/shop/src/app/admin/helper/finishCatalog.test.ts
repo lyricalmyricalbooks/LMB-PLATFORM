@@ -62,7 +62,7 @@ describe("what a card finishes on products, gift cards, customers and marketing"
     expect(await FINISHERS.addSubscriber.run({ email: "yes@example.com" })).toContain("on your list now");
   });
   it("won't post where nothing is connected, and names how often a code was used before deleting it", async () => {
-    expect((await check("socialPost", { bookId: "mug", where: [], sendAt: "" })).stop).toContain("Sales channels");
+    expect((await check("socialPost", { bookId: "mug", where: [], sendAt: "" })).stop).toContain("Channels");
     expect((await check("deleteDiscount", { id: "d", name: "SPRING" })).rows[0]).toEqual(["Used so far", "3 times"]);
     expect(canUndo({ run: "deleteDiscount", args: {} })).toBe(false);
   });

@@ -2983,6 +2983,29 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
   api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
 }
 
+// Marketing › Channels (`?page=channels`, `channels/google`): a shop selling from four places, two products to fix and
+// Reddit added by hand (`?channels=new`: nothing connected, added or sold yet). Changes stay in memory.
+if ((new URLSearchParams(location.search).get("page") || "").startsWith("channels") && new URLSearchParams(location.search).get("busy")) {
+  const api = adminApi as any;
+  const fresh = new URLSearchParams(location.search).get("channels") === "new";
+  const settings = api.getSettings;
+  api.getSettings = async () => ({ ...(await settings()), ...(fresh ? {} : { channelPlaces: { reddit: new Date(Date.now() - 6 * 86_400_000).toISOString() } }) });
+  api.setChannelPlaces = async () => {};
+  if (fresh) {
+    api.social = async (step: string) => (step === "status" ? { enabled: false, networks: [] } : { posts: [] });
+    const visits = api.getDailyAnalyticsBetween;
+    api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, sources: { direct: r.visits } }));
+  } else {
+    const from = ["google", "instagram", "", "pinterest", "google", "reddit", "instagram", ""];
+    const listed = api.getFulfillmentOrders;
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8] } : o));
+    const visits = api.getDailyAnalyticsBetween;
+    api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
+    const books = api.getAllBooks;
+    api.getAllBooks = async () => (await books()).map((b: any) => (b.id === "candle" ? { ...b, photos: (b.photos || []).slice(0, 1).map((p: any) => ({ ...p, width: 320, height: 320 })) } : b.id === "stool" ? { ...b, photos: [], photoUrl: "" } : b));
+  }
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the

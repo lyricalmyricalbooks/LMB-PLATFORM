@@ -1113,7 +1113,7 @@ export function Dashboard() {
       case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
@@ -1361,7 +1361,7 @@ export function Dashboard() {
         {!!user && !supportVisit && COMBINED && isShopOwner(user.email) && <Suspense fallback={null}><StockroomCopyAuto /><FairHelperInbox /><WebsiteOrdersAuto /></Suspense>}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))} {...(activePageId === "helper" ? { icon: HelperMark } : {})}
+          {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))} {...(activePageId === "helper" ? { icon: HelperMark } : {})} logo={headOverride?.logo}
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}

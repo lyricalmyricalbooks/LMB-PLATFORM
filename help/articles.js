@@ -606,10 +606,10 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "Can I sell on Instagram, Facebook, Pinterest or TikTok?",
     answer: [
-      "Yes. Open Sales channels and connect the accounts you use. Your books go to each one's shop, so people can buy from your posts.",
-      "Then post a book from Social posts, now or at a time you choose. Connecting is optional, and you can do it any time.",
+      "Yes. Open Channels and connect the accounts you use. Your products go to each one's shop, so people can buy from your posts.",
+      "Then post a product from Social posts, now or at a time you choose. Connecting is optional, and you can do it any time.",
     ],
-    where: ["Sales channels", "Social posts"],
+    where: ["Channels", "Social posts"],
     plans: ["shop"],
   },
   {

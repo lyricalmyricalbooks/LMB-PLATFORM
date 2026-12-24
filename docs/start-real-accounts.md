@@ -110,7 +110,7 @@ so a stage that is added to the build also needs a line here.
   catalogs; Meta's app review and business verification), a Pinterest app (pins, boards and catalogs; Pinterest
   approves standard access) and a TikTok app (photo posting; TikTok's audit, and the shop addresses' site check so
   TikTok can fetch photos). The keys go in the social service's own settings (`services/social/README.md`). Then, on
-  the test shop, Julian connects his own Facebook Page and Instagram account, Pinterest and TikTok from Sales channels,
+  the test shop, Julian connects his own Facebook Page and Instagram account, Pinterest and TikTok from Channels,
   sends the products, posts one book now and schedules one for later, and checks each arrives once. Until TikTok's
   audit, its posts are visible only to the account itself. Status: built behind the switch that is still off.
   Ready to paste: every form's words, the permission uses and a 2-minute recording script are in

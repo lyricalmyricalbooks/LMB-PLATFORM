@@ -13,7 +13,7 @@ Things every form asks for:
 | Website | https://lmb-platform-prod.web.app |
 | Privacy policy | https://lmb-platform-prod.web.app/terms/#privacy |
 | Terms of service | https://lmb-platform-prod.web.app/terms/#terms |
-| Data deletion | "A press disconnects in Sales channels, which deletes its saved access at once. A press that leaves Colophon has all its data deleted within 90 days (privacy policy, Data section)." |
+| Data deletion | "A press disconnects in Channels, which deletes its saved access at once. A press that leaves Colophon has all its data deleted within 90 days (privacy policy, Data section)." |
 | Icon | The Colophon mark, 1024 × 1024 |
 | Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth` (the social service's address once it is hosted) |
 
@@ -31,7 +31,7 @@ The app keys each network gives go into the social service's settings (names in 
 | Permission | How Colophon uses it |
 | --- | --- |
 | `pages_show_list` | Lists the Facebook Pages the shop owner manages, so they can pick which Page their posts go to. |
-| `pages_read_engagement` | Reads the chosen Page's name and its linked Instagram account to show them on the Sales channels page. |
+| `pages_read_engagement` | Reads the chosen Page's name and its linked Instagram account to show them on the Channels page. |
 | `pages_manage_posts` | Publishes a photo post of one of the shop's products to the shop's own Page, now or at a time the owner picks. Only the owner starts a post. |
 | `instagram_basic` | Reads the Instagram account linked to the Page (name and id) so the owner can choose it. |
 | `instagram_content_publish` | Publishes a photo of one of the shop's products to the shop's own Instagram account, with the owner's words. |
@@ -65,15 +65,15 @@ The app keys each network gives go into the social service's settings (names in 
 
 On the test shop, with the social switch on and each network in its test mode:
 
-1. Open the admin, then Books › Sales channels. Show the cards.
-2. Press **Connect Facebook & Instagram**. Sign in, tick the Page and its Instagram account, allow. Back on Sales
-   channels, show "Connected as …" and the places.
+1. Open the admin, then Marketing › Channels, and press **Add** beside Facebook & Instagram.
+2. Press **Connect Facebook & Instagram**. Sign in, tick the Page and its Instagram account, allow. Back on
+   Channels, open it and show "Connected as …" and the places.
 3. Press **Send my products**; show the "Products sent" line.
 4. Go to Orders › Social posts › **Create post**. Pick a product, keep **Square picture** on, tick the Facebook Page
    and Instagram, choose **Now**, press **Post now**. Show the post on Facebook and on Instagram, tapping the link
    to the product page.
 5. Create a second post set for later and show it under Scheduled.
-6. Back on Sales channels, press **Disconnect**, confirm, and show the card back to "Not connected".
+6. Back on Channels, press **Disconnect**, confirm, and show the card back to "Not connected".
 
 For Pinterest and TikTok, repeat steps 2, 4 and 6 with that network (Pinterest also step 3).
 

@@ -99,7 +99,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
           description={status?.enabled
             ? "Connect Facebook & Instagram, Pinterest or TikTok first."
             : "Post to Facebook, Instagram, Pinterest and TikTok from here, soon."}
-          action={<PrimaryButton onClick={() => onOpen("channels")}>Open Sales channels</PrimaryButton>}
+          action={<PrimaryButton onClick={() => onOpen("channels")}>Open Channels</PrimaryButton>}
         />
       </SectionCard>
     );
