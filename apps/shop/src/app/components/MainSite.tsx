@@ -56,6 +56,7 @@ import { useSEO } from "../lib/seo";
 import { shopOrigin } from "../lib/canonicalUrl";
 import { ga4FilterUse } from "../lib/ga4";
 import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, shopReturnsFrom, siteStructuredData } from "../lib/bookSeo";
+import { useWideScreen } from "../features/site/useWideScreen";
 import { CatalogControls, FILTER_PANEL_ID, applyCatalogControls, soldOutLastOn, appliedFilters, filterCounts, filterLayout, filterView, filtersActive, priceBounds, shopFilterSettings, EMPTY_FILTERS, type CatalogControlsProps, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
 import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
@@ -508,6 +509,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const filterSettings = useMemo(() => shopFilterSettings(settings?.shopFilters), [filtersKey]);
   const catalogView = useMemo(() => filterView(baseFilteredItems, filterSettings), [baseFilteredItems, filterSettings]);
   const [besideOpen, setBesideOpen] = useState(true);
+  // Phones and small tablets open the filters as a sheet, so the column beside the products is never drawn for them.
+  const roomBeside = useWideScreen("(max-width:1023.98px)");
   const displayRate = convertPrice(1);
 
   // Studio › Style › Shop page heading & filters › Book order › keep search, sort and filters in the address (off by
@@ -1230,7 +1233,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             // Always the same wrapper, so opening and closing the filters never draws the products again.
             return filtersBeside ? (
               <div key="beside" className={besideOpen ? "lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start lg:gap-10" : undefined}>
-                <aside id={FILTER_PANEL_ID} hidden={!besideOpen} aria-label={getCopy(storefrontDesign, "filterDrawerTitle")} className="max-lg:hidden">{piece("filter", <CatalogControls {...controls} part="panel" />, "panel")}</aside>
+                <aside id={FILTER_PANEL_ID} hidden={!besideOpen} aria-label={getCopy(storefrontDesign, "filterDrawerTitle")} className="max-lg:hidden">{roomBeside && piece("filter", <CatalogControls {...controls} part="panel" />, "panel")}</aside>
                 <div className="min-w-0">{cards}</div>
               </div>
             ) : cards;

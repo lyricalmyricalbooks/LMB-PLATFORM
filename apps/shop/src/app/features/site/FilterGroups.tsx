@@ -73,7 +73,8 @@ export function FilterGroups({ rows, design, filters, counts, optionFilters, for
               <span className="ml-auto" aria-hidden="true">{open ? <Minus size={16} /> : <Plus size={16} />}</span>
             </button>
             <div id={id} hidden={!open} className="pb-5">
-              {row.values ? (
+              {/* A folded group draws nothing: a shop with many details stays light on a phone. */}
+              {!open ? null : row.values ? (
                 <div role="group" aria-label={title} className="flex flex-wrap gap-2">
                   {values.map((value) => {
                     const on = row.key === "format" ? filters.formats.includes(value.key as FormatKey) : !!filters.options?.[row.key]?.includes(value.key);
