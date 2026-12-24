@@ -117,7 +117,8 @@ import { createAccessRequests } from "../control-room/accessRequests.js";
 import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
 import { createLive, liveRoutes } from "../control-room/live.js";
-import { createGrowth, growthRoutes } from "../control-room/growth.js";
+import { createGrowth } from "../control-room/growth.js";
+import { createMarketing, goPath, marketingPublicRoutes, marketingRoutes } from "../control-room/marketing.js";
 import { createVisits, visitPublicRoutes } from "../signup/visits.js";
 import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
@@ -200,7 +201,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestorePressMessages,
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -432,6 +433,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     env, lastNudgeOk: () => lastNudge,
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
+    toReach: () => marketing.due(),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
     // A shared-system shop's profile is served from its record, so nothing is deployed; a shop with a project of its own
     // deploys its pages again. The shop record shows the fee the payment service charges.
@@ -542,6 +544,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, now });
   const siteVisits = firestoreSiteVisits(platform);
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
+  const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
+  const marketing = createMarketing({ admins, ...firestoreMarketing(platform), growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now });
   const broughtOver = createBroughtOver({ admins, registry, shopData, now });
   const dataExportStore = firestoreDataExports(platform);
   const tookData = createTookData({ admins, registry, shopData, exports: dataExportStore, now });
@@ -717,7 +721,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...reminderRoutes(createReminders({ admins, registry, auditLog, activity, now })),
     ...signupFunnelRoutes(signupFunnel),
     ...liveRoutes(createLive({ admins, registry, store: liveSales, now })),
-    ...growthRoutes(createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now })),
+    ...marketingRoutes(marketing),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
@@ -748,7 +752,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     log,
@@ -860,6 +864,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     if (path === "/api/google" || path.startsWith("/api/google/")) return googleDoor({ ...request, path: path.slice("/api/google".length) || "/" });
     // A shop's invite link (Refer a shop): on to sign-up, which says who invited them.
     if (path === "/from" || path.startsWith("/from/")) return inviteDoor(request);
+    // A campaign's own link: the page for that kind of shop (control-room/marketing.js).
+    if (path === "/go" || path.startsWith("/go/")) return door(goPath(request, path));
     if (path === "/tips/off" || path === "/checkup/off") {
       if (request.method !== "GET") return { status: 405, body: { ok: false, message: "Open the link from the email." } };
       return path === "/tips/off" ? offPage(trialTips, NOT_CONNECTED.trialTips, request) : offPage(checkups, NOT_CONNECTED.checkups, request);
@@ -869,7 +875,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   return {
     projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
 }

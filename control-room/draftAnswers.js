@@ -54,7 +54,7 @@ export function createDraftAnswers({ admins, store, registry, signups = null, he
       }
       if (ticket.language === "fr") return none;
       const [best] = pages;
-      return { draft: `${greeting}\n\n${[...best.answer.slice(0, 2), ...(best.where?.length ? [`You’ll find it under ${best.where[0]}.`] : [])].join("\n\n")}`, from: [best.question] };
+      return { draft: `${greeting}\n\n${[...best.answer.slice(0, 2), ...(best.steps?.length ? [best.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")] : []), ...(best.where?.length ? [`You’ll find it under ${best.where[0]}.`] : [])].join("\n\n")}`, from: [best.question] };
     },
   };
 }

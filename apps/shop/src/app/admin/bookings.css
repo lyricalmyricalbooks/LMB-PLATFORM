@@ -1210,3 +1210,17 @@
 .rp .bkg-figs > .bkg-figure:nth-child(-n + 2) :is(.bkg-kicker, .bkg-sub) { color: inherit; }
 .rp :is(.bkg-ahead, .bkg-perf, .bkg-figs-stack) { grid-template-columns: minmax(0, 1fr); }
 .rp .bkg-pack-row > .bkg-list-who { justify-self: stretch; text-align: left; }
+
+/* Booking windows (24 December 2026): a time typed by hand. */
+.rp .bkg-owntime { display: flex; align-items: end; gap: 8px; }
+.rp .bkg-owntime .rp-field { flex: 1; }
+/* Block time: the day beside the form, with the new block on it. */
+.rp .bkg-preview { position: relative; cursor: pointer; }
+.rp .bkg-preview-hour { height: 37px; border-top: 1px solid var(--rp-divider); font-size: 12px; color: var(--rp-text-muted); }
+.rp .bkg-preview-hour span { position: relative; top: 4px; }
+.rp .bkg-preview-body { position: absolute; inset: 2px 0 0 58px; pointer-events: none; }
+.rp :is(.bkg-preview-block, .bkg-preview-booking) { position: absolute; display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; border-radius: 12px; color: var(--rp-on-tile); font-size: 13px; line-height: 1.25; overflow: hidden; }
+.rp :is(.bkg-preview-block, .bkg-preview-booking) strong { font-weight: 600; }
+.rp .bkg-preview-block { left: 0; right: 0; align-content: flex-start; box-shadow: inset 0 0 0 2px var(--rp-text); background: repeating-linear-gradient(135deg, var(--rp-tile-lilac) 0 9px, color-mix(in srgb, var(--rp-tile-lilac) 65%, var(--rp-surface)) 9px 18px); }
+.rp .bkg-preview-block strong { max-width: 22%; overflow: hidden; text-overflow: ellipsis; }
+.rp .bkg-preview-booking { background: var(--rp-tile-mint); }

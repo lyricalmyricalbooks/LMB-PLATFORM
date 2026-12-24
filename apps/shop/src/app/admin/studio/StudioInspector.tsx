@@ -10,13 +10,15 @@ import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
 import { sectionStyleFields, styleFieldFits, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
-import { StudioSectionStyle } from "./StudioSectionStyle";
+import { SectionStyleRow, StudioSectionStyle } from "./StudioSectionStyle";
+import { topicsFor } from "./settingTopics";
+import { fieldName } from "./fieldName";
 import { FinishingTouches } from "./StudioFinishing";
 import { ActionMenu, SelectField, SecondaryButton, usePrompt } from "../riso/components";
 import { findBlock, freshBlockIds, mapBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
 import { blockLabel, NestedBlocks, plural } from "./StudioOutline";
-import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
+import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
 import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
@@ -35,6 +37,11 @@ const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop onl
 
 /** Boxes for what a part says, shows or links to. */
 const SAYS = new Set(["text", "textarea", "html", "richtext", "image", "video", "link", "list"]);
+
+/** How wide a part is goes with its spacing, whatever list the schema keeps it in. */
+const WIDE = new Set(["outerGap", "boxMaxWidth"]);
+const CODE = new Set(["customCss", "customClass"]);
+const isSet = (v: unknown) => v !== undefined && v !== "" && v !== null && v !== false;
 
 export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
@@ -93,6 +100,11 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
+  // The next page of settings opens from its top, also where the panel is a sheet that scrolls as a whole (phones).
+  useEffect(() => {
+    const box = ref.current;
+    for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
+  }, [sectionTab, moreOpen]);
   const byHand = useMemo(() => ownLook(section, design), [section, design]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => styleFieldFits(f.key, section.type)), [colorSchemes, section.type]);
   const meta = getSectionMeta(section.type);
@@ -210,7 +222,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     const current = choices.findIndex(item => item.id === (placement?.id ?? section.id));
     if (current < 0) return null;
     const label = placement ? (fr ? "Position du bloc" : "Block position") : (fr ? "Position de la section" : "Section position");
-    return { id: "order", title: fr ? "Ordre" : "Where it sits", hint: fr ? `${current + 1} sur ${choices.length}` : `${current + 1} of ${choices.length}`, render: () => <SelectField label={label} value={String(current)}
+    return { id: "order", icon: "order", title: fr ? "Ordre" : "Where it sits", hint: fr ? `${current + 1} sur ${choices.length}` : `${current + 1} of ${choices.length}`, render: () => <SelectField label={label} value={String(current)}
       onChange={event => {
         const to = Number(event.target.value);
         if (!placement) return onPosition?.(to);
@@ -271,27 +283,25 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     {!block && listProps && <StudioListCard {...listProps} section={section} askText={askText} blockSelected={false} />}
   </>;
 
+  const topics = block ? [] : topicsFor("section", fieldsOf("style").filter(f => !WIDE.has(f.key) && !CODE.has(f.key)).map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
   const groups: MoreGroup[] = (block ? [
-    section.type === "CompositionSection" && { id: "layout", title: "Place and size", hint: `For the ${device === "mobile" ? "phone" : device === "tablet" ? "tablet" : "computer"} version`, render: compositionCard },
-    (onCopyBlock || onPasteBlock) && { id: "reuse", title: "Copy and reuse", hint: "Use it again somewhere else", render: reuseCard },
+    section.type === "CompositionSection" && { id: "layout", icon: "layout", title: "Place and size", hint: `For the ${device === "mobile" ? "phone" : device === "tablet" ? "tablet" : "computer"} version`, render: compositionCard },
+    (onCopyBlock || onPasteBlock) && { id: "reuse", icon: "reuse", title: "Copy and reuse", hint: "Use it somewhere else", render: reuseCard },
     orderGroup,
   ] : [
-    words.length > 0 && { id: "words", title: "Words, photos and links", hint: "What it says, shows and links to", render: () => <>{words.map(field)}</> },
-    setOut.length > 0 && { id: "details", title: pictured ? "How it's set out" : "Words and details", hint: pictured ? "How many, what shows, and where" : "Small labels, switches and the rest", render: () => <>{setOut.map(field)}</> },
-    { id: "style", title: "Colours and letters", hint: "Backgrounds, fades, outlines, letter sizes", render: () => <>
-      {styleSet(fieldsOf("style"))}
-      {onReplayMotion && <div className="studio-control-card" data-studio-panel="motion-preview">
-        <strong>Motion</strong>
-        <p className="studio-hint">Set it in the Motion group above. Shoppers whose device asks for less motion never see it.</p>
-        <button className="studio-link-button" onClick={onReplayMotion}>Play this section's motion</button>
-      </div>}
-    </> },
-    { id: "layout", title: "Spacing and size", hint: "Room around it, height, width", render: () => <>
+    words.length > 0 && { id: "words", icon: "words", title: "Words, photos and links", hint: "What it says and shows", render: () => <>{words.map(field)}</> },
+    setOut.length > 0 && { id: "details", icon: "layout", title: pictured ? "How it's set out" : "Words and details", hint: pictured ? "Layout, and what shows" : "Labels, switches and the rest", render: () => <>{setOut.map(field)}</> },
+    ...topics.map((t): MoreGroup => ({ id: t.id, title: t.title, icon: t.icon, hint: topicHint(t, x => x.field.short || fieldName(x.field.label, x.field.key).name), changed: t.fields.filter(x => isSet(section.settings[x.field.key])).length,
+      render: () => <SettingValues.Provider value={{ value: k => section.settings[k], changed: () => false }}>
+        <TopicSettings topic={t} renderField={x => <SectionStyleRow key={x.field.key} field={x.field as any} settings={section.settings} onPatch={onPatch} />} />
+        {t.id === "move" && onReplayMotion && <div className="studio-topic-set" data-studio-panel="motion-preview"><SecondaryButton size="sm" onClick={onReplayMotion}>Play it on the page</SecondaryButton></div>}
+      </SettingValues.Provider> })),
+    { id: "layout", title: "Space and width", icon: "space", hint: "Room around it, and its width", render: () => <>
       {onSpacingHandles && <SecondaryButton size="sm" onClick={onSpacingHandles}>Drag the spacing on the page</SecondaryButton>}
       <StudioSpacingControls section={section} device={device} onPatch={onPatch} />
-      {styleSet(fieldsOf("layout"))}
+      {styleSet([...fieldsOf("layout"), ...styleFields.filter(f => WIDE.has(f.key))])}
     </> },
-    { id: "phones", title: "On phones", hint: "Hide it, or set it out differently", render: () => <>
+    { id: "phones", icon: "phone", title: "On phones", hint: "Sizes, columns, hide it", render: () => <>
       {styleSet(styleFields.filter(isPhone))}
       <div className="studio-control-card" data-studio-panel="phone-layout">
         <strong>Phone &amp; tablet layout</strong>
@@ -301,13 +311,16 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
         <button className="studio-link-button" onClick={resetPhone}>Reset phone layout</button>
       </div>
     </> },
-    { id: "visibility", title: "Show it only sometimes", hint: "Between two dates, or when there is something to show", render: () => <>
+    { id: "visibility", icon: "clock", title: "Show it only sometimes", hint: "Between two dates", render: () => <>
       {scheduleCard()}
       {styleSet(fieldsOf("visibility"))}
     </> },
-    listProps && listKindOf(section.type) && { id: "reuse", title: "Use this list on other pages", hint: "Change it once, and every page follows", render: reuseCard },
+    listProps && listKindOf(section.type) && { id: "reuse", icon: "reuse", title: "Use this list on other pages", hint: "Change it once, everywhere", render: reuseCard },
     orderGroup,
+    { id: "code", icon: "code", title: "Your own code", hint: "For someone who writes CSS", render: () => styleSet(styleFields.filter(f => CODE.has(f.key))) },
   ]).filter(Boolean) as MoreGroup[];
+  const open = moreOpen ? groups.find(g => g.id === sectionTab) : undefined;
+  const pieceName = pieceField && (piece!.button ? "Button" : pieceField.kind === "html" || pieceField.kind === "richtext" ? "Text" : "Words");
   const q = search.trim().toLowerCase();
   const found = q ? [...words, ...setOut].filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
   const foundStyle = q ? styleFields.filter(f => `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) : [];
@@ -316,22 +329,23 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     {promptNode}
     {/* The panel around these settings has the way to close them. */}
     <div className="studio-inspector-top">
-      {pieceField ? <BackPill label={title} onClick={() => onPiece?.(null)} /> : block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
+      {open ? <BackPill label={title} onClick={() => setTab("content")} /> : pieceField ? <BackPill label={title} onClick={() => onPiece?.(null)} /> : block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
     </div>
     <header className="studio-inspector-head">
-      <h2>{pieceField ? piece!.button ? "Button" : pieceField.kind === "html" || pieceField.kind === "richtext" ? "Text" : "Words" : title}</h2>
-      {!pieceField && !block && section.sample && onKeepSample && <ActionMenu text="Sample words" size="sm" label="Sample words: keep them, start blank or remove" actions={[
+      <h2>{open ? open.title : !moreOpen && pieceName || title}</h2>
+      {!open && !pieceField && !block && section.sample && onKeepSample && <ActionMenu text="Sample words" size="sm" label="Sample words: keep them, start blank or remove" actions={[
         { label: "Keep these words and pictures", onSelect: onKeepSample },
         ...(onBlankSample ? [{ label: "Start blank", onSelect: onBlankSample }] : []),
         { label: "Remove this section", tone: "danger" as const, onSelect: onDelete },
       ]} />}
     </header>
+    {groups.length > 0 && !open && <PanelPages label={title} open={moreOpen} onOpen={on => { setMoreOpen(on); setTab("content"); setSearch(""); }} />}
     <div className="studio-inspector-body">
-      {hidden && <div className="studio-note-row" role="status" data-studio-hidden-note>
+      {hidden && !open && <div className="studio-note-row" role="status" data-studio-hidden-note>
         <span>Hidden on your website.</span>
         <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
       </div>}
-      {pieceField ? piecePanel() : <>
+      {moreOpen ? null : pieceField ? piecePanel() : <>
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
         <strong>Arrange on the page · {device}</strong>
@@ -382,14 +396,13 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
       </div>}
       </>}
       {moreOpen && device !== "desktop" && <p className="studio-hint">Sizes and places set here are for {device === "mobile" ? "phones" : "tablets"}. Words, photos and the layout are the same on every screen.</p>}
-      <MoreChoices label={title} groups={groups} open={moreOpen} onOpen={on => { setMoreOpen(on); if (!on) { setTab("content"); setSearch(""); } }}
-        group={sectionTab === "content" ? null : sectionTab} onGroup={id => setTab((id || "content") as InspectorTab)}
+      {moreOpen && <MoreChoices label={title} groups={groups} group={open ? open.id : null} onGroup={id => setTab((id || "content") as InspectorTab)}
         top={!block && <input className="studio-search" aria-label="Search this section's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
-        results={!block && q ? <div className="studio-more-body">
+        results={!block && q ? <div className="studio-topic">
           {found.map(field)}
           {foundStyle.length > 0 && styleSet(foundStyle)}
           {!found.length && !foundStyle.length && <p className="studio-hint">No matching settings.</p>}
-        </div> : undefined} />
+        </div> : undefined} />}
     </div>
   </aside>;
 }

@@ -63,6 +63,8 @@ export const NETWORK_ROUTES = Object.freeze({
   "GET /api/card-picture": "plans",
   // One count for each visit to the public website (visits.js).
   "POST /api/visit": "plans",
+  // The shops that said yes to being shown, on the front page (control-room/marketing.js).
+  "GET /api/stories": "plans",
   "POST /api/signin-link": "signinLink",
   "POST /api/code/send": "signinLink",
   "POST /api/code/check": "codeCheck",

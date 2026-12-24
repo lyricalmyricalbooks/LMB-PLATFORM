@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createGrowth } from "./growth.js";
 import { fakeSiteVisits } from "./liveFakes.js";
-import { growthLine, keptCents, paceWords, stopsOf } from "./ui/growthUi.js";
+import { keptCents, paceWords, stopsOf } from "./ui/growthUi.js";
 import { createVisits } from "../signup/visits.js";
 import { cameBy } from "../waitlist/cameBy.js";
 import { countVisit, wayIn } from "../waitlist/visit.js";
@@ -58,7 +58,7 @@ test("one visit is counted once, never for someone who asks not to be tracked, a
 
 const growthOf = (over = {}) => createGrowth({
   admins: [claims.email], registry: { listShops: async () => [{ shopId: "a", createdAt: "2026-12-01T00:00:00.000Z" }, { shopId: "t", testShop: true, createdAt: "2026-12-01T00:00:00.000Z" }, { shopId: "x", status: "deleted", createdAt: "2026-12-01T00:00:00.000Z" }] },
-  funnel: { acrossShops: async () => ({ stages: [{ id: "signedUp", count: 2 }, { id: "open", count: 1 }, { id: "firstOrder", count: 1 }] }) },
+  funnel: { acrossShops: async () => ({ stopped: [{ shopId: "a", stage: "firstOrder" }, { shopId: "b", stage: "signedUp" }] }) },
   visits: { list: async () => [{ day: "2026-12-20", visits: 5, from: { google: 4, typed: 1 } }, { day: "2026-12-02", visits: 2, from: { google: 2 } }] },
   signups: { list: async () => [{ ownerEmail: "ann@example.com", createdAt: "2026-12-10T00:00:00.000Z", cameBy: "google", shopId: "a" }, { ownerEmail: claims.email, createdAt: "2026-12-10T00:00:00.000Z" }] },
   presses: { list: async () => [{ ownerEmail: "Ann@example.com", createdAt: "2026-12-09T00:00:00.000Z" }, { ownerEmail: "old@example.com", createdAt: "2026-01-09T00:00:00.000Z" }] },
@@ -83,7 +83,6 @@ test("the words and the sums", () => {
   const steps = [["saw", 1000], ["asked", 40], ["made", 30], ["open", 12], ["sold", 10]].map(([id, count]) => ({ id, count }));
   assert.deepEqual(stopsOf(steps).map((s) => s.words), ["960 looked and left", "10 stopped here", "Most stop here", "2 stopped here", ""]);
   const joined = Array.from({ length: 10 }, () => new Date(NOW - 5 * 86_400_000).toISOString());
-  assert.equal(growthLine({ steps, joined, days: 90 }, NOW), "10 shops joined in the last 90 days. Most people stop before they open.");
   assert.match(paceWords({ joined, goal: 50, days: 90 }, NOW), /^At this pace you get there in \w+ 2027\.$/);
   assert.equal(paceWords({ joined: joined.slice(0, 1), goal: 50, days: 90 }, NOW), "49 to go.");
   assert.equal(paceWords({ joined: Array(50).fill(joined[0]), goal: 50, days: 90 }, NOW), "You passed 50.");

@@ -35,7 +35,7 @@ const norm = (s: string | null | undefined) => (s || "").replace(/\s+/g, " ").tr
 function shown(el: Element): el is HTMLElement {
   const r = el.getBoundingClientRect();
   if (r.width <= 0 || r.height <= 0) return false;
-  return !(el as HTMLElement).closest("[hidden], [aria-hidden='true'], .rp-sidebar, .rp-dialog-root, .rp-tour-root");
+  return !(el as HTMLElement).closest("[hidden], [aria-hidden='true'], .rp-sidebar, .rp-dialog-root");
 }
 
 /** The block a heading names (its card or section), when that block fits on screen; else the heading itself. */

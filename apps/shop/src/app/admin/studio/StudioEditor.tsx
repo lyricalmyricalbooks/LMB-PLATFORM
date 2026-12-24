@@ -109,7 +109,7 @@ import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary 
 import { StudioTopBar } from "./StudioTopBar";
 import { layoutName, partName, partPhoto, partSays } from "./partNames";
 import { readyPart, websitePhotos } from "./readyPart";
-import { BackPill } from "./StudioMoreChoices";
+import { BackPill, SettingValues } from "./StudioMoreChoices";
 import { StudioShareLink } from "./StudioShareLink";
 import { offeredStyles } from "../lookGallery";
 import { usePlatformStarters } from "../platformStarters";
@@ -178,6 +178,7 @@ import { deleteList, linkList, listKindOf, listUsage, renameList, saveAsList, st
 import { templateDetailsLine, templateDetailsSet, templateOnlyNote } from "./templateNote";
 import "./studio.css";
 import "./settingRows.css";
+import "./settingTopics.css";
 import { productHref } from "../../lib/productHref";
 import { showsPageWords } from "../../features/site/pageWords";
 
@@ -227,6 +228,8 @@ const btnPrimary =
 
 // Clicking a region in the preview (data-studio-target) focuses the matching panel here.
 type StudioFocus = { id: string | null; nonce: number };
+/** What a setting starts as where neither the design nor its defaults say. */
+const FIELD_DEFAULTS = new Map(BOOK_STYLE_GROUPS.flatMap(g => g.fields.map(f => [f.key, f.defaultValue] as const)));
 const FocusContext = createContext<StudioFocus>({ id: null, nonce: 0 });
 
 function Group({ id, title, hint, children, open: initial = false }: { id?: string; title: string; hint?: string; children: any; open?: boolean }) {
@@ -871,7 +874,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <button type="button" className="studio-reset" aria-label={`Turn on ${waiting.label}`}
             onClick={() => change(d => writeDesignValue(d, waiting.key, true, "all"), { label: `Turn on ${waiting.label}` })}>Turn it on</button>
         </div>}
-        <FieldStateContext.Provider value={{ undo }}>
+        <FieldStateContext.Provider value={{ undo, name: f.short }}>
           <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
             onChange={v => write(f.key, v)}
             uploadFile={uploadStudioImage} />
@@ -903,6 +906,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     );
   };
 
+  /** For the topics under More choices: what a switch says now, and how many settings of a topic are the owner's own. */
+  const settingValues = useMemo(() => ({
+    value: (key: string) => (styleScope === "page" ? readStyle(design[template.id], key) : undefined) ?? readStyle(design, key) ?? readStyle(defaults, key) ?? FIELD_DEFAULTS.get(key),
+    changed: (f: StyleField) => !f.key.startsWith("regions.") && isChanged(f, design, starterBase),
+  }), [design, template.id, styleScope, starterBase]); // eslint-disable-line react-hooks/exhaustive-deps
   const openRegion = (id: string, label: string, previewDevice?: RegionDevice) => {
     if (previewDevice) setDevice(previewDevice);
     setStyleSearch(""); setStyleCategory(id); setStyleFocus({ id, label });
@@ -3339,6 +3347,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <style>{ownFontsCss(design)}</style>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
+    <SettingValues.Provider value={settingValues}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
@@ -3535,6 +3544,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {confirmNode}
       {promptNode}
     </div>
+    </SettingValues.Provider>
     </StudioAiContext.Provider>
     </DynamicSourcesContext.Provider>
     </StudioPickerProvider>

@@ -636,9 +636,12 @@ export function blockedBands(blocks: readonly TimeBlock[] | undefined, day: stri
 
 /** How a block repeats, in a few words: "Tue 24 Nov" or "Every Tuesday, until 15 Dec". */
 export function blockWhen(b: TimeBlock): string {
-  if (!b.weekly) return dayText(b.day, "long");
-  const weekday = WEEKDAYS[new Date(`${b.day}T12:00:00Z`).getUTCDay()];
-  return `Every ${weekday}${b.until ? `, until ${dayText(b.until)}` : ""}`;
+  if (!b.weekly) return b.to ? `${dayText(b.day, "long")} to ${dayText(b.to, "long")}` : dayText(b.day, "long");
+  const until = b.until ? `, until ${dayText(b.until)}` : "";
+  const on = b.days?.length ? [...b.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)) : [new Date(`${b.day}T12:00:00Z`).getUTCDay()];
+  if (on.length === 7) return `Every day${until}`;
+  const names = on.map((d) => (on.length === 1 ? WEEKDAYS[d] : WEEKDAYS[d].slice(0, 3)));
+  return `Every ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}${until}`;
 }
 
 /** A block's hours: "All day" or "12:30 PM to 1:15 PM". */

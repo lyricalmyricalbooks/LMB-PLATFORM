@@ -29,6 +29,21 @@ for (const section of document.querySelectorAll("[data-asks]")) {
   });
 }
 
+// ── Shops whose owners said yes to being shown (control-room/marketing.js). Nothing shows until there is one. ──
+const stories = $("stories");
+if (stories) fetch(stories.dataset.from).then((answer) => (answer.ok ? answer.json() : null)).then((answer) => {
+  const node = (tag, props, ...kids) => { const made = Object.assign(document.createElement(tag), props); made.append(...kids); return made; };
+  const shown = (answer?.stories ?? []).filter((story) => story.words && story.name).slice(0, 3);
+  if (!shown.length) return;
+  stories.querySelector("div").replaceChildren(...shown.map((story) => {
+    const name = story.url?.startsWith("https://") ? node("a", { href: story.url, textContent: story.name }) : story.name;
+    const who = node("figcaption", {}, name, node("span", { textContent: [story.person, story.place].filter(Boolean).join(", ") }));
+    const picture = story.picture ? [node("img", { src: story.picture, alt: t(`The website of ${story.name}`, `Le site de ${story.name}`), loading: "lazy", width: 800, height: 560 })] : [];
+    return node("figure", { className: "t" }, ...picture, node("div", {}, node("blockquote", { textContent: t(`“${story.words}”`, `« ${story.words} »`) }), who));
+  }));
+  stories.hidden = false;
+}).catch(() => {}); // Without an answer the page is as built.
+
 // ── What the platform says now ──
 if (PLANS_URL && SIGNUP_URL) loadPlans({ fetch, url: PLANS_URL }).then((plans) => {
   if (!plans) return; // No answer: the page as built.

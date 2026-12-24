@@ -26,7 +26,7 @@ import { MONEY_SIGN } from "./moneySign";
 import { combinedAdmin } from "./combined";
 import { bookingsAdmin, readBookingsBetween, useBookingsOn, type Booking, type PackRow } from "./bookingsApi";
 import { cardText, moneyText, paymentText, timeText } from "./bookingsView";
-import type { BookAgain } from "./Bookings";
+import type { BookAgain } from "./BookingWindows";
 import { useShopSells } from "./shopWords";
 import { sellsServices } from "../../shared/shopSells";
 import { SHOP_CURRENCY } from "./moneySign";
@@ -43,7 +43,7 @@ const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimum
 // Opened rarely, so it loads only when asked for (plan 3.1).
 const CustomerMoveDialog = lazy(() => import("./ShopMoveDialogs").then(m => ({ default: m.CustomerMoveDialog })));
 // Book again (services plan, phase 5): the New booking window from Bookings, loaded only when asked for.
-const BookAgainDialog = lazy(() => import("./Bookings").then(m => ({ default: m.BookAgainDialog })));
+const BookAgainDialog = lazy(() => import("./BookingWindows").then(m => ({ default: m.BookAgainDialog })));
 const PAGE_SIZE = 25;
 type Sort = "spent" | "orders" | "recent" | "name";
 const SORTS: Record<Sort, string> = { spent: "Most spent", orders: "Most orders", recent: "Most recent", name: "Name A to Z" };

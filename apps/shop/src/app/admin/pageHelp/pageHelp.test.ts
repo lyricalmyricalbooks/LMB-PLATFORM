@@ -5,8 +5,8 @@ import { adminWordsFor } from "../sells";
 import { PAGE_HELP } from "./pageHelpContent";
 import { pageHelpFor, pageHelpKey } from "./pageHelp";
 
-// Pages whose header has no "?" (Home draws its own masthead; Help is the help).
-const NO_HELP = new Set(["overview", "help", "settings", "settings/designer"]);
+// Pages with no "?" of their own (Help is the help).
+const NO_HELP = new Set(["help", "settings", "settings/designer"]);
 const everyPage = [
   ...NAV.filter((n) => !n.children).map((n) => n.id),
   ...(NAV.find((n) => n.id === "settings")?.children || []).map((c) => `settings/${c.id}`),

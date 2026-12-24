@@ -6,7 +6,7 @@ import { adminApi } from "./api";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
 import { quoteRequestOf, type QuoteRequest } from "./paymentLinks";
 import { useBookingsOn } from "./bookingsApi";
-import type { BookAgain } from "./Bookings";
+import type { BookAgain } from "./BookingWindows";
 import { canBookFrom, noteFromMessage } from "./bookFromMessage";
 import {
   ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, GhostButton, InkButton, LoadingState, PrimaryButton,
@@ -17,7 +17,7 @@ import { Bars, Board, BoardTile, Donut, FilterTabs, Initials, ListCard } from ".
 import "./messages.css";
 
 // Book from a message (plan 4, 3.6): the New booking window, read only when used.
-const BookAgainDialog = lazy(() => import("./Bookings").then((m) => ({ default: m.BookAgainDialog })));
+const BookAgainDialog = lazy(() => import("./BookingWindows").then((m) => ({ default: m.BookAgainDialog })));
 
 // Messages sent from the storefront Contact Form section (collection `contactMessages`).
 /** "Dec 1, 2026, 8:39 AM", the way an order's date reads, instead of the browser's "12/1/2026, 8:39:32 AM". */
