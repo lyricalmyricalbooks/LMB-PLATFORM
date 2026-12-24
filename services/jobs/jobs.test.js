@@ -2,6 +2,8 @@
 // misses its runs alerts once, and "Run now" is logged and admins only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { jobTrouble } from "../../control-room/thirtyDays.js";
+import { EMAIL_OFF } from "../settings.js";
 import { readFileSync } from "node:fs";
 import { JOBS, JOB_LATE, KEEP_RUNS, createJobs, summaryOf, drillSummary } from "./index.js";
 import { fakeJobRuns } from "./fakes.js";
@@ -209,4 +211,23 @@ test("a skipped restore drill is distinct from successful recovery", () => {
   assert.equal(drillSummary({ ran: false, reason: "already ran" }), "Skipped · already ran");
   assert.equal(drillSummary({ ran: true, ok: false, shopId: "east" }), "Failed · east");
   assert.equal(drillSummary({ ran: true, ok: true, shopId: "west" }), "Passed · west");
+});
+
+test("a switched-off job and an unsent email aren't trouble; a real failure next to one still is", async () => {
+  const store = fakeJobRuns();
+  let clock = Date.parse("2026-12-24T12:00:00Z");
+  const jobs = createJobs({ store, waiting: { "shop-maker": "x" }, now: () => new Date(clock) });
+  await jobs.runJob("shop-maker", async () => { throw new Error("Making new shops isn't switched on yet."); });
+  await jobs.runJob("terms-notice", async () => { throw new Error(`The terms notice finished, but 1 press had trouble: a-press: ${EMAIL_OFF}`); });
+  await jobs.runJob("setup-clock", async () => { throw new Error(`0 warned, 0 cleared, 2 failed: a (${EMAIL_OFF}); b (no such shop)`); });
+  await jobs.runJob("restore-drill", async () => ({ ok: false, detail: "orders: 0 restored, 9 live" }));
+  clock += 60 * 60_000;
+  for (const newestOnly of [true, false]) {
+    const rows = new Map((await jobs.jobsStatus({ newestOnly })).map((row) => [row.name, row]));
+    assert.deepEqual([rows.get("shop-maker").waitsOn, rows.get("shop-maker").late], ["switch", false]);
+    assert.equal(rows.get("terms-notice").waitsOn, "email");
+    assert.equal(rows.get("setup-clock").waitsOn, null);
+    assert.match(rows.get("restore-drill").lastRun.error, /0 restored, 9 live/);
+    assert.deepEqual([...rows.values()].filter(jobTrouble).map((row) => row.name).sort(), ["restore-drill", "setup-clock"]);
+  }
 });
