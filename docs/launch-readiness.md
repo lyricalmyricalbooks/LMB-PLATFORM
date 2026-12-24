@@ -11,9 +11,8 @@ in test mode, and the repository is public.
 2. **Close sign-up, then make shops.** Set "Who can sign up" to "Invites only" **first**: it is on "Anyone", so switching shop making on
    would let any visitor open a shop. Then choose the domains, connect Google Workspace email, and add
    `SHARED_SHOPS_PROJECT` and `SHARED_SHOPS_DOMAIN`. The shops' domain must differ from the platform's.
-3. **Terms without the founding offer.** The terms still promise the founding offer, dropped on 24 December 2026. Take that
-   paragraph out of `terms/terms.js` and `terms/termsFr.js` before any real shop can sign up, invited ones included. It
-   can go with another terms change, because each change emails everyone on the older words.
+3. **Terms without the founding offer.** Done on 24 December 2026: the paragraph is out of `terms/terms.js` and
+   `terms/termsFr.js`, in the same change that says Colophon sees each card payment's amount and time.
 4. **Invited shops.** An invite already opens a shop while sign-up is closed, so the first real shops need no public
    opening. Real sales need the live setup under Deployment boundaries. Keep under 20 shops until the load balancer is
    on (`docs/plans/wildcard-load-balancer.md`).

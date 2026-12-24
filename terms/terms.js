@@ -3,14 +3,9 @@
 //
 // Changing any words here means a new `TERMS_VERSION`, so a press's recorded acceptance always points at the exact
 // words they agreed to. Words here are customer-facing: plain words, never a rival's name.
-//
-// TO DO at the next change of these words: take out the "founding offer" paragraph (section `paying`, here and in
-// termsFr.js). The offer ended on 24 December 2026 and no shop had it. A change emails everyone on older words
-// (notice.js), so it waits to go with another one, but it must be out before a real shop can sign up
-// (docs/launch-readiness.md, step 3).
 
 /** The id of these words. Sign-up stores it with the date the press ticked the box. */
-export const TERMS_VERSION = "2026-12-22";
+export const TERMS_VERSION = "2026-12-24";
 
 /** These are the final words Julian chose (12 November 2026): no draft notice on the page. */
 export const DRAFT = false;
@@ -72,10 +67,12 @@ export const HELPERS = Object.freeze([
 export const CHANGES = Object.freeze({
   version: TERMS_VERSION,
   en: Object.freeze([
-    "Each night we count how many orders your shop got and what they came to, so we can see how shops are doing and offer help when one goes quiet. We keep two totals for each day, never who bought or what.",
+    "We count how many orders your shop gets and what they come to, so we can see how shops are doing and offer help when one goes quiet. When a card payment goes through we see its amount and the time, and each night we keep two totals for the day. This count never holds who bought or what.",
+    "We count visits to our website by day and by where they came from, with no cookie, name or address.",
   ]),
   fr: Object.freeze([
-    "Chaque nuit, nous comptons le nombre de commandes de votre boutique et leur montant total, pour voir comment vont les boutiques et offrir notre aide quand l'une d'elles ralentit. Nous gardons deux totaux par jour, jamais qui a acheté ni quoi.",
+    "Nous comptons le nombre de commandes de votre boutique et leur montant, pour voir comment vont les boutiques et offrir notre aide quand l'une d'elles ralentit. Quand un paiement par carte passe, nous en voyons le montant et l'heure, et chaque nuit nous gardons deux totaux pour la journée. Ce compte ne contient jamais qui a acheté ni quoi.",
+    "Nous comptons les visites de notre site par jour et selon leur provenance, sans témoin, nom ni adresse.",
   ]),
 });
 
@@ -171,7 +168,6 @@ export const SECTIONS = Object.freeze([
       "If your shop sends texts, what each text costs us goes on your next bill as its own line, at cost, with nothing added.",
       "A press in the United States pays in US dollars, and a press in Canada pays in Canadian dollars. The running cost is worked out in Canadian dollars, and for a press paying in US dollars we convert it at that day's exchange rate, with nothing added. Prices are shown before tax. We add the sales tax of the place your press is in, its province or its state, worked out by Stripe Tax from your press's address, and your bill shows it. You can download every bill from Settings, under Billing.",
       "A press that already pays a share of its website's sales instead of a monthly price keeps paying that way until it switches. It isn't offered to new presses.",
-      "The founding offer gives the first presses a lower platform fee for as long as they keep their plan. It doesn't lower the running cost. If a founding press cancels before its first payment, its place goes to the next press.",
       `If we raise a price or change how it is worked out, we email you at least ${CHANGE_NOTICE_DAYS} days before your first payment at the new price. You can cancel before then and pay nothing more.`,
       "You can cancel at any time from Plan & billing in your account, with no call or email needed. We email you to confirm.",
       "Tell us within 60 days if a bill looks wrong. We don't refund fees already paid, except as these terms say.",
@@ -193,7 +189,7 @@ export const SECTIONS = Object.freeze([
       "We also keep a record of sign-ins, new devices and what our team does in your shop, to keep accounts safe.",
       "We use your details because we need them to give you the service you signed up for, because the law makes us keep some records, and to protect Colophon from fraud.",
       "We email you about your account, your plan and your shop. Anything else, such as news about Colophon, only if you ask for it, and each of those emails has a way to stop them.",
-      "We never sell your details, and we never show you or your shoppers advertising. Colophon's own pages use no advertising or tracking cookies.",
+      "We never sell your details, and we never show you or your shoppers advertising. Colophon's own pages use no advertising or tracking cookies. We count visits to our website by day and by where they came from, with no cookie, name or address.",
       "Every shop runs on one shared Colophon system, stored in Canada. Each shop's information sits behind its own wall that no other press can get through. To work out each shop's running cost, we count its use (pages served, files stored, jobs and emails) from our cloud provider's records, and nothing more. Some of the companies listed below work in the United States, where its laws may let officials see it.",
       `Each backup is kept for ${BACKUP_KEEP_DAYS} days, then deleted. If your shop is deleted, its backups are kept ${BACKUP_KEEP_DAYS} days more and then they are gone too.`,
       "Records of what happened in your shop are deleted after two years. Invoices and tax records are kept at least six years, as tax law asks.",
@@ -206,7 +202,7 @@ export const SECTIONS = Object.freeze([
     title: "Your data and your shoppers' data",
     paragraphs: [
       "Your products, services, orders, bookings, customers and newsletter list belong to your press. We look after them for you and use them only to run your shop. You can download all of it at any time from Settings, under Download your shop.",
-      "Each night we count how many orders your shop got and what they came to, so we can see how shops are doing and offer help when one goes quiet. We keep two totals for each day, never who bought or what.",
+      "We count how many orders your shop gets and what they come to, so we can see how shops are doing and offer help when one goes quiet. When a card payment goes through we see its amount and the time, and each night we keep two totals for the day. This count never holds who bought or what.",
       "When a shopper buys from you, your press decides what is kept about them. We keep it on your behalf and follow your instructions, given through your settings and your requests.",
       "If a law ever makes us do something else with it, we tell you first, unless that law forbids it.",
       "Everyone on our team who can see your data has promised to keep it private. Our team looks inside your shop only when you ask for help, and only for as long as it takes. Every look is recorded.",
