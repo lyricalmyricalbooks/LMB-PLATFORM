@@ -1374,6 +1374,7 @@ await check("Design scales: a heading scale reaches the preview and a section's 
   await page.getByRole("button", { name: /^Design scales/ }).first().click();
   const preview = page.locator("[data-studio-scale-preview]");
   await preview.getByText(/Choose a heading size scale/).waitFor({ timeout: 5000 });
+  await openStyleField(page, "typeScale");
   await page.locator('[data-style-key="typeScale"] select').selectOption("perfect-fourth");
   await preview.getByText(/Page title \(h1\)/).waitFor({ timeout: 5000 });
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
@@ -2403,6 +2404,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   await rail(page, "Text & labels").click();
   await page.getByRole("button", { name: /^Footer/ }).first().click();
   const field = page.locator('[data-copy-key="footerCopyright"]');
+  await openListWith(page, '[data-copy-key="footerCopyright"]');
   await field.getByRole("button", { name: /^Rewrite .* with AI$/ }).click();
   await field.getByRole("button", { name: "Improve" }).click();
   await page.waitForFunction(() => document.querySelector('[data-copy-key="footerCopyright"] input, [data-copy-key="footerCopyright"] textarea')?.value === "Copyright {year}, {name}", null, { timeout: 10000 });
@@ -2960,14 +2962,15 @@ const findStyleField = async (page, label, key) => {
   await page.getByLabel("Search style settings").fill(label);
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
-const openStyleField = async (page, key) => {
-  if (await page.locator(`[data-style-key="${key}"]`).count()) return;
+const openStyleField = (page, key) => openListWith(page, `[data-style-key="${key}"]`);
+const openListWith = async (page, field) => {
+  if (await page.locator(field).count()) return;
   // The field may sit in a folded list. One list is open at a time, so each is tried in turn.
   const lists = page.locator(".studio-subsection-toggle");
-  for (let i = 0; i < await lists.count() && !(await page.locator(`[data-style-key="${key}"]`).count()); i++) {
+  for (let i = 0; i < await lists.count() && !(await page.locator(field).count()); i++) {
     if (await lists.nth(i).getAttribute("aria-expanded") === "false") await lists.nth(i).click({ timeout: 5000 });
   }
-  await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
+  await page.locator(field).first().waitFor({ timeout: 5000 });
 };
 
 await check("a coming-soon page: Style switches the wall on in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
@@ -3881,7 +3884,7 @@ await check("a shop that doesn't sell books reads its own words in Style", deskt
 
 await check("a shop that doesn't sell books reads its own words in Text & labels", desktop, async page => {
   await page.getByPlaceholder("Search any label or message…").fill("product");
-  await expectText(page, "Product page title with maker (when a product has no search title)");
+  await expectText(page, "Product page title with maker");
   await noBookWords(page, "Text & labels");
 }, "?sells=clothing#designer?tab=text");
 

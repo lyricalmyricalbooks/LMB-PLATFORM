@@ -2819,7 +2819,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               const links = (title: string, entries: SearchEntry[]) => entries.length > 0 && <section className="studio-found">
                 <h3>{title}</h3>
                 <div className="studio-found-links">{entries.map(e => <button key={e.id} type="button" onClick={() => goToResult(e, styleSearch)}>
-                  <span><b>{e.title}</b><small>{(e.trail || e.where).split(" › ").slice(1).join(" › ")}</small></span><ChevronRight size={16} aria-hidden="true" />
+                  <span><b>{shopWords(e.title)}</b><small>{shopWords((e.trail || e.where).split(" › ").slice(1).join(" › "))}</small></span><ChevronRight size={16} aria-hidden="true" />
                 </button>)}</div>
               </section>;
               if (!shown.size && !rest.length && !found.lists.length && !found.words.length) return <div className="studio-empty">
