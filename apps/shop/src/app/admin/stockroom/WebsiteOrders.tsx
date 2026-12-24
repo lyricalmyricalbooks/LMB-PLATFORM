@@ -24,7 +24,7 @@ export const websiteLinkApi: { deps: () => RunDeps } = {
     return {
       link: liveWebsiteLinkIO(),
       loadBooks: () => loadLinkBooks(),
-      saveBook: (id, mutate) => stockroomWriteApi.saveBookState(id, mutate),
+      saveBook: (id, mutate) => stockroomWriteApi.saveBookState(id, mutate, { evenClosed: true }),
       rate: (cur, day) => datedRate(cur, SHOP_CURRENCY, day, { cache: rates }),
       rates: () => rates,
       onSaved: onStockroomSaved,

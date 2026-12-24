@@ -49,6 +49,10 @@
 .rp-ov-month dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 0; }
 .rp-ov-month dt { font-size: 13px; color: var(--rp-text-muted); }
 .rp-ov-month dd { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rp-ov-state[data-state="closed"] { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp-ov-side { display: grid; align-content: start; gap: 16px; }
+.rp-ov-close { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--rp-text-muted); }
+.rp-ov-say { margin: 0 0 18px; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .rp-ov-checks { display: grid; align-content: start; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .rp-ov-checks li { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; }
 .rp-ov-checks li > :nth-child(2) { flex: 1; }
@@ -90,6 +94,6 @@
   .rp-ov-year { grid-template-columns: repeat(12, 62px); overflow-x: auto; margin-inline: -4px; padding: 4px; scrollbar-width: none; }
   .rp-ov-month { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .rp-ov-month dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 12px; }
-  .rp-ov-month dd { font-size: 16px; }
+  .rp-ov-month dd { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-ov-year button { transition: none; } }

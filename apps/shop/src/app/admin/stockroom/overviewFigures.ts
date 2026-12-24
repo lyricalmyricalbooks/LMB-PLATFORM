@@ -4,6 +4,7 @@
 import { saleCadAmounts } from "@stockroom/sale-fx.js";
 import { getBookCurrencyCode, fmt } from "@stockroom/money.js";
 
+import type { ClosedMonth } from "./closedMonths";
 import { inMoneyPeriod } from "./moneyPeriod";
 import type { MonthFlow } from "./moneyReports";
 import type { Need, NeedKind } from "./needsYouList";
@@ -121,17 +122,20 @@ export function nextJobs(items: Need[], owing: Array<{ name: string; owed: numbe
   return jobs;
 }
 
-export type MonthState = "ready" | "todo" | "running" | "ahead";
-export type MonthView = MonthFlow & { state: MonthState; lines: number; noCategory: number; noReceipt: number; noRate: number };
+export type MonthState = "closed" | "ready" | "todo" | "running" | "ahead";
+export type MonthView = MonthFlow & { state: MonthState; lines: number; noCategory: number; noReceipt: number; noRate: number;
+  /** Closed: who and when, and how far its money in and out have moved since (closedMonths.ts). */ closed?: ClosedMonth; movedIn: number; movedOut: number };
 /** Each month with what is still open in it. A month that has begun and not ended is running; later ones are ahead. */
-export function monthViews(flow: MonthFlow[], rows: Row[], receiptDates: string[], today: string): MonthView[] {
+export function monthViews(flow: MonthFlow[], rows: Row[], receiptDates: string[], today: string, closedMonths: ClosedMonth[] = []): MonthView[] {
   const now = today.slice(0, 7);
+  const closedBy = new Map(closedMonths.map((c) => [c.id, c]));
   return flow.map((m) => {
     const own = rows.filter((r) => !r.voided && String(r.date || "").startsWith(m.key));
     const noCategory = own.filter((r) => !r.isIncome && !String(r.cat || "").trim()).length;
     const noRate = own.filter((r) => r.hasRateError).length;
     const noReceipt = receiptDates.filter((d) => d.startsWith(m.key)).length;
-    const state: MonthState = m.key > now ? "ahead" : m.key === now ? "running" : noCategory + noRate + noReceipt ? "todo" : "ready";
-    return { ...m, state, lines: own.length, noCategory, noReceipt, noRate };
+    const closed = closedBy.get(m.key);
+    const state: MonthState = closed ? "closed" : m.key > now ? "ahead" : m.key === now ? "running" : noCategory + noRate + noReceipt ? "todo" : "ready";
+    return { ...m, state, lines: own.length, noCategory, noReceipt, noRate, ...(closed ? { closed } : {}), movedIn: Number.isFinite(closed?.in) ? cents(m.in - closed!.in) : 0, movedOut: Number.isFinite(closed?.out) ? cents(m.out - closed!.out) : 0 };
   });
 }

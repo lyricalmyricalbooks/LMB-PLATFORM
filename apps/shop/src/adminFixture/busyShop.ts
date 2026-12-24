@@ -9,6 +9,8 @@ const day = (daysAgo: number) => (daysAgo < 0 ? new Date(Date.now() - daysAgo * 
 
 /** `?long=1`: long names, big prices and a few products with no photo, the way a real shop fills them in. */
 // ?pot=1: Tax & Bookkeeping with a share of the profit picked and some of it put aside.
+// ?closed=1: every month before last closed (stockroom/closedMonths.ts).
+const CLOSED = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("closed") === "1";
 const POT = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pot") === "1";
 const LONG = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("long") === "1";
 const longer = (text: string, i: number) => (!LONG ? text : i % 3 === 0 ? `${text}, hand finished in small batches with a natural undyed trim` : i % 3 === 1 ? `Extraordinarily${text.replace(/ /g, "")}SpecialEdition` : text);
@@ -131,7 +133,9 @@ export function busyRecords(records: any): any {
   const dear: Array<[string, string, number, number, number]> = [["stool", "S-101", 4, 12, 41.2], ["plates", "S-107", 9, 14, 27.5], ["towels", "S-112", 3, 9, 15.8]];
   dear.forEach(([item, num, who, paid]) => post(item, num, who, 20, 1, { shippingPaid: paid, shipped: true }));
   const businessExpenses = [...(records.taxCenter?.businessExpenses || []), ...dear.map(([, num, , , cost]) => ({ id: `ship-${num}`, cat: "Shipping & Postage", desc: "Parcel", amount: cost, baseAmount: cost, date: day(19), shippingOrderNumber: num, shippingMatchStatus: "matched" }))];
-  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}) } };
+  const thisYear = Number(day(0).slice(0, 4)), monthNow = Number(day(0).slice(5, 7));
+  const closedRows = Array.from({ length: Math.max(0, monthNow - 2) }, (_, i) => ({ id: `${thisYear}-${String(i + 1).padStart(2, "0")}`, at: new Date(Date.UTC(thisYear, i + 1, 3, 15)).toISOString(), by: "Fern Avery" }));
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
 }
 
 /** Product pages opened each day, by this shop's own products. */
