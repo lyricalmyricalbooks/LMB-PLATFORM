@@ -533,6 +533,19 @@ describe("memberships (M1)", () => {
   });
 });
 
+describe("a card page made before the shop turned test mode on or off", () => {
+  test("is read and closed in the mode its id names", async () => {
+    const { payments, calls } = make({ website: { payments: { stripe: { testSecretKey: "sk_test_saved", secretKey: "sk_live_saved" } } }, behaviour: { "checkout.sessions.retrieve": (_k, id) => ({ id }) } });
+    const now = await payments.standaloneCheckout("test");
+    await now.read("cs_live_1");
+    expect(calls.at(-1).key).toBe("sk_live_saved");
+    await now.close("cs_live_1").catch(() => {});
+    expect(calls.at(-1).key).toBe("sk_live_saved");
+    await now.read("cs_test_1");
+    expect(calls.at(-1).key).toBe("sk_test_saved");
+  });
+});
+
 describe("card on file (bookings)", () => {
   const website = { payments: { stripe: { testSecretKey: "sk_test_saved" } } };
   test("reads the card a finished page saved, from its setup or payment intent", async () => {

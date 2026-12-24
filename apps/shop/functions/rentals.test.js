@@ -17,9 +17,9 @@ function fakeDb() {
   });
   const list = (c) => [...store.keys()].filter((k) => k.startsWith(`${c}/`)).map((k) => snapOf(c, k.slice(c.length + 1)));
   const query = (c, filters = [], n = 1000) => ({
-    where: (f, _op, v) => query(c, [...filters, [f, v]], n),
+    where: (f, op, v) => query(c, [...filters, [f, v, op]], n),
     limit: (m) => query(c, filters, m),
-    async get() { const docs = list(c).filter((d) => filters.every(([f, v]) => d.data()[f] === v)).slice(0, n); return { docs, empty: !docs.length }; },
+    async get() { const docs = list(c).filter((d) => filters.every(([f, v, op]) => (op === ">" ? d.data()[f] > v : d.data()[f] === v))).slice(0, n); return { docs, empty: !docs.length }; },
   });
   let queue = Promise.resolve();
   return {
@@ -45,10 +45,11 @@ function setup({ platform = true, owner = true, keepsCards = false } = {}) {
   const emails = [];
   const refunds = [];
   const sessions = new Map();
+  const down = { on: false }; // the card provider can't be reached
   const charges = [];
   const card = {
     async open(params) { const id = `cs_test_${String(sessions.size).padStart(8, "0")}`; sessions.set(id, { id, payment_status: "unpaid", amount_total: params.line_items[0].price_data.unit_amount, metadata: params.metadata }); return { id, url: `https://pay.example/${id}` }; },
-    async read(id) { return sessions.get(id) || null; },
+    async read(id) { if (down.on) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return sessions.get(id) || null; },
     async close() {},
     ...(keepsCards ? {
       async savedCard() { return { customer: "cus_1", paymentMethod: "pm_1", brand: "Visa", last4: "4242" }; },
@@ -73,7 +74,7 @@ function setup({ platform = true, owner = true, keepsCards = false } = {}) {
   const adm = async (body) => { const r = res(); await desk.handleAdmin({ body }, r); return r; };
   const pay = (i) => Object.assign(sessions.get(`cs_test_${String(i).padStart(8, "0")}`), { payment_status: "paid", payment_intent: `pi_${i}` });
   const doc = async (c, id) => (await db.collection(c).doc(id).get()).data();
-  return { db, desk, clock, emails, refunds, seed, pub, adm, pay, doc, charges, sessions };
+  return { db, desk, down, clock, emails, refunds, seed, pub, adm, pay, doc, charges, sessions };
 }
 
 describe("rentals", () => {
@@ -109,6 +110,38 @@ describe("rentals", () => {
     expect(await t.desk.sweep()).toEqual({ confirmed: 0, freed: 1 });
     expect((await t.doc("rentals", "rent0001")).status).toBe("cancelled");
     expect((await t.pub({ ...ASK, start: "12:00" })).statusCode).toBe(200);
+  });
+
+  test("a card page that can't be read is never taken for unpaid: the rental waits and is confirmed later", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub(ASK);
+    t.pay(0);
+    t.down.on = true;
+    t.clock.now = new Date("2026-11-18T12:20:00Z");
+    expect(await t.desk.sweep()).toEqual({ confirmed: 0, freed: 0 });
+    expect((await t.doc("rentals", "rent0001")).status).toBe("held");
+    t.down.on = false;
+    expect(await t.desk.sweep()).toEqual({ confirmed: 1, freed: 0 });
+  });
+
+  test("after a day of not being able to read it, the rental is let go", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub(ASK);
+    t.down.on = true;
+    t.clock.now = new Date("2026-11-19T12:20:00Z");
+    expect(await t.desk.sweep()).toEqual({ confirmed: 0, freed: 1 });
+  });
+
+  test("the owner's list still shows a coming rental after hundreds of holds nobody paid", async () => {
+    const t = setup();
+    await t.seed();
+    for (let i = 0; i < 600; i += 1) t.db.store.set(`rentals/old${i}`, { status: "cancelled", itemId: "kit00001", startMs: 1, endMs: 2, customer: {} });
+    await t.pub(ASK);
+    t.pay(0);
+    await t.desk.sweep();
+    expect((await t.adm({ op: "list" })).body.rentals.map((r) => r.id)).toEqual(["rent0001"]);
   });
 
   test("a paid page is confirmed once, emailed, and the owner moves it along", async () => {

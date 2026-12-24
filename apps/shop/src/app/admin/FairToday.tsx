@@ -1,5 +1,5 @@
 // Today at the fair (docs/combined-admin.md, step 4a): the till's own end-of-day figures, worked out from the stockroom's
-// records with its own rules (`{ what: "fair" }`, stockroom/stockroomAnswers.ts). Home's "Selling today" tile shows them (overview/HomeToday.tsx).
+// records with its own rules (`{ what: "fair" }`, stockroom/stockroomAnswers.ts). Home's "Selling today" tile shows them (overview/HomeTiles.tsx).
 // Read-only: the stockroom stays the only place a sale is recorded.
 import { useEffect, useState } from "react";
 import { stockroomBridge, type StockroomFair } from "./stockroomBridge";

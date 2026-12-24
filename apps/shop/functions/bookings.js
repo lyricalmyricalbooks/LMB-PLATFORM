@@ -94,6 +94,7 @@ const { emailIdentity } = require("./discountClaims");
 const { findCountry, regionCode } = require("./shared/shippingZones");
 const { calculateDeskCheckout, validateSplitTenders } = require("./shared/bookingCheckout");
 const { memberBookingBenefit } = require("./shared/membershipRules");
+const { watchReads, worthWaiting } = require("./cardPages");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
 
 const HOLD_MINUTES = 10;
@@ -1724,9 +1725,13 @@ function bookingActions({
   /** Before the booking ends or is marked paid: closes its pay-the-rest pages, then reads them once more (a payment that landed just before the close still counts). */
   async function settleRest(id, b) {
     if (!b.restOpen) return b;
-    const { checkout } = await standalone();
-    await closeRest(id, b, checkout);
-    return refreshRest(id, b, checkout);
+    const reads = watchReads((await standalone()).checkout);
+    await closeRest(id, b, reads.checkout);
+    const settled = await refreshRest(id, b, reads.checkout);
+    // A page that couldn't be read may have been paid: the sweep keeps reading it for a day (cardPages.js).
+    const last = (b.restPages || []).map((p) => String(p?.until || "")).sort().pop();
+    if (settled === b && reads.unread() && worthWaiting(last, now().getTime())) await bookings().doc(id).set({ restOpen: true }, { merge: true });
+    return settled;
   }
 
   // ── Card readers at the desk (Services plan phase 3) ────────────────────────────────────────────────────────────
@@ -2121,13 +2126,17 @@ function bookingActions({
   async function sweepPacks() {
     const snap = await packs().where("status", "==", "held").limit(100).get();
     if (snap.empty) return;
-    const { checkout } = await standalone();
+    const reads = watchReads((await standalone()).checkout);
+    const { checkout } = reads;
     for (const doc of snap.docs) {
       let p = await refreshPack(doc.id, doc.data(), checkout);
       if (p.status !== "held" || Date.parse(p.holdUntil || "") > now().getTime()) continue;
       // Close the page first, then read once more: a payment that landed just before the close still counts.
       for (const sid of p.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       p = await refreshPack(doc.id, p, checkout);
+      // A page that couldn't be read may have been paid: keep the pack and read it again next time (cardPages.js).
+      if (reads.unread() && worthWaiting(p.createdAt, now().getTime())) continue;
       if (p.status === "held") await doc.ref.delete();
     }
   }
@@ -4549,7 +4558,8 @@ function bookingActions({
     const [snap, rests, onReaders] = await Promise.all([bookings().where("status", "==", "held").limit(100).get(), bookings().where("restOpen", "==", true).limit(100).get(), bookings().where("readerOpen", "==", true).limit(50).get()]);
     if (!onReaders.empty) await sweepReaders(onReaders.docs).catch((err) => console.warn("bookings: the card reader sweep failed:", err?.message || err));
     if (snap.empty && rests.empty) return { confirmed: 0, freed: 0 };
-    const { checkout } = await standalone();
+    const reads = watchReads((await standalone()).checkout);
+    const { checkout } = reads;
     // Pay-the-rest pages: keep a payment that came in; once every page has run out, stop looking.
     for (const doc of rests.docs) {
       const b = await refreshRest(doc.id, doc.data(), checkout);
@@ -4571,8 +4581,11 @@ function bookingActions({
       }
       // Close every page first, then read once more: a payment that landed just before the close still counts.
       for (const sid of b.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       b = await refreshHeld(doc.id, b, checkout);
       if (b.status === "confirmed") { confirmed += 1; continue; }
+      // A page that couldn't be read may have been paid: keep the hold and read it again next time (cardPages.js).
+      if (reads.unread() && worthWaiting(b.createdAt, nowMs)) continue;
       const at = now().toISOString();
       await freeTime(doc.id, b, { status: "cancelled", cancelledAt: at, cancelledBy: "hold ran out", holdUntil: null, pendingKey: null, updatedAt: at,
         history: [...(b.history || []), { at, what: b.clearing ? "payment didn't clear" : "not paid in time", by: "shop" }].slice(-20) });

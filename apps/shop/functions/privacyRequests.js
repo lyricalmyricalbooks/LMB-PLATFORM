@@ -129,7 +129,7 @@ function privacyActions({
   // shopper's own copy) uses indexed lookups only, so a signed-in visitor can never make the shop read whole collections.
   async function personalDataFor(email, { scan = true } = {}) {
     const find = (collection, field, options = {}) => findByEmailData(db, collection, field, email, { ...options, scan });
-    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals] = await Promise.all([
+    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals, pledges] = await Promise.all([
       find("orders", "customer.email"), find("stockAlerts", "email"),
       find("abandoned-carts", "email"), find("reviewContacts", "email"),
       find("contactMessages", "email"), db.collection("newsletter").doc(email).get(),
@@ -164,6 +164,8 @@ function privacyActions({
       find("membershipGifts", "to.email"),
       // Things they rented (rentals.js).
       find("rentals", "customer.email"),
+      // Gifts they give every month (giving.js): the arrangement itself; each month's gift is among `gifts`.
+      find("givingPledges", "customer.email"),
     ]);
     const memberGifts = Object.assign([...new Map([...giftsBought, ...giftsReceived].map((d) => [d.id, d])).values()], { truncated: !!(giftsBought.truncated || giftsReceived.truncated) });
     // The owner's private note on them, and what the shop helper recorded when it wrote one (shopDo/customers.js). Both are
@@ -171,10 +173,18 @@ function privacyActions({
     const customerNotes = scan ? await find("customerNotes", "email") : Object.assign([], { truncated: false });
     const notePath = `customerNotes/${crypto.createHash("sha256").update(email).digest("hex")}`;
     const helperNotes = scan ? (await db.collection("helperChanges").where("action", "==", "customer.note").get()).docs.filter(d => (d.data()?.lines || []).some(l => l?.path === notePath)) : [];
+    // Their loyalty points and what earned them (bookings.js), kept under a hash of the address.
+    const emailHash = crypto.createHash("sha256").update(email).digest("hex");
+    const loyalty = await db.collection("loyalty").doc(emailHash).get();
+    const loyaltyEntries = loyalty.exists ? (await loyalty.ref.collection("entries").get()).docs : [];
+    // The team's booking rule and note about them ("ask for a card", "can't book online"): the shop's own, like the notes.
+    const clientRule = scan ? await db.collection("bookingClients").doc(emailHash.slice(0, 32)).get() : null;
     // The product they last looked at, for the "Still on your mind?" email (stillThinking.js).
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
     // The hello and "we've missed you" emails they had (bringBack.js).
     const returnEmails = await db.collection("returnEmails").doc(optOutId(email)).get();
+    // Codes an email made for them alone (cartReminderJobs.js).
+    const personalCodes = (await db.collection("discounts").where("allowedCustomerEmails", "==", email).get()).docs.filter(d => d.data()?.madeFor);
     // What they saved, for the "It's cheaper now" email (priceDrop.js).
     const savedList = await db.collection("savedProducts").doc(optOutId(email)).get();
     // Which newsletters they opened and clicked (newsletterResults.js).
@@ -187,7 +197,7 @@ function privacyActions({
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
-    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
+    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["givingPledges", pledges], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
     // One to a line, so two features adding their own don't clash.
     return {
       orders,
@@ -214,11 +224,16 @@ function privacyActions({
       memberships,
       memberGifts,
       rentals,
+      pledges,
+      loyalty,
+      loyaltyEntries,
+      clientRule,
       customerNotes,
       helperNotes,
       operations,
       look,
       returnEmails,
+      personalCodes,
       savedList,
       newslettersRead,
       incompleteScan,
@@ -256,6 +271,10 @@ function privacyActions({
       eventTickets: rows(data.ticketOrders).map(({ keyHashes, pendingKey, sessions, paidSession, paymentIntent, ticketCodes, mode, ...order }) => order),
       // Gifts: the amounts and what they wrote; the link keys and payment ids stay out.
       gifts: rows(data.gifts || []).map(({ keyHashes, pendingKey, sessions, paidSession, paymentIntent, mode, ...gift }) => gift),
+      // Monthly gifts: the amount, dates and what they wrote; the link keys, card pages and provider ids stay out.
+      monthlyGifts: rows(data.pledges || []).map(({ keyHashes, manageKey, sessions, subscription, invoices, checkAfter, mode, ...p }) => p),
+      loyaltyPoints: data.loyalty?.exists ? { ...data.loyalty.data(), history: rows(data.loyaltyEntries || []) } : null,
+      ...(data.clientRule?.exists ? { bookingRule: data.clientRule.data() } : {}),
       // Memberships: the plan, its state and dates, and the card's last four; the card pages and provider ids stay out.
       memberships: rows(data.memberships || []).filter(m => !m.neverStarted).map(({ sessions, cardSessions, subscription, stripeCustomer, checkAfter, mode, ...m }) => m),
       // Gift memberships: the plan, the months, who it was from or for and the message; the card page stays out.
@@ -264,6 +283,7 @@ function privacyActions({
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
+      personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
@@ -341,6 +361,12 @@ function privacyActions({
         res.status(409).json({ error: "This customer has a rental that isn't back yet. Mark it returned or cancel it on the Rentals page first, then erase.", code: "rental_open", rentals: openRentals.map(d => d.id) });
         return;
       }
+      // The same for a gift given every month, or one whose card page may still be open.
+      const openPledges = (data.pledges || []).filter(d => ["held", "active"].includes(d.data()?.status));
+      if (openPledges.length) {
+        res.status(409).json({ error: "This customer still gives every month. End it first, then erase: they can stop it from the link in their thank-you email, or you can cancel it in your payment account. If they only just started one, try again in an hour.", code: "monthly_gift_running", monthlyGifts: openPledges.map(d => d.id) });
+        return;
+      }
       const reviewMode = ["unpublish", "remove-text"].includes(req.body?.reviewAction) ? req.body.reviewAction : "anonymize";
       const now = new Date().toISOString();
       const ops = [];
@@ -359,6 +385,11 @@ function privacyActions({
       if (data.look?.exists) ops.push(b => b.delete(data.look.ref));
       if (data.savedList?.exists) ops.push(b => b.delete(data.savedList.ref));
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
+      for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
+      if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
+      if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));
+      // A used code stays with its order, without the address.
+      for (const d of data.personalCodes || []) ops.push(b => (Number(d.data()?.usageCount) > 0 ? b.update(d.ref, { allowedCustomerEmails: "", isActive: false }) : b.delete(d.ref)));
       if (data.intro?.exists) ops.push(b => b.delete(data.intro.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));
@@ -400,6 +431,11 @@ function privacyActions({
       for (const d of data.memberships || []) {
         const m = d.data() || {};
         ops.push(b => b.update(d.ref, { "customer.name": "", "customer.uid": "", card: null, ...(m.startedAt ? {} : { "customer.email": "" }), privacyRedactedAt: now }));
+      }
+      // Monthly gifts (none running: refused above): the months paid stay payment records among the gifts, so the
+      // arrangement itself keeps nothing about the person, and its link stops working.
+      for (const d of data.pledges || []) {
+        ops.push(b => b.update(d.ref, { customer: { name: "Details removed", email: "" }, honour: null, note: "", receiptAddress: null, keyHashes: [], manageKey: null, privacyRedactedAt: now, updatedAt: now }));
       }
       // Rentals: one paid by card stays a payment record with its name and email; any other loses them. The kept card and
       // the links go either way.
@@ -452,6 +488,7 @@ function privacyActions({
         memberships: (data.memberships || []).length,
         membershipGifts: (data.memberGifts || []).length,
         rentals: (data.rentals || []).length,
+        monthlyGifts: (data.pledges || []).length,
         ...(photosLeft.length || reviewPhotosLeft.length ? { photosNotDeleted: [...photosLeft, ...reviewPhotosLeft] } : {}),
         ...(filesLeft.length ? { filesNotDeleted: filesLeft } : {}),
         ...(data.incompleteScan.length ? { incompleteScan: data.incompleteScan } : {}),

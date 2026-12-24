@@ -63,7 +63,7 @@ function harness({ token = {}, menu = MENU, open = true, sessions = {} } = {}) {
   class Stripe {
     constructor() {
       this.checkout = { sessions: {
-        create: async (params, options) => { made.push({ params, options }); return { id: 'cs_test_123456789', url: 'https://pay.example/cs_test_123456789' }; },
+        create: async (params, options) => { made.push({ params, options }); return { id: 'cs_live_123456789', url: 'https://pay.example/cs_live_123456789' }; },
         retrieve: async (id) => sessions[id],
         expire: async () => ({}),
       } };
@@ -98,7 +98,7 @@ describe('the fairHelperPayment endpoint', () => {
     const app = harness({ token: helper });
     const res = await app.call({ action: 'start', saleId: SALE, lines: [{ bookId: 'b1', qty: 1, price: 0.01 }] });
     expect(res.code).toBe(200);
-    expect(res.body).toMatchObject({ url: 'https://pay.example/cs_test_123456789', amount: 2400, currency: 'CAD' });
+    expect(res.body).toMatchObject({ url: 'https://pay.example/cs_live_123456789', amount: 2400, currency: 'CAD' });
     expect(app.made[0].params.metadata).toEqual({ fair_sale: SALE, fair_helper: 'sam@example.com' });
     expect(app.made[0].options.idempotencyKey).toBe(`fair-${SALE}-2400-CAD`);
   });
@@ -114,9 +114,9 @@ describe('the fairHelperPayment endpoint', () => {
     expect(bad.body.error).toMatch(/isn't on the till/);
   });
   test('tells only the helper who made it whether it is paid', async () => {
-    const sessions = { cs_test_123456789: { status: 'complete', payment_status: 'paid', metadata: { fair_sale: SALE, fair_helper: 'sam@example.com' } } };
-    expect((await harness({ token: helper, sessions }).call({ action: 'status', sessionId: 'cs_test_123456789' })).body).toEqual({ paid: true, open: false });
-    const other = await harness({ token: { ...helper, email: 'eve@example.com' }, sessions }).call({ action: 'status', sessionId: 'cs_test_123456789' });
+    const sessions = { cs_live_123456789: { status: 'complete', payment_status: 'paid', metadata: { fair_sale: SALE, fair_helper: 'sam@example.com' } } };
+    expect((await harness({ token: helper, sessions }).call({ action: 'status', sessionId: 'cs_live_123456789' })).body).toEqual({ paid: true, open: false });
+    const other = await harness({ token: { ...helper, email: 'eve@example.com' }, sessions }).call({ action: 'status', sessionId: 'cs_live_123456789' });
     expect(other.code).toBe(404);
   });
 });

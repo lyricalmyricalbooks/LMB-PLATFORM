@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../bookingsApi";
-import { servicesDay, startsIn, todayLine } from "./servicesHome";
+import { servicesDay, servicesWeek, startsIn } from "./servicesHome";
 
 const ZONE = "America/Toronto";
 // Saturday 14 November 2026, 13:00 in Toronto.
@@ -40,10 +40,9 @@ describe("a services shop's Home", () => {
     expect(day.unpaid.map((b) => b.id)).toEqual(["owed"]);
   });
 
-  it("says the day in plain words", () => {
-    expect(todayLine(0)).toBe("Nothing booked today");
-    expect(todayLine(1)).toBe("1 appointment today");
-    expect(todayLine(3)).toBe("3 appointments today");
+  it("adds the week up a day at a time, today last, against the seven days before", () => {
+    const week = servicesWeek([booking("today", at(0, 10)), booking("mon", at(-5, 10)), booking("before", at(-8, 10)), booking("ahead", at(2, 10)), booking("held", at(0, 11), { status: "held" })], NOW, ZONE);
+    expect(week).toEqual({ bars: [0, 60, 0, 0, 0, 0, 60], week: 120, lastWeek: 60, today: 60 });
   });
 
   it("adds up what today brought in, tips on top, and finds the fees still to charge (phase 6)", () => {

@@ -108,11 +108,13 @@ const daysAgoIso = (days, nowMs) => new Date(nowMs - days * 24 * 60 * 60 * 1000)
 // server adds the line back even when an edited template dropped it.
 const REQUIRED_PLACEHOLDERS = {
   gift_card: { code: "Your gift card code: {{code}}" },
+  abandoned_cart_step3: { code: "Your code: {{code}}" },
 };
 
 // The same lines in French, for an email sent in French (emailFrench.js).
 const REQUIRED_PLACEHOLDERS_FR = {
   gift_card: { code: "Votre code de carte-cadeau : {{code}}" },
+  abandoned_cart_step3: { code: "Votre code : {{code}}" },
 };
 
 function withRequiredPlaceholders(templateId, body, language = "en") {

@@ -152,7 +152,8 @@ export function fontChoices(design: any): FontPairing[] {
   return [...(ownPair ? [ownPair] : []), ...ranked].slice(0, 6);
 }
 
-export const applyFonts = (design: any, pair: FontPairing) => ({ ...design, headingFont: pair.heading, bodyFont: pair.body, headingWeight: pair.headingWeight });
+/** Most looks also name one font for the whole website (`font`), which wins over the reading font: it has to follow. */
+export const applyFonts = (design: any, pair: FontPairing) => ({ ...design, headingFont: pair.heading, bodyFont: pair.body, headingWeight: pair.headingWeight, ...(design?.font ? { font: pair.body } : {}) });
 export const currentFonts = (design: any, pairs: FontPairing[]) => pairs.find((p) => p.heading === design?.headingFont && p.body === design?.bodyFont)?.id || "";
 
 // ---- Pages ---------------------------------------------------------------------------------------------------------
