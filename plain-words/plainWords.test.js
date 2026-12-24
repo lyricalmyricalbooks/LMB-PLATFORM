@@ -238,6 +238,7 @@ const PRESS_EMAILS = {
   ],
   "payment-needs-confirming": [{ price: "$29.25", link: LINK }],
   "payment-received": [{ price: "$29.25", link: LINK }, { price: "$29.25", link: LINK, bill: LINK }],
+  "bills-for-bookkeeper": [{ ...BILLING, bills: [{ date: "4 November 2026", number: "CL-0042", amount: "$39.00", tax: "$4.49", url: LINK }] }, { ...BILLING, bills: [{ date: "4 November 2026", number: "", amount: "$39.00", tax: "", url: LINK }, { date: "4 December 2026", number: "CL-0043", amount: "$41.00", tax: "$4.70", url: LINK }] }],
   "bill-paid": [{ ...BILLING, price: "$39.00", number: "CL-0042", paidOn: "4 November 2026", from: "4 November 2026", to: "3 December 2026", tax: "$4.49", bill: LINK }, { ...BILLING, price: "$29.25", number: "", paidOn: "", from: "", to: "", tax: "", bill: null }],
   "card-changed": [{ card: "Visa ending 4242", link: LINK }, { card: "", link: LINK }],
   "shop-reopened": [{ ...BILLING, card: "Visa ending 4242" }, { ...BILLING, card: "" }],

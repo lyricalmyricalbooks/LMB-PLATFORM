@@ -544,6 +544,23 @@ export const PRESS_TEMPLATES_FR = {
     });
   },
 
+  /** French twin of "bills-for-bookkeeper". */
+  "bills-for-bookkeeper": ({ bills }, { settings, pressName }) => {
+    if (!bills?.length) throw new Error("no bills to send");
+    const one = bills.length === 1;
+    return layout({
+      subject: `${pressName} : ${one ? "une facture" : `${bills.length} factures`} de ${settings.platformName}`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `${pressName} nous a demandé de vous envoyer ${one ? "cette facture" : "ces factures"} pour sa comptabilité. ${settings.platformName} fait fonctionner sa boutique en ligne.`,
+        ...bills.map((b) => `• ${frenchDay(b.date)}${b.number ? `, facture ${b.number}` : ""} : ${frenchMoney(b.amount)}${b.tax ? `, dont ${frenchMoney(b.tax)} de taxes de vente` : ""}`),
+        "Enregistrez-en une copie dès maintenant, car ces liens cessent de fonctionner après un certain temps.",
+      ],
+      buttons: bills.map((b) => [`Facture du ${frenchDay(b.date)}`, safeLink(b.url)]),
+      footer: signOff(settings),
+    });
+  },
+
   /** French twin of "card-changed". */
   "card-changed": ({ card, link }, { settings, pressName }) => layout({
     subject: `La carte qui paie ${pressName} a changé`,

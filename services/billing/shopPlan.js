@@ -4,7 +4,8 @@
 //   platform/plan     admin-only: state, trial end, next payment, has card, payment way, the closing dates, this
 //                     month's bill heads-up, and the link to the platform's Plan & billing page. The shop admin reads it for the trial banner, the
 //                     payment-problem banner and Settings › Plan (apps/shop/src/app/admin/platformPlan.ts).
-//   platform/status   public: only `access` ("open", "paused" or "closed"). The storefront reads it to show the fixed
+//   platform/status   public: `access` ("open", "paused" or "closed") and, on a season's break the press chose, `pause`:
+//                     the day it opens again and its own line for shoppers. The storefront reads it to show the fixed
 //                     "taking a short break" page and the shop's server (priceOrder, which every checkout goes through)
 //                     reads it to refuse new orders. It carries nothing about money.
 //
@@ -68,7 +69,7 @@ export function planDocument(row, { link, hub = null, at, closing = null, changi
     hasCard: Boolean(row.hasCard),
     cancelAtPeriodEnd: cancelling,
     endsAt,
-    seasonPause: row.seasonPause && access === "paused" ? { resumeAt: row.seasonPause.resumeAt } : null,
+    seasonPause: row.seasonPause && access === "paused" ? { resumeAt: row.seasonPause.resumeAt, message: row.seasonPause.message ?? "" } : null,
     paymentWay,
     link,
     hub,
@@ -101,8 +102,11 @@ export function storageNoteOf(row) {
   return { month: n.month, amount: n.amount, size: n.size };
 }
 
-/** The public document: whether the shop is open, and nothing else. */
-export const statusDocument = (plan) => ({ access: plan.access, updatedAt: plan.updatedAt });
+/** The public document: whether the shop is open and, on a break the press chose, when it's back and its own words. */
+export const statusDocument = (plan) => ({
+  access: plan.access, updatedAt: plan.updatedAt,
+  ...(plan.access === "paused" && plan.seasonPause ? { pause: { backOn: plan.seasonPause.resumeAt, message: plan.seasonPause.message ?? "" } } : {}),
+});
 
 /**
  * Writes the shop's copies. Clients:

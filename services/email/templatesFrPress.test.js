@@ -81,6 +81,7 @@ const SAMPLES = {
   ],
   "payment-needs-confirming": [{ price: "$29.25", link: LINK }],
   "payment-received": [{ price: "$29.25", link: LINK }, { price: "$29.25", link: LINK, bill: LINK }],
+  "bills-for-bookkeeper": [{ ...BILLING, bills: [{ date: "4 November 2026", number: "CL-0042", amount: "$39.00", tax: "$4.49", url: LINK }] }, { ...BILLING, bills: [{ date: "4 November 2026", number: "", amount: "$39.00", tax: "", url: LINK }, { date: "4 December 2026", number: "CL-0043", amount: "$41.00", tax: "$4.70", url: LINK }] }],
   "bill-paid": [{ ...BILLING, price: "$39.00", number: "CL-0042", paidOn: "4 November 2026", from: "4 November 2026", to: "3 December 2026", tax: "$4.49", bill: LINK }, { ...BILLING, price: "$29.25", number: "", paidOn: "", from: "", to: "", tax: "", bill: null }],
   "card-changed": [{ card: "Visa ending 4242", link: LINK }, { card: "", link: LINK }],
   "shop-reopened": [{ ...BILLING, card: "Visa ending 4242" }, { ...BILLING, card: "" }],
@@ -173,6 +174,8 @@ test("a twin refuses the same bad data the English email refuses", () => {
   // Every kind with a link refuses one that isn't https.
   for (const [kind, samples] of Object.entries(SAMPLES)) {
     const data = samples[0];
+    // The bills for a bookkeeper have a link on each bill, and no button of their own.
+    if (kind === "bills-for-bookkeeper") { (BAD[kind] ??= []).push({ ...data, bills: data.bills.map((bill) => ({ ...bill, url: "javascript:alert(1)" })) }); continue; }
     for (const field of ["link", "offLink"]) if (typeof data[field] === "string") (BAD[kind] ??= []).push({ ...data, [field]: "javascript:alert(1)" });
   }
   let checked = 0;

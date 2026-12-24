@@ -17,7 +17,8 @@
 // Amounts are in the shop's own currency (US dollars for the US test shop). The Canadian shops' bills carry Ontario's
 // HST, as a Toronto address would; the US shop's carry none. Every name says "Sample" or "Test" and every address is made
 // up (example.com, "Example Street").
-import { BillingError } from "./billing.js";
+import { BillingError, pauseMessage } from "./billing.js";
+import { SEASONAL_PAUSE_FEE_PERCENT, SEASONAL_PAUSE_MONTHS, planSeasonalPause } from "./retention.js";
 import { currencyOf, moneyWords } from "./currencies.js";
 import { EXAMPLE_SHOPS, meterCost, monthWords } from "./runningCost.js";
 import { trackerAnswer, trackerFigures } from "./costTracker.js";
@@ -84,6 +85,7 @@ function defaultSampleState(row, { settings, now, email }) {
     costAlertCents: DEFAULT_ALERT_CENTS,
     emailLanguage: "auto",
     bankFeedOn: false,
+    seasonPause: null,
     invoices: [],
     paymentProblem: null,
     canPayNow: false,
@@ -107,6 +109,7 @@ function resolveSampleState(row, { settings, now, email }) {
       ? { ...base.details, ...saved.details, address: saved.details.address ? { ...base.details.address, ...saved.details.address } : base.details.address }
       : base.details,
     closing: saved.closing && typeof saved.closing === "object" ? saved.closing : null,
+    seasonPause: saved.seasonPause && typeof saved.seasonPause === "object" ? saved.seasonPause : null,
     paymentProblem: saved.paymentProblem && typeof saved.paymentProblem === "object" ? saved.paymentProblem : null,
     canPayNow: saved.canPayNow === true,
     cardRunsOut: saved.cardRunsOut && typeof saved.cardRunsOut === "object" ? saved.cardRunsOut : null,
@@ -137,8 +140,8 @@ export function sampleInvoices(row, settings, now = new Date(), count = 3) {
     const totalCents = beforeTax + taxCents;
     const num = `COL-${month.replace("-", "")}-${String(100 + back)}`;
     const lines = [
-      { words: `${PLAN_NAMES.both} fee, ${monthWords(month)}`, amount: money(FEE_CENTS) },
-      { words: `Running cost, ${monthWords(prevMonth)}`, amount: money(usageCents) },
+      { words: `${PLAN_NAMES.both} fee, ${monthWords(month)}`, amount: money(FEE_CENTS), kind: "fee", cents: FEE_CENTS },
+      { words: `Running cost, ${monthWords(prevMonth)}`, amount: money(usageCents), kind: "running-cost", cents: usageCents },
     ];
     list.push({
       id: `in_sample_${month.replace("-", "")}`,
@@ -291,6 +294,10 @@ function sampleFacts(row, settings, nowDate, state) {
   return { currency, money, taxed, history, trialEnd: state.trialEnd, periodEnd: state.currentPeriodEnd };
 }
 
+const PAUSE_CENTS = Math.round((FEE_CENTS * SEASONAL_PAUSE_FEE_PERCENT) / 100);
+/** The same rule as a real plan's (billing.js canPause): paid monthly, open, nothing ending. */
+const sampleCanPause = (state) => state.status === "active" && state.access === "open" && state.paymentWay !== "payAsYouSell" && !state.cancelAtPeriodEnd && !state.seasonPause;
+
 /** Whether Close shop waits for paid time to run out (matches accounts/billingRoutes.js closesLater). */
 const sampleClosesLater = (state) => state.paymentWay === "payAsYouSell" || (state.status === "active" && state.access === "open");
 
@@ -314,6 +321,7 @@ export function testShopPlanDocument(row, { platformUrl, now = new Date(), setti
       currentPeriodEnd: state.currentPeriodEnd,
       cancelAtPeriodEnd: state.cancelAtPeriodEnd,
       paymentWay: state.paymentWay,
+      seasonPause: state.seasonPause,
       costAlert: state.costAlert,
     },
     { link: `${base}/account/billing?shop=${encodeURIComponent(row.shopId)}`, hub: `${base}/api/shop-billing/`, at: now.toISOString(), closing: state.closing },
@@ -384,6 +392,8 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
         appsClosing: null, closedApps: {},
         plans: PLAN_IDS.map((id) => ({ plan: id, name: PLAN_NAMES[id], price: money(FEE_CENTS), apps: ["shop", "stockroom"].filter((app) => PLAN_APPS[id][app]) })),
         paymentWay: state.paymentWay,
+        seasonPause: state.seasonPause ? { resumeAt: state.seasonPause.resumeAt, message: state.seasonPause.message ?? "", price: money(PAUSE_CENTS) } : null,
+        pauseOffer: sampleCanPause(state) ? { months: [...SEASONAL_PAUSE_MONTHS], price: money(PAUSE_CENTS), less: money(FEE_CENTS - PAUSE_CENTS) } : null,
         usage: {
           fee: money(FEE_CENTS),
           lastMonth: { month: lastMonth, monthWords: monthWords(lastMonth), cents: history[lastMonth].cents, text: money(history[lastMonth].cents) },
@@ -414,18 +424,18 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     }
     const billDate = state.status === "trialing" ? state.trialEnd : state.currentPeriodEnd;
     const billMonth = monthOf(billDate);
-    const lines = [{ words: `${name} fee, ${monthWords(billMonth)}`, cents: FEE_CENTS }];
+    const lines = [{ words: `${name} fee, ${monthWords(billMonth)}`, cents: FEE_CENTS, kind: "fee" }];
     let beforeTax = FEE_CENTS;
     if (state.status !== "trialing") {
       const lastMonth = monthOf(firstOf(now, 1));
-      lines.push({ words: `Running cost, ${monthWords(lastMonth)}`, cents: history[lastMonth].cents });
+      lines.push({ words: `Running cost, ${monthWords(lastMonth)}`, cents: history[lastMonth].cents, kind: "running-cost" });
       beforeTax += history[lastMonth].cents;
     }
     const tax = taxOn(beforeTax);
     return {
       bill: {
         date: billDate,
-        lines: lines.map((l) => ({ words: l.words, amount: money(l.cents) })),
+        lines: lines.map((l) => ({ words: l.words, amount: money(l.cents), kind: l.kind })),
         subtotal: money(lines.reduce((s, l) => s + l.cents, 0)),
         discount: "",
         tax: tax ? money(tax) : "",
@@ -450,7 +460,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     };
   }
   if (call === "payment-methods") {
-    return { cards: state.cards };
+    return { cards: state.cards.map((c) => ({ ...c, backup: c.backup === true && !c.primary })) };
   }
   if (call === "details") {
     const country = state.details.address?.country ?? (taxed ? "CA" : "US");
@@ -458,6 +468,8 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
       details: {
         name: state.details.name,
         email: state.details.email,
+        copyTo: state.details.copyTo ?? "",
+        bookkeeper: state.details.bookkeeper ?? "",
         address: state.details.address,
         taxNumber: state.details.taxNumber ?? "",
         taxLabel: taxed ? "GST/HST" : "",
@@ -537,21 +549,56 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
 
   if (call === "card") {
     const available = TEST_CARDS(now.getUTCFullYear()).filter((c) => !state.cards.some((existing) => existing.id === c.id));
+    // A backup is never the paying card; with no card yet, the first one added always pays.
+    const backup = body.backup === true && state.cards.length > 0;
     const cards = available.length
-      ? [...state.cards, { ...available[0], primary: state.cards.length === 0, expired: false }]
+      ? [...state.cards.map((c) => (backup ? { ...c, backup: false } : c)), { ...available[0], primary: state.cards.length === 0, backup, expired: false }]
       : state.cards;
-    const unpaused = state.access === "paused" ? { status: "active", access: "open" } : {};
+    const unpaused = state.access === "paused" && !state.seasonPause ? { status: "active", access: "open" } : {};
     await persist({ ...state, ...unpaused, cards });
-    const url = returnUrl ? `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}card=added` : null;
+    const url = returnUrl ? `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}card=${backup ? "backup" : "added"}` : null;
     return { url, added: true };
   }
 
   if (call === "payment-methods/primary") {
     const cardId = typeof body.cardId === "string" ? body.cardId : "";
     if (!state.cards.some((c) => c.id === cardId)) throw new BillingError(404, "That card wasn't found.");
-    const cards = state.cards.map((c) => ({ ...c, primary: c.id === cardId }));
+    const cards = state.cards.map((c) => ({ ...c, primary: c.id === cardId, backup: c.id === cardId ? false : c.backup === true }));
     await persist({ ...state, cards });
     return { changed: true };
+  }
+
+  if (call === "payment-methods/backup") {
+    const cardId = typeof body.cardId === "string" ? body.cardId : "";
+    const target = state.cards.find((c) => c.id === cardId);
+    if (cardId && !target) throw new BillingError(404, "That card wasn't found.");
+    if (target?.primary) throw new BillingError(409, "This card already pays your bills. Pick another one as the backup.");
+    await persist({ ...state, cards: state.cards.map((c) => ({ ...c, backup: Boolean(cardId) && c.id === cardId })) });
+    return { changed: true };
+  }
+
+  if (call === "bills/send") {
+    // Test shops send no real email: the address is kept, and the answer says it was only practice.
+    const to = String(body.email ?? "").trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new BillingError(400, "Type your bookkeeper's email address.");
+    const ids = new Set(Array.isArray(body.invoiceIds) ? body.invoiceIds : []);
+    const sent = state.invoices.filter((bill) => ids.has(bill.id)).length;
+    if (!sent) throw new BillingError(400, "Pick at least one bill to send.");
+    await persist({ ...state, details: { ...state.details, bookkeeper: to } });
+    return { sent, to, sample: true };
+  }
+
+  if (call === "pause") {
+    if (state.seasonPause) return { resumeAt: state.seasonPause.resumeAt };
+    if (!sampleCanPause(state)) throw new BillingError(409, "Only a shop on a paid monthly plan, with nothing ending or changing, can be paused.");
+    const plan = planSeasonalPause({ status: state.status, months: Number(body.months), monthlyCents: FEE_CENTS, now: now.getTime() });
+    await persist({ ...state, access: "paused", seasonPause: { months: Number(body.months), pausedAt: plan.pausedAt, resumeAt: plan.resumeAt, message: pauseMessage(body.message) } });
+    return { resumeAt: plan.resumeAt };
+  }
+
+  if (call === "resume") {
+    if (state.seasonPause) await persist({ ...state, access: "open", seasonPause: null });
+    return { resumed: true };
   }
 
   if (call === "payment-methods/remove") {
@@ -580,6 +627,8 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
         country: String(addr?.country ?? state.details.address?.country ?? "CA").trim() || "CA",
       },
       taxNumber: String(body.taxNumber ?? "").trim(),
+      copyTo: body.copyTo === undefined ? state.details.copyTo ?? "" : String(body.copyTo ?? "").trim().toLowerCase(),
+      bookkeeper: state.details.bookkeeper ?? "",
     };
     await persist({ ...state, details });
     return { saved: true };

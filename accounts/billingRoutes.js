@@ -30,9 +30,12 @@
 //   The billing hub's calls (code plan 22.2), when the billing service has them:
 //   POST /api/billing/payment-methods          { shopId } -> { cards }: saved cards, the primary one first
 //   POST /api/billing/payment-methods/primary  { shopId, cardId } -> { changed }: this card pays the plan from now on
+//   POST /api/billing/payment-methods/backup   { shopId, cardId } -> { changed }: tried once if the paying card is
+//                                  declined; an empty cardId means no backup
+//   POST /api/billing/bills/send               { shopId, email, invoiceIds } -> { sent, to }: bills to the bookkeeper
 //   POST /api/billing/payment-methods/remove   { shopId, cardId } -> { removed }: a card that pays nothing
 //   POST /api/billing/details                  { shopId } -> { details }: name, email for bills, address, tax number
-//   POST /api/billing/details/save             { shopId, name, email, address, taxNumber } -> { saved }
+//   POST /api/billing/details/save             { shopId, name, email, address, taxNumber, copyTo } -> { saved }
 //   POST /api/billing/upcoming                 { shopId } -> { bill }: the next bill line by line, or null
 //   POST /api/billing/referrals                { shopId } -> { referrals }: Refer a shop: the invite link, the offer, the
 //                                  next bill and each shop invited (services/billing/shopReferrals.js)
@@ -111,14 +114,14 @@ export function billingCalls({ billing, paymentWay = null, settings, exports = n
         return { costs: sent?.texts > 0 ? { ...costs, texts: textsLine(sent, settings) } : costs };
       },
     },
-    card: { run: payerOnly(async (shopId, _body, { returnUrl }) => billing.cardLink({ shopId, returnUrl })), secondStep: true },
+    card: { run: payerOnly(async (shopId, { backup }, { returnUrl }) => billing.cardLink({ shopId, returnUrl, backup: backup === true })), secondStep: true },
     cancel: {
       run: async (shopId, { reason, words }) => ({ cancelAtPeriodEnd: planEnding(await billing.cancel({ shopId, reason, words })).cancelling }),
       secondStep: true,
     },
     // A season's break (services/billing retention.js): two-step like a cancel, since it closes the shop to orders.
     pause: {
-      run: async (shopId, { months }) => ({ resumeAt: (await billing.pause({ shopId, months: Number(months) })).seasonPause.resumeAt }),
+      run: async (shopId, { months, message }) => ({ resumeAt: (await billing.pause({ shopId, months: Number(months), message })).seasonPause.resumeAt }),
       secondStep: true,
     },
     resume: { run: async (shopId) => { await billing.resume({ shopId }); return { resumed: true }; } },
@@ -189,9 +192,11 @@ export function billingCalls({ billing, paymentWay = null, settings, exports = n
     Object.assign(calls, {
       "payment-methods": { run: async (shopId) => billing.paymentMethods(shopId) },
       "payment-methods/primary": { run: payerOnly(async (shopId, body) => billing.makePrimary({ shopId, cardId: cardId(body) })), secondStep: true },
+      "payment-methods/backup": { run: payerOnly(async (shopId, body) => billing.setBackup({ shopId, cardId: cardId(body) })), secondStep: true },
       "payment-methods/remove": { run: payerOnly(async (shopId, body) => billing.removeCard({ shopId, cardId: cardId(body) })), secondStep: true },
       details: { run: async (shopId) => ({ details: await billing.billingDetails(shopId) }) },
-      "details/save": { run: payerOnly(async (shopId, { name, email, address, taxNumber }) => billing.saveBillingDetails({ shopId, name, email, address, taxNumber })), secondStep: true },
+      "details/save": { run: payerOnly(async (shopId, { name, email, address, taxNumber, copyTo }) => billing.saveBillingDetails({ shopId, name, email, address, taxNumber, copyTo })), secondStep: true },
+      "bills/send": { run: payerOnly(async (shopId, { email, invoiceIds }) => billing.sendBills({ shopId, email, invoiceIds })), secondStep: true },
       referrals: { run: async (shopId) => ({ referrals: await billing.referrals(shopId) }) },
       upcoming: { run: async (shopId) => ({ bill: await billing.upcomingBill(shopId) }) },
       "pay-now": { run: async (shopId) => billing.payNow({ shopId }) },

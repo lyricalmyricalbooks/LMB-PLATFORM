@@ -240,7 +240,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
       const id = `cs_test_${next++}`;
       const intent = { id: `seti_${next++}`, payment_method: null };
       world.setupIntents.set(intent.id, intent);
-      const session = { id, object: "checkout.session", mode: p.mode, customer: p.customer, url: `https://checkout.stripe.example/${id}`, setup_intent: intent.id, metadata: { lmb_shop_id: p["metadata[lmb_shop_id]"] }, success_url: p.success_url, currency: p.currency };
+      const session = { id, object: "checkout.session", mode: p.mode, customer: p.customer, url: `https://checkout.stripe.example/${id}`, setup_intent: intent.id, metadata: { lmb_shop_id: p["metadata[lmb_shop_id]"], ...(p["metadata[lmb_card]"] ? { lmb_card: p["metadata[lmb_card]"] } : {}) }, success_url: p.success_url, currency: p.currency };
       world.sessions.set(id, session);
       return ok(session);
     }

@@ -529,6 +529,25 @@ export const TEMPLATES = dressed({
     });
   },
 
+  /**
+   * Bills the owner sends to their bookkeeper from Settings › Plan and billing. `data`: { bills: [{ date, number, amount,
+   * tax, url }] }. It goes to someone with no sign-in, so it names the shop and links each bill, and nothing else.
+   */
+  "bills-for-bookkeeper": ({ bills }, { settings, pressName }) => {
+    if (!bills?.length) throw new Error("no bills to send");
+    return layout({
+      subject: `${pressName}: ${bills.length === 1 ? "a bill" : `${bills.length} bills`} from ${settings.platformName}`,
+      greeting: "Hello,",
+      paragraphs: [
+        `${pressName} asked us to send you ${bills.length === 1 ? "this bill" : "these bills"} for their books. ${settings.platformName} runs their online shop.`,
+        ...bills.map((b) => `• ${b.date}${b.number ? `, bill ${b.number}` : ""}: ${b.amount}${b.tax ? `, including ${b.tax} in sales tax` : ""}`),
+        "Save a copy of each one now, because these links stop working after a while.",
+      ],
+      buttons: bills.map((b) => [`Bill for ${b.date}`, safeLink(b.url)]),
+      footer: signOff(settings),
+    });
+  },
+
   /** A card was added or made the one that pays (code plan 25.2): a safety notice. `data`: { card (e.g. "Visa ending 4242"), link }. */
   "card-changed": ({ card, link }, { settings, pressName }) => layout({
     subject: `The card that pays for ${pressName} changed`,

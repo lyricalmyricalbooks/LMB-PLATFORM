@@ -13,7 +13,7 @@ export const LOOKS = Object.freeze({
 
   "trial-ending": ["apricot", "clock"], "card-needed": ["apricot", "card"], "payment-failed": ["apricot", "card", price],
   "payment-needs-confirming": ["apricot", "card", price], "payment-received": ["mint", "check", price], "bill-paid": ["mint", "receipt", price],
-  "card-changed": ["sky", "card"], "helper-limit": ["apricot", "chat"], "card-expiring": ["apricot", "card"],
+  "bills-for-bookkeeper": ["mint", "receipt"], "card-changed": ["sky", "card"], "helper-limit": ["apricot", "chat"], "card-expiring": ["apricot", "card"],
   "bill-heads-up": ["apricot", "receipt", (d) => d.projected], "shop-reopened": ["mint", "shop"], "cancel-undone": ["mint", "check"],
   "season-pause-started": ["sky", "clock"], "season-pause-ended": ["mint", "shop"], "subscription-cancelled": ["apricot", "clock"],
   "subscription-ended": ["apricot", "shop"], "payments-past-due": ["apricot", "alert"], "plan-changed": ["mint", "check"],
