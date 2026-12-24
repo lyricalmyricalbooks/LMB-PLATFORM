@@ -5,11 +5,11 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const settings = vi.hoisted(() => ({ tawk: "", clarity: "", ads: { meta: "", pinterest: "", tiktok: "" }, saved: [] as any[] }));
+const settings = vi.hoisted(() => ({ tawk: "", clarity: "", ads: {} as Record<string, string>, saved: [] as any[] }));
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 vi.mock("./clarityAdmin", async (real) => ({ ...(await real<any>()), clarityApi: { load: async () => settings.clarity, save: async (id: string) => { settings.saved.push(["clarity", id]); settings.clarity = id; } } }));
 vi.mock("./tawkAdmin", () => ({ tawkApi: { load: async () => settings.tawk, save: async (chat: string) => { settings.saved.push(["tawk", chat]); settings.tawk = chat; } } }));
-vi.mock("./AdPixelsCard", () => ({ adPixelsApi: { load: async () => settings.ads, save: async (ids: any) => { settings.saved.push(["ads", ids]); settings.ads = ids; } } }));
+vi.mock("./AdPixelsCard", () => ({ adPixelsApi: { load: async () => settings.ads, save: async (company: string, id: string) => { settings.saved.push(["ads", company, id]); settings.ads = { ...settings.ads, [company]: id }; } } }));
 vi.mock("./googleConnect", async (real) => ({ ...(await real<any>()), useGoogleConnect: () => ({ mode: "ready", status: { enabled: true, connected: false } }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { AppsSettings } = await import("./AppsSettings");
@@ -21,7 +21,7 @@ const MAIL = { ...PAL, appId: "app_0000000000b2", own: "mailchimp", name: "Mailc
 const PK = `pk_${"a1".repeat(17)}`;
 const BAD = `pk_${"b2".repeat(17)}`;
 let root: Root | null = null;
-beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = { meta: "", pinterest: "", tiktok: "" }; settings.saved = []; });
+beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = {}; settings.saved = []; });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const click = async (el: Element | null | undefined) => { expect(el).toBeTruthy(); await act(async () => { (el as HTMLElement).click(); }); await flush(); };
@@ -63,7 +63,7 @@ describe("Settings › Apps", () => {
     expect(card(PAL.appId)!.textContent).toContain("Connected");
     expect(page()).toContain("A good next app for you");
     await click(byText(".ap-filter", "Ads"));
-    expect([...document.querySelectorAll(".ap-card")].map((c) => c.getAttribute("data-app"))).toEqual(["facebook", "pinterest", "tiktok"]);
+    expect([...document.querySelectorAll(".ap-card")].map((c) => c.getAttribute("data-app"))).toEqual(["facebook", "pinterest", "tiktok", "googleads", "snapchat", "reddit", "microsoftads"]);
     expect(page()).not.toContain("A good next app for you");
   });
 
@@ -200,7 +200,7 @@ describe("Settings › Apps", () => {
     await show(apiWith().api, { open: "facebook" });
     await type("123456789012345");
     await click(byText(".ap-form button", "Connect"));
-    expect(settings.saved).toEqual([["ads", { meta: "123456789012345", pinterest: "2612345678901", tiktok: "" }]]);
+    expect(settings.saved).toEqual([["ads", "meta", "123456789012345"]]);
   });
 
   it("lists what's connected with problems first, and says so in the store", async () => {

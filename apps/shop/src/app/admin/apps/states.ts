@@ -9,7 +9,7 @@ import { tawkApi } from "../tawkAdmin";
 import { useGoogleConnect, type GoogleStatus } from "../googleConnect";
 import { combinedAdmin } from "../combined";
 import { CATALOG, type AppEntry } from "./catalog";
-import type { AppId } from "./appIds";
+import { AD_APPS, AD_APP_IDS, type AdAppId, type AppId } from "./appIds";
 import type { AppConnection, AppsApi, InstalledApp, StoreApp } from "../appActivity";
 
 export type AppStatus = "checking" | "off" | "soon" | "choose" | "working" | "fix";
@@ -19,7 +19,7 @@ export type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyN
 
 type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed"; off: boolean };
 export type PlatformAnswer = { store: StoreApp[]; installed: InstalledApp[]; connections: Record<string, AppConnection> };
-export type PublicIds = { tawk: string; clarity: string; facebook: string; pinterest: string; tiktok: string };
+export type PublicIds = Record<"tawk" | "clarity" | AdAppId, string>;
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
@@ -76,7 +76,7 @@ export function appStates({ platform, google, ids, quickbooks, parcels, stockroo
   const put = (id: AppId, state: AppState | null) => { if (state) out[id] = state; };
   put("google", google.google);
   if (stockroom) put("googlesheets", google.sheets);
-  for (const id of ["tawk", "clarity", "facebook", "pinterest", "tiktok"] as const) {
+  for (const id of ["tawk", "clarity", ...AD_APP_IDS] as const) {
     put(id, ids.state === "loading" ? { status: "checking" } : ids.state === "failed" ? { status: "off" } : { status: ids.value[id] ? "working" : "off" });
   }
   if (quickbooks) {
@@ -127,7 +127,7 @@ function useRead<T>(read: () => Promise<T>): [Load<T>, () => Promise<void>, (val
 
 export const readIds = async (): Promise<PublicIds> => {
   const [tawk, clarity, ads] = await Promise.all([tawkApi.load(), clarityApi.load(), adPixelsApi.load()]);
-  return { tawk, clarity, facebook: ads.meta, pinterest: ads.pinterest, tiktok: ads.tiktok };
+  return { tawk, clarity, ...(Object.fromEntries(AD_APP_IDS.map((id) => [id, ads[AD_APPS[id]]])) as Record<AdAppId, string>) };
 };
 
 export function useAppStates({ api, quickbooks, servicesOnly }: {
