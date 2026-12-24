@@ -65,12 +65,14 @@ import { elementTabs, type ElementRef } from "./elementCatalog";
 import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
 import { FOOTER_LABELS_OF, footerViewOf, type FooterView } from "./footerPanel";
 import { StudioFooterPart } from "./StudioFooterPart";
+import { BagLead, PageLead, pageShowsGroup } from "./StudioPagePart";
+import { BAG_LABELS, PAGE_PARTS, PAGE_PHOTO, pageAround, pagePartOf, WHOLE_PAGE, writeBagColours, writePage } from "./pagePart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
-import { ownScheme } from "../../features/site/colorSchemes";
+import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
 import type { Piece } from "./StudioPiecePanel";
 import { WebsiteColoursProvider } from "./StudioColour";
 import { inSiteStyle, matchTheRest } from "./siteStyle";
@@ -362,6 +364,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
   /** One piece of words clicked on the page, whose own short panel is open. */
   const [piece, setPiece] = useState<Piece | null>(null);
+  /** Choosing a built-in page's photo (StudioPagePart.tsx). */
+  const [pagePhoto, setPagePhoto] = useState(false);
   const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string; /** Choosing the photo phones get. */ phone?: boolean } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
@@ -1164,8 +1168,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Page structure rows: a built-in region opens its own controls, anything else its click-to-edit settings.
   // Open a built-in part in the inspector (Words · Style · Layout · Visibility); the preview outlines it.
+  /** Clicking a built-in page's own photo opens the photos, as a photo in a section does. */
+  const photoOf = (el: ElementRef) => el.label === PAGE_PHOTO;
   const openElement = (el: ElementRef, scroll = false) => {
-    setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
+    setSelectedId(null); setBlockId(null); setPagePhoto(photoOf(el)); setSelectedElement(el); setMobilePanel("settings");
     postPreview({ type: "SELECT_NODE", key: el.key, scroll });
   };
   /** "Header and menu": opens one of its views, with the matching part of the header outlined in the preview. */
@@ -1441,7 +1447,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
           region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) };
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); if (!d.typing) setMobilePanel("settings"); }
+        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); setPagePhoto(photoOf(el)); if (!d.typing) setMobilePanel("settings"); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -2591,7 +2597,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
               onOpen={openStructureItem} onHeader={() => openHeader("main", true)} onFooter={() => openFooter("main", true)}
               onOpenTarget={(target, label) => openTarget(target, label)}
-              onOverlay={overlay => { if (overlay !== "close") setMode("edit"); if (overlay === "menu") setDevice("mobile"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
+              onOverlay={overlay => { if (overlay === "cart") { openBag(); return; } if (overlay !== "close") setMode("edit"); if (overlay === "menu") setDevice("mobile"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
               hiddenOverlays={design.phoneMenuFullScreen === true ? [] : ["menu"]}
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
@@ -2993,17 +2999,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedId(null); setBlockId(null); setMobilePanel("outline"); }} backLabel={pageName}
             addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
   );
+  const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
+    const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });
+    if (!name?.trim()) return;
+    const list = editableSchemes(designRef.current), id = newSchemeId(list), { id: _own, ...full } = ownScheme(colours)!;
+    change(d => use(writeSchemes(d, [...list, { ...full, id, name: name.trim() }]), id), { label: `Save colours: ${name.trim()}` });
+    say("ok", `“${name.trim()}” is now under Colours on every part.`, undoAction());
+  };
   const inspectorPanel = partPanel || selected && (
           <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
             onMatchRest={() => { change(d => matchTheRest(d, [selected.id]), { label: "Match the rest" }); say("ok", "This part follows the website's look again.", undoAction()); }}
-            onSaveColours={async colours => {
-              const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });
-              if (!name?.trim()) return;
-              const list = editableSchemes(designRef.current), id = newSchemeId(list), { id: _own, ...full } = ownScheme(colours)!;
-              change(d => patchPart(writeSchemes(d, [...list, { ...full, id, name: name.trim() }]), selected.id, null, { colorSchemeId: id }, getBlocksKey), { label: `Save colours: ${name.trim()}` });
-              say("ok", `“${name.trim()}” is now under Colours on every part.`, undoAction());
-            }} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
+            onSaveColours={colours => saveColoursAs(colours, (d, id) => patchPart(d, selected.id, null, { colorSchemeId: id }, getBlocksKey))} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
             onSpacingHandles={() => { setMode("edit"); if (narrow) setMobilePanel("preview"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "SPACING_HANDLES", on: true }), 60); }} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
@@ -3051,8 +3058,45 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={pageName} />
   );
-  const elementPanel = headerPanel || footerPanel || selectedElement && selectedTabs && (
-          <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
+  const usedPhotos = useMemo(() => photoPick || pagePhoto ? [...new Set(collectStrings(design)
+    .filter(s => /(image|photo|picture|poster)url$|^(image|photo|src)$/i.test(String(s.path[s.path.length - 1])) && /^(https?:\/\/|\/|data:image)/.test(s.value)).map(s => s.value))].slice(0, 24) : [], [photoPick, pagePhoto, design]);
+  // A built-in page, or the bag: its layouts, look and colours come first (StudioPagePart.tsx).
+  const ownPart = selectedElement && !headerView && !footerView && !showGlobal ? pagePartOf(template.id, selectedElement) : null;
+  const bagPart = selectedElement && !ownPart && BAG_LABELS.has(selectedElement.label);
+  // A photo on top of the page sits above what is on the screen: bring it into view once it is drawn.
+  const photoToShow = useRef(false);
+  const revealPagePhoto = () => { photoToShow.current = true; };
+  // "Shopping bag" in the list of parts opens the bag on the page, then its panel.
+  const bagToOpen = useRef(false);
+  const openBag = () => { bagToOpen.current = true; setMode("edit"); postPreview({ type: "OPEN_OVERLAY", overlay: "cart" }); };
+  useEffect(() => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const bag = bagToOpen.current && flat([...(structure?.overlay || []), ...(structure?.main || [])]).find(i => BAG_LABELS.has(i.label));
+    if (bag) { bagToOpen.current = false; openStructureItem(bag); }
+    if (!photoToShow.current) return;
+    const photo = flat(structure?.main || []).find(i => i.label === PAGE_PHOTO);
+    if (photo) { photoToShow.current = false; postPreview({ type: "SELECT_NODE", key: photo.key, scroll: true }); }
+  }, [structure]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openPagePanel = () => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const main = PAGE_PARTS[template.id]?.main || [], page = flat(structure?.main || []).find(i => main.includes(i.region) || (WHOLE_PAGE.has(i.label) && i.label !== PAGE_PHOTO));
+    if (page) openStructureItem(page);
+  };
+  const elementLead = ownPart ? <PageLead spec={ownPart} surface={template.id} design={design} schemes={colorSchemes} books={books} change={change}
+      onNotice={text => say("ok", text, undoAction())} onPhoto={() => setPagePhoto(true)} onReveal={revealPagePhoto} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
+    : bagPart ? <BagLead design={design} schemes={colorSchemes} change={change} onSaveColours={colours => saveColoursAs(colours, (d, id) => writeBagColours(d, { colorSchemeId: id }))} /> : undefined;
+  const regionsOnPage = useMemo(() => { const ids = new Set<string>(); const walk = (items: StructureItem[]) => items.forEach(i => { if (i.region) ids.add(i.region); walk(i.children); }); walk(structure?.main || []); return ids; }, [structure]);
+  const pagePhotoPanel = ownPart && pagePhoto && <div className="studio-inspector">
+    <div className="studio-inspector-top"><BackPill label={ownPart.title} onClick={() => setPagePhoto(false)} /></div>
+    <StudioPhotoPanel lib={mediaLib} current={String(design[template.id]?.pagePhotoUrl || "")} used={usedPhotos} say={(kind, text) => say(kind, text)}
+      onPick={item => change(d => writePage(d, template.id, pickPatch("pagePhotoUrl", item, d[template.id])), { label: "Change photo" })}
+      onUse={url => change(d => writePage(d, template.id, { pagePhotoUrl: url, pagePhotoUrl__media: undefined }), { label: "Change photo" })}
+      shows={String(design[template.id]?.pagePhotoAlt ?? "")} onShows={text => change(d => writePage(d, template.id, { pagePhotoAlt: text }), { label: "Photo description" })} />
+  </div>;
+  const elementPanel = headerPanel || footerPanel || pagePhotoPanel || selectedElement && selectedTabs && (
+          <StudioElementInspector element={ownPart ? { ...selectedElement, label: ownPart.title } : bagPart ? { ...selectedElement, label: "Shopping bag" } : selectedElement}
+            foot={!ownPart && !showGlobal && pageAround(template.id, selectedElement) && <button type="button" className="studio-more-toggle" data-page-panel onClick={openPagePanel}><span>Layout and colours of this page</span><ChevronRight size={16} aria-hidden="true" /></button>}
+            lead={elementLead} moreGroups={ownPart ? pageShowsGroup({ spec: ownPart, onPage: regionsOnPage, visible: id => regionToggleState(id)?.visible !== false, onToggle: toggleRegion }) : undefined} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}
             onCopy={(key, value) => setCopy(key, value)}
@@ -3082,8 +3126,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const photoSchema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
   const photoNow = photoPick && selected?.id === photoPick.sectionId ? photoTarget(design, photoPick, photoSchema) : null;
   const photoAlt = photoNow ? altKeyOf(photoNow.key, photoNow.fields) : undefined;
-  const usedPhotos = useMemo(() => photoPick ? [...new Set(collectStrings(design)
-    .filter(s => /(image|photo|picture|poster)url$|^(image|photo|src)$/i.test(String(s.path[s.path.length - 1])) && /^(https?:\/\/|\/|data:image)/.test(s.value)).map(s => s.value))].slice(0, 24) : [], [photoPick, design]);
   // Phones can have a photo of their own. A field with a phone twin already (Image banner) keeps using that one.
   const photoKey = photoNow ? (photoPick!.phone ? phoneKey(photoNow.key) : photoNow.key) : "";
   const phoneChoice = photoNow && !photoNow.key.startsWith("mobile") && !photoNow.fields.some(f => f.key === `mobile${photoNow.key[0].toUpperCase()}${photoNow.key.slice(1)}`);

@@ -4,6 +4,7 @@ import { StoreFooter } from "./StoreFooter";
 import { StoreHeader } from "./StoreHeader";
 import { useSiteData } from "./useSiteData";
 import { bookingsMenu } from "./bookingsMenu";
+import { PageTopPhoto } from "./PagePhoto";
 
 /** Pages that had their own small title bar and no shop header before Studio 2.0 · 2.1. */
 export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "setsPage" | "bagPage" | "page404";
@@ -40,7 +41,11 @@ export function StoreChrome({ surface, children }: { surface: UtilitySurface; ch
   return (
     <div data-fm-store={visible ? true : undefined} data-store-chrome={surface} className={visible ? "fm-page flex min-h-screen flex-col" : "contents"}>
       {visible && <StoreHeader design={header} pages={pages || []} books={books || []} settings={settings} />}
-      <InStoreChrome.Provider value={visible}>{children}</InStoreChrome.Provider>
+      {/* Always there, so the page inside never restarts. The page's own colours (pageLook.ts) go on what it holds. */}
+      <div data-page-content className="contents">
+        {!loading && <PageTopPhoto design={design} />}
+        <InStoreChrome.Provider value={visible}>{children}</InStoreChrome.Provider>
+      </div>
       {visible && <StoreFooter settings={settings} pages={pages || []} />}
     </div>
   );

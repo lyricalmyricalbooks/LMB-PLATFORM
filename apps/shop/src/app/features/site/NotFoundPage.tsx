@@ -1,3 +1,4 @@
+import { PageBeside } from "./PagePhoto";
 import { useSEO } from "../../lib/seo";
 import { regionProps } from "./storefrontRegions";
 import { Link } from "react-router";
@@ -19,7 +20,7 @@ export function NotFoundContent({ design, books = [] }: { design: any; books?: a
   // sections below run the full width (inside the centred column they grew past a phone screen).
   return <main {...regionProps("notFoundPanel")} data-fm-store className="fm-page min-h-screen flex flex-col" style={{ color: "var(--text-color)", background: "var(--bg-color)" }}>
     <StorefrontThemeStyle design={design} />
-    {design?.notFoundDesign === "large" ? (
+    <PageBeside design={design}>{design?.notFoundDesign === "large" ? (
       <div className="fm-lost">
         {drawingIn(design, "notFoundDrawing") && <ShopDrawing design={design} eager className="fm-lost-drawing" />}
         {design?.showNotFoundMessage !== false && <><h1 {...regionProps("notFoundHeading")} className="fm-half-title">{getCopy(design, "notFoundTitle")}</h1>
@@ -31,7 +32,7 @@ export function NotFoundContent({ design, books = [] }: { design: any; books?: a
       {design?.showNotFoundMessage !== false && <><p {...regionProps("notFoundCode")} className="text-7xl font-bold opacity-60">{getCopy(design, "notFoundCode")}</p><h1 {...regionProps("notFoundHeading")}>{getCopy(design, "notFoundTitle")}</h1></>}
       {design?.showNotFoundBack !== false && <Link to="/" className="min-h-11 px-6 py-3 underline">{getCopy(design, "notFoundBack")}</Link>}
       <NotFoundPicks design={design} books={books} />
-    </div>}
+    </div>}</PageBeside>
     <div className="w-full min-w-0">
       <TemplateSections design={design} templateId="page404" books={books} />
       <GlobalSections design={design} books={books} />

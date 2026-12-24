@@ -1,0 +1,94 @@
+// The everyday choices of a built-in page (account, order tracking, wishlist, bookings, checkout…) and of the bag, at the
+// top of their panel: layouts as pictures, the look, and colours of their own. Every setting they had stays under More
+// choices (StudioElementInspector.tsx). What each page offers: pagePart.ts.
+import { Eye, EyeOff } from "lucide-react";
+import type { ReactNode } from "react";
+import { useShopWords } from "../shopWords";
+import { IconButton } from "../riso/components";
+import { ColourChoice } from "./StudioPartChoices";
+import type { MoreGroup } from "./StudioMoreChoices";
+import {
+  BAG_PLACES, bagColours, firstPhoto, lookEverywhere, PAGE_LOOKS, pageDesign, pageLayoutNow, pageLookNow, pageSwitches, siteLook, writeBagColours, writePage, type PagePartSpec,
+} from "./pagePart";
+import { writeDesignValue } from "../../features/site/designModel";
+import type { OwnColours } from "../../features/site/colorSchemes";
+
+type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
+
+function Tiles({ title, options, value, onPick, art }: { title: string; options: readonly { id: string; label: string }[]; value: string; onPick: (id: string) => void; art: (id: string) => ReactNode }) {
+  return <section className="studio-choice">
+    <h3>{title}</h3>
+    <div className="studio-layout-tiles" role="group" aria-label={title} data-three={options.length === 3 || undefined}>
+      {options.map(o => <button key={o.id} type="button" className="studio-layout-tile" data-page-choice={o.id || "plain"} aria-pressed={value === o.id} onClick={() => { if (value !== o.id) onPick(o.id); }}>
+        {art(o.id)}{o.label}
+      </button>)}
+    </div>
+  </section>;
+}
+const pageArt = (id: string) => <span className="studio-page-art" data-art={id || "plain"} aria-hidden="true"><b /><b /><b /><i /></span>;
+const SERVICES = [{ id: "menu", label: "List" }, { id: "tiles", label: "Photo cards" }, { id: "cards", label: "Simple cards" }];
+
+function Pills({ title, options, value, onPick, children }: { title: string; options: readonly { id: string; label: string }[]; value: string; onPick: (id: string) => void; children?: ReactNode }) {
+  return <section className="studio-choice">
+    <h3>{title}</h3>
+    <div className="studio-segments" role="group" aria-label={title}>
+      {options.map(o => <button key={o.id} type="button" aria-pressed={value === o.id} data-page-look={o.id} onClick={() => { if (value !== o.id) onPick(o.id); }}>{o.label}</button>)}
+    </div>
+    {children}
+  </section>;
+}
+
+export function PageLead({ spec, surface, design, schemes, books, change, onNotice, onPhoto, onReveal, onSaveColours }: {
+  spec: PagePartSpec; surface: string; design: any; schemes: any[]; books: any[]; change: Change;
+  onNotice: (text: string) => void; onPhoto: () => void; /** Shows the photo in the preview. */ onReveal: () => void; onSaveColours: (colours: OwnColours) => void;
+}) {
+  const own = design?.[surface] || {}, look = pageDesign(design, surface);
+  const layout = pageLayoutNow(look, spec), pageLook = pageLookNow(own, design), shopLook = siteLook(design);
+  const set = (patch: Record<string, any>, meta: { label: string; coalesce?: string }) => change(d => writePage(d, surface, patch), meta);
+  const pickLayout = (id: string) => {
+    const next = spec.layouts!.find(l => l.id === id)!;
+    const needs = Boolean(next.set.pagePhotoPlace) && !own.pagePhotoUrl, found = needs ? firstPhoto(design, books) : "";
+    set({ ...next.set, ...(found ? { pagePhotoUrl: found } : {}) }, { label: `Layout: ${next.label}` });
+    if (needs && !found) onPhoto(); else if (id === "top") onReveal();
+  };
+  const hasPhoto = Boolean(own.pagePhotoPlace && own.pagePhotoUrl);
+  return <>
+    {spec.layouts && <Tiles title="Layout" options={spec.layouts} value={layout} onPick={pickLayout} art={pageArt} />}
+    {hasPhoto && <div className="studio-page-photo">
+      <img src={own.pagePhotoUrl} alt="" />
+      <div><button type="button" className="studio-text-button" data-page-photo onClick={onPhoto}>Change photo</button>
+        {spec.photoNote && <p className="studio-hint">{spec.photoNote}</p>}</div>
+    </div>}
+    {spec.services && <Tiles title="Services" options={SERVICES} value={look.bookingsLayout || "menu"} onPick={id => set({ bookingsLayout: id }, { label: `Services: ${SERVICES.find(s => s.id === id)!.label}` })} art={pageArt} />}
+    {spec.look && <Pills title="Look" options={PAGE_LOOKS} value={pageLook} onPick={id => set({ pageLook: id === shopLook ? undefined : id }, { label: `Look: ${PAGE_LOOKS.find(l => l.id === id)!.label}` })}>
+      {pageLook !== shopLook && <button type="button" className="studio-text-button" data-look-everywhere onClick={() => {
+        change(d => lookEverywhere(d, pageLook), { label: "The same look on every page like this" });
+        onNotice("Sign-in, orders, wishlist, checkout, search and pop-ups now share this look.");
+      }}>Use on every page like this</button>}
+    </Pills>}
+    <ColourChoice id={surface} settings={{ colorSchemeId: own.pageSchemeId, ownColours: own.pageOwnColours }} schemes={schemes} design={design} onSave={onSaveColours}
+      onPatch={(patch, meta) => set({ ...("colorSchemeId" in patch ? { pageSchemeId: patch.colorSchemeId } : {}), ...("ownColours" in patch ? { pageOwnColours: patch.ownColours } : {}) }, meta || { label: "Colours of this page" })} />
+  </>;
+}
+
+/** "What it shows": the parts of the page that can be hidden, under More choices. */
+export function pageShowsGroup({ spec, onPage, visible, onToggle }: { spec: PagePartSpec; onPage: Set<string>; visible: (id: string) => boolean; onToggle: (id: string, on: boolean) => void }): MoreGroup[] {
+  const rows = pageSwitches(spec, onPage, visible);
+  return rows.length ? [{ id: "shows", title: "What it shows", hint: "Hide what you don't need", render: () => <PageShows rows={rows} onToggle={onToggle} /> }] : [];
+}
+function PageShows({ rows, onToggle }: { rows: { id: string; label: string; on: boolean }[]; onToggle: (id: string, on: boolean) => void }) {
+  const w = useShopWords();
+  return <div className="studio-page-shows">{rows.map(r => <div key={r.id} data-hidden={!r.on || undefined}><span>{w(r.label)}</span>
+    <IconButton label={`${r.on ? "Hide" : "Show"} ${w(r.label)}`} onClick={() => onToggle(r.id, !r.on)}>{r.on ? <Eye size={15} /> : <EyeOff size={15} />}</IconButton></div>)}</div>;
+}
+
+export function BagLead({ design, schemes, change, onSaveColours }: { design: any; schemes: any[]; change: Change; onSaveColours: (colours: OwnColours) => void }) {
+  const look = pageDesign(design, "storefront");
+  const set = (key: string, value: any, label: string) => change(d => writeDesignValue(d, key, value, "all"), { label });
+  return <>
+    <Tiles title="Where it opens" options={BAG_PLACES} value={look.cartDrawerSide || "right"} onPick={id => set("cartDrawerSide", id, `Bag: ${BAG_PLACES.find(p => p.id === id)!.label.toLowerCase()}`)}
+      art={id => <span className="studio-bag-art" data-art={id} aria-hidden="true"><b /><i /></span>} />
+    <Pills title="Look" options={[{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }]} value={look.cartDrawerDesign === "soft" ? "soft" : "lines"} onPick={id => set("cartDrawerDesign", id === "soft" ? "soft" : "", `Bag look: ${id}`)} />
+    <ColourChoice id="bag" settings={bagColours(look)} schemes={schemes} design={design} onSave={onSaveColours} onPatch={(patch, meta) => change(d => writeBagColours(d, patch), meta || { label: "Colours of the bag" })} />
+  </>;
+}

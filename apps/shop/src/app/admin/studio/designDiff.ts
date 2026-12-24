@@ -37,6 +37,9 @@ export type DiffContext = {
 type StyleInfo = { label: string; group: string; color: boolean };
 const STYLE_INFO = new Map<string, StyleInfo>();
 for (const g of STYLE_GROUPS) for (const f of g.fields) if (!STYLE_INFO.has(f.key)) STYLE_INFO.set(f.key, { label: f.label, group: g.title, color: f.kind === "color" });
+// A built-in page's own look (pagePart.ts): settings of that page, not of the shop.
+for (const [key, label] of Object.entries({ pageLook: "Look of this page", pageSchemeId: "Colours of this page", pageOwnColours: "Its own colours", pagePhotoPlace: "Where its photo sits", pagePhotoUrl: "Its photo", pagePhotoAlt: "What its photo shows" }))
+  STYLE_INFO.set(key, { label, group: "This page", color: false });
 const COPY_INFO = new Map<string, { label: string; group: string }>();
 for (const g of COPY_SCHEMA) for (const f of g.fields) if (!COPY_INFO.has(f.key)) COPY_INFO.set(f.key, { label: f.label, group: g.group });
 /** Prefixes of nested style keys ("elementSchemes" for "elementSchemes.cards"), compared one key deeper. */
@@ -60,6 +63,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   alternateTemplates: { area: "Page", label: "Book & collection templates" },
   shopPieces: { area: "Page", label: "Products on the shop page: the pieces and their order" },
   productInfoBlocks: { area: "Page", label: "Photos and buying: the pieces and their order" },
+  elementOwnColours: { area: "Style · Colour schemes", label: "The bag's own colours" },
   ownFonts: { area: "Style · Typography", label: "Your own fonts" },
   colorSchemes: { area: "Style · Colour schemes", label: "Colour schemes" },
   announcements: { area: "Style · Header & announcement bar", label: "Announcement messages" },

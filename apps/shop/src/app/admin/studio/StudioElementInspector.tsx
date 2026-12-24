@@ -33,6 +33,8 @@ type Props = {
   lead?: ReactNode;
   /** Settings shown with the everyday controls, so they aren't listed twice. */
   leadKeys?: string[];
+  /** Under everything else: the way to the page this part belongs to. */
+  foot?: ReactNode;
   /** More groups after the usual ones ("Smaller parts inside"). */
   moreGroups?: MoreGroup[];
   /** A piece inside a part: its way back shows on phones too, beside the close button. */
@@ -102,7 +104,7 @@ export function StudioElementInspector(p: Props) {
       <h2>{p.element.label || "Page part"}</h2>
     </header>
     {first && first !== "words" && scope}
-    {p.tabs.required && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
+    {p.tabs.required && p.lead === undefined && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     <div className="studio-inspector-body">
       {p.lead}
       {!available.length && p.lead === undefined && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
@@ -112,6 +114,7 @@ export function StudioElementInspector(p: Props) {
       <MoreChoices label={p.element.label || "this part"} groups={[
         ...rest.filter(id => id === "words" || settings(id).length > 0).map(id => ({ id, ...GROUP_WORDS[id], render: () => body(id) })), ...(p.moreGroups || [])]}
         top={first === "words" || !p.everyPage && p.lead !== undefined && rest.some(id => id !== "words") ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
+      {p.foot}
       {p.lead === undefined && <div className="studio-element-links">
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region

@@ -19,6 +19,7 @@
 //   fm-co-slipbar       phone/tablet bar that opens the slip
 //   fm-co-paybar        phone Pay bar pinned to the bottom
 
+import { pageKind } from "./pageLook";
 import { PHONE_MAX, TABLET_MAX } from "./breakpoints";
 import { contrastRatio, mixColors } from "./colorSchemes";
 
@@ -91,11 +92,11 @@ export function checkoutSlipCss(design: any): string {
   const meta = font(has(d.checkoutMetaFont) ? d.checkoutMetaFont : "DM Mono");
   // The soft page style (Studio › Corners & page style, softPagesStyle.ts) starts the fields as pills on the page colour;
   // the field controls below still win when the owner sets them.
-  const soft = d.utilityPagesDesign === "soft";
+  const soft = pageKind(d) === "soft";
   // The quiet page style keeps square fields, on the page colour with the hairline.
   // The open style draws one line under each field instead of a box (softPagesStyle.ts › openPagesCss).
-  const open = d.utilityPagesDesign === "open";
-  const calm = soft || d.utilityPagesDesign === "quiet" || open;
+  const open = pageKind(d) === "open";
+  const calm = soft || pageKind(d) === "quiet" || open;
   const fieldBg = color(d, "checkoutFieldBg", calm ? "var(--bg-color)" : "var(--surface, rgba(var(--fg-rgb), .05))");
   const fieldText = color(d, "checkoutFieldText", "inherit");
   const fieldBorder = color(d, "checkoutFieldBorder", calm ? "rgb(var(--border-rgb, var(--fg-rgb)))" : "rgba(var(--fg-rgb), .32)");

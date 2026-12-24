@@ -447,9 +447,7 @@ await check("page structure lists the header, follows the pointer and opens the 
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
   await panel.getByRole("button", { name: "Open in preview" }).first().click();
   await frame.locator("[role=dialog][data-studio-label='Cart drawer']").waitFor({ state: "visible", timeout: 8000 });
-  await panel.getByRole("button", { name: /^Shopping bag/ }).click();
-  const pressed = await rail(page, "Style").getAttribute("aria-pressed");
-  if (pressed !== "true") throw new Error("Shopping bag did not open its settings");
+  await page.locator("[data-studio-element-inspector][aria-label='Shopping bag settings']").waitFor({ timeout: 8000 });
 });
 
 await check("Back returns to where you were after a Find jump, and the path shows the workspace", desktop, async page => {
@@ -758,7 +756,7 @@ await check("Style › Show on page selects that part, opening the bag when need
   await page.getByRole("button", { name: "Show Cart drawer (shopping bag) on the page" }).click();
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[role=dialog][data-studio-label='Cart drawer']").waitFor({ state: "visible", timeout: 10000 });
-  await page.locator("[data-studio-element-inspector][aria-label='Cart drawer settings']").waitFor({ timeout: 10000 });
+  await page.locator("[data-studio-element-inspector][aria-label='Shopping bag settings']").waitFor({ timeout: 10000 });
 });
 
 await check("every Show on page button selects its part or opens its settings, never a dead end", desktop, async page => {
@@ -3069,7 +3067,7 @@ await check("the bag's own background wins over the checkout background", deskto
   // Show on page opens the bag's own panel once the preview lists it (StudioEditor showOnPage), which can land after
   // the bag is drawn: wait for that panel, then use its Style tab, so the panel never switches under the check.
   await settingsBack(page).waitFor({ timeout: 10000 });
-  if (await page.locator(".studio-inspector [data-element-group=words]").count()) await openMore(page, "style");
+  await openMore(page, "style");
   await openStyleField(page, "cartDrawerBg");
   await styleControl(page, "cartDrawerBg", "input:not([type=color])").fill("#ff0000");
   await frame.waitForFunction(() => getComputedStyle(document.querySelector(".fm-bag")).backgroundColor === "rgb(255, 0, 0)", undefined, { timeout: 10000 });
@@ -3573,6 +3571,58 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await shot(page, "own-look-list");
   await page.locator("[data-own-part]").first().getByRole("button", { name: /^Match the rest/ }).click();
   await expectText(page, "Every part follows the website's look now.", 5000);
+});
+
+// ── Built-in pages: a short panel with layouts, a look and colours of their own (pagePart.ts, 24 December 2026) ──
+const openPage = async (page, id) => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator(`[data-page-card="${id}"]`).click();
+  await expectText(page, "Preview connected", 30000);
+};
+const partButton = async (page, name) => { await showList(page); await page.getByRole("button", { name, exact: true }).first().click(); };
+
+await check("a built-in page: photo beside it, its own look and colours, one at a time and undone; the look goes to every page like it", desktop, async page => {
+  await openPage(page, "accountPage");
+  await partButton(page, "Account page");
+  const site = page.frameLocator('iframe[title="Live preview"]');
+  await page.locator("[data-page-choice=left]").click();
+  await site.locator(".fm-beside[data-side=left] img").waitFor({ timeout: 10000 });
+  await page.locator("[data-page-look=soft]").click();
+  await page.locator("[data-scheme-tile=yours]").click();
+  await page.locator("[data-own-colours]").waitFor({ timeout: 5000 });
+  if (shots) await page.screenshot({ path: `${shots}/page-panel.png` });
+  await page.locator("[data-look-everywhere]").click();
+  await expectText(page, "now share this look", 5000);
+  // Clicking the page's own photo opens the photos, and the way back is the page.
+  await site.locator(".fm-beside-photo img").click();
+  await page.locator('[data-studio-panel="choose-photo"]').waitFor({ timeout: 8000 });
+  await page.locator("[data-studio-settings-back]").click();
+  await page.locator("[data-page-choice=plain]").click();
+  await site.locator(".fm-beside").waitFor({ state: "detached", timeout: 10000 });
+});
+
+await check("a page that lists things: a photo on top comes into view, and a smaller part leads to the page's panel", desktop, async page => {
+  await openPage(page, "eventsPage");
+  await partButton(page, "Events page");
+  await page.locator("[data-page-choice=top]").click();
+  const photo = page.frameLocator('iframe[title="Live preview"]').locator(".fm-page-top img");
+  await photo.waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => { const d = document.querySelector('iframe[title="Live preview"]').contentDocument, r = d.querySelector(".fm-page-top").getBoundingClientRect(); return r.height > 150 && r.top >= 0 && r.top < d.defaultView.innerHeight - 100; }, null, { timeout: 8000 });
+  await page.frameLocator('iframe[title="Live preview"]').getByRole("heading", { name: /what.s on/i }).first().click();
+  await page.locator("[data-page-panel]").click();
+  await page.locator("[data-page-choice=top][aria-pressed=true]").waitFor({ timeout: 5000 });
+});
+
+await check("the bag: opens from the list of parts, moves to the left and takes colours of its own", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  await page.locator("summary", { hasText: "Pop-ups" }).click();
+  await page.getByRole("button", { name: "Shopping bag", exact: true }).click();
+  await page.locator("[data-page-choice=left]").click({ timeout: 10000 });
+  await page.locator("[data-scheme-tile=yours]").click();
+  await page.locator("[data-own-colours]").waitFor({ timeout: 5000 });
+  if (shots) await page.screenshot({ path: `${shots}/bag-panel.png` });
 });
 
 await check("All pages: every page as a picture of itself, what isn't published yet, and one click opens it", desktop, async page => {

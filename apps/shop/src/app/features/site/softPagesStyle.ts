@@ -12,6 +12,8 @@
 // templateStyles, checkoutSlipCss, TRACKING_CSS) wherever those are injected; `!important` appears only where the page sets an inline
 // style or an `!important` of its own.
 
+import { pageKind, siteKind } from "./pageLook";
+
 const X = "[data-fm-store]:not(#fm-soft)";
 const PHONE = "@media (max-width:767px)";
 const WIDE = "@media (min-width:768px)";
@@ -391,13 +393,26 @@ function openReviewsCss(): string {
   ].join("\n");
 }
 
+/** The search panel in the open look. */
+function openSearchCss(): string {
+  const { side, input, inputOn } = openKit(), D = `${X} .fm-search-drawer`;
+  return [
+    `${D} .fm-search-input{${input}height:64px;font-size:30px;letter-spacing:-.02em;}${D} .fm-search-input:focus,${D} .fm-search-input:focus-visible{${inputOn}}`,
+    `${D} :is(.fm-search-top,.fm-search-col,.fm-search-foot,[data-store-region=searchEmpty]){padding-inline:${side};}${D} .fm-search-foot{margin-inline:0;}`,
+    `${D} [data-store-region=searchClose]{background:none;color:inherit;font-size:22px;}${D} :is([data-store-region=searchSeeAll],.fm-search-chip,[data-store-region=searchCategories] .fm-search-row){letter-spacing:0;}${D} .fm-search-cap{font-weight:var(--rp-heading-weight, 600);}`,
+    `${D} .fm-search-hit [data-store-region=searchPhoto],${D} [data-store-region=searchNewIn] [data-store-region=searchPhoto]{aspect-ratio:4 / 5;}`,
+    `${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-title{font-weight:400;font-size:1em;}${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-price{font-weight:400;font-size:1em;color:var(--text-muted, inherit);}`,
+  ].join("\n");
+}
+
 function openPagesCss(): string {
   const { side, title, h2, bare, input, inputOn, label, button } = openKit();
-  const T = `${X}.fm-track`, A = `${X} [data-store-region=accountLogin]`, H = `${X} [data-store-region=wishlistHeader]`, E = `${X} [data-store-region=wishlistEmpty]`, C = `${X}.fm-co`, D = `${X} .fm-search-drawer`;
+  const T = `${X}.fm-track`, A = `${X} [data-store-region=accountLogin]`, H = `${X} [data-store-region=wishlistHeader]`, E = `${X} [data-store-region=wishlistEmpty]`, C = `${X}.fm-co`;
+  const signIn = `:is(${X} div:has(> [data-store-region=accountLogin]),${X}.fm-acct:has(> .contents > [data-page-words] > [data-store-region=accountLogin]))`;
   return [
     // Order tracking and the pages that share its look.
     `${T} [data-store-region=trackingHeader]{display:none;}`,
-    `${T} > .max-w-5xl{max-width:none;padding:36px ${side} 0;}${WIDE}{${T} > .max-w-5xl{padding-top:64px;}}`,
+    `${T} [data-page-words] > .max-w-5xl{max-width:none;padding:36px ${side} 0;}${WIDE}{${T} [data-page-words] > .max-w-5xl{padding-top:64px;}}`,
     `${T} [data-store-region=trackingForm]{max-width:560px;margin:0;}`,
     `${T} [data-store-region=trackingIntro]{margin-bottom:56px;}${T} [data-store-region=trackingIntro] > p:first-child{display:none;}`,
     `${T} [data-store-region=trackingIntro] h1{${title}}${T} [data-store-region=trackingIntro] h1 + p{margin-top:28px;font-size:20px;line-height:1.45;color:inherit;}`,
@@ -406,8 +421,8 @@ function openPagesCss(): string {
     `${T} .fm-track-input{${input}min-height:44px;}${T} .fm-track-input:focus-visible{${inputOn}}`,
     `${T} .fm-track-btn{${button}}${T} form.fm-track-card .fm-track-btn{width:auto;}`,
     `${T} .fm-track-card:not(form){background:var(--surface);border:0;}`,
-    // Sign-in.
-    `${X} div:has(> [data-store-region=accountLogin]){align-items:flex-start;justify-content:flex-start;padding:36px ${side} 96px;}${WIDE}{${X} div:has(> [data-store-region=accountLogin]){padding-top:64px;}}`,
+    // Sign-in: what holds it is the page, or half of it beside a photo (PagePhoto.tsx).
+    `${signIn}{align-items:flex-start;justify-content:flex-start;padding:36px ${side} 96px;}${WIDE}{${signIn}{padding-top:64px;}}`,
     `${A}{${bare}padding:0;max-width:560px;}${A} h1{${title}}${A} [data-store-region=accountIntro] p{margin-top:28px;font-size:20px;line-height:1.45;color:inherit;}`,
     `${A} button{${button}}${A} label{${label}}${A} input{${input}height:48px;padding-left:32px;}${A} input:focus{${inputOn}}${A} form .relative svg{left:0;}`,
     `${A} form button[type=submit]{min-height:56px;margin-top:24px;}${A} > .text-center:last-child{text-align:left;}`,
@@ -426,21 +441,16 @@ function openPagesCss(): string {
     `${C} .fm-co-paybtn{font-size:1em;letter-spacing:0;min-height:56px;}${C} .fm-co-btn-outline{${button}}`,
     `${C} .fm-co-slip{border:0;}${C} .fm-co-slip-title{${h2}}${C} .fm-co-line-num{display:none;}${C} .fm-co-thumb{aspect-ratio:4/5;}${C} .fm-co-slipbar{border:0;}`,
     `${C} .fm-co-total-amount{color:inherit;font-size:24px;}${C} .fm-co-total-label{font-size:24px;}`,
-    // Search.
-    `${D} .fm-search-input{${input}height:64px;font-size:30px;letter-spacing:-.02em;}${D} .fm-search-input:focus,${D} .fm-search-input:focus-visible{${inputOn}}`,
-    `${D} :is(.fm-search-top,.fm-search-col,.fm-search-foot,[data-store-region=searchEmpty]){padding-inline:${side};}${D} .fm-search-foot{margin-inline:0;}`,
-    `${D} [data-store-region=searchClose]{background:none;color:inherit;font-size:22px;}${D} :is([data-store-region=searchSeeAll],.fm-search-chip,[data-store-region=searchCategories] .fm-search-row){letter-spacing:0;}${D} .fm-search-cap{font-weight:var(--rp-heading-weight, 600);}`,
-    `${D} .fm-search-hit [data-store-region=searchPhoto],${D} [data-store-region=searchNewIn] [data-store-region=searchPhoto]{aspect-ratio:4 / 5;}`,
-    `${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-title{font-weight:400;font-size:1em;}${D} :is(.fm-search-hit,[data-store-region=searchNewIn]) .fm-card-price{font-weight:400;font-size:1em;color:var(--text-muted, inherit);}`,
   ].join("\n");
 }
 
 /** The soft look for search, the saved list, sign-in, checkout, order pages and empty states; "" unless chosen. */
 export function softPagesCss(design: any): string {
-  const kind = design?.utilityPagesDesign;
-  if (kind !== "soft" && kind !== "quiet" && kind !== "open") return "";
-  pickKit(kind);
-  return [searchCss(), wishlistCss(), accountCss(), trackingCss(), checkoutCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss(), ...(kind === "open" ? [openPagesCss()] : [])].join("\n");
+  // What opens over any page keeps the shop's look; the page itself may have its own (pageLook.ts).
+  const site = siteKind(design), page = pageKind(design), css: string[] = [];
+  if (site) { pickKit(site); css.push(searchCss(), popupCss(), cookieCss(), filterDrawerCss(), menusCss(), emptyStatesCss(), ...(site === "open" ? [openSearchCss()] : [])); }
+  if (page) { pickKit(page); css.push(wishlistCss(), accountCss(), trackingCss(), checkoutCss(), ...(page === "open" ? [openPagesCss()] : [])); }
+  return css.join("\n");
 }
 
 /** The soft "Notify me" signup on product pages (BookDetail draws its own styles, not the shop frame's). */
