@@ -909,6 +909,9 @@ ul.studio-update-notes { padding-left: 18px; }
 @keyframes studio-page-wait { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .studio-page-shot[data-waiting], .studio-publish-shot[data-waiting], .studio-whole-shot[data-waiting], .studio-plan-shot[data-waiting] { animation: none !important; } }
 @keyframes studio-flash-around { 0%, 30% { box-shadow: 0 0 0 6px var(--rp-surface), 0 0 0 8px var(--rp-focus); } 100% { box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
+@keyframes studio-finish-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes studio-finish-fade { from { opacity: 0; } }
+@keyframes studio-finish-side { from { opacity: 0; transform: translateX(-18px); } }
 /* One panel on the left (22 December 2026, option A). The list of parts turns into the settings of what is picked, with
    one way back; the few common choices come first and the rest waits behind More choices. */
 .studio-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1370,9 +1373,6 @@ ul.studio-update-notes { padding-left: 18px; }
     .studio-choice-tile:is(:hover, :focus-visible) [data-point=grow] > i { transform: scale(1.15); }
     .studio-choice-tile:is(:hover, :focus-visible) [data-point=closer] > i { transform: scale(1.7); }
   }
-  @keyframes studio-finish-rise { from { opacity: 0; transform: translateY(14px); } }
-  @keyframes studio-finish-fade { from { opacity: 0; } }
-  @keyframes studio-finish-side { from { opacity: 0; transform: translateX(-18px); } }
 
   /* The photo clicked on the page (StudioMedia.tsx). */
   .studio-photo-where { display: grid; gap: 10px; margin-bottom: 14px; }
