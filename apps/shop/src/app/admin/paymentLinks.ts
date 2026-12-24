@@ -174,6 +174,7 @@ export const paymentLinkUrl = customerTrackUrl;
  */
 export function addItemsProblem(order: any): string {
   if (!order || order.isTest) return "Test orders can't take more items.";
+  if (order.marketplace?.place) return `This was sold on ${order.paymentMethod}. Make a new order to pay instead.`;
   if (!["paid", "partially_refunded"].includes(order.paymentStatus) || ["cancelled", "refunded"].includes(order.status)) return "Only an active paid order can take more items.";
   const q = queueOf(order);
   if (q === "In transit" || q === "Completed") return "This order has already left. Make a new order to pay instead.";

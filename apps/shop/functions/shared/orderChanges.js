@@ -11,6 +11,7 @@ exports.accountChoices = accountChoices;
 // server (functions/orderRequests.js, functions/orderAddress.js), which is the one that decides.
 const addressRules_1 = require("./addressRules");
 const localFulfillment_1 = require("./localFulfillment");
+const marketplaceSale_1 = require("./marketplaceSale");
 /** Why something is coming back. "other" needs a few words. */
 exports.RETURN_REASONS = ["damaged", "wrong_item", "not_expected", "wrong_size", "changed_mind", "other"];
 /** What the shopper would like: only a wish, the shop still decides. */
@@ -48,7 +49,7 @@ function addressChangeProblem(order, { allowed = true, operations = null } = {})
         return "not_found";
     if (!allowed)
         return "off";
-    if (order.source === "import" || order.shipsWith)
+    if (order.source === "import" || (0, marketplaceSale_1.isMarketplaceOrder)(order) || order.shipsWith)
         return "closed";
     const status = String(order.status || "").toLowerCase();
     const payment = String(order.paymentStatus || "").toLowerCase();

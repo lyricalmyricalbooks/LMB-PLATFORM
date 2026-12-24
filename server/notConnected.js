@@ -28,6 +28,7 @@ export const NOT_CONNECTED = Object.freeze({
   domains: { words: "Web addresses for shops aren't switched on yet.", waitsOn: "the shared system (SHARED_SHOPS_PROJECT and SHARED_SHOPS_DOMAIN in the server's settings): there a new address needs no deploy" },
   social: { words: "Social channels aren't switched on yet.", waitsOn: "the platform's Meta, Pinterest and TikTok app keys and SOCIAL_TOKEN_KEY (docs/social.md)" },
   ads: { words: "Making ads isn't switched on yet.", waitsOn: "ADS_PLACES in the server's settings, once a company lets Colophon make ads (docs/ads.md)" },
+  marketplaces: { words: "Selling on other marketplaces isn't switched on yet.", waitsOn: "MARKETPLACE_PLACES in the server's settings, once a marketplace lets Colophon in (docs/marketplaces.md)" },
   bookkeeping: { words: "The QuickBooks link isn't switched on yet.", waitsOn: "the platform's QuickBooks app keys and its connection records (docs/accounting.md)" },
   selfChecks: { words: "The daily self-checks aren't switched on here yet.", waitsOn: "the shared shop project and domain for hosted record checks" },
   usageMeters: { words: "Each shop's use isn't metered yet.", waitsOn: "the shared system (SHARED_SHOPS_PROJECT and SHARED_SHOPS_DOMAIN in the server's settings)" },

@@ -137,6 +137,8 @@ const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
 const { adsActions } = require("./adsLink");
+const { marketplaceActions } = require("./marketplaceLink");
+const { isMarketplaceOrder } = require("./shared/marketplaceSale");
 const { practiceCheckoutActions } = require("./practiceCheckout");
 const { checkoutPaymentActions } = require("./checkoutPayment");
 const { createPayments, providerName } = require("./payments");
@@ -2307,6 +2309,11 @@ const social = socialActions({
 const handleSocial = social.handleSocial;
 // Marketing › Ads: the shop's ads in its owner's own ad accounts, through the platform's ads service (adsLink.js).
 const { handleAds } = adsActions({ url: shopConfig.platformAdsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, db, siteUrl: () => shopConfig.siteUrl });
+const marketplaces = marketplaceActions({
+  url: () => shopConfig.platformMarketplacesUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, db, siteUrl: () => shopConfig.siteUrl,
+  shopFrom: async () => originAddress((await db.collection("settings").doc("website").get()).data()), shopName: async () => pressName((await db.collection("settings").doc("website").get()).data(), shopConfig.senderName),
+  weightOf: itemWeightGrams, formatOf: catalogFormat, rates: () => getExchangeRates(),
+});
 // Practice orders on a platform shop while it is private, for the owner only (practiceCheckout.js, plan 7.6).
 const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, platform: () => payments.mode === "platform", requireAdmin, orderRequestIdentity });
 
@@ -2848,6 +2855,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   bookkeeping: handleBookkeeping,
   social: handleSocial,
   ads: handleAds,
+  marketplaces: marketplaces.handleMarketplaces,
   practiceCheckout: handlePracticeCheckout,
   phoneAlerts: phoneAlerts.handlePhoneAlerts,
   tillReceipt: tillReceipt.handleTillReceipt,
@@ -4642,6 +4650,9 @@ async function handleOrderUpdated(event) {
     // A past order brought over from the old shop is history only (functions/orderImport.js): an admin edit to it
     // never sends an email, issues a gift card, takes stock or buys a label.
     if (after.source === "import" || before.source === "import") return;
+    // Sold on a marketplace (marketplaceLink.js): it takes the money, writes to the buyer and refunds them itself, so
+    // the only thing to do here is tell it when a parcel leaves.
+    if (isMarketplaceOrder(after)) return marketplaces.orderChanged(orderId, before, after);
     // A refund the bank rejected put this order back to paid: tell the shop, because the customer
     // was told they were refunded (Orders › Needs attention also lists it).
     if (after.refundFailedAt && before.refundFailedAt !== after.refundFailedAt && after.paymentStatus === "paid") {
@@ -5519,6 +5530,37 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   }
 });
 
+// A sale on a marketplace arrives already paid (marketplaceLink.js): the owner hears of it as of any paid order. The
+// buyer hears from the marketplace.
+async function tellShopOfMarketplaceSale(orderId, order) {
+  if (order.paymentStatus !== "paid" || order.fulfillmentStatus === "shipped") return;
+  await phoneAlerts.orderAlert(orderId, order);
+  const notificationSettings = await loadNotificationSettings();
+  if (notificationSettings.shopAlerts?.newOrder === false) return;
+  const total = chargedTotalFmt(order), where = escapeHtml(order.paymentMethod), a = order.customer?.address || {};
+  const html = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
+      <h4>Sold on ${where}</h4><h2>${escapeHtml(total)} from ${escapeHtml(order.customer?.name || "a buyer")}</h2>
+      ${risoButton(siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Fulfil this order &rarr;", notificationSettings.brand?.brandColor, notificationSettings.brand?.emailTheme)}
+      <p><strong>Ship to:</strong> ${escapeHtml([a.street, a.unit, a.city, a.state, a.zip, a.country].filter(Boolean).join(", ") || "—")}</p>
+      ${order.oversold ? "<p><strong>There weren't enough copies left for this one.</strong> Restock it, or cancel it there.</p>" : ""}
+      ${orderLinesTile(order, { money: v => orderMoneyFmt(v, order), total, pictures: await orderPictures(order) })}
+      <p style="margin-top:24px;">Paid on ${where}. Mark it shipped in your admin and ${where} is told, with the tracking.</p>
+    </div>`;
+  try {
+    const first = await isFirstRealSale(db, orderId, order).catch(() => false);
+    await sendOrderEmailOnce(orderId, "shopNewOrder", {
+      to: ADMIN_TO(),
+      subject: `[NEW ORDER] ${first ? "Your first order! " : ""}${order.paymentMethod} · paid · ${total} · ${order.customer?.name || ""}`,
+      html,
+      secret: RESEND_API_KEY.value(),
+    });
+    if (first) await db.collection("firstWeek").doc("start").update({ "done.firstSale": String(order.paidAt || new Date().toISOString()) }).catch(() => {});
+  } catch (err) {
+    console.error("Marketplace sale email failed", err);
+  }
+}
+
 // ──────────────────────────────────────────────────────────────
 // 10. Order Created Trigger (New Order Admin Alert / Customer Manual Order Confirmation)
 // ──────────────────────────────────────────────────────────────
@@ -5531,6 +5573,7 @@ exports.onOrderCreated = onDocumentCreated(
     if (order.isTest === true) return;
     // A past order brought over from the old shop is history only (functions/orderImport.js): no email.
     if (order.source === "import") return;
+    if (isMarketplaceOrder(order)) return tellShopOfMarketplaceSale(orderId, order);
     if (order.paymentStatus === "pending") await phoneAlerts.orderAlert(orderId, order);
     if (!order.customer?.email) return;
 
@@ -5946,6 +5989,9 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
 
 // Social posts whose time has come (plan 27.4): each is claimed, then sent once to each of its places.
 exports.socialPostSweep = onSchedule({ schedule: "every 5 minutes", name: "socialPostSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) }, async () => {
+  // What sold on a marketplace comes into Orders (marketplaceLink.js). A shop that never listed anything there stops at one empty read.
+  const sold = await marketplaces.look().catch(err => { console.error("Marketplace look failed:", err); return { orders: 0 }; });
+  if (sold.orders) console.log(`socialPostSweep: ${sold.orders} marketplace order(s) brought in`);
   if (!shopConfig.platformSocialUrl) return;
   const out = await social.runDuePosts();
   if (out.sent) console.log(`socialPostSweep: sent ${out.sent} post(s)`);
@@ -6002,6 +6048,8 @@ exports.onBookWritten = onDocumentWritten(
   { document: "books/{bookId}", secrets: withPlatformKey([RESEND_API_KEY]) },
   async event => {
     await catalogChangedBooks(event);
+    // On a marketplace too: its copies and price there follow at once (marketplaceLink.js). Never holds up what comes after.
+    await marketplaces.bookChanged(event.params.bookId, event.data?.before?.data(), event.data?.after?.data()).catch(err => console.error("Marketplace stock failed:", err));
     if (!event.data?.after?.exists) return;
     const history = require("./priceHistory").nextPriceHistory(event.data.before?.data(), event.data.after.data());
     if (history) await event.data.after.ref.update({ priceHistory: history });

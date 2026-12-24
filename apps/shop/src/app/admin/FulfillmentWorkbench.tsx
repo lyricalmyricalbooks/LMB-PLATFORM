@@ -35,6 +35,7 @@ import {
 } from "./riso/components";
 import "./fulfillment.css";
 import { MONEY_SIGN } from "./moneySign";
+import { soldOn } from "../../shared/marketplaceSale";
 import type { OrderNextAct } from "./orderNextStep";
 
 type Props = {
@@ -547,6 +548,8 @@ export function FulfillmentWorkbench({
                     ? "This is a practice order, so no postage is bought. Type any made-up tracking number and mark it shipped: the shipping email goes to the address typed at checkout."
                     : order.labelUrl
                     ? `Label bought · ${order.trackingCarrier || "Carrier"} · ${order.trackingNumber || "Tracking pending"}. Print it, hand the parcel to the carrier, then mark it shipped — you can add or check the tracking link the customer's email uses.`
+                    : soldOn(order)
+                      ? `${labelStep ? "Buy a label, or enter" : "Enter"} the carrier and tracking number yourself. Mark it shipped when it leaves and ${soldOn(order)} tells the buyer.`
                     : labelStep
                       ? "Choose the parcel and a rate, buy the label and print it. Mark the parcel shipped when it leaves: that sends the customer's shipping email."
                       : "Buy a Shippo label, or enter the carrier, tracking number and tracking link yourself. The customer's shipping email uses them when you mark it shipped."}
@@ -642,7 +645,7 @@ export function FulfillmentWorkbench({
                       Mark delivered
                     </PrimaryButton>
                   )}
-                  {onResendEmail && order.fulfillmentStatus !== "out_for_delivery" && order.trackingNumber && (
+                  {onResendEmail && order.customer?.email && order.fulfillmentStatus !== "out_for_delivery" && order.trackingNumber && (
                     <SecondaryButton disabled={busy} onClick={onResendEmail}>
                       Resend shipping email
                     </SecondaryButton>

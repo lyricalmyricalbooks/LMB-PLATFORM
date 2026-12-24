@@ -1,6 +1,7 @@
 // What a card can finish on an order after it came in: money that came another way, holds, handing over, tracking,
 // emails and returns (functions/shopDo/orderMoves.js). Every one runs the order page's own function, whose rules decide.
 import { inspectedSummary, returnLines, returnRevision } from "../../../shared/returnReview";
+import { isMarketplaceOrder } from "../../../shared/marketplaceSale";
 import { adminApi } from "../api";
 import { addressIssues, addressKey, booksLeftOutAfterRefund, canMarkManualPaid, disputeOpen, fulfillmentMethod, packingKey, queueOf, reviewOpen, REVIEW_PROBLEM } from "../fulfillment";
 import { chargedOf, formatMinor, refundableMinor, returnedValueMinor } from "../orderLines";
@@ -8,7 +9,7 @@ import { providerName } from "../providerWords";
 import { getTrackingUrl } from "../../lib/tracking";
 import type { Finisher } from "./finish";
 
-export const byHand = (o: any) => !!o.paymentMethod && !/stripe|square|card|paypal|apple|google/i.test(String(o.paymentMethod));
+export const byHand = (o: any) => !!o.paymentMethod && !isMarketplaceOrder(o) && !/stripe|square|card|paypal|apple|google/i.test(String(o.paymentMethod));
 export async function orderNow(id: string) {
   const order: any = await adminApi.getOrderById(id);
   if (!order) throw new Error("That order isn't there any more.");

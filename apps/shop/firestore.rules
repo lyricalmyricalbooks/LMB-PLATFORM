@@ -885,6 +885,11 @@ service cloud.firestore {
         // browser can't queue a post or change where it goes.
         allow read, write: if false;
       }
+      match /marketplaces/{place} {
+        // Selling on eBay and the like: which products are listed there and how far their sales were read. Only the
+        // server (functions/marketplaceLink.js) reads and writes it, so a browser can't skip a sale or change a price.
+        allow read, write: if false;
+      }
       match /newsletterIssues/{issueId} {
         // Customers › Newsletter: the newsletters sent and their progress. Written only by the server's
         // newsletterAdmin action and the sweep that sends them (functions/newsletterSend.js), so a browser can't

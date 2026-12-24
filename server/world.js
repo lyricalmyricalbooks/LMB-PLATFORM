@@ -63,6 +63,7 @@ import { readAccountingConfig } from "../services/accounting/config.js";
 import { hostedSocial } from "../services/social/hosted.js";
 import { NETWORKS } from "../services/social/endpoints.js";
 import { hostedAds } from "../services/ads/hosted.js";
+import { hostedMarketplaces } from "../services/marketplaces/hosted.js";
 import { createSupportInbox } from "../services/support/inbox.js";
 import { supportRoutes } from "../services/support/routes.js";
 import { createAppMakers } from "../services/apps/makers.js";
@@ -578,8 +579,17 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Social channels (plan 27): a shop's Sales channels connects the press's Facebook & Instagram, Pinterest and TikTok
   // (services/social/hosted.js). Off in every shop until the networks' keys and SOCIAL_ENABLED are in (docs/social.md).
   let ads = null; // made below, once the Google link is: it needs both sign-ins, and both ask it before letting go
-  const social = hostedSocial({ env, fetch, platform, registry, auditLog, beforeDisconnect: async (shopId, place) => (place ? ads?.service.beforeDisconnect(shopId, place) : null), now: nowMs, log });
-  const shopSocial = createShopSocial({ admins, registry, social: social?.service ?? null, ads: { controlRoom: async (shopId) => ads?.service.controlRoom(shopId) ?? [] }, now });
+  let marketplaces = null; // the same: it sells through the shop's own eBay sign-in
+  const letGo = async (shopId, place) => {
+    if (!place) return;
+    if (marketplaces?.service.offered(place)) await marketplaces.service.beforeDisconnect(shopId, place);
+    else await ads?.service.beforeDisconnect(shopId, place);
+  };
+  const social = hostedSocial({ env, fetch, platform, registry, auditLog, beforeDisconnect: letGo, now: nowMs, log });
+  const shopSocial = createShopSocial({
+    admins, registry, social: social?.service ?? null, ads: { controlRoom: async (shopId) => ads?.service.controlRoom(shopId) ?? [] },
+    marketplaces: { controlRoom: async (shopId) => marketplaces?.service.controlRoom(shopId) ?? [] }, now,
+  });
   // Every Google, QuickBooks and social connection that stopped working, on the Shops page (control-room/connectionsDesk.js).
   const connectionsDesk = createConnectionsDesk({ admins, platform, registry, now });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now });
@@ -622,6 +632,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, beforeAdsStop: async (shopId) => ads?.service.beforeDisconnect(shopId, "google"), now: nowMs, log });
   // Ads a shop makes in its own ad accounts (services/ads). Off until ADS_PLACES names a place.
   ads = hostedAds({ env, platform, registry, auditLog, googleLink, social: social?.service ?? null, fetch, now: nowMs, log });
+  // Products a shop sells on eBay (services/marketplaces). Off until MARKETPLACE_PLACES names a place.
+  marketplaces = hostedMarketplaces({ env, platform, registry, auditLog, social: social?.service ?? null, now: nowMs, log });
   // Delete for good (services/billing/eraser.js): a closed shop's own pieces in the shared project, and the platform's
   // records that hold its access to other companies. Off until there is a shared project for real shops.
   const eraseIn = String(env.SHARED_SHOPS_PROJECT ?? "").trim();
@@ -636,10 +648,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       notes: (shopId) => platform.remove(`shopNotes/${shopId}`),
       social: async (shopId) => { for (const network of NETWORKS) await platform.remove(`socialConnections/${shopId}~${network}`); },
       ads: (shopId) => ads?.forget(shopId),
+      marketplaces: (shopId) => marketplaces?.forget(shopId),
     },
   }) : null;
   // A closing shop's Google link is undone with it, and at deletion its own address comes off (google/hosted.js closingHooks).
-  const closing = createClosingSweep({ eraser, registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: joinHooks(ads?.closingHooks, googleLink?.closingHooks), settings, now: nowMs });
+  const closing = createClosingSweep({ eraser, registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: joinHooks(ads?.closingHooks, marketplaces?.closingHooks, googleLink?.closingHooks), settings, now: nowMs });
 
   // The terms promise 30 days' email before new words apply (terms/notice.js).
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
@@ -861,6 +874,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       if (limited) return limited;
       if (!ads) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.ads.words } } };
       return ads.handle({ ...request, path: path.slice("/api/ads".length) || "/" });
+    }
+    if (path === "/api/marketplaces" || path.startsWith("/api/marketplaces/")) {
+      const limited = await limitRoute("apiProxy", "/api/marketplaces");
+      if (limited) return limited;
+      if (!marketplaces) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.marketplaces.words } } };
+      return marketplaces.handle({ ...request, path: path.slice("/api/marketplaces".length) || "/" });
     }
     if (path === "/api/accounting" || path.startsWith("/api/accounting/")) {
       const limited = await limitRoute("apiProxy", "/api/accounting");

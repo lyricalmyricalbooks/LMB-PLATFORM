@@ -60,6 +60,7 @@ import { providerDashboardUrl, providerName } from "./providerWords";
 import { useShopSells, useShopWords } from "./shopWords";
 import { StockFixDrawer } from "./StockFixDrawer";
 import { sellsBooks } from "../../shared/shopSells";
+import { soldOn } from "../../shared/marketplaceSale";
 import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
 import {
   ActionMenu,
@@ -283,6 +284,8 @@ export function OrderDetail({
       .then((s) => { setEmailSettings(s); setEmailSettingsFailed(false); })
       .catch(() => { setEmailSettings(null); setEmailSettingsFailed(true); });
   }, []);
+  /** The marketplace this was sold on ("eBay"), "" for the shop's own orders: it writes to the buyer and refunds them. */
+  const elsewhere = soldOn(order);
   const emailOn = (id: string) => !emailSettingsFailed && emailSettings?.[id]?.enabled !== false;
   const emailUnknownText = "Couldn't load your email settings, so it isn't known whether the customer will be emailed. Reload the page to check.";
   const carrierName = trackingCarrier === "Other" ? otherCarrier.trim() : trackingCarrier;
@@ -292,7 +295,7 @@ export function OrderDetail({
   useHandOver<NonNullable<typeof filled>>(`order-${orderId}`, setFilled);
   useEffect(() => {
     if (!filled || order?.id !== orderId) return;
-    if (filled.refund && order.paymentStatus === "paid" && order.source !== "import") {
+    if (filled.refund && order.paymentStatus === "paid" && order.source !== "import" && !soldOn(order)) {
       setTakeOff(false);
       setRestockOnRefund(defaultRestockOnRefund(order));
       setRefundAmount(filled.refund.amount); setRefundReason(filled.refund.reason); setRefundOther(filled.refund.other);
@@ -397,7 +400,9 @@ export function OrderDetail({
       toast.success(
         editing
           ? "Tracking updated"
-          : emailSettingsFailed
+          : elsewhere
+            ? `Marked shipped. ${elsewhere} is told, with the tracking.`
+            : emailSettingsFailed
             ? "Marked shipped"
             : emailOn("shipping_confirmation")
             ? `Shipped — tracking emailed to ${order?.customer?.email || "the customer"}`
@@ -768,7 +773,7 @@ export function OrderDetail({
                   ...(canMarkManualPaid(order)
                     ? [{ label: "Payment received — mark paid", onSelect: () => setConfirmAction("markPaid") }]
                     : []),
-                  ...(paid && !order.isTest && order.source !== "import"
+                  ...(paid && !order.isTest && order.source !== "import" && !elsewhere
                     ? [{ label: "Resend order confirmation", onSelect: () => setConfirmAction("resendConfirmation") }]
                     : []),
                   // Each digital book can be downloaded a limited number of times; this gives the buyer a fresh allowance.
@@ -793,8 +798,9 @@ export function OrderDetail({
                         },
                       ]
                     : []),
-                  // A past order brought over from the old shop is history only: it was paid and refunded there.
-                  ...(order.source === "import" ? [] : paid
+                  // A past order brought over from the old shop is history only: it was paid and refunded there. One sold on
+                  // a marketplace is refunded there too, and shows here by itself.
+                  ...(order.source === "import" || elsewhere ? [] : paid
                     ? [
                         // One way to change what's in it; the two older ways stay for an order that can only take one of them.
                         ...(canChangeOrder(order) ? [{ label: "Change order", onSelect: () => setChanging(true) }] : []),
@@ -855,6 +861,7 @@ export function OrderDetail({
             {orderInFrench(order) && (
               <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>Shopped in French</StatusBadge></span>
             )}
+            {elsewhere && <StatusBadge tone="info" glyph={false}>Sold on {elsewhere}</StatusBadge>}
             {order.source === "import" && (
               <StatusBadge tone="neutral">Brought over from your old shop{order.oldOrderNumber ? ` (${order.oldOrderNumber})` : ""}</StatusBadge>
             )}
@@ -1118,6 +1125,10 @@ export function OrderDetail({
                 </div>
               </div>
             )}
+            {elsewhere && <p className="rp-hint" style={{ margin: 0 }}>Messages, returns and refunds happen on {elsewhere}. What you do there shows here a few minutes later.</p>}
+            {typeof order.marketplace?.tellProblem === "string" && order.marketplace.tellProblem && (
+              <p className="rp-hint" role="alert" style={{ margin: "8px 0 0" }}>{elsewhere} doesn't know this was sent yet: {order.marketplace.tellProblem} We keep trying.</p>
+            )}
             {/* Calmer admin: one way to write to them, and the three copy jobs in one Copy menu (no wrapping row). */}
             <div className="fw-actions">
               {customerMailto(order) && (
@@ -1370,7 +1381,7 @@ export function OrderDetail({
             ))}
           </ol>
         ) : (
-          <p className="rp-hint">No emails recorded for this order yet (emails sent before October 2026 aren't linked to orders).</p>
+          <p className="rp-hint">{elsewhere ? `${elsewhere} writes to its buyers itself.` : <>No emails recorded for this order yet (emails sent before October 2026 aren't linked to orders).</>}</p>
         )}
       </details>
       <PartShipmentDialog open={shipPartOpen} order={order} onClose={() => setShipPartOpen(false)}
@@ -1385,6 +1396,7 @@ export function OrderDetail({
             ? hasLabel
               ? "Change the link behind Track shipment. The customer is not emailed again; their account and order tracking page use the new link."
               : "Fix the carrier, tracking number or link. The customer is not emailed again; their account and order tracking page show the new details."
+            : elsewhere ? `Confirm only after handing the parcel to the carrier. ${elsewhere} gets the tracking and tells the buyer.`
             : "Confirm only after handing the parcel to the carrier. This sends the customer's shipping email with the tracking number and a Track shipment button."
         }
         footer={
@@ -1493,7 +1505,7 @@ export function OrderDetail({
               This is a TEST label bought with a Shippo test key, so it won't carry a parcel. Close this, use Wrong label? Replace it and buy a live label before shipping.{/* Own-account shops only: Shippo test labels */}
             </p>
           )}
-          {showShipForm === "dispatch" && (
+          {showShipForm === "dispatch" && !elsewhere && (
             <p className="rp-hint" role="status" style={{ margin: 0 }}>
               {emailSettingsFailed
                 ? emailUnknownText

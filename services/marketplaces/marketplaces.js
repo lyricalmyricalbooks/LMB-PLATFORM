@@ -8,7 +8,8 @@
 //   market.suggest { place, country, words, categoryId? }  its categories for a product, and the details it insists on
 //   market.list { place, productId, … }    lists a product, or brings its listing up to date (readProduct has the shape)
 //   market.end { place, productIds }       takes listings down
-//   market.sync { place, products }        each listed product's price and copies now: only what changed is sent on
+//   market.sync { place, products }        each listed product's price and copies now: only what changed is sent on,
+//                                          or all of it for one marked `again` (it just sold there, so the marketplace's own count moved)
 //   market.orders { place, since, erased? } the paid orders with one of our listings in them, changed since then, and
 //                                          the buyers whose details the shop must remove (notices.js)
 //   market.ship { place, orderId, lines, carrier?, tracking?, shippedAt }  tells the marketplace it is on its way
@@ -230,7 +231,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
         // A choice, or a whole product, the shop no longer sells: no copies left to sell there either.
         const quantity = fresh && Number.isInteger(fresh.quantity) ? Math.min(9999, Math.max(0, fresh.quantity)) : 0;
         const price = fresh && Number(fresh.price) > 0 ? Math.round(Number(fresh.price) * 100) / 100 : line.price;
-        return quantity === line.quantity && price === line.price ? [] : [{ ...line, quantity, price }];
+        return product.again !== true && quantity === line.quantity && price === line.price ? [] : [{ ...line, quantity, price }];
       });
       if (!changes.length) continue;
       try {

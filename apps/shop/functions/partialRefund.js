@@ -5,6 +5,7 @@
 // Nothing is restocked unless the owner ticks specific lines; never more than was charged.
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { shopCurrency } = require("./shopMoney");
+const { soldOn } = require("./shared/marketplaceSale");
 
 const fail = (message, status = 400) => { const error = new Error(message); error.status = status; throw error; };
 
@@ -32,6 +33,8 @@ function refundPlan(order, amountMinor) {
   // A past order brought over from the old shop (orderImport.js) is history only: its money was taken there, so it is
   // refunded there. Recording one here would cancel it and take its sales off a day that never counted them.
   if (order?.source === "import") fail("This order was brought over from your old shop as history. Refund it in your old shop; nothing changes here.", 409);
+  // Sold on a marketplace (marketplaceLink.js): the money is there, and a refund given there shows up here by itself.
+  if (soldOn(order)) fail(`This was paid on ${soldOn(order)}, so refund it there. It shows here a few minutes later.`, 409);
   const charged = chargedOf(order);
   const already = refundedSoFar(order);
   const remaining = Math.max(0, charged.minor - already);

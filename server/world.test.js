@@ -467,3 +467,16 @@ test("a shared-system shop reaches its ads at the address its server is given; h
     assert.deepEqual((await world.ads.service.sweep()).ads, 0);
   }
 });
+
+test("a shared-system shop reaches the marketplaces at the address its server is given, and none is on offer until one is named", async () => {
+  const { sharedServerEnv } = await import("../services/release-runner/shared.js");
+  const url = /^PLATFORM_MARKETPLACES_URL="([^"]+)"$/m.exec(sharedServerEnv({ platformUrl: "https://platform.example" }))?.[1];
+  assert.equal(url, "https://platform.example/api/marketplaces");
+  const key = "shared-server-key-0123456789abcdef0123456789";
+  for (const [MARKETPLACE_PLACES, enabled, places] of [["", false, []], ["ebay", true, ["ebay"]]]) {
+    const { world } = build({ ...TEST_ENV, SOCIAL_ENABLED: "true", EBAY_APP_ID: "made-up", EBAY_CERT_ID: "made-up", EBAY_RUNAME: "Made_Up-Name", EBAY_NOTICE_TOKEN: "n".repeat(40), SOCIAL_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64"), MARKETPLACE_PLACES });
+    await world.registry.createShop("moth-press", { shopId: "moth-press", projectId: "lmb-test-shop", shared: true, status: "live", serviceKeyHash: hashServiceKey(key) });
+    const status = await world.handle({ method: "POST", path: `${new URL(url).pathname}/shop`, headers: { "X-Shop-Id": "moth-press", Authorization: `Bearer ${key}` }, body: { op: "market.status" } });
+    assert.deepEqual([status.status, status.body.enabled, status.body.places?.map((p) => p.place)], [200, enabled, places], JSON.stringify(status.body));
+  }
+});

@@ -184,6 +184,7 @@ function readShopConfig(env = {}) {
     platformAccountingUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_ACCOUNTING_URL)) ? text(env.PLATFORM_ACCOUNTING_URL).replace(/\/+$/, "") : "",
     platformSocialUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_SOCIAL_URL)) ? text(env.PLATFORM_SOCIAL_URL).replace(/\/+$/, "") : "",
     platformAdsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_ADS_URL)) ? text(env.PLATFORM_ADS_URL).replace(/\/+$/, "") : "",
+    platformMarketplacesUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_MARKETPLACES_URL)) ? text(env.PLATFORM_MARKETPLACES_URL).replace(/\/+$/, "") : "",
     platformAppsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_APPS_URL)) ? text(env.PLATFORM_APPS_URL).replace(/\/+$/, "") : "",
     platformBankFeedUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_BANK_FEED_URL)) ? text(env.PLATFORM_BANK_FEED_URL).replace(/\/+$/, "") : "",
     platformTextsUrl: /^https:\/\/[^\s"'<>]+$/.test(text(env.PLATFORM_TEXTS_URL)) ? text(env.PLATFORM_TEXTS_URL).replace(/\/+$/, "") : "",
