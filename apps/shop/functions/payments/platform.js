@@ -78,7 +78,14 @@ function platformStripeClient(call, mode) {
       create: (p, options) => call("refunds.create", mode, { params: p, ...key(options) }),
       list: (p) => call("refunds.list", mode, { params: p }),
     },
-    disputes: { list: (p) => call("disputes.list", mode, { params: p }) },
+    disputes: {
+      list: (p) => call("disputes.list", mode, { params: p }),
+      retrieve: (id) => call("disputes.retrieve", mode, { id }),
+      update: (id, p) => call("disputes.update", mode, { id, params: p }),
+      close: (id) => call("disputes.close", mode, { id }),
+    },
+    // A file of proof for a customer's bank; the bytes travel as base64 inside the JSON.
+    files: { create: ({ purpose, file }) => call("files.create", mode, { params: { purpose, file: { name: file.name, data: Buffer.from(file.data).toString("base64") } } }) },
     // Memberships (M1): a member's subscription, and its invoices.
     subscriptions: {
       retrieve: (id, p) => call("subscriptions.retrieve", mode, { id, ...params(p) }),

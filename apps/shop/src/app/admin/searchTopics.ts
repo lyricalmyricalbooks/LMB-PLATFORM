@@ -111,6 +111,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "questions" },
   },
   {
+    id: "topic-rules",
+    label: "Settings · Rules",
+    group: "Settings",
+    keywords: ["rules", "automation", "automatic", "when this happens", "big order", "first order", "hide sold out", "remind me", "workflow"],
+    target: { kind: "settings", tab: "rules" },
+  },
+  {
     id: "topic-refer",
     label: "Settings · Refer a shop",
     group: "Settings",
@@ -137,6 +144,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     group: "Settings",
     keywords: ["ways to sell", "bookings", "events", "classes", "donations", "memberships", "rentals"],
     target: { kind: "settings", tab: "general", anchor: "gs-ways" },
+  },
+  {
+    id: "topic-extras",
+    label: "Settings · Extra features (Repeat deliveries, Trade accounts)",
+    group: "Settings",
+    keywords: ["extra features", "turn on", "repeat deliveries", "subscriptions", "trade accounts", "wholesale"],
+    target: { kind: "settings", tab: "general", anchor: "gs-extras" },
   },
   {
     id: "topic-collections",

@@ -32,6 +32,7 @@ import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bo
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
 import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
+import { EXTRA_FEATURES, type ExtraId } from "../../shared/extraFeatures";
 import { cleanQuestions, type CheckoutQuestion } from "../../shared/checkoutQuestions";
 import type { SwitchAnswer } from "./platformPayments";
 import type { DomainCheck, DomainList, DomainStep } from "./customDomains";
@@ -873,12 +874,19 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    const { extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
+  },
+
+  /** Settings › General › Extra features: only this writes `extras`, one switch at a time (shared/extraFeatures.ts). */
+  setExtraFeature: async (id: ExtraId, on: boolean): Promise<void> => {
+    await setDoc(doc(db, "settings", "website"), { extras: { [id]: on } }, { mergeFields: [`extras.${id}`] });
+    await adminApi.recordAuditLog("settings", `${EXTRA_FEATURES.find((f) => f.id === id)?.label} is ${on ? "on" : "off"}`)
+      .catch(error => console.warn("Extra feature saved; audit log unavailable", error));
   },
 
   /** Marketing › Tell a friend: only this writes `referrals`, so a settings form holding an older copy never turns it back. */
@@ -1481,7 +1489,7 @@ export const adminApi = {
         if (operations.hold) throw new Error("Take the order off hold first.");
         if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if the books have arrived.");
         // Books already on their way may still be marked delivered (proof for the dispute).
-        if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand over the books until the dispute is settled in ${providerName()}.`);
+        if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand it over until the customer's bank decides.`);
         if (operations.packed !== packingKey(o)) throw new Error("Complete the packing checklist first.");
         if (method === "local_delivery" && (addressIssues(o).length || operations.addressReviewed !== addressKey(o))) throw new Error("Review and confirm the delivery address first.");
         const next = method === "pickup"
@@ -2571,15 +2579,6 @@ export const adminApi = {
     const snap = await getDocs(query(collection(db, "customerNotes"), limit(10000)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() })) as Array<{ id: string; email: string; note: string; tags: string[]; updatedAt: string; name?: string; place?: string; phone?: string }>;
   },
-  // Trade accounts (plan 12.10): shops approved to pay wholesale prices (`stockists/{lower-case email}`, admin-only).
-  listStockists: async () => {
-    const snap = await getDocs(query(collection(db, "stockists"), limit(500)));
-    return snap.docs.map(d => ({ id: d.id, ...d.data() })) as Array<{ id: string; name: string; status: "approved" | "paused"; createdAt: string; terms?: number }>;
-  },
-  saveStockist: async (id: string, data: { name: string; status: "approved" | "paused"; createdAt?: string; terms?: number }) => {
-    await setDoc(doc(db, "stockists", id), { name: data.name, status: data.status, createdAt: data.createdAt || new Date().toISOString(), terms: Math.max(0, Math.min(365, Math.floor(Number(data.terms) || 0))) });
-  },
-  deleteStockist: async (id: string) => { await deleteDoc(doc(db, "stockists", id)); },
   // Merges, so saving a note keeps the name and place Bring customers over stored.
   saveCustomerNote: async (id: string, data: { email: string; note: string; tags: string[]; name?: string; place?: string; phone?: string }) => {
     await setDoc(doc(db, "customerNotes", id), { ...data, updatedAt: new Date().toISOString() }, { merge: true });

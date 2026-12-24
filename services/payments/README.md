@@ -14,7 +14,8 @@ an injected `fetch`, and tests use a pretend Stripe (`fakes.js`).
 | `findAccount` / `createAccount` | the shop maker's step 13 (`setup/payments.js`) | the shop is in the registry with the same owner |
 
 A shop asks for one of a fixed list of calls (`SHOP_OP_NAMES` in `service.js`): card payments and Checkout Sessions
-(create, read, cancel/expire), refunds (create, list), disputes (list), an event (read again), the account's state and
+(create, read, cancel/expire), refunds (create, list), disputes (list, read, answer, give up, and the files that go
+with an answer), an event (read again), the account's state and
 Stripe's sign-up link, and for each order's real fee and payout (7.10): a payment's charge and refunds with their
 balance transactions (`expand`), and a payout's balance transactions (`balanceTransactions.list`, by `payout`, paged).
 Square shops get the same through `square.payouts.retrieve` / `square.payouts.entries` and the processing fees on

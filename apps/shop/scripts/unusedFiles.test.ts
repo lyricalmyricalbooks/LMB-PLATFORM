@@ -22,7 +22,6 @@ const KEPT: Record<string, string> = {
   "src/app/admin/studio/appBlocks.ts": "tested Studio app block slot & payload validator",
   "src/app/admin/studio/collaboration.ts": "tested Studio 3-way draft merge & comment helpers",
   "src/app/features/site/experiments.ts": "tested deterministic A/B experiment bucketing & z-test significance helpers",
-  "src/shared/b2bPriceLists.ts": "shared B2B wholesale price list & MOQ rules compiled to functions/shared/",
   "src/shared/bookingsPlan6.ts": "shared Bookings Plan 6 recurring, waitlist & video rules compiled to functions/shared/",
   "src/shared/emailFlows.ts": "shared lifecycle email automation rules read by functions/lifecycleFlows.js",
   "src/shared/onix3.ts": "shared bookshop-gated ONIX 3.0 feed builder compiled to functions/shared/",

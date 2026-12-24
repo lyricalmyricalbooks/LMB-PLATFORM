@@ -111,6 +111,10 @@ function setup() {
       t2: { eventTitle: 'Open day', status: 'paid', chargedMinor: 0, customer: { name: 'Ada', email: 'ada@example.com' }, tickets: [{ code: 'WXYZ-6789', name: 'Free' }], keyHashes: ['k2'] },
       t3: { eventTitle: 'Launch', status: 'paid', chargedMinor: 1500, customer: { name: 'Bo', email: 'bo@example.com' }, keyHashes: ['k3'] },
     },
+    stockists: {
+      'ada@example.com': { name: 'Ada Gifts', status: 'approved', note: 'By the water' },
+      'bo@example.com': { name: 'Bo Books', status: 'asked' },
+    },
     bookingIntros: {
       [emailHash('ada@example.com')]: { bookingId: 'paid1', at: '2026-11-17T10:00:00.000Z' },
       [emailHash('bo@example.com')]: { bookingId: 'other', at: '2026-11-17T11:00:00.000Z' },
@@ -197,6 +201,7 @@ describe("the owner's privacy export and erase", () => {
     for (const b of out.body.bookings) for (const key of ['manageKeyHash', 'pendingKey', 'sessions', 'paymentIntent']) expect(b).not.toHaveProperty(key);
     expect(out.body.bookingWaitingList.map(w => w.id)).toEqual(['w1', 'free1']);
     expect(out.body.bookingForms.map(f => f.id)).toEqual(['f1']);
+    expect(out.body.tradeAccount).toMatchObject({ name: 'Ada Gifts', note: 'By the water' });
     // Their first-visit price claim.
     expect(out.body.bookingFirstVisitPrice).toEqual({ bookingId: 'paid1', at: '2026-11-17T10:00:00.000Z' });
     expect(out.body.bookingPacks.map(p => p.id).sort()).toEqual(['p1', 'p2']);
@@ -232,6 +237,7 @@ describe("the owner's privacy export and erase", () => {
     expect(bookings.get('paid1')).toMatchObject({ customer: { name: 'Ada', email: 'ada@example.com', phone: '' }, note: '', answers: [], manageKeyHash: '', paid: true, priceMinor: 2500 });
     expect(bookings.get('other')).toMatchObject({ customer: { name: 'Bo', email: 'bo@example.com' }, note: 'Mine', manageKeyHash: 'ghi' });
     expect([...db.store.get('bookingWaitlist').keys()]).toEqual(['w2']);
+    expect([...db.store.get('stockists').keys()]).toEqual(['bo@example.com']);
     expect([...db.store.get('bookingEarlier').keys()]).toEqual(['other']);
     expect([...db.store.get('bookingForms').keys()]).toEqual(['f2']);
     expect(out.body.deleted.bookingForms).toBe(1);

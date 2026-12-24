@@ -2,7 +2,6 @@ import { productPhoto } from "./productPhoto";
 import { addressMissing, regionRequired, postalRequired } from "../features/site/addressRules";
 import { cleanTrackingLink } from "../lib/tracking";
 import { waitingPreorderLines, shipDateOf } from "../features/site/preorder";
-import { providerName } from "../../lib/shopProfile";
 // Publisher workflow state is private; public order/payment records remain authoritative.
 export const WORK_QUEUES = ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery", "Awaiting release", "In transit", "Completed", "Unpaid", "All orders"];
 export const terminal = (o: any) => o.status === "cancelled" || ["refunded", "refund_pending"].includes(o.paymentStatus) || ["cancelled", "refunded"].includes(o.fulfillmentStatus);
@@ -110,7 +109,7 @@ export const refundFailed = (o: any) => o?.paymentStatus === "paid" && o?.refund
 /** A risky-looking payment the owner hasn't cleared yet (functions/orderReview.js, kept in parity). */
 export const reviewOpen = (o: any) => o?.review?.status === "needs_review" && !o?.operations?.reviewCleared;
 export const REVIEW_PROBLEM = "This payment looks risky. Check the order, then press \"It looks fine\" to continue, or refund it.";
-export const disputeOpen = (o: any) => !!o?.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded"].includes(String(o.disputeStatus));
+export const disputeOpen = (o: any) => !!o?.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded", "prevented"].includes(String(o.disputeStatus));
 // Books that already left the shop (sent, out for delivery, delivered, collected) aren't back on
 // the shelf, so a refund only restocks them by default before dispatch or hand-over.
 // Same rule as the server's refund default (functions/refundRestock.js leftTheShop, parity-tested).
@@ -130,7 +129,7 @@ export function dispatchProblem(o: any): string {
  if (q === "In transit" || q === "Completed") return "This order has already shipped.";
  if (o.customerRequest?.type === "cancel" && o.customerRequest.status === "open") return "The customer asked to cancel this order. Answer their request in the website's Orders before shipping.";
  if (o.customerRequest?.type === "return" && o.customerRequest.status === "open") return "Finish the open return before shipping the order.";
- if (disputeOpen(o)) return `This payment is disputed. Don't ship until the dispute is settled in ${providerName()}.`;
+ if (disputeOpen(o)) return `This payment is disputed. Don't ship until the customer's bank decides.`;
  if (refundFailed(o)) return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";
  if (reviewOpen(o)) return REVIEW_PROBLEM;
  if (o.operations?.hold) return `Order on hold: ${o.operations.hold}`;

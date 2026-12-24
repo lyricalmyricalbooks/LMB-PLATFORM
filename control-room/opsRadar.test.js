@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { drillDone } from "./ui/runUi.js";
 import { summarizeDomainsFleet } from "./domainsFleet.js";
 import { waitsFor } from "./ui/addressWords.js";
 import { summarizeBackupRadar } from "./backupRadar.js";
@@ -68,7 +69,7 @@ test("P2: summarizeBackupRadar tracks fresh, stale, and restore-drill history", 
 test("the backups page knows when a try is on its way, and when this month's is done", () => {
   const now = new Date("2026-12-24T20:00:00Z");
   const rows = (at, ok) => [{ shopId: "a", pressName: "A", status: "live", restoreDrill: { at, ok } }];
-  const look = (row, drillRequest = null) => { const { drillAsked, drillDone } = summarizeBackupRadar({ now, rows: row, drillRequest }); return [drillAsked, drillDone]; };
+  const look = (row, drillRequest = null) => { const { drillAsked = false, lastDrill } = summarizeBackupRadar({ now, rows: row, drillRequest }); return [drillAsked, drillDone(lastDrill, now)]; };
   const failed = rows("2026-12-01T09:00:00Z", false);
   assert.deepEqual(look(failed), [false, false], "a failed one can be tried again");
   assert.deepEqual(look(failed, { id: "r", at: "2026-12-24T19:00:00Z", state: "waiting" }), [true, false]);

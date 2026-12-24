@@ -57,7 +57,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "wishlistActions", label: "Saved-book actions" },
     { id: "wishlistShareBar", label: "Share wishlist / shared list bar" },
   ] },
-  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AccountRepeats.tsx", "features/site/account/AddressBook.tsx", "features/site/account/GiftCards.tsx", "features/site/account/TradeAccount.tsx", "features/site/account/WaitingForYou.tsx", "features/site/account/OrderPanels.tsx", "features/site/account/PaperButton.tsx", "features/site/account/SavedItems.tsx", "features/site/account/SignInBox.tsx"], regions: [
+  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AccountRepeats.tsx", "features/site/account/AddressBook.tsx", "features/site/account/GiftCards.tsx", "features/site/account/TradeOrder.tsx", "features/site/account/WaitingForYou.tsx", "features/site/account/OrderPanels.tsx", "features/site/account/PaperButton.tsx", "features/site/account/SavedItems.tsx", "features/site/account/SignInBox.tsx"], regions: [
     { id: "accountLogin", label: "Sign-in panel", required: true }, { id: "accountIntro", label: "Sign-in heading & description" },
     { id: "accountHeader", label: "Account menu", required: true }, { id: "accountProfile", label: "Page heading (the greeting)", required: true },
     { id: "accountSaved", label: "Saved items" }, { id: "accountWaiting", label: "Waiting for you" }, { id: "accountSuggest", label: "You might also like" },
@@ -206,7 +206,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "stripePaymentRecovery", label: "Stripe payment recovery", required: true },
     { id: "squarePaymentNote", label: "Note when cards are paid on the card company's page" },
   ] },
-  { id: "checkoutLayout", title: "Checkout · layout & elements", copy: "Checkout", files: ["Checkout.tsx", "features/site/CheckoutAddressStep.tsx", "features/site/CheckoutDeliveryStep.tsx", "features/site/CheckoutPaymentStep.tsx", "features/site/CheckoutOrderSummary.tsx", "features/site/ThanksOffer.tsx", "features/site/FriendShare.tsx", "features/site/FulfillmentMethodPicker.tsx", "features/site/CheckoutTip.tsx", "features/site/CheckoutQuestions.tsx"], regions: [
+  { id: "checkoutLayout", title: "Checkout · layout & elements", copy: "Checkout", files: ["Checkout.tsx", "features/site/CheckoutAddressStep.tsx", "features/site/CheckoutDeliveryStep.tsx", "features/site/CheckoutPaymentStep.tsx", "features/site/CheckoutOrderSummary.tsx", "features/site/ThanksOffer.tsx", "features/site/FriendShare.tsx", "features/site/FulfillmentMethodPicker.tsx", "features/site/CheckoutTip.tsx", "features/site/CheckoutQuestions.tsx", "features/site/CheckoutTrade.tsx"], regions: [
     { id: "checkoutHeader", label: "Checkout header" }, { id: "checkoutProgress", label: "Checkout step labels (switch: Style › Checkout page › Header & sections)", required: true },
     { id: "checkoutPageTitle", label: "Checkout heading" },
     { id: "checkoutSlipHead", label: "Order slip heading & date" },
@@ -221,6 +221,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "checkoutGiftCard", label: "Gift card box" },
     { id: "checkoutTip", label: "Tip at checkout (Donations & tips)" },
     { id: "checkoutQuestions", label: "Your own questions (Settings › Checkout questions)" },
+    { id: "checkoutTrade", label: "Trade account (shown to approved shops)" },
     { id: "checkoutReassurance", label: "Packed & tracked note (switch: Style › Checkout page › Order slip)", required: true },
     { id: "checkoutPromise", label: "Message under Pay button" }, { id: "checkoutSuccess", label: "Order confirmation", required: true }, { id: "checkoutAccountOffer", label: "Order confirmation: sign-in box", copy: "Checkout" },
     { id: "checkoutThanksOffer", label: "Order confirmation: one more thing", copy: "Checkout" }, { id: "checkoutFriend", label: "Order confirmation: tell a friend", copy: "Customer account" },

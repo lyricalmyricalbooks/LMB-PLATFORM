@@ -14,6 +14,8 @@ const HAIR = "color-mix(in srgb, currentColor 16%, transparent)";
 export const ACCOUNT_CSS = [
   `${S}{--acct-case:var(--rp-heading-transform, none);padding-bottom:0;font-size:16px;line-height:1.5;}`,
   `${S} .fm-acct-wrap{box-sizing:border-box;margin:0 auto;padding:72px 24px 112px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 clamp(40px,7vw,104px);align-items:start;}`,
+  // The trade order page needs the whole width, so it has a way back instead of the menu.
+  `${S} .fm-acct-wrap[data-wide]{display:block;}`,
   `${S} .fm-acct-menu{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-top:8px;position:sticky;top:calc(var(--fm-header-offset, 0px) + 24px);}`,
   `${S} .fm-acct-menu :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--muted, currentColor);font:inherit;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer;}`,
   `${S} .fm-acct-menu :is(a,button):hover,${S} .fm-acct-menu a[aria-current]{color:rgb(var(--fg-rgb));}`,

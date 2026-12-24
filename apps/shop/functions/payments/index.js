@@ -22,6 +22,8 @@
 //
 //   Reversal check and refund
 //   checkReversal(orderId, order, { keys }, apply)  refunds/disputes made at the provider, handed to `apply`
+//   withDispute(orderId, order, ask)                the bank's question about this payment, with ways to answer it, handed
+//                                                   to `ask` (disputes.js); null when there is none or it can't be answered here
 //   refund({ mode, accountId, paymentIntentId, amountMinor, metadata, idempotencyKey, onCalling })
 //
 //   Webhook
@@ -64,7 +66,7 @@ const MODES = Object.freeze(["own", "platform"]);
 const DEFAULT_MODE = "own";
 
 const INTERFACE = Object.freeze([
-  "testMode", "readKeys", "clientForMode", "findOrderPayment", "readAttempt", "stopAttempt", "checkReversal", "refund",
+  "testMode", "readKeys", "clientForMode", "findOrderPayment", "readAttempt", "stopAttempt", "checkReversal", "withDispute", "refund",
   "webhookClient", "verifyWebhookEvent", "forCheckout", "deployedLiveKey", "checkKey", "webhookEndpoints", "registerPaymentDomain",
   "paymentMoney", "payoutMoney", "standaloneCheckout",
 ]);
@@ -132,6 +134,7 @@ function bothProviders(current, before) {
       return chosen.stopAttempt(await accountFor(account, chosen), attempt);
     },
     checkReversal: (orderId, order, opts, apply) => pick(order?.stripePaymentIntentId).checkReversal(orderId, order, opts, apply),
+    withDispute: (orderId, order, ask) => pick(order?.stripePaymentIntentId).withDispute(orderId, order, ask),
     refund: (args) => pick(args?.paymentIntentId).refund(args),
     paymentMoney: (orderId, order, opts) => pick(order?.stripePaymentIntentId).paymentMoney(orderId, order, opts),
     payoutMoney: (args) => (args?.provider === before.id ? before : current).payoutMoney(args),
