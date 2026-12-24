@@ -18,6 +18,7 @@ const { productBase } = require("./shared/shopSells");
 const { bookPhotos } = require("./socialLink");
 const { productCard } = require("./stillThinking");
 const { ORDER_FIELDS } = require("./newsletterGroups");
+const { RESULT_FIELDS, resultsOf, stillWaiting } = require("./launchResults");
 
 const DAY = 86400000;
 const WEEKS = 4;
@@ -162,8 +163,8 @@ async function recordRelease({ db, bookId, book, docs, at, optOutId }) {
     await batch.commit();
   }
   // What early access was set to stays with this launch; the next one starts from nothing.
-  const plan = (await db.collection(LAUNCHES).doc(bookId).get()).data()?.plan;
-  await db.collection(LAUNCHES).doc(bookId).set({ bookId, title: String(book.title || "").slice(0, 200), launchedAt, waited: rows.length, ...(plan ? { early: plan.openedAt ? plan : null, plan: null } : {}) }, { merge: true });
+  const kept = (await db.collection(LAUNCHES).doc(bookId).get()).data(), plan = kept?.plan, again = kept?.launchedAt === launchedAt;
+  await db.collection(LAUNCHES).doc(bookId).set({ bookId, title: String(book.title || "").slice(0, 200), launchedAt, waited: rows.length, firstDay: null, ...(plan || !again ? { early: plan?.openedAt ? plan : null, plan: null } : {}) }, { merge: true });
   return { launchedAt, waited: rows.length };
 }
 
@@ -191,12 +192,41 @@ const productRow = (id, book) => ({ id, title: String(book.title || ""), slug: S
 const onShelf = (book) => book && book.isTest !== true && book.isExample !== true && (!book.status || book.status === "published");
 
 /** deps: { db, requireAdmin, currency(), early: earlyDesk() } */
-function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
+function launchActions({ db, requireAdmin, currency, early: desk, now = Date.now }) {
   const waiting = (bookId) => {
     let query = db.collection("stockAlerts");
     if (bookId) query = query.where("bookId", "==", bookId);
     return query.limit(MAX_PEOPLE).get().then((snap) => snap.docs.map((d) => d.data()).filter((d) => d.status === "waiting" || d.status === "sending"));
   };
+
+  const launchPeople = (bookId, launchedAt) => db.collection(PEOPLE).where("bookId", "==", bookId).limit(MAX_PEOPLE).get()
+    .then((s) => s.docs.map((d) => d.data()).filter((p) => p.launch === launchedAt));
+
+  /**
+   * What each past launch took on its first day, as { id: money }. A finished day is counted once and kept on the launch;
+   * one still running, or counted for the first time, reads the orders since the oldest of them.
+   */
+  async function firstDays(rows, kept, at) {
+    const out = new Map(), open = [];
+    for (const r of rows) {
+      const had = kept.get(r.id)?.firstDay;
+      if (had && had.launchedAt === r.launchedAt) out.set(r.id, had.money); else open.push(r);
+    }
+    if (!open.length) return out;
+    const opened = (r) => Math.min(Date.parse(r.launchedAt), Date.parse(kept.get(r.id)?.early?.openedAt) || Infinity);
+    const orders = await ordersSince(Math.min(...open.map(opened)));
+    const batch = db.batch();
+    let saved = 0;
+    for (const r of open) {
+      const { money, over } = resultsOf({ bookId: r.id, book: {}, launchedAt: r.launchedAt, early: kept.get(r.id)?.early || null, list: [], orders, now: at });
+      out.set(r.id, money);
+      // A launch from before this page has no record; its day is counted again rather than made to look like one.
+      if (over && kept.get(r.id)?.recorded) { batch.set(db.collection(LAUNCHES).doc(r.id), { firstDay: { launchedAt: r.launchedAt, money } }, { merge: true }); saved += 1; }
+    }
+    if (saved) await batch.commit();
+    return out;
+  }
+  const ordersSince = (from) => db.collection("orders").where("createdAt", ">=", new Date(from).toISOString()).select(...RESULT_FIELDS).limit(20000).get().then((s) => s.docs.map((d) => d.data()));
 
   async function list() {
     const at = now();
@@ -225,7 +255,7 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
     });
 
     // Launches before this page existed left only the date on the product.
-    const done = new Map(past.docs.map((d) => [d.id, d.data()]));
+    const done = new Map(past.docs.map((d) => [d.id, { ...d.data(), recorded: true }]));
     for (const d of launched.docs) if (!done.has(d.id)) done.set(d.id, { launchedAt: d.data().launchedAt, waited: null });
     // Its launch time has come and the sweep is about to turn it on: on sale already.
     for (const d of coming.docs) if (onShelf(d.data()) && launchArrived(d.data(), at)) done.set(d.id, { launchedAt: d.data().launchAt, waited: null });
@@ -234,7 +264,8 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
     const before = books.filter((d) => d.exists && onShelf(d.data()))
       .map((d) => ({ ...productRow(d.id, d.data()), launchedAt: String(done.get(d.id).launchedAt || ""), waited: done.get(d.id).waited ?? null }))
       .filter((r) => Number.isFinite(Date.parse(r.launchedAt))).sort((a, b) => b.launchedAt.localeCompare(a.launchedAt)).slice(0, MAX_PAST);
-    return { upcoming, past: before, weeks: joinedByWeek(joined, at) };
+    const took = await firstDays(before, done, at);
+    return { upcoming, past: before.map((r) => ({ ...r, firstDay: took.get(r.id) ?? 0 })), weeks: joinedByWeek(joined, at) };
   }
 
   /** Names and best customers, from the shop's own orders: { email: { name, best } } */
@@ -253,14 +284,17 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
     const launchedAt = upcoming ? "" : record?.launchedAt || book.launchedAt || (launchArrived(book, at) ? book.launchAt : "");
     const [rows, customers] = await Promise.all([
       upcoming || !record ? waiting(id)
-        : db.collection(PEOPLE).where("bookId", "==", id).limit(MAX_PEOPLE).get().then((s) => s.docs.map((d) => d.data()).filter((p) => p.launch === record.launchedAt)),
+        : launchPeople(id, record.launchedAt),
       known(),
     ]);
     const people = peopleOf(rows).map((p) => ({ ...p, name: customers.get(p.email)?.name || "", best: customers.get(p.email)?.best === true }));
+    const early = !upcoming && launchedAt && record?.launchedAt === launchedAt ? record.early || null : null;
     return {
       ...productRow(id, book), upcoming, launchAt: upcoming && launchTimeOf(book) !== null ? book.launchAt : "", launchedAt: String(launchedAt || ""),
       waiting: people.length, weeks: joinedByWeek(people.map((p) => p.joinedAt), at), newest: people.slice(0, NEWEST), people,
-      early: upcoming && early ? await early.show(id, book, kept) : null,
+      early: upcoming && desk ? await desk.show(id, book, kept) : null,
+      results: !upcoming && Number.isFinite(Date.parse(launchedAt))
+        ? resultsOf({ bookId: id, book, launchedAt, early, list: people.map((p) => p.email), now: at, orders: await ordersSince(Math.min(Date.parse(launchedAt), Date.parse(early?.openedAt) || Infinity)) }) : null,
     };
   }
 
@@ -271,8 +305,8 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
         const op = req.body?.op, bookId = String(req.body?.id || "");
         if (op === "early" || op === "who") {
           if (!ID.test(bookId)) return res.status(404).json({ error: "This product isn't in your shop any more." });
-          if (op === "who") return res.status(200).json(early.counted(await early.peopleFor({ who: String(req.body.who || ""), groupId: String(req.body.groupId || ""), first: Math.min(MAX_PEOPLE, Math.max(0, Math.floor(Number(req.body.first)) || 0)) }, bookId)));
-          const done = await early.save(bookId, req.body);
+          if (op === "who") return res.status(200).json(desk.counted(await desk.peopleFor({ who: String(req.body.who || ""), groupId: String(req.body.groupId || ""), first: Math.min(MAX_PEOPLE, Math.max(0, Math.floor(Number(req.body.first)) || 0)) }, bookId)));
+          const done = await desk.save(bookId, req.body);
           return res.status(done.error ? 400 : 200).json(done);
         }
         if (op === "one") {
@@ -289,7 +323,25 @@ function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
   };
 }
 
+/**
+ * "Write to them" (Newsletter › Send to): the people who joined this launch's list and haven't bought yet, as
+ * { name, emails }, or null when it isn't a launch that has opened. They asked to hear about this one product.
+ */
+async function waitingFor(db, bookId) {
+  if (!ID.test(String(bookId || ""))) return null;
+  const snap = await db.collection(LAUNCHES).doc(bookId).get(), record = snap.exists ? snap.data() : null;
+  if (!record?.launchedAt) return null;
+  const from = Math.min(Date.parse(record.launchedAt), Date.parse(record.early?.openedAt) || Infinity);
+  const [people, orders] = await Promise.all([
+    db.collection(PEOPLE).where("bookId", "==", bookId).limit(MAX_PEOPLE).get(),
+    db.collection("orders").where("createdAt", ">=", new Date(from).toISOString()).select(...RESULT_FIELDS).limit(20000).get(),
+  ]);
+  const list = people.docs.map((d) => d.data()).filter((p) => p.launch === record.launchedAt).map((p) => p.email);
+  return { name: String(record.title || "").slice(0, 60), emails: stillWaiting({ bookId, launchedAt: record.launchedAt, early: record.early || null, list, orders: orders.docs.map((d) => d.data()) }) };
+}
+
 module.exports = {
+  waitingFor,
   launchActions, leaveAction, launchEmailValues, launchWhen, onLaunchSignup, recordRelease, sampleValues, joinedByWeek, peopleOf,
   LAUNCH_JOINED_TEMPLATE, LAUNCH_OUT_TEMPLATE, LAUNCHES, PEOPLE, MAX_PEOPLE,
 };

@@ -48,7 +48,7 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
   const [step, setStep] = useState(start);
   const [counted, setCounted] = useState<Reach | null>(null);
   const reach = counted?.audience ?? null;
-  const groupId = draft.to === "group" ? draft.group?.id || "" : "";
+  const groupId = draft.to === "group" || draft.to === "launch" ? draft.group?.id || "" : "";
   const [books, setBooks] = useState<any[]>([]);
   const [busy, setBusy] = useState<"" | "test" | "send">("");
   const [pick, setPick] = useState<WhenId>(issue?.sendAt ? "other" : "tomorrow");

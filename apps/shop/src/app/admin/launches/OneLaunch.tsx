@@ -17,6 +17,7 @@ import { useShopSells } from "../shopWords";
 import { joinBars, reopenLaunch } from "./launchBits";
 import { agoWords, clockWords, dayWords, untilWords } from "./launchDates";
 import { launchesApi, type OneLaunch } from "./launchesApi";
+import { AfterLaunch } from "./AfterLaunch";
 import { EarlyAccess } from "./EarlyAccess";
 import { beforeWords, choiceProblem, sameChoice, type EarlyChoice, type EarlySaved } from "./earlyWords";
 
@@ -27,8 +28,8 @@ const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person"
 /** "on Friday, January 15 at 10 am", as the server writes it (functions/launches.js launchWhen). */
 const emailDate = (iso: string, french: boolean) => (iso && !french ? `on ${dayWords(iso)} at ${clockWords(iso)}` : french ? "bientôt" : "soon");
 
-export function OneLaunchPage({ id, round, settings, onBack, onAddDate, onSaved, actionsFor }: {
-  id: string; round: number; settings: any; onBack: () => void; onAddDate: (l: { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean }) => void; onSaved: () => void;
+export function OneLaunchPage({ id, round, settings, onBack, onDownload, onAddDate, onSaved, actionsFor }: {
+  id: string; round: number; settings: any; onBack: () => void; onDownload: (l: { id: string; title: string }) => void; onAddDate: (l: { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean }) => void; onSaved: () => void;
   actionsFor: (l: { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean }) => Array<MenuAction | false>;
 }) {
   const [launch, setLaunch] = useState<OneLaunch | null>(null);
@@ -54,6 +55,7 @@ export function OneLaunchPage({ id, round, settings, onBack, onAddDate, onSaved,
 
   const back = { label: "Launches", onClick: onBack };
   if (failed) return <><PageHead title="Launch" back={back} /><ErrorState title="This launch couldn't be loaded" description="Nothing has been changed. Check your connection, then try again." onRetry={() => { void load(); }} /></>;
+  if (launch?.results) return <AfterLaunch launch={launch} results={launch.results} onBack={onBack} onDownload={() => onDownload(launch)} />;
   if (!launch || !notes) return <><PageHead title="Launch" back={back} /><LoadingState label="Loading…" /></>;
 
   const { upcoming, launchAt, launchedAt, waiting } = launch;

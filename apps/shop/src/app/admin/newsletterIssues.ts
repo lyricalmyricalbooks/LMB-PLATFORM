@@ -8,8 +8,9 @@ export type NewsletterResults = {
   opened: number; clicked: number; bought: number; sold: number;
   items: { id: string; title: string; quantity: number; amount: number }[]; links: { label: string; count: number }[]; at?: string; final?: boolean;
 };
-export type NewsletterTo = "list" | "buyers" | "everyone" | "group";
+export type NewsletterTo = "list" | "buyers" | "everyone" | "group" | "launch";
 /** A group saved on the Customers page, as the server counts it now: only the people in it who are on the mailing list. */
+/** For "launch", the product people waited for. */
 export type NewsletterGroup = { id: string; name: string };
 export type GroupReach = NewsletterGroup & { audience: number; leftOut: number; names: string[] };
 export type Audiences = { counts: Record<"list" | "buyers" | "everyone", number>; groups: GroupReach[] };
@@ -34,8 +35,8 @@ export const isActiveIssue = (issue: Pick<NewsletterIssue, "status">) => issue.s
 
 export const peopleText = (n: number) => `${n.toLocaleString("en-CA")} ${n === 1 ? "person" : "people"}`;
 
-/** "38 people in Best customers" when it went to a group, else "412 people". */
-export const readersText = (issue: Pick<NewsletterIssue, "to" | "group">, n: number) => (issue.to === "group" && issue.group ? `${peopleText(n)} in ${issue.group.name}` : peopleText(n));
+/** "38 people in Best customers" when it went to a group, "145 people still waiting for Dipped mug", else "412 people". */
+export const readersText = (issue: Pick<NewsletterIssue, "to" | "group">, n: number) => (!issue.group ? peopleText(n) : issue.to === "group" ? `${peopleText(n)} in ${issue.group.name}` : issue.to === "launch" ? `${peopleText(n)} still waiting for ${issue.group.name}` : peopleText(n));
 
 /** "120 of 340 people", or "340 people" once finished. */
 export function reachedText(issue: Pick<NewsletterIssue, "status" | "sent" | "audience">): string {

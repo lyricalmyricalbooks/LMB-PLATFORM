@@ -32,7 +32,7 @@ export function Newsletter({ shopName, settings, subTab, onSubTabChange, onOpenS
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>({ at: "list" });
   // Written in the helper's chat, to check and send here.
-  useHandOver<{ subject: string; body: string; productIds: string[] }>("newsletter", ({ productIds, ...words }) => setView({ at: "write", followUp: words, productIds, opened: Date.now() }));
+  useHandOver<{ subject: string; body: string; productIds: string[]; to?: NewsletterIssue["to"]; group?: NewsletterIssue["group"] }>("newsletter", ({ productIds, ...words }) => setView({ at: "write", followUp: words, productIds, opened: Date.now() }));
 
   const load = useCallback(() => adminApi.listNewsletterIssues().then((rows) => { setIssues(rows || []); setFailed(false); }).catch(() => setFailed(true)), []);
   useEffect(() => {

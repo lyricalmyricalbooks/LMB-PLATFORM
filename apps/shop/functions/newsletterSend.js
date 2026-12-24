@@ -4,7 +4,8 @@
 //   newsletterIssues/{id}            subject, body, buttonText, buttonUrl, status, audience, sent, skipped, failed,
 //                                    cursor, leaseUntil, failedRuns, lastError, createdAt, createdBy, finishedAt,
 //                                    items (up to 3 products: id, title, url, photo), sendAt, tracked, results,
-//                                    to ("list" | "buyers" | "everyone" | "group"), group (newsletterGroups.js)
+//                                    to ("list" | "buyers" | "everyone" | "group" | "launch"), group (newsletterGroups.js; for a
+//                                    launch, { id: the product, name }: who joined its list and hasn't bought, launches.js)
 //   newsletterIssues/{id}/sent/{h}   one per address it went to (h = optOutId, a hash, never the address), created
 //                                    before sending, so a re-run or a second sweep never mails anyone twice
 //
@@ -80,7 +81,7 @@ function newsletterDraftProblem(draft) {
  * The email for one person. The owner's words are escaped (they are text, not HTML) and placed in the shop's
  * usual email frame by compileEmailTemplate; {{shop_name}} still works because braces survive escaping.
  */
-function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {}, escapeHtml, unsubscribeUrl, buyer = false, track = null }) {
+function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {}, escapeHtml, unsubscribeUrl, buyer = false, waited = "", track = null }) {
   const link = (url, key) => (track ? track.url(url, key) : url);
   // Web addresses typed in the message open when tapped.
   const text = draft.body.replace(/\{\{\s*items_table\s*\}\}/g, "");
@@ -100,7 +101,7 @@ function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {
     },
   };
   // A past buyer never signed up: the reason given must be the true one.
-  const why = buyer ? "You're getting this because you bought from {{shop_name}} in the last two years." : "You're getting this because you signed up for news from {{shop_name}}.";
+  const why = waited ? `You're getting this because you asked us to tell you about ${escapeHtml(waited)}.` : buyer ? "You're getting this because you bought from {{shop_name}} in the last two years." : "You're getting this because you signed up for news from {{shop_name}}.";
   const footer = `<p style="margin-top:28px;font-size:11px;color:#888;">${why} `
     + `<a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> at any time.</p>`
     + (track ? `<img src="${escapeHtml(track.pixel)}" alt="" width="1" height="1" style="display:block;width:1px;height:1px;border:0;" />` : "");
@@ -181,7 +182,7 @@ async function runNewsletterIssues(deps) {
   if (to === "group") try { members = await deps.groupEmails(issue.group); } catch (err) { stop = "failed"; finish.lastError = willRetry(err); }
 
   outer: while (!stop && sent < MAX_SENDS_PER_RUN && Date.now() - started < budgetMs) {
-    const page = await deps.listSubscribers(cursor, PAGE, members ? "list" : to);
+    const page = await deps.listSubscribers(cursor, PAGE, members ? "list" : to, issue.group);
     for (const row of page) {
       if (sent >= MAX_SENDS_PER_RUN || Date.now() - started >= budgetMs) break outer;
       const email = mailable(row.data, optedOut, deps.optOutId);
@@ -195,7 +196,7 @@ async function runNewsletterIssues(deps) {
         continue;
       }
       try {
-        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer", track: deps.track && issue.tracked ? deps.track(ref.id, deps.optOutId(email)) : null });
+        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer", waited: to === "launch" ? issue.group?.name || "" : "", track: deps.track && issue.tracked ? deps.track(ref.id, deps.optOutId(email)) : null });
         await deps.sendEmail({ to: email, subject: message.subject, html: message.html, bulk: true, kind: "newsletter" });
         sent += 1;
         cursor = row.id;
@@ -259,6 +260,10 @@ function newsletterAdminActions(deps) {
   /** The saved group asked for; one deleted since still stands for the newsletter that was waiting with it. */
   async function groupFor(body) {
     const id = String(body.group || "");
+    if (audienceOf(body.to) === "launch") {
+      const launch = id && deps.launchList ? await deps.launchList(id) : null;
+      return launch ? { id, name: launch.name } : null;
+    }
     const found = (await deps.savedGroups()).find(g => g.id === id);
     if (found) return keptGroup(found);
     const issue = String(body.id || "");
@@ -275,6 +280,12 @@ function newsletterAdminActions(deps) {
     try {
       if (op === "audience") {
         const to = audienceOf(body.to);
+        if (to === "launch") {
+          const group = await groupFor(body);
+          if (!group) { res.status(404).json({ error: NO_LAUNCH }); return; }
+          res.status(200).json({ audience: await deps.countAudience(to, group), name: group.name });
+          return;
+        }
         if (to !== "group") { res.status(200).json({ audience: await deps.countAudience(to) }); return; }
         const group = await groupFor(body);
         if (!group) { res.status(404).json({ error: NO_GROUP }); return; }
@@ -315,10 +326,11 @@ function newsletterAdminActions(deps) {
         const activeQuery = db.collection("newsletterIssues").where("status", "in", ACTIVE).limit(1);
         if (!sendAt && !(await activeQuery.get()).empty) { res.status(409).json({ error: busy }); return; }
         const to = audienceOf(body.to);
-        const group = to === "group" ? await groupFor(body) : null;
+        const group = to === "group" || to === "launch" ? await groupFor(body) : null;
+        if (to === "launch" && !group) { res.status(404).json({ error: NO_LAUNCH }); return; }
         if (to === "group" && !group) { res.status(404).json({ error: NO_GROUP }); return; }
         const audience = await deps.countAudience(to, group);
-        if (!audience) { res.status(400).json({ error: group ? "Nobody in this group is on your mailing list yet, so there is no one to send to." : to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
+        if (!audience) { res.status(400).json({ error: to === "launch" ? "Everyone on that list has bought it or doesn't want email, so there is no one to send to." : group ? "Nobody in this group is on your mailing list yet, so there is no one to send to." : to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
         // Checked again and saved in one transaction: two Send presses at once (two tabs, a retried request) would
         // otherwise both find nothing sending and queue two issues, and everyone would get the newsletter twice.
         const doc = changing ? db.collection("newsletterIssues").doc(changing) : db.collection("newsletterIssues").doc();
@@ -374,8 +386,10 @@ function newsletterAdminActions(deps) {
   return { handleNewsletterAdmin };
 }
 
-/** Who a newsletter goes to: the mailing list, people who bought in the last two years, both, or a saved group of customers. */
-const AUDIENCES = ["list", "buyers", "everyone", "group"];
+/** Who a newsletter goes to: the mailing list, people who bought in the last two years, both, a saved group of customers, or
+ * the people still waiting for something that has gone on sale. */
+const AUDIENCES = ["list", "buyers", "everyone", "group", "launch"];
+const NO_LAUNCH = "That launch isn't there any more. Choose who it goes to again.";
 const NO_GROUP = "That group isn't there any more. Choose who it goes to again.";
 const audienceOf = (value) => (AUDIENCES.includes(value) ? value : "list");
 // Canada's anti-spam law lets a shop write to someone who bought from it in the last two years (implied consent).

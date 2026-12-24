@@ -18,8 +18,8 @@ export function sampleLaunches(kind: string): Partial<typeof launchesApi> {
     { ...product("candle"), launchAt: "", waiting: 23, early: null },
   ];
   const past = kind === "none" || kind === "one" ? [] : [
-    { ...product("mug"), launchedAt: ahead(-20), waited: 186 },
-    { ...product("stool"), launchedAt: ahead(-48), waited: 97 },
+    { ...product("mug"), launchedAt: ahead(-20), waited: 186, firstDay: 3192 },
+    { ...product("stool"), launchedAt: ahead(-48), waited: 97, firstDay: 1904 },
   ];
   const weeks = (of: number[]) => of.map((n, i) => ({ from: new Date(Date.now() - (4 - i) * 7 * DAY).toISOString(), n }));
   const people = (n: number): LaunchPerson[] => Array.from({ length: n }, (_, i) => {
@@ -33,7 +33,9 @@ export function sampleLaunches(kind: string): Partial<typeof launchesApi> {
     const soon = upcoming.find((l) => l.id === id), gone = past.find((l) => l.id === id), l = (soon || gone)!;
     const list = people(soon ? soon.waiting : gone!.waited);
     return { ...l, upcoming: !!soon, launchAt: soon?.launchAt || "", launchedAt: gone?.launchedAt || "", waiting: list.length, newest: list.slice(0, 4), people: list, weeks: weeks(soon && list.length ? [18, 39, 61, 96] : [0, 0, 0, 0]),
-      early: soon ? { ...choice, on: !!soon.early, opened: false, pieces: 60, groups: [{ id: "g1", name: "Bought at the winter market" }], reach: reach(choice.who, choice.first) } : null };
+      early: soon ? { ...choice, on: !!soon.early, opened: false, pieces: 60, groups: [{ id: "g1", name: "Bought at the winter market" }], reach: reach(choice.who, choice.first) } : null,
+      results: soon ? null : kind === "quiet" ? { over: false, money: 0, pieces: 0, orders: 0, left: null, early: null, list: { of: 0, people: 0, money: 0 }, others: { people: 0, money: 0 }, hours: new Array(12).fill(0), waiting: 0 }
+        : { over: true, money: 3192, pieces: 84, orders: 64, left: 36, early: { who: "best", first: 0, of: 38, people: 14, money: 722 }, list: { of: 186, people: 41, money: 2090 }, others: { people: 9, money: 380 }, hours: [22, 9, 6, 5, 3, 2, 2, 1, 1, 1, 0, 1], waiting: 145 } };
   };
   const change = async (id: string, patch: { launchAt: string }) => { upcoming = upcoming.map((l) => (l.id === id ? { ...l, ...patch } : l)); };
   return {
