@@ -19,6 +19,11 @@ function visible(el: Element): boolean {
 export function findStop(stop: GuideStop): HTMLElement | null {
   if (stop.find) return stop.find();
   for (const at of stop.at ?? []) {
+    if (at.startsWith("~")) {
+      const head = [...document.querySelectorAll<HTMLElement>("main :is(h2, h3)")].find((h) => (h.textContent || "").trim().startsWith(at.slice(1)) && visible(h));
+      if (head) return head.closest<HTMLElement>(".rp-btile, fieldset") || head.parentElement;
+      continue;
+    }
     const all = at.startsWith("=")
       ? [...document.querySelectorAll<HTMLElement>("main button, main a, [role=dialog] button, .rp-page button")].filter((b) => (b.textContent || "").trim().startsWith(at.slice(1)))
       : [...document.querySelectorAll<HTMLElement>(at)];
@@ -64,10 +69,15 @@ export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
   useEffect(() => {
     setLost(false); const wait = setTimeout(() => setLost(true), 6000);
     let frame = 0; let el: HTMLElement | null = null; let was = ""; let seen = false;
+    // Pictures and lists that load late push the page around: for a few seconds the best match is looked for again and
+    // kept in view, until the owner scrolls for themselves.
+    let hold = true; const letGo = () => { hold = false; }; let found = 0;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tick = () => {
-      if (!el?.isConnected || !visible(el)) {
-        el = findStop(stop);
+      const settling = hold && (!found || performance.now() - found < 5000);
+      const best = settling || !el?.isConnected || !visible(el) ? findStop(stop) : el;
+      if (best !== el) {
+        el = best;
         // Something taller than half the screen shows its top, below the top bar; the rest goes in the middle.
         const tall = !!el && el.offsetHeight > innerHeight / 2;
         if (el && tall) el.style.scrollMarginTop = "96px";
@@ -75,22 +85,31 @@ export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
       }
       // The owner got there another way (picked a type and the window closed): follow them.
       if (!el && seen && !last && findStop(guide.stops[at + 1])) { setAt(at + 1); return; }
-      if (el) seen = true;
+      if (el) { seen = true; found ||= performance.now(); }
       const r = el?.getBoundingClientRect();
-      const rect = r ? { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: Math.min(r.bottom, r.top + Math.max(120, innerHeight * 0.42)) + PAD } : null;
+      if (el && r && settling && performance.now() - found > 700) {
+        const foot = innerWidth < 760 ? 80 : 0;
+        if (r.top < 60 && r.height < innerHeight / 2 || r.top > innerHeight - foot - Math.min(r.height, innerHeight * 0.45)) el.scrollIntoView({ block: el.offsetHeight > innerHeight / 2 ? "start" : "center" });
+      }
+      const rect = r ? { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: Math.min(r.bottom, r.top + Math.max(120, innerHeight * (innerWidth < 760 ? 0.42 : 0.86))) + PAD } : null;
       const key = JSON.stringify(rect);
       if (key !== was) { was = key; setSpot(rect); }
       frame = requestAnimationFrame(tick);
     };
     tick();
-    const pressed = (e: Event) => { if (stop.press && el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0); };
+    // A ring around several choices moves on only when one of them is pressed, not the gap between them.
+    const pressed = (e: Event) => {
+      if (!stop.press || !el || !(e.target instanceof Element) || !el.contains(e.target)) return;
+      if (el.matches("button, a, tr") || el.contains(e.target.closest("button, a"))) setTimeout(next, 0);
+    };
     const keys = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) onClose(); };
     document.addEventListener("click", pressed, true); document.addEventListener("keydown", keys);
-    return () => { clearTimeout(wait); cancelAnimationFrame(frame); document.removeEventListener("click", pressed, true); document.removeEventListener("keydown", keys); };
+    addEventListener("wheel", letGo, { passive: true }); addEventListener("touchmove", letGo, { passive: true });
+    return () => { removeEventListener("wheel", letGo); removeEventListener("touchmove", letGo); clearTimeout(wait); cancelAnimationFrame(frame); document.removeEventListener("click", pressed, true); document.removeEventListener("keydown", keys); };
   }, [at, guide.id]);
   useLayoutEffect(() => {
     if (card.current) setPlace(placeBeside(spot, { width: card.current.offsetWidth, height: card.current.offsetHeight }, { width: innerWidth, height: innerHeight }));
-  }, [spot, at]);
+  }, [spot, at, lost]);
 
   const point = place?.side && spot && card.current
     ? place.side === "top" || place.side === "bottom"
@@ -113,7 +132,7 @@ export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
         <div className="gd-foot">
           {at > 0 && !guide.stops[at - 1].press && <GhostButton onClick={() => setAt(at - 1)}>Back</GhostButton>}
           {!spot && lost && <PrimaryButton onClick={() => { setAt(0); setLost(false); if (guide.page) onGo(guide.page); }}>Start again</PrimaryButton>}
-          {spot && !stop.press && <PrimaryButton onClick={next}>{last ? "Done" : "Next"}</PrimaryButton>}
+          {spot && !stop.press && !stop.until && <PrimaryButton onClick={next}>{last ? "Done" : "Next"}</PrimaryButton>}
           {stop.press && spot && last && <PrimaryButton onClick={onDone}>Done</PrimaryButton>}
         </div>
       </div>

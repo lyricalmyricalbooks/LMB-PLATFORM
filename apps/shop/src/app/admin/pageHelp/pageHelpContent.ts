@@ -35,6 +35,16 @@ const BOOKKEEPING_INTRO = "Bookkeeping is the record of money in and out. Each p
 
 export const PAGE_HELP: Record<string, PageHelpEntry> = {
   // ── Website ──
+  overview: {
+    intro: "Your day at a glance: what needs you first, then how the shop is doing.",
+    parts: [
+      { title: "What needs you", text: "The big tile is the most urgent thing. Do it and the next one takes its place.", at: ["$.rp-page-body .rp-hl-big", "To pack and send", "All caught up"] },
+      { title: "Last 7 days", text: "What came in this week. Analytics has the rest.", at: ["Last 7 days"] },
+      { title: "Also needs you", text: "Smaller things that wait, like payments to chase.", at: ["Also needs you"] },
+      { title: "Running out", text: "What to order again soon.", at: ["Running out"] },
+      { title: "Make something new", text: "Start a product, an order or a discount from here.", at: ["$[aria-label='Make something new']"] },
+    ],
+  },
   helper: {
     intro: "Ask for a change or add a photo. Nothing happens to your shop until you say yes.",
     parts: [
@@ -73,7 +83,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Every sale in one list: website orders beside fairs, stockists and sales you typed in, counted once.",
     parts: [
       { title: "Where and When", text: "Pick where it sold and the dates. Where shows how many sales each place had.", at: ['$button[aria-label="Where"]', '$button[aria-label="When"]'] },
-      { title: "Figures", text: "Copies sold and your best channel for the dates shown.", at: ["Copies sold", "Best channel"] },
+      { title: "Figures", text: "Your takings, where they came from and what sold best.", at: ["$.rp-board"] },
       { title: "The list", text: "Click a sale: a website order opens its order, any other opens its record to change.", at: [TABLE] },
       { title: "Download", text: "Save the list as a spreadsheet, in More.", at: ["More"] },
     ],
@@ -85,7 +95,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["$.rp-board"] },
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
-      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
+      { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet. It's in More.", at: ["Download", "More"] },
     ],
   },
   customers: {
@@ -94,7 +104,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "At the top", text: "Who buys the most, how many come back, and who has gone quiet.", at: ["Your best customers", "First order or back again"] },
       { title: "Groups", text: "New, came back, best and drifting away. Tap one to see just them.", at: ["Drifting away", TABS] },
       { title: "Search and sort", text: "Find someone by name or email, or sort by what they spent.", at: ["$input[type=search]", "Search customers"] },
-      { title: "Bring customers over", text: "Moving from another shop system? Bring your customer list with you.", at: ["Bring customers over"] },
+      { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
   inventory: {
@@ -110,11 +120,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   catalog: {
     intro: "Every book in your shop. Add one, change its price or photos, and publish it when it's ready.",
     parts: [
-      { title: "Add book", text: "Start a new book. It stays a draft only you see until you publish.", at: ["Add book"] },
+      { title: "Add book", text: "Start a new book. It stays a draft only you see until you publish.", at: ["$.rp-page-actions .rp-btn-primary"] },
       { title: "The filters", text: "See only what is running low, sold out or needs tidying up.", at: ["$.bk-bar .rp-ftabs"] },
       { title: "Your books", text: "Click one to edit it. Point at a photo and tick it to change several together.", at: ["$.bk-cards", TABLE] },
       { title: "Photos, list or table", text: "The table lets you type over many prices and stock counts at once.", at: ["$.bk-view-switch"] },
-      { title: "Import", text: "Add many books at once from a spreadsheet or another shop system.", at: ["Import"] },
+      { title: "Import", text: "Add many books at once from a spreadsheet or another shop system. It's in More.", at: ["More"] },
     ],
   },
   discounts: {
@@ -123,7 +133,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Your discounts", text: "Colour means it's working now; white means paused or ended. The right side counts how often it was used.", at: ["$.dt-list", "$.rp-page-body ul", "$.rp-page-body table", "Active"] },
       { title: "New discount", text: "Make a code, an automatic offer, or free shipping.", at: ["New discount"] },
       { title: "The ⋯ menu", text: "Pause, copy, share or delete a discount.", at: ["⋯"] },
-      { title: "Bring codes over", text: "Moving from another shop? Bring your codes with you.", at: ["Bring codes over"] },
+      { title: "Bring codes over", text: "Moving from another shop? Bring your codes with you. It's in More.", at: ["Bring codes over", "More"] },
     ],
   },
   giftCards: {
@@ -131,7 +141,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Your cards", text: "Who has it, the last four characters and what is left. Click one for its history.", at: ["$.gc-list", "$.rp-page-body ul", "$.rp-page-body table"] },
       { title: "Issue gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Issue gift card"] },
-      { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances with you.", at: ["Bring gift cards over"] },
+      { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances. It's in More.", at: ["Bring gift cards over", "More"] },
     ],
   },
   collections: {
@@ -162,19 +172,19 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Notes people send from the contact form on your website. Reply here and your answer goes by email.",
     parts: [
       { title: "Inbox", text: "New messages, with unread ones counted.", at: ["Inbox"] },
-      { title: "Views", text: "Unread, replied or archived.", at: [TABS] },
+      { title: "Views", text: "Unread, replied or archived.", at: ["$.rp-ftabs"] },
       { title: "Search", text: "Find a message by name, email or words.", at: ["Search messages"] },
-      { title: "Mark all read", text: "Clear the unread count in one click.", at: ["Mark all read"] },
+      { title: "Mark all read", text: "Clear the unread count in one click. It's in More.", at: ["Mark all read", "More"] },
     ],
   },
   bookings: {
     intro: "Times customers book with you: your week, the services you offer, your hours and your team.",
     parts: [
-      { title: "Calendar", text: "Your week, hour by hour. Click an empty time to book it, or Block time to keep clients out of a break.", at: ["Calendar", "Block time"] },
-      { title: "Services", text: "What people can book, how long it takes and what it costs.", at: ["Services"] },
-      { title: "Hours & rules", text: "When you're open, how far ahead people can book, and reminders.", at: ["Hours & rules"] },
-      { title: "Week or list", text: "See the week as a calendar or as a list you can search. Each person on your team has their own colour.", at: ["Week", "List"] },
       { title: "New booking", text: "Add a booking someone made by phone or in person.", at: ["New booking"] },
+      { title: "Set up", text: "Your services and prices, your team and rooms, your hours and your reminders.", at: ["Set up"] },
+      { title: "Your calendar", text: "Click an empty time to book it. Drag a booking to move it.", at: ["$.bkg-week-title"] },
+      { title: "Week, month or list", text: "The list is easiest to search. Each person on your team has their own colour.", at: ["$[role=tablist]", "Week"] },
+      { title: "Block time and figures", text: "Keep clients out of a break, or see how busy you are. Both are in More.", at: ["More"] },
     ],
   },
   takePayment: {
@@ -251,8 +261,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Left in the cart", text: "Up to three reminders after someone leaves the checkout. They stop once they buy or empty the cart.", at: ["Left in the cart"] },
       { title: "A code in the last one", text: "The last reminder can give 10% off or something else. Each person gets their own code, and it works once.", at: ["Last reminder"] },
-      { title: "A hello after the first order", text: "Goes a few days after someone buys from you for the first time, with what they bought.", at: ["A hello after the first order"] },
-      { title: "We've missed you", text: "Goes once, after a while without an order, with your three newest products.", at: ["We've missed you"] },
+      { title: "A hello after the first order", text: "Goes a few days after someone buys from you for the first time, with what they bought.", at: ["A hello after the first order", "After an order"] },
+      { title: "We've missed you", text: "Goes once, after a while without an order, with your three newest products.", at: ["We've missed you", "After an order"] },
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
     ],
   },
@@ -314,7 +324,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Where you ship to and what it costs. Set this before you open, so checkout can work out postage.",
     parts: [
       { title: "Tabs", text: "Overview, your shipping profiles, labels, pickup and returns.", at: [TABS] },
-      { title: "Checkout readiness", text: "Whether every book has a shipping price, and what to fix if not.", at: ["Checkout readiness"] },
+      { title: "Who can check out", text: "Whether every book has a shipping price, and what to fix if not.", at: ["Books with a price", "Products with a price"] },
       { title: "Profiles", text: "Groups of books that ship the same way, with zones and prices.", at: ["Profiles"] },
       { title: "Carrier & labels", text: "Connect Canada Post to print labels and show live rates.", at: ["Carrier & labels"] },
     ],
@@ -367,7 +377,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Privacy requests", text: "Copy or erase a customer's data when they ask.", at: ["Privacy requests"] },
       { title: "Backups & downloads", text: "Where to find your nightly backups and full download.", at: ["Backups & downloads"] },
-      { title: "Shop errors", text: "Anything that broke on a shopper's screen.", at: ["Shop errors"] },
+      { title: "Shop errors", text: "Anything that broke on a shopper's screen.", at: ["Recent shopper errors"] },
     ],
   },
   "settings/move": {
@@ -445,14 +455,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Restock first", text: "What is sold out or running low, the fastest seller first.", at: ["Restock first"] },
       { title: "Website orders", text: "Whether website sales have reached the stockroom.", at: ["Website orders"] },
       { title: "Every book", text: "Click a row for its full history.", at: [TABLE] },
-      { title: "Add book", text: "Add a book to the stockroom.", at: ["Add book"] },
+      { title: "Add book", text: "Add a book to the stockroom.", at: ["$.rp-page-actions .rp-btn-primary"] },
     ],
   },
   "stockroom/history": {
     intro: "Every sale the stockroom recorded. Look one up, change it or void it.",
     parts: [
-      { title: "Channels", text: "Pick where it sold to see just those sales.", at: ["All channels"] },
-      { title: "Figures", text: "Money taken and copies sold.", at: ["Money taken"] },
+      { title: "Channels", text: "Pick where it sold to see just those sales.", at: ["$.rp-ftabs"] },
+      { title: "Figures", text: "Your takings, where it sold and what sold best.", at: ["$.rp-board"] },
       { title: "The list", text: "Click a sale to change or void it.", at: [TABLE] },
       { title: "Record a sale", text: "Add a sale made somewhere else.", at: ["Record a sale"] },
     ],
@@ -470,7 +480,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Books", text: "Tap a book to add it to the cart.", at: ["$.rp-till-grid"] },
       { title: "Cart", text: "What's being bought. Charge opens the payment sheet.", at: ["Cart"] },
-      { title: "Till-only items", text: "Things you sell only at the till, like bags or badges.", at: ["Till-only items"] },
+      { title: "Till-only items", text: "Things you sell only at the till, like bags or badges. They're in More.", at: ["Till-only items", "More"] },
       { title: "End of day", text: "Count the cash and see the day's takings.", at: ["End of day"] },
     ],
   },
@@ -498,8 +508,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Totals", text: "Who is late, what isn't due yet and what came in this month.", at: ["$.rp-board"] },
       { title: "Filters", text: "Late, sent, drafts or paid.", at: ["$.rp-ftabs"] },
       { title: "Create invoice", text: "Make a new invoice from your books and prices.", at: ["Create invoice"] },
-      { title: "Reminders", text: "Gentle emails for invoices that are late.", at: ["Reminders"] },
-      { title: "Letterhead", text: "Your logo and details on every invoice.", at: ["Letterhead"] },
+      { title: "Reminders", text: "Gentle emails for invoices that are late. They're in More.", at: ["Reminders", "More"] },
+      { title: "Letterhead", text: "Write a letter with your logo and address on it. It's in More.", at: ["Letterhead", "More"] },
     ],
   },
   "stockroom/quotes": {
@@ -522,7 +532,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Codes", text: "Your codes. Print one, or download it for a poster.", at: ["Codes"] },
       { title: "New code", text: "Make a code for a book, a payment or a link.", at: ["New code"] },
-      { title: "Tally sheet and hang tags", text: "Print-ready sheets for a fair table.", at: ["Tally sheet", "Hang tags"] },
+      { title: "Tally sheet and hang tags", text: "Print-ready sheets for a fair table. They're in More.", at: ["Tally sheet", "More"] },
     ],
   },
   "stockroom/payouts": {
@@ -538,8 +548,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Your tax dates", text: "The next things to send or pay. Click one to see it, and tick it off when it's done.", at: ["Your tax dates"] },
       { title: "Sales tax", text: "The next return and what to check first. See the return has the figures to type in.", at: ["Sales tax"] },
       { title: "Income tax", text: "Your year laid out like the tax form, line by line.", at: ["Income tax"] },
-      { title: "Before you use it", text: "Count your stock and pick a line for each cost, so the profit on your return is right.", at: ["Before you use it"] },
-      { title: "What you run", text: "Just you, a partnership or a company. It picks the form and the dates.", at: ["What you run"] },
+      { title: "Before you use it", text: "Count your stock and pick a line for each cost, so the profit on your return is right.", at: ["Before you use it", "Income tax"] },
+      { title: "What you run", text: "Just you, a partnership or a company. It picks the form and the dates.", at: ["What you run", "Income tax"] },
     ],
   },
   "stockroom/books": {
@@ -557,7 +567,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "In your accounts", text: "What each account holds. Pick one to see only its lines.", at: ["In your accounts today", "In less out"] },
       { title: "What is this?", text: "One bank line at a time. Say what it was and it joins your books.", at: ["What is this?"] },
-      { title: "Check it against your bank", text: "Add the file your bank lets you download, and see if anything is missing.", at: ["Check it against your bank"] },
+      { title: "Check it against your bank", text: "Add the file your bank lets you download, and see if anything is missing.", at: ["Check it against your bank", "Add a bank file"] },
       { title: "Everything", text: "Every sale, cost and payout, newest first.", at: ["Everything"] },
       { title: "Log a cost", text: "Add a cost with its receipt.", at: ["Log a cost"] },
     ],
@@ -630,7 +640,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Backups", text: "When the last nightly backup ran, and how long they're kept.", at: ["Backed up", "Last night"] },
       { title: "Download all your data", text: "Everything in one zip, or choose the parts.", at: ["Download all your data"] },
-      { title: "Back up to a folder", text: "A second copy on this computer, made once a day.", at: ["Back up to a folder"] },
+      { title: "Back up to a folder", text: "A second copy on this computer, made once a day.", at: ["Back up to a folder", "On this computer"] },
       { title: "Spreadsheets", text: "Your catalog, customers, orders and books as spreadsheets.", at: ["Spreadsheets"] },
     ],
   },

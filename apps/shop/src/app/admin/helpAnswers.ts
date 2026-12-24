@@ -130,6 +130,7 @@ export const ALSO_ASKED: Record<string, string> = {
   "new-order": "order placed received notification what happens",
   "send-order": "ship mark shipped tracking number fulfil dispatch label",
   "fairs": "fair craft market festival event pop up till in person booth",
+  "count-stock": "stocktake stock take inventory count shelf scan physical",
   "stock-places": "market stall consignment shop location stock somewhere else",
   "team": "assistant staff employee helper accountant bookkeeper give access invite",
   "copy-of-everything": "backup download export copy data customers orders",

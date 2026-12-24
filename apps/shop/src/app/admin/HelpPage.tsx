@@ -28,6 +28,7 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(startAt);
   const [topic, setTopic] = useState("");
+  const [allGuides, setAllGuides] = useState(false);
   const [vote, setVote] = useState<Record<string, "yes" | "no">>({});
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -50,7 +51,9 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   const askHref = askUrl ? askWith(askUrl, typed || best?.question || "") : null;
   const guides = GUIDES.filter((g) => !g.side || kind === "both" || !kind || g.side === kind);
   const first = guidesForPage(fromPage);
-  const ordered = [...guides].sort((a, b) => Number(first.includes(b)) - Number(first.includes(a)));
+  // This page's guides first, then the ones not done yet. Six show; the rest wait behind "Show all".
+  const rank = (g: Guide) => (first.includes(g) ? 0 : doneGuides.includes(g.id) ? 2 : 1);
+  const ordered = [...guides].sort((a, b) => rank(a) - rank(b));
   const tabs = [...(here.length > 1 && fromLabel ? [{ id: HERE, label: fromLabel, count: here.length }] : [{ id: "Popular", label: "Most asked" }]),
     ...topicsOf(["Getting started", "Selling", "Orders", "Stockroom", "Bringing your shop over", "Your account"], list).slice(1).map((t) => ({ id: t, label: t, count: list.filter((a) => a.topic === t).length }))];
   const tab = tabs.some((t) => t.id === topic) ? topic : tabs[0].id;
@@ -122,9 +125,10 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
         </ListCard>
       ) : <>
         <section aria-labelledby="rp-help-show">
-          <div className="rp-help-head"><h2 id="rp-help-show">Show me how</h2><p>We point, you press.</p></div>
+          <div className="rp-help-head"><h2 id="rp-help-show">Show me how</h2><p>We point, you press.</p>
+            {ordered.length > 6 && <button type="button" aria-expanded={allGuides} onClick={() => setAllGuides(!allGuides)}>{allGuides ? "Show fewer" : `Show all ${ordered.length}`}</button>}</div>
           <ul className="rp-help-guides">
-            {ordered.map((g) => (
+            {(allGuides ? ordered : ordered.slice(0, 6)).map((g) => (
               <li key={g.id}><button type="button" data-tone={g.tone} onClick={() => onGuide(g)}>
                 <TileArt name={g.art} />
                 <span><b>{w(g.name)}</b>{doneGuides.includes(g.id) ? <small><Check size={14} aria-hidden /> Done</small> : <small>{g.stops.length} steps</small>}</span>
