@@ -55,7 +55,7 @@ export const PHOTO_TOOLS_SOURCE = String.raw`
     if(d.type==='STUDIO_MODE')dropPhoto();
   });
   document.addEventListener('click',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]')||closest(e.target,'[contenteditable]'))return;
-    var p=editing?null:photoAt(e.clientX,e.clientY,e.target);if(p){photoSel=p;drawPhoto();if(photoPanel)setTimeout(function(){send({type:'PHOTO_SELECT',sectionId:p.item.sectionId,blockId:p.item.blockId,key:p.item.key});},0);}else if(photoSel)dropPhoto();},true);
+    var p=editing?null:photoAt(e.clientX,e.clientY,e.target);if(p){photoSel=p;drawPhoto();if(photoPanel)setTimeout(function(){send({type:'PHOTO_SELECT',sectionId:p.item.sectionId,blockId:p.item.blockId,key:p.item.key,crop:!!closest(p.node,'[data-crop]')});},0);}else if(photoSel)dropPhoto();},true);
   document.addEventListener('dblclick',function(e){if(mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var p=photoAt(e.clientX,e.clientY,e.target);if(!p)return;
     e.preventDefault();photoSel=p;drawPhoto();send({type:'PHOTO_REPLACE',sectionId:p.item.sectionId,blockId:p.item.blockId,key:p.item.key});},true);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&photoSel&&!focusLayer&&!editing)dropPhoto();});
