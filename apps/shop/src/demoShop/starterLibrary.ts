@@ -7,22 +7,27 @@
 import { libraryLook, offeredStarters, offeredStyles, STARTER_SITES, type StarterChoice } from "../app/admin/lookGallery";
 import { type DemoKind } from "./demoShop";
 
-/** What each starter suits: the kinds of shop named on its page, and the sample shop it opens as. */
-export const STARTER_INFO: Record<string, { bestFor: string[]; sells: DemoKind }> = {
-  "juniper-slow-season": { bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"], sells: "home" },
-  "juniper-catalogue": { bestFor: ["Stationery and paper", "Books and prints", "Small ranges"], sells: "home" },
-  "aurel-editorial": { bestFor: ["Bags and accessories", "Clothing", "Homeware"], sells: "clothing" },
-  "starter-gallery": { bestFor: ["Photographers and artists", "Art and prints", "A few products"], sells: "home" },
-  "starter-warehouse": { bestFor: ["Sportswear", "Clothing", "A big range"], sells: "clothing" },
-  "starter-larder": { bestFor: ["Food and drink", "Bakeries", "Coffee and tea"], sells: "home" },
-  "starter-salon": { bestFor: ["Hair and nail salons", "Beauty and wellness", "Appointments"], sells: "beauty" },
-  "starter-workshop": { bestFor: ["Classes and workshops", "Craft studios", "Teaching with a small shop"], sells: "studio" },
-  "starter-expedition": { bestFor: ["Outdoor and camping", "Sports equipment", "A wide range"], sells: "clothing" },
-  "starter-ritual": { bestFor: ["Make-up", "Beauty and skincare", "Colourful products"], sells: "home" },
-  "starter-residence": { bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"], sells: "home" },
-  "starter-wardrobe": { bestFor: ["Clothing labels", "Small collections", "Seasonal drops"], sells: "clothing" },
-  "starter-toolroom": { bestFor: ["Garden and hardware", "Tools and supplies", "Many small things"], sells: "home" },
-  "starter-commission": { bestFor: ["Furniture makers", "Work made to order", "Quotes before you make"], sells: "home" },
+export type StarterKind = "products" | "services" | "books";
+
+/**
+ * What each starter suits: the kinds of shop named on its page, and the sample shop it opens as. `kinds` isn't shown:
+ * scripts/starter-check.mjs reads it to choose which screens each starter is walked through.
+ */
+export const STARTER_INFO: Record<string, { kinds: StarterKind[]; bestFor: string[]; sells: DemoKind }> = {
+  "juniper-slow-season": { kinds: ["products"], bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"], sells: "home" },
+  "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Stationery and paper", "Books and prints", "Small ranges"], sells: "home" },
+  "aurel-editorial": { kinds: ["products", "books"], bestFor: ["Bags and accessories", "Clothing", "Homeware"], sells: "clothing" },
+  "starter-gallery": { kinds: ["products", "books"], bestFor: ["Photographers and artists", "Art and prints", "A few products"], sells: "home" },
+  "starter-warehouse": { kinds: ["products"], bestFor: ["Sportswear", "Clothing", "A big range"], sells: "clothing" },
+  "starter-larder": { kinds: ["products"], bestFor: ["Food and drink", "Bakeries", "Coffee and tea"], sells: "home" },
+  "starter-salon": { kinds: ["services"], bestFor: ["Hair and nail salons", "Beauty and wellness", "Appointments"], sells: "beauty" },
+  "starter-workshop": { kinds: ["services"], bestFor: ["Classes and workshops", "Craft studios", "Teaching with a small shop"], sells: "studio" },
+  "starter-expedition": { kinds: ["products"], bestFor: ["Outdoor and camping", "Sports equipment", "A wide range"], sells: "clothing" },
+  "starter-ritual": { kinds: ["products"], bestFor: ["Make-up", "Beauty and skincare", "Colourful products"], sells: "home" },
+  "starter-residence": { kinds: ["products"], bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"], sells: "home" },
+  "starter-wardrobe": { kinds: ["products"], bestFor: ["Clothing labels", "Small collections", "Seasonal drops"], sells: "clothing" },
+  "starter-toolroom": { kinds: ["products"], bestFor: ["Garden and hardware", "Tools and supplies", "Many small things"], sells: "home" },
+  "starter-commission": { kinds: ["products", "services"], bestFor: ["Furniture makers", "Work made to order", "Quotes before you make"], sells: "home" },
 };
 
 export type LibraryEntry = {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AWAITING_YES, STARTER_SITES } from "../app/admin/lookGallery";
 import { COLOUR_FRENCH, LIBRARY_FRENCH } from "./libraryFrench";
-import { libraryEntries, libraryRoute, liveHref, readOfferedChoice, joinHref } from "./starterLibrary";
+import { libraryEntries, libraryRoute, liveHref, readOfferedChoice, STARTER_INFO, joinHref } from "./starterLibrary";
 
 const everyone = { order: STARTER_SITES, known: STARTER_SITES };
 
@@ -15,6 +15,12 @@ describe("starter library", () => {
       expect(LIBRARY_FRENCH[e.id].strengths, e.id).toHaveLength(3);
       for (const s of e.styles) expect(COLOUR_FRENCH[s.name], `${e.id} ${s.name}`).toBeTruthy();
     }
+  });
+
+  it("keeps what each website is for, which the screen check (scripts/starter-check.mjs) reads", () => {
+    for (const id of STARTER_SITES) expect(STARTER_INFO[id].kinds.length, id).toBeGreaterThan(0);
+    expect(STARTER_INFO["starter-salon"].kinds).toEqual(["services"]);
+    expect(STARTER_INFO["starter-workshop"].kinds).toEqual(["services"]);
   });
 
   it("lists only what the control room offers: new starters wait for the yes, hidden styles stay hidden", () => {
