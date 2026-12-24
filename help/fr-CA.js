@@ -133,6 +133,8 @@ export const HELP_FR = Object.freeze({
     "Exportez vos données et traitez les commandes en attente. Dans les paramètres, ouvrez la fermeture de boutique. Lisez les dates et les conséquences indiquées avant de confirmer."],
   "what-help": ["Comment obtenir de l’aide de Colophon?",
     "Dans votre compte, ouvrez la demande d’aide. Décrivez la tâche, la dernière étape réussie et le message affiché. Ne joignez aucun mot de passe ni renseignement de paiement."],
+  "customer-accounts": ["Comment fonctionnent les comptes clients?",
+    "Vos clients se connectent avec un code à six chiffres reçu par courriel, ou avec Google. Il n’y a pas de mot de passe, et personne n’a besoin de se connecter pour acheter. Leurs commandes s’y trouvent déjà. Ils peuvent changer l’adresse ou ajouter un article, et demander une annulation ou un retour : rien ne change avant votre accord. Vous choisissez ce qu’ils peuvent faire dans les paramètres, sous Comptes clients."],
   "refer-a-shop": ["Comment recommander Colophon à une autre boutique?",
     "Envoyez votre lien, dans les paramètres. Quand la boutique invitée paie sa première facture, vous recevez chacun un mois de frais gratuit. Le vôtre est retiré de votre prochaine facture. L’utilisation du mois reste facturée, et la boutique invitée doit être nouvelle sur Colophon."],
   "trial-ends": ["Que se passe-t-il à la fin de mon essai?",

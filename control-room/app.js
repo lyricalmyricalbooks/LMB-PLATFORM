@@ -4892,7 +4892,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg, productsRound2: pr } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg, productsRound2: pr, accounts: ac } = features;
     const lines = [
       ...(n?.paused ?? []).map((p) => (`Newsletter stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}`)),
       (n
@@ -4911,6 +4911,7 @@ function shopFeaturesSection(shop) {
       (pr
         ? `Products: ${pr.withKind} of ${plural(pr.products, "product")} with a product kind (${pr.kindPicked} picked by the owner). ${pr.collections ? `${plural(pr.collections, "collection")}${pr.selfFilling ? ` (${pr.selfFilling} self-filling)` : ""}${pr.hiddenCollections ? `, ${pr.hiddenCollections} hidden` : ""}${pr.emptyCollections ? `, ${pr.emptyCollections} empty` : ""}.` : "No collections."} ${pr.tags ? `${plural(pr.tags, "tag")} on ${plural(pr.tagged, "product")}.` : "No tags."} Goes well with picked by hand on ${plural(pr.goesWellWithPicked, "product")}. ${pr.launchesAhead ? `${plural(pr.launchesAhead, "launch", "launches")} ahead, next "${pr.nextLaunch.title}" on ${dateOnly(pr.nextLaunch.at)}` : "No launch ahead"}${pr.launchesPassed ? ` (${pr.launchesPassed} launch time passed, still marked coming soon until the morning check)` : ""}.${pr.earlyAhead ? ` Early access set on ${plural(pr.earlyAhead, "launch", "launches")} ahead.` : ""}${pr.launched ? ` ${plural(pr.launched, "product")} launched so far${pr.launchedEarly ? `, ${pr.launchedEarly} with early access` : ""}${pr.mostWaited ? `; at most ${plural(pr.mostWaited, "person", "people")} waited for one` : ""}.` : ""} ${plural(pr.limited, "product")} with a limit per order, ${pr.ownLowPoint} with their own running-low point. Table saves: ${pr.tableSaves}${pr.lastTableSave ? ` (last ${dateOnly(pr.lastTableSave)})` : ""}, quick changes from the list: ${pr.quickSaves}.`
         : "Products: none yet."),
+      `Customer accounts: ${ac.open ? "open" : "closed by the owner"}, ${plural(ac.people, "customer")} with one.${ac.off.length ? ` Switched off: ${ac.off.join(", ")}.` : ""} Sign-in codes in the last 30 days: ${ac.codesSent} sent${ac.codesFailed ? `, ${ac.codesFailed} couldn’t be sent` : ""}.`,
       (gg
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
         : "Ready for Google: no live products yet."),

@@ -1,5 +1,6 @@
 // What a shopper may ask about their order, and how far an earlier ask has come (OrderRequests.tsx, account/OrderPanels.tsx).
 // No React and no words: words come from Text & labels by key. The server decides again (functions/customerRequests.js).
+import { accountChoices } from "../../../shared/orderChanges";
 import { returnDeadline, returnRequestProblem, returnSettings } from "../../../shared/returnRequests";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 
@@ -15,10 +16,11 @@ const SHIPPED = ["shipped", "out_for_delivery", "delivered", "completed", "picke
 
 /**
  * Which request the shopper may make for this order (mirrors functions/customerRequests.js): cancelling
- * before the parcel ships, and a return after it when the press takes returns (`returns`, the saved
- * Settings › Shipping › Returns; off by default) and the window is still open.
+ * before the parcel ships (unless the shop switched that off in Settings › Customer accounts, `choices`), and a return
+ * after it when the press takes returns (`returns`, the saved Settings › Shipping › Returns; off by default) and the
+ * window is still open.
  */
-export function requestOptions(order: any, returns: any = null, now: number = Date.now()): { cancel: boolean; return: boolean } {
+export function requestOptions(order: any, returns: any = null, now: number = Date.now(), choices: any = null): { cancel: boolean; return: boolean } {
   if (!order) return { cancel: false, return: false };
   const status = String(order.status || "").toLowerCase();
   const payment = String(order.paymentStatus || "").toLowerCase();
@@ -26,7 +28,7 @@ export function requestOptions(order: any, returns: any = null, now: number = Da
   if (status === "cancelled" || status === "refunded" || payment.startsWith("refund")) return { cancel: false, return: false };
   const fulfillment = String(order.fulfillmentStatus || "").toLowerCase();
   const shipped = (Array.isArray(order.partShipments) && order.partShipments.length > 0) || SHIPPED.includes(fulfillment) || SHIPPED.includes(status);
-  return { cancel: !shipped, return: canReturn };
+  return { cancel: !shipped && accountChoices(choices).askCancel, return: canReturn };
 }
 
 /** Where the shopper's account order list sends them: the order page's requests box. */
@@ -73,12 +75,12 @@ export function requestTimeline(order: any) {
   return events.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 }
 
-export function accountRequestLine(order: any, returns: any = null, now: number = Date.now()): AccountRequestLine | null {
+export function accountRequestLine(order: any, returns: any = null, now: number = Date.now(), choices: any = null): AccountRequestLine | null {
   if (!order) return null;
   const progress = order.returnProgress;
   if (progress?.state) return { kind: "progress", key: progressKey(order) };
   if (order.customerRequest?.status === "open") return { kind: "open", key: order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn" };
-  const options = requestOptions(order, returns, now);
+  const options = requestOptions(order, returns, now, choices);
   if (!options.cancel && !options.return) {
     const key = cancellationUpdate(order);
     return key ? { kind: "progress", key } : null;

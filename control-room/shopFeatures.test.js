@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { aiVisits, alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { accountsSummary, aiVisits, alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -225,7 +225,7 @@ test("product features across shops (products round two, step 18): admins only, 
   await w.shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 1 product in the table.", createdAt: ago(1) });
   await w.shopData.set(SHOP, "launches/b1", { title: "Print", launchedAt: ago(4), waited: 12, early: { openedAt: ago(5) } });
   const { totals, unread } = await w.desk.productFeatures(ADMIN);
-  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0 });
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0 });
   assert.equal(unread.length, 0);
   await assert.rejects(w.desk.productFeatures(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
@@ -251,4 +251,20 @@ test("marketing tools across shops: admins only, by the shops' own settings, wit
 test("visits from AI tools are counted from the shop's daily counters", () => {
   assert.equal(aiVisits([{ sources: { "chatgpt com": 2, google: 9 } }, { sources: { perplexity: 1 } }, {}]), 3);
   assert.equal(aiVisits([]), 0);
+});
+
+test("customer accounts: open or closed, how many, what is switched off, and the codes that went", async () => {
+  assert.deepEqual(accountsSummary(null, [], []), { open: true, people: 0, off: [], codesSent: 0, codesFailed: 0 });
+  assert.equal(accountsSummary({ design: { customerAccounts: true, storefront: { customerAccounts: false } } }, [], []).open, false);
+  const w = await world();
+  await w.shopData.set(SHOP, "settings/website", { accountChoices: { askCancel: false, savedProducts: true } });
+  await w.shopData.set(SHOP, "customers/u1", { uid: "u1", email: "maya@example.com" });
+  await w.shopData.set(SHOP, "emailLog/1", { kind: "signInCode", status: "sent", at: ago(2) });
+  await w.shopData.set(SHOP, "emailLog/2", { kind: "signInCode", status: "failed", at: ago(1) });
+  await w.shopData.set(SHOP, "emailLog/3", { kind: "signInCode", status: "sent", at: ago(45) });
+  await w.shopData.set(SHOP, "emailLog/4", { kind: "newsletter", status: "sent", at: ago(1) });
+  const { body } = await w.ask(ADMIN, { shopId: SHOP });
+  assert.deepEqual(body.features.accounts, { open: true, people: 1, off: ["ask to cancel"], codesSent: 1, codesFailed: 1 });
+  assert.doesNotMatch(JSON.stringify(body.features.accounts), /example\.com/);
+  assert.equal((await w.desk.productFeatures(ADMIN)).totals.accounts, 1);
 });

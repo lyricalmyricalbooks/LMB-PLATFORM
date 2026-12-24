@@ -306,6 +306,28 @@ export function productsRound2Summary(products, website, history, now, records =
 }
 
 const MAX_HISTORY = 500;
+const MAX_ACCOUNTS = 5000;
+const MAX_LOG = 5000;
+/** Days of the shop's sent-email log read for sign-in codes. */
+export const CODE_DAYS = 30;
+const CHOICE_WORDS = { changeAddress: "change the address", addItems: "add something", askCancel: "ask to cancel", savedProducts: "saved products", giftCards: "gift cards and points", askReview: "ask for a review" };
+
+/**
+ * Customer accounts (Settings › Customer accounts in the shop admin): open or closed, how many customers have one, what the
+ * owner switched off, and the sign-in codes of the last 30 days. So "my customer never got the code" reads at once: codes
+ * that failed to send, or accounts closed. Counts only, never an email address.
+ */
+export function accountsSummary(website, customers, codes) {
+  const design = website?.design ?? {};
+  const choices = website?.accountChoices ?? {};
+  return {
+    open: (design.storefront?.customerAccounts ?? design.customerAccounts) !== false,
+    people: customers.length,
+    off: Object.keys(CHOICE_WORDS).filter((key) => choices[key] === false).map((key) => CHOICE_WORDS[key]),
+    codesSent: codes.filter((c) => c.status === "sent").length,
+    codesFailed: codes.filter((c) => c.status === "failed").length,
+  };
+}
 
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
@@ -329,6 +351,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const products = (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
         const history = [];
         for (const type of ["table_edit", "quick_edit"]) history.push(...(await shopData.find(shopId, "audit-log", { where: [["type", "==", type]], limit: MAX_HISTORY })).map((d) => d.data));
+        const sinceCodes = new Date(nowMs - CODE_DAYS * DAY).toISOString();
+        const codes = (await shopData.find(shopId, "emailLog", { where: [["at", ">=", sinceCodes]], limit: MAX_LOG, select: ["at", "kind", "status"] })).map((d) => d.data).filter((d) => d?.kind === "signInCode");
         const launches = (await shopData.find(shopId, "launches", { limit: MAX_PRODUCTS })).map((d) => d.data);
         const counters = (await shopData.find(shopId, "analytics", { where: [["date", ">=", dayKey(new Date(nowMs - AI_DAYS * DAY))]], limit: AI_DAYS + 1 })).map((d) => d.data);
         return {
@@ -354,6 +378,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             comingSoon: comingSoonSummary(website),
             // Products, round two (step 18): kinds, collections, tags, launches, limits and table saves.
             productsRound2: productsRound2Summary(products, website, history, new Date(nowMs), launches),
+            accounts: accountsSummary(website, await shopData.find(shopId, "customers", { limit: MAX_ACCOUNTS, select: ["uid"] }), codes),
           },
         };
       } catch (failure) {
@@ -392,7 +417,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0 };
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
@@ -402,6 +427,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           const launches = (await shopData.find(row.shopId, "launches", { limit: MAX_PRODUCTS })).map((d) => d.data);
           const s = productsRound2Summary(products, website, history, new Date(nowMs), launches);
           totals.shops += 1;
+          if ((await shopData.find(row.shopId, "customers", { limit: 1, select: ["uid"] })).length) totals.accounts += 1;
           if (!s) return;
           totals.products += s.products;
           totals.withKind += s.withKind;

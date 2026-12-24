@@ -279,6 +279,12 @@ export function Dashboard() {
       setSubTabState({ page: subTabPage(route), id: route.subTab });
       setSelectedOrder(route.orderId ? { id: route.orderId } : null);
       setOpenGiftCard(route.giftCardId || null);
+      if (route.tab === "customers") {
+        // Read here: the page loads after the address bar is tidied, so it can't read `?q=` or `?has=account` itself.
+        const asked = new URLSearchParams(hash.split("?")[1] || "");
+        if (asked.has("q")) setSearchCustomerQuery(asked.get("q") || "");
+        setCustomersWithAccount(asked.get("has") === "account");
+      }
       if (route.tab === "socialPosts") setPostBook(route.bookId || null);
       else if (route.bookId) openBookById.current(route.bookId);
     };
@@ -424,6 +430,8 @@ export function Dashboard() {
     }
   }, [activeTab, settingsTab, subTab]);
   const [otherBadges, setOtherBadges] = useState<{ pendingReviews: number | null; unreadMessages: number | null; openPrivacyRequests: number | null }>({ pendingReviews: null, unreadMessages: null, openPrivacyRequests: null });
+  const [customersWithAccount, setCustomersWithAccount] = useState(false);
+  useEffect(() => { if (activeTab !== "customers") setCustomersWithAccount(false); }, [activeTab]);
   const [searchCustomerQuery, setSearchCustomerQuery] = useState<string | undefined>(undefined);
   // What the last check read besides the orders (Stripe webhook, email log, backup, inventory link), so opening or
   // closing an order re-counts the badge and alerts from memory without reading any of it again.
@@ -1088,7 +1096,7 @@ export function Dashboard() {
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
-      case "customers": return <Customers initialQuery={searchCustomerQuery} />;
+      case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} />;
       case "discounts": return <Discounts />;
       case "help": return <HelpPage combined={COMBINED} sells={sellsAnswer} kind={shopType} askUrl={askPersonPage(platformPlan)}

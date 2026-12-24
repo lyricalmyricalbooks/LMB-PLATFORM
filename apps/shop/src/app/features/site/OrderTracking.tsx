@@ -22,6 +22,7 @@ import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { getCopy, CopyError, copyErrorText } from "./storeCopy";
 import { pickupWhen } from "./pickupTimes";
+import { accountChoices } from "../../../shared/orderChanges";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { orderStage, orderStep, shippingDays, stepDates } from "./orderStatus";
@@ -586,8 +587,8 @@ function OrderTrackingContent() {
                 {hasReceipt(order) && <div className="flex flex-wrap gap-3 mt-6"><PaperButton design={settings?.design} order={order} accessKey={access.key} paper="orderReceipt" /></div>}
               </section>
 
-              <AddToOrderBox design={settings?.design} order={order} access={access} books={books || []} />
-              <OrderRequestBox key={orderKey} design={settings?.design} order={order} access={access} onUpdated={updated => setOrder((current: any) => current && (current.id || current.orderId) === orderKey ? updated : current)} returns={settings?.returns} books={books || []} formatPrice={formatPrice} />
+              {accountChoices((settings as any)?.accountChoices).addItems && <AddToOrderBox design={settings?.design} order={order} access={access} books={books || []} />}
+              <OrderRequestBox key={orderKey} design={settings?.design} order={order} access={access} onUpdated={updated => setOrder((current: any) => current && (current.id || current.orderId) === orderKey ? updated : current)} returns={settings?.returns} choices={(settings as any)?.accountChoices} books={books || []} formatPrice={formatPrice} />
 
               <p {...regionProps("trackingHelp")} className="text-center text-sm leading-6 fm-muted">{getCopy(settings?.design, "trackHelp")}</p>
             </m.div>

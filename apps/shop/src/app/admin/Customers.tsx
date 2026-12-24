@@ -76,7 +76,8 @@ function inPersonLine(p: InPersonBuying): string {
   return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, [...new Set(p.channels.map(channelWords))].join(", ")].filter(Boolean).join(" · ") + ".";
 }
 
-export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
+/** `withAccount`: opened from Settings › Customer accounts (`#customers?has=account`), on the people who have one. */
+export function Customers({ initialQuery, withAccount: startWithAccount = false }: { initialQuery?: string; withAccount?: boolean } = {}) {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -86,6 +87,9 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const [consentFilter, setConsentFilter] = useState<"all" | Consent>("all");
   const [tagFilter, setTagFilter] = useState("");
   const [country, setCountry] = useState("");
+  // Who has an account on the website. Kept out of saved groups: a newsletter group is worked out without it.
+  const [accounts, setAccounts] = useState<Set<string> | null>(null);
+  const [onlyAccounts, setOnlyAccounts] = useState(startWithAccount);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<CustomerRow | null>(null);
   const [detailTab, setDetailTab] = useState<CustomerTab>("cust-summary");
@@ -137,6 +141,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   useEffect(() => {
     load();
     adminApi.getMarketingConsent().then(setConsent).catch(() => setConsent(null));
+    adminApi.getAccountEmails().then(setAccounts).catch(() => { setAccounts(null); setOnlyAccounts(false); });
     loadNotes();
     customerGroupsStore.load().then(setGroups).catch(() => setGroups([]));
   }, []);
@@ -168,6 +173,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   const consentFor = (c: CustomerRow): Consent => consent ? consentOf(c.email, consent.subscribed, consent.optedOutHashes, hashes.get(c.key)) : "none";
   const noteFor = (c: CustomerRow): Note | undefined => { const h = hashes.get(c.key); return h ? notes.get(h) : undefined; };
+  const hasAccount = (c: CustomerRow) => !!accounts?.has(c.key);
+  const withAccount = useMemo(() => all.filter(hasAccount).length, [all, accounts]);
   const allTags = useMemo(() => Array.from(new Set(Array.from(notes.values()).flatMap((n) => n.tags))).sort(), [notes]);
 
   const stats = useMemo(() => customerStats(all), [all]);
@@ -183,27 +190,27 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     const filters = { seg, q, consent: consentFilter, tag: tagFilter, country };
     return all
       // The same rule picks who a newsletter to a saved group reaches (src/shared/customerGroups.ts).
-      .filter((c) => inGroup(c, filters, { consent: consentFor(c), tags: noteFor(c)?.tags || [] }))
+      .filter((c) => inGroup(c, filters, { consent: consentFor(c), tags: noteFor(c)?.tags || [] }) && (!onlyAccounts || hasAccount(c)))
       .sort((a, b) =>
         sort === "orders" ? b.orderCount - a.orderCount
         : sort === "recent" ? b.lastOrderAt - a.lastOrderAt
         : sort === "name" ? (a.name || a.email).localeCompare(b.name || b.email)
         : b.totalSpent - a.totalSpent);
-  }, [all, seg, country, q, sort, consentFilter, tagFilter, consent, hashes, notes]);
+  }, [all, seg, country, q, sort, consentFilter, tagFilter, consent, hashes, notes, onlyAccounts, accounts]);
 
-  useEffect(() => setPage(1), [seg, country, q, sort, consentFilter, tagFilter]);
+  useEffect(() => setPage(1), [seg, country, q, sort, consentFilter, tagFilter, onlyAccounts]);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = rows.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
 
   // How many filters the Filter menu holds right now (segments the tiles don't show, consent, tag, country).
-  const extraFilters = (["vip-lapsed", "moved", "booked", "in-person"].includes(seg) ? 1 : 0) + (consentFilter !== "all" ? 1 : 0) + (tagFilter ? 1 : 0) + (country ? 1 : 0);
-  const filtered = seg !== "all" || !!q.trim() || consentFilter !== "all" || !!tagFilter || !!country;
+  const extraFilters = (["vip-lapsed", "moved", "booked", "in-person"].includes(seg) ? 1 : 0) + (consentFilter !== "all" ? 1 : 0) + (tagFilter ? 1 : 0) + (country ? 1 : 0) + (onlyAccounts ? 1 : 0);
+  const filtered = seg !== "all" || !!q.trim() || consentFilter !== "all" || !!tagFilter || !!country || onlyAccounts;
   const current: GroupFilters = { seg, q, consent: consentFilter, tag: tagFilter, country, sort };
-  const currentGroup = filtered ? matchingGroup(groups, current) : null;
+  const currentGroup = filtered && !onlyAccounts ? matchingGroup(groups, current) : null;
   const applyGroup = (id: string) => {
     const g = groups.find((x) => x.id === id);
     if (!g) return;
-    setSeg(g.seg as any); setQ(g.q); setConsentFilter(g.consent as any); setTagFilter(g.tag); setCountry(g.country); setSort(g.sort);
+    setSeg(g.seg as any); setQ(g.q); setConsentFilter(g.consent as any); setTagFilter(g.tag); setCountry(g.country); setOnlyAccounts(false); setSort(g.sort);
   };
   const storeGroups = async (next: CustomerGroup[], done: string) => {
     setGroupBusy(true);
@@ -220,7 +227,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     if (!(await ask({ title: `Delete “${g.name}”?`, message: "Only the saved group goes. No customer is changed.", confirmLabel: "Delete group" }))) return;
     await storeGroups(removeGroup(groups, g.id), "Group deleted");
   };
-  const clearFilters = () => { setSeg("all"); setQ(""); setConsentFilter("all"); setTagFilter(""); setCountry(""); };
+  const clearFilters = () => { setSeg("all"); setQ(""); setConsentFilter("all"); setTagFilter(""); setCountry(""); setOnlyAccounts(false); };
 
   const exportCsv = () => {
     if (!rows.length) return toast.error("Nothing to export");
@@ -329,6 +336,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
           ...(counts.booked ? [{ label: `${segLabel("booked")} (${counts.booked})`, checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
           ...(counts["in-person"] ? [{ label: `${segLabel("in-person")} (${counts["in-person"]})`, checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
+          ...(withAccount || onlyAccounts ? [{ label: `Has an account (${withAccount})`, checked: onlyAccounts, onSelect: () => setOnlyAccounts(!onlyAccounts) }] : []),
           ...(["subscribed", "none", "opted-out"] as const).map((v) => ({
             label: v === "subscribed" ? "Newsletter: subscribed" : v === "none" ? "Newsletter: not subscribed" : "Newsletter: opted out",
             checked: consentFilter === v, onSelect: () => setConsentFilter(consentFilter === v ? "all" : v),
@@ -336,7 +344,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           ...allTags.map((t) => ({ label: `Tag: ${t}`, checked: tagFilter === t, onSelect: () => setTagFilter(tagFilter === t ? "" : t) })),
           ...(countries.length > 1 ? countries.map((c) => ({ label: `Country: ${c.country} (${c.count})`, checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
           ...groups.map((g) => ({ label: `Group: ${g.name}`, checked: currentGroup?.id === g.id, onSelect: () => (currentGroup?.id === g.id ? clearFilters() : applyGroup(g.id)) })),
-          ...(filtered && !currentGroup ? [{ label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
+          ...(filtered && !currentGroup && !onlyAccounts ? [{ label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
           ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
           ...(filtered ? [{ label: "Clear filters", onSelect: clearFilters }] : []),
         ]} />
@@ -394,7 +402,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </Dialog>
 
       {open && (
-        <Dialog open size="lg" title={open.name || open.email} mark={{ node: <Initials name={open.name || open.email} size={48} /> }} description={`${open.email} · ${segLabel(open.segment)} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
+        <Dialog open size="lg" title={open.name || open.email} mark={{ node: <Initials name={open.name || open.email} size={48} /> }} description={`${open.email} · ${segLabel(open.segment)}${hasAccount(open) ? " · Has an account" : ""} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
           <CustomerDetail customer={open} tab={detailTab} onTab={setDetailTab} draft={draft} onDraft={setDraft}
             notesState={notesState} onRetryNotes={loadNotes} savingNote={savingNote} onSaveNote={saveNote} knownTags={allTags} onOpenOrder={() => setOpen(null)} showBookings={bookingsOn}
             packs={packs} services={servicesShop} onBookAgain={(again) => { void startBookAgain(again); }} />

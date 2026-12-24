@@ -44,6 +44,9 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
   "settings/plan": [
     "billing", "subscription", "trial", "card", "invoices", "bills", "upgrade", "downgrade", "plan",
   ],
+  "settings/accounts": [
+    "account", "sign in", "log in", "login", "code", "customer", "saved", "wishlist", "address", "cancel", "add to order", "review",
+  ],
   "settings/refer": [
     "refer", "referral", "invite", "friend", "recommend", "free month", "share",
   ],
