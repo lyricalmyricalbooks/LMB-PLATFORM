@@ -63,9 +63,10 @@ export function offerStart(doc: OfferDoc): OfferAnswers {
   const kind = shopKindOf(doc);
   const picked = Array.isArray(doc?.productGroups) ? (doc.productGroups as unknown[]) : [];
   // A product shop with no picks yet starts with nothing chosen, so it says what it sells instead of keeping a guess.
+  // Books is one of those picks: a skipped question doesn't tick it (sellsBooks reads "no answer" as a bookshop).
   const groups = picked.length ? groupsFor(doc) : [];
   const otherText = otherWords(doc?.otherSells);
-  return { kind, groups, books: kind === "products" && sellsBooks(sells), does: sellsServices(sells) ? (sells as string) : "", lead: leadSideOf(doc),
+  return { kind, groups, books: kind === "products" && !!sells && sellsBooks(sells), does: sellsServices(sells) ? (sells as string) : "", lead: leadSideOf(doc),
     other: !!otherText, otherText, serviceText: otherWords(doc?.otherService) };
 }
 
@@ -92,7 +93,8 @@ export function offerChange(a: OfferAnswers, doc: OfferDoc, at: string) {
   if (a.kind === "products") {
     const groups = a.books && !a.groups.includes("books") ? (["books", ...a.groups] as TypeGroupId[]) : a.groups;
     const ordered = TYPE_GROUPS.map((g) => g.id).filter((id) => groups.includes(id));
-    const sells = a.books ? (sellsBooks(was) ? (was as string) : "books") : goodsSellsFor(ordered);
+    // `was` is empty for a shop that skipped the question at sign-up, and the shop's rules refuse an empty answer.
+    const sells = a.books ? (was && sellsBooks(was) ? was : "books") : goodsSellsFor(ordered);
     return { sells, productGroups: ordered, ...own, offer: { at } };
   }
   const ordered = TYPE_GROUPS.map((g) => g.id).filter((id) => a.groups.includes(id));

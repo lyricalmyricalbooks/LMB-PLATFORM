@@ -88,3 +88,9 @@ export function openButtonLabel(stepsLeft: number | null, runLeft: number | null
   if (!n) return "Open to shoppers";
   return runLeft != null ? `Open · ${n} to go` : `Open to shoppers · ${n} ${n === 1 ? "step" : "steps"}`;
 }
+
+/** The same button on a phone. Never just "Open": beside "Closed" that read as the shop being both. */
+export function openButtonShort(stepsLeft: number | null, runLeft: number | null = null): string {
+  const n = runLeft ?? stepsLeft;
+  return n ? `${n} to go` : "Open shop";
+}

@@ -34,7 +34,7 @@ export function ServicesStage({ bookings, onDone, onOpen, onBringAll }: {
     if (busy) return;
     setBusy(true); setError("");
     try { await onDone({ at: new Date().toISOString(), skipped: true }); }
-    catch (e) { setError(friendlyError(e, "your shop")); setBusy(false); }
+    catch (e) { setError(friendlyError(e, "save this step")); setBusy(false); }
   };
 
   if (bookings === undefined) return <StageFrame title={TITLE}><LoadingState label="Opening your calendar…" /></StageFrame>;

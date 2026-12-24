@@ -81,7 +81,7 @@ export default function MakeItYours({ settings, first, onLeave, onSaved, onStudi
       if (dirty) await publishWebsite(settings, (d) => change(d, url));
       await onSaved(choices.find((c) => c.id === picked)?.style ?? null);
     } catch (e) {
-      setError(friendlyError(e, "your website"));
+      setError(friendlyError(e, "save your website"));
       setBusy(false);
     }
   };

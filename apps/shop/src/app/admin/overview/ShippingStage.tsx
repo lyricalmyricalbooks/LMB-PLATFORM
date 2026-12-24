@@ -92,7 +92,7 @@ export function ShippingStage({ settings, onDone, onOpen }: {
     try {
       await onDone({ at: new Date().toISOString(), ...marker });
     } catch (e) {
-      setError(friendlyError(e, "your shipping"));
+      setError(friendlyError(e, "save your shipping"));
       setBusy(false);
     }
   };
@@ -129,7 +129,7 @@ export function ShippingStage({ settings, onDone, onOpen }: {
     if (busy) return;
     setBusy(true); setError("");
     try { if (await saveFrom()) await onDone({ at: new Date().toISOString(), skipped: true }); }
-    catch (e) { setError(friendlyError(e, "your shipping")); }
+    catch (e) { setError(friendlyError(e, "save your shipping")); }
     finally { setBusy(false); }
   };
 
@@ -174,7 +174,7 @@ export function ShippingStage({ settings, onDone, onOpen }: {
       const boxes = kindStarterParcels(sells);
       if (boxes.length && !((await adminApi.getParcelPresets()) || []).length) await adminApi.saveParcelPresets(boxes);
     } catch (e) {
-      setError(friendlyError(e, "your shipping"));
+      setError(friendlyError(e, "save your shipping"));
       setBusy(false);
       return;
     }

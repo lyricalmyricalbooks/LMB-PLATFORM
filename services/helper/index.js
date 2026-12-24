@@ -134,10 +134,15 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
   const config = readHelperConfig(env);
 
-  const costMicros = (model, inTokens, outTokens) => Math.ceil(inTokens * config.prices[model].in + outTokens * config.prices[model].out);
+  /** `cachedTokens`: the part of `inTokens` Google charged at its lower price for repeated text. */
+  const costMicros = (model, inTokens, outTokens, cachedTokens = 0) => {
+    const price = config.prices[model];
+    const cached = Math.min(Math.max(cachedTokens, 0), inTokens);
+    return Math.ceil((inTokens - cached) * price.in + cached * price.cached + outTokens * price.out);
+  };
   /** The models to try, first to last. PDFs go straight to the backup: the first one can't read them. */
   const modelsFor = (clean, second) => [...new Set(clean.pdfs || second ? [config.backup] : [config.model, config.backup])];
-  /** The most the call could cost: every model it may try, each reading and writing all it can. */
+  /** The most the call could cost: every model it may try, each reading and writing all it can, nothing at the lower price. */
   const mostFor = (clean, reads, second) => modelsFor(clean, second).reduce((total, model) => total + costMicros(model, reads, clean.body.generationConfig.maxOutputTokens), 0);
 
   let failsInARow = 0;
@@ -162,7 +167,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
       try {
         const got = await model(name, clean.body, { timeoutMs: i < models.length - 1 ? FIRST_TIMEOUT_MS : BACKUP_TIMEOUT_MS });
         const used = got?.usageMetadata ?? {};
-        spent += costMicros(name, Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0));
+        spent += costMicros(name, Number(used.promptTokenCount) || 0, (Number(used.candidatesTokenCount) || 0) + (Number(used.thoughtsTokenCount) || 0), Number(used.cachedContentTokenCount) || 0);
         data = got;
         answered = name;
         if (name === config.model) firstModelDid(true);
