@@ -6,6 +6,7 @@ import {
   footerGroup, footerLinkGroups, GROUP_COPY, isAutomatic, LINK_COPY, namedFooterItems, namedGroups, automaticFooterItems, type FooterLinkGroup,
 } from "../../features/site/footerNavigation";
 import { footerDesign, footerSignup, type FooterDesign } from "../../features/site/footerStyle";
+import { BAR_PIECES, footerSpot, type BarPiece, type FooterSpot } from "../../features/site/footerPlaces";
 import { catName } from "../../features/site/navItems";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
 import { shopName } from "../../features/site/shopIdentity";
@@ -111,6 +112,20 @@ export const addableFooterPieces = (design: any, settings: any): FooterPieceId[]
 
 /** The sign-up inside the footer, or in its own band just above it. The Card layout always holds it. */
 export const setSignupPlace = (design: any, inside: boolean): any => all(design, { hideNewsletter: false, footerSignup: inside });
+
+// ── Where a piece of the bottom line sits ──
+const isBarPiece = (id: string): id is BarPiece => (BAR_PIECES as readonly string[]).includes(id);
+/** Null for a piece that has no place to pick, "" when the social icons sit under the name. */
+export function footerPieceSpot(design: any, id: FooterPieceId): FooterSpot | "" | null {
+  if (!isBarPiece(id)) return null;
+  const look = footerLook(design);
+  return id === "social" && look.footerSocialPlace === "brand" ? "" : footerSpot({ ...look, footerPlaces: design?.footerPlaces }, id);
+}
+export function placeFooterPiece(design: any, id: FooterPieceId, spot: FooterSpot): any {
+  if (!isBarPiece(id)) return design;
+  const next = id === "social" && footerLook(design).footerSocialPlace === "brand" ? all(design, { footerSocialPlace: undefined }) : design;
+  return { ...next, footerPlaces: { ...(next.footerPlaces || {}), [id]: spot } };
+}
 
 // ── Links ────────────────────────────────────────────────────────────────────────────────────────
 /**

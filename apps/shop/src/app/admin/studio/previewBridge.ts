@@ -144,7 +144,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(d.type==='TYPE_HERE')typeHere(d,30);
     if(d.type==='HOVER_NODE'){var h=typeof d.key==='string'?findNode(d.key):null;place(hover,h,h?nodeLabel(h):'');}
     if(d.type==='HIGHLIGHT_NODE'&&typeof d.key==='string'){var n=findNode(d.key);if(!n)return;reveal(n);setTimeout(function(){place(hover,n,nodeLabel(n));},400);}
-    if(d.type==='OPEN_OVERLAY'&&(d.overlay==='cart'||d.overlay==='search'||d.overlay==='popup'||d.overlay==='cookie'||d.overlay==='close')){window.__studioOpenOverlay=d.overlay;window.dispatchEvent(new CustomEvent('fm:studio-open-overlay',{detail:{overlay:d.overlay}}));scheduleScan();}
+    if(d.type==='OPEN_OVERLAY'&&(d.overlay==='cart'||d.overlay==='search'||d.overlay==='popup'||d.overlay==='cookie'||d.overlay==='menu'||d.overlay==='close')){window.__studioOpenOverlay=d.overlay;window.dispatchEvent(new CustomEvent('fm:studio-open-overlay',{detail:{overlay:d.overlay}}));scheduleScan();}
     if(d.type==='SELECT_NODE'){place(hover,null);selectedKey=typeof d.key==='string'?d.key:null;if(selectedKey){selected=null;block=null;}draw();var sn=selectedKey&&findNode(selectedKey);if(sn){if(d.scroll)reveal(sn);send(elementInfo(sn,'ELEMENT_INFO'));}}
   });
   // Make it yours: Studio points at words (the shop's name, a part's heading) and the owner is typing in them. The page

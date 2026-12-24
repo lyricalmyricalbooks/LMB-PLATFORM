@@ -132,10 +132,29 @@ export function busyRecords(records: any): any {
   post("bowls", "P-310", 4, 9, 1); post("cardigan", "P-314", 2, 7, 1); post("mug", "P-318", 6, 5, 2); post("print", "OLD-7", 9, 4, 1); post("tea", "P-322", 11, 3, 3);
   const dear: Array<[string, string, number, number, number]> = [["stool", "S-101", 4, 12, 41.2], ["plates", "S-107", 9, 14, 27.5], ["towels", "S-112", 3, 9, 15.8]];
   dear.forEach(([item, num, who, paid]) => post(item, num, who, 20, 1, { shippingPaid: paid, shipped: true }));
-  const businessExpenses = [...(records.taxCenter?.businessExpenses || []), ...dear.map(([, num, , , cost]) => ({ id: `ship-${num}`, cat: "Shipping & Postage", desc: "Parcel", amount: cost, baseAmount: cost, date: day(19), shippingOrderNumber: num, shippingMatchStatus: "matched" }))];
+  const businessExpenses = [...(records.taxCenter?.businessExpenses || []), ...dear.map(([, num, , , cost]) => ({ id: `ship-${num}`, cat: "Shipping & Postage", desc: "Parcel", amount: cost, baseAmount: cost, date: day(19), shippingOrderNumber: num, shippingMatchStatus: "matched" })), ...spent()];
   const thisYear = Number(day(0).slice(0, 4)), monthNow = Number(day(0).slice(5, 7));
   const closedRows = Array.from({ length: Math.max(0, monthNow - 2) }, (_, i) => ({ id: `${thisYear}-${String(i + 1).padStart(2, "0")}`, at: new Date(Date.UTC(thisYear, i + 1, 3, 15)).toISOString(), by: "Fern Avery" }));
-  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
+  const costLimits = { [thisYear]: { "Rent & Utilities": 3300, "Booths & Fairs": 1100, "Materials & Supplies": 1500, "Marketing & Advertising": 1400, "Software & Subscriptions": 600, "Shipping & Postage": 400 } };
+  const homeYears = { [thisYear]: { way: "share", unit: "rooms", room: 1, home: 5, hours: 0, months: 12, costs: { rent: 14400, power: 1860, insurance: 420, tax: 0, upkeep: 0, other: 0 } } };
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, costLimits, homeYears, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
+}
+
+/** A year of a small maker's spending: rent, clay, fairs, one thing logged twice and a kiln claimed as a big purchase. */
+function spent() {
+  const slip = "/icon.svg";
+  const cost = (id: string, ago: number, cat: string, desc: string, vendor: string, amount: number, taxPaid = 0, more: any = {}) => ({ id, date: day(ago), cat, desc, vendor, amount, baseAmount: amount, taxPaid, currency: "CAD", ...(more.receipt === null ? {} : { receipt: slip }), ...more, ...(more.receipt === null ? { receipt: "" } : {}) });
+  return [
+    ...Array.from({ length: 10 }, (_, i) => cost(`sp-rent${i}`, 23 + i * 30, "Rent & Utilities", "Studio rent", "Dovercourt Studios", 300, 34.51)),
+    cost("sp-clay", 2, "Materials & Supplies", "Clay, 4 boxes", "Northside Clay", 186.4, 21.44), cost("sp-tape1", 11, "Materials & Supplies", "Packing tape", "Paper & Box Co.", 23.6, 2.71), cost("sp-tape2", 12, "Materials & Supplies", "Packing tape", "Paper & Box Co.", 23.6, 2.71),
+    cost("sp-glaze", 64, "Materials & Supplies", "Glaze and brushes", "Northside Clay", 412, 47.4), cost("sp-boxes", 90, "Materials & Supplies", "Mailing boxes, 500", "Paper & Box Co.", 638, 73.4),
+    cost("sp-fair", 19, "Booths & Fairs", "Table at Winter Makers Fair", "Winter Makers Fair", 640, 73.63), cost("sp-fair2", 170, "Booths & Fairs", "Summer market, two days", "Harbourfront Market", 520, 59.82),
+    cost("sp-ads", 41, "Marketing & Advertising", "Postcards for the holidays", "Example Print Co.", 288, 33.13), cost("sp-photos", 120, "Marketing & Advertising", "Product photos", "Lena Park", 620, 0, { receipt: null }),
+    cost("sp-soft", 33, "Software & Subscriptions", "Photo editing, one year", "Pixel Desk", 312, 35.89), cost("sp-soft2", 200, "Software & Subscriptions", "Design program, one year", "Drawline", 300, 34.51),
+    cost("sp-ins", 210, "Insurance", "Shop insurance", "Maple Mutual", 540), cost("sp-lunch", 19, "Meals & Entertainment", "Lunch at the fair", "Corner Deli", 32.4, 0, { receipt: null }),
+    cost("sp-kiln", 75, "Equipment & Tools", "Electric kiln", "Potter’s House", 3890, 447.52, { capital: true, big: { kind: "equipment", name: "Electric kiln", part: 100 } }),
+    cost("sp-laptop", 260, "Equipment & Tools", "Laptop", "Byte Shop", 1690, 194.42, { capital: true, big: { kind: "computer", name: "Laptop", part: 80 } }),
+  ];
 }
 
 /** Product pages opened each day, by this shop's own products. */

@@ -36,6 +36,8 @@ win.__studioPreviewState = { settings: { ...shopSettings, design }, books: sampl
   // `services=starter`: the starter's own services and team, with their photos, in place of the general samples.
   ...(theme && params.get("services") === "starter" ? starterBookingSamples(theme) : {}) };
 win.__studioPreviewStatus = "live";
+// `launch=early`: a product in early access as someone let in sees it (features/site/earlyAccess.ts).
+win.__studioLaunchView = params.get("launch") || "";
 win.__a11yThemes = [STARTING_LOOK, ...(THEME_LIBRARY as any[]).map(t => t.id)];
 
 const path = params.get("path") || "/";

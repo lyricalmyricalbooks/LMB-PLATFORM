@@ -7,10 +7,10 @@
 // becomes a drop-down listing them (Studio › Menus › Shop categories › "Sits under").
 
 export type NavItem =
-  | { kind: "category"; key: string; label: string; category: any; children: any[] }
+  | { kind: "category"; key: string; label: string; category: any; children: any[]; /** Its drop-down opens as photo cards. */ photos?: boolean }
   | { kind: "page"; key: string; label: string; page: any }
   /** Style › Header layout › "Shop link": every product (`to`), with the shop's categories under it in "menu" mode. */
-  | { kind: "link"; key: string; label: string; to: string; children: any[] }
+  | { kind: "link"; key: string; label: string; to: string; children: any[]; photos?: boolean }
   /** One of the owner's own links (`design.menus.header`), in the same list as the rest (`navOneList`). */
   | { kind: "own"; key: string; label: string; to: string; item: MenuItem; children: any[] };
 
@@ -81,8 +81,8 @@ export function withShopLink(items: NavItem[], design: any, label: string): NavI
   return [shop, ...(mode === "menu" || mode === "only" ? items.filter((i) => i.kind !== "category") : items)];
 }
 
-/** What the owner changed about one link of the menu: another word for it, or hidden (`design.navLinkOverrides`, by key). */
-export type NavLinkOverride = { label?: string; hidden?: boolean };
+/** What the owner changed about one link of the menu: another word for it, hidden, its drop-down as photo cards, its own picture there (`design.navLinkOverrides`, by key). */
+export type NavLinkOverride = { label?: string; hidden?: boolean; photos?: boolean; image?: string };
 export const menuKey = (item: MenuItem) => `menu:${item.id}`;
 /** What a category's link says: the owner's own word for it, or its name. */
 export const navWord = (category: any): string => category?.navLabel || catName(category);
@@ -95,14 +95,15 @@ export function oneListItems(design: any, categories: any[], pages: any[], shopL
   const own: Record<string, NavLinkOverride> = design?.navLinkOverrides || {};
   const shown = (key: string) => hidden || own[key]?.hidden !== true;
   const word = (item: NavItem): NavItem => (own[item.key]?.label ? { ...item, label: own[item.key].label! } : item);
+  const picture = (key: string) => (own[key]?.image ? { navImage: own[key].image } : {});
   const items = buildNavItems(categories, pages, undefined, drafts).map(word).map((item) => (item.kind !== "category" ? item : {
-    ...item, children: item.children.filter((c) => shown(`cat:${c.id}`)).map((c) => ({ ...c, navLabel: own[`cat:${c.id}`]?.label })),
+    ...item, ...(own[item.key]?.photos ? { photos: true } : {}), children: item.children.filter((c) => shown(`cat:${c.id}`)).map((c) => ({ ...c, navLabel: own[`cat:${c.id}`]?.label, ...picture(`cat:${c.id}`) })),
   }));
   const mode = shopLinkMode(design);
   const cats = items.filter((i): i is NavItem & { kind: "category" } => i.kind === "category" && shown(i.key));
-  const under = mode === "menu" ? cats.map((c) => ({ ...(typeof c.category === "object" ? c.category : {}), id: c.key.slice(4), name: catName(c.category), navLabel: c.label })) : [];
+  const under = mode === "menu" ? cats.map((c) => ({ ...(typeof c.category === "object" ? c.category : {}), id: c.key.slice(4), name: catName(c.category), navLabel: c.label, ...picture(c.key) })) : [];
   const list: NavItem[] = [
-    ...(mode === "off" ? [] : [{ kind: "link" as const, key: "shop", label: shopLabel, to: "/collections/all", children: under }]),
+    ...(mode === "off" ? [] : [{ kind: "link" as const, key: "shop", label: shopLabel, to: "/collections/all", children: under, ...(own.shop?.photos ? { photos: true } : {}) }]),
     ...items.filter((i) => i.kind !== "category" || (mode !== "menu" && mode !== "only")),
     ...((design?.menus?.header || []) as MenuItem[]).map((item) => ({ kind: "own" as const, key: menuKey(item), label: item.label, to: resolveHref(item), item, children: item.children || [] })),
   ].filter((i) => shown(i.key));

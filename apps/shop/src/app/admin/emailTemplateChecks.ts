@@ -12,7 +12,7 @@ export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
   | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "payment_failed"
-  | "order_picked_up" | "still_thinking" | "price_drop" | "launch_joined" | "launch_out" | "first_hello" | "missed_you" | "abandoned_cart_step2" | "abandoned_cart_step3" | "welcome_offer";
+  | "order_picked_up" | "still_thinking" | "price_drop" | "launch_joined" | "launch_early" | "launch_out" | "first_hello" | "missed_you" | "abandoned_cart_step2" | "abandoned_cart_step3" | "welcome_offer";
 
 export type TemplateFields = {
   subject: string; body: string; buttonText: string; signoff: string; enabled?: boolean;
@@ -44,6 +44,7 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   still_thinking: ["item_title", "item_price", "items_table", "shop_name"],
   price_drop: ["item_title", "item_price", "price_off", "items_table", "shop_name"],
   launch_joined: ["item_title", "launch_date", "items_table", "shop_name"],
+  launch_early: ["customer_name", "item_title", "launch_date", "items_table", "shop_name"],
   launch_out: ["item_title", "items_table", "shop_name"],
   first_hello: ["customer_name", "item_title", "items_table", "shop_name"],
   missed_you: ["customer_name", "items_table", "shop_name"],

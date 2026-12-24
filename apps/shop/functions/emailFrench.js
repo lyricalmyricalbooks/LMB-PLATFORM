@@ -155,6 +155,12 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     buttonText: "Revoir",
     signoff: "L'équipe {{shop_name}}",
   },
+  launch_early: {
+    subject: "Avant tout le monde",
+    body: "Bonjour {{customer_name}},\n\n{{item_title}} : à vous dès maintenant. En vente pour tous {{launch_date}}.\n\n{{items_table}}",
+    buttonText: "Acheter maintenant",
+    signoff: "L'équipe {{shop_name}}",
+  },
   launch_out: {
     subject: "En vente maintenant : {{item_title}}",
     body: "Vous nous aviez demandé de vous prévenir : voilà!\n\n{{items_table}}",

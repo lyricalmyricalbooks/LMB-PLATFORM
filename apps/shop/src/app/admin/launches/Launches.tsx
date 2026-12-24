@@ -12,6 +12,7 @@ import { OneLaunchPage } from "./OneLaunch";
 import { launchesApi, peopleCsv, type ComingLaunch, type LaunchList, type PastLaunch } from "./launchesApi";
 import { joinBars, takeReopened } from "./launchBits";
 import { clockWords, dayWords, untilWords } from "./launchDates";
+import { beforeWords, whoWords } from "./earlyWords";
 import "../emailSender.css";
 import "../bringBack.css";
 import "./launches.css";
@@ -71,7 +72,7 @@ export function Launches({ settings }: { settings: any }) {
       {confirmNode}
     </>
   );
-  if (openId) return <><OneLaunchPage key={openId} id={openId} round={round} settings={settings} onBack={() => setOpenId("")} actionsFor={actionsFor} />{extras}</>;
+  if (openId) return <><OneLaunchPage key={openId} id={openId} round={round} settings={settings} onBack={() => setOpenId("")} onAddDate={setDating} onSaved={again} actionsFor={actionsFor} />{extras}</>;
   if (failed) return <ErrorState title="Your launches couldn't be loaded" description="Nothing has been changed. Check your connection, then try again." onRetry={() => { void load(); }} />;
   if (!list) return <LoadingState label="Loading…" />;
 
@@ -96,7 +97,7 @@ export function Launches({ settings }: { settings: any }) {
         {next ? (
           <BoardTile title="Next launch" tone="lilac" className="lm-next" media={next.photo ? <img className="lm-hero" src={next.photo} alt="" /> : undefined}>
             <p className="rp-btile-big" data-size="name" data-long={longWord(next.title)}>{next.title}</p>
-            <p className="rp-btile-line">{next.launchAt ? `${dayWords(next.launchAt)}, ${clockWords(next.launchAt)}.` : "No date yet."}</p>
+            <p className="rp-btile-line">{next.launchAt ? `${dayWords(next.launchAt)}, ${clockWords(next.launchAt)}.` : "No date yet."}{next.early && next.early.people > 0 && <><br />{whoWords(next.early.who, next.early.people)} {next.early.people === 1 ? "gets" : "get"} in {beforeWords(Math.round((Date.parse(next.launchAt) - Date.parse(next.early.at)) / 60000))}.</>}</p>
             <div className="rp-btile-foot"><SecondaryButton onClick={() => setOpenId(next.id)}>Open</SecondaryButton></div>
           </BoardTile>
         ) : (
@@ -132,7 +133,7 @@ export function Launches({ settings }: { settings: any }) {
                   <Photo src={l.photo} name={l.title} size={56} />
                   <button type="button" className="lm-name" onClick={() => setOpenId(l.id)}><strong>{l.title}</strong><em>{at ? `${dayWords(at)}${coming ? `, ${clockWords(at)}` : ""}` : "No date yet"}</em></button>
                   <span className="lm-note">{coming ? (at ? untilWords(at) : "Add one when you know it") : ""}</span>
-                  <StepTrack of={2} step={coming ? 1 : 2} text={coming ? "Gathering names" : "On sale"} />
+                  <StepTrack of={coming?.early ? 3 : 2} step={!coming ? 2 : coming.early && Date.parse(coming.early.at) <= Date.now() ? 2 : 1} text={!coming ? "On sale" : coming.early && Date.parse(coming.early.at) <= Date.now() ? "Early access is open" : "Gathering names"} />
                   <span className="lm-num">{people === null ? null : <><b>{people.toLocaleString("en-US")}</b>{coming ? "waiting" : people === 1 ? "was waiting" : "were waiting"}</>}</span>
                   <MoreMenu label={`More for ${l.title}`} actions={actionsFor({ id: l.id, title: l.title, launchAt: coming?.launchAt || "", waiting: people || 0, upcoming: !!coming })} />
                 </li>

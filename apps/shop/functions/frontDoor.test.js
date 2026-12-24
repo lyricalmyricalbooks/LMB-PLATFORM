@@ -22,7 +22,7 @@ const FILES = {
   "shops/press-a/site/google0123456789abcdef.html": "google-site-verification: google0123456789abcdef.html",
 };
 
-function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>", routeCheck = null, missed = null } = {}) {
+function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>", routeCheck = null, missed = null, campaignLink = null } = {}) {
   const reads = { addresses: 0, files: [], shell: 0 };
   const rootDb = () => ({
     collection: name => ({
@@ -45,7 +45,7 @@ function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>
     }),
   });
   const fetch = async url => { reads.shell++; expect(url).toBe("https://lmb-test-shop.web.app/spa.html"); return { ok: true, text: async () => shell }; };
-  const answer = frontDoor({ rootDb, bucket, loadShop: async id => SHOPS[id] ?? null, shellUrl: () => "https://lmb-test-shop.web.app/spa.html", fetch, log: { error() {} }, usage, routeCheck, missed });
+  const answer = frontDoor({ rootDb, bucket, loadShop: async id => SHOPS[id] ?? null, shellUrl: () => "https://lmb-test-shop.web.app/spa.html", fetch, log: { error() {} }, usage, routeCheck, missed, campaignLink });
   const ask = async (host, path, method = "GET", { url, headers = {} } = {}) => {
     const out = { headers: {} };
     const res = {
@@ -470,5 +470,16 @@ describe("addresses that lead nowhere", () => {
     expect((await ask("press-a.example", "/books/gone", "GET", { headers: { referer: "https://blog.example/a" } })).status).toBe(404);
     await ask("press-a.example", "/books/old"); await ask("press-a.example", "/books/here"); await ask("press-a.example", "/books/gone", "HEAD");
     expect(told).toEqual([{ shop: "press-a", path: "/books/gone", referrer: "https://blog.example/a", host: "press-a.example" }]);
+  });
+});
+
+describe("campaign links", () => {
+  it("send the visitor on, counting people only, and are never kept", async () => {
+    const asked = [];
+    const { ask } = door({ campaignLink: async (visit) => { asked.push(visit); return "/products/mug?utm_medium=link"; } });
+    const out = await ask("press-a.example", "/go/winter-market", "GET", { headers: { "user-agent": "Mozilla/5.0 (iPhone) Safari/604.1" } });
+    expect([out.status, out.headers.Location, out.headers["Cache-Control"]]).toEqual([302, "/products/mug?utm_medium=link", "private, no-store"]);
+    await ask("www.press-b.example", "/go/winter-market", "GET", { headers: { "user-agent": "Googlebot/2.1" } });
+    expect(asked.map((v) => [v.shop, v.slug, v.counts])).toEqual([["press-a", "winter-market", true], ["press-b", "winter-market", false]]);
   });
 });

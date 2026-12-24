@@ -22,5 +22,6 @@ export async function qrPicture(url: string, cell = 6): Promise<string> {
   const qr = qrcode(0, "M");
   qr.addData(url);
   qr.make();
-  return qr.createDataURL(cell, 4);
+  // The edge is counted in pixels: a code needs four squares of white around it to scan reliably.
+  return qr.createDataURL(cell, cell * 4);
 }

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, type RefObject, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { CalendarDays, GraduationCap, Heart, HeartHandshake, Search, ShoppingCart, Ticket, User as UserIcon, X } from "lucide-react";
 import { useCart } from "../../CartContext";
@@ -25,6 +25,7 @@ import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
 import { buildNavItems, catName as nameOf, childCategories, headerNav, navWord, referenceNavCategories, splitNavigation, usesReferenceHeader, type NavItem } from "./navItems";
 import { useWideScreen } from "./useWideScreen";
+import { headerPlaces, OWN_HEADER_CSS, phoneLogoSide, type PlacedPiece } from "./headerPlaces";
 import { isExternal, resolveHref, type MenuItem } from "./storeMenu";
 // Search loads the first time it opens (button, Ctrl/⌘+K or Studio's Search pop-over), not with every page.
 const SearchOverlay = lazy(() => import("./SearchOverlay").then(m => ({ default: m.SearchOverlay })));
@@ -131,25 +132,28 @@ function NavEntry({ target, style, className }: { target: Target; style: CSSProp
 }
 
 /** An own link's sub-links for a drop-down; a sub-link's own links follow it. */
-const ownEntries = (items: MenuItem[], here: string): Target[] => items.flatMap((item) => {
+const ownEntries = (items: MenuItem[], here: string, photoOf?: (to: string) => string | undefined): Target[] => items.flatMap((item) => {
   const to = resolveHref(item);
-  return [{ key: `menu:${item.id}`, label: item.label, to, active: !isExternal(item) && to !== "/" && here.endsWith(to) }, ...ownEntries(item.children || [], here)];
+  return [{ key: `menu:${item.id}`, label: item.label, to, active: !isExternal(item) && to !== "/" && here.endsWith(to), ...(photoOf ? { photo: item.image || photoOf(to) } : {}) }, ...ownEntries(item.children || [], here, photoOf)];
 });
 
 /** One of the owner's own links in the bar (one list of links): a link, a drop-down of its sub-links, or a mega menu. */
-function OwnNavItem({ item, here, design, copyDesign, styleOf, className }: {
-  item: NavItem & { kind: "own" }; here: string; design: any; copyDesign: any; styleOf: (active: boolean) => CSSProperties; className: string;
+function OwnNavItem({ item, here, design, copyDesign, styleOf, className, photoOf }: {
+  item: NavItem & { kind: "own" }; here: string; design: any; copyDesign: any; styleOf: (active: boolean) => CSSProperties; className: string; photoOf?: (to: string) => string | undefined;
 }) {
   const [own] = ownEntries([{ ...item.item, children: [] }], here);
-  const entries = ownEntries(item.item.children || [], here);
+  const photos = item.item.photos === true;
+  const entries = ownEntries(item.item.children || [], here, photos ? photoOf : undefined);
   if (!entries.length) return <NavEntry target={own} className={className} style={styleOf(own.active)} />;
   const on = entries.some((entry) => entry.active);
-  if (item.item.mega === true) return <MegaMenuItem item={item.item} design={design} linkStyle={styleOf(on)} className={className} />;
-  return <NavDropdown design={design} copyDesign={copyDesign} label={item.label} linkStyle={styleOf(on)} className={className} studioTarget={false} hideAll all={own} entries={entries} />;
+  if (item.item.mega === true && !photos) return <MegaMenuItem item={item.item} design={design} linkStyle={styleOf(on)} className={className} />;
+  return <NavDropdown design={design} copyDesign={copyDesign} label={item.label} linkStyle={styleOf(on)} className={className} studioTarget={false} hideAll photos={photos} all={own} entries={entries} />;
 }
 
 /** The desktop category bar: categories, drop-downs for sub-categories, and in-menu pages. */
-function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink, plain = false }: {
+function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink, photoOf, plain = false }: {
+  /** The picture of what an address leads to, for links that open as photo cards. */
+  photoOf?: (to: string) => string | undefined;
   /** The big-name header: only the links, in that header's own type; it draws the row (and its Studio hook) itself. */
   plain?: boolean;
   navRef: RefObject<HTMLElement | null>;
@@ -184,9 +188,9 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
           const on = own.active || entries.some((entry) => entry.active);
           return <NavDropdown key={item.key} design={design} copyDesign={copyDesign} label={item.label}
             linkStyle={{ ...navLinkStyle(design, on, color), ...(stickers ? stickerPillStyle(design, index, on) : {}) }}
-            className={linkClass} all={{ ...own, key: `${item.key}:all` }} entries={entries} more={more} />;
+            className={linkClass} all={{ ...own, key: `${item.key}:all` }} entries={entries} more={more} photos={item.photos} />;
         }
-        if (item.kind === "own") return <OwnNavItem key={item.key} item={item} here={activeLink || ""} design={design} copyDesign={copyDesign} className={linkClass}
+        if (item.kind === "own") return <OwnNavItem key={item.key} item={item} here={activeLink || ""} design={design} copyDesign={copyDesign} className={linkClass} photoOf={photoOf}
           styleOf={(on) => ({ ...navLinkStyle(design, on, color), ...(stickers ? stickerPillStyle(design, index, on) : {}) })} />;
         if (item.kind === "page") {
           const target = pageTarget(item);
@@ -215,7 +219,7 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
               linkStyle={{ ...navLinkStyle(design, branchActive, color), ...(stickers ? stickerPillStyle(design, index, branchActive) : {}) }}
               className={linkClass}
               all={{ ...own, key: `${item.key}:all` }}
-              entries={entries} more={more}
+              entries={entries} more={more} photos={item.photos}
             />
           );
         }
@@ -376,7 +380,7 @@ function WordsCartButton({ copyDesign, label, color }: { copyDesign: any; label?
   );
 }
 
-function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
+function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCount, showAdmin, cartButton, bookButton, only }: {
   flags: any;
   copyDesign: any;
   color: string;
@@ -388,7 +392,10 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
   cartButton: ReactNode;
   /** The "Book a time" button a website that leads with booking shows beside (or instead of) the bag. */
   bookButton: ReactNode;
+  /** Header layout › Your own draws each piece where the owner put it: only this one. */
+  only?: PlacedPiece | "admin";
 }) {
+  const draws = (id: PlacedPiece | "admin") => !only || only === id;
   // Currency, light and dark, and language: small phones have them in the menu instead.
   const roomForChoices = useWideScreen("(max-width:639.98px)");
   const bookingsLive = useBookingsLive();
@@ -409,7 +416,7 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
   const phoneBagOnly = flags?.phoneHeaderBagOnly === true ? " max-md:hidden" : "";
   return (
     <>
-      {search && !flags?.hideHeaderSearch && (search === "word" ? (
+      {draws("search") && search && !flags?.hideHeaderSearch && (search === "word" ? (
         // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word on computers; phones,
         // short of room beside the bag word, keep the small search icon so search is one tap away there too.
         <>
@@ -425,27 +432,27 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
           <Search size={14} />
         </button>
       ))}
-      {showBookings && !bookingsLead && (
+      {draws("bookings") && showBookings && !bookingsLead && (
         <Link to="/book" aria-label={getCopy(copyDesign, "bookTimeNavLink")} title={getCopy(copyDesign, "bookTimeNavLink")} data-header-bookings style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <CalendarDays size={14} aria-hidden="true" />
         </Link>
       )}
-      {eventsLinkShown(eventsLive, flags) && (
+      {draws("events") && eventsLinkShown(eventsLive, flags) && (
         <Link to="/events" aria-label={getCopy(copyDesign, "eventsNavLink")} title={getCopy(copyDesign, "eventsNavLink")} data-header-events style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <Ticket size={14} aria-hidden="true" />
         </Link>
       )}
-      {classesLinkShown(classesLive, flags) && (
+      {draws("classes") && classesLinkShown(classesLive, flags) && (
         <Link to="/classes" aria-label={getCopy(copyDesign, "classesNavLink")} title={getCopy(copyDesign, "classesNavLink")} data-header-classes style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <GraduationCap size={14} aria-hidden="true" />
         </Link>
       )}
-      {supportLinkShown(givingLive, flags) && (
+      {draws("support") && supportLinkShown(givingLive, flags) && (
         <Link to="/support" aria-label={getCopy(copyDesign, "supportNavLink")} title={getCopy(copyDesign, "supportNavLink")} data-header-support style={tint} className={`hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <HeartHandshake size={14} aria-hidden="true" />
         </Link>
       )}
-      {!flags?.hideHeaderWishlist && (
+      {draws("saved") && !flags?.hideHeaderWishlist && (
         <Link to="/wishlist" aria-label={getCopy(copyDesign, "ariaWishlist")} data-studio-target="style:header|copy:Header" data-studio-label="Header saved items" style={tint} className={`relative hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <Heart size={14} />
           {wishlistCount > 0 && (
@@ -455,14 +462,14 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
           )}
         </Link>
       )}
-      {!flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
+      {draws("account") && !flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
         <Link to="/account" onClick={signInClick} aria-label={getCopy(copyDesign, "ariaAccount")} data-studio-target="style:header|copy:Header" data-studio-label="Header account" style={tint} className={`flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100${phoneBagOnly}`}>
           <UserIcon size={14} />
         </Link>
       )}
-      {roomForChoices && (!flags?.hideCurrencySelector || !flags?.hideThemeToggle || isBilingual(copyDesign)) && (
+      {roomForChoices && ((draws("currency") && !flags?.hideCurrencySelector) || (draws("theme") && !flags?.hideThemeToggle) || (draws("language") && isBilingual(copyDesign))) && (
         <div className="hidden items-center justify-center gap-2 sm:flex">
-          {isBilingual(copyDesign) && (() => {
+          {draws("language") && isBilingual(copyDesign) && (() => {
             const currentLang = activeLanguageFromPath(location.pathname, copyDesign);
             const nextLang = currentLang === "fr" ? "en" : "fr";
             const target = localizedPath(location.pathname, nextLang, shopLanguageOf(copyDesign));
@@ -477,24 +484,24 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
               </Link>
             );
           })()}
-          {!flags?.hideCurrencySelector && <CurrencySelector label={getCopy(copyDesign, "currencyLabel")} ariaLabel={getCopy(copyDesign, "ariaCurrency")} />}
-          {!flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
+          {draws("currency") && !flags?.hideCurrencySelector && <CurrencySelector label={getCopy(copyDesign, "currencyLabel")} ariaLabel={getCopy(copyDesign, "ariaCurrency")} />}
+          {draws("theme") && !flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
         </div>
       )}
-      {showAdmin && (
+      {draws("admin") && showAdmin && (
         <Link to="/admin" style={tint} className="mr-2 hidden items-center gap-1.5 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.2em] opacity-70 transition-all hover:opacity-100 sm:flex">
           <span data-studio-copy="navAdmin">{getCopy(copyDesign, "navAdmin")}</span>
         </Link>
       )}
-      {flags?.showSocialInHeader === true && social.length > 0 && <SocialIconRow design={copyDesign} links={social} color={color} header className="fm-hdr-social hidden items-center md:flex" />}
+      {draws("social") && flags?.showSocialInHeader === true && social.length > 0 && <SocialIconRow design={copyDesign} links={social} color={color} header className="fm-hdr-social hidden items-center md:flex" />}
       {/* Style › Header › "Button in the header": the owner's own words and link. Phones carry it in the menu. */}
-      {buttonTo && <SmartLink to={buttonTo} data-header-button="" data-studio-target="style:header|copy:Header" data-studio-label="Header button" style={{ ...tint, borderColor: "currentColor", borderRadius: Math.max(0, Math.min(999, flags?.buttonRadius ?? 999)) }}
+      {draws("button") && buttonTo && <SmartLink to={buttonTo} data-header-button="" data-studio-target="style:header|copy:Header" data-studio-label="Header button" style={{ ...tint, borderColor: "currentColor", borderRadius: Math.max(0, Math.min(999, flags?.buttonRadius ?? 999)) }}
         className="fm-hdr-button hidden min-h-9 shrink-0 items-center whitespace-nowrap border px-4 py-2 text-[12px] font-semibold transition-opacity hover:opacity-70 md:flex">
         <span data-studio-copy="headerButtonLabel">{getCopy(copyDesign, "headerButtonLabel")}</span>
       </SmartLink>}
       {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
-      {showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
-      {cartButton && flags?.headerActionsAsWords === true ? <WordsCartButton copyDesign={copyDesign} label={flags?.cartLabel} color={color} /> : cartButton}
+      {draws("bookings") && showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
+      {!draws("bag") ? null : cartButton && flags?.headerActionsAsWords === true ? <WordsCartButton copyDesign={copyDesign} label={flags?.cartLabel} color={color} /> : cartButton}
     </>
   );
 }
@@ -601,14 +608,18 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // Links split around a centred logo sit inline beside it (each half is short), unless the owner picked "below".
   const splitInline = !centered && sf?.navAroundLogo === true && shop.logoPosition === "center" && (sf?.navPlacement || "auto") === "auto";
   const market = layout === "market";
+  // Header layout › Your own: each piece where the owner put it. Phones draw the ordinary row.
+  const own = layout === "own" ? headerPlaces(sf) : null;
+  const placed = own && wide ? own : null;
   // The two search-box layouts give the box its own place in the row; the others put it with the icons.
   const search = headerSearchLook(sf);
   const boxInRow = search === "box" && (market || layout === "shelf");
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
+  const navBelow = useNavBelow(centered || market || own?.below.includes("links") ? { ...sf, navPlacement: "below" } : own ? { ...sf, navPlacement: "auto" }
+    : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
   // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
-  const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : shop.logoPosition;
+  const logoPosition = centered || layout === "split" ? "center" : layout === "rail" || market ? "left" : own ? phoneLogoSide(own) : shop.logoPosition;
   const navFit = useNavFit(sf, navRef, navBelow);
   const line = navLineProps(sf, navBelow, navFit);
 
@@ -677,6 +688,15 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const oneList = design?.navOneList === true;
   const linksHidden = sf?.hideMenuLinks === true;
   const primaryNav = headerNav({ ...sf, navOrder }, categories, pages || [], getCopy(design, "navShopLabel")).primary;
+  // A menu that opens with photos: a category's own picture, else its first product's; a product's first photo.
+  const categoryPhoto = (c: any): string | undefined => c?.imageUrl || catImages.get(nameOf(c).trim().toLowerCase());
+  const photoOf = (to: string) => {
+    const [, kind, slug] = /^\/(collections|books|products)\/([^/?#]+)/.exec(to) || [];
+    if (kind !== "collections") return slug ? (books as any[]).find((b) => b.slug === slug || b.id === slug)?.photos?.[0]?.url : undefined;
+    if (slug === "all") return (books as any[]).find((b) => b.photos?.[0]?.url)?.photos[0].url;
+    const category = categories.find((c: any) => slugify(nameOf(c)) === slug);
+    return category && categoryPhoto(category);
+  };
   const barOf = (items: typeof primaryNav, ref: typeof navRef, plain = false) => (
     <CategoryBar
       plain={plain}
@@ -688,9 +708,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       line={line}
       stickers={stickers}
       activeLink={location.pathname}
+      photoOf={photoOf}
       pageTarget={(item) => ({ key: item.key, label: item.label, to: `/page/${item.page.slug}`, active: location.pathname.endsWith(`/page/${item.page.slug}`) })}
       categoryTarget={(item) => ({ key: item.key, label: item.label, to: collectionPath(nameOf(item.category)), active: isHere(nameOf(item.category)), onSelect: picks(item.category), imageUrl: catImages.get(nameOf(item.category).trim().toLowerCase()) })}
-      childTarget={(k) => ({ key: `cat:${k.id}`, label: navWord(k), to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
+      childTarget={(k) => ({ key: `cat:${k.id}`, label: navWord(k), to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), photo: k.navImage || categoryPhoto(k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
     />
   );
   const navBar = barOf(primaryNav, navRef);
@@ -724,6 +745,48 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const cartAmount = cartTotal > 0 ? formatPrice(cartTotal)
     : placeholder != null && String(placeholder).trim() !== "" && !Number.isFinite(Number(placeholder)) ? String(placeholder) : formatPrice(Number(placeholder ?? 0));
 
+  const bagButton = showBag && (
+    <button
+      onClick={() => setIsCartOpen(true)}
+      data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
+      className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
+      style={{
+        backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+        color: buttonStyle === "solid" ? buttonText : buttonBg,
+        border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+        borderRadius: buttonRadius,
+        ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
+      }}
+    >
+      {/* The bag's name starts with its visible words, then the screen-reader words from Text & labels
+          (accessibility check, plan 8.8). */}
+      <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>
+      {cartCount > 0 && (
+        <span
+          style={{
+            backgroundColor: buttonStyle === "solid" ? buttonText : buttonBg,
+            color: buttonStyle === "solid" ? buttonBg : buttonText,
+          }}
+          className="text-[9px] font-bold px-1.5 py-0.5 rounded-full transition-colors"
+        >
+          {cartCount}
+        </span>
+      )}
+      <span className="sr-only">{getCopy(design, "ariaCart")}</span>
+    </button>
+  );
+  const piece = (id: PlacedPiece | "admin") => id === "logo" ? <Fragment key={id}>{logo}</Fragment>
+    : id === "search" && search === "box" ? <HeaderSearchBox key={id} design={flags} copyDesign={design} onSearch={onSearch} />
+    : <HeaderActions key={id} only={id} flags={flags} copyDesign={design} color={headerTextColor} search={search} onSearch={onSearch}
+      wishlistCount={wishlistCount} showAdmin={showSys} bookButton={bookButton} cartButton={bagButton} />;
+  /** One spot of "Your own": the links on their own, the pieces between them side by side (measured together, headerNav.ts). */
+  const spot = (ids: (PlacedPiece | "admin")[], links: ReactNode) => {
+    const at = ids.indexOf("links");
+    const group = (list: typeof ids, key: string) => list.length > 0 && <div key={key} data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart"
+      className="flex min-w-0 shrink-0 items-center gap-3 empty:hidden lg:gap-5">{list.map(piece)}</div>;
+    return at < 0 ? group(ids, "all") : <>{group(ids.slice(0, at), "before")}{links}{group(ids.slice(at + 1), "after")}</>;
+  };
+
   return (
     <>
       {stickers && <style>{STICKER_PILL_CSS}</style>}
@@ -732,6 +795,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       {market && <style>{MARKET_HEADER_CSS}</style>}
       {layout === "shelf" && <style>{SHELF_HEADER_CSS}</style>}
       {search === "box" && <style>{SEARCH_BOX_CSS}</style>}
+      {placed && search === "box" && <style>{OWN_HEADER_CSS}</style>}
       <AnnouncementBar barRef={barRef} design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} />
       <header
         data-section="navigation"
@@ -793,7 +857,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                       linkStyle={{ color: headerTextColor, fontSize: "inherit", fontWeight: "inherit", opacity: branchActive ? 1 : 0.7, ...ownNavLinkStyle(sf, branchActive), ...(stickers ? stickerPillStyle(sf, index, branchActive) : {}) }}
                       className={`hover:!opacity-100${stickers ? " fm-sticker-pill" : ""}`}
                       all={{ key: `${catName}:all`, label: catName, to: collectionPath(catName), active: isActive, onSelect: picks(cat) }}
-                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) }))}
+                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), photo: k.navImage || categoryPhoto(k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) }))}
                     />
                   );
                 }
@@ -826,6 +890,15 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             </div>
             <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
+        ) : placed ? (
+          <div key="own" ref={headerRowRef} data-hdr-own="" className={`fm-hdr-row mx-auto items-center gap-8 px-6 py-4 ${placed.middle.length ? "grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]" : "flex justify-between"}`}
+            style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
+            {(["left", "middle", "right"] as const).map((at) => (placed.middle.length || at !== "middle") && (
+              <div key={at} data-hdr-spot={at} className={`flex min-w-0 items-center gap-6 lg:gap-10 ${at === "right" ? "justify-end" : at === "middle" ? "justify-center" : ""}`}>
+                {spot(at === "right" ? ["admin", ...placed.right] : placed[at], !navBelow && navBar)}
+              </div>
+            ))}
+          </div>
         ) : (
           <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
@@ -855,42 +928,20 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 wishlistCount={wishlistCount}
                 showAdmin={showSys}
                 bookButton={bookButton}
-                cartButton={showBag && (
-                  <button
-                    onClick={() => setIsCartOpen(true)}
-                    data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
-                    className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
-                    style={{
-                      backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
-                      color: buttonStyle === "solid" ? buttonText : buttonBg,
-                      border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
-                      borderRadius: buttonRadius,
-                      ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
-                    }}
-                  >
-                    {/* The bag's name starts with its visible words, then the screen-reader words from Text & labels
-                        (accessibility check, plan 8.8). */}
-                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>
-                    {cartCount > 0 && (
-                      <span
-                        style={{
-                          backgroundColor: buttonStyle === "solid" ? buttonText : buttonBg,
-                          color: buttonStyle === "solid" ? buttonBg : buttonText,
-                        }}
-                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full transition-colors"
-                      >
-                        {cartCount}
-                      </span>
-                    )}
-                    <span className="sr-only">{getCopy(design, "ariaCart")}</span>
-                  </button>
-                )}
+                cartButton={bagButton}
               />
               {phoneMenu && phoneMenuWord(sf) && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
             </div>
           </div>
         )}
-        {!isReferenceCatalog && navBelow && !minimal && (
+        {placed && (placed.below.some((id) => id !== "links") || (navBelow && primaryNav.length > 0)) && (
+          <div className="border-t" style={{ borderColor: headerBorderColor }} data-hdr-spot="below">
+            <div className={`mx-auto flex items-center gap-8 px-6 ${placed.middle.includes("logo") ? "justify-center" : ""}`} style={{ maxWidth }}>
+              {spot(placed.below.includes("links") ? placed.below : [...placed.below, "links"], navBelow && <div className="min-w-0 max-w-full">{navBar}</div>)}
+            </div>
+          </div>
+        )}
+        {!placed && !isReferenceCatalog && navBelow && !minimal && (
           <div className={`border-t${phoneMenu ? " max-md:hidden" : ""}`} style={{ borderColor: headerBorderColor }}>
             <div className={`mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>

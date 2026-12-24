@@ -2924,6 +2924,38 @@ if (new URLSearchParams(location.search).get("page") === "launches") {
 // ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).
 if (new URLSearchParams(location.search).get("setup")) { ORDERS.splice(0); await import("./setupShop"); }
 
+// Marketing › Campaign links: five links with four weeks of visits, and the orders they brought (`?campaigns=none`: no links
+// yet, `?campaigns=new`: one nobody has opened, `?campaigns=error`: they can't be read). Changes stay in memory.
+if (new URLSearchParams(location.search).get("page") === "campaign-links") {
+  const asked = new URLSearchParams(location.search).get("campaigns");
+  const api = adminApi as any;
+  const { campaignLink, campaignSlug } = await import("../shared/campaignLinks");
+  const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const weeks = (parts: number[]) => Object.fromEntries(parts.map((n, i) => [ago((parts.length - 1 - i) * 7 + 2).slice(0, 10), n]));
+  const made = (slug: string, name: string, days: number[], more: object) => campaignLink(slug, { name, createdAt: ago(60), days: weeks(days), opens: "home", path: "/", ...more })!;
+  let links = asked === "none" ? [] : asked === "new" ? [made("winter-market", "Winter market poster", [], { place: "poster" })] : [
+    made("winter-market", "Winter market poster", [20, 41, 63, 88], { place: "poster" }),
+    made("parcel-card", "Card in every parcel", [31, 33, 40, 44], { place: "parcel", opens: "collection", path: "/collections/new-in", opensName: "New in", discount: "WINTER10" }),
+    made("mug-launch", "Mug launch", [0, 80, 140, 170], { place: "instagram", opens: "product", path: "/products/stoneware-mug", opensName: "Stoneware mug" }),
+    made("shop-window", "Shop window", [15, 17, 16, 19], { place: "window" }),
+    made("paper", "Local paper advert", [0, 0, 22, 9], { place: "other", placeName: "Newspaper", opens: "collection", path: "/collections/gifts", opensName: "Gifts" }),
+  ];
+  const cut = Object.entries({ "winter-market": 14, "parcel-card": 11, "mug-launch": 9, "shop-window": 3 }).flatMap(([slug, n]) => Array.from({ length: n }, (_, i) => ({
+    id: `c-${slug}-${i}`, orderId: `C-${slug}-${i}`, total: 24 + ((i * 7) % 22), paymentStatus: "paid", createdAt: ago((i * 2) % 26), items: [], customer: { name: "Example" },
+    acquisition: JSON.stringify({ source: "poster", medium: "link", campaign: slug, landingPage: "/", firstSeenAt: ago(27) }),
+  })));
+  const listed = api.getFulfillmentOrders;
+  if (asked !== "new") api.getFulfillmentOrders = async () => [...cut, ...(await listed())];
+  api.getCampaignLinks = async () => { if (asked === "error") throw new Error("offline"); return links; };
+  api.saveCampaignLink = async (slug: string | null, link: any) => {
+    const id = slug || campaignSlug(link.name, links.map((l) => l.slug));
+    const next = campaignLink(id, { createdAt: new Date().toISOString(), ...links.find((l) => l.slug === id), ...link })!;
+    links = [next, ...links.filter((l) => l.slug !== id)];
+    return next;
+  };
+  api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the
@@ -2947,4 +2979,3 @@ if (!helperShown) {
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
 }
-

@@ -34,6 +34,7 @@ function checkoutPaymentActions({
           id: item.id,
           variantId: typeof item.variantId === 'string' ? item.variantId.slice(0, 160) : null,
           quantity: item.quantity,
+          ...(typeof item.earlyPass === 'string' && item.earlyPass ? { earlyPass: item.earlyPass.slice(0, 120) } : {}),
           ...(Array.isArray(item.addOns) && item.addOns.length ? { addOns: item.addOns.slice(0, 12) } : {}),
           ...(item.giftCardDetails && typeof item.giftCardDetails === 'object' && !Array.isArray(item.giftCardDetails) ? { giftCardDetails: item.giftCardDetails } : {}),
         };
@@ -89,7 +90,7 @@ function checkoutPaymentActions({
       // Hold the priced lines (box-set parts and the free gift included), not the browser's raw list.
       const heldItems = Array.isArray(trusted.items) && trusted.items.length ? trusted.items : items;
       // An approved trade account orders wholesale quantities: the per-shopper caps don't apply (stock still must be there).
-      await reserveStock(db, orderId, heldItems, Date.now(), holdOwner(order), { limits: !stockist, ip: clientIpOf(req), holdLimits: await loadHoldLimits() });
+      await reserveStock(db, orderId, heldItems, Date.now(), holdOwner(order), { limits: !stockist, ip: clientIpOf(req), holdLimits: await loadHoldLimits(), early: true });
       try {
         await db.collection('orders').doc(orderId).create({ ...order, ...trusted, orderId, trackingKey, paymentStatus: 'pending', status: 'pending_payment', paymentMethod: manual.name, paymentInstructions: manual.instructions || '', ...(stockist ? { invoice: invoiceRecord(stockist.terms) } : {}), createdAt: now, updatedAt: now, activity: [{ type: 'event', message: 'Order created', createdAt: now },
           // An EU/EEA/UK shopper's download consent (src/app/features/site/digitalConsent.ts), echoed in the confirmation.
