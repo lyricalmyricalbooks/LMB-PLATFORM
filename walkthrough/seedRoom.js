@@ -6,6 +6,7 @@
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
 import { dayKey } from "../control-room/incomeHistory.js";
+import { NEWS_ART } from "../control-room/newsArt.js";
 import { starterSummary } from "../control-room/starterScores.js";
 
 /** Presses owned by other people than owner@example.com (whose account page keeps its three). */
@@ -364,6 +365,23 @@ export async function seedRoom(world) {
     const at = daysAgo(0.3 - i * 0.002);
     await world.registry.updateShop(row.shopId, { health: { ...(row.health ?? {}), checks: { ...(row.health?.checks ?? {}), backup: { ok: true, memo: { shopAt: at, stockroomAt: at } } } } });
   }
+  // The week: Fieldnote passes its 100th order last week and Moth Press has its first sale, for a card each. News sent before, with
+  // who saw it, for Sent to shops.
+  const lastWeek = Array.from({ length: 14 }, (_, n) => dayOf(n)).filter((d) => { const today = Date.parse(`${dayOf(0)}T00:00:00Z`); const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * 86_400_000; const at = Date.parse(`${d}T00:00:00Z`); return at < monday && at >= monday - 7 * 86_400_000; });
+  const fieldnote = await world.registry.getShop("fieldnote");
+  if (fieldnote?.sales && lastWeek.length) {
+    const total = Object.entries(fieldnote.sales.days).reduce((sum, [d, { orders }]) => sum + (d < lastWeek[0] ? orders : 0), 0);
+    await world.registry.updateShop("fieldnote", { sales: { ...fieldnote.sales, earlier: Math.max(0, 99 - total) } });
+    const moth = await world.registry.getShop("moth-press");
+    await world.registry.updateShop("moth-press", { sales: { at: daysAgo(0.3), fair: {}, earlier: 0, ...moth.sales, firstOrderOn: lastWeek[1] ?? lastWeek[0], days: { ...moth.sales?.days, [lastWeek[1] ?? lastWeek[0]]: { orders: 1, cents: 4200 } } } });
+  }
+  const sent = async (id, days, card, words, seen, pressed) => {
+    await world.pressMessageStore.set(id, { id, words, level: "info", audience: { all: true }, startsAt: daysAgo(days), endsAt: daysAgo(days - 7), by: "admin@example.com", reason: "", createdAt: daysAgo(days), endedAt: null, emailed: {}, card: { kind: "news", ...card } });
+    for (const [i, shopId] of seen.entries()) await world.shopData.set(shopId, "adminSecrets/colophonNews", { ...(world.doc(shopId, "adminSecrets/colophonNews") ?? {}), seen: { ...world.doc(shopId, "adminSecrets/colophonNews")?.seen, [id]: daysAgo(days - 1) }, pressed: { ...world.doc(shopId, "adminSecrets/colophonNews")?.pressed, ...(i < pressed ? { [id]: daysAgo(days - 1) } : {}) } });
+  };
+  const art = (id) => { const found = NEWS_ART.find((a) => a.id === id); return { picture: found.src, tint: found.tint }; };
+  await sent("msg-walk-deposits", 9, { title: "Bookings can take a deposit", ...art("calendar"), button: { words: "Try it", tab: "bookings" } }, "Ask for part of the price when someone books. It’s in Bookings, under each service.", ["kestrel", "fieldnote", "lantern-zines", "driftwood"], 2);
+  await sent("msg-walk-emails", 21, { title: "Quieter emails to shoppers", ...art("parcel") }, "Parcels that go out together now send one email, not one each.", ["kestrel", "fieldnote", "moth-press"], 0);
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });

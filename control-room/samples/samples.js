@@ -71,6 +71,13 @@ export function sampleRoom({ load, real, now = () => new Date() }) {
       if (!extraAt) extraAt = nowMs;
       return { ...rest, now: new Date(nowMs).toISOString(), sales: [...all, ...extra], lastWeek: Math.round(all.length * 0.8), ...(body.after ? {} : { shops }) };
     }
+    if (path === "/control/week" && Object.hasOwn(answers, key)) {
+      // The dates moved by days, so the week is put back on a Monday.
+      const today = now();
+      const monday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) - ((today.getUTCDay() + 6) % 7) * DAY - ((body.back ?? 0) + 1) * 7 * DAY;
+      const on = (ms) => new Date(ms).toISOString().slice(0, 10);
+      return { ...structuredClone(answers[key]), from: on(monday), to: on(monday + 6 * DAY) };
+    }
     // A copy, because a page may sort or add to what it was given.
     if (Object.hasOwn(answers, key)) return structuredClone(answers[key]);
     throw new Error(method === "GET" ? "The sample shops don't have this. Go back to your shops to see it." : REFUSED);

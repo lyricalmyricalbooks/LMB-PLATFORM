@@ -35,6 +35,8 @@ import {
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { growthLine, renderFound, renderHouses, renderJourney, renderWhatIf } from "./ui/growthUi.js";
+import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
+import { buildNews, sentRow } from "./ui/newsUi.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
@@ -1357,6 +1359,7 @@ async function loadToday() {
   todayNotes = notes.notes ?? {};
   if (today.role) $("#who-role").textContent = { "super-admin": "Owner", support: "Support", viewer: "Can look, not change" }[today.role] ?? today.role;
   renderToday();
+  loadMoments();
   loadProtection();
 }
 
@@ -1668,7 +1671,7 @@ function renderToday() {
     fill($("#needs"), ...list);
     // Shops billed in US dollars: their income is said apart, never added to the Canadian dollars.
     const other = Object.entries(otherIncome).filter(([, cents]) => cents > 0).map(([code, cents]) => `Plus ${money(cents, code).replace(/\.00$/, "")}. `).join("");
-    fill($("#today-side"), liveToday ? renderDayTile({ el, day: liveToday.day, midnight: liveToday.midnight, now: Date.now(), money }) : null, renderGrowth({ el, amount: money(monthlyIncome, currency).replace(/\.00$/, ""), foot: `${other}${counts.paying} of ${plural(faces.length, "shop")} paying`,
+    fill($("#today-side"), liveToday ? renderDayTile({ el, day: liveToday.day, midnight: liveToday.midnight, now: Date.now(), money }) : null, momentToday ? momentTile({ el, moment: momentToday, onCard: () => openCard(momentToday, momentToday.back) }) : null, renderGrowth({ el, amount: money(monthlyIncome, currency).replace(/\.00$/, ""), foot: `${other}${counts.paying} of ${plural(faces.length, "shop")} paying`,
       months: lastIncome?.started ? lastIncome.months : [], barWords: (m) => `${monthWords(m.month, "long")}: ${wholeMoney(m.incomeCents ?? 0, lastIncome?.currency ?? currency)}` }));
     $("#street-all").hidden = false;
     $("#samples-on").hidden = samplesOn || faces.length > 3;
@@ -3189,7 +3192,6 @@ function route() {
     if (fold) fold.open = true;
     target.scrollIntoView({ block: "start" });
     if (target.matches("form")) target.querySelector("input, textarea")?.focus({ preventScroll: true });
-    if (target.matches("[data-write-shops]")) openMessage();
   } else {
     // The browser may already have scrolled to an element that shares the page's name.
     $("#rp-main").scrollTop = 0;
@@ -3202,7 +3204,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), week: () => loadWeek(), support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4195,108 +4197,100 @@ async function showPhoneAlerts(view) {
 
 // ── Messages to presses (plan 19.14): a note at the top of shop admins, until its end date. ──
 Object.assign(ACTIVITY_WORDS, {
-  "press-message-added": "put up a note to shops", "press-message-ended": "took down a note to shops", "data-export": "made a copy of the shop's data",
+  "press-message-added": "put up a note to shops", "press-message-ended": "took down a note to shops", "shop-card-sent": "sent a card to a shop", "data-export": "made a copy of the shop's data",
 });
-const audienceWords = (audience) => (audience.all ? "every shop" : audience.plan ? `every shop on ${PLAN_WORDS[audience.plan] ?? audience.plan}` : nameOf(audience.shopId));
+const audienceWords = (audience) => (audience.all ? "every shop" : audience.tests ? "your test shops" : audience.sells ? `shops that ${audience.sells === "services" ? "take bookings" : "sell products"}` : audience.shopIds ? (audience.shopIds.length > 2 ? plural(audience.shopIds.length, "shop") : audience.shopIds.map(nameOf).join(" and ")) : audience.plan ? `every shop on ${PLAN_WORDS[audience.plan] ?? audience.plan}` : nameOf(audience.shopId));
 const NOTICE_WORDS = { "price-rise": "a price rise", "new-helper": "a new helper company", "terms-change": "a change to the terms" };
 
-// ── Inbox › Sent to shops (control-room/messages.js): notes at the top of shops' admins, and the promised notices. ──
+// ── Inbox › Sent to shops (control-room/messages.js): news on shops' Home, the cards sent, and the promised notices. ──
+let newsForm = null;
 async function loadMessages() {
   try {
-    const { messages, notices = [] } = await api("GET", "/control/messages");
-    const line = (m) => {
-      const end = m.state === "ended" ? null : button("Take it down", "secondary", { className: "rp-btn rp-btn-secondary cr-row-btn cr-outline" });
-      end?.addEventListener("click", async () => {
-        if (!(await askYes("Take this note down now? It leaves every shop’s admin.", { yes: "Take it down" }))) return;
+    const { messages, notices = [], places = [], reach = {} } = await api("GET", "/control/messages");
+    newsForm ??= buildNews({
+      el, places, reach, noticeWords: NOTICE_WORDS, owner: myName(),
+      shops: allShops.filter((s) => s.status === "live" && !isGone(s)).sort((a, b) => a.pressName.localeCompare(b.pressName)),
+      onSend: async (message, { emailed: byEmail }) => {
+        const { shops, emailed, failed = [] } = await api("POST", "/control/messages/add", message);
+        status.textContent = `On Home in ${plural(shops, "shop")}${byEmail ? `, and emailed to ${plural(emailed, "owner")}` : ""}.${failed.length ? ` ${plural(failed.length, "shop")} didn’t take it yet (${failed.map(nameOf).join(", ")}). It’s tried again within the hour.` : ""}`;
+        await loadMessages();
+        return shops;
+      },
+      askYes,
+    });
+    if (!$("#message-form").childElementCount) { fill($("#message-form"), newsForm.form); fill($("#news-preview"), ...newsForm.preview); }
+    const takeDown = (m) => {
+      const end = button("Take it down", "secondary", { className: "rp-btn rp-btn-secondary cr-row-btn cr-outline" });
+      end.addEventListener("click", async () => {
+        if (!(await askYes("Take this down now? It leaves every shop’s Home.", { yes: "Take it down" }))) return;
         end.disabled = true;
         try {
           await api("POST", "/control/messages/end", { id: m.id });
-          status.textContent = "The note is down.";
+          status.textContent = "It’s down.";
           await loadMessages();
         } catch (failure) {
           status.textContent = failure.message;
           end.disabled = false;
         }
       });
-      const shop = shopOf(m.audience.shopId);
-      const to = `To ${audienceWords(m.audience)}${m.level === "important" ? ", also by email" : ""}.`;
-      return {
-        ...(shop ? { shop: { name: shop.pressName, website: shop.website } } : { mark: "mail", tint: m.state === "showing" ? "mint" : "paper" }), title: m.words,
-        sub: `${to} ${m.state === "showing" ? `Up until ${dateOnly(m.endsAt)}.` : m.state === "upcoming" ? `Goes up ${dateOnly(m.startsAt)}.` : `Came down ${dateOnly(m.endedAt ?? m.endsAt)}.`}`, action: end,
-      };
+      return end;
     };
-    const up = messages.filter((m) => m.state !== "ended");
-    const past = messages.filter((m) => m.state === "ended");
+    const line = (m) => sentRow({ el, message: m, to: audienceWords(m.audience), shop: shopOf(m.audience.shopId), when: dateOnly, action: m.state === "ended" ? null : takeDown(m) });
     fill($("#messages"),
-      board({ el }, { title: up.length ? "Showing now" : null, lead: up.length ? "Shops see these at the top of their admin. Shoppers never do." : null },
-        up.length ? rows({ el }, up.map(line), { label: "Notes showing now" }) : nothing({ el }, "No note is up", "Write to shops, and it shows at the top of their admin until the day you pick. Shoppers never see it.")),
-      past.length ? board({ el }, { title: "Before" }, rows({ el }, past.map(line), { label: "Earlier notes", shown: 5 })) : null,
+      board({ el }, { title: "Sent before" }, messages.length ? rows({ el }, messages.map(line), { label: "Sent to shops", shown: 6 }) : nothing({ el }, "Nothing sent yet", "What you send shows here, with how many shops saw it.")),
       notices.length ? board({ el }, { title: "Promised notices", lead: "Your proof of the 30 days’ notice the terms promise." }, rows({ el }, notices.map((n) => ({
         mark: "flag", tint: "paper", title: `Notice of ${NOTICE_WORDS[n.kind] ?? n.kind}`, sub: `Sent ${dateOnly(n.sentAt)}, starts ${dateOnly(n.takesEffect)}: ${plural(n.daysNotice, "day")}’ notice. ${plural(n.emailed, "owner")} emailed.`,
         more: [el("p", { textContent: n.words })],
       })), { label: "Promised notices", shown: 5 })) : null);
   } catch (failure) {
-    unread($("#messages"), "The notes couldn’t be read", failure, loadMessages);
+    unread($("#messages"), "What you sent couldn’t be read", failure, loadMessages);
   }
 }
 
-/** "Write to shops", in the side panel: a note at the top of every shop's admin, or one shop's, and by email if you say so. */
-function openMessage() {
-  const day = (days) => { const d = new Date(Date.now() + days * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const field = (words, control, hint = null) => el("label", { className: "rp-field" }, el("span", { className: "rp-label", textContent: words }), control, hint ? el("span", { className: "rp-hint", textContent: hint }) : null);
-  const words = el("textarea", { className: "rp-textarea", required: true, maxLength: 400, rows: 5 });
-  const left = el("span", { className: "rp-hint", textContent: "Up to 400 letters." });
-  words.addEventListener("input", () => { left.textContent = `${plural(400 - words.value.length, "letter")} left.`; });
-  const live = allShops.filter((s) => s.status === "live" && !isGone(s)).sort((a, b) => a.pressName.localeCompare(b.pressName));
-  const who = el("select", { className: "rp-select" }, el("option", { value: "", textContent: "Every shop" }), ...live.map((s) => el("option", { value: s.shopId, textContent: s.pressName })));
-  const until = el("input", { className: "rp-input", type: "date", required: true, value: day(7), min: day(0), max: day(59) });
-  const byEmail = el("input", { type: "checkbox" });
-  const from = el("input", { className: "rp-input", type: "date", min: day(0), max: day(58) });
-  const promised = el("select", { className: "rp-select" }, el("option", { value: "", textContent: "No" }), ...Object.entries(NOTICE_WORDS).map(([id, name]) => el("option", { value: id, textContent: `Yes, ${name}` })));
-  const effect = el("input", { className: "rp-input", type: "date", min: day(30) });
-  const effectField = field("When does the change start?", effect, "At least 30 days after the note goes up.");
-  effectField.hidden = true;
-  promised.addEventListener("change", () => {
-    effectField.hidden = !promised.value;
-    effect.required = Boolean(promised.value);
-    byEmail.checked = byEmail.checked || Boolean(promised.value);
-    byEmail.disabled = Boolean(promised.value); // a promised notice is always emailed
-  });
-  const send = button("Send", "primary", { type: "submit" });
-  const said = el("p", { className: "cr-fix-said", role: "status" });
-  const form = el("form", { className: "cr-write" },
-    field("Your note", words), left,
-    el("div", { className: "cr-form-grid" }, field("Who sees it", who), field("Until", until)),
-    el("label", { className: "rp-check" }, byEmail, "Email it to the owners too"),
-    el("details", { className: "cr-fold-plain" }, el("summary", { textContent: "More choices" }), el("div", { className: "cr-write-more" },
-      field("Goes up on", from, "Leave it empty to put it up now."),
-      field("Is it a notice the terms promise?", promised, "Shops get 30 days’ notice by email of these."), effectField)),
-    said, el("div", { className: "cr-write-foot" }, send));
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const audience = who.value ? { shopId: who.value } : { all: true };
-    if (byEmail.checked && !(await askYes(`Put this up for ${audienceWords(audience)}, and email it to ${who.value ? "the owner" : "each owner"}?`, { yes: "Send it" }))) return;
-    send.disabled = true;
-    said.textContent = "";
-    try {
-      const { shops, emailed, failed = [] } = await api("POST", "/control/messages/add", {
-        words: words.value, level: byEmail.checked ? "important" : "info", audience,
-        startsAt: from.value && from.value !== day(0) ? new Date(`${from.value}T06:00:00`).toISOString() : undefined,
-        endsAt: new Date(`${until.value}T23:59:00`).toISOString(),
-        ...(promised.value ? { notice: promised.value, takesEffect: new Date(`${effect.value}T12:00:00`).toISOString() } : {}),
-      });
-      closeDrawer();
-      status.textContent = `Up in ${plural(shops, "shop")}${byEmail.checked ? `, and emailed to ${plural(emailed, "owner")}` : ""}.${failed.length ? ` ${plural(failed.length, "shop")} didn’t take it yet (${failed.map(nameOf).join(", ")}). It’s tried again within the hour.` : ""}`;
-      await loadMessages();
-    } catch (failure) {
-      said.textContent = failure.message;
-      send.disabled = false;
-    }
-  });
-  openDrawer("Write to shops", null, [el("p", { className: "cr-write-lead", textContent: "It shows at the top of their admin. Shoppers never see it." }), form]).classList.add("cr-fix");
-  words.focus();
+// ── The week (week.js): last week's orders, the shop of the week, and the moments worth a card. ──
+let weekBack = 0;
+async function loadWeek() {
+  const host = $("#week");
+  if (!host.childElementCount) fill(host, el("div", { className: "cr-tile" }, renderStoryWaiting({ el })));
+  const asked = weekBack;
+  try {
+    const week = await api("POST", "/control/week", { back: asked });
+    if (asked !== weekBack) return;
+    $("#h-week").textContent = `The week of ${dayMonth(week.from)}`;
+    $("#week-before").hidden = !week.canGoBack || !week.shops;
+    $("#week-after").hidden = asked === 0;
+    fill(host, ...renderWeek({ el, week, money, onCard: (moment) => openCard(moment, asked), onOpen: inspectShop }));
+  } catch (failure) {
+    unread(host, "The week couldn’t be read", failure, loadWeek);
+  }
 }
-for (const open of document.querySelectorAll("[data-write-shops]")) open.addEventListener("click", openMessage);
+for (const [id, step] of [["#week-before", 1], ["#week-after", -1]]) $(id).addEventListener("click", () => { weekBack = Math.max(0, weekBack + step); loadWeek(); });
+
+/** Send one shop a card, in the side panel: the card as it arrives, a line from you, and one press to send it. */
+function openCard(moment, back) {
+  const body = renderCard({
+    el, moment, owner: myName(),
+    onSend: async (line) => {
+      const { emailed, onHome } = await api("POST", "/control/week/card", { id: moment.id, back, line });
+      closeDrawer();
+      status.textContent = `${moment.name} has your card${emailed && onHome ? ", by email and on Home" : emailed ? " by email" : " on Home"}.`;
+      await Promise.all([loadWeek(), loadMoments()]);
+    },
+  });
+  openDrawer(`Send ${moment.name} a card`, null, [body]).classList.add("cr-fix");
+}
+
+/** Today: the newest first sale or round number that hasn't had a card, from this week or the last. */
+let momentToday = null;
+async function loadMoments() {
+  try {
+    const weeks = await Promise.all([-1, 0].map(async (back) => (await api("POST", "/control/week", { back })).moments.map((m) => ({ ...m, back }))));
+    momentToday = weeks.flat().filter((m) => !m.sentAt && ["first", "orders", "year"].includes(m.kind)).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
+  } catch {
+    momentToday = null; // the tile is left out; The week says why when it is opened
+  }
+  renderToday();
+}
 
 // ── Money › Costs (plan 19.15): what each shop used, Google's bill, and the helper's ceiling. ──
 async function loadCosts() {

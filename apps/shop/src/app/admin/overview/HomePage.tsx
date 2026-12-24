@@ -20,6 +20,7 @@ import { stockroomBridge } from "../stockroomBridge";
 import { SetupStart, type SetupView } from "./SetupStart";
 import { useSetupShowing } from "./firstStep";
 import { ClosingTile } from "./ClosingTile";
+import { NewsTile } from "./NewsTile";
 import { HomeHead } from "./HomeHead";
 import { recentBest, todayFigures } from "./homeFigures";
 import { feeWords, useHomeBookings, useWaiting } from "./homeBookings";
@@ -375,6 +376,8 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
       {!settingUp && <HomeHead ownerName={ownerName} actions={deciding ? null : <HomeQuickActions services={services} combined={COMBINED} onOpen={go} onOpenSale={() => openPage("manual")} />} />}
       {/* A cancelled plan: the day the shop closes, with the download and Keep my plan (ClosingTile.tsx). */}
       {setupView !== "page" && <ClosingTile />}
+      {/* News from Colophon, or its congratulations: one at a time, until closed. Not on a support visit. */}
+      {!deciding && <NewsTile enabled={!!plan} onOpen={go} />}
       {/* Plans 6.3 and 6.9: a new shop's setup cards until it opens; then its leftovers are rows of "When you have a minute". */}
       <div className="rp-home-setup">
         <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
