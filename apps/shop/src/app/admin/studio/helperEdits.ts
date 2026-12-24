@@ -10,7 +10,7 @@ import { sectionHome } from "../../features/site/templateAlternates";
 import { resolveProductDesign } from "../../features/site/surfaceDesign";
 import { getCopy, getCopyTemplate } from "../../features/site/storeCopy";
 import { isRequired, updateBlock } from "../../features/site/productBlocks";
-import { getBlockFields, getBlocksKey, SECTION_REGISTRY } from "../ThemeEditorExtensions";
+import { getBlockFields, getBlocksKey, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
 import { withContrast } from "./brandKit";
 import { addFooterLink, addableFooterLinks, editFooterLink, FOOTER_TILES, footerPieceShown, footerTile, pickFooterTile, removeFooterLink, toggleFooterPiece, footerGroupRows, type FooterPieceId } from "./footerPanel";
 import { addableLinks, addOwnLink, editOwnLink, HEADER_TILES, headerLook, headerTile, menuRows, nameLink, pickHeaderTile, pieceShown, removeLink, reorderLinks, togglePiece, type HeaderPieceId, type HeaderTile } from "./headerPanel";
@@ -375,7 +375,7 @@ export function applyAct(design: any, act: SiteAct, ctx: Pick<SiteCtx, "pages" |
       const next = insertAfter(list, act.section, act.after);
       return writeSections(design, act.surface, !group && isPageTemplateId(act.surface) ? withPageText(next, act.surface, metaOf("PageContentSection")?.defaults || {}) : next);
     }
-    case "swap": return updateSectionsById(design, [act.id], (s) => withDesign(s, act.to, SECTION_REGISTRY as any[], getBlocksKey, (t) => (getBlockFields(t) as Field[]).map((f) => f.key)) as Section);
+    case "swap": return updateSectionsById(design, [act.id], (s) => withDesign(s, act.to, SECTION_REGISTRY as any[], getBlocksKey, (t) => (getBlockFields(t) as Field[]).map((f) => f.key), getSectionFields as any) as Section);
     case "out": return updateSectionsById(design, [act.id], (s) => (isPagePart(s.type) ? s : null));
     case "header": return pickHeaderTile(design, act.to, pages);
     case "footer": return pickFooterTile(design, act.to as any);

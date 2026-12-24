@@ -9,8 +9,10 @@ import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 const FIRST = 6;
 
 /** Every way this kind of part can be laid out, drawn in the shop's own colours. The one in use is always among the first. */
-export function LayoutChoice({ designs, current, onPick, look }: {
+export function LayoutChoice({ designs, current, onPick, look, outcome }: {
   designs: { id: string; label: string; type: string; settings: Record<string, any> }[]; current: string; onPick: (id: string) => void; look?: ThumbLook;
+  /** What the part becomes with a layout, so each picture shows its own words and photo the way the page will. */
+  outcome?: (id: string) => { type: string; settings: Record<string, any> };
 }) {
   const [all, setAll] = useState(false);
   if (designs.length < 2) return null;
@@ -19,12 +21,12 @@ export function LayoutChoice({ designs, current, onPick, look }: {
   const shown = all ? designs : first;
   return <section className="studio-choice" data-studio-design-switch>
     <h3>Layout</h3>
-    <div className="studio-choice-grid" role="group" aria-label="Layout">
-      {shown.map(d => <button key={d.id} type="button" className="studio-choice-tile" aria-pressed={d.id === designs[at].id} data-design={d.id} title={layoutName(d)}
+    <div className="studio-choice-grid" data-two role="group" aria-label="Layout">
+      {shown.map(d => { const as = outcome?.(d.id) || d; return <button key={d.id} type="button" className="studio-choice-tile" aria-pressed={d.id === designs[at].id} data-design={d.id} title={layoutName(d)}
         onClick={() => { if (d.id !== designs[at].id) onPick(d.id); }}>
-        <SectionThumb type={d.type} settings={d.settings} look={look} />
+        <SectionThumb type={as.type} settings={as.settings} look={look} />
         <span>{layoutName(d)}</span>
-      </button>)}
+      </button>; })}
     </div>
     {designs.length > shown.length && <button type="button" className="studio-text-button" onClick={() => setAll(true)}>Show all {designs.length}</button>}
   </section>;
@@ -58,6 +60,37 @@ export function ColourChoice({ settings, schemes, design, onPatch }: {
     </div>
     {own && <p className="studio-hint">This part has colours of its own, set under More choices.</p>}
   </section>;
+}
+
+const PLACES = ["top", "center", "bottom"].flatMap(v => ["left", "center", "right"].map(h => ({ id: `${v}-${h}`, name: `${v === "center" ? "Middle" : v === "top" ? "Top" : "Bottom"} ${h === "center" ? "centre" : h}` })));
+/** Openings with words over a photo: where the words sit and how tall it is, as the part's own settings name them. */
+export function placeOf(type: string, s: Record<string, any> = {}): { place: string; height: string; set: { place: (id: string) => Record<string, any>; height: (id: string) => Record<string, any> } } | null {
+  if (type === "ImageBannerSection") return { place: s.contentPosition || "center-center", height: ({ small: "short", full: "full" } as Record<string, string>)[s.height] || "tall",
+    set: { place: id => ({ contentPosition: id, textAlign: id.split("-")[1] }), height: id => ({ height: id === "short" ? "small" : id === "full" ? "full" : "large" }) } };
+  if ((type === "SlideshowSection" || type === "VideoHeroSection") && s.wordsLook === "photo") s = { ...s, layout: "bottom" };
+  else if (type !== "PhotoOpeningSection" || s.layout === "pair" || s.layout === "clear") return null;
+  return { place: s.wordsAt || (s.layout === "bottom" || s.layout === "card" ? "bottom-left" : s.layout === "words" ? "center-left" : "top-left"), height: s.height === "short" ? "short" : s.height === "medium" ? "tall" : "full",
+    set: { place: id => ({ wordsAt: id }), height: id => ({ height: id === "short" ? "short" : id === "tall" ? "medium" : "" }) } };
+}
+const HEIGHTS = [{ id: "short", label: "Short" }, { id: "tall", label: "Tall" }, { id: "full", label: "Full screen" }];
+export function PlaceChoice({ type, settings, onPatch }: { type: string; settings: any; onPatch: (patch: Record<string, any>, meta?: { label: string }) => void }) {
+  const now = placeOf(type, settings);
+  if (!now) return null;
+  return <>
+    <section className="studio-choice" data-studio-place>
+      <h3>Where the words sit</h3>
+      <div className="studio-place-grid" role="group" aria-label="Where the words sit">
+        {PLACES.map(p => <button key={p.id} type="button" aria-label={p.name} title={p.name} aria-pressed={now.place === p.id} data-place={p.id}
+          onClick={() => { if (now.place !== p.id) onPatch(now.set.place(p.id), { label: `Words: ${p.name.toLowerCase()}` }); }} />)}
+      </div>
+    </section>
+    {settings?.layout !== "words" && <section className="studio-choice" data-studio-height>
+      <h3>Height</h3>
+      <div className="studio-segments" role="group" aria-label="Height">
+        {HEIGHTS.map(h => <button key={h.id} type="button" aria-pressed={now.height === h.id} onClick={() => { if (now.height !== h.id) onPatch(now.set.height(h.id), { label: `Height: ${h.label}` }); }}>{h.label}</button>)}
+      </div>
+    </section>}
+  </>;
 }
 
 const SPACE_KEYS = ["paddingTop", "paddingBottom", "mobilePaddingTop", "mobilePaddingBottom"] as const;
