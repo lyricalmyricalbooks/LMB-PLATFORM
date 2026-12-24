@@ -5,6 +5,7 @@
  * order behind them (welcome, contact reply, abandoned cart) use them when the shop itself is written in French.
  */
 
+import { CART_REMINDER_WORDS_FR } from "../../shared/cartReminders";
 import type { TemplateFields } from "./emailTemplateChecks";
 
 export type FrenchFields = Omit<TemplateFields, "enabled">;
@@ -112,6 +113,7 @@ export const FRENCH_DEFAULTS: Record<string, FrenchFields> = {
     "buttonText": "Reprendre mon achat",
     "signoff": "Merci,\nL'équipe {{shop_name}}"
   },
+  ...CART_REMINDER_WORDS_FR,
   "review_request": {
     "subject": "Comment trouvez-vous votre livre?",
     "body": "Bonjour {{customer_name}},\n\nNous espérons que les livres de votre commande {{order_id}} sont bien arrivés. Si vous avez un moment, nous aimerions savoir ce que vous en pensez : un court avis aide d'autres lecteurs à trouver leur prochain livre. Chaque titre ci-dessous ouvre sa page, où se trouve le formulaire d'avis.",

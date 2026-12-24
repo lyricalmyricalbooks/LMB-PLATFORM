@@ -89,6 +89,14 @@ function PageLoading() {
   return <BootSplash />;
 }
 
+/** Inside the designer, says which page is really drawn: it sits beside the routes, so it waits for a page's code to
+ *  arrive as they do. All pages takes its pictures by it (admin/studio/pageCamera.ts). */
+function PageDrawn() {
+  const { pathname, search } = useLocation();
+  useEffect(() => { if (window.parent !== window) document.documentElement.dataset.pageDrawn = ROUTER_BASENAME + pathname + search; }, [pathname, search]);
+  return null;
+}
+
 /** The first navigation ends the hand-over from the server-rendered landing page. */
 function PrerenderedHandoff() {
   const location = useLocation();
@@ -267,6 +275,7 @@ export default function App() {
                   <Route path="/en/journal/:slug" element={<JournalPostPage />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
+                <PageDrawn />
           </Suspense>
           </RouteErrorBoundary>
           </BrowserRouter>

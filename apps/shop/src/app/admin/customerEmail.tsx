@@ -5,9 +5,11 @@ import { useRef, useState } from "react";
 import { placeItemsTable, risoButton, risoCode, risoLayout } from "./emailTheme";
 import { orderPreviewVars, previewItemsTable, previewProductCard, previewProductRow, sampleDrop, type PreviewProduct } from "./emailPreviewData";
 import type { PriceDropRules } from "./PriceDropSettings";
+import { MONEY_SIGN } from "./moneySign";
 import type { StillThinkingTimes } from "./StillThinkingSettings";
 import { fillSample, PLACEHOLDERS, withRequiredPlaceholders, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
 import { FRENCH_DEFAULTS } from "./emailFrenchDefaults";
+import { bodyWithoutOffer, CART_REMINDER_WORDS, cartLinesTable, cartOffer, offerWords, subjectWithoutOffer, type CartReminderSettings } from "../../shared/cartReminders";
 import { DEFAULT_SHOP_NAME } from "../features/site/shopIdentity";
 
 export type NotificationSettings = {
@@ -23,7 +25,10 @@ export type NotificationSettings = {
   shipping_confirmation: TemplateFields;
   /** Part of an order sent in its own parcel (code plan 24.5). */
   part_shipped: TemplateFields;
-  abandoned_cart: TemplateFields;
+  /** The three reminders about a cart left at checkout (shared/cartReminders.ts); the second and last are off until switched on. */
+  abandoned_cart: TemplateFields & CartReminderSettings;
+  abandoned_cart_step2: TemplateFields & CartReminderSettings;
+  abandoned_cart_step3: TemplateFields & CartReminderSettings;
   order_cancelled: TemplateFields;
   order_refunded: TemplateFields;
   customer_welcome: TemplateFields;
@@ -101,6 +106,8 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     signoff: "Thanks,\nThe {{shop_name}} team",
     enabled: true
   },
+  abandoned_cart_step2: { ...CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
+  abandoned_cart_step3: { ...CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -241,15 +248,15 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 export const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "price_drop", "first_hello", "missed_you"]);
+export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
-export const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking", "price_drop", "first_hello", "missed_you"]);
+export const OFF_UNTIL_ON = new Set<string>(["review_request", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that greet by first name. */
-export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you"]);
+export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"]);
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
-export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you"];
+export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you", "abandoned_cart_step2", "abandoned_cart_step3"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
-export const PRODUCT_EMAILS = new Set<string>(NEEDS_ADDRESS);
+export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS, "abandoned_cart"]);
 /** The greeting name in a sample. */
 export const sampleName = (templateId: string): Record<string, string> => (FIRST_NAME_EMAILS.has(templateId) ? { customer_name: "Ann" } : {});
 export type WordField = typeof WORD_FIELDS[number];
@@ -263,7 +270,7 @@ export function wordsFor(templateId: TemplateKey, data: NotificationSettings, la
   if (language !== "fr" || !french) return template;
   const saved = template.fr || {};
   const pick = (k: WordField) => (typeof saved[k] === "string" ? saved[k]! : french[k]);
-  return { subject: pick("subject"), body: pick("body"), buttonText: pick("buttonText"), signoff: pick("signoff"), enabled: template.enabled };
+  return { subject: pick("subject"), body: pick("body"), buttonText: pick("buttonText"), signoff: pick("signoff"), enabled: template.enabled, ...("offer" in template ? { offer: template.offer } : {}) };
 }
 
 /** Stands in for the shop's own product until one is read, or in an empty shop. */
@@ -271,6 +278,7 @@ export const SAMPLE_PRODUCT: PreviewProduct = { title: "Canvas tote bag", price:
 
 /** The products in an email that brings people back: the newest three side by side, or the one they looked at or bought. */
 function productsTable(templateId: TemplateKey, products: PreviewProduct[], theme?: string) {
+  if (templateId === "abandoned_cart") return cartLinesTable([{ title: products[0].title, qty: 1, amount: products[0].price }], products[0].price);
   if (templateId === "missed_you") return previewProductRow(products.slice(0, 3), theme);
   if (templateId === "price_drop") return previewProductCard({ was: sampleDrop(products[0]).was, ...products[0] }, theme);
   return previewProductCard(templateId === "first_hello" ? { ...products[0], price: "" } : products[0], theme);
@@ -285,8 +293,13 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
   // Same rules as the server: empty fields fall back to the default, required lines come back,
   // unknown placeholders read as blank.
   const fallback = french ? FRENCH_DEFAULTS[templateId] : defaults[templateId];
-  const body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
-  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, price_off: sampleDrop(product).off, ...sampleName(templateId), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}), ...more };
+  // The last cart reminder with no offer says nothing about one.
+  const offer = templateId === "abandoned_cart_step3" ? cartOffer(data.abandoned_cart_step3) : null;
+  const plain = templateId === "abandoned_cart_step3" && !offer;
+  const required = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
+  const body = plain ? bodyWithoutOffer(required) : required;
+  const heading = template.subject || fallback.subject;
+  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, price_off: sampleDrop(product).off, ...sampleName(templateId), ...(offer ? { offer: offerWords(offer, MONEY_SIGN, french), code: "BACK-4TQ9" } : {}), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}), ...more };
   const buttonText = fillSample(templateId, template.buttonText || "", values);
   const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
   const inBody = { ...values, ...((PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("code") ? { code: risoCode(fillSample(templateId, "{{code}}", values)) } : {}) };
@@ -306,7 +319,7 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
     ${ctaButtonHtml}
     ${itemsTableHtml}
     <p style="margin-top:30px;font-weight:600;">${signoffHtml}</p>
-  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme, shopName, subject: fillSample(templateId, template.subject || fallback.subject, values) });
+  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme, shopName, subject: fillSample(templateId, plain ? subjectWithoutOffer(heading, french) : heading, values) });
 }
 
 /** The email itself, as tall as it needs to be. No scripts run in it. */

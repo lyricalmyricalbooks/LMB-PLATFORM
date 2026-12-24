@@ -195,6 +195,14 @@ export const abandonedCartApi = {
     );
   },
 
+  /** The shopper emptied a cart they had left their email with: no more reminders about it (functions/scheduledJobs.js). */
+  empty: async (cartKey: string) => {
+    try {
+      const { doc, updateDoc, liteDb } = await lite();
+      await updateDoc(doc(liteDb, "abandoned-carts", cartKey), { items: [], subtotal: 0, updatedAt: new Date().toISOString() });
+    } catch { /* it was never saved, or is bought already */ }
+  },
+
   markRecovered: async (cartKey: string) => {
     try {
       const { doc, updateDoc, liteDb } = await lite();

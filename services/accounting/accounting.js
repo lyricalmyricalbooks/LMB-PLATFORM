@@ -57,7 +57,7 @@ const STATE_MS = 15 * 60 * 1000;
 // Intuit's access tokens last an hour; refresh five minutes before.
 const REFRESH_BEFORE_MS = 5 * 60 * 1000;
 export const WARN_BEFORE_MS = 30 * 24 * 60 * 60 * 1000;
-const MONEY = Object.freeze(["salesCents", "shippingCents", "discountsCents", "giftCardsSoldCents", "giftCardsUsedCents", "refundsCents", "feesCents"]);
+const MONEY = Object.freeze(["salesCents", "shippingCents", "tipsCents", "discountsCents", "giftCardsSoldCents", "giftCardsUsedCents", "refundsCents", "feesCents"]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const QB_ID = /^\d{1,32}$/;
 const ORDER_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -99,9 +99,9 @@ export function readSummary(input, { order = false } = {}) {
   return out;
 }
 
-const saleCents = (s) => s.salesCents + s.shippingCents + s.giftCardsSoldCents;
+const saleCents = (s) => s.salesCents + s.shippingCents + s.tipsCents + s.giftCardsSoldCents;
 /** What the sales receipt carries, so a changed day can be told from an unchanged one. */
-const saleFingerprint = (s) => JSON.stringify([s.salesCents, s.shippingCents, s.discountsCents, s.giftCardsSoldCents, s.giftCardsUsedCents, Object.entries(s.taxes).sort()]);
+const saleFingerprint = (s) => JSON.stringify([s.salesCents, s.shippingCents, s.discountsCents, s.giftCardsSoldCents, s.giftCardsUsedCents, Object.entries(s.taxes).sort(), ...(s.tipsCents ? [s.tipsCents] : [])]);
 
 export function createAccountingService({ qbo, registry, auditLog, connections, states, sent, notifyOwner = null, shopStart = null, config, now = () => Date.now() }) {
   const iso = (ms = now()) => new Date(ms).toISOString();
@@ -336,6 +336,8 @@ export function createAccountingService({ qbo, registry, auditLog, connections, 
     };
     item(s.salesCents, setup.items.sales, setup.salesName ?? ITEM_NAMES.sales, code);
     item(s.shippingCents, setup.items.shipping, "Shipping", code);
+    // A tip is money the customer paid on top, never taxed: without its line the receipt is short of what was charged.
+    item(s.tipsCents, setup.items.sales, "Tips", setup.noTaxCode);
     item(s.giftCardsSoldCents, setup.items.giftCards, "Gift cards sold", setup.noTaxCode);
     item(-s.giftCardsUsedCents, setup.items.giftCards, "Paid with gift cards", setup.noTaxCode);
     if (s.discountsCents) lines.push({ DetailType: QB.discountLine, Amount: dollars(s.discountsCents), Description: "Discounts", DiscountLineDetail: { PercentBased: false } });

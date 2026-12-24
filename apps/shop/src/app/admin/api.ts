@@ -878,10 +878,10 @@ export const adminApi = {
   },
 
   /** Marketing › Bring people back: the two switches and waits; the words stay with Settings › Emails (functions/bringBack.js). */
-  setBringBack: async (choices: { first_hello: Record<string, any>; missed_you: Record<string, any> }) => {
-    const { first_hello, missed_you } = choices;
-    await setDoc(doc(db, "settings", "notifications"), { first_hello, missed_you }, { merge: true });
-    await adminApi.recordAuditLog("settings", `Bring people back: hello ${first_hello.enabled ? "on" : "off"}, missed you ${missed_you.enabled ? "on" : "off"}`)
+  setBringBack: async (choices: Record<"abandoned_cart" | "abandoned_cart_step2" | "abandoned_cart_step3" | "first_hello" | "missed_you", Record<string, any>>) => {
+    const { abandoned_cart, abandoned_cart_step2, abandoned_cart_step3, first_hello, missed_you } = choices;
+    await setDoc(doc(db, "settings", "notifications"), { abandoned_cart, abandoned_cart_step2, abandoned_cart_step3, first_hello, missed_you }, { merge: true });
+    await adminApi.recordAuditLog("settings", `Bring people back: cart reminders ${[abandoned_cart, abandoned_cart_step2, abandoned_cart_step3].filter((c) => c.enabled).length} of 3 on, hello ${first_hello.enabled ? "on" : "off"}, missed you ${missed_you.enabled ? "on" : "off"}`)
       .catch(error => console.warn("Bring people back saved; audit log unavailable", error));
   },
   /** How many of each went out, who bought again, and who "We've missed you" reaches this month. */
@@ -893,7 +893,7 @@ export const adminApi = {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The figures couldn't be loaded.");
-    return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null } };
+    return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null }; cart?: { sent: number; bought: number }[] };
   },
 
   /** The product page's "Tell them it's $6 less?" (functions/priceDrop.js): who saved it and may hear, then the send. */
@@ -2126,6 +2126,8 @@ export const adminApi = {
     const snap = await getDocs(collection(db, "discounts"));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
+      // Codes an email made for one person (functions/cartReminderJobs.js) aren't the owner's own offers.
+      .filter((d: any) => !d.madeFor)
       .sort((a: any, b: any) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   },
 

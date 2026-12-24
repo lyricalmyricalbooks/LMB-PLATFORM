@@ -155,7 +155,7 @@ function createShopLookups({ db, now = () => new Date() }) {
       const [{ rows, cut }, snap] = await Promise.all([between("orders", "createdAt", span.from, span.to), db.collection("discounts").limit(300).get()]);
       const used = new Map();
       for (const order of rows.filter(isSale)) if (codeOf(order)) used.set(codeOf(order).toUpperCase(), [...(used.get(codeOf(order).toUpperCase()) || []), order]);
-      const known = new Map(snap.docs.map((d) => d.data()).filter((d) => d.code).map((d) => [String(d.code).toUpperCase().slice(0, 40), d]));
+      const known = new Map(snap.docs.map((d) => d.data()).filter((d) => d.code && !d.madeFor).map((d) => [String(d.code).toUpperCase().slice(0, 40), d]));
       const works = (d) => (!d ? "deleted since" : d.isActive === false ? "switched off" : d.expiryDate && String(d.expiryDate).slice(0, 10) < today() ? "ended" : d.startDate && String(d.startDate).slice(0, 10) > today() ? "not started" : d.usageLimit && Number(d.usageCount) >= Number(d.usageLimit) ? "used up" : "working");
       const list = [...new Set([...known.keys(), ...used.keys()])].map((code) => {
         const { orders, money, discountsGiven } = sum(used.get(code) || []);

@@ -169,7 +169,7 @@ describe("alertRoute", () => {
     expect(emails.filter((a) => a.id.startsWith("email"))).toHaveLength(1);
     const both = emails.find((a) => a.id === "email-problems")!;
     expect(both.title).toBe("2 emails need a look");
-    expect(both.detail).toBe("1 didn't reach a customer and 1 is waiting to go again. Check Emails.");
+    expect(both.detail).toBe("1 didn't go through and 1 is waiting to go again. Check Emails.");
     expect(both.orderIds).toEqual(["e1", "q1"]);
     expect(hash(both)).toBe("#settings/notifications/deliveries");
     expect(hash({ action: "webhook" })).toBe("#settings/payments/methods");

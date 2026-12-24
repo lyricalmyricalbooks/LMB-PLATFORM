@@ -625,6 +625,31 @@ await check("click a thing, change that thing: a button and a photo open their o
   await page.locator("[data-studio-more-group=words]").waitFor({ timeout: 5000 });
 }, "?starter=starter-gallery&starterPages=1");
 
+await check("only on phones: words get their own size and a photo its own picture, and computers keep theirs", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first();
+  const words = frame.locator("[data-section-id] h1,[data-section-id] h2").first(), img = frame.locator("[data-section-id] img").first();
+  const zoom = () => words.evaluate(e => getComputedStyle(e).zoom), shown = () => img.evaluate(e => e.currentSrc);
+  const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
+  await words.click();
+  await page.locator("[data-phone-size]").getByText("Large").click();
+  await until(zoom, z => z === "1.3", "the words didn't grow on phones");
+  await page.keyboard.press("Escape");
+  const before = await shown();
+  await img.click({ force: true });
+  const panel = page.locator(".studio-photo-panel");
+  await panel.getByRole("button", { name: "Phones", exact: true }).click();
+  await panel.locator(".studio-photo-grid button[aria-pressed=false]").nth(2).click();
+  await until(shown, src => src !== before, "phones didn't get their own photo");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/photo-only-on-phones.png` });
+  await panel.getByRole("button", { name: "Computers", exact: true }).click();
+  await until(shown, src => src === before, "the computer's photo changed too");
+  await until(zoom, z => z === "1", "the words grew on computers too");
+  await panel.getByRole("button", { name: "Phones", exact: true }).click();
+  await panel.getByRole("button", { name: "Use the same photo as computers" }).click();
+  await until(shown, src => src === before, "phones kept their own photo");
+}, "?starter=starter-gallery&starterPages=1");
+
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
   await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();
@@ -3274,6 +3299,8 @@ await check("Look: one click puts colours and fonts on the whole shop, one by on
   const look = id => page.locator(`[data-look="${id}"]`);
   // The shop's own look isn't one of the ready ones, so it is shown first as theirs.
   if (await look("yours").getAttribute("aria-checked") !== "true") throw new Error("the look the shop wears isn't shown as in use");
+  // Each look is a real picture of this page.
+  await page.waitForFunction(() => document.querySelectorAll(".studio-look-shot .studio-page-picture").length >= 3, null, { timeout: 25000 }).catch(() => { throw new Error("the looks show no picture of the page"); });
   await look("newsprint").click();
   await page.locator('[data-look="newsprint"][aria-checked="true"]').waitFor({ timeout: 5000 });
   const worn = (color, font) => page.waitForFunction(([c, f]) => {
@@ -3293,6 +3320,10 @@ await check("Look: one click puts colours and fonts on the whole shop, one by on
   await page.locator('[data-site-palette="sage"]').click();
   await page.locator('[data-site-palette="sage"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.locator("[data-look-row=buttons]").click();
+  await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true }).click();
+  await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true, pressed: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("region", { name: "Buttons" }).getByRole("button", { name: "Look", exact: true }).click();
   await page.locator("[data-look-row=every]").click();
   await page.getByRole("textbox", { name: "Search style settings" }).waitFor({ timeout: 5000 });
   await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: "Looks", exact: true }).click();

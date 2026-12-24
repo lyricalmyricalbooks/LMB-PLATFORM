@@ -174,9 +174,9 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
     const queued = out.pop()!;
     const total = queuedEmails.length + failedEmails.length;
     out.push({ id: "email-problems", tone: "warning", title: `${total} emails need a look`,
-      detail: `${failedEmails.length} didn't reach ${failedEmails.length === 1 ? "a customer" : "customers"} and ${queuedEmails.length} ${queuedEmails.length === 1 ? "is" : "are"} waiting to go again. Check Emails.`,
+      detail: `${failedEmails.length} didn't go through and ${queuedEmails.length} ${queuedEmails.length === 1 ? "is" : "are"} waiting to go again. Check Emails.`,
       orderIds: [...failedEmails.map(e => String(e.id || e.at)), ...queued.orderIds], action: "notifications" });
-  } else if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email to a customer", "emails to customers")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
+  } else if (failedEmails.length) out.push({ id: "email-failed", tone: "warning", title: `${plural(failedEmails.length, "email", "emails")} didn't go through`, detail: "See which ones, fix what stopped them, then send them again.", orderIds: failedEmails.map(e => String(e.id || e.at)), action: "notifications" });
   return out;
 }
 

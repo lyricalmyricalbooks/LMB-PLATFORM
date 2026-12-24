@@ -1481,7 +1481,7 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "e2", status: "bounced", at: new Date(Date.now() - 7_200_000).toISOString(), to: "fan@example.com" },
     { id: "e3", status: "queued", outboxId: "q1", at: new Date(Date.now() - 600_000).toISOString() },
   ] : [],
-  getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 0, openPrivacyRequests: 0 }),
+  getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 1, openPrivacyRequests: 0 }),
   listNewsletterIssues: async () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     const kind = NEWSLETTERS;
@@ -2230,12 +2230,12 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
   const back = new URLSearchParams(location.search).get("back");
   const api = adminApi as any;
-  let notes: any = back === "off" ? {} : { first_hello: { enabled: true, delayDays: 2, subject: "Thank you for your first order, {{customer_name}}", body: "We are two people and a press in a garage. Rosa drew the tides by hand, one for each month.\n\n{{items_table}}", buttonText: "See how it was made" }, missed_you: { enabled: true, afterDays: 90 } };
+  let notes: any = back === "off" ? {} : { abandoned_cart_step2: { enabled: true }, first_hello: { enabled: true, delayDays: 2, subject: "Thank you for your first order, {{customer_name}}", body: "We are two people and a press in a garage. Rosa drew the tides by hand, one for each month.\n\n{{items_table}}", buttonText: "See how it was made" }, missed_you: { enabled: true, afterDays: 90 } };
   const readSettings = api.getSettings;
   api.getSettings = async () => ({ ...(await readSettings()), ...(back === "address" ? { location: {} } : { location: { street: "12 Harbour Street", city: "Halifax", country: "CA" } }) });
   api.getNotificationSettings = async () => { if (back === "error") throw new Error("offline"); return notes; };
-  api.setBringBack = async (c: any) => { notes = { ...notes, first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
-  api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 } } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 } });
+  api.setBringBack = async (c: any) => { notes = { ...notes, ...Object.fromEntries(["abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"].map((k) => [k, { ...notes[k], ...c[k] }])), first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
+  api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 0, bought: 0 }, { sent: 0, bought: 0 }, { sent: 0, bought: 0 }] } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 41, bought: 9 }, { sent: 29, bought: 4 }, { sent: 0, bought: 0 }] });
 }
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a short description, a photo
@@ -2866,7 +2866,9 @@ if (new URLSearchParams(location.search).get("busy")) {
   const busy = await import("./busyShop");
   // `?busy=years`: the same shop after three years of trading (bigShop.ts), for judging how fast a page is.
   const years = new URLSearchParams(location.search).get("busy") === "years" ? await import("./bigShop") : null;
-  const orders = years?.YEARS_ORDERS || busy.BUSY_ORDERS;
+  // `&orders=sent`: everything already posted, so Home has nothing to pack.
+  const allSent = new URLSearchParams(location.search).get("orders") === "sent";
+  const orders = (years?.YEARS_ORDERS || busy.BUSY_ORDERS).map((o: any) => (allSent && o.paymentStatus === "paid" && !/^(shipped|delivered)$/.test(o.fulfillmentStatus || "") ? { ...o, fulfillmentStatus: "shipped" } : o));
   const products = years?.YEARS_PRODUCTS || busy.BUSY_PRODUCTS;
   const api = adminApi as any;
   const week = api.getFirstWeek;
