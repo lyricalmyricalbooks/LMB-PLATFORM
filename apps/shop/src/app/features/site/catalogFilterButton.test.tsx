@@ -15,8 +15,8 @@ const props = (design: any, extra: any = {}) => ({ query: "", setQuery: () => {}
   setInStockOnly: () => {}, resultCount: 6, design, filters: EMPTY_FILTERS, setFilters: () => {}, showPrice: true, ...extra });
 
 describe("Filter button layout", () => {
-  it("keeps every filter showing by default", async () => {
-    await act(async () => root.render(h(CatalogControls, props({}))));
+  it("keeps every filter showing when the owner picks that", async () => {
+    await act(async () => root.render(h(CatalogControls, props({ catalogFilterLayout: "open" }))));
     expect(host.querySelector('[data-filter-layout="button"]')).toBeNull();
     expect(host.querySelector('input[aria-label]')).not.toBeNull();
   });
@@ -35,7 +35,7 @@ describe("Filter button layout", () => {
   it("counts what narrows the list on the button", async () => {
     await act(async () => root.render(h(CatalogControls, props({ catalogFilterLayout: "button" }, { inStockOnly: true, query: "mug", filters: { ...EMPTY_FILTERS, minPrice: "10" } }))));
     const button = [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Filter"))!;
-    expect(button.textContent).toBe("Filter3");
+    expect(button.textContent).toBe("Filters3");
   });
 
   it("opens a slide-over drawer and renders removable active filter pills in drawer mode", async () => {

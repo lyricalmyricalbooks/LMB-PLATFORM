@@ -12,6 +12,7 @@ import { MOVED_MARK, parseTags } from "./customerInsights";
 import { addToIndex, MAX_REDIRECTS, normalizePath, redirectIndex, redirectProblemIn, type Redirect } from "../features/site/redirects";
 import { MAX_OPTIONS, MAX_VARIANTS, type ProductOption } from "../../shared/productOptions";
 import { productHref } from "../lib/productHref";
+import { detailsInRow, ownFacets, type MovedDetail } from "./movedDetails";
 
 /** Which shape an export has. Named after how its rows are laid out, not after who made it. */
 export type ExportShape =
@@ -53,6 +54,8 @@ export interface MovedBook {
   options: ProductOption[];
   /** The product's addresses on the old shop, for the redirects that keep old links working (plan 3.2). */
   oldPaths: string[];
+  /** Details the file gives (Fabric: Cotton), which become filters here (movedDetails.ts). */
+  details?: MovedDetail[];
   notes: string[];
   /**
    * For products put together from several places (move/moveProducts.ts): whether this one's blank stock means its old
@@ -717,6 +720,10 @@ export function readProductExport(text: string): ProductMove | null {
     : fromListingRows(table, notices);
   const problems = books.length ? [] : ["This export has no products in it. Export your products again from your old shop, including every product, and choose that file."];
   if (books.length > MAX_IMPORT_ROWS) problems.push(`The export has ${books.length} products; bring over up to ${MAX_IMPORT_ROWS} at a time.`);
+  for (const b of books) {
+    const details = detailsInRow(table[0], table[b.line - 1] ?? [], b.editions.flatMap((e) => Object.keys(e.picks ?? {})));
+    if (details.length) b.details = details;
+  }
   const { has } = columns(table[0]);
   return { shape, books, problems, notices, blankIsUncounted: shape !== "handle-rows" || TRACKER.some(n => has(n)) };
 }
@@ -766,6 +773,11 @@ export function planMoved(moved: ProductMove, books: any[], shopCategories: stri
     let m = moved.books[row.line - 2];
     const next: ImportRow = { ...row, line: m.line, errors: row.errors.map(relabel), warnings: [...row.warnings.map(relabel), ...m.notes] };
     if (m.oldPaths.length) oldPaths.set(m.line, m.oldPaths);
+    // A books shop's products keep their details in the book's own fields. Kept only for a new product: one already here has its own.
+    if (keepOptions && row.action === "create" && m.details?.length) {
+      next.patch = { ...next.patch, kindFacets: ownFacets(m.details) };
+      next.changes = [...next.changes, { field: "kindFacets", label: "Details", from: "", to: m.details.map((d) => `${d.name}: ${d.values.join(", ")}`).join("; ") }];
+    }
     // No stock number anywhere means the old shop didn't count this product ("Unlimited", stock not managed). Saved
     // with 0 copies and counting on, it would show as sold out here, so it comes over without stock counting. Not for
     // one-line-per-edition files: a file read from an old shop's address has that layout and leaves a stock count blank
@@ -790,7 +802,7 @@ export function planMoved(moved: ProductMove, books: any[], shopCategories: stri
         // Sizes and colours keep each one's sale price, so the product comes over on sale (plan step 6).
         const onSale = m.options.length > 0 && m.editions.some(e => e.salePrice > 0);
         next.patch = { ...next.patch, variants: editionsFor(m), ...(m.options.length ? { options: m.options } : {}), ...(onSale ? { isOnSale: true } : {}) };
-        next.changes = [...row.changes, { field: "variants", label: "Editions", from: "", to: names }];
+        next.changes = [...next.changes, { field: "variants", label: "Editions", from: "", to: names }];
         if (m.options.length) next.changes.push({ field: "options", label: "Options", from: "", to: m.options.map(o => `${o.name}: ${o.values.join(", ")}`).join("; ") });
       } else if (row.action !== "error") {
         next.warnings.push(`Editions (${names}) weren't added: this book is already in your shop, so add or change its editions in the book editor.`);

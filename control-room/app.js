@@ -4911,8 +4911,8 @@ async function loadProductFeatures() {
   const target = $("#product-features");
   if (!target) return;
   try {
-    const { totals, unread: missed } = await api("GET", "/control/product-features");
-    fill(target, renderProductFeatures({ el, totals, unread: missed }));
+    const { totals, filterShops, unread: missed } = await api("GET", "/control/product-features");
+    fill(target, renderProductFeatures({ el, totals, filterShops, unread: missed }));
   } catch (failure) {
     unread(target, "The product tools couldn’t be read", failure, loadProductFeatures);
   }
@@ -4994,6 +4994,9 @@ function shopFeaturesSection(shop) {
       (pr
         ? `Products: ${pr.withKind} of ${plural(pr.products, "product")} with a product kind (${pr.kindPicked} picked by the owner). ${pr.collections ? `${plural(pr.collections, "collection")}${pr.selfFilling ? ` (${pr.selfFilling} self-filling)` : ""}${pr.hiddenCollections ? `, ${pr.hiddenCollections} hidden` : ""}${pr.emptyCollections ? `, ${pr.emptyCollections} empty` : ""}.` : "No collections."} ${pr.tags ? `${plural(pr.tags, "tag")} on ${plural(pr.tagged, "product")}.` : "No tags."} Goes well with picked by hand on ${plural(pr.goesWellWithPicked, "product")}. ${pr.launchesAhead ? `${plural(pr.launchesAhead, "launch", "launches")} ahead, next "${pr.nextLaunch.title}" on ${dateOnly(pr.nextLaunch.at)}` : "No launch ahead"}${pr.launchesPassed ? ` (${pr.launchesPassed} launch time passed, still marked coming soon until the morning check)` : ""}.${pr.earlyAhead ? ` Early access set on ${plural(pr.earlyAhead, "launch", "launches")} ahead.` : ""}${pr.launched ? ` ${plural(pr.launched, "product")} launched so far${pr.launchedEarly ? `, ${pr.launchedEarly} with early access` : ""}${pr.mostWaited ? `; at most ${plural(pr.mostWaited, "person", "people")} waited for one` : ""}.` : ""} ${plural(pr.limited, "product")} with a limit per order, ${pr.ownLowPoint} with their own running-low point. Table saves: ${pr.tableSaves}${pr.lastTableSave ? ` (last ${dateOnly(pr.lastTableSave)})` : ""}, quick changes from the list: ${pr.quickSaves}.`
         : "Products: none yet."),
+      (features.filters.on
+        ? `Shop filters: on${features.filters.changed ? `, arranged by the owner (${plural(features.filters.off, "filter")} switched off, ${features.filters.renamed} renamed, ${plural(features.filters.colours, "shade")} moved to another colour)` : ", filled from the products as they come"}.`
+        : "Shop filters: off."),
       `Customer accounts: ${ac.open ? "open" : "closed by the owner"}, ${plural(ac.people, "customer")} with one.${ac.off.length ? ` Switched off: ${ac.off.join(", ")}.` : ""} Sign-in codes in the last 30 days: ${ac.codesSent} sent${ac.codesFailed ? `, ${ac.codesFailed} couldn’t be sent` : ""}.`,
       (gg
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`

@@ -2039,7 +2039,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} check={review?.check.map((c) => c.field)} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
               )}
               {!bookKind && !giftCard && (
-                <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} /></div>
+                <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} onFacets={(kindFacets) => setFormData((prev: any) => ({ ...prev, kindFacets }))} /></div>
               )}
               {book && <div className="be-sec" hidden={!showSubTab("basics")}><ProductTypeCard form={formData} onType={setType} onKind={setStandardKind} /></div>}
               </div>

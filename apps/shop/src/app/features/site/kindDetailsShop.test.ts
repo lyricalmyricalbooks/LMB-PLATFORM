@@ -18,13 +18,13 @@ describe("filters from details", () => {
   it("adds a row per detail and joins colour to the colour row", () => {
     const filters = optionFiltersIn([linen, cotton]);
     expect(filters.find((f) => f.key === "d-fabric")?.values.map((v) => v.label)).toEqual(["Linen", "Cotton"]);
-    expect(filters.find((f) => f.key === "colour")?.values.map((v) => v.label)).toEqual(["Black", "White", "Ink"]);
+    expect(filters.find((f) => f.key === "colour")?.values.map((v) => v.label)).toEqual(["Black", "White", "Blue"]);
     expect(filters.find((f) => f.key === "d-pattern")).toBeUndefined(); // one value only
   });
   it("keeps products with a picked detail", () => {
     expect(matchesOptions(linen, { "d-fabric": ["linen"] })).toBe(true);
     expect(matchesOptions(cotton, { "d-fabric": ["linen"] })).toBe(false);
-    expect(matchesOptions(cotton, { colour: ["ink"] })).toBe(true);
+    expect(matchesOptions(cotton, { colour: ["blue"] })).toBe(true);
     expect(applyCatalogControls([linen, cotton], "", "featured" as any, false, [0, Infinity], [], false, false, { "d-fabric": ["cotton"] }).map((b: any) => b.id)).toEqual(["b"]);
   });
   it("finds products by a detail in search", () => {
