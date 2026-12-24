@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROFILE_LINKS, profileLink, connectOutcome, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postablePlaces, starterCaption } from "./socialChannels";
 
-const api = vi.hoisted(() => ({ social: vi.fn(), getAllBooks: vi.fn(), getDailyAnalyticsBetween: vi.fn(), setChannelPlaces: vi.fn() }));
+const api = vi.hoisted(() => ({ social: vi.fn(), marketplaces: vi.fn(), getAllBooks: vi.fn(), getDailyAnalyticsBetween: vi.fn(), setChannelPlaces: vi.fn() }));
 const paid = vi.hoisted(() => ({ orders: vi.fn() }));
 vi.mock("./api", () => ({ adminApi: api }));
 vi.mock("./ordersCache", () => ({ getOrdersCached: paid.orders }));
@@ -49,6 +49,7 @@ function fakeService(world: { status: any; posts?: any[]; fail?: Record<string, 
   api.getDailyAnalyticsBetween.mockResolvedValue([]);
   api.setChannelPlaces.mockResolvedValue(undefined);
   paid.orders.mockResolvedValue([]);
+  api.marketplaces.mockResolvedValue({ enabled: false, places: [], listings: [] });
   api.social.mockImplementation(async (step: string, args: any = {}) => {
     if (world.fail?.[step]) throw Object.assign(new Error(world.fail[step]), { code: "refused" });
     if (step === "status") return world.status;

@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
 
-const PAGES = (process.env.ADMIN_PAGES || "overview,analytics,orders,orders/o1,customers,inventory,catalog,discounts,giftCards,reviews,messages,bookings,events,classes,giving,memberships,rentals,channels,channels/google,social-posts,design,settings/general,settings/shipping,settings/payments,settings/taxes,settings/notifications,settings/google,settings/apps,settings/data,settings/team,settings/security,settings/plan").split(",");
+const PAGES = (process.env.ADMIN_PAGES || "overview,analytics,orders,orders/o1,customers,inventory,catalog,discounts,giftCards,reviews,messages,bookings,events,classes,giving,memberships,rentals,channels,channels/google,channels/ebay,social-posts,design,settings/general,settings/shipping,settings/payments,settings/taxes,settings/notifications,settings/google,settings/apps,settings/data,settings/team,settings/security,settings/plan").split(",");
 const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: "error" });
 await server.listen();
 const base = server.resolvedUrls.local[0].replace(/\/$/, "");

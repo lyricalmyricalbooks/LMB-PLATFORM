@@ -220,3 +220,12 @@ describe("what a listing says", () => {
     expect(gtinOf("123")).toBe("");
   });
 });
+
+describe("looking for a category", () => {
+  test("asks with the product's own name, or with the owner's words when they typed some", async () => {
+    const shop = make({ seed: LISTED });
+    expect((await shop.run({ step: "prepare", place: "ebay", productId: "mug" })).statusCode).toBe(200);
+    expect((await shop.run({ step: "prepare", place: "ebay", productId: "mug", words: "  enamel camping cup " })).statusCode).toBe(200);
+    expect(shop.of("market.suggest").map((c) => c.args.words)).toEqual(["Blue mug", "enamel camping cup"]);
+  });
+});

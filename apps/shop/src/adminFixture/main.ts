@@ -3103,6 +3103,7 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
   const query = new URLSearchParams(location.search);
   const { sampleAds, SAMPLE_AD_ORDERS } = await import("./sampleAds");
   const api = adminApi as any;
+  api.marketplaces = async () => ({ enabled: false, places: [], listings: [] });
   api.ads = sampleAds(query.get("ads") || (query.get("page") || "").match(/^(ads|channels)/) ? query.get("ads") || "" : "off");
   if (/^ads/.test(query.get("page") || "") && !query.get("ads")) {
     const from = Object.entries(SAMPLE_AD_ORDERS).flatMap(([ad, n]) => Array.from({ length: n }, () => ad));
@@ -3124,9 +3125,17 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, sources: { direct: r.visits } }));
   } else {
-    const from = ["google", "instagram", "", "pinterest", "google", "reddit", "instagram", ""];
+    const from = ["google", "instagram", "ebay", "pinterest", "google", "reddit", "instagram", ""];
     const listed = api.getFulfillmentOrders;
-    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8] } : o));
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8], ...(from[i % 8] === "ebay" ? { source: "ebay", paymentMethod: "eBay", marketplace: { place: "ebay", orderId: "12-34567-89012", lines: [] } } : {}) } : o));
+    const ebay = new URLSearchParams(location.search).get("ebay") || "";
+    const channels = api.social;
+    api.social = async (step: string, ...rest: any[]) => {
+      const found = await channels(step, ...rest);
+      return step === "status" ? { ...found, networks: [...found.networks, { network: "ebay", name: "eBay", available: true, connected: ebay !== "off" && ebay !== "lost", problem: ebay === "lost" ? "lost" : null, accountName: "examplepress", places: [], catalog: null, canSendCatalog: false, canPost: false }] } : found;
+    };
+    const { sampleMarket } = await import("./sampleMarket");
+    api.marketplaces = sampleMarket(ebay, () => api.getAllBooks());
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
     const books = api.getAllBooks;

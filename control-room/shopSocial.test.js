@@ -78,3 +78,11 @@ test("the shop's ads come with its channels: newest first, a failed try left out
   const found = await createShopSocial({ admins, registry, social, ads, now: () => NOW }).forShop(ADMIN, { shopId: "moth-press" });
   assert.deepEqual(found.ads.map((ad) => ad.adId), ["c", "a"]);
 });
+
+test("what the shop lists on a marketplace comes too, and it is empty where there is none", async () => {
+  const { registry, social } = await world();
+  const marketplaces = { controlRoom: async (shopId) => [{ place: "ebay", name: "eBay", listed: 3, ended: 0, problem: null, refused: [], shopId }] };
+  const found = await createShopSocial({ admins, registry, social, marketplaces, now: () => NOW }).forShop(ADMIN, { shopId: "moth-press" });
+  assert.deepEqual(found.marketplaces.map((m) => [m.name, m.listed, m.shopId]), [["eBay", 3, "moth-press"]]);
+  assert.deepEqual((await createShopSocial({ admins, registry, social, now: () => NOW }).forShop(ADMIN, { shopId: "moth-press" })).marketplaces, []);
+});

@@ -6,7 +6,7 @@
 //   body { action: "marketplaces", step, ... } (admin only)
 //     status                               the places on offer, their listings, the uplift and what went wrong
 //     ready { place }                      what is still missing there, in plain words
-//     prepare { place, productId, categoryId? }  categories, the details it asks for (filled in), price and copies
+//     prepare { place, productId, categoryId?, words? }  categories, the details it asks for (filled in), price and copies
 //     list { place, productId, condition, categoryId, categoryName, details, policies? }
 //     end { place, productIds }
 //     markup { place, percent }            what is added to every price there; listed products follow at once
@@ -136,7 +136,7 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       const { book, getBook } = await productOf(body);
       const markup = markupOf(await read(place));
       const listing = listingOf(book, { site: site(), getBook, markup });
-      const words = [listing.title, listing.book ? "book" : ""].filter(Boolean).join(" ");
+      const words = text(body.words, 200) || [listing.title, listing.book ? "book" : ""].filter(Boolean).join(" ");
       const found = await platform("market.suggest", { place, country: shopCountry(), words, categoryId: text(body.categoryId, 20) });
       return {
         categories: found.categories || [], categoryId: found.categoryId || "", asks: filledIn(found.asks, book, { shopName: await shopName(), getBook }),

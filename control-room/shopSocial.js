@@ -9,6 +9,8 @@
 //   social    optional: controlRoom(shopId) -> [{ network, name, connected, problem, lostAt, lostDetail, accountName,
 //             places, catalog, connectedAt, disconnectedAt }]: services/social/hosted.js, from server/world.js.
 //   ads       optional: controlRoom(shopId) -> the ads the shop made, with their figures (services/ads/ads.js)
+//   marketplaces  optional: controlRoom(shopId) -> [{ place, name, listed, ended, problem, problemAt, readAt, orderAt,
+//             refused: [{ title, words }] }]: what it lists on eBay (services/marketplaces/marketplaces.js)
 import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { NETWORK_NAMES } from "../services/social/endpoints.js";
 
@@ -26,7 +28,7 @@ export function failedPosts(events, now) {
     .map((e) => ({ at: e.at, network: e.network ?? null, name: NETWORK_NAMES[e.network] ?? e.network ?? null, detail: String(e.detail ?? "").slice(0, 200) || null }));
 }
 
-export function createShopSocial({ admins, registry, social, ads = null, now = () => new Date() }) {
+export function createShopSocial({ admins, registry, social, ads = null, marketplaces = null, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
       adminOf(claims, admins, now().getTime());
@@ -34,9 +36,9 @@ export function createShopSocial({ admins, registry, social, ads = null, now = (
       if (!row) throw new ControlError(404, "There's no shop with that id.");
       if (!social?.controlRoom) return { shopId, networks: null, words: OFF_WORDS };
       try {
-        const [networks, events, made] = await Promise.all([social.controlRoom(shopId), registry.readEvents ? registry.readEvents(shopId, { limit: 300 }) : [], ads ? ads.controlRoom(shopId) : []]);
+        const [networks, events, made, markets] = await Promise.all([social.controlRoom(shopId), registry.readEvents ? registry.readEvents(shopId, { limit: 300 }) : [], ads ? ads.controlRoom(shopId) : [], marketplaces ? marketplaces.controlRoom(shopId) : []]);
         const failed = failedPosts(events, now());
-        return { shopId, networks, failed: failed.slice(0, FAILED_SHOWN), failedCount: failed.length, ads: made.filter((ad) => ad.status !== "failed").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) };
+        return { shopId, networks, failed: failed.slice(0, FAILED_SHOWN), failedCount: failed.length, ads: made.filter((ad) => ad.status !== "failed").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)), marketplaces: markets };
       } catch (failure) {
         throw new ControlError(502, `Couldn't read the social channels: ${failure.message}`);
       }

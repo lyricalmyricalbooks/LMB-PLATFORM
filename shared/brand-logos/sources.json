@@ -293,6 +293,13 @@
       "color": "#FF4500",
       "source": "https://www.redditinc.com/brand"
     },
+    "ebay": {
+      "name": "eBay",
+      "owner": "eBay Inc.",
+      "guidelines": "https://developer.ebay.com/api-docs/static/branding-guidelines.html",
+      "color": "#E53238",
+      "source": "https://simpleicons.org/?q=ebay"
+    },
     "microsoft": {
       "name": "Microsoft",
       "owner": "Microsoft Corporation",

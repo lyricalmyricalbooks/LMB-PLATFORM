@@ -82,6 +82,7 @@ payment icons (`features/site/paymentIcons.tsx`); the Google button on the platf
 | `make` | Make | Celonis, Inc. | Simple Icons 16.36.0 (CC0), single colour #6D00CC | [rules](https://www.make.com/en/press) |
 | `snapchat` | Snapchat | Snap Inc. | Simple Icons 16.36.0 (CC0), black on Snapchat's yellow #FFFC00 | [rules](https://www.snapchat.com/brand-guidelines) |
 | `reddit` | Reddit | Reddit, Inc. | Simple Icons 16.36.0 (CC0), single colour #FF4500 | [rules](https://www.redditinc.com/brand) |
+| `ebay` | eBay | eBay Inc. | Simple Icons 16.36.0 (CC0), single colour #E53238 | [rules](https://developer.ebay.com/api-docs/static/branding-guidelines.html) |
 | `microsoft` | Microsoft | Microsoft Corporation | Microsoft's own full-colour file | [rules](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) |
 
 Google Merchant Center and Google Business Profile have no public single-mark artwork, so their screens show the Google G

@@ -29,7 +29,7 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
   "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "filters", "launches", "reviews", "customers", "trade", "bookings",
-  "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "ads", "ads/new", "channels", "channels/google", "socialPosts", "searchCheck", "analytics", "design",
+  "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "ads", "ads/new", "channels", "channels/google", "channels/ebay", "socialPosts", "searchCheck", "analytics", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",
   "stockroom/invoices", "stockroom/quotes", "stockroom/bills", "stockroom/recurring", "stockroom/taxcenter",
