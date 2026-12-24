@@ -20,7 +20,7 @@ export function findStop(stop: GuideStop): HTMLElement | null {
   if (stop.find) return stop.find();
   for (const at of stop.at ?? []) {
     if (at.startsWith("~")) {
-      const head = [...document.querySelectorAll<HTMLElement>("main :is(h2, h3)")].find((h) => (h.textContent || "").trim().startsWith(at.slice(1)) && visible(h));
+      const head = [...document.querySelectorAll<HTMLElement>(":is(main, [role=dialog]) :is(h2, h3)")].find((h) => (h.textContent || "").trim().startsWith(at.slice(1)) && visible(h));
       if (head) return head.closest<HTMLElement>(".rp-btile, fieldset") || head.parentElement;
       continue;
     }
