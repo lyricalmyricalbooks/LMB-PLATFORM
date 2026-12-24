@@ -86,6 +86,10 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
     page.on("pageerror", (error) => crashes.push(`${page.url()}: ${error.message}`));
     return page;
   };
+  // A price is a digit next to a currency sign somewhere on the page. It gets a few seconds: on a cold load the products
+  // are gone for a moment while the page's own parts arrive (24 December 2026, a healthy Test Studio failed on that).
+  const showsPrice = (page) => page.waitForFunction(() => /[$€£]\s?\d|\d\s?[$€£]/.test((document.querySelector("main") || document.body).innerText), null, { timeout: Math.min(timeoutMs, 10_000) })
+    .then(() => true, () => false);
   const errorPanel = async (page) => (await page.locator("[data-store-region='errorPanel']").count()) > 0;
   const rejectCookies = async (page) => {
     const dialog = page.locator("[role=dialog][aria-label='Cookie consent']");
@@ -126,8 +130,7 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
             await page.goto(`${siteUrl}${path}`);
             await page.waitForSelector(selector);
             if (path === "/") await rejectCookies(page);
-            // A price is a digit next to a currency sign somewhere on the page.
-            if (!/[$€£]\s?\d|\d\s?[$€£]/.test(await page.locator("main, body").first().innerText())) problems.push(`the ${what} shows no price`);
+            if (!await showsPrice(page)) problems.push(`the ${what} shows no price`);
             if (await errorPanel(page)) problems.push(`the ${what} shows its error panel`);
             if (phone && await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`the ${what} scrolls sideways`);
           } catch (error) {
