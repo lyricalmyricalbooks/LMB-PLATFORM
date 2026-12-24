@@ -91,6 +91,16 @@ test("the retired founding offer left in the saved record isn't shown, and the n
   assert.deepEqual(w.settingsStore.docs.get("settings").values, { signupOpen: true, trialDays: 21 });
 });
 
+test("pay as you sell is off until it is switched on, and needs a share", async () => {
+  const w = world();
+  assert.equal((await w.controls.settings(ADMIN)).values["payAsYouSell.on"], false);
+  await assert.rejects(w.controls.saveSettings(ADMIN, { values: { "payAsYouSell.on": true, "payAsYouSell.basisPoints": 0 } }), /set the share/);
+  await w.controls.saveSettings(ADMIN, { values: { "payAsYouSell.on": true } });
+  assert.deepEqual((await liveSettings({ env: {}, store: w.settingsStore })).payAsYouSell, { on: true, basisPoints: 200 });
+  await w.controls.saveSettings(ADMIN, { values: { "payAsYouSell.on": false } });
+  assert.deepEqual((await liveSettings({ env: {}, store: w.settingsStore })).payAsYouSell, { on: false, basisPoints: 200 });
+});
+
 test("bad settings and missing reasons are refused, nothing saved", async () => {
   const w = world();
   for (const values of [{ "prices.shop": 0 }, { trialDays: 1.5 }, { signupOpen: "yes" }, { platformName: "Other" }, { "payAsYouSell.basisPoints": 2500 }]) {
