@@ -506,6 +506,18 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "close-a-month",
+    topic: "Selling",
+    question: "How do I close a month in my books?",
+    answer: [
+      "Open Tax & Bookkeeping and pick a month under Your year, month by month. It lists what the month still needs, such as receipts or a payout that doesn't match. When you're happy, press Close and confirm.",
+      "A closed month stays as it is: costs, sales and payments in it can't be added, changed or removed by mistake. Website orders that arrive late still come in, and the month then says it changed since you closed it.",
+      "Need to fix something? Press Open it again, make the change, then close it. The month keeps a note of who closed or opened it and when.",
+    ],
+    where: ["Tax & Bookkeeping › Overview"],
+    plans: ["shop"],
+  },
+  {
     id: "sales-tax-states",
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",

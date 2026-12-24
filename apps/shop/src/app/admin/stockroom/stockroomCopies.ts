@@ -121,8 +121,8 @@ export const copiesIO = {
     const result = await stockroomWriteApi.updateSetting(MANIFEST, (current) => change(readManifest(current)));
     if (result.status === "refused" || result.status === "failed") throw new Error(result.message);
   },
-  saveSetting: (key: string, change: (current: unknown) => unknown) => stockroomWriteApi.updateSetting(key, change),
-  saveBook: (id: string, state: Record<string, unknown>) => stockroomWriteApi.saveBookState(id, () => JSON.parse(JSON.stringify(state))),
+  saveSetting: (key: string, change: (current: unknown) => unknown) => stockroomWriteApi.updateSetting(key, change, { evenClosed: true }),
+  saveBook: (id: string, state: Record<string, unknown>) => stockroomWriteApi.saveBookState(id, () => JSON.parse(JSON.stringify(state)), { evenClosed: true }),
 };
 
 /** Make a copy now. `auto` makes one only when today has none; the answer is the new entry, or null when none was due. */

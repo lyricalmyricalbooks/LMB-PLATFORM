@@ -73,6 +73,7 @@ import { YearReportCard } from "./YearReportCard";
 import { CardFeesCard } from "./CardFeesCard";
 import { cardFeeRows } from "./cardFees";
 import { MoneyOverview } from "./MoneyOverview";
+import { closedMonthsOf } from "./closedMonths";
 import { channelProfit, monthViews } from "./overviewFigures";
 import { categoriesCsv, expensesModel, filterLedger, ledgerCsvFile, ledgerTotals, LEDGER_PAGE_SIZE, monthFlow, sourcesOf, taxCenterModel, type LedgerFilter } from "./moneyReports";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
@@ -296,10 +297,10 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           {rateNote}
           <MoneyOverview figures={yearFigures(taxInput, span)} yearProfit={quarter ? yearFigures(taxInput, year).profit : yearFigures(taxInput, span).profit}
             before={quarter ? null : yearFigures(taxInput, String(Number(year) - 1)).profit} year={year} spanText={quarter ? `${quarter} ${year}` : year} running={year === thisYear && !quarter} money={money}
-            months={monthViews(monthFlow(allRows, year), allRows, receiptsModel(expensesModel(rec).lines, year).inYear.filter((l) => l.receipt === "missing").map((l) => l.date), today)}
+            months={monthViews(monthFlow(allRows, year), allRows, receiptsModel(expensesModel(rec).lines, year).inYear.filter((l) => l.receipt === "missing").map((l) => l.date), today, closedMonthsOf(tcRec))}
             channels={channelProfit(taxInput, span, yearFigures(taxInput, span))}
             categories={[...model.categories.list].sort((x, y) => y.spent - x.spent).slice(0, 8).filter((c) => c.spent > 0)} onCategory={setCategory}
-            taxCenter={tcRec} onTaxCenter={onTaxCenter} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} w={w}
+            taxCenter={tcRec} onTaxCenter={onTaxCenter} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} w={w} today={today}
             onReceipts={onTaxCenter ? () => setShowNeed((v) => ({ kind: "receipt", n: (v?.n || 0) + 1 })) : undefined}
             next={onTaxCenter ? <NeedsYou show={showNeed} onEmailed={(e) => { setEmailReceipt(e); setAdding(true); }} input={needsInput} owing={owing.map((r) => ({ name: r.artist || r.title, owed: r.owed, currency: r.currency }))} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
               onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={() => setAdding(true)}

@@ -519,7 +519,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Profit so far", text: "From what you sold to what is yours, step by step. See how it adds up has every line.", at: ["Profit so far", "Loss so far"] },
       { title: "Do these next", text: "What needs you first: returns, bills, shares and bank lines.", at: ["Do these next"] },
-      { title: "Your year, month by month", text: "Pick a month to see what it still needs.", at: ["Your year, month by month"] },
+      { title: "Your year, month by month", text: "Pick a month to see what it still needs. Close it when it is right, so nothing in it changes by mistake.", at: ["Your year, month by month"] },
       { title: "Where the profit comes from", text: "What you keep from each way of selling.", at: ["Where the profit comes from"] },
       { title: "Put aside for income tax", text: "Pick a share of your profit to keep back for the tax bill.", at: ["Put aside for income tax"] },
     ],

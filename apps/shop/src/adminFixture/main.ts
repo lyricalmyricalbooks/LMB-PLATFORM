@@ -1307,7 +1307,7 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
     return { ...records, states: { ...records.states, ...fresh.states }, invoiceSettings: fresh.invoiceSettings ?? records.invoiceSettings ?? null };
   };
   const writer = async () => createStockroomWriter((await ready()).device({ offline }));
-  stockroomWriteApi.saveBookState = async (bookId, mutate) => (await writer()).saveBookState(bookId, mutate);
+  stockroomWriteApi.saveBookState = async (bookId, mutate, opts) => (await writer()).saveBookState(bookId, mutate, opts);
   stockroomWriteApi.commitBookState = async (pending) => createStockroomWriter((await ready()).device()).commitBookState(pending);
   // The Tax centre's own record isn't in this memory until its first save, which then starts from what the page shows.
   stockroomWriteApi.updateSetting = async (key, mutate) => {
