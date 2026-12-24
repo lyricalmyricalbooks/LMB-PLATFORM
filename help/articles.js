@@ -1076,7 +1076,7 @@ export const ARTICLES = Object.freeze([
   },
   {
     id: "languages",
-    topic: "Your website",
+    topic: "Selling",
     question: "Can people read my shop in another language?",
     answer: ["Yes: Spanish, French or German. Buttons, checkout and order emails are done for you. You write your own words, like product names."],
     steps: [

@@ -60,7 +60,7 @@ export function CountriesPage({ settings, onSaved }: { settings: any; onSaved: (
   };
 
   return (
-    <div className="cp-page" data-n={added.length}>
+    <div className="cp-page rp-board" data-n={added.length}>
       <section className="cp-home" aria-labelledby="cp-home">
         <span>Home</span><h2 id="cp-home">{COUNTRY[SHOP_CURRENCY].name}</h2><p>The prices you type on each product.</p>
         <div><Sample photo={photo} row={samples[0]} price={samples[0] ? home(samples[0].home) : ""} /></div>

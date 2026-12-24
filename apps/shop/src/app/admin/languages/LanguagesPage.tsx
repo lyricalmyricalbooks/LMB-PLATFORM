@@ -85,7 +85,7 @@ export function LanguagesPage({ settings, onSaved }: { settings: any; onSaved: (
 
   return (
     <div className="lw-page">
-      {others.map((l) => {
+      <div className="lw-tiles rp-board">{others.map((l) => {
         const p = progress(work[l]), on = isOn(l);
         return (
           <section key={l} className="lw-tile" data-lang={l} data-off={!on || undefined} data-picked={l === lang || undefined} aria-labelledby={`lw-${l}`}>
@@ -97,7 +97,7 @@ export function LanguagesPage({ settings, onSaved }: { settings: any; onSaved: (
                 {on ? <a href={`${BASE}/${l}`} target="_blank" rel="noreferrer" aria-label={`See your website in ${LOOK[l].name}`}>On your website</a> : <span>Only you can see it</span>}</p></footer>
           </section>
         );
-      })}
+      })}</div>
       <section className="lw-list" aria-labelledby="lw-list">
         <header><h2 id="lw-list">{left.length ? `Still to write in ${name}` : `Everything is written in ${name}`}</h2>
           {left.length > 0 && <SecondaryButton onClick={() => setOpen(left[0].key)}>{done.length ? "Keep writing" : "Start writing"}</SecondaryButton>}</header>
