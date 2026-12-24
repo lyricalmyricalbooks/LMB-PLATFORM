@@ -132,6 +132,23 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
     });
   }
 
+  // A refund gives its tax back too (its share of the order's own tax), in the period the money went back.
+  let taxBackCents = 0, salesBackCents = 0;
+  for (const l of refunds) {
+    const back = l.salesBackCents || 0, taxes = Object.entries(l.taxBack || {});
+    salesBackCents += back;
+    if (!taxes.length) {
+      noTax ||= { id: "none", name: "No tax charged", note: "Website", netCents: 0, taxCents: 0, orders: 0 };
+      noTax.netCents -= back;
+    }
+    taxes.forEach(([name, cents], i) => {
+      const r = byName.get(name) || { id: `tax:${name}`, name, note: "Website", netCents: 0, taxCents: 0, orders: 0 };
+      if (i === 0) r.netCents -= back;
+      r.taxCents -= cents; taxBackCents += cents;
+      byName.set(name, r);
+    });
+  }
+
   const entries = entriesByKey(states);
   const channels: Record<Channel, ChannelLine> = {
     fairs: { id: "fairs", name: CHANNEL_WORDS.fairs, salesCents: 0, taxCents: null, sales: 0 },
@@ -177,7 +194,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
     members.sales += 1;
   }
 
-  const websiteTaxCents = sales.reduce((sum, l) => sum + Object.values(l.taxes).reduce((a, b) => a + b, 0), 0);
+  const websiteTaxCents = sales.reduce((sum, l) => sum + Object.values(l.taxes).reduce((a, b) => a + b, 0), 0) - taxBackCents;
   const taxCents = websiteTaxCents + (bookings.taxCents || 0);
   const refundsCents = refunds.reduce((sum, l) => sum + l.refundsCents, 0);
   const fees = sales.filter((l) => l.feeCents !== null);
@@ -195,11 +212,11 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
 
   const website: ChannelLine = { id: "website", name: "Website", salesCents: sales.reduce((s, l) => s + net(l), 0), taxCents: websiteTaxCents, sales: sales.length };
   const checks: CheckLine[] = [
-    noTax
+    noTax?.orders
       ? { id: "no-tax", text: `${noTax.orders} website ${noTax.orders === 1 ? "sale has" : "sales have"} no tax`, done: false }
       : { id: "no-tax", text: "Every website sale has tax", done: true },
     refunds.length
-      ? { id: "refunds", text: `${refunds.length} ${refunds.length === 1 ? "refund" : "refunds"}: take off the tax you gave back`, done: false }
+      ? { id: "refunds", text: `The tax on ${refunds.length} ${refunds.length === 1 ? "refund" : "refunds"} is taken off`, done: true }
       : { id: "refunds", text: "No refunds to account for", done: true },
     unpaidOut
       ? { id: "payouts", text: `${unpaidOut} ${unpaidOut === 1 ? "payment is" : "payments are"} not in a payout yet`, done: false }
@@ -209,7 +226,7 @@ export function taxPeriodModel({ orders, ledgerRows, states, period, currency }:
   if (members.sales) checks.push({ id: "memberships", text: "Membership payments have no tax charged on them", done: false });
 
   return {
-    taxCents, salesCents, salesCount, refundsCents, refunds: refunds.length,
+    taxCents, taxBackCents, salesBackCents, salesCents, salesCount, refundsCents, refunds: refunds.length,
     feesCents, feesKnown: fees.length > 0, unpaidOut,
     rates, channels: [website, ...inPerson, ...(bookings.sales ? [bookings] : []), ...(members.sales ? [members] : [])], checks,
   };

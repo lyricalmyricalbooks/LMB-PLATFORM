@@ -498,7 +498,7 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I file my sales tax?",
     answer: [
-      "Open Tax centre under Tax & Bookkeeping. Returns lists each tax office and period, when it is due and what you owe. Open one to see the figures to type in, with the line numbers if you want them, and press Copy figures.",
+      "Open Tax centre under Tax & Bookkeeping. The return that comes next is in green, with what to check first. Press See the return for the figures to type in, with the line numbers if you want them, and press Copy figures. What makes up these figures lists every sale and cost behind them.",
       "After you file, press I filed it and add the confirmation number. Press I paid it when the money goes, in parts if you like. A sale found after you filed is carried into your next return for you.",
       "Log the sales tax on what you buy for the shop in Expenses and receipts. In Canada it comes off what you owe. Not registered yet? The Tax centre watches your sales and tells you when you near the line.",
     ],
@@ -539,6 +539,18 @@ export const ARTICLES = Object.freeze([
       "These figures are for your income tax return. A big purchase still counts in your profit here on the day you paid, and part of your home never changes it. Tax rules change, so check the amounts before you send your return.",
     ],
     where: ["Tax & Bookkeeping › Expenses and receipts"],
+    plans: ["shop"],
+  },
+  {
+    id: "income-tax-return",
+    topic: "Selling",
+    question: "What do I need for my income tax return?",
+    answer: [
+      "Open Tax centre under Tax & Bookkeeping, then Income tax. Your year is laid out in the order of the tax form, with its line numbers, so you can type it in or press Copy all. The app adds up your figures. It doesn't work out the tax itself or send the return.",
+      "Before you use it, look at the orange list. Count your stock at the end of the year, and pick a line for any kind of cost that has none. If you typed what your products cost to make and also logged the materials, choose Leave it out for the materials, or they count twice.",
+      "Under What you run, say if it's just you, a partnership or a company. Your dates then show at the top of the page, and we email you a week before each one and the day before. Tick a date off when it's done. To stop the emails, turn off Tax dates in Settings › Emails.",
+    ],
+    where: ["Tax & Bookkeeping › Tax centre", "Settings › Emails"],
     plans: ["shop"],
   },
   {

@@ -4,7 +4,7 @@ import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
-import { type CSSProperties, type ReactNode, createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState } from "react";
 import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye } from "lucide-react";
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -53,7 +53,7 @@ import { roomForBar } from "../features/site/roomForBar";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
-import { launchTimeOf, nextLaunch } from "../../shared/launchDay";
+import { launchTimeOf, nextLaunch, stillComingSoon } from "../../shared/launchDay";
 import { useShopSocial } from "../features/site/shopSocial";
 
 // ──────────────────────────────
@@ -2964,6 +2964,42 @@ export function CountdownSection({ settings, books, enableAnimations }: any) {
             </a>
           )}
         </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// ──────────────────────────────
+// NEXT LAUNCH (24 December 2026, Products › Launches): the product coming out next, with its photo, the time left and
+// Join the list. Gone from the page when nothing is coming. CSS `.fm-launch*` and `.fm-list*`.
+// ──────────────────────────────
+
+const LaunchWords = lazy(() => import("../features/site/extras/pdp-launch-list/LaunchWords"));
+
+export function LaunchSection({ settings, books, enableAnimations }: any) {
+  const sc = useSectionCopy();
+  const chosen = settings.productSlug ? (books || []).find((b: any) => b?.slug === settings.productSlug || b?.id === settings.productSlug) : null;
+  const book: any = settings.productSlug ? (chosen && stillComingSoon(chosen) ? chosen : null) : nextLaunch(books || []);
+  const [, arrived] = useState(0);
+  if (!book) {
+    return inStudioPreview() ? <section style={bgStyle(settings)}><p className="fm-launch-none" data-studio-spacing="" style={spacingStyle(settings)}>{sc("sectionNoLaunch")}</p></section> : null;
+  }
+  const photo = book.photos?.[0], href = productHref(book.slug || book.id);
+  return (
+    <section className={`fm-launch${settings.layout === "image-right" ? " fm-launch-flip" : ""}`} style={bgStyle(settings)}>
+      <a href={href} className="fm-launch-photo" tabIndex={-1} aria-hidden="true">
+        {settings.imageUrl
+          ? <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="(min-width: 768px) 57vw, 100vw" alt="" />
+          : photo?.url ? <><PhotoToneDefs photo={photo} /><img src={photo.url} {...photoSrcSet(photo, "(min-width: 768px) 57vw, 100vw")} loading="eager" decoding="async" fetchPriority="high" className="w-full h-full object-cover" style={framingStyle(photo)} alt="" /></> : <NoPhoto />}
+      </a>
+      <div className="fm-launch-copy" data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {settings.eyebrow && <p className="fm-launch-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+          <h2 className="fm-launch-title" style={hStyle(settings)}><a href={href}><span data-theme-field="title">{settings.title || book.title}</span></a></h2>
+        </AnimationContainer>
+        <Suspense fallback={null}>
+          <LaunchWords book={book} settings={settings} words={bStyle(settings)} button={btnS(settings)} onArrive={() => arrived((n) => n + 1)} />
+        </Suspense>
       </div>
     </section>
   );

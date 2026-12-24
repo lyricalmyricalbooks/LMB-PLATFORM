@@ -32,7 +32,7 @@ function ratesOf(taxCenter) {
 // What else profit is worked out from (round two, 24 December 2026), so the accountant reads the owner's own figures: the
 // drives (when, how far and why; never the addresses), how the car counts, and the share kept for income tax.
 /** The parts copied whole. The shop admin's reader (stockroomData.ts `taxCenterFromCopy`) puts back this same list. */
-export const FIGURE_KEYS = ['mileage', 'carYears', 'taxPot', 'costLimits', 'homeYears', 'bothRight'];
+export const FIGURE_KEYS = ['mileage', 'carYears', 'taxPot', 'costLimits', 'homeYears', 'bothRight', 'incomeTax', 'stockCounts', 'salesTaxReturns'];
 const DRIVE_FIELDS = ['id', 'date', 'purpose', 'distance', 'unit', 'roundTrip'];
 function figuresOf(taxCenter) {
   const out = {};

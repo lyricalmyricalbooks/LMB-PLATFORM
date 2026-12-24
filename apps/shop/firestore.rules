@@ -921,7 +921,9 @@ service cloud.firestore {
         // Shoppers can sign up for a back-in-stock email; only admin (and Functions) can read/change.
         // One alert per address + book + edition: the id is "<email>__<bookId>__<variantId>",
         // so repeats are refused instead of queueing hundreds of emails to one inbox.
-        allow create: if request.resource.data.keys().hasOnly(["email", "bookId", "bookTitle", "variantId", "variantName", "status", "createdAt"])
+        allow create: if request.resource.data.keys().hasOnly(["email", "bookId", "bookTitle", "variantId", "variantName", "status", "createdAt", "leaveKey"])
+          // What lets someone leave a launch's list again (functions/launches.js): 32 random letters and numbers.
+          && request.resource.data.get("leaveKey", "0123456789abcdef0123456789abcdef").matches("[a-f0-9]{32}")
           && request.resource.data.email is string
           && request.resource.data.email.size() <= 254
           && request.resource.data.email.matches("[^@/ ]+@[^@/ ]+\\.[^@/ ]+")

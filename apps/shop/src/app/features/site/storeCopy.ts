@@ -2200,6 +2200,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     group: "Sections",
     fields: [
       { key: "sectionNoImage", label: "Empty image placeholder", default: "No Image" },
+      { key: "sectionNoLaunch", label: "Next launch part, while nothing is coming (only you see it, in the designer)", default: "Nothing is coming out yet. Plan a launch in Products › Launches and it shows here." },
       { key: "popupLabel", label: "Pop-up — screen-reader name", default: "Special message" },
       { key: "popupClose", label: "Pop-up close button (read aloud by screen readers, not shown)", default: "Close" },
       { key: "sectionNoVideo", label: "Empty video placeholder", default: "No Video" },

@@ -85,6 +85,8 @@ export const HELP_FR = Object.freeze({
     "Dans la vue d’ensemble des taxes et de la tenue de livres, choisissez un mois et vérifiez ce qu’il manque. Fermez-le ensuite pour éviter les changements par erreur. Vous pouvez le rouvrir en tout temps pour corriger une ligne."],
   "costs-for-income-tax": ["Comment déduire ma voiture, mon logement ou un achat important?",
     "Dans les dépenses et reçus, notez vos trajets et la part de votre logement utilisée pour la boutique. Pour un achat gardé plusieurs années, ouvrez le menu de la dépense et indiquez qu’il s’agit d’un achat important. Vérifiez les montants avant d’envoyer votre déclaration de revenus."],
+  "income-tax-return": ["Que faut-il pour ma déclaration de revenus?",
+    "Dans le centre fiscal, ouvrez la partie sur l’impôt sur le revenu. Votre année y est présentée dans l’ordre du formulaire. Comptez d’abord votre stock de fin d’année et choisissez une ligne pour chaque type de dépense. Indiquez aussi si vous êtes seul, en société de personnes ou en société : vos dates s’affichent alors en haut de la page et un courriel vous les rappelle."],
   "sales-tax-states": ["Comment examiner mes ventes dans un autre État américain?",
     "Consultez les ventes par destination dans le centre fiscal. Vérifiez les données de chaque État avec votre spécialiste en fiscalité avant de modifier vos paramètres."],
   "gst-hst-payments": ["Où rapprocher mes paiements de TPS et de TVH?",

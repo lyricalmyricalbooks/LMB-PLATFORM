@@ -91,7 +91,9 @@ import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
 import EarlyAccessBox, { EarlyLimit, type EarlyState } from "./extras/pdp-early-access/EarlyAccessBox";
+import { keepLeaveLink } from "./launchList";
 import { earlyPiecesLeft, keepLinkedPass, useEarlyAccess } from "./earlyAccess";
+import LaunchList from "./extras/pdp-launch-list/LaunchList";
 import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownText";
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
@@ -365,7 +367,7 @@ export default function BookDetail() {
   const earlyState: EarlyState | null = !early ? null : earlyMine <= 0 ? "done" : earlyLeft === 0 ? "gone" : "open";
   useEffect(() => {
     if (!book?.id || inPreview) return;
-    const search = keepLinkedPass(book.id, location.search);
+    const search = keepLeaveLink(book.id, keepLinkedPass(book.id, location.search));
     if (search !== location.search) navigate({ pathname: location.pathname, search, hash: location.hash }, { replace: true, preventScrollReset: true });
   }, [book?.id, location.search]);
   // Add to bag sits in the buy card: when the buy card follows a colour scheme, it uses the scheme's
@@ -1214,8 +1216,18 @@ export default function BookDetail() {
   };
   // A launch countdown shows even where the stock line is turned off (Larder): the owner set a launch time to show it.
   const earlyBoxOn = storefrontDesign.showPdpEarlyAccess !== false && regionVisible(regionDesign, "productEarlyAccess");
+  // The buy button's own look, also worn by Join the list.
+  const buyLook = {
+    "--btn-bg": buttonStyle === "solid" ? buyButton.bg : "transparent",
+    "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
+    "--btn-border": buttonStyle !== "solid" ? `1px solid ${buyButton.bg}` : "none",
+    "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
+    borderRadius: buttonRadius,
+  } as React.CSSProperties;
+  // Not on sale yet: the date, the time left and an email box take the button's place (extras/pdp-launch-list).
+  const launchList = isComingSoon && showComingSoonSignup && !!book && storefrontDesign.showPdpLaunchList !== false && regionVisible(regionDesign, "productLaunchList");
   const launchShown = isComingSoon && !!book?.launchAt && storefrontDesign.showPdpLaunchCountdown !== false;
-  const stockLine = (pdpShowStock || launchShown) && !isGiftCard ? (
+  const stockLine = (pdpShowStock || launchShown) && !isGiftCard && !launchList ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
       {isComingSoon && book?.launchAt
         ? <LaunchCountdownText book={book} fallback={stockText} design={settings?.design} look={storefrontDesign} onArrive={() => setLaunchTick((n) => n + 1)} />
@@ -1428,6 +1440,12 @@ export default function BookDetail() {
                   {early && earlyState && earlyBoxOn && (
                     <EarlyAccessBox design={regionDesign} look={storefrontDesign} book={book} early={early} state={earlyState} />
                   )}
+                  {/* Someone who already bought theirs early has nothing to join. */}
+                  {launchList && !(early && earlyState === "done") && (
+                    <LaunchList design={regionDesign} look={storefrontDesign} book={book} soon={stockText} bare={!!early}
+                      onArrive={() => setLaunchTick((n) => n + 1)}
+                      button={{ radius: buttonRadius, style: buyLook, className: `custom-btn text-[10px] font-black tracking-[0.2em] ${buttonUppercase ? "uppercase" : ""}` }} />
+                  )}
                   {/* CTA */}
                   <div
                     className={`flex flex-wrap gap-2.5 w-full ${
@@ -1436,7 +1454,7 @@ export default function BookDetail() {
                     data-icons={productCtaWidth === "full" ? (showPdpWishlist ? 1 : 0) + (showSocialShare ? 1 : 0) : undefined}
                   >
                     {qtyStepper && !isOutOfStock && !isComingSoon && quantityControls()}
-                    <m.button
+                    {!launchList && <m.button
                       ref={setBuyEl}
                       data-section="buttons"
                       onClick={isComingSoon ? openComingSoon : handleAddToCart}
@@ -1476,13 +1494,7 @@ export default function BookDetail() {
                       }`}
                       style={
                         !isOutOfStock && !added
-                          ? {
-                              "--btn-bg": buttonStyle === "solid" ? buyButton.bg : "transparent",
-                              "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
-                              "--btn-border": buttonStyle !== "solid" ? `1px solid ${buyButton.bg}` : "none",
-                              "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
-                              borderRadius: buttonRadius,
-                            } as React.CSSProperties
+                          ? buyLook
                           : { borderRadius: buttonRadius }
                       }
                     >
@@ -1495,7 +1507,7 @@ export default function BookDetail() {
                       ) : (
                         <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
                       )}
-                    </m.button>
+                    </m.button>}
 
                     {showPdpWishlist && (
                     <button
@@ -1517,7 +1529,7 @@ export default function BookDetail() {
                     )}
                   </div>
                   {early && earlyState === "open" && earlyBoxOn && <EarlyLimit design={regionDesign} max={early.max} />}
-                  {isComingSoon && showComingSoonSignup && soonOpen && book && (
+                  {isComingSoon && showComingSoonSignup && !launchList && soonOpen && book && (
                     <BackInStockForm
                       key={`soon:${book.id}`}
                       id="pdp-coming-soon-signup"

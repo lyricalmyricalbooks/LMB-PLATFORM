@@ -14,7 +14,7 @@ import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
-import { CircleAlert, PackageOpen, ReceiptText, ChartColumn, Store, MessageCircleWarning, ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleAlert, PackageOpen, ReceiptText, ChartColumn, Store, MessageCircleWarning, ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
 import { Board, BoardTile, type BoardTone } from "./riso/board";
 import { EMAIL_MOMENTS, emailLine, plainTokens, takeNextEmail, tokenLabel, whenLine } from "./emailMoments";
 import { EmailWords, type EmailWordsHandle } from "./EmailWords";
@@ -702,11 +702,13 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               <AlertRow icon={CircleAlert} tone="mint" name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
                 onChange={(on) => setShopAlert({ dailyOrderDigest: on })} />
             </AlertGroup>
-            <AlertGroup title={US_SHOP ? "Stock and tax" : "Stock"}>
+            <AlertGroup title="Stock and tax">
               <AlertRow icon={PackageOpen} tone="sky" name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
                 onChange={(on) => setShopAlert({ lowStock: on })} />
               {US_SHOP && <AlertRow icon={ReceiptText} tone="sky" name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
                 onChange={(on) => setShopAlert({ salesTaxPermit: on })} />}
+              {combinedAdmin() && <AlertRow icon={CalendarDays} tone="sky" name="Tax dates" about="A week before each one and the day before, until you tick it off." checked={shopAlerts.taxDates !== false}
+                onChange={(on) => setShopAlert({ taxDates: on })} />}
             </AlertGroup>
             <AlertGroup title="Summaries">
               <AlertRow icon={ChartColumn} tone="lilac" name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}

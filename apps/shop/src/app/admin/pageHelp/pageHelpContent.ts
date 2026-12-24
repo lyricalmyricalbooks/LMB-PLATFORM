@@ -533,13 +533,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/taxcenter": {
-    intro: "The sales tax you collected, what you owe, and when to file.",
+    intro: "What you owe, to whom, and when. We write to you a week before each date and the day before.",
     parts: [
-      { title: "Periods", text: "Pick a quarter or the whole year.", at: [TABS] },
-      { title: "Tax by rate and place", text: "What you collected under each rate.", at: ["Tax by rate and place"] },
-      { title: "Tax by channel", text: "The same tax, split by where you sold.", at: ["Tax by channel"] },
-      { title: "Past filings", text: "Periods you've filed and what you paid.", at: ["Past filings"] },
-      { title: "Mark filed", text: "Filed with the government? Tap Mark filed under Before you file so we stop reminding you.", at: ["Before you file"] },
+      { title: "Your tax dates", text: "The next things to send or pay. Click one to see it, and tick it off when it's done.", at: ["Your tax dates"] },
+      { title: "Sales tax", text: "The next return and what to check first. See the return has the figures to type in.", at: ["Sales tax"] },
+      { title: "Income tax", text: "Your year laid out like the tax form, line by line.", at: ["Income tax"] },
+      { title: "Before you use it", text: "Count your stock and pick a line for each cost, so the profit on your return is right.", at: ["Before you use it"] },
+      { title: "What you run", text: "Just you, a partnership or a company. It picks the form and the dates.", at: ["What you run"] },
     ],
   },
   "stockroom/books": {
