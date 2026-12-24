@@ -2291,6 +2291,17 @@ await check("⋯ › Share a preview link creates a private link of the draft an
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "revokePreviewLink"));
 });
 
+await check("Look: See your schemes opens the schemes themselves, ready to change", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await barButton(page, "Look").click();
+  await page.locator("[data-look-row=colours]").click();
+  await page.getByRole("button", { name: "See your schemes" }).click();
+  const schemes = page.locator("[data-studio-schemes]");
+  await schemes.locator("[data-scheme-id] .studio-scheme-head").first().click({ timeout: 5000 });
+  await schemes.locator("[data-scheme-role=background]").first().waitFor({ timeout: 5000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/see-your-schemes.png` });
+});
+
 await check("Look shows the starter's own colour versions, a hidden one isn't offered, and one click puts it on the shop", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await barButton(page, "Look").click();

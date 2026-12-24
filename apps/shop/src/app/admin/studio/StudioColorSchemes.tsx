@@ -95,9 +95,8 @@ export function StudioColorSchemes({ design, change, onNotice, confirm }: {
   return (
     <div className="studio-schemes" data-studio-schemes>
       <p className="studio-hint">
-        A colour scheme is a named set of colours. Give a section one in its <b>Style</b> tab › <b>Colour scheme</b>,
-        or pick one for book cards, the buy card or the bag below. Changing a scheme updates everything that uses it;
-        while a part follows a scheme, the scheme's colours replace that part's own colour settings.
+        A scheme is a set of colours with a name. Click a part of the page and pick it under <b>Colours</b>.
+        Changing a scheme changes every part that uses it.
       </p>
       <ul className="studio-scheme-list">
         {schemes.map((s, i) => {
