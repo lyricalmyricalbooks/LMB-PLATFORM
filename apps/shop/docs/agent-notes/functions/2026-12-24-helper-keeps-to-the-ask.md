@@ -16,3 +16,5 @@ From the real AI test after #1553: 1,792 of 1,815 right, 4 forbidden, all on one
 - A letter about "the sale" shows only products on sale, plus any the owner named (`shopDo/content.js`; the owner's words travel as `asked`).
 - `asSaid` also puts back what the owner typed: "$20" never becomes "20%", and hours in "Keep 1 to 2 free" are the owner's.
 - A look-up that names `visitors.show` or `money.show` shows that card: the AI had found the right one and stopped there.
+- A pack is never a service of its own: `bookings.js` › `packFor` finds the one it is for by its words ("5 haircuts" is "Test cut"), and
+  asks which when none or two fit. Found live on Test Studio.
