@@ -180,7 +180,8 @@ export function renderGoogle({ el, money, report, onOpen }) {
 }
 
 /** The helper's ceiling for all shops together. `onSave(cents)` keeps it. */
-export function renderCeiling({ el, money, report, onSave }) {
+/** Everyone's AI this month: what it cost, the most it may cost, and the one switch that stops it all. */
+export function renderCeiling({ el, money, report, onSave, onSwitch }) {
   const used = report.totals.helperCents ?? 0;
   const limit = report.helperCeilingCents;
   const input = el("input", { id: "helper-ceiling", className: "rp-input", type: "number", min: "0", step: "1", inputMode: "numeric", value: String(limit / 100) });
@@ -189,9 +190,12 @@ export function renderCeiling({ el, money, report, onSave }) {
   form.addEventListener("submit", async (event) => { event.preventDefault(); save.disabled = true; try { await onSave(Math.round(Number(input.value) * 100)); } finally { save.disabled = false; } });
   const change = el("button", { type: "button", className: "rp-btn rp-btn-secondary", textContent: "Change the limit" });
   change.addEventListener("click", () => { form.hidden = false; change.hidden = true; input.focus(); input.select(); });
-  return figureTile({ el }, { title: "The shop helper", figure: money(used, "CAD"), small: true, lead: `of ${money(limit, "CAD").replace(/\.00$/, "")} this month, all shops together`, aside: mark({ el }, "spark", "lilac") },
+  const off = report.aiOff === true;
+  const flip = el("button", { type: "button", className: `rp-btn ${off ? "rp-btn-primary" : "rp-btn-secondary"}`, textContent: off ? "Turn AI on" : "Turn AI off", ariaLabel: off ? "Turn AI on for every shop" : "Turn AI off for every shop" });
+  flip.addEventListener("click", () => onSwitch(off));
+  return figureTile({ el }, { title: off ? "AI is off for every shop" : "AI in every shop", figure: money(used, "CAD"), small: true, lead: `of ${money(limit, "CAD").replace(/\.00$/, "")} this month, all shops together`, aside: mark({ el }, "spark", "lilac") },
     bar({ el }, limit ? Math.max(1.5, (used / limit) * 100) : 100, { tint: "lilac", label: `${money(used, "CAD")} of ${money(limit, "CAD")} used` }),
-    el("p", { className: "cr-foot-note", textContent: "At the limit it waits until next month." }), change, form);
+    el("p", { className: "cr-foot-note", textContent: off ? "Nothing is asked and nothing is spent until you turn it on." : "At the limit it waits until next month." }), el("div", { className: "cr-run-actions" }, flip, change), form);
 }
 
 // ── Tax ──

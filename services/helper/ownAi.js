@@ -186,6 +186,7 @@ export function createOwnAi({
     const row = await registry.getShop(shopId);
     if (!row) return "We couldn't find that shop.";
     const status = await helper.statusOf(shopId, row);
+    if (status.offForAll) return "The Helper is off for every shop on Colophon right now. Try again later.";
     if (!status.available) return "The shop helper isn't open for this shop yet.";
     if (status.stopped) return "This shop is paused or has a bill to pay first.";
     return status.on ? "" : "Turn on the Helper in this shop first. You'll find it in the shop's menu.";

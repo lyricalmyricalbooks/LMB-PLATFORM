@@ -3701,6 +3701,16 @@ function paintMoneyNumbers() {
   }], { dots: true }));
 }
 
+/** The one switch for all AI, on What shops get and on Money › Costs. True when it changed. */
+async function switchAi(on) {
+  if (!(await askYes(on ? "Turn AI back on for every shop? Each shop goes back to its own switch." : "Turn AI off for every shop now? Their Helper stops until you turn it on again.", { yes: on ? "Turn it on" : "Turn it off", danger: !on }))) return false;
+  try {
+    await api("POST", "/control/flags/set", { id: "shop-helper-calls", paused: !on });
+    status.textContent = on ? "AI is on again for every shop." : "AI is off for every shop. Every page follows within a minute.";
+    return true;
+  } catch (failure) { status.textContent = failure.message; return false; }
+}
+
 async function loadFlags() {
   const host = $("#flags-board");
   if (!host) return;
@@ -3723,6 +3733,7 @@ async function loadFlags() {
         } catch (failure) { status.textContent = failure.message; }
       },
       onPause: async (ks, paused) => {
+        if (ks.onOff) { if (await switchAi(!paused)) await loadFlags(); return; }
         if (!(await askYes(paused ? `Pause ${ks.label} for every shop now?` : `Start ${ks.label} again for every shop?`, { yes: paused ? "Pause now" : "Start again", danger: paused }))) return;
         try {
           await api("POST", "/control/flags/set", { id: ks.id, paused });
@@ -4159,7 +4170,7 @@ async function loadUsage(month) {
     fill($("#use-total"), renderUseTotal({ el, money, report, picker }));
     fill(target, renderUse({ el, money, report, siteOf, onOpen: inspectShop }));
     // The ceiling is about this month, whichever month is being looked at.
-    if (!month && report.helperCeilingCents !== null && report.helperCeilingCents !== undefined) fill($("#ceiling"), renderCeiling({ el, money, report, onSave: async (ceilingCents) => {
+    if (!month && report.helperCeilingCents !== null && report.helperCeilingCents !== undefined) fill($("#ceiling"), renderCeiling({ el, money, report, onSwitch: async (on) => { if (await switchAi(on)) await Promise.all([loadUsage(), loadFlags()]); }, onSave: async (ceilingCents) => {
       try {
         await api("POST", "/control/helper-ceiling", { ceilingCents });
         status.textContent = `The shop helper may cost up to ${money(ceilingCents, "CAD")} a month, all shops together.`;

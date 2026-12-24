@@ -17,7 +17,7 @@ export function helperLimitCents(typed: string): number | null {
   return cents >= 100 && cents <= 10_000 ? cents : null;
 }
 
-export function ShopHelperCard({ onChange }: { /** Told when the owner switches it or changes the limit. */ onChange?: (status: ShopHelperStatus) => void }) {
+export function ShopHelperCard({ onChange, noSwitch = false }: { /** Beside the Helper tab's own switch, so there aren't two. */ noSwitch?: boolean; /** Told when the owner switches it or changes the limit. */ onChange?: (status: ShopHelperStatus) => void }) {
   const [status, setStatus] = useState<ShopHelperStatus | null>(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState<"switch" | "limit" | null>(null);
@@ -36,6 +36,12 @@ export function ShopHelperCard({ onChange }: { /** Told when the owner switches 
     return () => { live = false; };
   }, [show]);
 
+  // Colophon switched AI off for every shop: say so, since the owner's own switch can do nothing until it's back.
+  if (status?.offForAll) return (
+    <SectionCard title="Shop helper" description="AI help inside your shop, at cost." collapsible={false}>
+      <p role="status" className="rp-rc-note">Off for every shop on Colophon right now. Nothing is sent to an AI and nothing is billed.</p>
+    </SectionCard>
+  );
   if (!status?.available) return null;
 
   const change = async (what: "switch" | "limit", body: { on?: boolean; limitCents?: number }) => {
@@ -61,13 +67,13 @@ export function ShopHelperCard({ onChange }: { /** Told when the owner switches 
   return (
     <SectionCard title="Shop helper" description="AI help inside your shop, at cost. Off until you turn it on." collapsible={false}>
       <div className="rp-rc" data-shop-helper={status.on ? "on" : "off"}>
-        <div className="rp-rc-switch">
+        {!noSwitch && <div className="rp-rc-switch">
           <Toggle label={status.on ? "On" : "Off"} checked={status.on} disabled={busy !== null}
             onChange={(on) => void change("switch", { on })} />
           <span className="rp-hint">{status.on
             ? "It drafts words and prepares changes for you to check. Nothing changes or is sent until you say yes, and it never charges, refunds or deletes."
             : "While it's off, nothing is sent to an AI and nothing is billed."}</span>
-        </div>
+        </div>}
         {status.on && (
           <>
             {waiting && <p role="status" className="rp-rc-note" data-tone="warn">{waiting}</p>}

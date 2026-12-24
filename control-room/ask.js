@@ -111,7 +111,7 @@ export function checkedAnswer(said, { rows, items = [], owners = {} }) {
 }
 
 const WHY_NOT = {
-  unavailable: "Asking is switched off right now. It uses the same switch as the shops’ helper, under What shops get, Features.",
+  unavailable: "AI is off for every shop right now, and asking uses the same switch. Turn it on under Money, Costs.",
   ceiling: "This month’s AI ceiling is used up, so asking waits until next month. You can raise it under Money, Costs.",
   busy: "That didn’t get an answer. Try again in a minute.",
 };
