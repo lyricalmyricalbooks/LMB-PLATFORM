@@ -141,7 +141,9 @@ function shapes(kind: string, o: Draw) {
       return [b(photoX, 8, 46, 56, true, "photo"), headline(textX, 46, 22, { ...o, d: { ...d, align: d.align === "center" ? "left" : d.align } }, 10),
         line(textX, 30, 36), line(textX, 36, 40), line(textX, 42, 30), button(textX, 50, 26, o)];
     }
-    case "beside": return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 7 : 67, 8, 46, 24], { size: 9, lines: 2, more: false }),
+    case "beside": if (o.s.design === "over") return [b(d.photoRight ? 32 : 0, 4, 88, 58, true, "photo"), <rect key="card" x={d.photoRight ? 6 : 62} y="18" width="52" height="46" fill={o.page || "Canvas"} stroke="currentColor" strokeOpacity="0.25" />,
+      words(o, [d.photoRight ? 11 : 67, 22, 43, 22], { size: 8, lines: 2, more: false }), line(d.photoRight ? 11 : 67, 47, 40), button(d.photoRight ? 11 : 67, 53, 20, o)];
+      return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 7 : 67, 8, 46, 24], { size: 9, lines: 2, more: false }),
       ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
     case "intro": return [words(o, [7, 8, 62, 56], { size: 17, lines: 3, at: "center", more: false }), ...[40, 46, 52, 58].map((y, i) => line(78, y, [34, 32, 34, 20][i]))];
     case "columns": {

@@ -74,6 +74,7 @@ const EXTRA: Extra[] = [
   { type: "ProductShowcaseGridSection", key: "sale", label: "On sale", description: "Only products with a sale price.", settings: { productSource: "onSale" } },
   { type: "ImageWithTextSection", key: "left", label: "Picture on the left", description: "A picture with your words beside it.", settings: { layout: "image-left" } },
   { type: "ImageWithTextSection", key: "right", label: "Picture on the right", description: "Your words first, the picture after.", settings: { layout: "text-left" } },
+  { type: "ImageWithTextSection", key: "over", label: "Words over the photo", description: "A wide photo with your words on a card laid over its side.", settings: { design: "over" } },
   { type: "FeatureGridSection", key: "four", label: "Four points", description: "Four short points in a row.", settings: { columns: 4, align: "center" } },
   { type: "MulticolumnSection", key: "two", label: "Two columns", description: "Two side-by-side blocks of words.", settings: { columns: 2, align: "left" } },
   { type: "ShoppablePhotoSection", key: "words-left", label: "Words beside the photo", description: "Your words on the left, the shoppable photo on the right.", settings: { layout: "words-left", aspect: "portrait" } },
@@ -233,7 +234,7 @@ const LAYOUTS: string[][] = [
     "SplitOpeningSection~left", "SlideshowSection~photo", "VideoHeroSection~photo"],
   ["ProductShowcaseGridSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "ProductShowcaseGridSection~names"],
   ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
-  ["ImageWithTextSection~left", "ImageWithTextSection~right", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
+  ["ImageWithTextSection~left", "ImageWithTextSection~right", "ImageWithTextSection~over", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
   ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "MulticolumnSection~notes", "FeatureGridSection"],
   ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip", "ImageCollageSection~joined"],
   ["TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
@@ -353,6 +354,8 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
   if (type === section.type) {
     const plainReset = Object.fromEntries(EXTRA.filter(e => e.type === type).flatMap(e => Object.keys(e.settings)).filter(k => !NOT_LAYOUT.has(k))
       .map(k => [k, registry.find(m => m.type === type)?.defaults?.[k]]));
+    // Other looks set under More choices (photo to the edge, a panel) stay when only the side changes.
+    if (type === "ImageWithTextSection" && section.settings?.design !== "over") delete plainReset.design;
     // The settings this layout had wait too, so picking it again draws it as it was.
     const was = `=${currentDesignId(section)}`, earlier = (section as { kept?: KeptContent }).kept;
     const had = Object.fromEntries(Object.keys(plainReset).filter(k => section.settings?.[k] !== undefined).map(k => [k, copyOf(section.settings[k])]));
