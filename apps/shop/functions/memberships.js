@@ -27,6 +27,7 @@
 
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { markPagesChanged } = require("./catalogVersion");
+const { watchReads, worthWaiting } = require("./cardPages");
 const crypto = require("crypto");
 const {
   cleanPlan, memberState, mayJoin, planPriceWords, hasPerks, cleanBoxAddress, MAX_PLANS, MAX_MEMBER_PERCENT, BOX_COUNTRIES,
@@ -379,6 +380,9 @@ function membershipActions({
       return recordPayments(id, saved, acc, invoices);
     } catch (err) {
       console.warn(`memberships: couldn't read ${id}:`, err?.message || err);
+      // Tried again in an hour, so members the provider can't answer for never fill the sweep and hold up everyone else.
+      const nowMs = now().getTime();
+      if (Date.parse(m.checkAfter || "") <= nowMs) await members().doc(id).set({ checkAfter: new Date(nowMs + HOUR).toISOString() }, { merge: true }).catch(() => {});
       return m;
     }
   }
@@ -408,9 +412,17 @@ function membershipActions({
       m = await refresh(doc.id, m);
       read += 1;
       if (m.state === "pending" && Date.parse(m.createdAt || "") + PAGE_MINUTES * MINUTE <= nowMs) {
-        const acc = await account(m.mode).catch(() => null);
+        const reached = await account(m.mode).catch(() => null);
+        const reads = watchReads(reached?.checkout);
+        const acc = reached && { ...reached, checkout: reads.checkout };
         for (const sid of m.sessions || []) if (SESSION_ID.test(sid)) await acc?.checkout?.close(sid).catch(() => {});
-        if (acc?.subscriptions && (await fromSessions(doc.id, m, acc).catch(() => null))) continue;
+        let unread = !reached;
+        if (acc?.subscriptions && (await fromSessions(doc.id, m, acc).catch(() => { unread = true; return null; }))) continue;
+        // The page or its subscription couldn't be read, so they may be paying already: read it again soon (cardPages.js).
+        if ((unread || reads.unread()) && worthWaiting(m.createdAt, nowMs)) {
+          await members().doc(doc.id).set({ checkAfter: new Date(nowMs + 15 * MINUTE).toISOString() }, { merge: true });
+          continue;
+        }
         await members().doc(doc.id).set({ state: "ended", neverStarted: true, checkAfter: null, endedAt: new Date(nowMs).toISOString(), updatedAt: new Date(nowMs).toISOString() }, { merge: true });
         closed += 1;
       }
@@ -574,16 +586,18 @@ function membershipActions({
     if (g.state !== "pending") return g;
     const nowMs = now().getTime();
     const acc = await account(g.mode);
+    const reads = watchReads(acc.checkout);
     let paid = null, open = false;
     for (const sid of g.sessions || []) {
-      const session = await acc.checkout?.read(sid).catch(() => null);
+      const session = await reads.checkout?.read(sid).catch(() => null);
       if (!session) continue;
       if (session.payment_status === "paid") { paid = session; break; }
       if (session.status === "open") open = true;
     }
     const at = new Date(nowMs).toISOString();
     if (!paid) {
-      if (!open && Date.parse(g.createdAt || "") + PAGE_MINUTES * MINUTE <= nowMs) {
+      const unread = reads.unread() && worthWaiting(g.createdAt, nowMs);
+      if (!open && !unread && Date.parse(g.createdAt || "") + PAGE_MINUTES * MINUTE <= nowMs) {
         await gifts().doc(id).set({ state: "ended", checkAfter: null, updatedAt: at }, { merge: true });
         return { ...g, state: "ended" };
       }

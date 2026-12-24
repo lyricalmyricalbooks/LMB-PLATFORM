@@ -44,6 +44,7 @@ const { cleanFundraiser, fundraiserState, publicFundraiser, wallWith, wallWithou
 const { dayOf: shopDayOf } = require("./shared/bookingTimes");
 const { cleanCharity, cleanReceiptAddress, receiptEligibleMinor, receiptNumber, receiptCounterId, receiptAddressLine, CHARITY_MESSAGES } = require("./shared/charityReceipts");
 const { shopTimeZone } = require("./shared/shopTimeZone");
+const { watchReads, worthWaiting } = require("./cardPages");
 
 /** How long a card page stays open; the sweep closes it after that. Stripe's shortest is 30 minutes. */
 const PAGE_MINUTES = 31;
@@ -462,8 +463,9 @@ function givingActions({
     const snap = await gifts().where("status", "==", "held").limit(100).get();
     const pledgesWaiting = (await Promise.all(["held", "active"].map((st) => pledges().where("status", "==", st).limit(1).get()))).some((q) => !q.empty);
     if (snap.empty && !pledgesWaiting) return { confirmed: 0, closed: 0 };
-    const { checkout } = await standalone();
-    const monthly = pledgesWaiting ? await sweepPledges(checkout).catch((err) => (console.warn("giving: monthly gifts sweep failed:", err?.message || err), {})) : {};
+    const reads = watchReads((await standalone()).checkout);
+    const { checkout } = reads;
+    const monthly = pledgesWaiting ? await sweepPledges().catch((err) => (console.warn("giving: monthly gifts sweep failed:", err?.message || err), {})) : {};
     let confirmed = 0;
     let closed = 0;
     for (const doc of snap.docs) {
@@ -472,8 +474,11 @@ function givingActions({
       if (Date.parse(g.createdAt || "") + PAGE_MINUTES * MINUTE > now().getTime()) continue;
       // Close every page first, then read once more: a payment that landed just before the close still counts.
       for (const sid of g.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       g = await refreshGift(doc.id, g, checkout);
       if (g.status === "paid") { confirmed += 1; continue; }
+      // A page that couldn't be read may have been paid: keep the hold and read it again next time (cardPages.js).
+      if (reads.unread() && worthWaiting(g.createdAt, now().getTime())) continue;
       await cancelGift(doc.id, "not paid in time");
       closed += 1;
     }
@@ -531,7 +536,8 @@ function givingActions({
       if (next.feeMinor > 0 && inv.amountMinor === next.chargedMinor) Object.assign(gift, { amountMinor: next.amountMinor, feeMinor: next.feeMinor });
       const made = await db.runTransaction(async (tx) => {
         const fresh = await tx.get(gifts().doc(giftId));
-        if (fresh.exists) return false;
+        // Written earlier but never confirmed (the server stopped in between): the month was paid, so finish it now.
+        if (fresh.exists) return !fresh.data().paidAt;
         tx.set(gifts().doc(giftId), gift);
         return true;
       });
@@ -561,27 +567,41 @@ function givingActions({
   async function endPledge(id, p, checkout, by) {
     if (p.status === "ended") return p;
     const at = now().toISOString();
+    if (p.status === "held") {
+      // Its page may have just been finished: close it, read it once more, and never call a gift ended that may be running.
+      const reads = watchReads(checkout);
+      for (const sid of p.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      p = await refreshPledge(id, p, reads.checkout);
+      if (p.status === "held" && reads.unread()) throw Object.assign(new Error("the card page couldn't be read"), { code: "not_available" });
+    }
     if (p.status === "active" && p.subscription) {
       if (!checkout?.subscriptions) throw Object.assign(new Error("no provider"), { code: "not_available" });
       await checkout.subscriptions.endNow(p.subscription);
     }
-    for (const sid of p.status === "held" ? p.sessions || [] : []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
     const changes = { status: "ended", endedAt: at, endedBy: by, checkAfter: null, updatedAt: at };
     await pledges().doc(id).set(changes, { merge: true });
     return { ...p, ...changes };
   }
 
-  async function sweepPledges(checkout) {
+  /** The provider in the mode a pledge was started in: its subscription lives there, whatever the shop's mode is now. */
+  const pledgeCheckout = async (p) => (p?.mode ? payments.standaloneCheckout(p.mode === "test" ? "test" : "live") : (await standalone()).checkout);
+
+  async function sweepPledges() {
     let started = 0;
     let closed = 0;
     const held = await pledges().where("status", "==", "held").limit(100).get();
     for (const doc of held.docs) {
+      const reads = watchReads(await pledgeCheckout(doc.data()).catch(() => null));
+      const { checkout } = reads;
       let p = await refreshPledge(doc.id, doc.data(), checkout);
       if (p.status !== "held") { started += 1; continue; }
       if (Date.parse(p.createdAt || "") + PAGE_MINUTES * MINUTE > now().getTime()) continue;
       for (const sid of p.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       p = await refreshPledge(doc.id, p, checkout);
       if (p.status !== "held") { started += 1; continue; }
+      // A page that couldn't be read may have started the monthly gift: read it again next time (cardPages.js).
+      if ((!checkout || reads.unread()) && worthWaiting(p.createdAt, now().getTime())) continue;
       await pledges().doc(doc.id).set({ status: "cancelled", cancelledAt: now().toISOString(), manageKey: null, updatedAt: now().toISOString() }, { merge: true });
       closed += 1;
     }
@@ -591,7 +611,7 @@ function givingActions({
       if (checked >= 40) break;
       const p = doc.data();
       if (p.checkAfter && Date.parse(p.checkAfter) > now().getTime()) continue;
-      await refreshPledge(doc.id, p, checkout).catch((err) => console.warn("giving: a monthly gift wasn't read:", err?.message || err));
+      await pledgeCheckout(p).then((checkout) => refreshPledge(doc.id, p, checkout)).catch((err) => console.warn("giving: a monthly gift wasn't read:", err?.message || err));
       checked += 1;
     }
     return { pledgesStarted: started, pledgesClosed: closed, pledgesChecked: checked };
@@ -604,8 +624,7 @@ function givingActions({
     if (!pledgeId || !ID.test(String(pledgeId))) return false;
     const snap = await pledges().doc(String(pledgeId)).get();
     if (!snap.exists) return false;
-    const { checkout } = await standalone();
-    await refreshPledge(snap.id, snap.data(), checkout);
+    await refreshPledge(snap.id, snap.data(), await pledgeCheckout(snap.data()));
     return true;
   }
 
@@ -632,7 +651,7 @@ function givingActions({
         const id = String(req.body?.pledgeId || "");
         const snap = ID.test(id) ? await pledges().doc(id).get() : null;
         if (!snap?.exists || !keyFits(snap.data(), req.body?.key)) return fail(res, 404, "We couldn't find that monthly gift. Check the link in your email.", "not_found");
-        const { checkout } = await standalone();
+        const checkout = await pledgeCheckout(snap.data());
         let p = await refreshPledge(id, snap.data(), checkout);
         if (action === "pledgeEnd") {
           try {
@@ -823,7 +842,7 @@ function givingActions({
         const id = String(req.body?.pledgeId || "");
         const snap = ID.test(id) ? await pledges().doc(id).get() : null;
         if (!snap?.exists) return fail(res, 404, "Unknown monthly gift.");
-        const { checkout } = await standalone();
+        const checkout = await pledgeCheckout(snap.data());
         try {
           const p = await endPledge(id, snap.data(), checkout, by);
           return res.status(200).json({ ok: true, pledge: publicPledge(id, p) });
