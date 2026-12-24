@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  AlertTriangle, BadgeCheck, CalendarDays, Check, CreditCard, Download, FileText, FolderOpen, Gift, Image, KeyRound, Lightbulb, LogOut, MapPin, Package, Pencil, Percent,
+  AlertTriangle, BadgeCheck, CalendarDays, Car, Check, CreditCard, Download, FileText, FolderOpen, Gift, Image, KeyRound, Lightbulb, LogOut, MapPin, Package, Pencil, Percent,
   QrCode, Send, Trash2, Truck, Undo2, Unplug, Users,
 } from "lucide-react";
 
@@ -43,6 +43,7 @@ const SUBJECTS: Array<[RegExp, DialogMark]> = [
   [/\b(members?|membership|plan)\b/, { icon: <BadgeCheck size={20} />, tone: "mint" }],
   [/\b(booking|visit|calendar|time|class|event|schedule)\b/, { icon: <CalendarDays size={20} />, tone: "lilac" }],
   [/\b(photo|crop|media|designs?)\b/, { icon: <Image size={20} />, tone: "lilac" }],
+  [/\bcar\b/, { icon: <Car size={20} />, tone: "sky" }],
   [/\b(drive|trip|mileage)\b/, { icon: <MapPin size={20} />, tone: "sky" }],
   [/^ask about|insights/, { icon: <Lightbulb size={20} />, tone: "mint" }],
   [/^(your shop|join the mailing list)$/, { icon: <QrCode size={20} />, tone: "sky" }],

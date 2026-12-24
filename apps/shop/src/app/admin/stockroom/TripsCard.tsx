@@ -96,7 +96,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
                 { key: "d", header: "Date", render: (d) => fmtD(d.date) },
                 { key: "r", header: "Route", lead: true, render: (d) => `${d.from ? `${d.from} to ${d.to}` : d.to}${d.roundTrip ? " and back" : ""}` },
                 { key: "k", header: "Distance", phone: "sub", numeric: true, render: (d) => distanceText(d.total, d.unit) },
-                { key: "x", header: "Deduction", numeric: true, render: (d) => money(d.deduction) },
+                { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : "-") },
               ]} />
           )}
           <DataTable stackOnPhone caption="Spent by category" rowKey={(c) => c[0]} rows={Object.entries(shown.categories || {})}

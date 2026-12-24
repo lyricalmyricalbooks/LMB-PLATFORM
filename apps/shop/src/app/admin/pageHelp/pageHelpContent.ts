@@ -29,7 +29,6 @@ export interface PageHelpEntry {
 
 const TABS = "$[role=tablist]";
 const TABLE = "$table";
-const YEAR = "$.rp-yearswitch";
 
 /** Bookkeeping's pills share one title; each still explains itself. */
 const BOOKKEEPING_INTRO = "Bookkeeping is the record of money in and out. Each pill along the top is one job.";
@@ -518,11 +517,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "stockroom/books": {
     intro: BOOKKEEPING_INTRO + " Overview is your year at a glance.",
     parts: [
-      { title: "The pills", text: "Overview, transactions, expenses, receipts, bills and reports.", at: ["$.rp-page-tabs"] },
-      { title: "Year", text: "Switch years. Every figure follows.", at: ['$button[aria-label="Year"]', YEAR] },
-      { title: "Profit and loss", text: "Money in, money out and what's left.", at: ["Profit and loss"] },
-      { title: "Where the money goes", text: "Your costs, biggest first.", at: ["Where the money goes"] },
-      { title: "Export for accountant", text: "The year's records as one spreadsheet, in More.", at: ["More"] },
+      { title: "Profit so far", text: "From what you sold to what is yours, step by step. See how it adds up has every line.", at: ["Profit so far", "Loss so far"] },
+      { title: "Do these next", text: "What needs you first: returns, bills, shares and bank lines.", at: ["Do these next"] },
+      { title: "Your year, month by month", text: "Pick a month to see what it still needs.", at: ["Your year, month by month"] },
+      { title: "Where the profit comes from", text: "What you keep from each way of selling.", at: ["Where the profit comes from"] },
+      { title: "Put aside for income tax", text: "Pick a share of your profit to keep back for the tax bill.", at: ["Put aside for income tax"] },
     ],
   },
   "stockroom/reconcile": {
@@ -530,7 +529,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Bank feed", text: "Connect your bank and match each line to a sale or a cost.", at: ["Bank feed"] },
       { title: "Ledger", text: "Every sale, cost and payout, newest first.", at: ["Ledger"] },
-      { title: "Log expense", text: "Add a cost with its receipt.", at: ["Log expense"] },
+      { title: "Log expense", text: "Add a cost with its receipt.", at: ["Log a cost", "Log expense"] },
     ],
   },
   "stockroom/expenses": {
@@ -547,7 +546,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Receipts by email", text: "Forward receipts to your own address and they arrive here.", at: ["Receipts by email"] },
       { title: "Filed and missing", text: "Costs with a receipt, and the ones still missing one.", at: ["Receipts filed", "Need a receipt"] },
-      { title: "Log expense", text: "Drop a photo and we fill in what we can read.", at: ["Log expense"] },
+      { title: "Log expense", text: "Drop a photo and we fill in what we can read.", at: ["Log a cost", "Log expense"] },
     ],
   },
   "stockroom/artists": {

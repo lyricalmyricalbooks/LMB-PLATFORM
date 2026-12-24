@@ -15,7 +15,10 @@ import {
   type TaxSources,
 } from "@stockroom/tax-ledger.js";
 
+import { datedCadRate } from "@stockroom/sale-fx.js";
+
 import { shopProfile } from "../../../lib/shopProfile";
+import { isAutoLine, withCardFees } from "./cardFees";
 import { keptRates, type RateCache } from "./datedRates";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY, homeCurrency } from "../moneySign";
@@ -30,13 +33,17 @@ export type MoneySources = TaxSources & { serviceSales?: ServiceSale[] };
 export function sourcesOf(records: StockroomRecords, dated: RateCache = keptRates()): MoneySources {
   const taxCenter = (records.taxCenter || {}) as Row;
   const rates = taxCenter.settings?.rates;
+  const base = homeCurrency(taxCenter.settings?.baseCurrency);
+  // The Tax centre's saved daily rates, then the rates for each sale's own date kept in this browser (taxRates.ts
+  // fetches them). A foreign-currency sale with no dated rate yet is valued at the saved rate and says so (rateNotes).
+  const fxRateCache: Record<string, number> = { [`${SHOP_CURRENCY}_${SHOP_CURRENCY}`]: 1, ...(rates && typeof rates === "object" ? rates : {}), ...dated };
+  const value = (amount: number, currency: string, date: string) => { const r = datedCadRate(currency, date, fxRateCache, base); return r.missing ? null : Math.round(amount * r.rate * 100) / 100; };
   return {
     books: Object.fromEntries(records.books.map((b) => [b.id, b])),
     states: structuredClone(records.states) as Record<string, Row>,
-    taxCenter: { ...taxCenter, settings: { ...taxCenter.settings, baseCurrency: homeCurrency(taxCenter.settings?.baseCurrency) } },
-    // The Tax centre's saved daily rates, then the rates for each sale's own date kept in this browser (taxRates.ts
-    // fetches them). A foreign-currency sale with no dated rate yet is valued at the saved rate and says so (rateNotes).
-    fxRateCache: { [`${SHOP_CURRENCY}_${SHOP_CURRENCY}`]: 1, ...(rates && typeof rates === "object" ? rates : {}), ...dated },
+    // Card fees count by themselves (cardFees.ts): laid over a copy, so what is saved stays the owner's own.
+    taxCenter: { ...withCardFees(taxCenter, records.cardFees, value), settings: { ...taxCenter.settings, baseCurrency: base } },
+    fxRateCache,
     ...(records.serviceSales?.length ? { serviceSales: records.serviceSales } : {}),
   };
 }
@@ -68,6 +75,13 @@ function summaryWithServices(sources: MoneySources, year: string, ledger: Return
   return { ...summary, txnCount, avgSale: txnCount > 0 ? summary.sales / txnCount : null };
 }
 
+/** The card fees come from the orders themselves, so a light month is a quiet month, never a cost someone forgot. */
+function withoutFeeGaps(found: ReturnType<typeof findDeductionGaps>, taxCenter: Row | null): ReturnType<typeof findDeductionGaps> {
+  if (!((taxCenter?.businessExpenses || []) as Row[]).some(isAutoLine)) return found;
+  const gaps = found.gaps.filter((g) => g.category !== "Sales Processing Fees");
+  return { ...found, gaps, totalEstimate: gaps.reduce((sum, g) => sum + (g.estimate || 0), 0) };
+}
+
 export function taxCenterModel(sources: MoneySources, year: string, now: Date = new Date()) {
   const everything = ledgerWithServices(sources, "all");
   const ledger = year === "all" ? everything : ledgerWithServices(sources, year);
@@ -89,7 +103,8 @@ export function taxCenterModel(sources: MoneySources, year: string, now: Date = 
     };
   });
   const tripsBySummary = tripsSummary(sources.taxCenter, sources.fxRateCache);
-  const gaps = findDeductionGaps({ books: sources.books, states: sources.states, taxCenter: sources.taxCenter, tripsSummary: tripsBySummary, today: localDay(now) });
+  const found = findDeductionGaps({ books: sources.books, states: sources.states, taxCenter: sources.taxCenter, tripsSummary: tripsBySummary, today: localDay(now) });
+  const gaps = withoutFeeGaps(found, sources.taxCenter);
   return {
     baseCurrency, years: ledgerYears(everything.allLedger), summary, rows, buckets: buildCashFlowBuckets(ledger.allLedger, year),
     categories, trips, recurring, recurringSummary, gaps, notes: rateNotes(ledger.allLedger),
@@ -111,6 +126,22 @@ export function ledgerTotals(rows: Row[]) {
   let income = 0, expense = 0;
   for (const r of rows) { if (r.isIncome) income += r.baseAmount || 0; else expense += r.baseAmount || 0; }
   return { income, expense, net: income - expense };
+}
+
+export type MonthFlow = { key: string; in: number; out: number };
+/**
+ * What came in and went out in each month of `year`, added up from the ledger's own lines, so it always agrees with
+ * the ledger: payouts to makers are money out, and a line that never moved cash (a write-down) is left out.
+ */
+export function monthFlow(rows: Row[], year: string): MonthFlow[] {
+  const months: MonthFlow[] = Array.from({ length: 12 }, (_, i) => ({ key: `${year}-${String(i + 1).padStart(2, "0")}`, in: 0, out: 0 }));
+  for (const r of rows) {
+    const d = String(r.date || "");
+    const m = d.slice(0, 4) === year ? months[Number(d.slice(5, 7)) - 1] : undefined;
+    if (!m || r.voided || r.affectsCashFlow === false) continue;
+    m[r.isIncome ? "in" : "out"] += Number(r.baseAmount) || 0;
+  }
+  return months.map((m) => ({ ...m, in: Math.round(m.in * 100) / 100, out: Math.round(m.out * 100) / 100 }));
 }
 
 /** The ledger as a spreadsheet file the browser saves: the stockroom's own columns, named from the press's profile. */
