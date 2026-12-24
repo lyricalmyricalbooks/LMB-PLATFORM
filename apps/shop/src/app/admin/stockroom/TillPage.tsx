@@ -3,14 +3,13 @@
 // stored in the stockroom's records a few seconds later (time to Undo a wrong tap), and waits on the device while there
 // is no connection. Rules in till.ts; saves through stockroomWrite.ts (WRITING.md).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FAIR_UNDO_MS, fairDaySummary, readCurrentFair, registerSalesForDay, saveCurrentFair } from "@stockroom/fair-mode.js";
+import { FAIR_UNDO_MS, readCurrentFair, registerSalesForDay, saveCurrentFair } from "@stockroom/fair-mode.js";
 import { localDay } from "@stockroom/calendar-day.js";
 
-import { ShoppingBag } from "lucide-react";
+import { ChevronDown, PauseCircle, ShoppingBag, UserPlus, X } from "lucide-react";
 import { usePhotoFinder } from "../productPhotos";
-import { Photo } from "../riso/board";
+import { Initials, Photo } from "../riso/board";
 import { Dialog, InkButton, PageActions, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
-import { FormChoice, FormField } from "../riso/FormKit";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
@@ -21,12 +20,20 @@ import { withExtraSale } from "./tillExtras";
 import { MARKET_DAY_SHOWN_KEY, marketDayCard } from "./marketDay";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import {
-  ALL_METHODS, OTHER_METHODS, QUICK_CASH, SHEET_PAYS, addTillLine, cashChange, cartLines, findItems, leftFor, money, newTillSale, readQueue, tillItems,
-  totalText, totalsOf, uploadLine, waitingCopies, writeQueue, type Cart, type SheetPay, type TillSale,
-  addSaleToDay, readTillDay, removeSaleFromDay, splitMethodText, toCents, writeTillDay, keepTillDay, retryTillDays, type TillDay, type TillTender,
+  ALL_METHODS, FREE_COPY, addTillLine, cartLines, findItems, leftFor, money, newTillSale, readQueue, rowId, tillItems,
+  totalText, totalsOf, uploadLine, waitingCopies, writeQueue, type Cart, type TillSale,
+  addSaleToDay, readTillDay, removeSaleFromDay, toCents, writeTillDay, keepTillDay, retryTillDays,
 } from "./till";
-import { openCashDrawer, reconcileCashDrawer } from "./tillDrawer";
-import { QUICK_TIP_PERCENTS, computeTipCents, validateSplitTender } from "./tillTender";
+import { openCashDrawer } from "./tillDrawer";
+import {
+  PEOPLE_SETTING, cartOf, cleanSellers, firstName, heldAgo, keepSeller, keepSellers, newSaleKey, readHeld, readOutbox, readSeller, readSellers, readyToTell,
+  rewardMinor, soldByDay, spreadReward, tell, writeHeld, writeOutbox, type HeldSale, type Outbox, type TillCan, type TillCustomer,
+} from "./tillCounter";
+import { TillRefusal, tillCounterApi } from "./tillCounterApi";
+import { EndOfDay } from "./TillDay";
+import { PaySheet, type PayExtra } from "./TillPay";
+import { FindCustomer, HoldDialog, WhoSells, canLine } from "./TillPeople";
+import { plainError } from "../plainError";
 import "./stockroom.css";
 import "./till.css";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -91,6 +98,60 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
   const setQueue = (next: TillSale[]) => { queueRef.current = next; setQueueState(next); setKept(writeQueue(next)); };
 
+  // ── Who's buying, sales on hold and who's selling (the fuller till, tillCounter.ts) ──
+  const [customer, setCustomer] = useState<TillCustomer | null>(null);
+  const [can, setCan] = useState<TillCan | "loading" | "failed" | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const asked = useRef("");
+  const pickCustomer = (who: TillCustomer | null, known?: TillCan) => {
+    setCustomer(who); setFindOpen(false);
+    asked.current = who?.email || "";
+    setCan(who ? known || "loading" : null);
+    if (!who || known) return;
+    tillCounterApi.look(who.email).then((c) => { if (asked.current === who.email) setCan(c); },
+      (e) => { console.warn("[admin] till customer", e); if (asked.current === who.email) setCan("failed"); });
+  };
+
+  const [held, setHeldState] = useState<HeldSale[]>(() => readHeld());
+  const [holdOpen, setHoldOpen] = useState(false);
+  const [heldKept, setHeldKept] = useState(true);
+  const setHeld = (next: HeldSale[]) => { setHeldState(next); setHeldKept(writeHeld(next)); };
+  const putAside = (name: string): HeldSale => ({ id: `held-${now().toString(36)}-${held.length}`, at: now(), name, cart, customer });
+  const hold = (name: string) => { setHeld([...held, putAside(name)]); setCart({}); pickCustomer(null); setHoldOpen(false); };
+  /** Bring one back. What is in the cart now takes its place on hold, so nothing is lost. */
+  const resume = (one: HeldSale) => {
+    const rest = held.filter((h) => h.id !== one.id);
+    setHeld(lines.length ? [...rest, putAside(customer ? customer.name : "The other sale")] : rest);
+    setCart(one.cart);
+    pickCustomer(one.customer);
+  };
+
+  const [sellers, setSellers] = useState<string[]>(() => readSellers());
+  const [seller, setSellerState] = useState(() => readSeller());
+  const [whoOpen, setWhoOpen] = useState(false);
+  const setSeller = (name: string) => { setSellerState(name); keepSeller(name); };
+  const namesChanged = (value: unknown) => { const names = cleanSellers(value); setSellers(names); keepSellers(names); };
+  useEffect(() => { stockroomApi.setting(PEOPLE_SETTING).then(namesChanged, () => { /* the names kept on this device stand */ }); }, []);
+  const selling = sellers.includes(seller) ? seller : "";
+
+  /** What the server still has to hear about, kept on the device; in memory while the browser refuses to store it. */
+  const unsaved = useRef<Outbox[] | null>(null);
+  const outbox = () => unsaved.current ?? readOutbox();
+  const setOutbox = (next: Outbox[]) => { unsaved.current = writeOutbox(next) ? null : next; };
+  const telling = useRef(false);
+  async function tellServer() {
+    if (telling.current) return;
+    telling.current = true;
+    try {
+      for (const o of outbox().filter((x) => readyToTell(x, now()))) {
+        try { if (o.op === "sold") await tillCounterApi.sold(o.key, o.sale || {}); else await tillCounterApi.back(o.key); }
+        // Already settled there: asking again won't change it.
+        catch (e) { if (!(e instanceof TillRefusal)) return; console.warn("[admin] till", e); }
+        setOutbox(outbox().filter((x) => x.key !== o.key || x.op !== o.op));
+      }
+    } finally { telling.current = false; }
+  }
+
   /** Store every sale old enough to be past its Undo, oldest first. Stops at the first connection problem. */
   async function flush() {
     if (flushing.current) return;
@@ -127,10 +188,17 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
           setProblem(`A sale couldn't be stored: ${sale.problem}`);
           break;
         }
-        if (sale.lines.every((l) => l.stored)) setQueue(queueRef.current.filter((s) => !(s.num === sale.num && s.at === sale.at)));
+        if (sale.lines.every((l) => l.stored)) {
+          if (sale.key) setOutbox(tell(outbox(), {
+            op: "sold", key: sale.key, at: now(),
+            sale: { email: sale.customer?.email || "", name: sale.customer?.name || "", num: sale.num, paidMinor: sale.paidMinor || 0, soldBy: sale.soldBy || "", day: sale.day },
+          }));
+          setQueue(queueRef.current.filter((s) => !(s.num === sale.num && s.at === sale.at)));
+        }
       }
     } finally {
       flushing.current = false;
+      void tellServer();
     }
   }
 
@@ -140,7 +208,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
     void flush();
-    const t = window.setInterval(() => { setDayKept(retryTillDays()); if (queueRef.current.length) void flush(); }, RETRY_MS);
+    const t = window.setInterval(() => { setDayKept(retryTillDays()); if (queueRef.current.length || outbox().length) void flush(); }, RETRY_MS);
     return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); window.clearInterval(t); };
   }, []);
 
@@ -149,17 +217,46 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   // The last sale, kept until the next one so a receipt can still be emailed after its Undo has passed.
   const [receipt, setReceipt] = useState<(TillReceiptSale & { at: number }) | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
-  function charge(method: string, extra: PayExtra = {}) {
+  /** Records the sale. With credit, a gift card or a reward the server takes those first; the answer is why it couldn't. */
+  async function charge(method: string, extra: PayExtra = {}): Promise<string | void> {
     if (!lines.length) return;
-    const sale: TillSale = { ...newTillSale(lines, method, fair, now()), ...(extra.tipCents ? { tipCents: extra.tipCents } : {}), ...(extra.tenders ? { tenders: extra.tenders } : {}) };
+    const parts = extra.parts || [], key = customer || parts.length ? newSaleKey(now()) : "";
+    if (parts.length) {
+      setOutbox(tell(outbox(), { op: "trying", key, at: now() }));
+      try { await tillCounterApi.spend(key, customer, parts); }
+      catch (e) {
+        // A plain no took nothing. No answer may have: whatever was taken is given back.
+        const no = e instanceof TillRefusal;
+        setOutbox(no ? outbox().filter((o) => o.key !== key) : tell(outbox(), { op: "back", key, at: now() }));
+        if (no) { if (customer) pickCustomer(customer); return e.message; }
+        void tellServer();
+        return plainError(e, "Nothing was charged");
+      }
+    }
+    const made = newTillSale(lines, method, fair, now());
+    const reward = rewardMinor(parts);
+    const sold = reward ? spreadReward(made.lines, reward, () => rowId(made.at)) : made.lines;
+    const inShopMoney = sold.filter((l) => l.cur === SHOP_CURRENCY).reduce((n, l) => n + toCents(l.qty * l.price), 0);
+    const byCredit = parts.filter((p) => p.kind !== "reward").reduce((n, p) => n + p.minor, 0);
+    const sale: TillSale = {
+      ...made, lines: sold, ...(extra.tipCents ? { tipCents: extra.tipCents } : {}), ...(extra.tenders ? { tenders: extra.tenders } : {}),
+      ...(selling ? { soldBy: selling } : {}), ...(customer ? { customer } : {}), ...(parts.length ? { used: parts } : {}),
+      ...(key ? { key, paidMinor: method === FREE_COPY ? 0 : Math.max(0, inShopMoney - byCredit) } : {}),
+    };
     setDayKept(keepTillDay(addSaleToDay(readTillDay(sale.day), sale)));
     setQueue([...queueRef.current, sale]);
+    if (parts.length) setOutbox(outbox().filter((o) => o.key !== key));
     setCart({});
     setPayOpen(false);
-    const label = extra.tenders ? "Split" : ALL_METHODS.find((m) => m.value === method)?.label || method;
+    pickCustomer(null);
+    const label = extra.tenders ? (extra.tenders.length === 1 ? extra.tenders[0].method : "Split") : ALL_METHODS.find((m) => m.value === method)?.label || method;
     const tip = sale.tipCents ? ` + ${money(sale.tipCents / 100, lines[0].cur)} tip` : "";
-    setReceipt({ at: sale.at, currency: lines[0].cur, total: lines.reduce((sum, l) => sum + l.amount, 0), tip: (sale.tipCents || 0) / 100, method: label, lines: lines.map((l) => ({ title: l.title, qty: l.qty, amount: l.amount })) });
-    setLast({ num: sale.num, at: sale.at, text: `Sold · ${totalText(totals)}${tip} · ${label}` });
+    const cost = totalsOf(sold.map((l) => ({ cur: l.cur, amount: l.qty * l.price })));
+    setReceipt({
+      at: sale.at, currency: lines[0].cur, total: (lines.reduce((sum, l) => sum + toCents(l.amount), 0) - reward) / 100, tip: (sale.tipCents || 0) / 100, method: label, email: customer?.email,
+      lines: lines.map((l) => ({ title: l.title, qty: l.qty, amount: sold.filter((x) => x.bookId === l.id).reduce((n, x) => n + toCents(x.qty * x.price), 0) / 100 })),
+    });
+    setLast({ num: sale.num, at: sale.at, text: `Sold${customer ? ` to ${firstName(customer)}` : ""} · ${method === FREE_COPY ? totalText(totals) : totalText(cost)}${tip} · ${label}` });
     window.setTimeout(() => { setLast((l) => (l && l.at === sale.at ? null : l)); void flush(); }, FAIR_UNDO_MS + 100);
   }
 
@@ -167,22 +264,43 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     if (!last) return;
     const sale = queueRef.current.find((s) => s.num === last.num && s.at === last.at);
     if (sale && !sale.lines.some((l) => l.stored)) {
+      // Said before the sale leaves the device, so its credit is never forgotten.
+      if (sale.used?.length && sale.key) { setOutbox(tell(outbox(), { op: "back", key: sale.key, at: now() })); }
       setQueue(queueRef.current.filter((s) => s !== sale));
-      setCart(Object.fromEntries(sale.lines.map((l) => [l.bookId, l.qty])));
+      if (lines.length) setHeld([...held, putAside(customer ? customer.name : "The next sale")]);
+      setCart(cartOf(sale.lines));
       setDayKept(keepTillDay(removeSaleFromDay(readTillDay(sale.day), sale)));
       setReceipt(null);
+      const who = sale.customer || null;
+      if (sale.used?.length) { setCustomer(who); setCan(who ? "loading" : null); void tellServer().then(() => pickCustomer(who)); } else pickCustomer(who);
     }
     setLast(null);
   }
 
   const upload = uploadLine({ online: isOnline, waiting: queue.length, kept });
   const stuck = queue.filter((s) => s.problem);
+  const know = can && typeof can === "object" ? can : null;
+  /** Today's sales for each seller: the stored ones and those still on this device. */
+  const soldToday = useMemo(() => {
+    if (!whoOpen) return {};
+    const books = records.books.map((b) => ({ id: b.id, title: b.title, hist: (states[b.id]?.hist as unknown[]) || [] }));
+    const out: Record<string, number> = Object.fromEntries(soldByDay(books, registerSalesForDay(books, today), today).map((s) => [s.name, s.sales]));
+    for (const s of queue) if (s.soldBy && s.day === today && !s.lines.some((l) => l.stored)) out[s.soldBy] = (out[s.soldBy] || 0) + 1;
+    return out;
+  }, [whoOpen, records.books, states, queue, today]);
 
   return (
     <div className="rp-till">
       {/* Calmer admin plan, part 3: End of day is the page's one button; the rest wait in More. */}
       <PageActions>
+        {sellers.length > 0 && (
+          <button type="button" className="rp-till-seller" onClick={() => setWhoOpen(true)} aria-label={selling ? `${selling} is selling. Change` : "Who's selling?"}>
+            {selling ? <Initials name={selling} size={34} /> : <span className="rp-till-nobody" aria-hidden="true"><UserPlus size={17} /></span>}
+            {selling ? selling.split(" ")[0] : "Who's selling?"}<ChevronDown size={16} aria-hidden />
+          </button>
+        )}
         <MoreMenu actions={[
+          !sellers.length && { label: "Who's selling", onSelect: () => setWhoOpen(true) },
           bookingsOn && { label: "Check in a booking", onSelect: () => setCheckingIn(true) },
           { label: "Till-only items", onSelect: () => setExtrasOpen(true) },
           { label: "Cash float", onSelect: () => setFloatOpen(true) },
@@ -242,7 +360,17 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
       <aside className="rp-till-side">
         <section className="rp-till-cart" aria-label="Cart">
-          <h2 className="rp-till-cart-title">Cart{lines.length > 0 && <span>{lines.reduce((n, l) => n + l.qty, 0)}</span>}</h2>
+          <div className="rp-till-cart-top">
+            <h2 className="rp-till-cart-title">Cart{lines.length > 0 && <span>{lines.reduce((n, l) => n + l.qty, 0)}</span>}</h2>
+            {lines.length > 0 && <button type="button" className="rp-till-hold" onClick={() => (customer ? hold(customer.name) : setHoldOpen(true))}><PauseCircle size={18} aria-hidden />Hold</button>}
+          </div>
+          {customer
+            ? <div className="rp-till-who">
+              <Initials name={customer.name || customer.email} size={46} />
+              <div><strong>{customer.name || customer.email}</strong><p role="status">{canLine(can, customer)}</p></div>
+              <button type="button" onClick={() => pickCustomer(null)} aria-label={`Take ${customer.name || customer.email} off this sale`}><X size={18} aria-hidden /></button>
+            </div>
+            : lines.length > 0 && <button type="button" className="rp-till-addwho" onClick={() => setFindOpen(true)}><UserPlus size={18} aria-hidden />Add the customer</button>}
           {lines.length === 0
             ? <div className="rp-till-empty"><span aria-hidden="true"><ShoppingBag size={26} /></span><p>{w("Tap a book to add it.")}</p></div>
             : <ul className="rp-till-lines">
@@ -267,6 +395,24 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
           <InkButton size="lg" disabled={!lines.length} onClick={() => setPayOpen(true)}>Charge {totalText(totals)}</InkButton>
         </section>
 
+        {held.length > 0 && (
+          <section className="rp-till-held" aria-label="On hold">
+            <h3>On hold</h3>
+            {held.map((h) => {
+              const things = cartLines(h.cart, items);
+              const count = things.reduce((n, l) => n + l.qty, 0);
+              return (
+                <button type="button" key={h.id} onClick={() => resume(h)}>
+                  <span className="rp-till-two" aria-hidden="true">{things.slice(0, 2).map((l) => <Photo key={l.id} src={items.find((i) => i.id === l.id)?.photo} name={l.title} size={42} />)}</span>
+                  <span><strong>{h.name}</strong><span>{count} {count === 1 ? "thing" : "things"}, {totalText(totalsOf(things))}</span></span>
+                  <time>{heldAgo(h.at, now())}</time>
+                </button>
+              );
+            })}
+          </section>
+        )}
+        {!heldKept && <p className="rp-till-warn" role="alert">This device couldn't save the sales on hold. Keep this page open until they are paid.</p>}
+
         {last && (
           <p className="rp-till-sold" role="status">
             <span>{last.text}</span>
@@ -289,7 +435,11 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
         )}
       </aside>
 
-      <PaySheet open={payOpen && lines.length > 0} totals={totals} onClose={() => setPayOpen(false)} onCharge={charge} />
+      <PaySheet open={payOpen && lines.length > 0} totals={totals} customer={customer} can={know} online={isOnline} onClose={() => setPayOpen(false)} onCharge={charge} />
+
+      {findOpen && <FindCustomer online={isOnline} onClose={() => setFindOpen(false)} onPick={pickCustomer} />}
+      {holdOpen && <HoldDialog onClose={() => setHoldOpen(false)} onHold={hold} />}
+      {whoOpen && <WhoSells names={sellers} now={selling} sold={soldToday} onClose={() => setWhoOpen(false)} onPick={(n) => { setSeller(n); setWhoOpen(false); }} onNames={namesChanged} />}
 
       {receipt && receiptOpen && <TillReceiptDialog sale={receipt} onClose={() => setReceiptOpen(false)} />}
 
@@ -304,21 +454,6 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       <EndOfDay open={dayOpen} onClose={() => setDayOpen(false)} records={records} states={states} day={today} fair={fair} waiting={queue.length} />
     </div>
   );
-}
-
-export type PayExtra = { tipCents?: number; tenders?: TillTender[] };
-type SplitRow = { method: TillTender["method"]; amount: string };
-const SPLIT_METHODS = [{ value: "Cash", label: "Cash" }, { value: "Card", label: "Card reader" }, { value: "Stripe QR", label: "QR" }] as const;
-const startRows = (): SplitRow[] => [{ method: "Cash", amount: "" }, { method: "Card", amount: "" }];
-
-/** What each part of a split payment keeps: change comes out of the cash, and empty rows are dropped. */
-function keptTenders(rows: SplitRow[], changeCents: number): TillTender[] {
-  let change = changeCents;
-  return rows.map((r) => {
-    let cents = Math.max(0, toCents(Number(r.amount) || 0));
-    if (r.method === "Cash") { const back = Math.min(change, cents); cents -= back; change -= back; }
-    return { method: r.method, cents };
-  }).filter((t) => t.cents > 0);
 }
 
 /** The cash in the drawer at the start of today, kept on this device. Changing it keeps the sales already counted. */
@@ -353,159 +488,6 @@ function CashFloatDialog({ open, day, now, onClose }: { open: boolean; day: stri
   );
 }
 
-const tookMoney = (record: TillDay) => !!record.drawer?.movements.length || Object.values(record.tips).some((cents) => cents > 0);
-
-/** Today's tips and, with a float set, the drawer count. */
-function DrawerCount({ record }: { record: TillDay }) {
-  const [counted, setCounted] = useState("");
-  const tips = Object.entries(record.tips).filter(([, cents]) => cents > 0);
-  const drawer = record.drawer;
-  const amount = Number(counted);
-  const result = drawer && counted.trim() !== "" && Number.isFinite(amount) && amount >= 0
-    ? reconcileCashDrawer(drawer, { actualCashCents: toCents(amount), closedBy: "till", closedAt: new Date().toISOString() }) : null;
-  const expected = drawer ? reconcileCashDrawer(drawer, { actualCashCents: 0, closedBy: "till", closedAt: "" }).expectedCashCents : 0;
-  if (!tips.length && !drawer) return null;
-  const show = (cents: number) => money(cents / 100, drawer?.currency || SHOP_CURRENCY);
-  return (
-    <div className="rp-till-day">
-      {tips.length > 0 && <p className="rp-till-tips"><span>Tips (this device)</span><strong>{tips.map(([cur, cents]) => money(cents / 100, cur)).join(" + ")}</strong></p>}
-      {drawer && (
-        <>
-          <h3>Cash drawer</h3>
-          <TextField label="Count the cash" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={counted} onChange={(e) => setCounted(e.target.value)} />
-          <div className="rp-till-change" data-tone={result ? (result.status === "balanced" ? "covered" : "short") : undefined} role="status" aria-live="polite">
-            <span>Expected {show(expected)}{result ? ` · counted ${show(result.actualCashCents)}` : ""}</span>
-            <strong>{!result ? "—" : result.status === "balanced" ? "Balanced" : `${show(Math.abs(result.varianceCents))} ${result.status}`}</strong>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-const OTHER_NOTES: Record<string, string> = {
-  "Bank Transfer": "Check the transfer has arrived, then charge.",
-  "Comp/Gift": "A free copy: no money is taken. It still comes off your stock.",
-};
-
-/**
- * The payment sheet (v4 mockup 1j): the total, How they pay, and for cash the quick amounts, Cash given and a Change due
- * (mint) or Still to pay (apricot) tile. Charge records the sale through the till's own `charge`; it waits while the cash
- * typed is short. A cart in two currencies has no cash maths: the cash is counted by hand.
- */
-export function PaySheet({ open, totals, onClose, onCharge }: {
-  open: boolean; totals: Array<{ cur: string; amount: number }>; onClose: () => void; onCharge: (method: string, extra?: PayExtra) => void;
-}) {
-  const [pay, setPay] = useState<SheetPay>("Cash");
-  const [other, setOther] = useState<string>(OTHER_METHODS[0].value);
-  const [given, setGiven] = useState("");
-  const [warn, setWarn] = useState("");
-  const givenRef = useRef<HTMLInputElement>(null);
-  const [tipChoice, setTipChoice] = useState("0");
-  const [tipOther, setTipOther] = useState("");
-  const [rows, setRows] = useState<SplitRow[]>(startRows);
-  useEffect(() => { if (open) { setGiven(""); setWarn(""); setTipChoice("0"); setTipOther(""); setRows(startRows()); } }, [open]);
-  const single = totals.length === 1 ? totals[0] : null;
-  const free = pay === "Other" && other === "Comp/Gift";
-  const tipCents = !single || free ? 0 : computeTipCents(toCents(single.amount), tipChoice === "other"
-    ? { customCents: toCents(Number(tipOther) || 0) } : { percent: Number(tipChoice) });
-  const due = single ? (toCents(single.amount) + tipCents) / 100 : 0;
-  const cash = pay === "Cash" && !!single;
-  const change = cash && single ? cashChange(due, given) : null;
-  const short = !!change && !change.covered;
-  const total = single ? money(due, single.cur) : totalText(totals);
-  const split = pay === "Split" && single
-    ? validateSplitTender(toCents(due), rows.map((r) => ({ method: r.method, amountCents: Math.max(0, toCents(Number(r.amount) || 0)) })))
-    : null;
-  const go = () => {
-    if (pay === "Split") {
-      // Two currencies can't be split: nothing is charged until another way of paying is picked.
-      if (!single) { setWarn("This cart has two currencies, so pick one way to pay."); return; }
-      if (!split?.valid) { setWarn("The card and QR amounts are more than the total."); return; }
-      if (!split.covered) { setWarn(`${money(split.remainingCents / 100, single.cur)} still to pay`); return; }
-      const tenders = keptTenders(rows, split.changeDueCents);
-      onCharge(splitMethodText(tenders), { tipCents, tenders });
-      return;
-    }
-    if (short && single && change) {
-      setWarn(`${money(change.amount, single.cur)} still to pay`);
-      givenRef.current?.focus();
-      return;
-    }
-    onCharge(pay === "Other" ? other : pay, tipCents ? { tipCents } : undefined);
-  };
-  const quick = (amount: number) => { setGiven(amount.toFixed(2)); setWarn(""); };
-  return (
-    <Dialog open={open} onClose={onClose} title="Take payment"
-      footer={<><SecondaryButton onClick={onClose}>Back to till</SecondaryButton>
-        <PrimaryButton onClick={go} aria-disabled={short || (pay === "Split" && !single) || (split && !(split.valid && split.covered)) || undefined}>Charge {total}</PrimaryButton></>}>
-      <div className="rp-till-sheet">
-        <p className="rp-till-sheet-total" aria-hidden="true">{total}</p>
-        <FormChoice label="How they pay" options={SHEET_PAYS.map((p) => ({ value: p.value, label: p.label }))} value={pay}
-          onChange={(v) => { setPay(v); setWarn(""); }} />
-        {single && !free && (
-          <>
-            <FormChoice label="Tip" options={[...QUICK_TIP_PERCENTS.map((p) => ({ value: String(p), label: p ? `${p}%` : "No tip" })), { value: "other", label: "Other" }]}
-              value={tipChoice} onChange={(v) => { setTipChoice(v); setWarn(""); }} />
-            {tipChoice === "other" && (
-              <FormField label="Tip amount">
-                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={tipOther} onChange={(e) => { setTipOther(e.target.value); setWarn(""); }} />}
-              </FormField>
-            )}
-          </>
-        )}
-        {pay === "Split" && !single && <p className="rp-till-sheet-note">The cart is in two currencies, so it can't be split. Choose another way to pay.</p>}
-        {split && single && (
-          <div className="rp-till-split">
-            {rows.map((row, i) => (
-              <div className="rp-till-split-row" key={i}>
-                <select aria-label={`Way ${i + 1} to pay`} value={row.method} onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, method: e.target.value as TillTender["method"] } : r))); setWarn(""); }}>
-                  {SPLIT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </select>
-                <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" aria-label={`Amount ${i + 1}`} value={row.amount}
-                  onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, amount: e.target.value } : r))); setWarn(""); }} />
-              </div>
-            ))}
-            {rows.length < 4 && <SecondaryButton size="sm" onClick={() => setRows([...rows, { method: "Card", amount: "" }])}>Add a way to pay</SecondaryButton>}
-            <div className="rp-till-change" data-tone={split.valid && split.covered ? "covered" : "short"} role="status" aria-live="polite">
-              <span>{!split.valid ? "Over the total" : split.covered ? "Change due" : "Still to pay"}</span>
-              <strong>{money((!split.valid ? split.paidCents - split.totalDueCents : split.covered ? split.changeDueCents : split.remainingCents) / 100, single.cur)}</strong>
-            </div>
-          </div>
-        )}
-        {pay === "Cash" && !single && <p className="rp-till-sheet-note">The cart is in two currencies: count the cash by hand, then charge.</p>}
-        {cash && single && (
-          <div className="rp-till-cash">
-            <div className="rp-fk-choice" role="group" aria-label="Quick amounts">
-              <button type="button" onClick={() => quick(due)}>Exact</button>
-              {QUICK_CASH.map((n) => <button key={n} type="button" onClick={() => quick(n)}>{money(n, single.cur).replace(/\.00$/, "")}</button>)}
-            </div>
-            <div className="rp-till-cash-row">
-              <FormField label="Cash given">
-                {(p) => <input {...p} ref={givenRef} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={given}
-                  onChange={(e) => { setGiven(e.target.value); setWarn(""); }} />}
-              </FormField>
-              <div className="rp-till-change" data-tone={change ? (change.covered ? "covered" : "short") : undefined} role="status" aria-live="polite">
-                <span>{change && !change.covered ? "Still to pay" : "Change due"}</span>
-                <strong>{change ? money(change.amount, single.cur) : "—"}</strong>
-              </div>
-            </div>
-          </div>
-        )}
-        {pay === "Card" && <p className="rp-till-sheet-note"><strong>Take the card on your reader.</strong> Charge once it is paid.</p>}
-        {pay === "Stripe QR" && <p className="rp-till-sheet-note"><strong>Ask them to scan your QR code.</strong> Charge once the payment arrives.</p>}
-        {pay === "Other" && (
-          <>
-            <FormChoice label="Paid by" options={OTHER_METHODS.map((m) => ({ value: m.value as string, label: m.label }))} value={other} onChange={setOther} />
-            <p className="rp-till-sheet-note">{OTHER_NOTES[other]}</p>
-          </>
-        )}
-        {warn && <p className="rp-till-sheet-warn" role="alert">{warn}</p>}
-      </div>
-    </Dialog>
-  );
-}
-
 function EventDialog({ open, fair, onClose, onSave }: { open: boolean; fair: string; onClose: () => void; onSave: (name: string) => void }) {
   const [name, setName] = useState(fair);
   useEffect(() => { if (open) setName(fair); }, [open]);
@@ -516,37 +498,6 @@ function EventDialog({ open, fair, onClose, onSave }: { open: boolean; fair: str
         <TextField label="Where you're selling today" hint="Shown with each sale. Forgotten tomorrow." maxLength={80} value={name}
           placeholder="Harbour Fair" onChange={(e) => setName(e.target.value)} />
       </form>
-    </Dialog>
-  );
-}
-
-const totalsLine = (totals: Record<string, number>) => totalText(Object.entries(totals).map(([cur, amount]) => ({ cur, amount })));
-
-function EndOfDay({ open, onClose, records, states, day, fair, waiting }: {
-  open: boolean; onClose: () => void; records: StockroomRecords; states: StockroomRecords["states"]; day: string; fair: string; waiting: number;
-}) {
-  const w = useShopWords();
-  const sum = useMemo(() => {
-    if (!open) return null;
-    const books = records.books.map((b) => ({ id: b.id, title: b.title, currency: String(b.currency || ""), hist: (states[b.id]?.hist as unknown[]) || [] }));
-    const left = Object.fromEntries(records.books.map((b) => { const n = Number(states[b.id]?.stock); return [b.id, Number.isFinite(n) ? n : null]; }));
-    return fairDaySummary(registerSalesForDay(books, day), left);
-  }, [open, records, states, day]);
-  return (
-    <Dialog open={open} onClose={onClose} title="End of day" description={fair ? `${fair} · today` : "Today at the till"}
-      footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
-      {sum && (sum.sales === 0
-        // Till-only items never reach the stock history, so say nothing here if the drawer or tips show they sold.
-        ? (tookMoney(readTillDay(day)) ? null : <p className="rp-till-none">No till sales stored today yet.</p>)
-        : <div className="rp-till-day">
-          <p className="rp-till-day-total"><strong>{totalsLine(sum.totals)}</strong> · {sum.sales} {sum.sales === 1 ? "sale" : "sales"} · {w(`${sum.units} ${sum.units === 1 ? "copy" : "copies"}`)}</p>
-          <h3>By payment</h3>
-          <ul>{sum.methods.map((m) => <li key={m.method}><span>{ALL_METHODS.find((x) => x.value === m.method)?.label || m.label} · {m.sales}</span><span>{totalsLine(m.totals)}</span></li>)}</ul>
-          <h3>{w("By book")}</h3>
-          <ul>{sum.titles.map((t) => <li key={t.bookId}><span>{t.title} × {t.units}{t.left != null ? ` · ${t.left} left` : ""}</span><span>{totalsLine(t.totals)}</span></li>)}</ul>
-        </div>)}
-      {open && <DrawerCount record={readTillDay(day)} />}
-      {waiting > 0 && <p className="rp-till-warn">{waiting} {waiting === 1 ? "sale is" : "sales are"} still waiting to upload and not counted here yet.</p>}
     </Dialog>
   );
 }

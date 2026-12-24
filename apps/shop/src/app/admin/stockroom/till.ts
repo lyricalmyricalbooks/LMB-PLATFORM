@@ -10,6 +10,7 @@ import type { BookState } from "./planSave";
 import { recordDrawerMovement, type CashDrawerState } from "./tillDrawer";
 import type { StockroomRecords, StockBook } from "./stockroomData";
 import { SHOP_CURRENCY, US_SHOP } from "../moneySign";
+import type { TillCustomer, UsePart } from "./tillCounter";
 
 /** The four payment buttons (mockup order). `value` is what the sale's note starts with, as the stockroom's register writes it. */
 export const TILL_METHODS = [
@@ -53,7 +54,7 @@ export function cashChange(total: number, given: string): { covered: boolean; am
 export const toCents = (amount: number) => Math.round(amount * 100);
 
 /** One part of a split payment, as kept on the sale (cash is what stayed in the drawer, after change). */
-export type TillTender = { method: "Cash" | "Card" | "Stripe QR"; cents: number };
+export type TillTender = { method: "Cash" | "Card" | "Stripe QR" | "Bank Transfer" | "Store credit" | "Gift card"; cents: number };
 
 /** The note's way of paying for a split sale, which the stockroom reads back as "Split" (fair-mode.js `saleMethod`). */
 export const splitMethodText = (tenders: TillTender[]) =>
@@ -146,12 +147,20 @@ export type TillSale = {
   /** A tip on top of the items: kept off every item's sale row, so it never counts as sales or royalty income. */
   tipCents?: number;
   tenders?: TillTender[];
+  /** Who sold it and who bought it, when the till was told (tillCounter.ts). */
+  soldBy?: string;
+  customer?: TillCustomer;
+  /** The server's name for this sale, with what it took off the customer's credit, gift cards and reward. */
+  key?: string;
+  used?: UsePart[];
+  /** What they paid themselves in the shop's currency, in cents: no tip, credit or gift card. Points count on this. */
+  paidMinor?: number;
   /** Why the records refused it (a person has to look); the sale stays here until then. */
   problem?: string;
 };
 
 /** The stockroom's own row id (`evt-<time>-<random>`), which also orders the day's sales (fair-mode.js `eventTime`). */
-const rowId = (at: number, random: () => number) => `evt-${at.toString(36)}-${random().toString(36).slice(2, 9)}`;
+export const rowId = (at: number, random: () => number = Math.random) => `evt-${at.toString(36)}-${random().toString(36).slice(2, 9)}`;
 
 /** The way of paying that takes no money (the till's "Free copy"). */
 export const FREE_COPY = "Comp/Gift";
@@ -185,6 +194,9 @@ export function addTillLine(sale: TillSale, line: TillLine, book: StockBook | un
       enteredBy: "Publisher", sheetsId: line.rowId, cur: book ? bookCurrencyCode(book) : line.cur,
       // The stockroom's mark for a copy given away: off the stock, out of sales, shares and tax figures.
       ...(sale.method === FREE_COPY ? { gratuity: true } : {}),
+      ...(sale.soldBy ? { soldBy: sale.soldBy } : {}),
+      // Read by the Customers page (customer-list.js), so the sale shows on the person's own row.
+      ...(sale.customer ? { email: sale.customer.email, customer: sale.customer.name } : {}),
     });
     return state;
   };

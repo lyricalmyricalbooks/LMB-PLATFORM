@@ -222,7 +222,9 @@ function withInPerson(rows, buyers) {
                 spend[l.currency] = (spend[l.currency] || 0) + l.amount;
         const last = lines.map((l) => l.date || "").sort().at(-1) || "";
         const channels = [...new Set(lines.map((l) => String(l.channel || "").trim()).filter(Boolean))];
-        byEmail.set(key, { name: b.name, email: String(b.email).trim(), buying: { sales: lines.length, spend, last, channels } });
+        // One sale can be several lines (one for each product): lines with the same number on the same day are one sale.
+        const sales = new Set(lines.map((l, i) => (l.num ? `${l.date}|${l.num}` : `line ${i}`))).size;
+        byEmail.set(key, { name: b.name, email: String(b.email).trim(), buying: { sales, spend, last, channels } });
     }
     if (!byEmail.size)
         return rows;

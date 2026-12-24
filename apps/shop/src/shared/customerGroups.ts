@@ -216,7 +216,7 @@ export function withBookings<B extends GroupBooking>(rows: CustomerRow<B>[], boo
 }
 
 /** The stockroom's buyers, as far as this file needs them (stockroom/customers.ts `buildCustomers`). */
-export type StockroomBuyer = { email: string; name: string; lines: { date: string; amount: number; currency: string; channel: string }[] };
+export type StockroomBuyer = { email: string; name: string; lines: { date: string; amount: number; currency: string; channel: string; num?: string }[] };
 
 /**
  * Calmer admin, choice C (4 December 2026): the stockroom's buyers in person join Customers. Each person's fair,
@@ -234,7 +234,9 @@ export function withInPerson<B>(rows: CustomerRow<B>[], buyers: readonly Stockro
     for (const l of lines) if (l.currency && l.amount) spend[l.currency] = (spend[l.currency] || 0) + l.amount;
     const last = lines.map((l) => l.date || "").sort().at(-1) || "";
     const channels = [...new Set(lines.map((l) => String(l.channel || "").trim()).filter(Boolean))];
-    byEmail.set(key, { name: b.name, email: String(b.email).trim(), buying: { sales: lines.length, spend, last, channels } });
+    // One sale can be several lines (one for each product): lines with the same number on the same day are one sale.
+    const sales = new Set(lines.map((l, i) => (l.num ? `${l.date}|${l.num}` : `line ${i}`))).size;
+    byEmail.set(key, { name: b.name, email: String(b.email).trim(), buying: { sales, spend, last, channels } });
   }
   if (!byEmail.size) return rows;
   const out = rows.map((c) => (byEmail.has(c.key) ? { ...c, inPerson: byEmail.get(c.key)!.buying } : c));

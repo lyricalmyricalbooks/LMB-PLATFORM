@@ -44,7 +44,7 @@ export function RewardWindow({ settings, bookings, onSave, onClose }: { settings
   const next: LoyaltySettings = { ...settings, perDollar, perVisit: visits, onOrders: orders, rewardPoints: needs, rewardMinor: offMinor, rewardDays: days };
   const { busy, run } = useSave(() => onSave(next));
   return (
-    <Dialog open onClose={onClose} title="The reward" mark={{ node: <Star size={24} aria-hidden /> }}
+    <Dialog open onClose={onClose} title="The reward" mark={{ icon: <Star size={20} aria-hidden />, tone: "lilac" }}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={busy || wrong} onClick={() => { void run(); }}>{busy ? "Saving…" : "Save"}</PrimaryButton></>}>
       <div className="pp-form">
         <p className="pp-say" aria-live="polite">{wrong ? "Spend some, get some off" : headline(next)}</p>
@@ -81,7 +81,7 @@ export function BonusWindow({ settings, today, onSave, onClose }: { settings: Lo
   const wrongOf = (w: BonusWeek) => (!w.from || !w.to ? "Pick both days" : w.to < w.from ? "Ends before it starts" : Date.parse(w.to) - Date.parse(w.from) > 61 * 86400000 ? "Two months at most" : "");
   const { busy, run } = useSave(() => onSave({ ...settings, bonusWeeks: weeks }));
   return (
-    <Dialog open onClose={onClose} title="Bonus weeks" description="Points count double or triple on these days." mark={{ node: <CalendarHeart size={24} aria-hidden /> }}
+    <Dialog open onClose={onClose} title="Bonus weeks" description="Points count double or triple on these days." mark={{ icon: <CalendarHeart size={20} aria-hidden />, tone: "lilac" }}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={busy || weeks.some(wrongOf)} onClick={() => { void run(); }}>{busy ? "Saving…" : "Save"}</PrimaryButton></>}>
       <div className="pp-form">
         {weeks.length > 0 ? <ul className="pp-weeks">{weeks.map((w, i) => (
@@ -113,7 +113,7 @@ export function BirthdayWindow({ choice, saved, settings, onSave, onClose }: { c
   const data = withShopEmailWords(sells, { ...defaults, ...saved, brand: { ...DEFAULT_SETTINGS.brand, ...saved?.brand }, birthday_treat: { ...defaults.birthday_treat, ...saved?.birthday_treat, ...next } } as NotificationSettings, DEFAULT_SETTINGS);
   const shopName = String(settings?.communications?.fromName || "").trim() || pressName(settings);
   return (
-    <Dialog open onClose={onClose} size="lg" title="A birthday treat" mark={{ node: <Cake size={24} aria-hidden /> }}
+    <Dialog open onClose={onClose} size="lg" title="A birthday treat" mark={{ icon: <Cake size={20} aria-hidden />, tone: "lilac" }}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={busy || !!wrong} onClick={() => { void run(); }}>{busy ? "Saving…" : "Save"}</PrimaryButton></>}>
       <div className="pp-bd">
         <div className="pp-form">
