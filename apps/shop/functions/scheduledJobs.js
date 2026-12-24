@@ -8,14 +8,17 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { SHOP_ZONE } = require("./tick");
 const { lowStockLine, lowStockRows, newlyLow, lowStockLabel, lowStockEmailEnabled } = require("./lowStockAlert");
 const { sayer, shopLanguage } = require("./emailFrench");
-const { nextRecoveryStep } = require("./cartRecoveryCadence");
+const { nextRecoveryStep, anyReminderOn } = require("./cartRecoveryCadence");
+const { claimReminder, orderedSince, cartProducts, personalCode, dropOldCodes } = require("./cartReminderJobs");
+const { cartOffer, offerWords, cartLinesTable, CART_CODE_DAYS } = require("./shared/cartReminders");
+const { bookPhotos } = require("./socialLink");
 const { flipReleasedPreorders } = require("./preorderReleaseFlip");
 const { launchArrived, stillComingSoon } = require("./shared/launchDay");
 const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
 const { shopCountry, shopSign } = require("./shopMoney");
 
 function scheduledJobs({
-  onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
+  onSchedule, admin, db, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
@@ -188,6 +191,7 @@ function scheduledJobs({
       // Carts nobody can still be reminded about are deleted, so this collection (and every later sweep)
       // stays small however many carts visitors have written. Own try/catch: never blocks the reminders.
       try { await pruneOldCarts(db); } catch (err) { console.warn("abandonedCartSweep: cart cleanup failed:", err.message); }
+      try { await dropOldCodes(db, "cart"); } catch (err) { console.warn("abandonedCartSweep: old codes not cleared:", err.message); }
       // Plan 13.8: admin history older than two years goes too (retention.js). Orders are never touched.
       try { await require("./retention").pruneOldAuditLog(db); } catch (err) { console.warn("abandonedCartSweep: history cleanup failed:", err.message); }
       const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -208,13 +212,14 @@ function scheduledJobs({
       // stale or forged timestamps are skipped and each address is throttled.
       const oldest = new Date(Date.now() - ABANDONED_CART_MAX_AGE_MS).toISOString();
       const notificationSettings = await loadNotificationSettings();
-      // Settings › Notifications › Abandoned Cart can switch these reminders off.
-      if (notificationSettings.abandoned_cart?.enabled === false) return;
+      // Marketing › Bring people back › Left in the cart, or Settings › Emails, switches each of the three on or off.
+      if (!anyReminderOn(notificationSettings)) return;
       const pending = snap.docs.filter(doc => {
         const c = doc.data();
         if (String(c.updatedAt || "") < oldest) return false;
-        return Boolean(nextRecoveryStep(c, notificationSettings.abandoned_cart, Date.now()));
-      });
+        return Boolean(nextRecoveryStep(c, notificationSettings, Date.now()));
+        // First reminders before later ones, so the daily limit never costs someone their first.
+      }).sort((a, b) => (Number(a.data().recoveryStepSent) || 0) - (Number(b.data().recoveryStepSent) || 0));
       // Settings are read only when a cart is waiting (most hourly runs find none).
       if (!pending.length) return;
       // Marketing email must carry the shop's postal address (Settings › General › Location);
@@ -234,12 +239,13 @@ function scheduledJobs({
 
       await runInBatches(pending, 10, async (doc) => {
         const c = doc.data();
+        const due = nextRecoveryStep(c, notificationSettings, Date.now());
         const email = String(c.email || "").trim().toLowerCase();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+        if (!due || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
         // Someone who unsubscribed never gets another reminder.
         if ((await db.collection("marketing-optout").doc(optOutId(email)).get()).exists) return;
         // Guests who only typed their email at checkout are reminded too (owner's choice, 14 October 2026).
-        // A cart naming a stranger is still bounded: one reminder per address ever, the 25-a-day cap, the
+        // A cart naming a stranger is still bounded: one set of reminders per address ever, the 25-a-day cap, the
         // shop-wide email budget, no visitor text in the email and an unsubscribe link.
 
         const lines = [];
@@ -252,27 +258,21 @@ function scheduledJobs({
           const price = catalogUnitPrice(book, variant);
           if (!Number.isFinite(price) || price < 0) continue;
           const qty = Math.max(1, Math.min(99, Math.floor(Number(item.qty || item.quantity) || 1)));
-          lines.push({ title: `${book.title || ""}${variant?.name ? ` (${variant.name})` : ""}`, qty, price });
+          lines.push({ title: `${book.title || ""}${variant?.name ? ` (${variant.name})` : ""}`, qty, price, photo: bookPhotos(book)[0] || "" });
         }
         if (!lines.length || emailedThisRun.has(email)) return;
         emailedThisRun.add(email);
 
-        // One reminder per address, ever (owner's request, 14 October 2026), however many carts it leaves.
-        // The record keeps no expiresAt, so the collection's TTL never frees the address for another one;
-        // older records written with a 30-day expiry lose it the next time they stop a reminder.
-        const throttleRef = db.collection("abandoned-cart-throttle").doc(crypto.createHash("sha256").update(email).digest("hex"));
-        let previousThrottle = null;
-        const throttled = await db.runTransaction(async tx => {
-          const t = await tx.get(throttleRef);
-          if (t.exists && t.data().lastSentAt) {
-            if (t.data().expiresAt) tx.set(throttleRef, { lastSentAt: t.data().lastSentAt });
-            return true;
-          }
-          previousThrottle = t.exists ? t.data() : null;
-          tx.set(throttleRef, { lastSentAt: new Date().toISOString() });
-          return false;
-        }).catch(() => true);
-        if (throttled) {
+        // They bought in the meantime, here or on another device: nothing more about this cart.
+        if (due.step > 1 && await orderedSince(db, email, c)) {
+          await doc.ref.update({ recovered: true, recoveredAt: new Date().toISOString() }).catch(() => {});
+          return;
+        }
+
+        // One set of reminders per address, ever (owner's request, 14 October 2026), however many carts it leaves
+        // (cartReminderJobs.js keeps the record).
+        const claim = await claimReminder(db, { email, cart: c, cartId: doc.id, step: due.step });
+        if (!claim) {
           await doc.ref.update({ notified: true, notifiedAt: new Date().toISOString(), notifySkipped: "throttled" }).catch(() => {});
           return;
         }
@@ -289,37 +289,38 @@ function scheduledJobs({
         }).catch(() => false);
         // The shop-wide hourly/daily budget for anonymous-triggered email also applies.
         if (!underCap || !(await claimEmailSend(db, "abandonedCart", "", { failOpen: false }))) {
-          await (previousThrottle ? throttleRef.set(previousThrottle) : throttleRef.delete()).catch(() => {});
+          await claim.release();
           return;
         }
 
-        const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
         const language = await shopLanguage(db);
         const say = sayer(language);
-        const itemsTable = `
-          <div style="margin: 20px 0; border-top: 1px solid #eee; padding-top: 15px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              ${lines.map(line => `
-                <tr style="border-bottom: 1px solid #eee;">
-                  <td style="padding: 8px 0;">${escapeHtml(line.title)} (x${line.qty})</td>
-                  <td style="padding: 8px 0; text-align: right; font-family: monospace;">${moneyFmt(line.price * line.qty)}</td>
-                </tr>`).join("")}
-              <tr style="font-weight: bold;">
-                <td style="padding: 12px 0;">${say("Total")}</td>
-                <td style="padding: 12px 0; text-align: right; font-family: monospace;">${moneyFmt(subtotal)}</td>
-              </tr>
-            </table>
-          </div>
-        `;
-
-        const cartUrl = siteLink(`/checkout?cartId=${doc.id}`);
+        // The last reminder's offer: a code only this person can use, once, for three days.
+        const offer = due.step === 3 ? cartOffer(notificationSettings.abandoned_cart_step3) : null;
+        let gift = null;
+        if (offer) {
+          try {
+            const expiry = new Intl.DateTimeFormat("en-CA", { timeZone: shopTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + CART_CODE_DAYS * 86400000));
+            gift = await personalCode(db, { email, offer, prefix: "BACK", madeFor: "cart", expiry });
+          } catch (err) {
+            await claim.release();
+            console.error("The last reminder's code couldn't be made", err);
+            return;
+          }
+        }
+        const cartUrl = siteLink(`/checkout?cartId=${doc.id}${gift ? `&discount=${gift.code}` : ""}`);
+        const itemsTable = due.step === 1
+          ? cartLinesTable(lines.map(line => ({ title: line.title, qty: line.qty, amount: moneyFmt(line.price * line.qty) })), moneyFmt(lines.reduce((sum, line) => sum + line.price * line.qty, 0)), say("Total"))
+          : cartProducts(lines.map(line => ({ ...line, amount: `${shopSign()}${line.price.toFixed(2)}` })), { url: cartUrl, theme: notificationSettings.brand?.emailTheme, escapeHtml });
         const unsubscribeUrl = siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(email))}&t=${unsubscribeToken(email, unsubscribeKey)}`);
-        const compiled = compileEmailTemplate("abandoned_cart", notificationSettings, {
+        const compiled = compileEmailTemplate(due.template, notificationSettings, {
           // Only a plain first name from the (visitor-written) cart; never their free text.
           customer_name: reminderFirstName(c.customer?.name || c.name),
           cart_url: cartUrl,
           button_url: cartUrl,
-          items_table: itemsTable
+          items_table: itemsTable,
+          code: gift ? gift.code : "",
+          offer: offer ? offerWords(offer, shopSign(), language === "fr") : "",
         }, `<p style="margin-top:28px;font-size:11px;color:#888;">${language === "fr" ? "Vous ne voulez plus recevoir ces rappels?" : "Don't want reminders like this?"} <a href="${escapeHtml(unsubscribeUrl)}">${language === "fr" ? "Se désabonner" : "Unsubscribe"}</a>.</p>`, { language });
 
         try {
@@ -329,17 +330,16 @@ function scheduledJobs({
             html: compiled.html,
             secret: RESEND_API_KEY.value(),
           });
-          const dueStep = nextRecoveryStep(c, notificationSettings.abandoned_cart, Date.now()) || { step: 1 };
-          await doc.ref.update({
-            notified: true,
-            notifiedAt: new Date().toISOString(),
-            recoveryStepSent: dueStep.step,
-          });
         } catch (err) {
           // Release the claim so a failed send doesn't block this address's reminder.
-          await (previousThrottle ? throttleRef.set(previousThrottle) : throttleRef.delete()).catch(() => {});
+          await claim.release();
+          if (gift) await gift.remove();
           console.error("Abandoned cart email failed", err);
+          return;
         }
+        // Outside the try: the email has gone, so a failed write here must not hand its claim back.
+        await doc.ref.update({ notified: true, notifiedAt: new Date().toISOString(), recoveryStepSent: due.step })
+          .catch(err => console.error("Could not note a cart reminder", err));
       }, { deadline: sweepDeadline });
     },
   );

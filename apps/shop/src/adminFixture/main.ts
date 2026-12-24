@@ -2230,12 +2230,12 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
   const back = new URLSearchParams(location.search).get("back");
   const api = adminApi as any;
-  let notes: any = back === "off" ? {} : { first_hello: { enabled: true, delayDays: 2, subject: "Thank you for your first order, {{customer_name}}", body: "We are two people and a press in a garage. Rosa drew the tides by hand, one for each month.\n\n{{items_table}}", buttonText: "See how it was made" }, missed_you: { enabled: true, afterDays: 90 } };
+  let notes: any = back === "off" ? {} : { abandoned_cart_step2: { enabled: true }, first_hello: { enabled: true, delayDays: 2, subject: "Thank you for your first order, {{customer_name}}", body: "We are two people and a press in a garage. Rosa drew the tides by hand, one for each month.\n\n{{items_table}}", buttonText: "See how it was made" }, missed_you: { enabled: true, afterDays: 90 } };
   const readSettings = api.getSettings;
   api.getSettings = async () => ({ ...(await readSettings()), ...(back === "address" ? { location: {} } : { location: { street: "12 Harbour Street", city: "Halifax", country: "CA" } }) });
   api.getNotificationSettings = async () => { if (back === "error") throw new Error("offline"); return notes; };
-  api.setBringBack = async (c: any) => { notes = { ...notes, first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
-  api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 } } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 } });
+  api.setBringBack = async (c: any) => { notes = { ...notes, ...Object.fromEntries(["abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"].map((k) => [k, { ...notes[k], ...c[k] }])), first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
+  api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 0, bought: 0 }, { sent: 0, bought: 0 }, { sent: 0, bought: 0 }] } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 41, bought: 9 }, { sent: 29, bought: 4 }, { sent: 0, bought: 0 }] });
 }
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a short description, a photo

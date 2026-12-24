@@ -4,6 +4,7 @@
  * mirror of REQUIRED_PLACEHOLDERS is functions/emailOutbox.js (parity checked in emailTemplateChecks.test.ts).
  */
 
+import { cartOffer, type CartReminderSettings } from "../../shared/cartReminders";
 import { DEFAULT_SHOP_NAME } from "../features/site/shopIdentity";
 import { BANK_TRANSFER_FULL, HOME_CARRIER, MONEY_SIGN, SAMPLE_CARRIER_SERVICE } from "./moneySign";
 
@@ -11,7 +12,7 @@ export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
   | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "payment_failed"
-  | "order_picked_up" | "still_thinking" | "price_drop" | "first_hello" | "missed_you";
+  | "order_picked_up" | "still_thinking" | "price_drop" | "first_hello" | "missed_you" | "abandoned_cart_step2" | "abandoned_cart_step3";
 
 export type TemplateFields = {
   subject: string; body: string; buttonText: string; signoff: string; enabled?: boolean;
@@ -25,6 +26,8 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   shipping_confirmation: ["customer_name", "order_id", "tracking_carrier", "tracking_number", "tracking_url", "shop_name"],
   part_shipped: ["customer_name", "order_id", "tracking_carrier", "tracking_number", "tracking_url", "items_list", "shop_name"],
   abandoned_cart: ["customer_name", "cart_url", "items_table", "shop_name"],
+  abandoned_cart_step2: ["customer_name", "items_table", "shop_name"],
+  abandoned_cart_step3: ["customer_name", "offer", "code", "items_table", "shop_name"],
   order_cancelled: ["customer_name", "order_id", "shop_name"],
   payment_link: ["customer_name", "order_id", "total_price", "expires_on", "note", "shop_name"],
   payment_link_reminder: ["customer_name", "order_id", "total_price", "expires_on", "shop_name"],
@@ -47,10 +50,12 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
 /** A line the server adds back when an edit drops it — without it the email is useless. */
 export const REQUIRED_PLACEHOLDERS: Partial<Record<TemplateId, Record<string, string>>> = {
   gift_card: { code: "Your gift card code: {{code}}" },
+  abandoned_cart_step3: { code: "Your code: {{code}}" },
 };
 /** The same lines in a French email (functions/emailOutbox.js REQUIRED_PLACEHOLDERS_FR). */
 export const REQUIRED_PLACEHOLDERS_FR: Partial<Record<TemplateId, Record<string, string>>> = {
   gift_card: { code: "Votre code de carte-cadeau : {{code}}" },
+  abandoned_cart_step3: { code: "Votre code : {{code}}" },
 };
 export type EmailLanguage = "en" | "fr";
 const requiredLines = (templateId: TemplateId, language: EmailLanguage) =>
@@ -64,7 +69,7 @@ const SAMPLE: Record<string, string> = {
   total_price: `${MONEY_SIGN}45.00`, payment_method: BANK_TRANSFER_FULL, email: "maya@example.com", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: SAMPLE_CARRIER_SERVICE,
   delivery_estimate: "2-4 business days after shipping", recipient_name: "Sam", sender_name: "Maya", amount: `${MONEY_SIGN}50.00`,
-  code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", expires_on: "November 5, 2026", shop_url: "#", items_table: "", shop_name: DEFAULT_SHOP_NAME,
+  code: "ABCD-EFGH-JKMN-PQRS", offer: "10% off", expires: "It never expires.", expires_on: "November 5, 2026", shop_url: "#", items_table: "", shop_name: DEFAULT_SHOP_NAME,
 };
 
 const TOKEN = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
@@ -103,10 +108,12 @@ export function templateProblems(templateId: TemplateId, fields: TemplateFields,
     out.push({ tone: "warning", text: `${[...unknown].map(n => `{{${n}}}`).join(", ")} ${unknown.size === 1 ? "isn't a detail" : "aren't details"} this email can fill in, so ${unknown.size === 1 ? "it's" : "they're"} left blank. Take ${unknown.size === 1 ? "it" : "them"} out and use the Add buttons instead.` });
   }
   const outsideBody = [fields.subject, fields.buttonText, fields.signoff].some(v => /\{\{\s*items_table\s*\}\}/.test(String(v ?? "")));
-  if (outsideBody) out.push({ tone: "warning", text: `{{items_table}} is ${templateId === "still_thinking" || templateId === "price_drop" ? "the picture and price" : templateId === "first_hello" ? "the picture" : templateId === "missed_you" ? "the newest products" : "the order table"}, so it only works in the body copy. Anywhere else it will be left blank.` });
+  if (outsideBody) out.push({ tone: "warning", text: `{{items_table}} is ${templateId === "still_thinking" || templateId === "price_drop" ? "the picture and price" : templateId.startsWith("abandoned_cart") ? "what they left" : templateId === "first_hello" ? "the picture" : templateId === "missed_you" ? "the newest products" : "the order table"}, so it only works in the body copy. Anywhere else it will be left blank.` });
   if (!String(fields.subject ?? "").trim()) out.push({ tone: "danger", text: "The subject is empty, so the usual one goes out." });
   if (!String(fields.body ?? "").trim()) out.push({ tone: "danger", text: "The message is empty, so the usual words go out." });
-  for (const [token, line] of Object.entries(requiredLines(templateId, language))) {
+  // A cart reminder with no offer has no code to miss.
+  const needsCode = templateId !== "abandoned_cart_step3" || !!cartOffer(fields as CartReminderSettings);
+  for (const [token, line] of needsCode ? Object.entries(requiredLines(templateId, language)) : []) {
     if (!new RegExp(`\\{\\{\\s*${token}\\s*\\}\\}`).test(fields.body || "")) {
       out.push({ tone: "warning", text: `{{${token}}} is missing from the body. The line "${line}" will be added at the end so customers still get it.` });
     }

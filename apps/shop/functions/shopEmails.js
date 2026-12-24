@@ -371,6 +371,11 @@ function shopEmails({
         const bringsBack = templateId === "first_hello" || templateId === "missed_you";
         const bringBack = bringsBack
           ? await require("./bringBack").sampleValues(db, templateId, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
+        const { isCartReminder, cartOffer } = require("./shared/cartReminders");
+        // The page's own offer, saved or not yet, so the test shows what is on screen.
+        if (templateId === "abandoned_cart_step3" && "offer" in body) notificationSettings[templateId] = { ...notificationSettings[templateId], offer: cartOffer({ offer: body.offer }) };
+        const cart = isCartReminder(templateId)
+          ? await require("./cartReminderJobs").sampleValues(db, templateId, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
         const books = sellsBooks(notificationSettings.sells);
         const us = shopCountry() === "US";
         const mockVars = {
@@ -426,7 +431,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(bringBack || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
+        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(bringBack || {}), ...(cart || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
 
         await sendEmail({
           to: email,

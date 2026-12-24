@@ -1,6 +1,7 @@
 // What a card can finish about the emails the shop sends by itself (functions/shopDo/emails.js). They are read as they
 // are, and saved with Settings › Emails' own functions and checks. Details that change, like the order number, are shown
 // and taken in square brackets, as the page names them.
+import { cartOffer, isCartReminder, LONGEST_CART_WAIT } from "../../../shared/cartReminders";
 import { emailDefaultsFor } from "../../../shared/shopSells";
 import { auth } from "../../../lib/firebase";
 import { adminApi } from "../api";
@@ -84,6 +85,10 @@ const emailTiming = emails(({ email, set }, saved) => {
     else if (id === "still_thinking") to.delayHours = oneOf(Math.round(wait * 24), [3, 24, 72], (h) => (h === 3 ? "3 hours" : DAYS(h / 24)));
     else if (id === "first_hello") to.delayDays = oneOf(wait, HELLO_WAITS.map((o) => o.value), DAYS);
     else if (id === "missed_you") to.afterDays = oneOf(wait, MISSED_WAITS.map((o) => o.value), DAYS);
+    else if (isCartReminder(id)) {
+      const first = id === "abandoned_cart", hours = Math.round(wait * 24);
+      to.waitHours = (first ? hours >= 1 && hours <= 23 : hours >= 24 && hours <= LONGEST_CART_WAIT && hours % 24 === 0) ? hours : stop(first ? "It can wait from 1 to 23 hours." : "It can wait from 1 to 6 days.");
+    }
     else stop("It goes out when you lower a price, so there's no wait to change.");
   }
   if (set.every !== undefined) to.everyDays = id === "still_thinking" ? oneOf(set.every, [7, 30], DAYS) : id === "price_drop" ? oneOf(set.every, [30, 90], DAYS) : stop("Each person only gets this one once for each time it applies.");
@@ -125,7 +130,7 @@ const testEmail: Finisher = card({
   async run({ email, fr }, id) {
     if (sent.has(id)) return "It's sent already.";
     const saved = await read(), language = fr ? "fr" : "en", { subject, body, buttonText, signoff } = wordsFor(email, { ...saved, [email]: now(saved, email) } as never, language, usual), { logoUrl, brandColor, emailTheme } = (saved.brand || {}) as Rec;
-    await emailSenderData.call({ templateId: email, email: auth.currentUser?.email, template: { subject, body, buttonText, signoff }, language, brand: { logoUrl, brandColor, emailTheme } });
+    await emailSenderData.call({ templateId: email, email: auth.currentUser?.email, template: { subject, body, buttonText, signoff }, language, brand: { logoUrl, brandColor, emailTheme }, ...(email === "abandoned_cart_step3" ? { offer: cartOffer(now(saved, email)) } : {}) });
     sent.add(id);
     return "Sent. Check your inbox, and its spam folder.";
   },
