@@ -43,7 +43,7 @@ it("saves a switch without touching the designer's own one, and sends that only 
   await flip("Ask to cancel");
   await press("Save changes");
   expect(api.saveCustomerAccounts.mock.calls[0][0]).toEqual({ choices: expect.objectContaining({ askCancel: false, changeAddress: true, suggestions: false }) });
-  await flip("Show Account in the menu");
+  await flip("Customer accounts");
   expect(text()).toContain("Nobody can sign in.");
   await press("Save changes");
   expect(api.saveCustomerAccounts.mock.calls[1][0].open).toBe(false);
@@ -58,4 +58,15 @@ it("keeps the changes when saving fails, and never shows a wrong count", async (
   await press("Save changes");
   expect(document.querySelector('[aria-label="Saved products"]')?.getAttribute("aria-checked")).toBe("false");
   expect(text()).toContain("unsaved changes");
+});
+
+it("says when the website's header hides the way in, wherever the design keeps that choice", async () => {
+  await open();
+  expect(text()).not.toContain("hides the Account link");
+  act(() => root?.unmount());
+  api.getSettings.mockResolvedValue({ design: { hideHeaderAccount: false, storefront: { hideHeaderAccount: true } } });
+  await open();
+  expect(text()).toContain("Your website's header hides the Account link");
+  await flip("Customer accounts");
+  expect(text()).not.toContain("hides the Account link");
 });

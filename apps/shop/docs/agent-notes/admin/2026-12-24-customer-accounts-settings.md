@@ -9,3 +9,5 @@ Stage 5 of better customer accounts (plan https://claude.ai/artifact/JBmzMRNNwTe
 - "148 of 612" counts people who bought from the website (`buildCustomers`), so its number doesn't move with fairs or bookings.
 - Customers › Filter › Has an account (`#customers?has=account`). It can't be saved in a group: newsletters work groups out on the server, which doesn't know who has an account.
 - Control room: a shop's What it uses has a Customer accounts line (open or closed, how many, what is off, sign-in codes sent and failed in 30 days), and Product tools in use counts shops whose customers have accounts. Counts only, never an address.
+- **Hidden way in**: `accountLinkShown` (`features/site/customerAccounts.ts`) reads the design's `hideHeaderAccount` (storefront copy first,
+  like the header). When it is hidden the page says so and links to the designer. Test Goods and the homeware website hide it.

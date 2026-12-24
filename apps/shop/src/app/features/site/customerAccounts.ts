@@ -5,3 +5,8 @@ export function accountsEnabled(design: any): boolean {
   const value = design?.storefront?.customerAccounts ?? design?.customerAccounts;
   return value !== false;
 }
+
+/** Whether the website's header (and phone menu) shows the way in. Some designs hide it, and checkout is then the only one. */
+export function accountLinkShown(design: any): boolean {
+  return (design?.storefront?.hideHeaderAccount ?? design?.hideHeaderAccount) !== true;
+}

@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { ExternalLink } from "lucide-react";
 import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
 import { returnSettings, type ReturnSettings } from "../../shared/returnRequests";
-import { accountsEnabled } from "../features/site/customerAccounts";
+import { accountLinkShown, accountsEnabled } from "../features/site/customerAccounts";
 import { studioHash } from "../lib/studioLocation";
 import { adminApi } from "./api";
 import { buildCustomers } from "./customerInsights";
@@ -44,6 +44,7 @@ export function accountCount(buyers: { key: string }[], accounts: Set<string>) {
 export function CustomerAccountsSettings() {
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [linkShown, setLinkShown] = useState(true);
   const [returns, setReturns] = useState<ReturnSettings>(returnSettings(null));
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,6 +54,7 @@ export function CustomerAccountsSettings() {
       const now = { open: accountsEnabled(settings?.design), choices: accountChoices(settings?.accountChoices) };
       setSaved(now);
       setDraft(now);
+      setLinkShown(accountLinkShown(settings?.design));
       setReturns(returnSettings(settings?.returns));
     }).catch(() => setFailed(true));
   };
@@ -86,7 +88,8 @@ export function CustomerAccountsSettings() {
         <BoardTile title="Accounts" tone={draft.open ? "mint" : undefined} media={<TileArt name="people" />}>
           <p className="rp-btile-big" data-size="words">{draft.open ? "Open to customers" : "Closed"}</p>
           <p className="rp-btile-line">{draft.open ? "They sign in with an emailed code or with Google. Nobody has to sign in to buy." : "Nobody can sign in. Customers follow an order from the link in their email."}</p>
-          <div className="rp-btile-foot"><Toggle label="Show Account in the menu" checked={draft.open} disabled={busy} onChange={(open) => setDraft({ ...draft, open })} /></div>
+          {draft.open && !linkShown && <p className="rp-btile-line">Your website's header hides the Account link, so customers only find it at checkout. <a className="ca-link" href={studioHash({ templateId: "heroPage", leftTab: "sections" })}>Show it in the designer</a></p>}
+          <div className="rp-btile-foot"><Toggle label="Customer accounts" checked={draft.open} disabled={busy} onChange={(open) => setDraft({ ...draft, open })} /></div>
         </BoardTile>
         <WhoTile />
       </Board>
