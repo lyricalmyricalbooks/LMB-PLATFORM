@@ -423,6 +423,14 @@ export function searchTypes(query: string, options: { groups?: readonly TypeGrou
     const score = Math.max(byName, byWord) + (mine.has(type.group) ? 5 : 0);
     if (Math.max(byName, byWord) > 0) out.push({ type, score, order });
   });
+  // A whole product name ("fig and cedar candle") names no type, but one of its words does; the last such word counts most.
+  if (!out.length) {
+    const words = q.split(" ").map(stem);
+    PRODUCT_TYPES.forEach((type, order) => {
+      const at = Math.max(-1, ...[type.name, ...type.words].map((n) => words.lastIndexOf(stem(fold(n)))));
+      if (at >= 0) out.push({ type, score: 10 + at * 10 + (mine.has(type.group) ? 5 : 0), order });
+    });
+  }
   return out
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, options.limit ?? 8)
@@ -493,6 +501,24 @@ export function namesAType(query: string, own: readonly OwnType[] = []): boolean
   if (!q) return false;
   const same = (name: string) => fold(name).split(" ").map(stem).join(" ") === q;
   return PRODUCT_TYPES.some((t) => same(t.name) || t.words.some(same)) || own.some((t) => same(t.name));
+}
+
+/**
+ * The name a new product starts with, from what the owner typed to find its type: "Fig and cedar candle" is a name,
+ * "candles" only says what it is, and "soy cand" is half a word. "" when it isn't a name.
+ */
+export function nameFromTyping(typed: string, type: ProductType | null, own: readonly OwnType[] = []): string {
+  const name = typed.trim().replace(/\s+/g, " ");
+  const words = fold(name).split(" ").filter(Boolean).map(stem);
+  if (words.length < 2 || namesAType(name, own)) return "";
+  if (type) {
+    const known = new Set([type.name, ...type.words, ...own.filter((o) => o.base === type.id).map((o) => o.name)].flatMap((n) => fold(n).split(" ").map(stem)));
+    if (!words.some((word) => known.has(word))) return "";
+    // A last word still being typed ("soy cand") isn't a name yet.
+    const last = words[words.length - 1];
+    if (!known.has(last) && [...known].some((word) => word.startsWith(last))) return "";
+  }
+  return name[0].toLocaleUpperCase() + name.slice(1);
 }
 
 /** The ready-made size lists a type offers, first one first. */
