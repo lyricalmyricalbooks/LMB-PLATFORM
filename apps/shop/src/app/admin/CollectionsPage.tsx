@@ -17,7 +17,6 @@ import {
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
-import { ProductPicker } from "./ProductPicker";
 import { CollectionRulesCard } from "./CollectionRulesCard";
 import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type CollectionRule } from "../features/site/collectionRules";
 import { shopTags } from "./productTags";
