@@ -60,7 +60,7 @@
 :is(.rp-card, .rp-listcard, .nl-card) .rp-first { margin: 8px; border-radius: calc(var(--rp-radius-lg) - 8px); }
 
 .rp-sketch { --card: var(--rp-surface); position: relative; min-width: 0; }
-.rp-sketch > span { background: var(--card); box-shadow: 0 14px 34px rgb(0 0 0 / 0.13); }
+.rp-sketch > span { background: var(--card); box-shadow: var(--rp-shadow-float); }
 .rp-sketch b { display: grid; place-items: center; overflow: hidden; color: var(--rp-on-tile); }
 .rp-sketch b[data-tone="mint"] { background: var(--rp-tile-mint); }
 .rp-sketch b[data-tone="lilac"] { background: var(--rp-tile-lilac); }
