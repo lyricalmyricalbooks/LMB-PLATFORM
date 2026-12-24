@@ -183,6 +183,8 @@ function privacyActions({
     const customerNotes = scan ? await find("customerNotes", "email") : Object.assign([], { truncated: false });
     const notePath = `customerNotes/${crypto.createHash("sha256").update(email).digest("hex")}`;
     const helperNotes = scan ? (await db.collection("helperChanges").where("action", "==", "customer.note").get()).docs.filter(d => (d.data()?.lines || []).some(l => l?.path === notePath)) : [];
+    // What they bought in person and paid for with credit, a gift card or a reward (tillTabs.js).
+    const tillTabs = await find("tillTabs", "email");
     // Their loyalty points and what earned them (bookings.js), kept under a hash of the address.
     const emailHash = crypto.createHash("sha256").update(email).digest("hex");
     const loyalty = await db.collection("loyalty").doc(emailHash).get();
@@ -248,6 +250,7 @@ function privacyActions({
       rentals,
       pledges,
       repeats,
+      tillTabs,
       loyalty,
       loyaltyEntries,
       clientRule,
@@ -301,6 +304,7 @@ function privacyActions({
       gifts: rows(data.gifts || []).map(({ keyHashes, pendingKey, sessions, paidSession, paymentIntent, mode, ...gift }) => gift),
       // Monthly gifts: the amount, dates and what they wrote; the link keys, card pages and provider ids stay out.
       monthlyGifts: rows(data.pledges || []).map(({ keyHashes, manageKey, sessions, subscription, invoices, checkAfter, mode, ...p }) => p),
+      inPerson: rows(data.tillTabs || []).map(({ parts, by, state, ...sale }) => ({ ...sale, paidWith: (parts || []).map(({ kind, minor, last4 }) => ({ kind, minor, ...(last4 ? { last4 } : {}) })) })),
       loyaltyPoints: data.loyalty?.exists ? { ...data.loyalty.data(), history: rows(data.loyaltyEntries || []) } : null,
       ...(data.clientRule?.exists ? { bookingRule: data.clientRule.data() } : {}),
       // Memberships: the plan, its state and dates, and the card's last four; the card pages and provider ids stay out.
@@ -431,6 +435,8 @@ function privacyActions({
       if (data.tradeAccount?.exists) ops.push(b => b.delete(data.tradeAccount.ref));
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
       if (data.welcomeOffer?.exists) ops.push(b => b.delete(data.welcomeOffer.ref));
+      // The sale stays, for the gift card's own record; who it was goes.
+      for (const d of data.tillTabs || []) ops.push(b => b.update(d.ref, { email: "", name: "" }));
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
       if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
       if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));

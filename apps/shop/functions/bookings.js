@@ -5481,7 +5481,6 @@ function bookingActions({
    */
   async function sweepLoyalty() {
     const none = { visits: 0, orders: 0, rewards: 0 };
-    if (!(await featureOn())) return none;
     const settings = await readSettings();
     const s = cleanLoyalty(settings.loyalty);
     if (!loyaltyEarns(s)) return none;
@@ -5496,9 +5495,11 @@ function bookingActions({
     };
     let budget = MAX_LOYALTY;
 
-    // Visits: ended after the last sweep's mark, up to a day ago.
+    // Visits: ended after the last sweep's mark, up to a day ago. A shop without bookings has none.
+    const withVisits = await featureOn();
     const visitsUpTo = new Date(nowMs - LOYALTY_VISIT_WAIT_HOURS * HOUR).toISOString();
     let visitsTo = startOf(state.visitsTo);
+    if (!withVisits) visitsTo = visitsUpTo;
     if (visitsTo < visitsUpTo) {
       const snap = await bookings().where("end", ">", visitsTo).where("end", "<=", visitsUpTo).orderBy("end").limit(MAX_LOYALTY).get();
       let stopped = false;
@@ -5550,6 +5551,24 @@ function bookingActions({
     }
     await stateRef.set({ visitsTo, ordersTo, at: new Date(nowMs).toISOString() }, { merge: true });
     return out;
+  }
+
+  /** The till's part of points (tillTabs.js): where someone stands, or null while points are off. */
+  async function tillPointsOf(email) {
+    const s = cleanLoyalty((await readSettings()).loyalty);
+    if (!s.on) return null;
+    const { points, toNext, rewardMinor, rewardPoints } = await pointsOf(email, s);
+    return { points, toNext, rewardMinor, rewardPoints };
+  }
+  /** Points for a sale at the till, counted once under its key, with the reward emails. Answers the points added. */
+  async function tillPointsFor(email, key, paidMinor) {
+    const settings = await readSettings();
+    const s = cleanLoyalty(settings.loyalty);
+    const points = orderPoints(s, paidMinor, dayOf(now().getTime(), zone()));
+    if (!points) return 0;
+    const result = await earnPoints(email, `till_${key}`, points, s, { kind: "order", till: true, ref: key, paidMinor });
+    for (const c of result.codes) await tellReward(email, c.code, c.expiry, s, settings, null);
+    return result.added ? points : 0;
   }
 
   /** A client's points for the client card and their booking page: balance, to the next reward, newest rows. */
@@ -5937,7 +5956,7 @@ function bookingActions({
     }
   }
 
-  return { handlePublic, handleAdmin, handleDesk, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepServicePages, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
+  return { handlePublic, handleAdmin, handleDesk, tillPointsOf, tillPointsFor, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepServicePages, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
 }
 
 /** A pickup time checkout can't take; `code` goes back to the shop's page with the words. */

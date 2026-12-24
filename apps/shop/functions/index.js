@@ -2806,6 +2806,12 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
 const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto });
 
+// Sell in person: store credit, gift cards, rewards and points at the counter (tillTabs.js).
+const { handleTill } = require("./tillTabs").tillTabs({
+  db, requireAdmin, shopTestMode: () => shopTestMode(), today: () => shopDate(), publicErrorMessage,
+  givePoints: (...args) => bookingDesk.tillPointsFor(...args), pointsOf: (email) => bookingDesk.tillPointsOf(email),
+});
+
 const CHECKOUT_FUNCTION_ACTIONS = {
   shopHelper: handleShopHelper,
   shopActions: handleShopActions,
@@ -2875,6 +2881,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   paymentLink: handlePaymentLink,
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
+  till: handleTill,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -5906,10 +5913,12 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
       // Keep in touch (plan 4, 5.4): welcome, birthday and "we miss you" emails.
       const kept = await bookingDesk.sweepKeepInTouch().catch(err => { console.warn("bookingSweep: keep in touch failed:", err?.message || err); return {}; });
       if (kept.welcomed || kept.birthdays || kept.missed) console.log(`bookingSweep: ${kept.welcomed} welcome, ${kept.birthdays} birthday, ${kept.missed} we-miss-you emails sent`);
-      // Loyalty points (plan 4, 5.5): visits and paid orders earn once each; rewards go out as one-use codes.
-      const points = await bookingDesk.sweepLoyalty().catch(err => { console.warn("bookingSweep: loyalty points failed:", err?.message || err); return {}; });
-      if (points.visits || points.orders || points.rewards) console.log(`bookingSweep: points for ${points.visits} visits and ${points.orders} orders, ${points.rewards} rewards sent`);
     }
+  }
+  if (every15) {
+    // Points, for any shop that switched them on: visits and paid orders earn once each; rewards go out as one-use codes.
+    const points = await bookingDesk.sweepLoyalty().catch(err => { console.warn("bookingSweep: loyalty points failed:", err?.message || err); return {}; });
+    if (points.visits || points.orders || points.rewards) console.log(`bookingSweep: points for ${points.visits} visits and ${points.orders} orders, ${points.rewards} rewards sent`);
   }
   const [eventsOn, rentalsOn, givingOn, membershipsOn] = await Promise.all([
     eventDesk.featureOn(), rentalDesk.featureOn(), givingDesk.featureOn(), membershipDesk.featureOn(),
