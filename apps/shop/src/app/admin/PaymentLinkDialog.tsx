@@ -1,14 +1,18 @@
 // Orders › New order to pay (code plan 21.2): the owner builds an order for a customer at prices they set. The server
 // makes the order and its link (functions/paymentLinks.js); the order page then shows the link to copy or email.
 import { useEffect, useMemo, useState } from "react";
-import { Link as LinkIcon, Plus, ShoppingBag, Trash2, Truck, UserRound } from "lucide-react";
-import { FormGroup } from "./riso/FormKit";
-import { Dialog, IconButton, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField } from "./riso/components";
-import { emptyLinkForm, LINK_DAYS, linkFormForAddOn, linkableBooks, linkFormFromQuote, MAX_LINE_QUANTITY, type QuoteRequest, linkFormProblems, linkRequest, linkSubtotal, newRow, shopPriceOf, type LinkForm, type LinkRow } from "./paymentLinks";
+import { X } from "lucide-react";
+import { amountText, MONEY_SIGN, US_SHOP } from "./moneySign";
+import { PersonFinder } from "./PersonFinder";
+import { productPhoto } from "./productPhoto";
+import { ProductPicks } from "./ProductPicks";
+import { Photo } from "./riso/board";
+import { Dialog, IconButton, LoadingState, PrimaryButton, SecondaryButton, TextArea, TextField } from "./riso/components";
+import { Chips, FootSum, Heads, Pan, Stepper, TwoCols } from "./riso/popup";
+import { emptyLinkForm, LINK_DAYS, linkFormForAddOn, linkableBooks, linkFormFromQuote, MAX_LINE_QUANTITY, type QuoteRequest, linkFormProblems, linkRequest, linkSubtotal, shopPriceOf, withPicked, type LinkForm, type LinkRow } from "./paymentLinks";
 import { useShopWords } from "./shopWords";
 
-const grid = { display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" } as const;
-const cad = (n: number) => `$${n.toFixed(2)}`;
+const cash = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
 export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, start = null, addTo = null }: {
   open: boolean;
@@ -26,18 +30,22 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
   const w = useShopWords();
   const [books, setBooks] = useState<any[] | null>(null);
   const [form, setForm] = useState<LinkForm>(() => emptyLinkForm());
-  const [find, setFind] = useState("");
   const [shown, setShown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState("");
   const [catalogFailed, setCatalogFailed] = useState(false);
+  // A window opened again, or a request read in after it opened, starts the finder afresh.
+  const [round, setRound] = useState(0);
+  // The address was filled in from their last order, and nobody has changed it.
+  const [sentBefore, setSentBefore] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setForm(addTo ? linkFormForAddOn(addTo) : emptyLinkForm());
     setShown(false);
     setFailure("");
-    setFind("");
+    setSentBefore(false);
+    setRound((n) => n + 1);
     let alive = true;
     setBooks(null);
     setCatalogFailed(false);
@@ -50,6 +58,7 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
       if (start && list !== null) {
         const started = linkFormFromQuote(start, usable);
         setForm(f => ({ ...f, name: f.name || started.name, email: f.email || started.email, phone: f.phone || started.phone, rows: started.rows }));
+        setRound((n) => n + 1);
       }
     });
     return () => { alive = false; };
@@ -60,8 +69,9 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
   const set = <K extends keyof LinkForm>(key: K, value: LinkForm[K]) => setForm(f => ({ ...f, [key]: value }));
   const setRow = (key: string, patch: Partial<LinkRow>) => setForm(f => ({ ...f, rows: f.rows.map(row => (row.key === key ? { ...row, ...patch } : row)) }));
   const byId = useMemo(() => new Map((books || []).map(book => [book.id, book])), [books]);
-  const sorted = useMemo(() => [...(books || [])].sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""))), [books]);
-  const matches = (book: any) => String(book.title || "").toLowerCase().includes(find.trim().toLowerCase());
+  const used = form.rows.filter((r) => r.bookId);
+  const count = used.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
+  const place = (key: "street" | "unit" | "city" | "state" | "zip" | "country", value: string) => { setSentBefore(false); set(key, value); };
 
   const submit = async () => {
     setShown(true);
@@ -82,109 +92,102 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
     <Dialog
       open={open}
       onClose={onClose}
-      size="lg"
+      size="wide"
+      unsaved={!!used.length || !!form.name || !!form.email}
       title={addTo ? `Add items to order ${addTo.orderId || addTo.id}` : "New order to pay"}
       description={addTo
-        ? "Choose what the customer is adding. They pay for just these items from a private link, and you pack them with the order they already paid for."
-        : "Build an order for a customer at the prices you agreed. You get a private link they open to pay by card."}
+        ? "They pay for just these items from a private link, and you pack them with the order they already paid for."
+        : "Build an order at the prices you agreed. They pay by card from a private link."}
+      footerStart={<FootSum title={used.length ? `${count} ${count === 1 ? "item" : "items"}, ${cash(linkSubtotal(form, books || []))} before tax` : "Nothing in this order yet"}>Tax is added as at checkout. Discount codes don't apply.</FootSum>}
       footer={
         <>
           <SecondaryButton onClick={onClose} disabled={saving}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={submit} disabled={saving || books === null || catalogFailed}>{saving ? "Making the link…" : "Make the payment link"}</PrimaryButton>
+          <PrimaryButton onClick={submit} busy={saving} disabled={saving || books === null || catalogFailed}>{saving ? "Making the link…" : "Make the payment link"}</PrimaryButton>
         </>
       }
     >
-      <div className="rp-stack">
+      <div className="rp-pop">
         {catalogFailed && <p role="alert" className="rp-error-text">{w("The catalog didn't load. Close this and try again.")}</p>}
         {start && books !== null && !catalogFailed && (
-          <p className="rp-hint" role="status">
-            {`From ${start.name || "a customer"}'s request for ${start.quantity} of “${start.title}”${start.edition ? ` (${start.edition})` : ""}. Set the price you're offering.`}
-            {!form.rows[0]?.bookId && w(" That product wasn't found, so choose it below.")}
+          <Heads tone="mint" title={`${start.name || "A customer"} asked for ${start.quantity} of “${start.title}”${start.edition ? ` (${start.edition})` : ""}`}>
+            {used.length ? "Set the price you're offering." : w("That product wasn't found, so choose it below.")}
             {start.quantity > MAX_LINE_QUANTITY && ` One line holds up to ${MAX_LINE_QUANTITY} copies, so the quantity starts at ${MAX_LINE_QUANTITY}.`}
-          </p>
+          </Heads>
         )}
-        <FormGroup title={w("Products")} icon={<ShoppingBag size={16} />} tone="sky">
-        {books === null ? <p className="rp-hint">Loading the catalog…</p> : (
-          <>
-            {books.length > 8 && <TextField label={w("Find a product")} value={find} onChange={e => setFind(e.target.value)} placeholder="Type part of the name" />}
-            {form.rows.map((row, index) => {
-              const book = byId.get(row.bookId);
-              const variants = Array.isArray(book?.variants) ? book.variants : [];
-              const shopPrice = shopPriceOf(book, row.variantId);
-              return (
-                <div key={row.key} className="plk-line">
-                  <div style={grid}>
-                    <SelectField label={w(`Product ${index + 1}`)} value={row.bookId} onChange={e => setRow(row.key, { bookId: e.target.value, variantId: "", price: "" })}>
-                      <option value="">{w("Choose a product")}</option>
-                      {book && <option value={book.id}>{book.title}</option>}
-                      {sorted.filter(b => b.id !== row.bookId && matches(b)).map(b => <option key={b.id} value={b.id}>{b.title}{b.status !== "published" ? " (not published)" : ""}</option>)}
-                    </SelectField>
-                    {variants.length > 0 && (
-                      <SelectField label="Edition" value={row.variantId} onChange={e => setRow(row.key, { variantId: e.target.value })}>
-                        <option value="">Choose an edition</option>
-                        {variants.map((v: any) => <option key={v.id} value={v.id}>{v.name || "Edition"}</option>)}
-                      </SelectField>
-                    )}
-                    <TextField label="Quantity" inputMode="numeric" value={row.quantity} onChange={e => setRow(row.key, { quantity: e.target.value })} />
-                    <TextField label="Price each" inputMode="decimal" value={row.price} onChange={e => setRow(row.key, { price: e.target.value })}
-                      placeholder={shopPrice != null ? cad(shopPrice) : ""} hint={shopPrice != null ? `Blank charges the shop's price, ${cad(shopPrice)}.` : undefined} />
-                  </div>
-                  {show(`row-${row.key}`) && <p role="alert" className="rp-error-text">{show(`row-${row.key}`)}</p>}
-                  {form.rows.length > 1 && (
-                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
-                      <IconButton label={`Remove line ${index + 1}`} onClick={() => set("rows", form.rows.filter(r => r.key !== row.key))}><Trash2 size={16} aria-hidden /></IconButton>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {show("rows") && <p role="alert" className="rp-error-text">{show("rows")}</p>}
-            <div><SecondaryButton size="sm" icon={<Plus size={14} aria-hidden />} onClick={() => set("rows", [...form.rows, newRow()])}>Add another line</SecondaryButton></div>
-          </>
-        )}
-
-        <div className="plk-sum" role="status">
-          <span>Before tax</span><strong>{cad(linkSubtotal(form, books || []))}</strong>
-          <small>Tax is added as at checkout. No discount codes apply on top.</small>
-        </div>
-        </FormGroup>
-
-        <FormGroup title="Customer" icon={<UserRound size={16} />} tone="lilac">
-        <div style={grid}>
-          <TextField label="Name" autoComplete="off" value={form.name} onChange={e => set("name", e.target.value)} error={show("name")} />
-          <TextField label="Email" type="email" autoComplete="off" value={form.email} onChange={e => set("email", e.target.value)} error={show("email")} />
-          <TextField label="Phone (optional)" autoComplete="off" value={form.phone} onChange={e => set("phone", e.target.value)} />
-        </div>
-
-        </FormGroup>
-
-        <FormGroup title="Delivery" icon={<Truck size={16} />} tone="apricot">
-        <div role="radiogroup" aria-label="Delivery" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          <label className="rp-check"><input type="radio" name="link-delivery" checked={form.ship} onChange={() => set("ship", true)} /> Ship it</label>
-          <label className="rp-check"><input type="radio" name="link-delivery" checked={!form.ship} onChange={() => set("ship", false)} /> Nothing to ship (picked up, handed over or digital)</label>
-        </div>
-        <div style={grid}>
-          {form.ship && <TextField label="Shipping charge" inputMode="decimal" value={form.shipping} onChange={e => set("shipping", e.target.value)} error={show("shipping")} hint="Enter 0 for free shipping." />}
-          {form.ship && <TextField label="Street address" value={form.street} onChange={e => set("street", e.target.value)} error={show("street")} />}
-          {form.ship && <TextField label="Apartment or unit (optional)" value={form.unit} onChange={e => set("unit", e.target.value)} />}
-          {form.ship && <TextField label="City" value={form.city} onChange={e => set("city", e.target.value)} error={show("city")} />}
-          <TextField label="Province or state" value={form.state} onChange={e => set("state", e.target.value)} error={show("state")} hint={form.ship ? undefined : "Tax follows where the customer is."} />
-          {form.ship && <TextField label="Postal code" value={form.zip} onChange={e => set("zip", e.target.value)} error={show("zip")} />}
-          <TextField label="Country" value={form.country} onChange={e => set("country", e.target.value)} error={show("country")} />
-        </div>
-
-        </FormGroup>
-
-        <FormGroup title="The link" icon={<LinkIcon size={16} />} tone="mint">
-        <div style={grid}>
-          <SelectField label="Open for" value={form.days} onChange={e => set("days", e.target.value)} error={show("days")}>
-            {LINK_DAYS.map(days => <option key={days} value={String(days)}>{days} days</option>)}
-          </SelectField>
-        </div>
-        <TextArea label="Note to the customer (optional)" rows={2} maxLength={500} value={form.note} onChange={e => set("note", e.target.value)} hint="Shown on the page they pay from." />
-        </FormGroup>
-
         {failure && <p role="alert" className="rp-error-text">{failure}</p>}
+        <TwoCols
+          left={<>
+            <Pan title={w("Products")}>
+              {books === null ? <LoadingState label="Loading the catalog…" /> : !catalogFailed && <>
+                <ProductPicks key={round} books={books} where="in this order" onPick={(book) => setForm((f) => ({ ...f, rows: withPicked(f.rows, book) }))}
+                  inIt={(id) => form.rows.filter((r) => r.bookId === id).reduce((n, r) => n + (Number(r.quantity) || 0), 0)}
+                  note={(b) => { const price = shopPriceOf(b, "") ?? shopPriceOf(b, b.variants?.[0]?.id || ""); return b.status !== "published" ? "Not on your site" : price != null ? cash(price) : ""; }} />
+              </>}
+            </Pan>
+            <Pan title="Customer">
+              <PersonFinder key={round} value={form} needs="email" onChange={(who) => setForm((f) => ({ ...f, ...who }))}
+                onPerson={(p) => {
+                  if (!p?.address || addTo) return;
+                  const { address } = p;
+                  setForm((f) => ({ ...f, ...address, country: address.country || f.country }));
+                  setSentBefore(true);
+                }} />
+              {(show("name") || show("email")) && <p role="alert" className="rp-error-text">{show("name") || show("email")}</p>}
+            </Pan>
+            <Pan title="The link">
+              <Chips label="Open for" value={form.days} onChange={(days) => set("days", days)} options={LINK_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />
+              <TextArea label="Note to the customer (optional)" rows={2} maxLength={500} value={form.note} onChange={(e) => set("note", e.target.value)} hint="Shown on the page they pay from." />
+            </Pan>
+          </>}
+          right={<>
+            <Pan title="This order">
+              {used.length ? (
+                <ul className="rp-pop-things">
+                  {used.map((row) => {
+                    const book = byId.get(row.bookId);
+                    const variants = Array.isArray(book?.variants) ? book.variants : [];
+                    const shopPrice = shopPriceOf(book, row.variantId);
+                    const name = String(book?.title || "This product");
+                    const wrong = show(`row-${row.key}`);
+                    return (
+                      <li key={row.key}>
+                        <Photo src={productPhoto(book)} name={name} size={48} />
+                        <span className="rp-pop-named"><strong>{name}</strong><small>{shopPrice != null ? `${cash(shopPrice)} in your shop` : ""}</small></span>
+                        <IconButton label={`Take ${name} out`} onClick={() => set("rows", form.rows.filter((r) => r.key !== row.key))}><X size={16} aria-hidden /></IconButton>
+                        <div className="rp-pop-nums">
+                          {variants.length > 0 && (
+                            <select className="rp-select" aria-label={`Edition of ${name}`} aria-invalid={!!wrong && !row.variantId ? true : undefined} value={row.variantId} onChange={(e) => setRow(row.key, { variantId: e.target.value })}>
+                              <option value="">Choose an edition</option>
+                              {variants.map((v: any) => <option key={v.id} value={v.id}>{v.name || "Edition"}</option>)}
+                            </select>
+                          )}
+                          <Stepper of={name} value={row.quantity} max={MAX_LINE_QUANTITY} onChange={(quantity) => setRow(row.key, { quantity })} />
+                          <label className="rp-pop-each"><span>{MONEY_SIGN}</span>
+                            <input inputMode="decimal" aria-label={`Price each, ${name}`} value={row.price} placeholder={shopPrice != null ? shopPrice.toFixed(2) : "0.00"} onChange={(e) => setRow(row.key, { price: e.target.value })} />
+                            <span>each</span></label>
+                        </div>
+                        {wrong && <p role="alert" className="rp-error-text">{wrong}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className={show("rows") ? "rp-error-text" : "rp-hint"} role={show("rows") ? "alert" : undefined}>{show("rows") || w("Tap a product to add it. Set any price you like once it's here.")}</p>}
+            </Pan>
+            <Pan title="Delivery">
+              <Chips label="Delivery" hideLabel value={form.ship ? "ship" : "none"} onChange={(v) => set("ship", v === "ship")}
+                options={[{ value: "ship", label: "Ship it" }, { value: "none", label: "Nothing to ship" }]} />
+              {form.ship && <TextField label="Shipping charge" inputMode="decimal" value={form.shipping} onChange={(e) => set("shipping", e.target.value)} error={show("shipping")} hint="Enter 0 for free shipping." />}
+              {sentBefore && form.ship && <Heads tone="mint" title="Same address as their last order">Check it's still right.</Heads>}
+              {form.ship && <TextField label="Street address" value={form.street} onChange={(e) => place("street", e.target.value)} error={show("street")} />}
+              <div className="rp-pop-pair">
+                {form.ship && <TextField label="Apartment or unit (optional)" value={form.unit} onChange={(e) => place("unit", e.target.value)} />}
+                {form.ship && <TextField label="City" value={form.city} onChange={(e) => place("city", e.target.value)} error={show("city")} />}
+                <TextField label={US_SHOP ? "State" : "Province or state"} value={form.state} onChange={(e) => place("state", e.target.value)} error={show("state")} hint={form.ship ? undefined : "Tax follows where the customer is."} />
+                {form.ship && <TextField label={US_SHOP ? "ZIP code" : "Postal code"} value={form.zip} onChange={(e) => place("zip", e.target.value)} error={show("zip")} />}
+                <TextField label="Country" value={form.country} onChange={(e) => place("country", e.target.value)} error={show("country")} />
+              </div>
+            </Pan>
+          </>} />
       </div>
     </Dialog>
   );

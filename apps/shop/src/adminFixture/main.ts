@@ -434,7 +434,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     if (op === "saveEvent") {
       const e = body.event as AdminEvent;
       const old = events.find((x) => x.id === e.id);
-      const next = { ...made(e.id || `evt-${Date.now()}`, e.title, e.start, e.venue, e.status, e.tickets, old?.sold || {}), extras: e.extras ?? [], feeMinor: e.feeMinor };
+      const next = { ...made(e.id || `evt-${Date.now()}`, e.title, e.start, e.venue, e.status, e.tickets, old?.sold || {}), extras: e.extras ?? [], feeMinor: e.feeMinor, photo: e.photo, description: e.description, address: e.address, onlineUrl: e.onlineUrl };
       events = old ? events.map((x) => (x.id === next.id ? next : x)) : [...events, next];
       return { ok: true, event: next };
     }
@@ -2979,6 +2979,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  api.giftCardAdmin = async (op: string, body: any) => (op === "issue" ? { id: "gc-new", code: "ABCD-EFGH-JKMN-PQRS", last4: "PQRS" } : op === "adjust" ? { ok: true, balanceMinor: 2500, appliedMinor: body.deltaMinor } : { ok: true });
   const social = api.social;
   api.social = async (step: string, ...rest: any[]) => (step === "posts" ? { posts: busy.BUSY_POSTS } : social(step, ...rest));
   const cols = api.getCollections;

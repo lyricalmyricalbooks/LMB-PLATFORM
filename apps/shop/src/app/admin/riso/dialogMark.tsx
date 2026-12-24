@@ -27,7 +27,7 @@ export function confirmMark(label = "Delete", tone: "danger" | "plain" = "danger
 const SUBJECTS: Array<[RegExp, DialogMark]> = [
   [/^(cancel|close|decline|void|pause)\b|on hold|blocked tries/, { icon: <AlertTriangle size={20} />, tone: "apricot" }],
   [/refund|take items off|exchange/, { icon: <Undo2 size={20} />, tone: "apricot" }],
-  [/gift card|store credit/, { icon: <Gift size={20} />, tone: "lilac" }],
+  [/gift card|store credit|^(adjust balance|resend email|email it now|change expiry) ·/, { icon: <Gift size={20} />, tone: "lilac" }],
   [/\b(bring|brought|import|export|download|spreadsheets?|back up|backups)\b/, { icon: <Download size={20} />, tone: "sky" }],
   [/invoice|quote|letterhead|receipt|hang tags|tally sheet/, { icon: <FileText size={20} />, tone: "mint" }],
   [/label|shipped|shipping|deliver|part of this order|tracking|\brate ·/, { icon: <Truck size={20} />, tone: "sky" }],
@@ -41,7 +41,7 @@ const SUBJECTS: Array<[RegExp, DialogMark]> = [
   [/\b(invite|person|customers?|someone|group|team)\b/, { icon: <Users size={20} />, tone: "lilac" }],
   [/\b(rental|renting)\b/, { icon: <KeyRound size={20} />, tone: "apricot" }],
   [/\b(members?|membership|plan)\b/, { icon: <BadgeCheck size={20} />, tone: "mint" }],
-  [/\b(booking|visit|calendar|time|class|event|schedule)\b/, { icon: <CalendarDays size={20} />, tone: "lilac" }],
+  [/\b(booking|visit|calendar|time|class|service|event|schedule)\b/, { icon: <CalendarDays size={20} />, tone: "lilac" }],
   [/\b(photo|crop|media|designs?)\b/, { icon: <Image size={20} />, tone: "lilac" }],
   [/\bcar\b/, { icon: <Car size={20} />, tone: "sky" }],
   [/\b(drive|trip|mileage)\b/, { icon: <MapPin size={20} />, tone: "sky" }],

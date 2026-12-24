@@ -180,9 +180,9 @@ export function buildStockists(records: StockroomRecords, now: Date = new Date()
  * (invoice-settle.js: the invoice, its linked pending sales and the stockist's owed balance). Throws to refuse, so
  * nothing is written (WRITING.md rule 4).
  */
-export function markInvoicePaid(invoiceId: string, paidAt: number) {
+export function markInvoicePaid(invoiceId: string, paidAt: number, method = "Other") {
   return (state: Rec) => {
-    const done = settleInvoicePaid(state, invoiceId, { method: "Other", paidAt });
+    const done = settleInvoicePaid(state, invoiceId, { method, paidAt });
     if (!done.ok) {
       throw new Error(done.reason === "paid" ? "This invoice is already marked paid (perhaps on another device)."
         : done.reason === "cancelled" ? "This invoice was cancelled, so it can't be marked paid."

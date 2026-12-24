@@ -4469,7 +4469,11 @@ async function emailGiftCard(cardId, card, { to = "", notificationSettings = nul
   }, undefined, { language: emailFrench.emailLanguage(card) });
   await sendEmail({ to: recipient, subject: `${test ? "[TEST] " : ""}${compiled.subject}`, html: compiled.html, secret: RESEND_API_KEY.value(), queue, about: { giftCardId: cardId } });
   const at = new Date().toISOString();
-  await db.collection("giftCards").doc(cardId).update({ emailedAt: at, history: withHistory(card, { type: "emailed", minor: 0, to: recipient, at }), updatedAt: at });
+  await db.collection("giftCards").doc(cardId).update({
+    emailedAt: at, history: withHistory(card, { type: "emailed", minor: 0, to: recipient, at }), updatedAt: at,
+    // One set to go out on a later day has now gone to the person it is for.
+    ...(card.sendOn && recipient === card.recipientEmail ? { sendOn: "", sendError: "" } : {}),
+  });
 }
 
 // A paid order with gift-card lines gets its cards once (giftCardsIssuedAt), then each is emailed. Cards are as good as
@@ -5230,7 +5234,7 @@ const jobs = scheduledJobs({
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk, emailGiftCard,
 });
 
 exports.dailyOrderDigest = jobs.dailyOrderDigest;

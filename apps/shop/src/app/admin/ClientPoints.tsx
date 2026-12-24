@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, StatusBadge, TextField } from "./riso/components";
+import { Chips, FootSum } from "./riso/popup";
 import { bookingsAdmin } from "./bookingsApi";
 import { moneyText } from "./bookingsView";
 import { SHOP_CURRENCY } from "./moneySign";
@@ -21,12 +22,14 @@ function rowText(r: PointsRow, rewardMinor: number): string {
   return r.note ? `Changed by hand: ${r.note}` : "Changed by hand";
 }
 
-function AdjustDialog({ email, onClose, onDone }: { email: string; onClose: () => void; onDone: (p: Points) => void }) {
+function AdjustDialog({ email, have, onClose, onDone }: { email: string; have: Points; onClose: () => void; onDone: (p: Points) => void }) {
+  const [way, setWay] = useState<"add" | "take">("add");
   const [points, setPoints] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const n = cleanAdjust(points);
-  const problem = points.trim() && n === null ? `Type a whole number between -${MAX_ADJUST_POINTS} and ${MAX_ADJUST_POINTS}, not zero.` : undefined;
+  const n = cleanAdjust(points.trim() ? `${way === "take" ? "-" : ""}${points.trim().replace(/^[-+]/, "")}` : "");
+  const after = n === null ? null : have.points + n;
+  const problem = points.trim() && n === null ? `Type a whole number from 1 to ${MAX_ADJUST_POINTS}.` : undefined;
   const save = async () => {
     if (n === null) return;
     setSaving(true);
@@ -40,11 +43,15 @@ function AdjustDialog({ email, onClose, onDone }: { email: string; onClose: () =
     }
   };
   return (
-    <Dialog open onClose={onClose} title="Add or take points" description="Type a number to add, or put a minus sign in front to take points away. If they reach a reward, its code is emailed to them."
+    <Dialog open onClose={onClose} title="Add or take points" description="If they reach a reward, its code is emailed to them."
+      footerStart={<FootSum title={after === null ? `${have.points} points now` : `${have.points} → ${after} points`}>{after !== null && n! > 0 && have.rewardPoints > 0 && after >= have.rewardPoints ? "Enough for a reward" : undefined}</FootSum>}
       footer={<><GhostButton onClick={onClose}>Cancel</GhostButton><PrimaryButton onClick={save} disabled={n === null || saving}>{saving ? "Saving…" : "Save points"}</PrimaryButton></>}>
       <div className="rp-stack">
-        <TextField label="Points" inputMode="numeric" placeholder="25 or -25" value={points} onChange={(e) => setPoints(e.target.value)} error={problem} autoFocus />
-        <TextField label="Why (optional)" hint="Only you see this." maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Chips label="Add or take" hideLabel options={[{ value: "add", label: "Add points" }, { value: "take", label: "Take points away" }]} value={way} onChange={setWay} />
+        <Chips label="How many" options={["10", "25", "50", "100"].map((v) => ({ value: v, label: v }))} value={["10", "25", "50", "100"].includes(points) ? points : null} onChange={setPoints} />
+        <TextField label="Or type a number" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} error={problem} autoFocus />
+        <Chips label="Why (optional)" options={["Birthday", "Sorry about that", "Brought a friend"].map((v) => ({ value: v, label: v }))} value={["Birthday", "Sorry about that", "Brought a friend"].includes(note) ? note : null} onChange={(v) => setNote(v === note ? "" : v)} />
+        <TextField label="Something else" hint="Only you see this." maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
     </Dialog>
   );
@@ -91,7 +98,7 @@ export function ClientPoints({ email }: { email: string }) {
           ))}
         </ul>
       ) : !data.points && !data.earned ? <p className="rp-hint" style={{ margin: 0 }}>No points yet. They start the day after their next visit.</p> : null}
-      {adjusting && <AdjustDialog email={email} onClose={() => setAdjusting(false)} onDone={(p) => { setData(p); setAdjusting(false); }} />}
+      {adjusting && <AdjustDialog email={email} have={data} onClose={() => setAdjusting(false)} onDone={(p) => { setData(p); setAdjusting(false); }} />}
     </section>
   );
 }

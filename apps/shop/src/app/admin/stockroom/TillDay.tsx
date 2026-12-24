@@ -6,8 +6,9 @@ import { fairDaySummary, registerSalesForDay } from "@stockroom/fair-mode.js";
 import { dateFormat } from "../../../shared/dateFormats";
 import { SHOP_CURRENCY } from "../moneySign";
 import { Initials } from "../riso/board";
-import { Dialog, PrimaryButton, TextField } from "../riso/components";
+import { Dialog, PrimaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
+import { CashCount } from "./CashCount";
 import type { StockroomRecords } from "./stockroomData";
 import { ALL_METHODS, money, readTillDay, toCents, totalText, type TillDay } from "./till";
 import { paidByDay, soldByDay } from "./tillCounter";
@@ -32,7 +33,7 @@ function DrawerCount({ record }: { record: TillDay }) {
       {drawer && (
         <>
           <h3>Cash drawer</h3>
-          <TextField label="Count the cash" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          <CashCount label="Cash counted" value={counted} onChange={setCounted} currency={drawer.currency || SHOP_CURRENCY} />
           <div className="rp-till-change" data-tone={result ? (result.status === "balanced" ? "covered" : "short") : undefined} role="status" aria-live="polite">
             <span>Expected {show(expected)}{result ? ` · counted ${show(result.actualCashCents)}` : ""}</span>
             <strong>{!result ? "—" : result.status === "balanced" ? "Balanced" : `${show(Math.abs(result.varianceCents))} ${result.status}`}</strong>

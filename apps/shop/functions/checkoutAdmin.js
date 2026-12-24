@@ -6,6 +6,7 @@
 const { pressName } = require("./shared/shopIdentity");
 const { shopCurrency, shopSign } = require("./shopMoney");
 const { shopConfig } = require("./shopConfig");
+const { sendDayProblem } = require("./giftCardSend");
 
 function checkoutAdminActions({
   db, payments, STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_URL, ALLOWED_ORIGINS, GIFT_CARD_BODIES, REQUIRED_WEBHOOK_EVENTS,
@@ -94,11 +95,17 @@ function checkoutAdminActions({
         const expiresOn = String(body.expiresOn || "").slice(0, 10);
         if (expiresOn && !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn)) return res.status(400).json({ error: "Use a date for the expiry." });
         if (body.sendEmail === true && !recipientEmail) return res.status(400).json({ error: "Add the recipient's email address to send the code." });
+        // Sent on a later day by the morning run instead of now.
+        const sendOn = String(body.sendOn || "");
+        if (sendOn) {
+          const problem = !recipientEmail ? "Add the recipient's email address to send the code." : sendDayProblem(sendOn, { expiresOn });
+          if (problem) return res.status(400).json({ error: problem });
+        }
         let code = "";
         let id = "";
         const data = {
           last4: "", initialMinor: amountMinor, balanceMinor: amountMinor, currency: shopCurrency(), enabled: true,
-          ...(expiresOn ? { expiresOn } : {}),
+          ...(expiresOn ? { expiresOn } : {}), ...(sendOn ? { sendOn } : {}),
           recipientEmail, recipientName: String(body.recipientName || "").trim().slice(0, 100),
           senderName: String(body.senderName || "").trim().slice(0, 100) || (await pressNameNow()).slice(0, 100),
           message: String(body.message || "").trim().slice(0, 300), note: String(body.note || "").trim().slice(0, 500),
@@ -117,7 +124,7 @@ function checkoutAdminActions({
           }
         }
         let emailError = null;
-        if (body.sendEmail === true) {
+        if (body.sendEmail === true && !sendOn) {
           try {
             await emailGiftCard(id, { ...data, code, last4: last4(code) });
           } catch (err) {

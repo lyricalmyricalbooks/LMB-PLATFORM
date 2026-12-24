@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addItemsProblem, linkFormForAddOn, emptyLinkForm, linkableBooks, linkFormFromQuote, linkFormProblems, linkRequest, linkState, linkSubtotal, MAX_LINE_QUANTITY, newRow, quoteRequestOf, shopPriceOf, type LinkForm } from "./paymentLinks";
+import { addItemsProblem, linkFormForAddOn, emptyLinkForm, linkableBooks, linkFormFromQuote, linkFormProblems, linkRequest, linkState, linkSubtotal, MAX_LINE_QUANTITY, newRow, quoteRequestOf, shopPriceOf, type LinkForm, withPicked } from "./paymentLinks";
 import { quoteMessage, quoteSubject } from "../features/site/extras/pdp-bulk-quote/bulkQuote";
 import { createRequire } from "module";
 
@@ -140,5 +140,17 @@ describe("add items to a paid order (plan 24.6)", () => {
   });
   it("adds nothing to ship for a pickup order", () => {
     expect(linkFormForAddOn({ ...paid, fulfillmentSelection: { method: "pickup" } })).toMatchObject({ ship: false, shipping: "" });
+  });
+});
+
+describe("picking products by photo", () => {
+  it("fills the empty row, adds one more of the same, and gives each edition its own row", () => {
+    const mug = { id: "mug" }, tee = { id: "tee", variants: [{ id: "s" }, { id: "m" }] };
+    let rows = withPicked(emptyLinkForm().rows, mug);
+    rows = withPicked(rows, mug);
+    expect(rows.map((r) => [r.bookId, r.quantity])).toEqual([["mug", "2"]]);
+    rows = withPicked(withPicked(rows, tee), tee);
+    expect(rows.map((r) => r.bookId)).toEqual(["mug", "tee", "tee"]);
+    expect(rows[1].variantId).toBe("");
   });
 });

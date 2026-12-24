@@ -3,18 +3,18 @@
 // resend) goes through the server's giftCardAdmin action, which keeps balances and history right.
 import { recordMoveStep } from "./moveProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Gift, Plus, Send, Upload } from "lucide-react";
-import { FormGroup } from "./riso/FormKit";
+import { Copy, Plus, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  ActionMenu, PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
-  SearchField, SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
+  ActionMenu, PageActions, DestructiveButton, Dialog, Drawer, GhostButton, EmptyState, ErrorState, LoadingState, PrimaryButton,
+  SearchField, SecondaryButton, SectionCard, StatusBadge, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
-  createdTime, cardNote, dollarsToMinor, formatMinor, giftCardStatus, historyAmount, historyLabelOf, historyTime, issuePayload, maskedCode, matchesGiftCard,
+  MAYBE_DONE, outcomeUnknown, createdTime, cardNote, dollarsToMinor, formatMinor, giftCardStatus, historyAmount, historyLabelOf, historyTime, maskedCode, matchesGiftCard,
 } from "./giftCardsAdmin";
+import { IssueDialog } from "./GiftCardIssue";
 import { batches, readGiftCardFile, type GiftCardFile } from "./giftCardMove";
 import { shopDate } from "../features/site/preorder";
 import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead } from "./spreadsheetFile";
@@ -24,6 +24,7 @@ import { MONEY_SIGN } from "./moneySign";
 import { timeZoneWords } from "../features/site/shopTime";
 import { MoreMenu } from "./riso/calm";
 import { FilterTabs, Meter } from "./riso/board";
+import { Chips, FootSum, Pan } from "./riso/popup";
 import "./marketing.css";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
@@ -42,95 +43,6 @@ function Source({ card }: { card: any }) {
   }
   if (card.source === "import") return <span>Brought over from your old shop</span>;
   return <span>Issued by you</span>;
-}
-
-/** A failure after which the server may still have done the work: the connection dropped, timed out, or it answered with no reason. */
-const outcomeUnknown = (err: any) => err instanceof TypeError || err?.name === "AbortError"
-  || /network|failed to fetch|load failed|timed? ?out|couldn't be updated\.$/i.test(String(err?.message || ""));
-const MAYBE_DONE = "This may have gone through — check the list before trying again.";
-
-const EMPTY_ISSUE = { amount: "25", recipientEmail: "", recipientName: "", message: "", expiresOn: "", note: "", sendEmail: true };
-
-/** Issue a card. Orders › an order › Give store credit opens it filled in for that customer (`credit`). */
-export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
-  onClose: () => void; onIssued: () => void; initial?: Partial<typeof EMPTY_ISSUE>; credit?: boolean;
-}) {
-  const [form, setForm] = useState({ ...EMPTY_ISSUE, ...initial });
-  const [problems, setProblems] = useState<string[]>([]);
-  const [saving, setSaving] = useState(false);
-  // After a failure with an unknown outcome, Create stays off so a second click can't issue a second card.
-  const [locked, setLocked] = useState(false);
-  const [issued, setIssued] = useState<null | { code: string; last4: string; emailError?: string; emailed: boolean }>(null);
-  const set = (k: keyof typeof EMPTY_ISSUE, v: any) => setForm((f) => ({ ...f, [k]: v }));
-
-  const issue = async () => {
-    const built = issuePayload(form);
-    if (built.ok === false) { setProblems(built.problems); return; }
-    setProblems([]);
-    setSaving(true);
-    try {
-      const result = await adminApi.giftCardAdmin("issue", built.payload);
-      setIssued({ code: result.code || "", last4: result.last4 || "", emailError: result.emailError, emailed: !!built.payload.sendEmail });
-      onIssued();
-    } catch (err: any) {
-      const unknown = outcomeUnknown(err);
-      if (unknown) { setLocked(true); onIssued(); }
-      setProblems([`${err?.message || "The gift card couldn't be created."}${unknown ? ` ${MAYBE_DONE}` : ""}`]);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (issued) {
-    return (
-      <Dialog open onClose={onClose} title={credit ? "Store credit created" : "Gift card created"}
-        description="Copy the code now if you're passing it on yourself. You can see it again any time: open the card from the Gift cards list."
-        footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
-        <div className="rp-stack" style={{ gap: 12 }}>
-          <p className="rp-mono" style={{ fontSize: "var(--rp-text-xl)", margin: 0, overflowWrap: "anywhere" }} aria-label={`Gift card code ${issued.code.split("").join(" ")}`}>{issued.code}</p>
-          <div><SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={() => copy(issued.code)}>Copy code</SecondaryButton></div>
-          {issued.emailed && !issued.emailError && <p className="rp-hint" role="status">The code was emailed to the recipient.</p>}
-          {issued.emailError && <p className="rp-error-text" role="alert">The card was created, but the email couldn't be sent: {issued.emailError} Use “Resend email” on the card once the problem is fixed.</p>}
-        </div>
-      </Dialog>
-    );
-  }
-
-  return (
-    <Dialog open onClose={onClose} title={credit ? "Give store credit" : "Issue a gift card"} size="lg"
-      description={credit
-        ? "The customer gets a code worth this amount to spend at checkout. It doesn't refund their card."
-        : "For a prize, store credit or a goodwill gesture. It works at checkout like a bought one."}
-      footer={<>
-        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={issue} disabled={saving || locked}>{saving ? "Creating…" : credit ? "Give store credit" : "Create gift card"}</PrimaryButton>
-      </>}>
-      <div className="rp-stack" style={{ gap: 16 }}>
-        {problems.length > 0 && (
-          <div role="alert" className="rp-error-text">
-            <strong>{locked ? "Something went wrong:" : `Fix ${problems.length === 1 ? "this" : "these"} first:`}</strong>
-            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-          </div>
-        )}
-        <div className="gc-issue">
-        <FormGroup title="The card" icon={<Gift size={18} />} tone="lilac">
-          <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} max={10000} step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} data-autofocus hint={`Between ${MONEY_SIGN}1 and ${MONEY_SIGN}10,000.`} />
-          <TextField label="Expiry date (optional)" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} hint="Most provinces and US states don't let gift cards expire. Leave this blank unless you're sure." />
-        <TextField label="Internal note (optional)" maxLength={500} value={form.note} onChange={(e) => set("note", e.target.value)} hint="Only you see this, e.g. “Raffle prize, spring market”." />
-        </FormGroup>
-        <FormGroup title="Who it's for" icon={<Send size={18} />} tone="sky">
-          <div className="gc-two">
-          <TextField label="Recipient's name (optional)" value={form.recipientName} maxLength={100} onChange={(e) => set("recipientName", e.target.value)} />
-          <TextField label="Recipient's email (optional)" type="email" value={form.recipientEmail} maxLength={320} onChange={(e) => set("recipientEmail", e.target.value)} />
-          </div>
-        <TextArea label="Message to the recipient (optional)" rows={3} maxLength={300} value={form.message} onChange={(e) => set("message", e.target.value)} hint="Shown in the gift card email. Up to 300 characters." />
-        <Toggle label="Email the code to the recipient" checked={form.sendEmail} onChange={(v) => set("sendEmail", v)} />
-        <p className="rp-hint" style={{ margin: 0 }}>Uses the “Gift card” email in Settings › Emails.</p>
-        </FormGroup>
-        </div>
-      </div>
-    </Dialog>
-  );
 }
 
 /**
@@ -248,16 +160,21 @@ export function ImportDialog({ onClose, onDone, initialFile }: { onClose: () => 
 }
 
 function AdjustDialog({ card, onClose, onDone }: { card: any; onClose: () => void; onDone: () => void }) {
+  const [way, setWay] = useState<"add" | "take">("add");
   const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
+  const [why, setWhy] = useState<string | null>(null);
+  const [words, setWords] = useState("");
+  const reason = why === "other" ? words : [why, words.trim()].filter(Boolean).join(". ");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [locked, setLocked] = useState(false);
-  const delta = dollarsToMinor(amount);
-  const after = Number.isFinite(delta) ? Math.max(0, (Number(card.balanceMinor) || 0) + delta) : null;
+  const typed = dollarsToMinor(amount);
+  const delta = way === "take" ? -typed : typed;
+  const had = Number(card.balanceMinor) || 0;
+  const after = Number.isFinite(delta) ? Math.max(0, had + delta) : had;
   const save = async () => {
-    if (!Number.isFinite(delta) || !delta) { setError("Enter an amount to add, or a minus amount (e.g. -10) to remove."); return; }
-    if (!reason.trim()) { setError("Add a reason — it is kept in the card's history."); return; }
+    if (!Number.isFinite(typed) || typed <= 0) { setError(`Enter how much to ${way === "add" ? "add" : "take off"}, for example 10.`); return; }
+    if (!reason.trim()) { setError("Say why. It is kept in the card's history."); return; }
     setSaving(true); setError("");
     try {
       const result = await adminApi.giftCardAdmin("adjust", { id: card.id, deltaMinor: delta, reason: reason.trim() });
@@ -273,15 +190,21 @@ function AdjustDialog({ card, onClose, onDone }: { card: any; onClose: () => voi
   };
   return (
     <Dialog open onClose={onClose} title={`Adjust balance · ${maskedCode(card)}`}
-      description={`Current balance ${formatMinor(card.balanceMinor)}. The balance never goes below $0.`}
+      footerStart={<FootSum title={`${formatMinor(had)} → ${formatMinor(after)}`}>{way === "take" && Number.isFinite(typed) && typed > had ? "A card can't go below zero, so all of it comes off." : "The new balance works straight away."}</FootSum>}
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={save} disabled={saving || locked}>{saving ? "Saving…" : "Save adjustment"}</PrimaryButton>
+        <PrimaryButton onClick={save} disabled={saving || locked}>{saving ? "Saving…" : way === "add" ? "Add money" : "Take money off"}</PrimaryButton>
       </>}>
-      <div className="rp-stack" style={{ gap: 16 }}>
-        <TextField label={`Amount to add (${MONEY_SIGN})`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-autofocus
-          hint={after !== null && delta ? `New balance: ${formatMinor(after)}. Use a minus sign to remove money, e.g. -10.` : "Use a minus sign to remove money, e.g. -10."} />
-        <TextField label="Reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Customer paid part in cash" />
+      <div className="rp-pop">
+        <Pan>
+          <Chips label="What to do" hideLabel value={way} onChange={setWay} options={[{ value: "add", label: "Add money" }, { value: "take", label: "Take money off" }]} />
+          <TextField label={`How much (${MONEY_SIGN})`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-autofocus />
+          {way === "take" && had > 0 && <GhostButton size="sm" className="rp-pop-more" onClick={() => setAmount((had / 100).toFixed(2))}>All of it, {formatMinor(had)}</GhostButton>}
+        </Pan>
+        <Pan>
+          <Chips label="Why" value={why} onChange={setWhy} options={(way === "add" ? ["Topped up by the customer", "A thank you", "Put right a mistake"] : ["Spent in person", "Put right a mistake"]).map((v) => ({ value: v, label: v })).concat({ value: "other", label: "Something else" })} />
+          <TextField label={why === "other" ? "Why" : "Anything to add (optional)"} value={words} maxLength={250} onChange={(e) => setWords(e.target.value)} />
+        </Pan>
         {error && <p role="alert" className="rp-error-text" style={{ margin: 0 }}>{error}</p>}
       </div>
     </Dialog>
@@ -309,7 +232,7 @@ function ResendDialog({ card, onClose, onDone }: { card: any; onClose: () => voi
     } finally { setSaving(false); }
   };
   return (
-    <Dialog open onClose={onClose} title={`Resend email · ${maskedCode(card)}`}
+    <Dialog open onClose={onClose} title={`${card.sendOn ? "Email it now" : "Resend email"} · ${maskedCode(card)}`}
       description={card.recipientEmail ? `Sends the gift card email to ${card.recipientEmail} again, or to another address below.` : "Enter the address to send the gift card email to."}
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
@@ -381,6 +304,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
     ["From", card.senderName || card.purchaserEmail || "—"],
     ["Source", <Source key="src" card={card} />],
     ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
+    ...(card.sendOn ? [["Goes out", card.sendError ? `${day(card.sendOn)}, but the email failed. It is tried again each morning for a week.` : `${day(card.sendOn)}, in the morning`] as [string, React.ReactNode]] : []),
     ["Created", when(createdTime(card))],
     ...(card.emailedAt ? [["Last emailed", when(Date.parse(card.emailedAt))] as [string, React.ReactNode]] : []),
   ];
@@ -395,7 +319,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
           {/* Calmer admin (pop-up review): one main button, the rarer steps in More. */}
           <ActionMenu label="More" text="More" actions={[
             { label: "Change expiry", onSelect: () => { if (!busy) setSub("expiry"); } },
-            { label: "Resend email", onSelect: () => { if (!busy) setSub("resend"); } },
+            { label: card.sendOn ? "Email it now" : "Resend email", onSelect: () => { if (!busy) setSub("resend"); } },
           ]} />
           <PrimaryButton disabled={busy} onClick={() => setSub("adjust")}>Adjust balance</PrimaryButton>
         </>}>

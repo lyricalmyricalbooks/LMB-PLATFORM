@@ -3,7 +3,7 @@
 import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";
 
-export type StockistReceipt = { to: string; stockistName: string; invoiceNum: string; amount: string; paidOn: string };
+export type StockistReceipt = { to: string; stockistName: string; invoiceNum: string; amount: string; paidOn: string; /** The owner's own line in it. */ note?: string };
 
 async function post(body: Record<string, unknown> & { to: string }): Promise<{ to: string }> {
   const idToken = await auth.currentUser?.getIdToken();

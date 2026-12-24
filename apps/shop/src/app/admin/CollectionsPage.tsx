@@ -13,11 +13,12 @@ import { useHandOver } from "./helper/handOver";
 import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
 import {
-  ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SaveBar,
+  ConfirmDialog, EmptyState, ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SaveBar,
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
 import { ProductPicker } from "./ProductPicker";
+import { NewCollectionWindow } from "./NewCollectionWindow";
 import { CollectionRulesCard } from "./CollectionRulesCard";
 import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type CollectionRule } from "../features/site/collectionRules";
 import { shopTags } from "./productTags";
@@ -54,10 +55,10 @@ export default function Collections() {
   };
   useEffect(() => { void load(); }, []);
 
-  const create = async (name: string) => {
+  const create = async (name: string, start: Pick<ShopCollection, "productIds" | "rules"> = { productIds: [], rules: null }) => {
     const id = `col-${crypto.randomUUID().slice(0, 8)}`;
     try {
-      const saved = await adminApi.changeCollections((live) => [...live, newCollection(name, live, categories, id)], `Added collection "${name}"`);
+      const saved = await adminApi.changeCollections((live) => [...live, { ...newCollection(name, live, categories, id), ...start }], `Added collection "${name}"`);
       setList(saved);
       setOpenId(id);
     } catch { toast.error("Couldn't add the collection. Check your connection and try again."); }
@@ -75,12 +76,11 @@ export default function Collections() {
 }
 
 function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
-  list: ShopCollection[]; books: any[]; categories: unknown[]; onOpen: (id: string) => void; onCreate: (name: string) => Promise<void>; w: (t: string) => string;
+  list: ShopCollection[]; books: any[]; categories: unknown[]; onOpen: (id: string) => void; onCreate: (name: string, start?: Pick<ShopCollection, "productIds" | "rules">) => Promise<void>; w: (t: string) => string;
 }) {
   const [naming, setNaming] = useState(false);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const add = async (n: string) => { setBusy(true); try { await onCreate(n.trim()); setNaming(false); setName(""); } finally { setBusy(false); } };
+  const add = async (n: string, start?: Pick<ShopCollection, "productIds" | "rules">) => { setBusy(true); try { await onCreate(n.trim(), start); setNaming(false); } finally { setBusy(false); } };
   const thumbs = (c: ShopCollection) => {
     const auto = cleanRules(c.rules);
     if (auto) return sortByRules(books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)), auto.sort).slice(0, 3);
@@ -126,15 +126,7 @@ function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
           })}
         </ul>
       )}
-      <Dialog open={naming} onClose={() => setNaming(false)} title="New collection" appearance="light"
-        description="Name it the way shoppers would. You can change everything later."
-        footer={<>
-          <SecondaryButton onClick={() => setNaming(false)}>Cancel</SecondaryButton>
-          <PrimaryButton disabled={busy || !name.trim()} onClick={() => void add(name)}>{busy ? "Adding…" : "Add collection"}</PrimaryButton>
-        </>}>
-        <TextField label="Name" value={name} autoFocus placeholder="New this season" maxLength={80}
-          onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) void add(name); }} />
-      </Dialog>
+      {naming && <NewCollectionWindow books={books} categories={categories} busy={busy} onClose={() => setNaming(false)} onAdd={(name, start) => void add(name, start)} />}
     </div>
   );
 }

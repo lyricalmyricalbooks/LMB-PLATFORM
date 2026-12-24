@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { priceNote, ProductPicks } from "./ProductPicks";
+import { Pan } from "./riso/popup";
 import { useHandOver } from "./helper/handOver";
 import { adminApi } from "./api";
 import { unitPrice } from "../features/site/merchantFeed.mjs";
 import {
-  ActionMenu, Checkbox, Dialog, EmptyState, ErrorState, InkButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField,
+  ActionMenu, Checkbox, Dialog, EmptyState, ErrorState, GhostButton, InkButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SectionCard,
   StatusBadge, TextArea, Toggle, useConfirm,
 } from "./riso/components";
 import { Board, BoardTile, ListCard, Photo, TileList, TileRow } from "./riso/board";
@@ -257,10 +259,10 @@ function Composer({ places, bookId, written = "", onClose, onDone }: {
       <div className="rp-composer">
         <div className="rp-stack" style={{ gap: 16 }}>
           {books === null ? <LoadingState label="Loading your products…" /> : (
-            <SelectField label="Product" value={chosen} onChange={(e) => setChosen(e.target.value)}>
-              <option value="">Choose a product…</option>
-              {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-            </SelectField>
+            <div className="rp-pop"><Pan title="Product">
+              {book ? <div className="rp-pop-person"><Photo src={photos[0] || ""} name={String(book.title || "")} size={52} /><div><strong>{book.title}</strong><span>{priceNote(book)}</span></div><GhostButton size="sm" onClick={() => setChosen("")}>Change</GhostButton></div>
+                : <ProductPicks books={books} tick where="picked" inIt={() => 0} onPick={(b) => setChosen(b.id)} note={priceNote} />}
+            </Pan></div>
           )}
           {books && books.length === 0 && <p className="rp-hint" style={{ margin: 0 }}>Add a photo to a product to post it.</p>}
 

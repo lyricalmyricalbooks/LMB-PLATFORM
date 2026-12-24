@@ -10,11 +10,12 @@
 :root[data-admin-look="colophon"] .rp-dialog .rp-pop-pan :is(.rp-input, .rp-select, .rp-textarea) { background: var(--rp-surface); border-color: transparent; }
 :root[data-admin-look="colophon"] .rp-dialog .rp-pop-pan :is(.rp-input, .rp-select, .rp-textarea)[aria-invalid="true"] { border-color: var(--rp-danger); }
 .rp-pop-pan .rp-hint { margin: 0; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-dialog .rp-pop-pan .rp-btn-secondary:not(:hover) { background: var(--rp-surface); }
 
 .rp-pop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .rp-pop-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 14px/1.2 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
 .rp-pop-chip:hover { box-shadow: inset 0 0 0 1px var(--rp-text); }
-.rp-pop-chip[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp-pop-chip[aria-pressed="true"] { background: var(--rp-text); color: var(--rp-canvas); }
 .rp-pop-chip:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .rp-pop-chip .rp-initials { margin-left: -10px; }
 .rp-pop :is(.rp-pop-chip, .rp-pop-day, .rp-pop-opt, .rp-pop-next button, .rp-pop-result):focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
@@ -39,6 +40,59 @@
 .rp-pop-row .rp-select { width: auto; max-width: 60%; min-height: 38px; }
 .rp-pop-row .rp-toggle { flex: 0 0 auto; width: auto; }
 .rp-pop-row .rp-toggle > span { display: none; }
+
+.rp-pop-step { display: inline-flex; align-items: center; height: 44px; border-radius: 999px; background: var(--rp-surface); }
+.rp-pop-step button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--rp-text); cursor: pointer; }
+.rp-pop-step button:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.rp-pop-step button:disabled { opacity: 0.35; cursor: default; }
+.rp-pop-step input { width: 46px; height: 100%; border: 0; border-radius: 10px; background: none; color: var(--rp-text); font: 600 15px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.rp-pop-step input::-webkit-inner-spin-button { display: none; }
+.rp-pop-step :is(button, input):focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.rp-pop-step:has([aria-invalid]) { box-shadow: inset 0 0 0 1px var(--rp-danger); }
+
+/* Products to tap, each with its photo; how many are in it so far sits on the photo. */
+.rp-pop-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rp-fk-card .rp-pop-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rp-pop-picks button { position: relative; display: grid; align-content: start; gap: 7px; width: 100%; height: 100%; padding: 6px 6px 12px; border: 0; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-fk-card .rp-pop-picks button { background: var(--rp-surface-2); }
+.rp-pop-picks button:hover { background: var(--rp-surface-inset); }
+.rp-pop-picks button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-pop-picks button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-pop-picks button:disabled { opacity: 0.5; cursor: default; }
+.rp-pop-picks .rp-photo { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 22px; }
+.rp-pop-picks button > span:nth-child(2) { padding: 0 5px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rp-pop-picks small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 0 5px; font: 400 12px/1.3 var(--rp-font-body); }
+.rp-pop-picks small em { font-style: normal; opacity: 0.75; }
+.rp-pop-picks b { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font: 600 13px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+/* A price per piece. */
+.rp-pop-each { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--rp-surface); font-size: 13px; color: var(--rp-text-muted); }
+.rp-fk-card :is(.rp-pop-step, .rp-pop-each) { background: var(--rp-surface-2); }
+.rp-pop-each input { width: 74px; height: 100%; border: 0; border-radius: 10px; background: none; color: var(--rp-text); font: 600 15px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.rp-pop-each input::-webkit-inner-spin-button { display: none; }
+.rp-pop-each input:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.rp-pop-each:has([aria-invalid]) { box-shadow: inset 0 0 0 1px var(--rp-danger); }
+.rp-pop-nums { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.rp-pop-nums .rp-select { flex: 1 1 100%; }
+.rp-pop-named { flex: 1 1 0; display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.rp-pop-named strong { font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-named small { font-size: 13px; color: var(--rp-text-muted); }
+.rp-pop-things .rp-error-text { flex: 1 1 100%; margin: 0; }
+.rp-pop-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; align-items: start; }
+
+/* A thing to pick from a list, with its photo, and what follows from picking it. */
+.rp-pop-things { display: grid; margin: 0; padding: 0; list-style: none; }
+.rp-pop-things li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 0; }
+.rp-pop-things li:first-child { padding-top: 0; }
+.rp-pop-things li:last-child { padding-bottom: 0; }
+.rp-pop-things li + li { border-top: 1px solid var(--rp-divider); }
+.rp-pop-things label { flex: 1 1 200px; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 14px; cursor: pointer; }
+.rp-pop-things label > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.rp-pop-things label strong { font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-things label small { font-size: 13px; color: var(--rp-text-muted); }
+.rp-pop-things input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--rp-inverse); }
+.rp-pop-big { margin: 0; font: 600 34px/1 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--rp-text); }
+.rp-pop-then { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
+.rp-pop-then li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
 
 /* A week of days, each with how much is free on it. */
 .rp-pop-monthrow { display: flex; align-items: center; gap: 6px; }
@@ -75,7 +129,7 @@
 .rp-pop-leaf strong { font: 600 32px/1 var(--rp-font-body); letter-spacing: -0.03em; }
 .rp-pop-ticket > div:last-child { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
 .rp-pop-ticket > div:last-child strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-.rp-pop-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.rp-pop-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .rp-pop-next button { display: grid; gap: 5px; align-content: start; justify-items: start; padding: 16px; border: 0; border-radius: 20px; background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp-pop-next button:hover:not(:disabled) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp-pop-next button:hover:not(:disabled) span { color: inherit; }
@@ -111,6 +165,8 @@
   .rp-pop-day span, .rp-pop-day em { font-size: 11px; }
   .rp-pop-day strong { font-size: 18px; }
   .rp-pop-chip { min-height: 44px; }
+  :is(.rp-pop-step, .rp-pop-each) input { font-size: 16px; }
+  .rp-fk-card .rp-pop-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-pop-round .rp-pop-chip { width: 42px; min-height: 42px; }
   .rp-foot-start:has(.rp-pop-sum) { flex: 1 1 100%; }
   .rp-pop-next { grid-template-columns: minmax(0, 1fr); }
@@ -120,3 +176,51 @@
 
 /* A window with two columns. */
 .rp-dialog.rp-dialog[data-size="wide"] { width: min(100%, 980px); }
+
+/* Under a grid of products: show the rest, pick them all. */
+.rp-pop-morerow { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The products picked so far, taken out again with a press. */
+.rp-pop-picked { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rp-pop-picked button { display: block; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.rp-pop-picked button:hover { opacity: 0.6; }
+.rp-pop-picked button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+
+/* Every other window (24 December 2026, stage 4). */
+.rp-cashcount { display: grid; gap: 14px; }
+.rp-cashcount ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.rp-cashcount li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--rp-surface-2); }
+.rp-cashcount li label { font: 600 14px/1.2 var(--rp-font-body); color: var(--rp-text); }
+.rp-cashcount li input { width: 56px; min-height: 44px; border: 0; border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font: 500 16px/1 var(--rp-font-body); text-align: center; }
+.rp-cashcount li input:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.rp-team-roles { grid-column: 1 / -1; display: grid; gap: 8px; }
+.rp-team-roles label { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--rp-surface-2); cursor: pointer; }
+.rp-team-roles label[data-on] { background: var(--rp-tile-mint); }
+.rp-team-roles label[data-on] :is(strong, small) { color: var(--rp-tile-ink); }
+.rp-team-roles label:has(input:focus-visible) { box-shadow: var(--rp-focus-ring); }
+.rp-team-roles input { margin-top: 3px; accent-color: var(--rp-text); }
+.rp-team-roles span { display: grid; gap: 3px; }
+.rp-team-roles strong { font: 600 15px/1.3 var(--rp-font-body); color: var(--rp-text); }
+.rp-team-roles small { font: 400 13.5px/1.45 var(--rp-font-body); color: var(--rp-text-muted); }
+.sr-pick-find { padding: 12px 12px 4px; }
+.rp-dialog-body > .rp-btn:has(+ .sr-pick) { display: flex; margin: 16px 0 12px; }
+.sr-pick-name { display: grid; gap: 1px; min-width: 0; }
+.sr-pick-name small { padding-left: 28px; color: var(--rp-text-muted); font-size: 13px; }
+.sr-tag { display: grid; justify-items: center; gap: 4px; width: 190px; margin: 0 auto 16px; padding: 16px 14px; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-text); text-align: center; }
+.sr-tag i { width: 12px; height: 12px; border-radius: 50%; background: var(--rp-surface); }
+.sr-tag span, .sr-tag em { font-size: 12.5px; font-style: normal; }
+.sr-tag b { font-size: 18px; }
+.sr-mailview { display: grid; gap: 6px; padding: 16px 18px; border-radius: 16px; background: var(--rp-surface-2); color: var(--rp-text); }
+.sr-mailview > span { font-size: 13px; color: var(--rp-text-muted); }
+.sr-mailview p { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rp-qr-wait { display: grid; place-items: center; width: 220px; max-width: 100%; aspect-ratio: 1; padding: 24px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text-muted); text-align: center; font-size: 14px; }
+.bkg-expected { display: grid; gap: 10px; margin-top: 20px; }
+.bkg-expected h3 { display: flex; gap: 8px; margin: 0; font: 600 15px/1.3 var(--rp-font-body); }
+.bkg-expected h3 span { color: var(--rp-text-muted); }
+.bkg-expected ul { list-style: none; margin: 0; padding: 0; }
+.bkg-expected li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.bkg-expected li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bkg-expected li strong { font-weight: 600; overflow-wrap: anywhere; }
+.bkg-expected li div span { font-size: 13px; color: var(--rp-text-muted); }
+.rp-pop-chips:not(.rp-pop-pan *) .rp-pop-chip:not([aria-pressed="true"]) { background: var(--rp-surface-2); }
+.rp-dialog-body > div:has(> .rp-pop-chips):not(.rp-pop) { margin-top: 18px; }
+.rp-dialog-body > div:has(> .rp-pop-chips) + * { margin-top: 18px; }
