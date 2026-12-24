@@ -909,7 +909,7 @@ export function Dashboard() {
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */
-  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page) };
+  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page), onGuide: (g: Guide) => setGuide(g) };
   const openMenuPage = (id: string) => {
     if (id.startsWith(SETTINGS_ITEM_PREFIX)) void openSettingsPage(id.slice(SETTINGS_ITEM_PREFIX.length));
     else if (id.startsWith(STOCKROOM_ITEM_PREFIX)) void openStockroomPage(id.slice(STOCKROOM_ITEM_PREFIX.length));

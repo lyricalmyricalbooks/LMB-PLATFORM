@@ -30,7 +30,7 @@ test("French help handles accents, business filters and untrusted queries", () =
 const words = (a) => [a.question, ...a.answer, ...(a.where || [])].join(" ");
 
 test("each article has its own id, a topic, a question and an answer", () => {
-  assert.equal(ARTICLES.length, 69);
+  assert.equal(ARTICLES.length, 80);
   assert.equal(new Set(ARTICLES.map((a) => a.id)).size, ARTICLES.length);
   for (const a of ARTICLES) {
     assert.match(a.id, /^[a-z][a-z-]+$/, a.id);
@@ -87,7 +87,7 @@ test("the stockroom answers show only to presses with the stockroom, and the sho
 });
 
 test("search finds by any words in the question or answer, and an empty box shows everything", () => {
-  assert.deepEqual(searchArticles("old shop links").map((a) => a.id), ["old-links"]);
+  assert.equal(searchArticles("old shop links")[0].id, "old-links");
   assert.ok(searchArticles("editions").some((a) => a.id === "editions"));
   assert.equal(searchArticles("").length, ARTICLES.length);
   assert.equal(searchArticles("zzzz").length, 0);

@@ -96,6 +96,18 @@ function nearMiss(a: string, b: string): boolean {
  * centre's answers stay as written. An answer with none is found by its own words only.
  */
 export const ALSO_ASKED: Record<string, string> = {
+  "booking-calendar": "calendar book someone in move reschedule block time off lunch diary",
+  "booking-hours": "opening hours holiday closed day break lunch days off times available",
+  "booking-services": "lengths durations room machine processing colour group menu",
+  "booking-approve": "approve accept request confirm decline booking first",
+  "booking-share": "booking link book now button qr code poster instagram embed website",
+  "booking-forms": "intake health form waiver consent agreement sign files",
+  "booking-visits": "mobile home visit travel video call zoom online at their place",
+  "booking-messages": "confirm reply text wording away reply auto reply messages",
+  "booking-team": "shifts rota clock in time off commission my staff use calendar",
+  "booking-figures": "report busy takings no shows how bookings are doing",
+  "booking-loyalty": "loyalty points birthday rebook come back promo text win back",
+  "booking-other-apps": "google calendar outlook sync zapier import services connect another booking tool",
   "booking-reminders": "sms text message reminder appointment remind client phone mobile",
   "booking-no-shows": "no show missed appointment late cancel deposit fee card on file",
   "packs-of-visits": "package bundle prepaid sessions classes punch card series",
@@ -107,7 +119,7 @@ export const ALSO_ASKED: Record<string, string> = {
   "discounts": "coupon promo code voucher sale percent off",
   "look": "theme colours colors fonts template design logo",
   "words": "text wording copy edit site page labels",
-  "own-address": "domain custom url web address godaddy",
+  "own-address": "domain custom url web address change my own address godaddy",
   "import-spreadsheet": "csv excel spreadsheet upload bulk import",
   "bring-books": "move migrate switch transfer from shopify squarespace woocommerce etsy big cartel old shop products",
   "bring-customers": "mailing list subscribers newsletter customers import",
@@ -119,7 +131,7 @@ export const ALSO_ASKED: Record<string, string> = {
   "send-order": "ship mark shipped tracking number fulfil dispatch label",
   "fairs": "fair craft market festival event pop up till in person booth",
   "stock-places": "market stall consignment shop location stock somewhere else",
-  "team": "assistant staff employee helper accountant bookkeeper access invite",
+  "team": "assistant staff employee helper accountant bookkeeper give access invite",
   "copy-of-everything": "backup download export copy data customers orders",
   "close-shop": "cancel subscription delete account close quit leave",
   "trial-ends": "free trial ending ends expire billing",
@@ -200,7 +212,7 @@ export function helpList(list: readonly HelpEntry[], { text, topic }: { text: st
 
 // Where-to-click paths name the menu ("Settings › Shipping", "Books › Add book"). Their first part names a page.
 const FIRST: Record<string, string> = {
-  overview: "overview", home: "overview", orders: "orders", customers: "customers", books: "catalog", products: "catalog",
+  overview: "overview", home: "overview", bookings: "bookings", calendar: "bookings", orders: "orders", customers: "customers", books: "catalog", products: "catalog",
   discounts: "discounts", "gift cards": "giftCards", inventory: "inventory", "sales channels": "channels",
   "social posts": "socialPosts", newsletter: "newsletter", "tell a friend": "tellFriend", "bring people back": "bringBack", "campaign links": "campaignLinks", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
   collections: "collections", launches: "launches", design: "design",
