@@ -1,7 +1,7 @@
 // GENERATED from src/shared/taxDates.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.nextIncomePayment = void 0;
+exports.nextIncomePayment = exports.slipsDue = void 0;
 exports.taxHolidays = taxHolidays;
 exports.nextOpenDay = nextOpenDay;
 exports.incomeTaxSetupOf = incomeTaxSetupOf;
@@ -150,6 +150,11 @@ function incomeDates(country, s, y) {
     }
     return out;
 }
+/** The day the rule names for the slips of people paid in `year`: the last day of February, or January 31 in the US. */
+const slipsNamed = (country, year) => (country === "US" ? key(year + 1, 1, 31) : key(year + 1, 2, lastDay(year + 1, 2)));
+/** The working day those slips are due. */
+const slipsDue = (country, year) => nextOpenDay(slipsNamed(country, year), country);
+exports.slipsDue = slipsDue;
 /**
  * Everything still to do in the next twelve months, soonest first, with what is late at the front. `slips`: the shop paid
  * makers, so year-end slips are due. A return ticked or filed is left out.
@@ -160,7 +165,7 @@ function taxDates({ country, taxCenter, salesTax, slips = false, now }) {
     const list = [y - 2, y - 1, y, y + 1].flatMap((n) => incomeDates(country, s, n));
     if (slips)
         for (const n of [y - 1, y])
-            list.push({ id: `slips:${n}`, named: country === "US" ? key(n + 1, 1, 31) : key(n + 1, 2, lastDay(n + 1, 2)), kind: "slips", title: `Year-end slips for the people you paid in ${n}`, detail: "" });
+            list.push({ id: `slips:${n}`, named: slipsNamed(country, n), kind: "slips", title: `Year-end slips for the people you paid in ${n}`, detail: "" });
     if (salesTax?.registered) {
         const saved = taxCenter?.salesTaxReturns && typeof taxCenter.salesTaxReturns === "object" ? taxCenter.salesTaxReturns : {};
         const first = String(salesTax.periodStart || salesTax.doneAt || "").slice(0, 10);

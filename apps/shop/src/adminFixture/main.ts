@@ -2757,6 +2757,11 @@ if (new URLSearchParams(location.search).get("accountant") === "1") {
       bookkeeperQuestions: [{ id: "tax:fair-1", title: "Fair sales have no tax recorded", detail: "Before you file Q4", askedAt: "2026-12-04" }] };
     return { ...r, taxCenter: taxCenterFromCopy(bookkeeperTaxCopy(taxCenter)), invoiceSettings: null, submissions: {} };
   };
+  // The reports the owner's last visit saved for them.
+  stockroomApi.bookkeeperSetting = async () => {
+    const [{ bookkeeperReports }, { sourcesOf }, records, orders] = await Promise.all([import("../app/admin/stockroom/bookkeeperReports"), import("../app/admin/stockroom/moneyReports"), stockroomApi.load(), adminApi.getAllOrders()]);
+    return JSON.parse(JSON.stringify(bookkeeperReports({ records, sources: sourcesOf(records), orders: orders as any, today: new Date().toISOString().slice(0, 10) }, "Fern & Kiln")));
+  };
   const { createElement } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { BookkeeperDesk } = await import("../app/admin/BookkeeperDesk");

@@ -199,6 +199,9 @@ describe("sales tax in Needs you", () => {
     expect(rows.map((r) => [r.id, r.amount])).toEqual([["return:us-WA", -12.5], ["return:b", -6], ["permit:GA", null]]);
     expect(rows[0]).toMatchObject({ title: "Washington sales tax return, Nov 2026", detail: "Due Dec 25" });
     expect(rows[2].detail).toBe("210 of 200 orders shipped there in a year");
+    // A cost typed in after a return was sent changes today's figure, never what is left to pay on the one that was sent.
+    const sent = salesTaxNeeds([{ ...ret("b", "filed", 28, 25), saved: { filedAt: "2026-10-31", netCents: 1125 } }], [], m);
+    expect(sent).toEqual([{ id: "return:b", title: "Pay the Washington return, Nov 2026", detail: "Filed · not paid yet", amount: -11 }]);
     const late = salesTaxNeeds([ret("x", "overdue", 100), { ...ret("y", "overdue", 200), period: { label: "Oct 2026", due: "2026-11-20" } }, ret("z", "due", 0)], [], m);
     expect(late).toEqual([{ id: "return:us-WA", title: "Washington: 3 sales tax returns to file", detail: "2 late · the oldest was due Nov 20", amount: -3 }]);
   });

@@ -6,12 +6,15 @@ import { fmt } from "@stockroom/money.js";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { currentSells } from "../sells";
+import { SELLS_MAKERS_CHANGED_EVENT } from "../shopWords";
+import { hasPublisherTools } from "../../../shared/shopSells";
 import { salesTaxSetupOf } from "../../../shared/salesTaxSetup";
 import { authorMoneyPlan, recordSettlement, undoSettlement } from "../stockroom/authorMoney";
 import { type Bill, billList, billToForm, blankBill, checkBill, deleteBill, payBill, saveBill } from "../stockroom/bills";
 import { distanceText, driveProblem, mileageOf, pricedDrives, removeDrive, saveDrive, type DriveForm } from "../stockroom/mileage";
 import { loadMoneyRecords } from "../stockroom/moneyRecords";
 import { sourcesOf, taxCenterModel } from "../stockroom/moneyReports";
+import { shopSalesTax, type ShopSalesTax } from "../stockroom/salesTaxOwed";
 import { homeProvince, salesTaxReturns, withFiled, withPayment, withUnfiled, type OfficeReturn } from "../stockroom/salesTaxReturns";
 import { adjustmentPreview, buildAdjustment, stockValue, withAdjustment, withDisposal, type AdjustmentForm, type AdjustmentMode } from "../stockroom/stockValue";
 import type { StockroomRecords } from "../stockroom/stockroomData";
@@ -27,7 +30,7 @@ import { addRule, categoryFromRules, normalizeRuleText, removeRule, rulesOf } fr
 import { deleteTrip, saveTrip, tripExpenseCount, tripProblem, tripToForm, type TripForm } from "../stockroom/taxTrips";
 import { SHOP_CURRENCY } from "../moneySign";
 import type { FinishCheck, Finisher } from "./finish";
-import { bookIn, card, dayText, GONE, load, matches, moveId, n, one, publishersOnly, type Rec, type Row, saveBook, saveSetting, stateOf, stop, today, UNDO } from "./stockroomFind";
+import { bookIn, card, dayText, GONE, load, matches, moveId, n, one, type Rec, type Row, saveBook, saveSetting, stateOf, stop, today, UNDO } from "./stockroomFind";
 
 // ── One card, one change to the Tax centre ──
 /** An entry it touches: a list or a map in the Tax centre, and the entry's id or key there. */
@@ -308,6 +311,11 @@ const deleteSortRule = books("Deleting…", ({ words }, { tc }) => { const r = r
 
 // ── Sales tax returns: the owner files and pays, this writes it down ──
 const SERVICES = ["hair", "wellness", "lessons", "fitness", "studio", "services"];
+/** The Sales tax answers the statements need. null: it doesn't collect sales tax. */
+export async function salesTaxNow(): Promise<ShopSalesTax | null> {
+  const [settings, week] = await Promise.all([adminApi.getSettings() as Promise<Rec>, adminApi.getFirstWeek()]);
+  return shopSalesTax(settings, SERVICES.includes(String(currentSells(week as never))));
+}
 /** Every return the shop has, as the Tax centre lists them. null: it doesn't collect sales tax. */
 export async function returnsNow(count = 8): Promise<{ all: OfficeReturn[]; currency: string } | null> {
   const [records, settings, orders, week] = await Promise.all([loadMoneyRecords(), adminApi.getSettings() as Promise<Rec>, getOrdersCached(), adminApi.getFirstWeek()]), setup = salesTaxSetupOf(settings);
@@ -369,7 +377,6 @@ const writeOff: Finisher = card({
 
 // ── An author's or partner's share ──
 async function share({ who, title, amount }: Rec) {
-  await publishersOnly();
   const records = await load(), titled = title || !matches(records.books, who, (b) => String(b.author || "")).length;
   const theirs = titled ? [bookIn(records, title || who)] : matches(records.books, who, (b) => String(b.author || ""));
   const all = theirs.map((book) => ({ book, plan: authorMoneyPlan(book, stateOf(records, book.id)) })), found = all.filter(({ plan }) => plan?.hasWork);
@@ -413,9 +420,15 @@ const putShare = (id: string, tiers: Rec[], author: string) => saveSetting("cata
   return { ...catalog, [id]: { ...catalog[id], profitTiers: tiers, author } };
 });
 const shareAsked = async ({ product, percent, maker }: { product: string; percent: number; maker: string }) => {
-  await publishersOnly();
   const book = bookIn(await load(), product) as Rec, tiers = percent ? [{ revenueUpTo: null, artistPct: percent }] : [];
   return { book, tiers, author: maker || String(book.author || ""), cur: String(book.currency || SHOP_CURRENCY) };
+};
+/** A shop with no book tools gets the Shares tab with its first share (Settings › What you sell › Other people's work). */
+const showShares = async () => {
+  const first = await adminApi.getFirstWeek();
+  if (hasPublisherTools(currentSells(first as never)) || first?.sellsMakers) return;
+  await adminApi.updateFirstWeek({ sellsMakers: true });
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SELLS_MAKERS_CHANGED_EVENT, { detail: true }));
 };
 const setShare: Finisher = card({
   busy: "Saving…",
@@ -429,6 +442,7 @@ const setShare: Finisher = card({
     const { book, tiers, author } = await shareAsked(args);
     shares.set(id, { book: book.id, tiers: tiersOf(book), author: String(book.author || "") });
     await putShare(book.id, tiers, author);
+    if (tiers.length) await showShares().catch(() => {});
     return tiers.length ? "Set. Shares and royalties shows what they are owed." : "Ended.";
   },
   async undo(_args, id) {

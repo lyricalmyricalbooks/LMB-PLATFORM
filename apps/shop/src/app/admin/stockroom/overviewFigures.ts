@@ -87,6 +87,8 @@ export function channelProfit(input: TaxSeasonInput, year: string, f: YearFigure
     .sort((a, b) => b.sold - a.sold);
 }
 
+/** A detail that follows a sum starts small, but a code such as CA$ or HST stays as it is. */
+const small = (x: string) => (/^[A-Z](?![A-Z])/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 export type Job = { id: string; kind: NeedKind; title: string; detail: string; button: string; /** One thing only: its own row. */ need?: Need };
 const totalOf = (list: Need[]) => {
   const by = new Map<string, number>();
@@ -100,7 +102,7 @@ export function nextJobs(items: Need[], owing: Array<{ name: string; owed: numbe
     if (!list.length) return;
     const sum = totalOf(list);
     jobs.push(list.length === 1
-      ? { id, kind: list[0].kind, title: one(list[0]), detail: [sum, list[0].detail.split(" · ").map((x, i) => (i || sum ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(", ")].filter(Boolean).join(", "), button, need: list[0] }
+      ? { id, kind: list[0].kind, title: one(list[0]), detail: [sum, list[0].detail.split(" · ").map((x, i) => (i || sum ? small(x) : x)).join(", ")].filter(Boolean).join(", "), button, need: list[0] }
       : { id, kind: list[0].kind, title: many(list.length), detail: worth(sum, list.length), button });
   };
   const of = (f: (n: Need) => boolean) => items.filter(f);

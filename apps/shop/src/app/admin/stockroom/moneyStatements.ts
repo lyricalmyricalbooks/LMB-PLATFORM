@@ -2,7 +2,7 @@
 // 90 days and the year-end tax pack. Pure: every figure comes from rules the money pages already use (the ledger in
 // moneyReports.ts, stock value in stockValue.ts, invoices in invoiceMake.ts, sales tax in taxPeriods.ts, artist shares in
 // ArtistPayouts.tsx, the year report in yearReport.ts), so a number here is the number those pages show. The page is
-// ReportsPage.tsx; nothing here writes anything.
+// ReportsView.tsx; nothing here writes anything.
 import { chargesBetween, normalizeRecurring, recurringStatus } from "@stockroom/recurring.js";
 import { receiptRefsOf } from "@stockroom/receipt-storage.js";
 import { toCsv } from "@stockroom/csv.js";
@@ -10,7 +10,7 @@ import { toCsv } from "@stockroom/csv.js";
 import { documentFrame, documentPage, documentTable, documentTotals } from "../../../shared/documentKit";
 
 import type { BookkeepingOrder } from "../../../shared/bookkeeping";
-import { artistRows } from "./ArtistPayouts";
+import { makerList } from "./makers";
 import { invoiceList } from "./invoiceMake";
 import { billList } from "./bills";
 import { moneyDue } from "./moneyDue";
@@ -19,6 +19,8 @@ import { stockValue } from "./stockValue";
 import type { StockroomRecords } from "./stockroomData";
 import { pendingList } from "./taxPending";
 import { dueOf, filingsOf, taxPeriodModel, taxReportRows, type TaxPeriod } from "./taxPeriods";
+import { returnsCsv, salesTaxReturns } from "./salesTaxReturns";
+import { taxPosition, type ShopSalesTax } from "./salesTaxOwed";
 import { yearFigures } from "./yearReport";
 import type { MoneySources } from "./moneyReports";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -87,6 +89,7 @@ export type BalanceSheet = {
 
 export type StatementInput = {
   records: StockroomRecords; sources: MoneySources; orders: BookkeepingOrder[] | null; today: string;
+  /** The Sales tax answers, once the shop collects: what it owes then comes from its returns, not from plain quarters. */ salesTax?: ShopSalesTax | null;
 };
 
 const firstYearOf = (rows: Row[], today: string) => {
@@ -96,10 +99,10 @@ const firstYearOf = (rows: Row[], today: string) => {
 
 /**
  * What the business owns and owes on `asOf`. Cash is worked out from the records (money in less money out, less what
- * customers still owe, plus sales tax held for the government), not read from a bank. Stock and artist shares are
+ * customers still owe, plus sales tax held for the government), not read from a bank. Stock and makers' shares are
  * today's figures: the stockroom keeps no count for past days, and a past date says so.
  */
-export function balanceSheet({ records, sources, orders, today }: StatementInput, asOf: string): BalanceSheet {
+export function balanceSheet({ records, sources, orders, today, salesTax }: StatementInput, asOf: string): BalanceSheet {
   const model = taxCenterModel(sources, "all", new Date(`${today}T12:00:00`));
   const base = model.baseCurrency;
   const fx = sources.fxRateCache;
@@ -124,29 +127,36 @@ export function balanceSheet({ records, sources, orders, today }: StatementInput
     owedToYou += v.value; invoiceCount += 1;
   }
 
-  const taxOwing = orders ? unfiledSalesTax({ orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, asOf, firstYear: firstYearOf(model.rows, today) }) : [];
-  const taxHeld = taxOwing.reduce((s, t) => s + t.taxCents, 0) / 100;
+  const returns = orders && salesTax?.setup.registered ? taxPosition({ tax: salesTax, orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, asOf }) : null;
+  const taxOwing = orders && !returns ? unfiledSalesTax({ orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, asOf, firstYear: firstYearOf(model.rows, today) }) : [];
+  // The tax still sitting with your cash, and what of it goes to the tax office (less the tax you paid on costs).
+  const taxHeld = returns ? returns.heldCents / 100 : taxOwing.reduce((s, t) => s + t.taxCents, 0) / 100;
+  const taxDue = returns ? returns.owedCents / 100 : taxHeld;
+  const taxNote = returns ? returns.lines.filter((l) => l.cents > 0).map((l) => l.label).join(", ") : taxOwing.map((t) => t.period.label).join(", ");
   if (!orders) notes.push("Website orders didn't load, so sales tax collected online is left out.");
 
   const stock = stockValue(records.books as Row[], sources.states, fx).totals.totalAssetValueCostCAD;
   const stockInBase = toBase(stock, SHOP_CURRENCY, base, fx);
 
-  let shares = 0;
-  for (const a of artistRows(records)) {
-    if (a.direction !== "to-artist" || !a.owed) continue;
-    const v = toBase(a.owed, a.currency, base, fx);
+  // A maker's products net out to one amount, as the Shares page pays them; money they had ahead of sales is still yours.
+  let shares = 0, ahead = 0;
+  for (const a of makerList(records)) {
+    if (!a.owed) continue;
+    const v = toBase(Math.abs(a.owed), a.currency, base, fx);
     rateMissing ||= v.missing;
-    shares += v.value;
+    if (a.owed > 0) shares += v.value; else ahead += v.value;
   }
 
   const cash = earned - owedToYou + taxHeld;
   const assets: SheetLine[] = [
     { id: "cash", label: "Cash", amount: cents(cash), note: "Money in less money out, from your records" },
     { id: "owed", label: "Owed to you", amount: cents(owedToYou), note: invoiceCount ? `${invoiceCount} unpaid ${invoiceCount === 1 ? "invoice" : "invoices"}` : "No unpaid invoices" },
-    { id: "stock", label: "Stock at cost", amount: cents(stockInBase.value), note: past ? "As counted today" : "Unsold copies at what they cost to make" },
+    { id: "stock", label: "Stock at cost", amount: cents(stockInBase.value), note: past ? "As counted today" : "What is unsold, at what it cost" },
   ];
+  if (cents(ahead)) assets.push({ id: "ahead", label: "Paid ahead to makers", amount: cents(ahead), note: past ? "As it stands today" : "They earn it back, or owe it to you" });
+  if (returns?.backCents) assets.push({ id: "taxback", label: "Sales tax coming back", amount: cents(returns.backCents / 100), note: returns.lines.filter((l) => l.cents < 0).map((l) => l.label).join(", ") });
   const liabilities: SheetLine[] = [
-    { id: "tax", label: "Sales tax to send", amount: cents(taxHeld), note: taxOwing.length ? taxOwing.map((t) => t.period.label).join(", ") : "Nothing unfiled" },
+    { id: "tax", label: "Sales tax to send", amount: cents(taxDue), note: taxDue > 0 ? taxNote : "Nothing to send" },
   ];
   // Supplier bills dated on or before the day and not paid by then (paying one logs the expense, so cash already has it).
   let bills = 0, billCount = 0;
@@ -163,9 +173,9 @@ export function balanceSheet({ records, sources, orders, today }: StatementInput
     liabilities.push({ id: "bills", label: "Bills to pay", amount: cents(bills), note: billCount ? `${billCount} unpaid ${billCount === 1 ? "bill" : "bills"}` : "All paid" });
   }
   if (shares || (records.books as Row[]).some((b) => Array.isArray(b.profitTiers) && b.profitTiers.length)) {
-    liabilities.push({ id: "shares", label: "Owed to artists", amount: cents(shares), note: past ? "As it stands today" : "Shares not settled yet" });
+    liabilities.push({ id: "shares", label: "Owed to makers", amount: cents(shares), note: past ? "As it stands today" : "Shares not settled yet" });
   }
-  if (past) notes.push("Stock and artist shares are today's figures: past counts aren't kept.");
+  if (past) notes.push("Stock and makers' shares are today's figures: past counts aren't kept.");
   if (rateMissing || model.notes.missing) notes.push("Some amounts have no exchange rate yet and are counted 1 to 1.");
 
   const totalAssets = cents(assets.reduce((s, l) => s + l.amount, 0));
@@ -251,7 +261,10 @@ export function cashForecast(input: StatementInput, sheet: BalanceSheet = balanc
     add({ date: at(when), label: String(p.desc || "Expected cost"), kind: "out", source: "pending", late: !!when && when < today }, amount, String(p.currency || base));
   }
 
-  if (input.orders) {
+  if (input.orders && input.salesTax?.setup.registered) {
+    const { due } = taxPosition({ tax: input.salesTax, orders: input.orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, asOf: today });
+    for (const d of due) if (d.day <= end) items.push({ date: at(d.day), label: d.label, kind: "out", amount: cents(d.cents / 100), source: "tax", late: d.day < today });
+  } else if (input.orders) {
     for (const t of unfiledSalesTax({ orders: input.orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, asOf: end, firstYear: firstYearOf(model.rows, today) })) {
       // Only quarters that have ended by the time they're due count; a running quarter's tax is due after the window.
       if (t.due > end) continue;
@@ -355,7 +368,7 @@ export type PackFile = { path: string; text: string };
  * under receipts/; `receipts` here is the list that says which receipt is which.
  */
 export function taxPackFiles(input: StatementInput & { pressName: string; year: string; yearReport: { text: string }; taxSeason: { text: string }; ledger: { text: string } }): { files: PackFile[]; receipts: PackReceipt[] } {
-  const { records, sources, orders, today, pressName, year } = input;
+  const { records, sources, orders, today, pressName, year, salesTax } = input;
   const yearEnd = `${year}-12-31`;
   const asOf = yearEnd < today ? yearEnd : today;
   const csv = (rows: unknown[][]) => toCsv(rows, { bom: true, eol: "\r\n" });
@@ -369,10 +382,10 @@ export function taxPackFiles(input: StatementInput & { pressName: string; year: 
     ["Cost of goods sold", m(-figures.cogs)],
     ["Gross profit", m(figures.revenue - figures.cogs)],
     ["Expenses", m(-figures.opex)],
-    ...(figures.shares ? [["Artist shares", m(-figures.shares)]] : []),
+    ...(figures.shares ? [["Makers' shares", m(-figures.shares)]] : []),
     ["Net profit", m(figures.profit)],
     [],
-    ["By item", "Units", "Sales", "Cost per unit", "Cost of goods", "Artist share", "Net"],
+    ["By item", "Units", "Sales", "Cost per unit", "Cost of goods", "Maker's share", "Net"],
     ...figures.bookStats.filter((b) => b.units || b.revenue || b.shares).map((b) => [b.title, String(b.units), m(b.revenue), m(b.unitCost), m(b.cogs), m(b.shares), m(b.net)]),
     ...(figures.fxWaitingCount ? [[], ["Note", `${figures.fxWaitingCount} expenses are waiting for an exchange rate and count 0.`]] : []),
   ]);
@@ -383,14 +396,17 @@ export function taxPackFiles(input: StatementInput & { pressName: string; year: 
 
   const taxRows: unknown[][] = [];
   const filed = filingsOf(sources.taxCenter);
-  if (orders) {
+  // Once the shop collects, its returns for the year say what was charged, filed and paid. Before that, plain quarters.
+  const returns = orders && salesTax?.setup.registered ? salesTaxReturns({ ...salesTax, orders, ledgerRows: model.rows, states: sources.states, taxCenter: sources.taxCenter, currency: base, now: Date.parse(`${today}T17:00:00Z`) }, 60)
+    .filter((r) => r.period.end.startsWith(year) || r.period.start.startsWith(year)) : [];
+  if (orders && !returns.length) {
     const quarters = quartersOf(Number(year)).filter((p) => p.start <= asOf);
     for (const q of quarters) {
       const period = { ...q, end: q.end < asOf ? q.end : asOf };
       const tm = taxPeriodModel({ orders, ledgerRows: model.rows, states: sources.states, period, currency: base });
       taxRows.push(...taxReportRows(tm, period, base), ["Filed", filed[q.id]?.filedAt ? String(filed[q.id].filedAt).slice(0, 10) : "Not marked filed"], []);
     }
-  } else taxRows.push(["Website orders didn't load, so this summary is empty. Download the pack again when you're online."]);
+  } else if (!orders) taxRows.push(["Website orders didn't load, so this summary is empty. Download the pack again when you're online."]);
 
   const yearModel = taxCenterModel(sources, year, new Date(`${today}T12:00:00`));
   const categories = csv([
@@ -413,9 +429,9 @@ export function taxPackFiles(input: StatementInput & { pressName: string; year: 
     `01 Profit and loss ${year}.csv: sales, cost of goods sold, expenses and profit, then each item.`,
     `02 Balance sheet ${asOf}.csv: what the business owned and owed on ${asOf}.`,
     `03 General ledger ${year}.csv: every sale and cost of the year, one line each.`,
-    `04 Sales tax ${year}.csv: website sales tax by quarter, and whether each quarter was marked filed.`,
+    `04 Sales tax ${year}.csv: ${returns.length ? "every sales tax return for the year, line by line, with what was filed and paid" : "website sales tax by quarter, and whether each quarter was marked filed"}.`,
     `05 Expenses by category ${year}.csv: spent and deductible, per category.`,
-    `06 Year report ${year}.csv: every sale and item expense, then cost of goods and artist shares per item.`,
+    `06 Year report ${year}.csv: every sale and item expense, then cost of goods and makers' shares per item.`,
     `07 Tax season file ${year}.csv: revenue by item, in-person sales by day, every expense and payout.`,
     `08 Receipts list ${year}.csv: each receipt, and the file name it has in the receipts folder.`,
     `receipts/: ${receipts.length} receipt ${receipts.length === 1 ? "file" : "files"}, named by date, expense and amount.`,
@@ -430,7 +446,7 @@ export function taxPackFiles(input: StatementInput & { pressName: string; year: 
       { path: `01 Profit and loss ${year}.csv`, text: pl },
       { path: `02 Balance sheet ${asOf}.csv`, text: balanceSheetCsv(sheet, pressName) },
       { path: `03 General ledger ${year}.csv`, text: input.ledger.text },
-      { path: `04 Sales tax ${year}.csv`, text: csv(taxRows) },
+      { path: `04 Sales tax ${year}.csv`, text: returns.length ? returnsCsv(returns) : csv(taxRows) },
       { path: `05 Expenses by category ${year}.csv`, text: categories },
       { path: `06 Year report ${year}.csv`, text: input.yearReport.text },
       { path: `07 Tax season file ${year}.csv`, text: input.taxSeason.text },

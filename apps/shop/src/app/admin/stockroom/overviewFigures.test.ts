@@ -54,5 +54,8 @@ describe("the Overview's figures", () => {
     const jobs = nextJobs([need("r1", "receipt", -5), need("r2", "receipt", -7), need("Clay Co", "bill", -640, { late: true })], [{ name: "Ada", owed: 12, currency: "CAD" }]);
     expect(jobs.map((j) => j.title)).toEqual(["Pay Clay Co", "Pay Ada", "Find 2 receipts"]);
     expect(jobs[2].detail).toMatch(/^Worth .*12/);
+    const one = (detail: string) => nextJobs([{ ...need("t", "tax", -9, { salesTax: true }), detail }])[0].detail;
+    expect(one("Filed · not paid yet")).toMatch(/9.*, filed, not paid yet$/);
+    expect(one("HST · CA$4 more")).toMatch(/, HST, CA\$4 more$/);
   });
 });

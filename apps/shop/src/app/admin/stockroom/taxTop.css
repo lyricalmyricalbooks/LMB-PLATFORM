@@ -77,13 +77,6 @@
 .rp-tax-markfiled:hover:not(:disabled) { filter: brightness(.96); }
 .rp-tax-markfiled:disabled { opacity: .5; cursor: default; }
 .rp-tax-markfiled:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-tax-season { display: grid; gap: var(--rp-space-3); }
-.rp-tax-season p { margin: 0; }
-.rp-tax-season .rp-tax-bar { background: var(--rp-surface-2); }
-.rp-tax-season .rp-tax-bar > span { background: var(--rp-success); }
-.rp-tax-season-foot { font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
-.rp-tax-season-setting { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-tax-season-setting strong { color: var(--rp-text); font-weight: 600; }
 /* Returns (Sales tax plan, 5 December 2026): the return's lines in a dialog, the watch line, a change since filing. */
 .rp-tax-watch { padding: var(--rp-space-3) var(--rp-space-4); border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); }
 .rp-tax-return > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--rp-space-4); }

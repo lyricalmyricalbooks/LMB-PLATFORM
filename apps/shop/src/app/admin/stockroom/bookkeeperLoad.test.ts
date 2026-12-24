@@ -60,7 +60,7 @@ describe("the accountant's books", () => {
 
   it("the desk draws the money pages without their save handlers, so it offers no change", () => {
     const desk = readFileSync(new URL("../BookkeeperDesk.tsx", import.meta.url), "utf8");
-    expect(desk).toContain("load={stockroomApi.loadForBookkeeper}");
+    expect(desk).toContain("await stockroomApi.loadForBookkeeper()");
     expect(desk).not.toMatch(/onTaxCenter|onState|onSaved=/);
     expect(desk).not.toMatch(/stockroomWrite|saveTaxCenter/);
   });

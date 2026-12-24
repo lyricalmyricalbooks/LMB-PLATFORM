@@ -64,9 +64,9 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   // what it holds (Tax centre + Bookkeeping mockup, 5 December 2026).
   { id: "books", label: "Tax & Bookkeeping", description: "What needs you, and how the year is going." },
   { id: "receipts", label: "Tax & Bookkeeping", description: "Every receipt kept, and the ones still missing." },
-  { id: "artists", label: "Tax & Bookkeeping", description: "What each artist or partner has earned, been paid, and is owed." },
+  { id: "artists", label: "Tax & Bookkeeping", description: "What each maker earned and is owed." },
   // Reports (13 November 2026): balance sheet, cash flow forecast and the year-end tax pack.
-  { id: "bkreports", label: "Tax & Bookkeeping", description: "Every download in one place: for tax, your books, stock and planning." },
+  { id: "bkreports", label: "Tax & Bookkeeping", description: "Read, print or download any of them." },
   { id: "intel", label: "Insights", description: "Your best seller, your best channel and what is worth knowing." },
   { id: "customers", label: "Buyers in person", description: "People who bought at fairs, from invoices or by hand." },
   { id: "sheets", label: "Sales spreadsheet", description: "Your stock, sales and costs copied to a Google Sheet in your own Drive." },

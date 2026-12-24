@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { defaultMoneyYear, moneyYears } from "./YearSwitch";
 import { yearPeriods } from "./taxPeriods";
 import { receiptsModel } from "./ReceiptsGrid";
-import { artistRows } from "./ArtistPayouts";
+import { artistRows } from "./makers";
 import type { ExpenseLine } from "./moneyReports";
 import { stockroomPage } from "../combined";
 

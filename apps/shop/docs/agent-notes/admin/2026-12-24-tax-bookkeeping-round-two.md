@@ -68,3 +68,18 @@ or their desk shows another figure.
 - `TaxTop.tsx` no longer draws the Tax centre, only the single pieces the older parts and tests use.
 - A window (`Dialog`) inside a `.rp-board` is hidden on phones: put it after the board.
 - Fixture: `&tax=ca|quick|us|none|notyet`; `&filed=1` (with `tax=ca`) has three sent returns, one unpaid, and "Just me" picked.
+
+## Step 6: Shares, and Reports
+
+- `MakersView.tsx` is the whole Shares tab: the board, the list, `MakerDrawer.tsx` (one person) and `MakerWindows.tsx` (pay,
+  statements, slips, add). It took over from `ArtistPayouts` and `MakerPagesCard`. Pure and tested: `makers.ts` (who, earned, paid,
+  owed; the same person is matched by `makerKey`), `yearSlips.ts` (form and box). Kept as `taxCenter.makers[key]`.
+- The tab shows for book tools, or once `sellsMakers` is on (`WhatYouSellCard.tsx`); the accountant's desk shows it when any share exists.
+- `ReportsView.tsx` picks the report; `ReportPaper.tsx` draws the list and the paper for the owner and the accountant alike.
+  `reportSheets.ts` (pure, tested) turns figures into a `Sheet`: columns, rows, notes, the spreadsheet. A new report is one more
+  function there and one line in `REPORTS`. Columns: `wide` is left out on a phone, `under` is said below the words there instead,
+  `slim` shows only there, `short` never wraps.
+- `salesTaxOwed.ts` is the one answer to "what sales tax is owed on this day"; use it, not `unfiledSalesTax`, for a registered shop.
+- The accountant's copy of the reports is saved about a second after the owner opens Reports (`saveBookkeeperReports`).
+- Fixture: `&accountant=1` for the accountant's desk, reports included. The preview server keeps an old copy of files in
+  `apps/stockroom`: restart it after changing one.

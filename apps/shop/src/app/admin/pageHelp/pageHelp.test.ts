@@ -46,11 +46,13 @@ describe("page help", () => {
     expect(pageHelpFor("nowhere", { books: true })).toBeNull();
   });
 
-  it("speaks the shop's words and keeps book-only parts for bookshops", () => {
+  it("speaks the shop's words, and explains Shares to any shop that sells other people's work", () => {
     const books = pageHelpFor("stockroom/artists", { books: true })!;
     const goods = pageHelpFor("stockroom/artists", { books: false })!;
     expect(books.parts.length).toBeGreaterThan(0);
-    expect(goods.parts).toEqual([]);
+    // Shares has been for any shop since 24 December 2026, so its help is too, in words that fit them all.
+    expect(goods.parts).toEqual(books.parts);
+    expect(JSON.stringify(goods)).not.toMatch(/\b(books?|authors?|artists?)\b/i);
     const catalog = pageHelpFor("catalog", { books: false, w: adminWordsFor("clothing") })!;
     expect(catalog.intro).not.toMatch(/\bbooks?\b/i);
     expect(pageHelpFor("inventory", { books: true })!.intro).toMatch(/title/);

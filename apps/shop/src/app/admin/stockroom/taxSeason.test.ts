@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { calcArtistEarnings } from "@stockroom/earnings.js";
 
 import { artistEarningsInYear, isExpenseAwaitingRate, taxSeasonExport } from "./taxSeason";
-import { inPersonTaxHint, withInPersonTax } from "./TaxSeasonCard";
+import { inPersonTaxHint, withInPersonTax } from "./inPersonTax";
 
 const tiers = [{ revenueUpTo: 100, artistPct: 10 }, { revenueUpTo: null, artistPct: 50 }];
 const salt = { id: "salt", title: "Salt Hours", currency: "CAD", profitTiers: tiers };

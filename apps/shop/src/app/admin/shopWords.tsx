@@ -16,6 +16,8 @@ export const copyWord = (w: (text: string) => string, n: number) => (n === 1 ? (
 export const SELLS_CHANGED_EVENT = "lm-sells-changed";
 /** Fired by Settings › What you sell when a services shop turns "Sell products too" on or off (detail: boolean). */
 export const SELLS_PRODUCTS_CHANGED_EVENT = "lm-sells-products-changed";
+/** Fired by Settings › What you sell when "Other people's work" is switched on or off (detail: boolean). */
+export const SELLS_MAKERS_CHANGED_EVENT = "lm-sells-makers-changed";
 export const ShopSellsContext = createContext<string | null>(null);
 
 export const useShopSells = () => useContext(ShopSellsContext);
