@@ -9,6 +9,7 @@ import type { ServiceSale } from "./serviceSales";
 import { get, ref } from "firebase/database";
 import { collection, doc, getDoc, getDocs, type DocumentReference } from "firebase/firestore";
 import { assembleParts, stitchState } from "@stockroom/merge-state.js";
+import { FIGURE_KEYS } from "@stockroom/bookkeeper-copy.js";
 
 import { stockroomDatabase, stockroomFirestore } from "./stockroomStores";
 import { SHOP_FOLDER } from "../../../lib/shopFolder";
@@ -174,7 +175,7 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
   const rates = c.rates && typeof c.rates === "object" ? c.rates : {};
   return {
     settings: { baseCurrency: homeCurrency(c.baseCurrency), rates },
-    ...Object.fromEntries(["mileage", "carYears", "taxPot", "drives", "closedMonths"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
+    ...Object.fromEntries([...FIGURE_KEYS, "drives", "closedMonths"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
     businessExpenses: Array.isArray(c.businessExpenses) ? c.businessExpenses : [],
     bookkeeperQuestions: Array.isArray(c.questions) ? c.questions : [],
   };

@@ -530,6 +530,18 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "costs-for-income-tax",
+    topic: "Selling",
+    question: "How do I claim my car, my home or a big purchase?",
+    answer: [
+      "Open Expenses and receipts, then Drives and home. Log your business drives, or press Add your home and type the size of the room and what your home costs in a year. We work out the part that belongs to the shop.",
+      "For something you keep for years, such as a computer or a kiln, log the cost, open its menu and choose It's a big purchase. Pick how it's claimed: all at once, a part each year, or the same each year. Already claimed some of it? Type the amount you claimed.",
+      "These figures are for your income tax return. A big purchase still counts in your profit here on the day you paid, and part of your home never changes it. Tax rules change, so check the amounts before you send your return.",
+    ],
+    where: ["Tax & Bookkeeping › Expenses and receipts"],
+    plans: ["shop"],
+  },
+  {
     id: "sales-tax-states",
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",

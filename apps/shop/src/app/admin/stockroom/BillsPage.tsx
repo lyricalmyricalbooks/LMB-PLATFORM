@@ -2,10 +2,10 @@
 // header; the bill form is its own page with the form kit). Paying a bill logs it as an expense in the same save, with
 // the bill's file as the receipt. Rules in bills.ts; every save goes through `updateSetting("taxCenter")` and its
 // result is shown (WRITING.md).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { DataTable, Dialog, EmptyState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TextField, useConfirm, type Column } from "../riso/components";
+import { ActionMenu, DataTable, Dialog, EmptyState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TextField, useConfirm, type Column } from "../riso/components";
 import { Initials, PicName } from "../riso/board";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import {
@@ -25,6 +25,8 @@ import "./money.css";
 import "./sales.css";
 import "./stockroom.css";
 import "./stockists.css";
+import "./moneyInOut.css";
+import "./expenses.css";
 
 type Row = Record<string, any>;
 type Note = { tone: "ok" | "warn" | "error" | "busy"; text: string };
@@ -42,27 +44,29 @@ async function saveTaxCenter(mutate: (tc: Row | null) => Row): Promise<{ ok: tru
     const said = describeResult(result);
     if (result.status === "saved" || result.status === "unchanged") return { ok: true, taxCenter: (result.value as Row) || {}, note: { tone: said.tone, text: said.text } };
     return { ok: false, note: { tone: "error", text: said.text } };
-  } catch (error) {
-    return { ok: false, note: { tone: "error", text: error instanceof Error ? error.message : "That didn't save. Nothing was changed." } };
+  } catch {
+    return { ok: false, note: { tone: "error", text: "That didn't save. Nothing was changed." } };
   }
 }
 
-type Editing = { id: string; form: BillForm; isNew: boolean; fromNote?: string | number; file: string };
+export type BillStart = { id: string; form: BillForm; isNew: boolean; fromNote?: string | number; file: string };
 
-/** `embedded`: a tab inside Expenses and receipts (Tax & Bookkeeping, 5 December 2026): Add a bill sits beside the
- * filters instead of in the page's header, and the tiles are left out (the page's own tiles are above). */
-export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt, embedded = false, onFull }: { initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; embedded?: boolean; /** Told when a bill opens as its own page. */ onFull?: (open: boolean) => void }) {
-  const [taxCenter, setTaxCenter] = useState<Row | null>(initial);
+/** `embedded`: the Bills to pay tab inside Expenses and receipts (24 December 2026): rows like the costs beside it, what is
+ * still to pay first and the paid ones behind one link. The page around it keeps the Tax centre and opens a bill's own page. */
+export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt, embedded = false, readOnly = false, onOpenBill, onSaved }: {
+  initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; embedded?: boolean; /** The accountant only looks. */ readOnly?: boolean;
+  /** Opens a bill as a page of its own, in the page around this one. */ onOpenBill?: (start: BillStart) => void; /** The Tax centre after a save here. */ onSaved?: (taxCenter: Row) => void;
+}) {
+  const [kept, keepTaxCenter] = useState<Row | null>(initial);
+  const taxCenter = embedded ? initial : kept;
+  const setTaxCenter = (tc: Row | null | undefined) => { keepTaxCenter(tc || null); if (tc) onSaved?.(tc); };
   const rows = useMemo(() => sortedBills(taxCenter, today), [taxCenter, today]);
   const summary = useMemo(() => billsSummary(rows), [rows]);
   const [filter, setFilter] = useState<BillFilter>("open");
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const full = !!editing;
-  useEffect(() => { onFull?.(full); return () => onFull?.(false); }, [full, onFull]);
+  const [editing, setEditing] = useState<BillStart | null>(null);
   const [paying, setPaying] = useState<{ bill: Bill; date: string } | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
-  const [ask, confirmNode] = useConfirm();
   // One expense id per bill being paid, fixed before the first try, so a retry can't log it twice.
   const expenseIds = useRef(new Map<string, number>());
   const base = baseCurrencyOf(taxCenter);
@@ -83,24 +87,14 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
     setTaxCenter(r.taxCenter); setPaying(null);
     setNote({ tone: r.note.tone === "ok" ? "ok" : r.note.tone, text: r.note.tone === "ok" ? `${bill.supplier} is paid. It's logged as an expense on ${fmtD(date)}${bill.file ? ", with the bill as its receipt" : ""}.` : r.note.text });
   };
-  const remove = async (bill: Bill) => {
-    if (busy || !(await ask({ title: `Delete the bill from ${bill.supplier}?`, message: "Use this for a bill entered by mistake. Nothing in your books changes.", confirmLabel: "Delete bill" }))) return;
-    setBusy(true);
-    const r = await saveTaxCenter((tc) => deleteBill(tc, bill.id));
-    setBusy(false);
-    if (!r.ok) { setNote(r.note); return; }
-    setTaxCenter(r.taxCenter); setEditing(null); setNote({ tone: "ok", text: "Bill deleted." });
-  };
+  const open = (start: BillStart) => { setNote(null); (onOpenBill || setEditing)(start); };
+  const openBill = (bill: Bill) => open({ id: bill.id, form: billToForm(bill), isNew: false, file: bill.file });
 
-  if (editing) {
-    return <BillEditor start={editing} taxCenter={taxCenter} today={today} upload={upload} onClose={() => setEditing(null)}
-      onDelete={editing.isNew ? undefined : () => { const b = rows.find((r) => r.bill.id === editing.id)?.bill; if (b) void remove(b); }}
-      onSaved={(tc, text) => { setTaxCenter(tc); setEditing(null); setNote({ tone: "ok", text }); setFilter("open"); }} />;
-  }
+  if (editing) return <BillPage start={editing} taxCenter={taxCenter} today={today} upload={upload} onClose={() => setEditing(null)} onChanged={(tc, text) => { setTaxCenter(tc); setEditing(null); setNote({ tone: "ok", text }); setFilter("open"); }} />;
 
   const columns: Column<{ bill: Bill; due: BillDue }>[] = [
     { key: "who", header: "Supplier", lead: true, render: ({ bill }) => <PicName pic={<Initials name={bill.supplier} />}><button type="button" className="rp-sr-open" disabled={bill.status === "paid"}
-      onClick={() => { setNote(null); setEditing({ id: bill.id, form: billToForm(bill), isNew: false, file: bill.file }); }} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button></PicName> },
+      onClick={() => openBill(bill)} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button></PicName> },
     { key: "what", header: "For", phone: "hide", render: ({ bill }) => <>{bill.desc || bill.cat}{bill.ref && <div className="rp-hint">No. {bill.ref}</div>}</> },
     { key: "due", header: "Due", phone: "hide", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(bill.dueDate)}</span> : "—" },
     { key: "amount", header: "Amount", numeric: true, render: ({ bill }) => fmt(bill.amount, bill.currency) },
@@ -110,14 +104,50 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
       : <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton> },
   ];
   const notes = pendingList(taxCenter);
-  const addBill = <PrimaryButton size={embedded ? "sm" : undefined} onClick={() => { setNote(null); setEditing({ id: `bill-${Date.now().toString(36)}`, form: blankBill(base, today), isNew: true, file: "" }); }}>Add a bill</PrimaryButton>;
+  const AddButton = embedded ? SecondaryButton : PrimaryButton;
+  const addBill = <AddButton size={embedded ? "sm" : undefined} onClick={() => open({ id: `bill-${Date.now().toString(36)}`, form: blankBill(base, today), isNew: true, file: "" })}>Add a bill</AddButton>;
+
+  const payDialog = paying && (
+    <Dialog open onClose={busy ? () => undefined : () => setPaying(null)} title={`Mark the bill from ${paying.bill.supplier} paid`} description={fmt(paying.bill.amount, paying.bill.currency)}
+      footer={<><SecondaryButton onClick={() => setPaying(null)} disabled={busy}>Cancel</SecondaryButton><PrimaryButton onClick={pay} busy={busy}>{busy ? "Saving…" : "Mark paid"}</PrimaryButton></>}>
+      <TextField label="Paid on" type="date" value={paying.date} onChange={(e) => setPaying((p) => (p ? { ...p, date: e.target.value } : p))} />
+      <p className="rp-money-note">It's logged as an expense under {paying.bill.cat} on that day{paying.bill.file ? ", with the bill attached as the receipt" : ""}.</p>
+      {note?.tone === "error" && <p className="rp-sr-save" data-tone="error" role="alert">{note.text}</p>}
+    </Dialog>
+  );
+
+  if (embedded) {
+    const showing = rows.filter((r) => (filter === "paid") === (r.bill.status === "paid"));
+    const paid = summary.counts.paid, late = summary.lateCount;
+    return (
+      <>
+        {note && !paying && <p className="rp-sr-save rp-mo-note" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
+        {rows.length > 0 && <div className="rp-ex-lead"><p>{filter === "paid" ? <><b>{paid === 1 ? "1 bill" : `${paid} bills`}</b> paid, each logged as a cost.</> : summary.openCount ? <><b>{moneyText(summary.open)}</b> to pay{late ? `, ${late === 1 ? "1 bill" : `${late} bills`} late` : ""}.</> : "Every bill is paid."}
+          {paid > 0 && <> <button type="button" className="rp-mo-link" onClick={() => setFilter(filter === "paid" ? "open" : "paid")}>{filter === "paid" ? "Back to what’s to pay" : "Show paid bills"}</button></>}</p>{!readOnly && addBill}</div>}
+        {showing.length > 0 && <ul className="rp-ex-list">{showing.map(({ bill, due }) => (
+          <li key={bill.id} className="rp-ex-row" data-tall="">
+            <Initials name={bill.supplier} size={40} />
+            <div className="rp-ex-what"><b>{bill.supplier}</b><small>{[bill.desc || bill.cat, bill.dueDate && bill.status !== "paid" ? `due ${fmtD(bill.dueDate)}` : "", bill.ref ? `No. ${bill.ref}` : ""].filter(Boolean).join(", ")}</small></div>
+            <div className="rp-ex-mid"><StatusBadge tone={TONE[due.state]} glyph={false}>{due.label}</StatusBadge>
+              {!readOnly && bill.status !== "paid" && <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton>}</div>
+            <div className="rp-ex-sum"><b>{fmt(bill.amount, bill.currency)}</b></div>
+            {(!readOnly && bill.status !== "paid") || bill.file ? <ActionMenu label={`More for the bill from ${bill.supplier}`} actions={[
+              ...(!readOnly && bill.status !== "paid" ? [{ label: "Open or change it", onSelect: () => openBill(bill) }] : []),
+              ...(bill.file ? [{ label: "See the bill’s file", onSelect: () => { window.open(bill.file, "_blank", "noopener"); } }] : []),
+            ]} /> : <span />}
+          </li>))}</ul>}
+        {!rows.length && <EmptyState inline sketch="rows" title="No bills yet" description="Add a bill with the day it’s due. You’re told before then, and paying it logs the cost." action={readOnly ? undefined : addBill} />}
+        {payDialog}
+      </>
+    );
+  }
 
   return (
     <div className="rp-sk">
-      {!embedded && <PageActions>{addBill}</PageActions>}
+      <PageActions>{addBill}</PageActions>
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {rows.length ? <>
-        {!embedded && <ul className="rp-sk-tiles" aria-label="Bills at a glance">
+        <ul className="rp-sk-tiles" aria-label="Bills at a glance">
           <li className="rp-sk-tile" data-tone="sky"><span>To pay</span><strong>{moneyText(summary.open) || "Nothing"}</strong>
             <small>{summary.openCount === 1 ? "1 bill" : `${summary.openCount} bills`}</small></li>
           <li className="rp-sk-tile" data-tone={summary.lateCount || summary.soonCount ? "apricot" : undefined}><span>{summary.lateCount ? "Late" : "Due this week"}</span>
@@ -125,35 +155,44 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
             <small>{summary.lateCount ? `${summary.lateCount} past their day` : summary.soonCount ? `${summary.soonCount} due soon` : "Nothing due soon"}</small></li>
           <li className="rp-sk-tile" data-tone="mint"><span>Paid, last 30 days</span><strong>{moneyText(summary.paid30) || "Nothing yet"}</strong>
             <small>Logged as expenses</small></li>
-        </ul>}
+        </ul>
         <div className="rp-bills-tools">
           <Tabs label="Show bills" idPrefix="bill-" value={filter} onChange={setFilter}
             tabs={BILL_FILTERS.map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />
-          {embedded && addBill}
         </div>
-        {/* Inside Expenses and receipts the bills already sit in a card, so the table isn't boxed twice. */}
-        <section className={embedded ? "rp-bills-list" : "rp-card rp-reorder-card"} aria-label="Bills">
+        <section className="rp-card rp-reorder-card" aria-label="Bills">
           {listed.length
             ? <DataTable caption="Bills" columns={columns} rows={listed} rowKey={(r) => r.bill.id} stackOnPhone />
             : <EmptyState inline icon="✅" title={filter === "open" ? "Nothing to pay" : "Nothing here"} description={filter === "open" ? "Every bill is paid." : "No bills with this status."} />}
         </section>
-      </> : <section className={embedded ? "rp-bills-list" : "rp-card rp-reorder-card"}><EmptyState sketch="rows" icon="🧾" title="No bills yet" description="Add a bill from your printer or a supplier with the day it's due. You'll be told before it's due, and paying it logs the expense." action={embedded ? addBill : undefined} /></section>}
+      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🧾" title="No bills yet" description="Add a bill from your printer or a supplier with the day it's due. You'll be told before it's due, and paying it logs the expense." /></section>}
       {notes.length > 0 && <p className="rp-hint">You have {notes.length === 1 ? "a cost" : `${notes.length} costs`} waiting under Expenses and receipts. When the bill comes in, add it here and pick the note: it's cleared for you.</p>}
-      {confirmNode}
-      {paying && (
-        <Dialog open onClose={busy ? () => undefined : () => setPaying(null)} title={`Mark the bill from ${paying.bill.supplier} paid`} description={fmt(paying.bill.amount, paying.bill.currency)}
-          footer={<><SecondaryButton onClick={() => setPaying(null)} disabled={busy}>Cancel</SecondaryButton><PrimaryButton onClick={pay} busy={busy}>{busy ? "Saving…" : "Mark paid"}</PrimaryButton></>}>
-          <TextField label="Paid on" type="date" value={paying.date} onChange={(e) => setPaying((p) => (p ? { ...p, date: e.target.value } : p))} />
-          <p className="rp-money-note">It's logged as an expense under {paying.bill.cat} on that day{paying.bill.file ? ", with the bill attached as the receipt" : ""}.</p>
-          {note?.tone === "error" && <p className="rp-sr-save" data-tone="error" role="alert">{note.text}</p>}
-        </Dialog>
-      )}
+      {payDialog}
     </div>
   );
 }
 
+/** One bill as a page of its own, with Delete for one entered by mistake. */
+export function BillPage({ start, taxCenter, today = todayText(), upload = uploadReceipt, onClose, onChanged }: {
+  start: BillStart; taxCenter: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; onClose: () => void; /** Saved or deleted, with the line that says so. */ onChanged: (taxCenter: Row, text: string) => void;
+}) {
+  const [ask, confirmNode] = useConfirm();
+  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (busy || !(await ask({ title: `Delete the bill from ${start.form.supplier}?`, message: "Use this for a bill entered by mistake. Nothing in your books changes.", confirmLabel: "Delete bill" }))) return;
+    setBusy(true); setError("");
+    const r = await saveTaxCenter((tc) => deleteBill(tc, start.id));
+    setBusy(false);
+    if (r.ok) onChanged(r.taxCenter, "Bill deleted."); else setError(r.note.text);
+  };
+  return <>
+    <BillEditor start={start} taxCenter={taxCenter} today={today} upload={upload} onClose={onClose} onSaved={onChanged} onDelete={start.isNew ? undefined : () => void remove()} />
+    {error && <p className="rp-sr-save" data-tone="error" role="alert">{error}</p>}{confirmNode}
+  </>;
+}
+
 function BillEditor({ start, taxCenter, today, upload, onClose, onSaved, onDelete }: {
-  start: Editing; taxCenter: Row | null; today: string; upload: (file: File, now: number, folder: string) => Promise<string>;
+  start: BillStart; taxCenter: Row | null; today: string; upload: (file: File, now: number, folder: string) => Promise<string>;
   onClose: () => void; onSaved: (taxCenter: Row, text: string) => void; onDelete?: () => void;
 }) {
   const [form, setForm] = useState<BillForm>(start.form);
