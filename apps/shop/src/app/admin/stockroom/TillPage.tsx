@@ -15,6 +15,9 @@ import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
 import { stockroomApi, tillOnlyItems, type StockroomRecords } from "./stockroomData";
+import { CashCount } from "./CashCount";
+import { FairNames } from "./FairNames";
+import { rememberFair } from "./recentFairs";
 import { TillExtrasDialog } from "./TillExtrasDialog";
 import { TillReceiptDialog, type TillReceiptSale } from "./TillReceiptDialog";
 import { withExtraSale } from "./tillExtras";
@@ -299,7 +302,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       <CashFloatDialog open={floatOpen} day={today} now={now} onClose={() => setFloatOpen(false)} />
 
       <EventDialog open={eventOpen} fair={fair} onClose={() => setEventOpen(false)}
-        onSave={(name) => { setFair(saveCurrentFair(name, today) || ""); setEventOpen(false); }} />
+        onSave={(name) => { setFair(saveCurrentFair(name, today) || ""); rememberFair(name); setEventOpen(false); }} />
 
       <EndOfDay open={dayOpen} onClose={() => setDayOpen(false)} records={records} states={states} day={today} fair={fair} waiting={queue.length} />
     </div>
@@ -345,8 +348,7 @@ function CashFloatDialog({ open, day, now, onClose }: { open: boolean; day: stri
     <Dialog open={open} onClose={onClose} title="Cash float" description="Count what is in the drawer before you start selling."
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={save} aria-disabled={!ready || undefined}>Save</PrimaryButton></>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <TextField label="Cash in the drawer at the start" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={value}
-          onChange={(e) => setValue(e.target.value)} hint="Kept on this device for today. End of day checks your count against it." />
+        {open && <CashCount label="Cash in the drawer at the start" value={value} onChange={setValue} hint="Kept on this device for today. End of day checks your count against it." />}
       </form>
       {failed && <p className="rp-till-sheet-warn" role="alert">This browser wouldn't save it. Turn off private browsing and try again.</p>}
     </Dialog>
@@ -372,7 +374,7 @@ function DrawerCount({ record }: { record: TillDay }) {
       {drawer && (
         <>
           <h3>Cash drawer</h3>
-          <TextField label="Count the cash" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          <CashCount label="Cash counted" value={counted} onChange={setCounted} currency={drawer.currency || SHOP_CURRENCY} />
           <div className="rp-till-change" data-tone={result ? (result.status === "balanced" ? "covered" : "short") : undefined} role="status" aria-live="polite">
             <span>Expected {show(expected)}{result ? ` · counted ${show(result.actualCashCents)}` : ""}</span>
             <strong>{!result ? "—" : result.status === "balanced" ? "Balanced" : `${show(Math.abs(result.varianceCents))} ${result.status}`}</strong>
@@ -515,6 +517,7 @@ function EventDialog({ open, fair, onClose, onSave }: { open: boolean; fair: str
       <form onSubmit={(e) => { e.preventDefault(); onSave(name); }}>
         <TextField label="Where you're selling today" hint="Shown with each sale. Forgotten tomorrow." maxLength={80} value={name}
           placeholder="Harbour Fair" onChange={(e) => setName(e.target.value)} />
+        {open && <FairNames value={name} onPick={setName} />}
       </form>
     </Dialog>
   );

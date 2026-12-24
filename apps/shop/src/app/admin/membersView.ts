@@ -1,5 +1,5 @@
 // Admin › Members (beta): the words and small sums the page shows. Pure, so membersView.test.ts covers them.
-import { MAX_PLAN_MINOR, MIN_PLAN_MINOR, MAX_TRIAL_DAYS, MAX_MEMBER_PERCENT, cleanBox, dayOrdinal, type BoxAddress, type MemberState, type PlanBox, type PlanInterval } from "../../shared/membershipRules";
+import { MAX_PLAN_MINOR, MIN_PLAN_MINOR, MAX_TRIAL_DAYS, MAX_MEMBER_PERCENT, MAX_PLAN_NAME, cleanBox, dayOrdinal, type BoxAddress, type MemberState, type PlanBox, type PlanInterval } from "../../shared/membershipRules";
 import type { AdminMember, AdminPlan, PlanInput } from "./membersApi";
 import { dayText } from "./givingView";
 
@@ -79,6 +79,8 @@ export function planFormOf(p: { name: string; description: string; perks: string
     boxOn: !!p.box, boxRows: p.box ? p.box.items.map((i) => ({ bookId: i.bookId, variantId: i.variantId || "", quantity: String(i.quantity) })) : [blankBoxRow()], cutoff: p.box ? String(p.box.cutoffDay) : "15",
   };
 }
+/** A new plan's form from one the shop has. Its price can be changed, which the plan it copies can't. */
+export const copyPlan = (p: Parameters<typeof planFormOf>[0]): PlanForm => ({ ...planFormOf(p), name: `${p.name} copy`.slice(0, MAX_PLAN_NAME), hidden: false });
 /** The form as the server takes it, or the first problem and its field. */
 export function planFromForm(form: PlanForm, money: (minor: number) => string): { plan: PlanInput } | { problem: string; field: "name" | "price" | "trial" | "percent" | "box" } {
   if (!form.name.trim()) return { problem: "Give the plan a name.", field: "name" };

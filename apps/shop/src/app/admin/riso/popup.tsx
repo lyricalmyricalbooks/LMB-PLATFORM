@@ -1,7 +1,7 @@
 // The parts the pop-up windows share (24 December 2026): panels, choices as pills, a week of days with what is free on
 // each, one line that says what will be saved, and the next steps once it is. Look: popup.css.
 import { useId, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { IconButton } from "./components";
 
 /** One panel of a window: a heading and its fields. */
@@ -37,6 +37,18 @@ export function ManyChips<T extends string>({ label, hideLabel, options, value, 
           <button key={o.value} type="button" className="rp-pop-chip" aria-pressed={value.includes(o.value)} aria-label={o.says} disabled={o.disabled} onClick={() => onToggle(o.value)}>{o.label}</button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** How many, with a button either side. `of` names the thing ("How many Harbour Lights"). The box takes any text; the window checks it. */
+export function Stepper({ of, value, onChange, min = 1, max, invalid }: { of: string; value: string; onChange: (v: string) => void; min?: number; max?: number | null; invalid?: boolean }) {
+  const n = Math.floor(Number(value)) || 0;
+  return (
+    <div className="rp-pop-step">
+      <button type="button" aria-label={`One fewer ${of}`} disabled={n <= min} onClick={() => onChange(String(n - 1))}><Minus size={16} aria-hidden /></button>
+      <input type="number" inputMode="numeric" min={min} max={max ?? undefined} step={1} aria-label={`How many ${of}`} aria-invalid={invalid || undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" aria-label={`One more ${of}`} disabled={max != null && n >= max} onClick={() => onChange(String(n + 1))}><Plus size={16} aria-hidden /></button>
     </div>
   );
 }

@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { Dialog, PrimaryButton, SecondaryButton, SelectField, Tabs, TextField } from "../riso/components";
+import { Chips } from "../riso/popup";
 import { fmt } from "@stockroom/money.js";
 import { Package } from "lucide-react";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -13,6 +14,7 @@ import { adjustable, adjustmentPreview, buildAdjustment, withAdjustment, withDis
 
 type Row = Record<string, any>;
 const amount = (n: number) => fmt(n, SHOP_CURRENCY);
+const REASONS: Record<AdjustmentMode, string[]> = { valuation: ["Out of date or hard to sell", "Slightly damaged", "Being discontinued"], disposal: ["Damaged or faulty", "Lost or stolen", "Given away", "Thrown out"] };
 const REASON = { valuation: "Out of date or hard to sell", disposal: "Damaged or faulty" } as const;
 
 /** `items`: only what is unsold and has an exchange rate. `onDone` closes the window and says how it went. */
@@ -57,7 +59,8 @@ export function StockAdjustDialog({ items, books, taxCenter, today, onTaxCenter,
           <TextField label="Date" type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
         </div>
         {mode === "valuation" && <TextField label={`What one would sell for now (${item.currency})`} type="number" min={0} step="0.01" value={form.nrv} onChange={(e) => set({ nrv: e.target.value })} />}
-        <TextField label="Reason" value={form.reason} onChange={(e) => set({ reason: e.target.value })} />
+        <Chips label="Reason" options={REASONS[mode].map((r) => ({ value: r, label: r }))} value={REASONS[mode].includes(form.reason) ? form.reason : null} onChange={(reason) => set({ reason })} />
+        <TextField label="Or in your words" value={form.reason} onChange={(e) => set({ reason: e.target.value })} />
         <TextField label="Proof you keep" placeholder="Photos, a clearance price, a note" value={form.evidence} onChange={(e) => set({ evidence: e.target.value })} />
         <TextField label="Notes (optional)" value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
         <p className="rp-money-note">

@@ -101,6 +101,7 @@ function inFolder(folder, name) {
  */
 export function googleClients({ fetch, token, sleep, today = () => new Date().toISOString().slice(0, 10), everyMs = 2000 }) {
   const call = googleHttp({ fetch, token });
+  const pause = sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const wait = (operation, base) => waitForOperation(call, operation, { pollUrl: (name) => `${base}/${name}`, sleep, everyMs });
 
   const projectNumber = async (projectId) => {
@@ -321,18 +322,29 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
         }
         try {
           await wait(await call("POST", `${FIRESTORE_ADMIN}/projects/${projectId}/databases/${database}:importDocuments`, {
-            body: { inputUriPrefix: `gs://${bucket}/${metadata}` },
+            // The export's folder, not its metadata file: Google adds the file's name itself.
+            body: { inputUriPrefix: `gs://${bucket}/${metadata.slice(0, metadata.lastIndexOf("/"))}` },
           }), FIRESTORE_ADMIN);
         } catch (error) {
           // The caller never learns the name, so the half-made copy is removed here.
-          await this.removeScratch(projectId, database).catch(() => { error.message += `; the scratch copy ${database} was not removed`; });
+          await this.removeScratch(projectId, database).catch((why) => { error.message += `; the scratch copy ${database} was not removed: ${why.message}`; });
           throw error;
         }
         return { database };
       },
       async removeScratch(projectId, database) {
         if (!/^drill-\d{4}-\d{2}-\d{2}$/.test(database)) throw new Error(`${database} is not a drill database; not removing it`);
-        await wait(await call("DELETE", `${FIRESTORE_ADMIN}/projects/${projectId}/databases/${database}`), FIRESTORE_ADMIN);
+        // Google can turn a removal down while the copy is still settling, and once it is gone its operation is too.
+        for (let left = 5; ; left -= 1) {
+          try {
+            await wait(await call("DELETE", `${FIRESTORE_ADMIN}/projects/${projectId}/databases/${database}`), FIRESTORE_ADMIN);
+            return;
+          } catch (error) {
+            if (isNotFound(error)) return;
+            if (left <= 0 || error.status === 403) throw error;
+            await pause(10_000);
+          }
+        }
       },
       // `database` names another of the project's databases (the stockroom's, plan 1.20); its export goes next to the
       // shop's, as backups/<day>/<database>-export.

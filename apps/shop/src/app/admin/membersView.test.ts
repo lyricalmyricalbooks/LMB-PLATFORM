@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { blankPlanForm, nextText, planFormOf, planFromForm, planPriceFromText, stateBadge, trialFromText } from "./membersView";
+import { blankPlanForm, copyPlan, nextText, planFormOf, planFromForm, planPriceFromText, stateBadge, trialFromText } from "./membersView";
 
 const money = (minor: number) => `$${(minor / 100).toFixed(2)}`;
 
@@ -21,6 +21,10 @@ describe("Members page words", () => {
     expect(planPriceFromText("abc", money)).toHaveProperty("problem");
     expect(trialFromText("")).toEqual({ days: 0 });
     expect(trialFromText("61")).toHaveProperty("problem");
+  });
+  test("a copied plan is a new one with the same terms, on show", () => {
+    const plan = { name: "Friends", description: "Hello", perks: ["A"], interval: "year" as const, priceMinor: 9000, trialDays: 7, hidden: true, memberPercent: 15 };
+    expect(planFromForm(copyPlan(plan), money)).toMatchObject({ plan: { ...plan, name: "Friends copy", hidden: false } });
   });
   test("the form round-trips a plan", () => {
     const plan = { name: "Friends", description: "Hello", perks: ["A", "B"], interval: "year" as const, priceMinor: 9000, trialDays: 7, hidden: false, memberPercent: 15 };

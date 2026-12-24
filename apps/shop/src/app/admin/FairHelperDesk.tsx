@@ -4,6 +4,8 @@
 // has it, so no signal never loses one. Nothing else of the shop is read or written: the rules allow only this.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
+import { FairNames } from "./stockroom/FairNames";
+import { rememberFair } from "./stockroom/recentFairs";
 import { FAIR_UNDO_MS } from "@stockroom/fair-mode.js";
 import { helperCopiesLeft, helperDay, helperSaleDoc, newSaleId, type FairMenu, type HelperSale } from "@stockroom/fair-helper.js";
 import { localDay } from "@stockroom/calendar-day.js";
@@ -343,6 +345,7 @@ export function FairHelperDesk({ email, appearance, api = { ...fairStore, cardPa
         <FairDialog open={fairOpen} fair={fair} onClose={() => setFairOpen(false)} onSave={(name) => {
           const clean = name.replace(/\s+/g, " ").trim().slice(0, 80);
           setFair(clean);
+          rememberFair(clean);
           try { localStorage.setItem(FAIR_KEY, JSON.stringify({ name: clean, day: today })); } catch { /* this visit only */ }
           setFairOpen(false);
         }} />
@@ -377,6 +380,7 @@ function FairDialog({ open, fair, onClose, onSave }: { open: boolean; fair: stri
       <form onSubmit={(e) => { e.preventDefault(); onSave(name); }}>
         <TextField label="Today's fair" hint="Shown with each sale. Forgotten tomorrow." maxLength={80} value={name}
           placeholder="Harbour Fair" onChange={(e) => setName(e.target.value)} />
+        {open && <FairNames value={name} onPick={setName} />}
       </form>
     </Dialog>
   );

@@ -1,6 +1,7 @@
 // Admin › Members › Posts for members (M5b): the owner writes to members, for every plan or only some, and can email a
 // new post to them once. Members read the posts for their plan in their account (AccountMembership.tsx). Posts are
 // server-only records (functions/memberships.js `memberPosts`), so every read and change goes through membersAdmin.
+import { Chips } from "./riso/popup";
 import { useEffect, useState } from "react";
 import { Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -85,6 +86,14 @@ function PostDay({ iso }: { iso: string }) {
   return <time className="mbr-day" dateTime={iso.slice(0, 10)} title={full}><span className="rp-sr-only">{full}</span>{full && <><small aria-hidden="true">{month}</small><b aria-hidden="true">{day}</b></>}</time>;
 }
 
+/** First lines to change, for the days the page is blank. Gaps are marked with dots so none goes out unnoticed. */
+const POST_IDEAS = [
+  { label: "What's coming up", title: "What's coming up", body: "Here's what we're working on this month: …\n\nYou'll hear about it before anyone else." },
+  { label: "Behind the scenes", title: "Behind the scenes", body: "This week we've been …\n\nHere's what it looks like while it's still in pieces." },
+  { label: "Members get in first", title: "You get in first", body: "… goes on sale to everyone on …\n\nAs a member, you can get yours from today." },
+  { label: "A thank-you", title: "Thank you", body: "Because of you, this month we could …\n\nThank you for being a member." },
+];
+
 function PostDrawer({ start, plans, onClose, onSaved }: { start: MemberPost | null; plans: AdminPlan[]; onClose: () => void; onSaved: (p: MemberPost) => void }) {
   const [title, setTitle] = useState(start?.title || "");
   const [body, setBody] = useState(start?.body || "");
@@ -96,6 +105,7 @@ function PostDrawer({ start, plans, onClose, onSaved }: { start: MemberPost | nu
   const err = (field: string) => (problem?.field === field ? problem.text : undefined);
 
   const save = async () => {
+    if (body.includes("…")) { setProblem({ field: "body", text: "Fill in the gaps marked with … first." }); return; }
     const planIds = every ? [] : picked;
     if (!every && !planIds.length) { setProblem({ field: "plans", text: "Pick at least one plan, or choose every plan." }); return; }
     const clean = cleanPost({ title, body, planIds, email: !start && email });
@@ -115,6 +125,7 @@ function PostDrawer({ start, plans, onClose, onSaved }: { start: MemberPost | nu
     <Drawer open onClose={onClose} title={start ? "Edit post" : "New post"}
       footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>{start ? "Save" : email ? "Post and email" : "Post"}</PrimaryButton></>}>
       <div className="mbr-form">
+        {!start && !body.trim() && <Chips label="Start with" options={POST_IDEAS.map((i) => ({ value: i.title, label: i.label }))} value={null} onChange={(t) => { const i = POST_IDEAS.find((x) => x.title === t); if (i) { setTitle(i.title); setBody(i.body); setProblem(null); } }} />}
         <TextField label="Title" maxLength={MAX_POST_TITLE} value={title} error={err("title")} onChange={(e) => { setTitle(e.target.value); setProblem(null); }} />
         <TextArea label="What you want to say" rows={10} maxLength={MAX_POST_BODY} hint="Leave an empty line between paragraphs." value={body} error={err("body")} onChange={(e) => { setBody(e.target.value); setProblem(null); }} />
         <fieldset className="mbr-box">

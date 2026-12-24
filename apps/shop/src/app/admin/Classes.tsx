@@ -5,7 +5,7 @@
 // (Dashboard.tsx hides it otherwise). Colophon bento look: bookings.css tiles and classes.css, tokens only.
 import { ServiceArt } from "./BookingSetupTops";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, UserPlus, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Plus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
 import { dialogMark } from "./riso/dialogMark";
@@ -14,7 +14,8 @@ import { TileArt } from "./riso/tileArt";
 import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
 import { classFigures, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
-import { EMPTY_SERVICE, ServiceDialog } from "./Bookings";
+import { copyService, EMPTY_SERVICE, ServiceDialog } from "./ServiceWindow";
+import { StartWindow } from "./riso/makeWindow";
 import { AddToClassDialog } from "./BookingWindows";
 import { addDays, dayOf, isClass, zonedTime, type BookingService, type BookingSettings } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
@@ -36,6 +37,7 @@ export function Classes() {
   const [courseRows, setCourseRows] = useState<Booking[]>([]);
   const [rowsError, setRowsError] = useState("");
   const [editing, setEditing] = useState<BookingService | null>(null);
+  const [starting, setStarting] = useState(false);
   const [openKey, setOpenKey] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -67,7 +69,10 @@ export function Classes() {
 
   if (loadError) return <ErrorState description={loadError} onRetry={load} />;
   if (!setup) return <LoadingState label="Loading your classes" />;
-  const startNew = () => setEditing({ ...NEW_CLASS, order: setup.services.length });
+  const startFresh = () => { setStarting(false); setEditing({ ...NEW_CLASS, order: setup.services.length }); };
+  // The first class has nothing to copy, so it opens straight on the empty form.
+  const startNew = () => (classes.length ? setStarting(true) : startFresh());
+  const copyClass = (s: BookingService) => { setStarting(false); setEditing(copyService(s, setup.services.length)); };
 
   return (
     <div className="bkg-page cls-page">
@@ -166,7 +171,8 @@ export function Classes() {
                     <p className="cls-class-meta">{s.minutes} min · {s.places} places</p>
                   </div>
                   <div className="cls-class-foot"><strong>{s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}</strong>
-                    <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton></div>
+                    <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton>
+                    <IconButton label={`Copy ${s.name}`} onClick={() => copyClass(s)}><Copy size={16} aria-hidden /></IconButton></div>
                 </li>
               ))}
             </ul>
@@ -176,7 +182,10 @@ export function Classes() {
       )}
 
       {open && <ClassListDialog session={open} service={setup.services.find((s) => s.id === open.serviceId) || null} onClose={() => setOpenKey("")} />}
-      {editing && <ServiceDialog service={editing} rooms={setup.settings.rooms} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {starting && <StartWindow title="New class" description="Start from one you already run, or from an empty page." fresh="An empty class" onClose={() => setStarting(false)} onFresh={startFresh}
+        cards={classes.map((s) => ({ id: s.id, title: s.name, photo: s.photo || undefined, art: <TileArt name="calendar" />, note: `${classTimesText(s)} · ${s.places} places` }))}
+        onPick={(id) => { const s = classes.find((x) => x.id === id); if (s) copyClass(s); }} />}
+      {editing && <ServiceDialog key={editing.id || editing.name || "new"} service={editing} rooms={setup.settings.rooms} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </div>
   );
 }

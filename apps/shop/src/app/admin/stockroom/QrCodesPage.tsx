@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { shopProfile } from "../../../lib/shopProfile";
-import { DestructiveButton, Dialog, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
+import { DestructiveButton, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton } from "../riso/components";
 import { usePhotoFinder } from "../productPhotos";
 import { PhotoStack } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
@@ -16,17 +16,13 @@ import { RecordsGate } from "./RecordsGate";
 import { printQr } from "../printQr";
 import { TallySheetDialog } from "./TallySheetDialog";
 import { HangTagsDialog } from "./HangTagsDialog";
+import { NewCodeWindow } from "./NewCodeWindow";
+import { CodePicture } from "./CodePicture";
 import { SaveNoteLine, type SaveNote } from "./SaleWriter";
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
 import "./boards.css";
-
-function CodePicture({ url, size }: { url: string; size: number }) {
-  const [src, setSrc] = useState("");
-  useEffect(() => { let alive = true; qrPicture(url).then((s) => { if (alive) setSrc(s); }).catch(() => { if (alive) setSrc(""); }); return () => { alive = false; }; }, [url]);
-  return src ? <img src={src} alt="" width={size} height={size} className="rp-qr-picture" /> : <span className="rp-qr-picture" style={{ width: size, height: size }} aria-hidden />;
-}
 
 export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCodesStore.save, siteUrl = shopProfile.siteUrl }: {
   records: StockroomRecords; onOpen?: NativePageProps["onOpen"];
@@ -61,7 +57,9 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
     const problem = newCodeProblem(draft.name, draft.url, mine);
     if (problem) { setErrors(problem); return; }
     const code = newOwnCode(draft.name, draft.url);
-    if (await keep([...mine, code], `Code made: ${code.name}.`)) setAdding(false);
+    if (!(await keep([...mine, code], `Code made: ${code.name}.`))) return;
+    // Straight to the code itself, where Print and Download are.
+    setAdding(false); setOpen(qrCodeList({ books: [], siteUrl, own: [code] }).find((c) => c.id === code.id) || null);
   };
   const remove = async (code: QrCode) => { if (await keep(mine.filter((c) => c.id !== code.id), `Code removed: ${code.name}.`)) setOpen(null); };
   const print = async (code: QrCode) => {
@@ -132,15 +130,7 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
         )}
       </Drawer>
 
-      <Dialog open={adding} onClose={busy ? () => {} : () => setAdding(false)} title="New code" description="A code that opens any link: a sign-up form, a poster, a price list."
-        footer={<><SecondaryButton onClick={() => setAdding(false)} disabled={busy}>Cancel</SecondaryButton><PrimaryButton onClick={add} busy={busy}>Make code</PrimaryButton></>}>
-        <form className="rp-sr-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-          <TextField label="Name" value={draft.name} error={errors.name} placeholder="Join the mailing list" onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-          <TextField label="Link" type="url" inputMode="url" value={draft.url} error={errors.url} placeholder="https://" onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))} />
-          <button type="submit" hidden />
-        </form>
-        <SaveNoteLine note={note?.tone === "error" ? note : null} />
-      </Dialog>
+      {adding && <NewCodeWindow siteUrl={siteUrl} draft={draft} errors={errors} busy={busy} problem={note?.tone === "error" ? note : null} onDraft={(d) => { setDraft(d); setErrors({}); }} onClose={() => setAdding(false)} onSave={() => void add()} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Rentals admin rules (rentalsView.ts): the form round-trips, bad numbers are caught, and the timeline places bars.
 import { describe, expect, test } from "vitest";
-import { blankItem, formFromItem, itemToSave, momentText, rentalTotals, timelineRows, whenText } from "./rentalsView";
+import { blankItem, copyItem, formFromItem, itemToSave, momentText, rentalTotals, samplePrices, timelineRows, whenText } from "./rentalsView";
 import { cleanRentalItem, type RentalItem } from "../../shared/rentalRules";
 import type { AdminRental } from "./rentalsApi";
 
@@ -15,6 +15,15 @@ describe("rentals admin", () => {
     expect(cleanRentalItem(itemToSave(formFromItem(item)), "kayak001")).toEqual(item);
     expect(itemToSave({ ...blankItem(), day: "ten" })).toEqual({ problem: "Type prices as amounts, like 25 or 12.50." });
     expect(itemToSave({ ...blankItem(), units: "1.5" })).toEqual({ problem: "Use whole numbers for units, lengths and days." });
+  });
+  test("a copy is a hidden new item with nothing in repair", () => {
+    expect(copyItem({ ...item, repair: [1] })).toMatchObject({ id: "", name: "Kayak copy", status: "draft", repair: [], day: "40.00", week: "200.00" });
+  });
+  test("a few usual lengths show their price as it is typed, inside the shortest and longest", () => {
+    const money = (m: number) => `$${m / 100}`;
+    const form = { ...formFromItem(item), minLength: "1", maxLength: "7" };
+    expect(samplePrices(form, money).map((x) => x.price)).toEqual(["$40", "$120", "$200"]);
+    expect(samplePrices({ ...form, day: "" }, money)).toEqual([]);
   });
   test("one moment reads in the shop's own time", () => {
     expect(momentText(Date.parse("2026-12-24T02:30:00Z"), "America/Toronto")).toBe("Wed, Dec 23, 9:30 PM");

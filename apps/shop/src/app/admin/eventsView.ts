@@ -62,6 +62,45 @@ export function formFromEvent(event: AdminEvent, zone: string): EventForm {
   };
 }
 
+/** The day a copy starts on: the same weekday, at least a week after both today and the one it copies. */
+export function nextDateFor(event: Pick<AdminEvent, "start">, zone: string, nowMs: number): string {
+  const was = dayOf(Date.parse(event.start), zone);
+  const today = dayOf(nowMs, zone);
+  const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
+  const from = addDays(was > today ? was : today, 7);
+  return addDays(from, (weekday(was) - weekday(from) + 7) % 7);
+}
+
+export type CopyDate = { day: string; time: string };
+/** A new draft from an event: everything but its date, with ticket and extra ids of its own. Members keep the same head start. */
+export function copyEvent(event: AdminEvent, zone: string, at: CopyDate, places: Record<string, string> = {}): EventForm {
+  const form = formFromEvent(event, zone);
+  const moved = Math.round((Date.parse(`${at.day}T12:00:00Z`) - Date.parse(`${form.day}T12:00:00Z`)) / 86_400_000);
+  return {
+    ...form, ...at, id: "", status: "draft",
+    publicDay: form.publicDay && Number.isFinite(moved) ? addDays(form.publicDay, moved) : "",
+    tickets: form.tickets.map((t) => ({ ...t, id: blankTicket().id, places: places[t.id] ?? t.places })),
+    extras: form.extras.map((x) => ({ ...x, id: blankExtra().id })),
+  };
+}
+
+/** What the form comes to so far: places in all, and the money if every one sells. Unfinished numbers count as none. */
+export function eventTotals(form: Pick<EventForm, "tickets">): { places: number; minor: number; fromMinor: number } {
+  const rows = form.tickets.map((t) => ({ places: Math.max(0, Math.floor(Number(t.places)) || 0), minor: priceMinorOf(t.price) || 0 }));
+  return { places: rows.reduce((n, r) => n + r.places, 0), minor: rows.reduce((n, r) => n + r.places * r.minor, 0), fromMinor: rows.length ? Math.min(...rows.map((r) => r.minor)) : 0 };
+}
+
+/** Places used before, newest first, so a venue is typed once. */
+export function venuesUsed(events: Pick<AdminEvent, "venue" | "address" | "start">[]): { venue: string; address: string }[] {
+  const seen = new Set<string>();
+  return [...events].sort((a, b) => b.start.localeCompare(a.start)).flatMap(({ venue, address }) => {
+    const key = venue.trim().toLowerCase();
+    if (!key || seen.has(key)) return [];
+    seen.add(key);
+    return [{ venue: venue.trim(), address: address.trim() }];
+  }).slice(0, 4);
+}
+
 /** What the form sends to the server, or the first problem in plain words (the server checks everything again). */
 export function eventFromForm(form: EventForm, zone: string): { event: Record<string, unknown> } | { problem: string } {
   if (!form.title.trim()) return { problem: "Give the event a name." };

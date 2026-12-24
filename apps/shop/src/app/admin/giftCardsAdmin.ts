@@ -26,6 +26,7 @@ export function cardNote(card: any, status: GiftCardStatus = giftCardStatus(card
   if (status.key === "disabled") return "Turned off";
   if (status.key === "expired") return `Expired ${shopDayLabel(String(card.expiresOn).slice(0, 10))}`;
   if (status.key === "test") return "Test card";
+  if (card?.sendOn) return card.sendError ? "The email didn't go out" : `Goes out ${shopDayLabel(String(card.sendOn).slice(0, 10))}`;
   const made = createdTime(card);
   const verb = card?.source === "order" ? "Bought" : card?.source === "import" ? "Brought over" : "Issued";
   return made ? `${verb} ${shopDayLabel(shopDate(new Date(made)))}` : verb;
@@ -52,7 +53,7 @@ export function matchesGiftCard(card: any, query: string): boolean {
 }
 
 /** Issue form → server payload, or a list of problems to show. */
-export function issuePayload(form: { amount: string; recipientEmail: string; recipientName: string; message: string; expiresOn: string; note: string; sendEmail: boolean }, today: string = shopDate()):
+export function issuePayload(form: { amount: string; recipientEmail: string; recipientName: string; message: string; expiresOn: string; note: string; sendEmail: boolean; /** Email it on this day instead of now. */ sendOn?: string }, today: string = shopDate()):
   { ok: true; payload: GiftCardBody<"issue"> } | { ok: false; problems: string[] } {
   const problems: string[] = [];
   const amountMinor = dollarsToMinor(form.amount);
@@ -62,6 +63,10 @@ export function issuePayload(form: { amount: string; recipientEmail: string; rec
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) problems.push("Check the recipient's email address.");
   if (form.sendEmail && !email) problems.push("Add the recipient's email to send them the code, or turn off emailing.");
   if (form.expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(form.expiresOn) || form.expiresOn < today)) problems.push("The expiry date must be today or later.");
+  if (form.sendEmail && form.sendOn !== undefined && form.sendOn !== "") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.sendOn) || form.sendOn <= today) problems.push("Pick a day after today to send it on, or choose Now.");
+    else if (form.expiresOn && form.expiresOn < form.sendOn) problems.push("The card would expire before it is sent.");
+  }
   if (problems.length) return { ok: false, problems };
   return {
     ok: true,
@@ -72,7 +77,8 @@ export function issuePayload(form: { amount: string; recipientEmail: string; rec
       ...(form.message.trim() ? { message: form.message.trim().slice(0, 300) } : {}),
       ...(form.expiresOn ? { expiresOn: form.expiresOn } : {}),
       ...(form.note.trim() ? { note: form.note.trim().slice(0, 500) } : {}),
-      sendEmail: !!form.sendEmail && !!email,
+      ...(form.sendEmail && email && form.sendOn ? { sendOn: form.sendOn } : {}),
+      sendEmail: !!form.sendEmail && !!email && !form.sendOn,
     },
   };
 }
@@ -117,3 +123,8 @@ export function giftCardsCsv(cards: any[], { fullCodes = false, today = shopDate
   ]);
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
+
+/** A failure after which the server may still have done the work: the connection dropped, timed out, or it answered with no reason. */
+export const outcomeUnknown = (err: any) => err instanceof TypeError || err?.name === "AbortError"
+  || /network|failed to fetch|load failed|timed? ?out|couldn't be updated\.$/i.test(String(err?.message || ""));
+export const MAYBE_DONE = "This may have gone through. Check the list before trying again.";

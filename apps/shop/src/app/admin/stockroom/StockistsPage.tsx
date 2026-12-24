@@ -8,7 +8,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 
 import { usePhotoFinder } from "../productPhotos";
 import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
-import { Checkbox, Dialog, Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
+import { Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { StockistMoveDialog, type MoveKind } from "./StockistMoveDialog";
@@ -18,11 +18,10 @@ import { toCsv } from "@stockroom/csv.js";
 import { downloadCsv } from "@stockroom/download.js";
 import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
-import { stockistReceiptApi } from "./stockistReceipt";
 import { CountTile, MoreTile, StockistPagesView, type PagesState } from "./StockistPages";
 import { stockistPagesApi, type StockistPageLink } from "./stockistPagesApi";
-import { describeResult, stockroomWriteApi } from "./stockroomWrite";
-import { buildStockists, markInvoicePaid, moneyText, stockistsSummary, type Stockist, type StockistInvoice, type StockistLedgerRow, type StockistsView } from "./stockists";
+import { MarkPaidDialog } from "./MarkPaid";
+import { addMoney, buildStockists, moneyText, stockistsSummary, type Stockist, type StockistInvoice, type StockistLedgerRow, type StockistsView, type Owed } from "./stockists";
 import "./money.css";
 import "./stockroom.css";
 import "./stockists.css";
@@ -154,62 +153,6 @@ type Notice = { tone: "ok" | "warn" | "error"; lines: string[] };
 
 function NoticeLine({ notice }: { notice: Notice }) {
   return <div className="rp-sk-notice" data-tone={notice.tone} role={notice.tone === "error" ? "alert" : "status"}>{notice.lines.map((l) => <p key={l}>{l}</p>)}</div>;
-}
-
-const today = () => new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-
-/** Mark one invoice paid: saved through the stockroom write layer, then (only if ticked) a receipt to the stockist. */
-function PayDialog({ s, inv, onClose, onSaved }: {
-  s: Stockist; inv: StockistInvoice; onClose: () => void; onSaved: (bookId: string, state: Record<string, any>, notice: Notice) => void;
-}) {
-  const w = useShopWords();
-  const email = inv.email || s.email;
-  const [receipt, setReceipt] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<Notice | null>(null);
-  const amount = fmt(inv.total, inv.code);
-  const pay = async () => {
-    if (busy) return;
-    setBusy(true); setProblem(null);
-    let result;
-    try {
-      result = await stockroomWriteApi.saveBookState(inv.bookId, markInvoicePaid(inv.id, Date.now()));
-    } catch (error) {
-      setBusy(false);
-      setProblem({ tone: "error", lines: [error instanceof Error ? error.message : "Nothing was saved. Try again."] });
-      return;
-    }
-    const said = describeResult(result);
-    if (result.status === "refused" || result.status === "failed") {
-      setBusy(false);
-      setProblem({ tone: "error", lines: [said.text, "Nothing was changed."] });
-      return;
-    }
-    const lines = [`${inv.num || "Invoice"} is paid. ${said.text}`];
-    let tone: Notice["tone"] = said.tone;
-    if (receipt && email) {
-      try {
-        const sent = await stockistReceiptApi.send({ to: email, stockistName: s.name, invoiceNum: inv.num, amount, paidOn: today() });
-        lines.push(`Receipt emailed to ${sent.to}.`);
-      } catch (error) {
-        tone = "warn";
-        lines.push(`The receipt wasn't sent: ${error instanceof Error ? error.message : "try again later"}. The payment is still saved.`);
-      }
-    }
-    onSaved(inv.bookId, result.state as Record<string, any>, { tone, lines });
-  };
-  return (
-    <Dialog open onClose={busy ? () => undefined : onClose} title={`Mark ${inv.num || "invoice"} paid`}
-      description={`${amount} from ${s.name}`}
-      footer={<><SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton><InkButton onClick={pay} busy={busy} disabled={busy}>{busy ? "Saving…" : "Mark paid"}</InkButton></>}>
-      <div className="rp-sk-detail">
-        <p className="rp-sk-meta">{w("Clears its sales from what they owe. Paid in another currency? Use the stockroom, which asks for the rate.")}</p>
-        {email ? <Checkbox label={`Email ${email} a receipt`} checked={receipt} onChange={(e) => setReceipt(e.target.checked)} disabled={busy} />
-          : <p className="rp-sk-meta">No email on file, so no receipt.</p>}
-        {problem && <NoticeLine notice={problem} />}
-      </div>
-    </Dialog>
-  );
 }
 
 export function StockistsList({ view, onSaved, onNewInvoice, books, states, pages = "loading", onPages, onRetryPages }: { view: StockistsView; pages?: PagesState; onPages?: (change: (list: StockistPageLink[]) => StockistPageLink[]) => void; onRetryPages?: () => void; onSaved?: (bookId: string, state: Record<string, any>) => void; onNewInvoice?: (stockist: string) => void; books?: Record<string, any>[]; states?: Record<string, any> }) {
@@ -353,7 +296,8 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
       )}
       {!current && notice && <NoticeLine notice={notice} />}
       {current && paying && onSaved && (
-        <PayDialog s={current} inv={paying} onClose={() => setPaying(null)}
+        <MarkPaidDialog invoice={{ ...paying, from: current.name, email: paying.email || current.email }}
+          others={current.invoices.filter((i) => i.payable && i.id !== paying.id).reduce((all: Owed[], i) => { addMoney(all, i.code, i.total); return all; }, [])} onClose={() => setPaying(null)}
           onSaved={(bookId, state, n) => { onSaved(bookId, state); setNotice(n); setPaying(null); }} />
       )}
     </div>

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, CreditCard, Mail, Plus, QrCode } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { NOBODY_YET, PersonFinder, type Who } from "./PersonFinder";
 import { Initials } from "./riso/board";
 import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
 import { CheckInButton } from "./CheckInDialog";
@@ -109,8 +110,9 @@ export function TakePayment() {
 /** Someone at the desk with no booking: the service, their name (an email for the receipt, if they like) and the amount. */
 function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (id: string, url: string, fallback: Booking) => Promise<void> }) {
   const [serviceId, setServiceId] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [who, setWho] = useState<Who>(NOBODY_YET);
+  const [round, setRound] = useState(0);
+  const name = who.name, email = who.email;
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -128,7 +130,7 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
   const typed = amountMinor(amount);
   const amountProblem = typed === null ? "Enter the amount." : Number.isNaN(typed) ? "Enter an amount like 45 or 45.50." : typed < MIN_CARD_MINOR ? `The smallest card payment is ${moneyText(MIN_CARD_MINOR, SHOP_CURRENCY)}.` : "";
   const start = async () => {
-    if (!name.trim()) { setError("Add the client's name."); return; }
+    if (!name.trim()) { setError("Choose who is paying, or add their name."); return; }
     if (amountProblem) { setError(amountProblem); return; }
     setBusy(true);
     setError("");
@@ -139,7 +141,7 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
         id: r.id, serviceId: service.id, serviceName: service.name, minutes: service.minutes, start: now, end: now, customer: { name: name.trim(), email: email.trim() },
         status: "confirmed", payment: "atShop", priceMinor: r.dueMinor, currency: SHOP_CURRENCY, paid: false,
       });
-      setName(""); setEmail("");
+      setWho(NOBODY_YET); setRound((n) => n + 1);
     } catch (e: any) {
       setError(e?.message || "The payment couldn't be started. Please try again.");
     } finally {
@@ -158,9 +160,9 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
         <SelectField label="Service" value={service.id} onChange={(e) => setServiceId(e.target.value)}>
           {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </SelectField>
-        <div className="tp-two">
-        <TextField label="Client's name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <TextField label="Email (optional)" hint="For their receipt." type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+        <div className="tp-who">
+          <p className="rp-pop-label">Who is paying</p>
+          <PersonFinder key={round} value={who} onChange={setWho} needs="name" />
         </div>
         {error && <p className="bkg-error" role="alert">{error}</p>}
         <PrimaryButton className="tp-go" onClick={() => void start()} busy={busy}><QrCode size={18} aria-hidden /> Show QR code</PrimaryButton>

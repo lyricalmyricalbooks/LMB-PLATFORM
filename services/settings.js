@@ -286,3 +286,6 @@ export async function liveSettings({ env = process.env, store } = {}) {
   }
   return current;
 }
+
+/** What a send says while Google sending isn't switched on. The jobs page tells it from a real failure by these words. */
+export const EMAIL_OFF = "Email sending is off: Google sending isn't set up yet (GMAIL_SENDING)";
