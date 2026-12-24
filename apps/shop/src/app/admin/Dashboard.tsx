@@ -1289,7 +1289,7 @@ export function Dashboard() {
               {wallUp && (
                 <span className="rp-open-shop">
                   <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { askToOpen(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
-                    <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open</span>
+                    <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open<span className="rp-open-shop-more"> shop</span></span>
                   </PrimaryButton>
                 </span>
               )}

@@ -45,7 +45,8 @@ export type Ref =
   | { kind: "linkToAdd"; key: string; label: string; footer: boolean }
   | { kind: "look"; field: StyleField }
   | { kind: "label"; key: string; label: string };
-export type SiteFacts = { text: string; refs: Map<string, Ref> };
+/** `ask`: the owner's own words. */
+export type SiteFacts = { text: string; refs: Map<string, Ref>; ask: string };
 
 const MAX_PRODUCTS = 200;
 const LONG = 1200, SHORT = 240;
@@ -253,7 +254,7 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
   if (idOf.size) line([...idOf].map(([b, id]) => { const r = refs.get(id) as Extract<Ref, { kind: "product" }>; return `${id} = ${oneLine(b.title, 80)}${r.categories.length ? `, ${r.categories.join("/")}` : ""}`; }).join("; "));
   if (books.length > MAX_PRODUCTS) line(`and ${books.length - MAX_PRODUCTS} more that aren't listed.`);
   line(`Addresses for buttons: / (home), /collections/all (every product)${pages.filter((p) => p?.status === "published").slice(0, 40).map((p) => `, /page/${p.slug} (${p.title || p.slug})`).join("")}`);
-  return { text: out.join("\n"), refs };
+  return { text: out.join("\n"), refs, ask };
 }
 
 /** The words an added part needs before it can be shown: not the messages and field names it brings itself. */

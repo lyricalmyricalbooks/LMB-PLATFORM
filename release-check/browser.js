@@ -75,8 +75,8 @@ export async function stockroomDiagnosis() {
   return parts.join(", ");
 }
 
-// A home page is there once it shows a product card or a way into the shop: some websites lead with words and links to
-// collections, and have no product cards on their home page (24 December 2026, the candle website on Test Press US).
+// A home page is there once it shows a product card or a way into the shop: a shop with no products
+// yet, or a page built from words and links, has no product cards and is healthy all the same (24 December 2026).
 const HOME_READY = [".fm-card-title", ...["/books/", "/products/", "/collections/", "/book"].map((to) => `main a[href^="${to}"]`)].map((s) => `${s}:visible`).join(", ");
 
 export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutMs = 30_000 }) {

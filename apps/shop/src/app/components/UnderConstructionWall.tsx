@@ -42,6 +42,7 @@ export function UnderConstructionWall() {
       aria-modal="true"
       aria-label={c("ucAria")}
       data-studio-target="copy:Under construction|style:elements" data-studio-label="Under construction wall"
+      style={wallColours(design)}
       className="fixed inset-0 z-[400] flex items-center justify-center overflow-y-auto bg-[var(--bg-color)] p-4 text-[rgb(var(--fg-rgb))]"
     >
       <StorefrontThemeStyle design={design} />
@@ -51,10 +52,10 @@ export function UnderConstructionWall() {
         style={{ backgroundImage: "repeating-linear-gradient(-45deg, var(--accent-color) 0 18px, transparent 18px 36px)" }}
       />
       <div {...regionProps("constructionPanel")} className="relative w-full max-w-[40rem] border-2 border-[var(--rp-outline)] bg-[var(--bg-color)] p-6 shadow-[8px_8px_0_var(--rp-shadow-color)] md:p-10">
-        <span {...regionProps("constructionTag")} className="inline-block -rotate-2 border-2 border-[var(--rp-outline)] bg-[var(--accent-color)] px-3 py-1 font-mono text-[11px] font-black uppercase tracking-[0.25em] text-[var(--btn-text)]">
+        <span {...regionProps("constructionTag")} className="inline-block -rotate-2 border-2 border-[var(--rp-outline)] bg-[var(--btn-bg)] px-3 py-1 font-mono text-[11px] font-black uppercase tracking-[0.25em] text-[var(--btn-text)]">
           {c("ucTag")}
         </span>
-        <h1 {...regionProps("constructionHeading")} className="mt-6 font-[Anton,var(--heading-font,sans-serif)] text-5xl uppercase leading-[0.9] md:text-7xl">
+        <h1 {...regionProps("constructionHeading")} className="mt-6 font-[Anton,var(--heading-font,sans-serif)] text-[clamp(1.625rem,7.2vw,3.5rem)] uppercase leading-[0.95] [overflow-wrap:anywhere]">
           {c("ucHeading")}{" "}
           <span className="text-[var(--accent-color)]">{c("ucHeadingAccent")}</span>
         </h1>
@@ -65,7 +66,7 @@ export function UnderConstructionWall() {
         {email && (
           <a
             href={`mailto:${email}`}
-            className="mt-8 inline-block border-2 border-[var(--rp-outline)] bg-[var(--btn-bg)] px-5 py-3 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-[var(--btn-text)] shadow-[3px_3px_0_var(--rp-shadow-color)] transition-transform hover:-translate-y-0.5"
+            className="mr-3 mt-8 inline-block border-2 border-[var(--rp-outline)] bg-[var(--btn-bg)] px-5 py-3 font-mono text-[11px] font-black uppercase tracking-[0.2em] text-[var(--btn-text)] shadow-[3px_3px_0_var(--rp-shadow-color)] transition-transform hover:-translate-y-0.5"
           >
             {c("ucButton")}
           </a>
@@ -73,7 +74,7 @@ export function UnderConstructionWall() {
         {design?.showUnderConstructionAdmin !== false && (
           <Link
             to="/admin"
-            className="ml-3 mt-8 inline-block border-2 border-[var(--rp-outline)] px-5 py-3 font-mono text-[11px] font-black uppercase tracking-[0.2em] transition-transform hover:-translate-y-0.5"
+            className="mt-8 inline-block border-2 border-[var(--rp-outline)] px-5 py-3 font-mono text-[11px] font-black uppercase tracking-[0.2em] transition-transform hover:-translate-y-0.5"
           >
             {c("ucAdmin")}
           </Link>
@@ -84,6 +85,16 @@ export function UnderConstructionWall() {
   );
 }
 
+/** The shop's accent for the parts drawn in it (nothing else sets it here). Outside Riso Press, the panel's outline and
+ *  shadow are the shop's own too: a design keeps Riso Press's colours even when another template draws the shop. */
+const wallColours = (design: any) => ({
+  "--accent-color": design?.primaryColor || "var(--btn-bg)",
+  ...(design?.themeStyle === "riso" ? {} : {
+    "--rp-outline": design?.templateOutlineColor || "rgb(var(--fg-rgb))",
+    "--rp-shadow-color": design?.templateShadowColor || "var(--accent-color)",
+  }),
+}) as React.CSSProperties;
+
 /** The calm look: the shop's own colours, fonts and logo (or name), centred, with the same buttons. */
 function ShopLookWall({ design, email, extras }: { design: any; email: string; extras: React.ReactNode }) {
   const c = (key: string) => getCopy(design, key);
@@ -92,6 +103,7 @@ function ShopLookWall({ design, email, extras }: { design: any; email: string; e
     <div
       data-fm-store
       data-soon-look="shop"
+      style={wallColours(design)}
       role="dialog"
       aria-modal="true"
       aria-label={c("ucAria")}

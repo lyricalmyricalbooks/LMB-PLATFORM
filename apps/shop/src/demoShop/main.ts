@@ -74,16 +74,14 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   bar.lang = french ? "fr-CA" : "en";
   bar.setAttribute("aria-label", french ? "Boutique fictive" : "Sample shop");
   bar.dataset.demoBar = "";
-  // Centred by its margins, not a shift: a shifted box only gets half the screen to grow into, so the words cut off.
-  bar.style.cssText = "position:fixed;left:0;right:0;bottom:16px;margin:0 auto;width:max-content;z-index:2147483000;display:flex;align-items:center;gap:14px;"
-    + "max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 8px 8px 18px;border-radius:999px;background:#1d1b16;color:#fff;"
+  // In the corner, where openings leave room: centred along the bottom it covered the headline and its links.
+  bar.style.cssText = "position:fixed;right:16px;bottom:16px;width:max-content;z-index:2147483000;display:flex;align-items:center;gap:4px;"
+    + "max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:999px;background:#1d1b16;color:#fff;"
     + "font:500 14px/1.3 Archivo,Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)";
   const words = document.createElement("span");
   words.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  // On a phone the starter's name is left out, so the line never cuts off.
   const small = window.matchMedia("(max-width: 480px)").matches;
-  words.textContent = french ? (small ? "Démo" : starterName + ", boutique fictive")
-    : small ? "Sample" : starterName + ", a sample shop";
+  words.textContent = french ? (small ? "Démo" : "Boutique fictive") : small ? "Sample" : "Sample shop";
   const start = document.createElement("a");
   // Start with this website: sign-up opens with this starter, in this style, already picked.
   const join = new URLSearchParams({ starter: picked.starter, style: picked.style, name: starterName });
@@ -111,7 +109,7 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   other.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:white;text-decoration:underline";
   if (small) {
     // A slim strip above the shop on a phone: floating over it, the bar covered the opening's words.
-    bar.style.cssText += "position:static;width:auto;max-width:none;margin:0;gap:4px;padding:4px 8px 4px 16px;border-radius:0;box-shadow:none";
+    bar.style.cssText += "position:static;width:auto;max-width:none;padding:4px 8px 4px 16px;border-radius:0;box-shadow:none";
     words.style.flex = "1";
   }
   bar.append(words, other, start);
