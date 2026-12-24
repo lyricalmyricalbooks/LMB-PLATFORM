@@ -120,6 +120,20 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
       selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(elementInfo(t,'STUDIO_ELEMENT'));
       return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block});
   },true);
+  // A right click opens Studio's own menu for that spot. Words being typed in keep the browser's (spelling, paste), and so does a
+  // finger held on the page.
+  var menuWords=null;
+  document.addEventListener('contextmenu',function(e){
+    if(mode!=='edit'||e.pointerType==='touch'||closest(e.target,'[contenteditable]'))return;
+    if(closest(e.target,'[data-studio-overlay]')){e.preventDefault();return;}
+    var section=closest(e.target,SEC),region=section?null:closest(e.target,NODE);if(!section&&!region)return;
+    e.preventDefault();e.stopPropagation();if(editing)editing();hideGap();
+    var words=textAtPoint(e),photo=section?photoAt(e.clientX,e.clientY,e.target):null;menuWords=words&&words.editable?words:null;
+    if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,typing:true});}
+    else{selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;draw();send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}
+    var meta=section?canvasMeta():null;
+    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
+  },true);
   // Page structure: every section and built-in region in document order, so Studio can list
   // the real page (header, page content, footer, pop-overs) and point at any part of it.
   var NODE=SEC+',[data-studio-target],[data-store-region]',scanTimer=null,hoverKey=null;
@@ -142,6 +156,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='TYPE_HERE')typeHere(d,30);
+    if(d.type==='MENU_WORDS'&&menuWords){var spot=menuWords;menuWords=null;if(!document.contains(spot.node)&&spot.kind==='section')typeHere({sectionId:spot.sectionId,blockId:spot.blockId,key:spot.key},10);else startTextEdit(spot);}
     if(d.type==='HOVER_NODE'){var h=typeof d.key==='string'?findNode(d.key):null;place(hover,h,h?nodeLabel(h):'');}
     if(d.type==='HIGHLIGHT_NODE'&&typeof d.key==='string'){var n=findNode(d.key);if(!n)return;reveal(n);setTimeout(function(){place(hover,n,nodeLabel(n));},400);}
     if(d.type==='OPEN_OVERLAY'&&(d.overlay==='cart'||d.overlay==='search'||d.overlay==='popup'||d.overlay==='cookie'||d.overlay==='menu'||d.overlay==='close')){window.__studioOpenOverlay=d.overlay;window.dispatchEvent(new CustomEvent('fm:studio-open-overlay',{detail:{overlay:d.overlay}}));scheduleScan();}

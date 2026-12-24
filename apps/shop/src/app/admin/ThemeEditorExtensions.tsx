@@ -1,3 +1,4 @@
+import { choicesFit, FieldName } from "./studio/fieldName";
 import { useRef, useState } from "react";
 import { partOf } from "../features/site/pageParts";
 import { MediaLibraryButton, uploadIntoField, useMediaPicker } from "./studio/mediaPicker";
@@ -35,7 +36,7 @@ function normalizeHexForColorInput(hex: string): string {
  * default applies) must not show its first choice as if it were picked: the owner would read the
  * wrong setting and couldn't pick that first choice (no change event). It shows "Default" instead.
  */
-const UNSET_OPTION_LABEL = "Default (not set)";
+const UNSET_OPTION_LABEL = "Default";
 function needsDefaultOption(options: { value: string }[], value: any): boolean {
   return !options.some(o => o.value === String(value ?? ""));
 }
@@ -58,13 +59,13 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
   const unset = !text.trim();
   const [open, setOpen] = useState(false);
   return (
-    <div>
+    <div className="studio-row-colour">
     <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-unset={unset ? "true" : undefined}>
       <button type="button" className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`} aria-label={`Choose ${label}`} aria-expanded={open} data-colour-open
         onClick={() => setOpen(o => !o)} style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text} />
       <input aria-label={label}
         value={text}
-        placeholder="Not set (uses the default)"
+        placeholder="Default" title={unset ? "Not set: the website’s own colour shows" : undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={tidy ? (e) => {
           // Only tidy things that are meant to be hex ("abc", "#AABBCC", "aabbcc"). Blank must stay
@@ -1682,8 +1683,7 @@ export function BlockListFieldEditor({
 function SelectInput({ field, value, onChange }: { field: { key: string; label: string; options: { value: string; label: string }[] }; value: any; onChange: (v: string) => void }) {
   const { ownFonts = [] } = useStudioPickerData();
   const options = withOwnFonts(field.key, field.options, ownFonts);
-  return <select aria-label={field.label} value={selectValue(options, value)} onChange={(e) => onChange(e.target.value)}
-    className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400">
+  return <select aria-label={field.label} value={selectValue(options, value)} onChange={(e) => onChange(e.target.value)}>
     {needsDefaultOption(options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
     {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
   </select>;
@@ -1714,9 +1714,7 @@ export function BlockFieldEditor({
   const media = useMediaPicker();
 
   const labelEl = (
-    <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
-      {field.label}
-    </label>
+    <FieldName label={field.label} fieldKey={field.key} />
   );
 
   if (isPickerKind(field.kind)) {
@@ -1726,7 +1724,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "text") {
     return (
-      <div>
+      <div className="studio-row">
         {labelEl}
         <input aria-label={field.label}
           value={value || ""}
@@ -1739,7 +1737,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "textarea") {
     return (
-      <div>
+      <div className="studio-row">
         {labelEl}
         <textarea aria-label={field.label}
           value={value || ""}
@@ -1753,7 +1751,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "html") {
     return (
-      <div>
+      <div className="studio-row">
         {labelEl}
         <textarea aria-label={field.label}
           value={value || ""}
@@ -1768,7 +1766,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "color") {
     return (
-      <div>
+      <div className="studio-row" data-beside>
         {labelEl}
         <ColorField label={field.label} value={value} onChange={onChange} tidy />
       </div>
@@ -1777,7 +1775,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "number") {
     return (
-      <div>
+      <div className="studio-row" data-beside>
         {labelEl}
         <input aria-label={field.label}
           type="number"
@@ -1792,11 +1790,11 @@ export function BlockFieldEditor({
     );
   }
 
-  if (field.kind === "select") return <div>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
+  if (field.kind === "select") return <div className="studio-row" data-beside={choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
 
   // image
   return (
-    <div>
+    <div className="studio-row">
       {labelEl}
       {value && (
         <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
@@ -2812,9 +2810,7 @@ export function SectionFieldEditor({
   const media = useMediaPicker();
 
   const labelEl = (
-    <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
-      {field.label}
-    </label>
+    <FieldName label={field.label} fieldKey={field.key} />
   );
 
   if (isPickerKind(field.kind)) {
@@ -2825,7 +2821,7 @@ export function SectionFieldEditor({
   switch (field.kind) {
     case "text":
       return (
-        <div>
+        <div className="studio-row">
           {labelEl}
           <input aria-label={field.label}
             value={value || ""}
@@ -2837,7 +2833,7 @@ export function SectionFieldEditor({
     case "textarea":
     case "html":
       return (
-        <div>
+        <div className="studio-row">
           {labelEl}
           <textarea aria-label={field.label}
             value={value || ""}
@@ -2851,7 +2847,7 @@ export function SectionFieldEditor({
       );
     case "richtext":
       return (
-        <div>
+        <div className="studio-row">
           {labelEl}
           <RichTextEditor
             value={value || ""}
@@ -2863,14 +2859,14 @@ export function SectionFieldEditor({
       );
     case "color":
       return (
-        <div>
+        <div className="studio-row" data-beside>
           {labelEl}
           <ColorField label={field.label} value={value} onChange={onChange} tidy />
         </div>
       );
     case "number":
       return (
-        <div>
+        <div className="studio-row" data-beside>
           {labelEl}
           <input aria-label={field.label}
             type="number"
@@ -2888,13 +2884,9 @@ export function SectionFieldEditor({
       const unset = value === undefined || value === null || value === "";
       const current = unset ? field.min : value;
       return (
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            {labelEl}
-            <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg mb-1.5">
-              {unset ? "Default" : <>{current}{field.suffix || ""}</>}
-            </span>
-          </div>
+        <div className="studio-row" data-beside data-range data-unset={unset || undefined}>
+          {labelEl}
+          <span className="studio-row-value">{unset ? "Default" : <>{current}{field.suffix || ""}</>}</span>
           <input aria-label={field.label}
             type="range"
             min={field.min}
@@ -2902,17 +2894,18 @@ export function SectionFieldEditor({
             step={field.step ?? 1}
             value={current}
             onChange={(e) => onChange(Number(e.target.value))}
-            className={`w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer${unset ? " opacity-50" : ""}`}
+            className="studio-row-slider"
+            style={{ "--at": `${((Number(current) - field.min) / ((field.max - field.min) || 1)) * 100}%` } as React.CSSProperties}
           />
         </div>
       );
     }
-    case "select": return <div>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
+    case "select": return <div className="studio-row" data-beside={choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
     case "toggle": {
       const on = Boolean(value ?? (field as any).defaultValue);
       return (
-        <div className="flex items-center justify-between gap-3 bg-white border border-neutral-200 rounded-xl px-3 py-2">
-          <span className="text-[11px] font-bold text-neutral-700">{field.label}</span>
+        <div className="studio-row" data-beside data-switch>
+          {labelEl}
           <button
             type="button"
             role="switch" aria-checked={on} aria-label={field.label}
@@ -2928,7 +2921,7 @@ export function SectionFieldEditor({
     }
     case "date":
       return (
-        <div>
+        <div className="studio-row">
           {labelEl}
           <input aria-label={field.label}
             type="datetime-local"
@@ -2940,7 +2933,7 @@ export function SectionFieldEditor({
       );
     case "image":
       return (
-        <div>
+        <div className="studio-row">
           {labelEl}
           {value && (
             <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
