@@ -13,7 +13,7 @@ export async function downloadTaxPack({ records, orders, year, today, pressName,
   records: StockroomRecords; orders: Record<string, any>[] | null; year: string; today: string; pressName: string; now?: Date; onReceipt?: (at: number, of: number) => void;
 }): Promise<{ tone: "ok" | "warn"; text: string }> {
   const sources = sourcesOf(records), model = taxCenterModel(sources, year, now), ready = !!orders;
-  const taxInput = { books: records.books as Record<string, any>[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache };
+  const taxInput = { books: records.books as Record<string, any>[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache, serviceSales: sources.serviceSales };
   const { files, receipts } = taxPackFiles({
     records, sources, orders, today, pressName, year,
     yearReport: yearReportCsv(taxInput, year), taxSeason: taxSeasonExport(taxInput, year, { pressName, today }), ledger: ledgerCsvFile(model.rows, model.baseCurrency, now),

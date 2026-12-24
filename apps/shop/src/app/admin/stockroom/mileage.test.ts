@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   driveProblem, drivesCsv, driveToForm, mileageOf, mileageYear, pricedDrives, rateOn, rateText, ratesProblem, removeDrive,
-  saveDrive, saveMileage, tripDrives, withPreset, type DriveForm,
+  saveCar, saveDrive, saveMileage, tripDrives, withPreset, type DriveForm,
 } from "./mileage";
 import { tripReportHtml } from "./tripReport";
 import { yearReportCsv } from "./yearReport";
 
-const cra = { unit: "km", rates: [{ id: "c", from: "2026-01-01", unit: "km", rate: 0.73, tierAfter: 5000, tierRate: 0.67, label: "Canada (CRA) 2026" }] };
+const cra = { unit: "km", method: "rate", rates: [{ id: "c", from: "2026-01-01", unit: "km", rate: 0.73, tierAfter: 5000, tierRate: 0.67, label: "Canada (CRA) 2026" }] };
 const form = (patch: Partial<DriveForm> = {}): DriveForm => ({ date: "2026-03-02", from: "Studio", to: "Printer", purpose: "Pick up books", distance: "20", roundTrip: true, trip: "", stockist: "", ...patch });
 
 describe("mileage", () => {
@@ -42,7 +42,7 @@ describe("mileage", () => {
   });
 
   it("converts a drive logged in kilometres to a rate per mile", () => {
-    const tc = saveDrive(saveMileage({}, withPreset(mileageOf(null), "irs-2026")), null, form({ distance: "16.09344", roundTrip: false }), "km", "a", "x");
+    const tc = saveDrive(saveMileage({}, withPreset(mileageOf({ mileage: { method: "rate" } }), "irs-2026")), null, form({ distance: "16.09344", roundTrip: false }), "km", "a", "x");
     expect(pricedDrives(tc)[0].deduction).toBe(7.25);
   });
 
@@ -92,5 +92,20 @@ describe("mileage", () => {
     expect(csv).toContain(`"Mileage","Spring fair","Vehicle (mileage)"`);
     expect(csv).toContain("Corner Books");
     expect(drivesCsv(mileageYear(tc, "2026").drives, "2026", "CAD").text).toContain("36.50");
+  });
+
+  it("claims the shop's share of the car's real cost in Canada", () => {
+    let tc: Record<string, any> = saveDrive({}, null, form({ distance: "100" }), "km", "a", "x");
+    expect(mileageOf(tc, "CAD").method).toBe("share");
+    expect(mileageOf(tc, "USD").method).toBe("rate");
+    expect(mileageYear(tc, "2026", "CAD").deduction).toBe(0);
+    tc = saveCar(tc, "share", "2026", { total: 1000, unit: "km", costs: 4200 }, "CAD");
+    const y = mileageYear(tc, "2026", "CAD");
+    expect([y.share, y.deduction]).toEqual([0.2, 840]);
+    expect(y.drives[0].deduction).toBe(840);
+    // A total typed too low never claims more than the car cost.
+    tc = saveCar(tc, "share", "2026", { total: 50, unit: "km", costs: 4200 }, "CAD");
+    expect(mileageYear(tc, "2026", "CAD").deduction).toBe(4200);
+    expect(pricedDrives(tc, "CAD")[0].deduction).toBe(4200);
   });
 });

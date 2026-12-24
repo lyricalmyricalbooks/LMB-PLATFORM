@@ -56,14 +56,14 @@ export function YourDataCard({ design, user }: { design: any; user: User }) {
   };
 
   return (
-    <section {...regionProps("accountYourData")} className="glass-card border border-white/5 rounded-[2.5rem] p-10 space-y-4">
-      <h2 className="text-xs font-black tracking-[0.5em] text-white/60 uppercase">{getCopy(design, "yourDataHeading")}</h2>
+    <section {...regionProps("accountYourData")} className="fm-acct-sec fm-acct-part">
+      <h2 className="fm-acct-h2">{getCopy(design, "yourDataHeading")}</h2>
       <p className="text-sm leading-6 fm-muted">{getCopy(design, "yourDataText")}</p>
       {asking ? (
         <AskInline question={getCopy(design, "yourDataEraseConfirm")} yes={getCopy(design, "yourDataErase")} no={getCopy(design, "accountAbort")}
           onYes={ask} onNo={() => setAsking(false)} />
       ) : <div className="flex flex-wrap gap-3">
-        <button type="button" className="fm-track-btn" onClick={download} disabled={state === "busy"}>{getCopy(design, "yourDataDownload")}</button>
+        <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={download} disabled={state === "busy"}>{getCopy(design, "yourDataDownload")}</button>
         <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setAsking(true)} disabled={state === "busy" || state === "asked"}>{getCopy(design, "yourDataErase")}</button>
       </div>}
       {state === "downloaded" && <p role="status" className="text-sm leading-6">{getCopy(design, "yourDataDownloaded")}</p>}

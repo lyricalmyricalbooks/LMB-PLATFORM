@@ -2536,7 +2536,8 @@ async function handleMembershipPricing(req, res) {
 }
 
 // Marketing › Newsletter (newsletterSend.js): who is on the list, and sending to them a page at a time from the sweep.
-const { runNewsletterIssues, newsletterAdminActions, audienceCount, pastBuyerEmails, recipientRows } = require("./newsletterSend");
+const { runNewsletterIssues, newsletterAdminActions, audienceCount, pastBuyerEmails, recipientRows, mailable } = require("./newsletterSend");
+const { newsletterGroups, ORDER_FIELDS: GROUP_ORDER_FIELDS } = require("./newsletterGroups");
 async function newsletterOptedOutIds() {
   const snap = await db.collection("marketing-optout").select().limit(50000).get();
   return new Set(snap.docs.map(d => d.id));
@@ -2551,14 +2552,40 @@ async function listNewsletterSubscribers(afterId, limit, to = "list") {
   return (await newsletterRecipients(to)).filter(r => !afterId || r.id > afterId).slice(0, limit);
 }
 // Past buyers (newsletterSend.js pastBuyerEmails), merged with the list when asked. Read whole: a shop's two years of orders.
+const NEWSLETTER_BUYER_FIELDS = ["customer", "paymentStatus", "paidAt", "createdAt", "isTest", "sandboxPayment", "practiceOrder"];
 async function newsletterRecipients(to) {
   const [list, orders] = await Promise.all([
     to === "buyers" ? Promise.resolve({ docs: [] }) : db.collection("newsletter").limit(20000).get(),
-    db.collection("orders").select("customer", "paymentStatus", "paidAt", "createdAt", "isTest", "sandboxPayment", "practiceOrder").limit(20000).get(),
+    db.collection("orders").select(...NEWSLETTER_BUYER_FIELDS).limit(20000).get(),
   ]);
   return recipientRows(list.docs.map(d => ({ id: d.id, data: d.data() })), pastBuyerEmails(orders.docs.map(d => d.data()), Date.now()), to);
 }
-async function newsletterAudience(to = "list") {
+const customerGroups = newsletterGroups({
+  db, optOutId, currency: () => shopCurrency(),
+  inPersonSales: async () => {
+    const store = require("./inventoryLinkStore");
+    try { return await store.readBooksSoldSince(0); } catch (err) { if (store.connectionProblem(err) === "no-stockroom") return []; throw err; }
+  },
+});
+/** Who is in these saved groups of customers now, and how many of them the mailing list lets the shop write to. */
+async function newsletterGroupMembers(groups, { list, optedOut, orderDocs } = {}) {
+  const [listed, out] = await Promise.all([list || db.collection("newsletter").limit(20000).get().then(s => s.docs), optedOut || newsletterOptedOutIds()]);
+  const reachable = new Set(listed.map(d => mailable(d.data(), out, optOutId)).filter(Boolean));
+  return customerGroups.membersOf(groups, { mayReach: email => reachable.has(email), optedOut: out, orderDocs });
+}
+const newsletterGroupsNow = async (groups, read) => (groups.length ? await newsletterGroupMembers(groups, read) : []).map(({ emails, ...g }) => ({ ...g, audience: emails.size }));
+/** Everyone a newsletter could go to, with how many that is: the orders and the list are read once for all of them. */
+async function newsletterAudiences() {
+  const [list, optedOut, orders, saved] = await Promise.all([
+    db.collection("newsletter").limit(20000).get(), newsletterOptedOutIds(),
+    db.collection("orders").select(...new Set([...NEWSLETTER_BUYER_FIELDS, ...GROUP_ORDER_FIELDS])).limit(20000).get(), customerGroups.saved(),
+  ]);
+  const rows = list.docs.map(d => ({ id: d.id, data: d.data() })), bought = pastBuyerEmails(orders.docs.map(d => d.data()), Date.now());
+  const count = to => audienceCount(recipientRows(rows, bought, to).map(r => r.data), optedOut, optOutId);
+  return { counts: { list: count("list"), buyers: count("buyers"), everyone: count("everyone") }, groups: await newsletterGroupsNow(saved, { list: list.docs, optedOut, orderDocs: orders.docs }) };
+}
+async function newsletterAudience(to = "list", group = null) {
+  if (to === "group") return group ? (await newsletterGroupsNow([group]))[0].audience : 0;
   const optedOut = await newsletterOptedOutIds();
   if (to === "list") {
     const subscribers = await db.collection("newsletter").limit(20000).get();
@@ -2591,7 +2618,7 @@ async function newsletterItems(ids) {
   }));
 }
 const { handleNewsletterAdmin } = newsletterAdminActions({
-  db, requireAdmin, countAudience: newsletterAudience, compileEmailTemplate, loadNotificationSettings, escapeHtml,
+  db, requireAdmin, countAudience: newsletterAudience, savedGroups: customerGroups.saved, groupsNow: newsletterGroupsNow, audiences: newsletterAudiences, compileEmailTemplate, loadNotificationSettings, escapeHtml,
   unsubscribeLink: newsletterUnsubscribeLink, loadItems: newsletterItems, results: ({ id }) => refreshNewsletterResults({ db, id, optOutId }),
   sendEmail: message => lateSendEmail({ ...message, secret: resendSecretValue() }),
 });
@@ -6084,7 +6111,7 @@ exports.unpaidPaymentSweep = onSchedule(
         db, optOutId, compileEmailTemplate, escapeHtml,
         notificationSettings: await loadNotificationSettings(),
         unsubscribeUrl: await newsletterUnsubscribeLink(),
-        countAudience: newsletterAudience, track: await newsletterTracker(),
+        countAudience: newsletterAudience, groupEmails: async group => (await newsletterGroupMembers([group]))[0].emails, track: await newsletterTracker(),
         listSubscribers: listNewsletterSubscribers, optedOutIds: newsletterOptedOutIds,
         sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
       });

@@ -28,6 +28,8 @@ export type StockroomRecords = {
   submissions?: Record<string, { sales?: Record<string, unknown>; expenses?: Record<string, unknown> }>;
   /** What the shop's bookings brought in (serviceSales.ts), added by the money pages' loader (moneyRecords.ts); never saved. */
   serviceSales?: ServiceSale[];
+  /** The card fees of the paid website orders as cost lines (cardFees.ts cardFeeRows), added by the same loader; never saved. */
+  cardFees?: Record<string, any>[];
 };
 
 /** The stockroom's own place in the shop's project, as the page's profile names it (missing: the project's defaults). */
@@ -172,6 +174,7 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
   const rates = c.rates && typeof c.rates === "object" ? c.rates : {};
   return {
     settings: { baseCurrency: homeCurrency(c.baseCurrency), rates },
+    ...Object.fromEntries(["mileage", "carYears", "taxPot", "drives", "closedMonths"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
     businessExpenses: Array.isArray(c.businessExpenses) ? c.businessExpenses : [],
     bookkeeperQuestions: Array.isArray(c.questions) ? c.questions : [],
   };

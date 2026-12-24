@@ -149,6 +149,8 @@ function accountCss(): string {
     `${A} input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
     `${A} form p{text-align:left;font-size:13px;}`,
     `${A} a{${small}font-size:14px;color:var(--muted);}`,
+    // The signed-in account (account/accountStyle.ts): headings in sentence case, as on the pages above.
+    `${X}.fm-acct{--acct-case:none;}`,
   ].join("\n");
 }
 
