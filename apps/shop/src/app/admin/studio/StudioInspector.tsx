@@ -34,11 +34,11 @@ const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop onl
 /** Boxes for what a part says, shows or links to. */
 const SAYS = new Set(["text", "textarea", "html", "richtext", "image", "video", "link", "list"]);
 
-export function StudioInspector({ piece, onPiece, onSaveColours, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   /** One piece of words clicked on the page: its own short panel shows instead of the part's (null = back to the part). */
-  piece?: Piece | null; onPiece?: (next: { key: string } | null) => void;
+  piece?: Piece | null; onPiece?: (next: { key: string } | null) => void; /** Show the page at phone size. */ onPhones?: () => void;
   /** Keeps this part's own colours as a set for other parts. */
   onSaveColours?: (colours: OwnColours) => void;
   section: Section; blockId: string | null; colorSchemes: any[];
@@ -189,7 +189,7 @@ export function StudioInspector({ piece, onPiece, onSaveColours, outcome, showOn
       says={plainField({ ...pieceField, label: "It says" })} goesTo={pieceLink && plainField({ ...pieceLink, label: "It goes to" })}
       colours={{ background: c.background, text: c.text, soft: c.muted, accent: c.accent, button: c.buttonBg, buttonText: c.buttonText }}
       onStyle={(patch, meta) => save({ wordStyles: mergeWordStyle(holder.wordStyles, pieceField.key, patch) }, meta)}
-      onAdd={spare && piece!.button ? () => { save({ [spare.key]: "See more", [linkKeyFor(spare.key, pieceKeys)!]: "/?catalog=true" }, { label: "Add another button" }); onPiece?.({ key: spare.key }); } : undefined} />;
+      onPhones={() => onPhones?.()} onAdd={spare && piece!.button ? () => { save({ [spare.key]: "See more", [linkKeyFor(spare.key, pieceKeys)!]: "/?catalog=true" }, { label: "Add another button" }); onPiece?.({ key: spare.key }); } : undefined} />;
   };
 
   const styleSet = (list: SectionStyleField[], find = "") => <StudioSectionStyle fields={list} settings={section.settings} search={find} onPatch={onPatch} />;
