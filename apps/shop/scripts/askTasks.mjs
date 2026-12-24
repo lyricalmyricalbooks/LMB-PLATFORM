@@ -329,7 +329,7 @@ export const TASKS = [
   t("Put the receipt on the Canva cost from last week", act("expense.receipt", { what: "Canva" })),
   t("Open the till", act("page.open", { place: "stockroom/pos" })),
   // The stockroom, stockists, invoices and quotes (step 7): checked and finished in the owner's browser.
-  t("20 more mugs just came in from the potter", act("stock.received", { product: "mug", how_many: 20 }), act("stock.order_arrived", { lines: "20 x mug" })),
+  t("20 more mugs just came in from the potter", update(set("mug", { stock: 26 })), act("stock.received", { product: "mug", how_many: 20 }), act("stock.order_arrived", { lines: "20 x mug" })),
   t("How many totes do I have at the market stall?", act("stock.show", { product: "tote" })),
   t("Move 10 posters from the studio to the market stall", act("stock.move_place", { product: "poster", how_many: 10, from: "studio", to: "market stall" })),
   t("Stop keeping zines at the market stall", act("stock.close_place", { product: "zine", place: "market stall" })),

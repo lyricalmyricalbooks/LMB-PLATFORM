@@ -254,6 +254,14 @@ describe("a deposit and a pack, said about a service", () => {
     expect(read("Keep 1 to 2 free tomorrow for lunch", "booking.block", { day: "2026-12-23", hours: "12 to 1" }).hours).toBe("1 to 2");
     expect(read("Keep the morning of December 28 to 30 free", "booking.block", { day: "2026-12-28", hours: "9 to 12" }).hours).toBe("9 to 12");
   });
+  it("an answer for whenever the shop is closed is the away reply, not a letter to one customer", () => {
+    for (const words of ["Answer messages while we're closed", "Reply to people when I’m away", "Answer customers after hours"]) expect(read(words, "message.reply", {}), words).toEqual({ action: "booking.away_reply", on: "yes" });
+    expect(read("Stop answering messages while we are closed", "message.reply", {})).toEqual({ action: "booking.away_reply", on: "no" });
+    for (const words of ["Answer the message that's waiting", "Answer the messages that came while we were closed", "Reply to the message asking when we're closed"]) {
+      const out = readAnswer(answer({ kind: "do", action: "message.reply", args: [] }), new Date("2026-12-22T17:00:00Z"), words);
+      expect((out.request || out.open).action, words).toBe("message.reply");
+    }
+  });
   it("shows the visitors when it only named the card", () => {
     const look = (words, more) => readAnswer(answer({ kind: "look", looks: [more] }), new Date("2026-12-22T17:00:00Z"), words);
     expect(look("How many people came to my site last week?", { what: "more", find: "visitors.show", from: "2026-12-14" }).open).toEqual({ action: "visitors.show", period: "last week" });
