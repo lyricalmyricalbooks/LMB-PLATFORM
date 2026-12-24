@@ -47,7 +47,7 @@
 .rp.cl .cr-mk-from li { display: grid; grid-template-columns: 44px minmax(0, 230px) minmax(60px, 1fr) 84px 104px 112px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--rp-border); font-size: 15px; }
 .rp.cl .cr-mk-from li:first-child { border-top: 0; }
 .rp.cl .cr-mk-from li > :is(a, b:nth-child(2)) { font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--rp-text); overflow-wrap: break-word; }
-.rp.cl .cr-mk-from a { text-decoration: none; }
+.rp.cl .cr-mk-from li > a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
 .rp.cl .cr-mk-from a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rp.cl .cr-mk-bar { height: 10px; border-radius: 99px; background: var(--cl-track); overflow: hidden; }
 .rp.cl .cr-mk-bar i { display: block; height: 100%; border-radius: inherit; background: var(--cl-bar-sky); }
@@ -225,7 +225,9 @@
   .rp.cl .cr-mk-from .cr-mk-visits { grid-column: 2; grid-row: 2; text-align: left; color: var(--rp-text-muted); }
   .rp.cl .cr-mk-from .cr-mk-shops { grid-column: 3; grid-row: 1; }
   .rp.cl .cr-mk-from .cr-mk-spent { display: block; grid-column: 3; grid-row: 2; }
-  .rp.cl .cr-mk-from li > :is(a, b:nth-child(2)) { display: flex; align-items: center; min-height: 26px; }
+  .rp.cl .cr-mk-from li > b:nth-child(2) { display: flex; align-items: center; min-height: 26px; }
+  /* Easy to press, without pushing the line under it away. */
+  .rp.cl .cr-mk-from li > a { margin: -9px 0; padding: 9px 0; }
   .rp.cl .cr-tile.cr-mk-empty { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 24px; }
   .rp.cl .cr-mk-empty > img { width: 180px; grid-row: 1; }
   .rp.cl .cr-mk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
