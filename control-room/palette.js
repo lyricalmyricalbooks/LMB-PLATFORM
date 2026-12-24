@@ -26,7 +26,7 @@ export const GROUPS = [
   { id: "inbox", name: "Inbox", tabs: [
     { words: "Questions", pages: [["support"]] },
     { words: "Lost access", pages: [["recovery"]] },
-    { words: "Sent to shops", pages: [["messages"]] },
+    { words: "Emails and news", pages: [["messages"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
@@ -79,7 +79,7 @@ export const PLACES = Object.freeze([
   { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
   { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
-  { words: "Messages sent to shops", go: "messages", group: "Inbox", keywords: "announcement banner email notice brands 30 days terms" },
+  { words: "Emails and news to shops", go: "messages", group: "Inbox", keywords: "sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },
@@ -119,7 +119,7 @@ export const PLACES = Object.freeze([
 export const ACTIONS = Object.freeze([
   { words: "Ask about your shops", run: "ask", keywords: "ask question ai helper assistant" },
   { words: "Invite a shop", run: "invite", keywords: "new shop invite someone to sign up" },
-  { words: "Tell your shops something new", go: "message-form", keywords: "write to every shop send a message to brands announcement news notice email picture" },
+  { words: "Tell your shops something new", go: "messages/new", keywords: "write to every shop email newsletter send a message to brands announcement news notice email picture" },
   { words: "Open a shop’s admin…", run: "act-as", keywords: "act as a shop impersonate view shop admin" },
   { words: "Open the test shops", go: "test-lab", keywords: "open test lab day-1 billing preview" },
   { words: "Check new shops can be made", go: "opening-doctor", keywords: "run the shop setup check stuck signup rescue opening doctor" },

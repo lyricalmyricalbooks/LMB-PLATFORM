@@ -36,7 +36,7 @@ import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { growthLine, renderFound, renderHouses, renderJourney, renderWhatIf } from "./ui/growthUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
-import { buildNews, sentRow } from "./ui/newsUi.js";
+import { createLettersPage } from "./ui/lettersPage.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
@@ -268,7 +268,6 @@ async function load() {
 
     await loadTags();
     await loadJobs();
-    await loadMessages();
     await loadCosts();
     await loadUsage();
     await loadSetup();
@@ -3155,6 +3154,7 @@ function pageFor(hash) {
   if (id === "shop") id = "shops";
   if (id.startsWith("shop/")) id = "shop";
   if (id.startsWith("ticket/")) id = "support";
+  if (id.startsWith("messages/")) id = "messages";
   id = ALIASES[id] ?? id;
   const page = PAGES.find((p) => p.dataset.page === id) ?? document.getElementById(id)?.closest("[data-page]");
   return page && (shellRole !== "backup" || page.dataset.page === "runbook") ? page : null;
@@ -3186,7 +3186,7 @@ function route() {
   }
   syncShopRoute();
   // A link to something on the page (the test shop, the stuck sign-ups) scrolls to it, opening "More on Today" if it is in it.
-  const target = id === page.dataset.page || /^(shop|ticket)\//.test(id) ? null : document.getElementById(id);
+  const target = id === page.dataset.page || /^(shop|ticket|messages)\//.test(id) ? null : document.getElementById(id);
   if (target && target !== page && page.contains(target)) {
     const fold = target.closest("details");
     if (fold) fold.open = true;
@@ -3204,7 +3204,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), week: () => loadWeek(), support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4202,50 +4202,12 @@ Object.assign(ACTIVITY_WORDS, {
 const audienceWords = (audience) => (audience.all ? "every shop" : audience.tests ? "your test shops" : audience.sells ? `shops that ${audience.sells === "services" ? "take bookings" : "sell products"}` : audience.shopIds ? (audience.shopIds.length > 2 ? plural(audience.shopIds.length, "shop") : audience.shopIds.map(nameOf).join(" and ")) : audience.plan ? `every shop on ${PLAN_WORDS[audience.plan] ?? audience.plan}` : nameOf(audience.shopId));
 const NOTICE_WORDS = { "price-rise": "a price rise", "new-helper": "a new helper company", "terms-change": "a change to the terms" };
 
-// ── Inbox › Sent to shops (control-room/messages.js): news on shops' Home, the cards sent, and the promised notices. ──
-let newsForm = null;
-async function loadMessages() {
-  try {
-    const { messages, notices = [], places = [], reach = {} } = await api("GET", "/control/messages");
-    newsForm ??= buildNews({
-      el, places, reach, noticeWords: NOTICE_WORDS, owner: myName(),
-      shops: allShops.filter((s) => s.status === "live" && !isGone(s)).sort((a, b) => a.pressName.localeCompare(b.pressName)),
-      onSend: async (message, { emailed: byEmail }) => {
-        const { shops, emailed, failed = [] } = await api("POST", "/control/messages/add", message);
-        status.textContent = `On Home in ${plural(shops, "shop")}${byEmail ? `, and emailed to ${plural(emailed, "owner")}` : ""}.${failed.length ? ` ${plural(failed.length, "shop")} didn’t take it yet (${failed.map(nameOf).join(", ")}). It’s tried again within the hour.` : ""}`;
-        await loadMessages();
-        return shops;
-      },
-      askYes,
-    });
-    if (!$("#message-form").childElementCount) { fill($("#message-form"), newsForm.form); fill($("#news-preview"), ...newsForm.preview); }
-    const takeDown = (m) => {
-      const end = button("Take it down", "secondary", { className: "rp-btn rp-btn-secondary cr-row-btn cr-outline" });
-      end.addEventListener("click", async () => {
-        if (!(await askYes("Take this down now? It leaves every shop’s Home.", { yes: "Take it down" }))) return;
-        end.disabled = true;
-        try {
-          await api("POST", "/control/messages/end", { id: m.id });
-          status.textContent = "It’s down.";
-          await loadMessages();
-        } catch (failure) {
-          status.textContent = failure.message;
-          end.disabled = false;
-        }
-      });
-      return end;
-    };
-    const line = (m) => sentRow({ el, message: m, to: audienceWords(m.audience), shop: shopOf(m.audience.shopId), when: dateOnly, action: m.state === "ended" ? null : takeDown(m) });
-    fill($("#messages"),
-      board({ el }, { title: "Sent before" }, messages.length ? rows({ el }, messages.map(line), { label: "Sent to shops", shown: 6 }) : nothing({ el }, "Nothing sent yet", "What you send shows here, with how many shops saw it.")),
-      notices.length ? board({ el }, { title: "Promised notices", lead: "Your proof of the 30 days’ notice the terms promise." }, rows({ el }, notices.map((n) => ({
-        mark: "flag", tint: "paper", title: `Notice of ${NOTICE_WORDS[n.kind] ?? n.kind}`, sub: `Sent ${dateOnly(n.sentAt)}, starts ${dateOnly(n.takesEffect)}: ${plural(n.daysNotice, "day")}’ notice. ${plural(n.emailed, "owner")} emailed.`,
-        more: [el("p", { textContent: n.words })],
-      })), { label: "Promised notices", shown: 5 })) : null);
-  } catch (failure) {
-    unread($("#messages"), "What you sent couldn’t be read", failure, loadMessages);
-  }
-}
+// ── Inbox › Emails and news (control-room/letters.js, ui/lettersPage.js). ──
+const lettersPage = createLettersPage({
+  el, api, askYes, openDrawer, closeDrawer, audienceWords, unread, dateOnly, nameOf, noticeWords: NOTICE_WORDS, host: $("#letters"), page: $("#letters").closest("[data-page]"), say: (words) => { status.textContent = words; },
+});
+$("#letters-new").addEventListener("click", (event) => lettersPage.begin("new", event.currentTarget));
+Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "mailing-address-saved": "saved the mailing address" });
 
 // ── The week (week.js): last week's orders, the shop of the week, and the moments worth a card. ──
 let weekBack = 0;

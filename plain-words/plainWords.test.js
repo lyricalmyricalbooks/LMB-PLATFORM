@@ -175,6 +175,8 @@ const LINK = "https://platform.example/account/billing?shop=moth-press";
 const SHOP_LINKS = { shopAdmin: "https://moth-press.web.app/admin", stockroom: "https://moth-press-stockroom.web.app" };
 const BILLING = { planName: "Shop and stockroom", price: "$39.00", date: "14 November 2026", nextTry: "17 November 2026", link: LINK };
 
+const LETTER = { subject: "Send a gift card by email", line: "It takes a minute.", stop: "https://platform.example/n/stop", blocks: [{ kind: "tile", title: "Send a gift card by email", tint: "sky" }, { kind: "words", text: "Hello Sam,\n\nPick the day it arrives." }, { kind: "button", words: "Try it", link: "https://moth-press.example/admin" }] };
+
 // One sample for each kind of platform email a press can receive; each may be rendered several ways.
 const PRESS_EMAILS = {
   "owner-welcome": [{ links: SHOP_LINKS }, { links: { shopAdmin: SHOP_LINKS.shopAdmin } }],
@@ -247,6 +249,7 @@ const PRESS_EMAILS = {
   "problem-started": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company is answering slowly.", link: LINK }],
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
   "shop-card": ["first", "orders", "year", "best", "opened", "address"].map((moment) => ({ moment, n: 100, domain: "mothpress.example", line: "Lovely to see.", picture: null, link: SHOP_LINKS.shopAdmin })),
+  "shop-news": [LETTER], "shop-notice": [LETTER],
   "press-message": [{ words: "New: shipping labels from your admin.", endsOn: "9 November 2026", link: SHOP_LINKS.shopAdmin }, { words: "Card payments pause tonight.\n\nNothing to do.", endsOn: "9 November 2026", link: null }],
   "data-export-ready": [{ link: LINK, until: "9 November 2026", asked: "owner" }, { link: LINK, until: "9 November 2026", asked: "platform", reason: "your privacy request" }],
 };

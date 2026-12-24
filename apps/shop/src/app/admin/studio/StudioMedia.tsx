@@ -425,9 +425,10 @@ export function MediaPickerDialog({ lib }: { lib: MediaLibrary }) {
  * "Choose a photo" (page fills the screen, 23 December 2026): a photo clicked on the page opens this in the panel. A
  * click puts the photo on the page at once and the panel stays, so the next one is a click away.
  */
-export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows: described, onShows, onMore, phones }: {
+export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows: described, onShows, onMore, phones, close }: {
   /** Phones can have a photo of their own: which one is being chosen, and whether there is one yet. */ phones?: { on: boolean; own: boolean; onSwitch: (on: boolean) => void; onSame: () => void };
   /** The photo's description, when the part keeps one. */ shows?: string; onShows?: (text: string) => void; /** Opens every other setting this photo has. */ onMore?: () => void;
+  /** How close the photo is cropped, in percent, where the page can show it closer. */ close?: { now: number; onChange: (size: number) => void };
   lib: MediaLibrary; /** The photo's address now. */ current: string; /** Photos the website already shows, for a shop whose own library is still empty. */ used: string[];
   onPick: (item: MediaItem) => void; onUse: (url: string) => void; say: (kind: "ok" | "err", text: string) => void;
 }) {
@@ -473,6 +474,9 @@ export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows
             <img src={url} alt="" loading="lazy" decoding="async" /></button>)}</div></>}
         <button type="button" className="studio-more-toggle" onClick={() => setFree(true)}><span>Free photos</span><ChevronRight size={16} aria-hidden="true" /></button>
       </>}
+      {close && <label className="studio-photo-close" data-photo-close><span><strong>How close</strong><output>{close.now}%</output></span>
+        <input type="range" min={100} max={300} step={5} value={close.now} aria-label="How close" onChange={e => close.onChange(Number(e.target.value))} />
+        <small>To choose what stays in view, press Move on the photo.</small></label>}
       {described !== undefined && <label className="studio-photo-shows"><h3>What it shows</h3>
         <input key={current} defaultValue={described} placeholder="A grey mug on a wooden table" onBlur={e => { if (e.target.value.trim() !== described) onShows?.(e.target.value); }} />
         <small>Read aloud to people who can't see it, and used by search engines.</small></label>}
