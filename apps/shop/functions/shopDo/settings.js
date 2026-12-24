@@ -17,7 +17,7 @@ const DETAILS = {
 };
 const POLICIES = { shipping: "Shipping policy", returns: "Returns policy", privacy: "Privacy policy", terms: "Terms of service" };
 const PAGES = {
-  payments: "Payments", taxes: "Sales tax", accounts: "Customer accounts", team: "Team", security: "Security", plan: "Plan and billing", refer: "Refer a shop", shipping: "Shipping", notifications: "Emails",
+  payments: "Payments", taxes: "Sales tax", accounts: "Customer accounts", questions: "Checkout questions", team: "Team", security: "Security", plan: "Plan and billing", refer: "Refer a shop", shipping: "Shipping", notifications: "Emails",
   google: "Google", apps: "Apps", data: "Your data", move: "Move your shop", close: "Close shop",
 };
 
@@ -82,6 +82,7 @@ async function policy(ctx, request) {
 // areas.test.js fails when a page is added to the admin and not here, so the helper always knows them all.
 const PLACES = {
   overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
+  repeats: ["Repeat deliveries", "what people get again and again, what to pack this week, refused cards, skipping, pausing or stopping one"],
   customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
   discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
@@ -104,7 +105,7 @@ const PLACES = {
 const FILLS = {
   boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "campaignLinks", "channels", "socialPosts", "searchCheck", "reorder",
     "stockroom/dashboard", "stockroom/qrcodes", "stockroom/taxcenter", "stockroom/books", "stockroom/bkreports"],
-  people: ["orders", "customers", "giftCards", "reviews", "bookings", "events", "classes", "giving", "memberships", "rentals", "sales",
+  people: ["orders", "repeats", "customers", "giftCards", "reviews", "bookings", "events", "classes", "giving", "memberships", "rentals", "sales",
     "stockroom/history", "stockroom/manual", "stockroom/shipping", "stockroom/consignment", "stockroom/invoices", "stockroom/quotes", "stockroom/recurring",
     "stockroom/reconcile", "stockroom/payouts", "stockroom/expenses", "stockroom/artists"],
 };

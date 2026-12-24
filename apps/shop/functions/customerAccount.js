@@ -91,13 +91,14 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
 
   // Action "accountHome": everything the account shows beside the orders.
   const handleAccountHome = action(async ({ uid, email }) => {
-    const [lists, profile, cards, testMode, loyal, dealer, done] = await Promise.all([
+    const [lists, profile, cards, testMode, loyal, dealer, done, coming] = await Promise.all([
       db.collection(LISTS).doc(uid).get(), db.collection("customers").doc(uid).get(),
       part("gift cards", db.collection("giftCards").where("recipientEmail", "==", email).limit(100).get().then((s) => s.docs.map((d) => d.data())), []),
       Promise.resolve(shopTestMode()).catch(() => false),
       part("points", points(email), null), part("trade", trade(email), null), part("reviews", reviewed(email), []),
+      part("deliveries", db.collection("repeats").where("customer.email", "==", email).limit(20).get().then((s) => s.docs.some((d) => d.data().state !== "ended")), false),
     ]);
-    return { saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done };
+    return { saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done, deliveries: coming };
   });
 
   // Action "accountSaved": { add, remove } → the whole list. One device's changes, so two devices never undo each other.

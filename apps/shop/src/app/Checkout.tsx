@@ -80,11 +80,15 @@ import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, unta
 import { shippingTaxParts } from "../shared/taxShipping";
 import { choicePhoto, productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
+import { checkAnswers, cleanQuestions, dayChoices, questionsFor, type AnswerProblem } from "../shared/checkoutQuestions";
+import { CheckoutQuestions } from "./features/site/CheckoutQuestions";
+import { askId, clearAnswers, rememberAnswers, savedAnswers, type Answers } from "./features/site/checkoutAnswers";
 import { GIFT_MESSAGE_MAX, giftBoxOn, giftFields } from "./features/site/gift";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
+import { shopDayKey } from "./lib/shopDay";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { googleFontHref } from "./features/site/fonts";
@@ -98,6 +102,7 @@ import { accountChoices } from "../shared/orderChanges";
 import type { SavedAddress } from "../shared/customerLists";
 import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/CheckoutAddressStep";
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
+import { CheckoutRepeatNote } from "./features/site/CheckoutRepeatNote";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
 import { CheckoutTip } from "./features/site/CheckoutTip";
 import { tipsOffered, tipBaseMinor, tipFor, type TipPick } from "./features/site/tipAtCheckout";
@@ -133,7 +138,9 @@ function forgetAttempt(orderId: string) {
 }
 
 export function Checkout() {
-  const { cart: shopperCart, cartTotal: shopperTotal, cartCount: shopperCount, clearCart, setCart: setShopperCart } = useCart();
+  const { cart: shopperCart, cartTotal: shopperTotal, cartCount: shopperCount, clearCart: emptyBag, setCart: setShopperCart } = useCart();
+  // The order went through: the next one is asked afresh.
+  const clearCart = () => { emptyBag(); clearAnswers(); };
   const paypalConfirmedAmount = useRef<{ amount: number; currency: string } | null>(null);
   const { currency, formatPrice, convertPrice } = useCurrency();
 
@@ -150,6 +157,9 @@ export function Checkout() {
   const [orderNote, setOrderNoteState] = useState(() => bagNote());
   const [isGift, setIsGift] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
+  // The shop's own questions (Settings › Checkout questions) and what this shopper answered.
+  const [answers, setAnswers] = useState<Answers>(savedAnswers);
+  const [answerProblems, setAnswerProblems] = useState<Record<string, AnswerProblem>>({});
   const setOrderNote = (value: string) => setOrderNoteState(rememberBagNote(value));
   // Style › Checkout › policy tick box (off by default): Pay and the express wallet wait for it.
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -222,6 +232,8 @@ export function Checkout() {
   const previewSample = useMemo(() => inEditorPreview() && shopperCart.length === 0
     ? previewSampleCart(books.length ? books : (window as any).__studioPreviewState?.books || []) : [], [shopperCart.length, books]);
   const cart = previewSample.length ? previewSample : shopperCart;
+  // Repeat deliveries: paid by card only, and the card is kept for the next ones.
+  const hasRepeat = cart.some((item) => item.repeat);
   const cartTotal = previewSample.length ? previewSample.reduce((sum, item) => sum + item.price * item.quantity, 0) : shopperTotal;
   const cartCount = previewSample.length ? previewSample.length : shopperCount;
   const setCart: typeof setShopperCart = previewSample.length ? () => {} : setShopperCart;
@@ -392,14 +404,15 @@ export function Checkout() {
   useEffect(() => {
     const payments = settings?.payments;
     if (!payments) return;
-    const offered = [
+    // A repeat delivery is paid by card: the card is kept for the next ones.
+    const offered = hasRepeat ? ["stripe"] : [
       ...(payments.stripe?.connected || platformTakesCards() ? ["stripe"] : []),
       ...(payments.paypal?.connected ? ["paypal"] : []),
       ...(Array.isArray(payments.manualMethods) ? payments.manualMethods : []).filter((m: any) => m?.enabled).map((m: any) => `manual_${m.id}`),
       ...(invoiceTerms ? [`manual_${INVOICE_METHOD_ID}`] : []),
     ];
     if (offered.length && !offered.includes(selectedPaymentMethod)) setSelectedPaymentMethod(offered[0]);
-  }, [settings?.payments, selectedPaymentMethod, invoiceTerms]);
+  }, [settings?.payments, selectedPaymentMethod, invoiceTerms, hasRepeat]);
 
   // Preview only replaces appearance; fulfillment and payment settings stay server-sourced.
   useEffect(() => {
@@ -1293,6 +1306,12 @@ export function Checkout() {
     if (data?.code === "early_email") return new CopyError(checkoutDesign, "coEarlyEmail");
     if (data?.code === "early_limit") return new CopyError(checkoutDesign, "coEarlyLimit");
     if (data?.code === "early_gone") return new CopyError(checkoutDesign, "coEarlyGone");
+    if (data?.code === "repeat_gone") return new CopyError(checkoutDesign, "coRepeatGone");
+    if (data?.code === "question_answers") {
+      showAnswerProblems(data.problems && typeof data.problems === "object" ? data.problems : {});
+      return new Error(c("coAskNotice", { title: c("coAskTitle") }));
+    }
+    if (data?.code === "repeat_needs_card") return new CopyError(checkoutDesign, "coRepeatCard");
     if (data?.code === "hold_limit") return new CopyError(checkoutDesign, "coHoldLimit");
     // The pickup time filled up or passed while the shopper was paying: ask again and let them choose another.
     if (isPickupTimeCode(data?.code)) {
@@ -1343,6 +1362,20 @@ export function Checkout() {
     ga4Once(`add_shipping_info_${ga4Day()}`, "add_shipping_info", { ...ga4Bag(), shipping_tier: digitalOnly ? "digital" : fulfillmentSelection.method });
   }, [deliveryPriceShown, digitalOnly, fulfillmentSelection.optionId, fulfillmentSelection.method]);
 
+  const today = shopDayKey(Date.now());
+  const asked = useMemo(() => questionsFor(cleanQuestions((settings as any)?.checkoutQuestions), cart.map(item => item.id), !digitalOnly)
+    .filter(q => q.kind !== "date" || dayChoices(q, today, 1).length > 0), [settings, cart, digitalOnly, today]);
+  const sentAnswers = asked.length ? { answers: Object.fromEntries(asked.filter(q => answers[q.id]?.trim()).map(q => [q.id, answers[q.id].trim()])) } : {};
+  const setAnswer = (id: string, value: string) => {
+    setAnswers(current => { const next = { ...current, [id]: value }; if (!inEditorPreview()) rememberAnswers(next); return next; });
+    setAnswerProblems(({ [id]: _fixed, ...rest }) => rest);
+  };
+  const showAnswerProblems = (problems: Record<string, AnswerProblem>) => {
+    setAnswerProblems(problems);
+    const first = asked.find(q => problems[q.id]);
+    if (first) setTimeout(() => { const el = document.getElementById(askId(first.id)); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: "center" }); }, 0);
+  };
+
   const completePurchase = async () => {
     void funnelApi.trackCheckoutStep("pay");
     if (cartRef.current.length) ga4Once(`add_payment_info_${ga4Day()}`, "add_payment_info", { ...ga4Bag(), payment_type: String(selectedPaymentMethod || "").slice(0, 40) });
@@ -1373,6 +1406,12 @@ export function Checkout() {
       return;
     }
     setFieldErrors({});
+    const unanswered = checkAnswers(asked, answers, today).problems;
+    if (Object.keys(unanswered).length) {
+      showAnswerProblems(unanswered);
+      setNotice({ tone: "error", text: c("coAskNotice", { title: c("coAskTitle") }) });
+      return;
+    }
     if (termsRequired && !termsAccepted) {
       setTermsError(true);
       setNotice({ tone: "error", text: c("coErrTerms") });
@@ -1465,6 +1504,7 @@ export function Checkout() {
         ...(acquisition ? { acquisition } : {}),
         ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
         ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
+        ...sentAnswers,
         addressVerified,
         addressError,
         items: cart.map(item => ({
@@ -1482,6 +1522,7 @@ export function Checkout() {
           ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
           ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}),
           ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
+          ...(item.repeat ? { repeat: { every: item.repeat } } : {}),
         })),
         ...(giftCards.length ? { giftCards: giftCards.map(card => ({ code: card.code })) } : {}),
         subtotal: itemsSubtotal,
@@ -1508,7 +1549,7 @@ export function Checkout() {
       localStorage.setItem("last_customer_email", customer.email);
       
       // The code is part of the key: removing a refused code must make a fresh order, even when the total is unchanged.
-      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, gift: (orderData as any).gift ? (orderData as any).giftMessage || "" : null, addressVerified });
+      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, gift: (orderData as any).gift ? (orderData as any).giftMessage || "" : null, addressVerified, answers: sentAnswers.answers });
       // Same bag = same order; its PaymentIntent only while the server's holds are still alive.
       const reuse = payingByCardForm ? reusableCardOrder(pendingCardOrder.current, cardKey) : null;
       let orderId: string;
@@ -1586,6 +1627,7 @@ export function Checkout() {
               ...(appliedDiscount?.code ? { appliedDiscount: { code: appliedDiscount.code } } : {}),
               ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
               ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
+              ...sentAnswers,
               ...(digitalConsentNeeded && digitalConsent ? { digitalConsent: true } : {}),
               ...(tipMinor > 0 ? { tipMinor } : {}),
             },
@@ -2094,9 +2136,9 @@ export function Checkout() {
 
   // ── Main checkout ───────────────────────────────────────────────────────────
   const hasStripe = Boolean(settings?.payments?.stripe?.connected) || platformTakesCards();
-  const hasPaypal = Boolean(settings?.payments?.paypal?.connected);
+  const hasPaypal = Boolean(settings?.payments?.paypal?.connected) && !hasRepeat;
   const configuredManualMethods = settings?.payments?.manualMethods;
-  const enabledManualMethods = [
+  const enabledManualMethods = hasRepeat ? [] : [
     ...(Array.isArray(configuredManualMethods) ? configuredManualMethods : []).filter((method: any) => method.enabled),
     ...(invoiceTerms ? [{ id: INVOICE_METHOD_ID, enabled: true, name: c("coPayInvoice", { days: String(invoiceTerms.days) }) }] : []),
   ];
@@ -2121,7 +2163,7 @@ export function Checkout() {
   const slipNumbers = checkoutDesign.checkoutSlipNumbers ?? true;
   const [brandLead, brandLast] = splitBrand(c("coBrand"));
   const showShipTo = fulfillmentSelection.method !== "pickup" || pickupNeedsAddress;
-  const sectionOrder = ["contact", ...(showShipTo ? ["shipTo"] : []), ...(digitalOnly ? [] : ["delivery"]), "pay"];
+  const sectionOrder = ["contact", ...(asked.length ? ["questions"] : []), ...(showShipTo ? ["shipTo"] : []), ...(digitalOnly ? [] : ["delivery"]), "pay"];
   const mark = (key: string) => checkoutMarker(checkoutDesign, sectionOrder.indexOf(key));
   const itemCount = c(cartCount === 1 ? "coItemCountOne" : "coItemCountMany", { count: cartCount });
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -2298,7 +2340,9 @@ export function Checkout() {
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}
-              savedAddresses={accountHome?.addresses} onSavedAddress={sendToSaved} />
+              savedAddresses={accountHome?.addresses} onSavedAddress={sendToSaved}
+              between={asked.length > 0 && <CheckoutQuestions c={c} marker={mark("questions")} questions={asked} answers={answers} setAnswer={setAnswer} problems={answerProblems} today={today}
+                locale={(checkoutDesign?.__shopperLang ?? checkoutDesign?.language) === "fr" ? "fr-CA" : "en-CA"} disabled={isCompleting} photoOf={ids => cart.find(item => ids.includes(item.id))?.photoUrl || ""} />} />
 
             {!digitalOnly && (
             <CheckoutDeliveryStep reviewEstimate={reviewEstimate} c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
@@ -2346,6 +2390,7 @@ export function Checkout() {
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
               digitalConsentNeeded={digitalConsentNeeded} digitalConsent={digitalConsent} setDigitalConsent={setDigitalConsent} digitalConsentError={digitalConsentError}
               newsTickShown={newsTickShown} joinNews={joinNews} setJoinNews={setJoinNews}
+              repeatNote={hasRepeat && <CheckoutRepeatNote c={c} cart={cart} formatPrice={formatPrice} />}
               tipBox={tipShown && (
                 <CheckoutTip c={c} percents={tipPercents} baseMinor={tipBase} pick={tipPick} setPick={setTipPick} typed={tipTyped} setTyped={setTipTyped}
                   problem={tipProblem} formatPrice={formatPrice} currency={currency} disabled={isCompleting} />
@@ -2394,6 +2439,7 @@ export function Checkout() {
                   fieldRadius={checkoutDesign.checkoutInputRadius}
                   payerEmail={customer.email}
                   payerName={customer.name}
+                  keepCard={hasRepeat}
                   style={{
                     background: checkoutDesign.stripeFormBg || undefined,
                     padding: checkoutDesign.stripeFormPadding != null ? `${checkoutDesign.stripeFormPadding}px` : undefined,

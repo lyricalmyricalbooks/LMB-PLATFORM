@@ -45,6 +45,7 @@ import { canSaveForLater, saveForLaterOn } from "../features/site/saveForLater";
 import { emptyBagPicks, emptyBagPicksCount, emptyBagPicksOn } from "../features/site/emptyBagPicks";
 import { bookSlug } from "../features/site/staffNotes";
 import { tabReminderApplies, tabReminderOn, tabReminderTitle, titleToRestore } from "../features/site/extras/cart-tab-reminder/tabReminder";
+import { everyWords } from "../features/site/extras/pdp-repeat/repeatSay";
 import { productHref } from "../lib/productHref";
 import { lineAmountText, minSteps, perLabel, pricePerUnit } from "../../shared/soldByAmount";
 
@@ -377,6 +378,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                             )}
                           </div>
                           {item.variantName && <p className="fm-bag-meta">{item.variantName}</p>}
+                          {item.repeat && <p className="fm-bag-meta fm-bag-repeat">{everyWords(design, item.repeat)}</p>}
                           {showLineOptions && (item.addOns || []).map((addOn) => (
                             <p key={addOn.id} className="fm-bag-meta fm-bag-addon">
                               {getCopy(design, "cartAddOnLine", { label: addOn.label })}

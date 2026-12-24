@@ -489,10 +489,22 @@ test("card readers: a shop reaches only its own place and readers, with checked 
   assert.equal((await call("terminal.locations.update", { id: "tml_1", params: { display_name: "Other" } })).status, 400);
 });
 
+test("a saved card's holder is made on the shop's own account, with an email and nothing unexpected", async () => {
+  const { call } = await world();
+  const made = await call("customers.create", { params: { email: "dana@example.com", name: "Dana", metadata: { order_id: "A1" } }, idempotencyKey: "c1" });
+  assert.equal(made.status, 200);
+  assert.match(made.body.id ?? made.body.result?.id, /^cus_/);
+  for (const params of [{}, { email: "no" }, { email: "a@example.com", source: "tok_1" }, { email: "a@example.com", metadata: { x: 1 } }]) {
+    assert.equal((await call("customers.create", { params, idempotencyKey: "c2" })).status, 400);
+  }
+});
+
 test("every call a shop can make is listed", () => {
   assert.deepEqual([...SHOP_OP_NAMES].sort(), [
     "account.onboardingLink", "account.paymentDomain", "account.status", "balanceTransactions.list", "checkout.sessions.create", "checkout.sessions.expire", "checkout.sessions.retrieve", "disputes.list",
     "events.retrieve", "paymentIntents.cancel", "paymentIntents.create", "paymentIntents.retrieve", "refunds.create", "refunds.list",
+    // Repeat deliveries: the holder of a saved card
+    "customers.create",
     // Memberships (M1)
     "invoices.list", "subscriptions.cancel", "subscriptions.retrieve", "subscriptions.update",
     // Square shops (square.js, plan 2.2b)
