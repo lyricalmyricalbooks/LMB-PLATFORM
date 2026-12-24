@@ -325,7 +325,7 @@ function scheduledJobs({
 
         try {
           await sendEmail({
-            to: email, kind: "abandoned-cart",
+            to: email, kind: due.step === 3 ? "abandoned-cart-last" : due.step === 2 ? "abandoned-cart-second" : "abandoned-cart",
             subject: compiled.subject,
             html: compiled.html,
             secret: RESEND_API_KEY.value(),

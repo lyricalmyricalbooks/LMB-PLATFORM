@@ -33,7 +33,7 @@ export function CartWaitPick({ id, value, onChange }: Props) {
         {WAITS[id].map((h) => <option key={h} value={h}>{hoursWords(h)}</option>)}
         <option value="own">Another time</option>
       </select>
-      {own && <> <NumberPick label={unit === 1 ? "Hours, 1 to 23" : "Days, 1 to 6"} value={Math.max(1, Math.round(hours / unit))} min={1} max={unit === 1 ? 23 : 6} onChange={(n) => onChange({ waitHours: n * unit })} /> {unit === 1 ? "hours" : "days"}</>}
+      {own && <> <NumberPick label={unit === 1 ? "Hours, 1 to 23" : "Days, 1 to 6"} value={Math.max(1, Math.round(hours / unit))} min={1} max={unit === 1 ? 23 : 6} onChange={(n) => onChange({ waitHours: n * unit })} /> {hoursWords(hours).split(" ")[1]}</>}
     </>
   );
 }
