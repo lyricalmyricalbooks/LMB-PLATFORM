@@ -3,7 +3,7 @@
 //
 //   POST /shop                 a shop's call: `X-Shop-Id` + `Authorization: Bearer <shop service key>`, JSON body
 //                              `{ op, args }` (social.js lists the calls)
-//   GET  /<network>/oauth      Meta, Pinterest or TikTok sends a press back here after saying yes or no
+//   GET  /<network>/oauth      a network sends a shop back here after saying yes or no
 import { NETWORKS } from "./endpoints.js";
 
 export async function handleSocial(request, { service }) {

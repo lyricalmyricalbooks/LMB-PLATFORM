@@ -211,15 +211,18 @@ export function renderProductFeatures({ el, totals: t, filterShops = [], unread 
 
 /** The newer marketing tools and which shops use each. */
 export function renderMarketingFeatures({ el, view }) {
+  const places = view.channels ?? [];
   const row = (words, names) => ({ words, n: names.length, of: view.shops, note: names.length ? namesLine(names, 3) : null });
-  return board({ el }, { title: "Marketing tools in use", aside: plural(view.shops, "shop") },
+  return pair({ el }, "even", board({ el }, { title: "Marketing tools in use", aside: plural(view.shops, "shop") },
     bars({ el }, [
       row("Newsletters to a group", view.tools.groups),
       row("More than one cart reminder", view.tools.reminders),
       row("Welcome offer", view.tools.welcome),
       row("Campaign links", view.tools.links),
     ]),
-    view.unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(view.unread.map((u) => u.pressName))} couldn’t be read, so ${view.unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null);
+    view.unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(view.unread.map((u) => u.pressName))} couldn’t be read, so ${view.unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null),
+  places.length ? board({ el }, { title: "Places shops added", aside: "Added by hand on Channels" },
+    bars({ el }, places.map((p) => ({ ...row(p.name, p.added), note: [p.added.length ? namesLine(p.added) : null, p.ads ? `${plural(p.ads, "shop counts", "shops count")} sales from its ads` : null].filter(Boolean).join(". ") || null })))) : null);
 }
 
 /** The line under the title on Bookings. */

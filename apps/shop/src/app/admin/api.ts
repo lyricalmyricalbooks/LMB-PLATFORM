@@ -103,6 +103,7 @@ import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
 import { exampleProducts } from "./exampleProducts";
 import { joinParts } from "./setupHandover";
+import type { AddedPlaces } from "./channels/places";
 import { shopFilePath } from "../../lib/shopFolder";
 
 /** books/{id}/private/admin: cost prices, shelf codes and other fields shoppers must not read (bookPrivate.ts). */
@@ -876,7 +877,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { extras: _ownedByExtraFeatures, countryPrices: _ownedByCountriesPage, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    const { channelPlaces: _ownedByChannels, countryPrices: _ownedByCountriesPage, extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -1001,6 +1002,12 @@ export const adminApi = {
     const { people } = await askPriceDrop({ action: "tellPriceDrop", bookId, was });
     if (people) await adminApi.recordAuditLog("catalog", `Told ${people} ${people === 1 ? "person" : "people"} about a lower price`).catch(() => {});
     return Number(people) || 0;
+  },
+
+  /** Channels: the places the owner added by hand, each with the day. Only this writes `channelPlaces`. */
+  setChannelPlaces: async (places: AddedPlaces) => {
+    await setDoc(doc(db, "settings", "website"), { channelPlaces: places }, { mergeFields: ["channelPlaces"] });
+    await adminApi.recordAuditLog("settings", "Changed the places the shop sells").catch(error => console.warn("Channels saved; audit log unavailable", error));
   },
 
   /** Settings › Google › In stock near you: only this writes `shelf` (merchantFeed.mjs shelfSettings reads it). */

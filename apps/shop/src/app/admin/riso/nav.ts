@@ -57,8 +57,8 @@ export const NAV: NavEntry[] = [
   { id: "memberships", label: "Members", icon: BadgeCheck },
   // Rentals (beta, ways to sell): Rentals.tsx, things rented by the hour or the day; hidden until both switches are on.
   { id: "rentals", label: "Rentals", icon: KeyRound },
-  // Facebook & Instagram, Pinterest, TikTok and Google & YouTube, like Shopify's sales channels (plan 27.5).
-  { id: "channels", label: "Sales channels", icon: Share2 },
+  // Every place products can sell besides the website, each with its own page (channels/places.ts).
+  { id: "channels", label: "Channels", icon: Share2 },
   // Posting a product to the connected accounts, now or later (plan 27.6), next to Discounts like Shopify's Marketing.
   { id: "socialPosts", label: "Social posts", icon: Send },
   // Search (search helpers plan, 3 December 2026; SearchPage.tsx): how ready the pages are for Google, filling in the
@@ -122,7 +122,7 @@ export const MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
-  // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
+  // Channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
@@ -430,7 +430,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   filters: { title: "Filters", description: "What shoppers can narrow your shop by." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
-  channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },
+  channels: { title: "Channels", description: "Every place your products can sell, in one list." },
   design: { title: "Online store", description: "How your website looks, and its pages." },
   socialPosts: { title: "Social posts", description: "Post your products to your connected accounts, now or at a time you pick." },
   searchCheck: { title: "Search", description: "What Google and AI tools see of your shop, and what's missing." },

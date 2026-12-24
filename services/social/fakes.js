@@ -1,6 +1,6 @@
-// In-memory stand-ins for the social service's tests: pretend Meta, Pinterest and TikTok behind one `fetch` (sign-in,
+// In-memory stand-ins for the social service's tests: pretend networks behind one `fetch` (sign-in,
 // tokens and every call the clients make) and the service's own stores. Nothing here reaches a real network.
-import { META, META_VERSION, PINTEREST, TIKTOK } from "./endpoints.js";
+import { META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
 
 const json = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 
@@ -16,17 +16,30 @@ export function fakeSocialFetch({ apps } = {}) {
   const failures = [];
   let next = 1000;
   const id = () => String(next++);
-  const live = { meta: new Set(), pinterest: new Set(), tiktok: new Set() };
-  const refreshes = { pinterest: new Set(), tiktok: new Set() };
+  const live = { meta: new Set(), pinterest: new Set(), tiktok: new Set(), tiktokads: new Set(), snapchat: new Set(), reddit: new Set() };
+  const refreshes = { pinterest: new Set(), tiktok: new Set(), snapchat: new Set(), reddit: new Set() };
   const world = {
     requests, posts, catalogs,
     meta: { codes: new Set(["meta-code"]), businesses: [{ id: "77", name: "Moth Press" }], products: new Map(), revoked: 0 },
     pinterest: { codes: new Set(["pin-code"]), expiresIn: 2592000 },
     tiktok: { codes: new Set(["tt-code"]), privacy: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"], revoked: 0 },
+    tiktokads: { codes: new Set(["ttb-auth"]), businesses: [{ bc_id: "71", name: "Moth Press" }], revoked: 0 },
+    snapchat: { codes: new Set(["snap-code"]), businesses: [{ id: "org-1", name: "Moth Press" }, { id: "org-2", name: "Moth Events" }] },
+    reddit: { codes: new Set(["red-code"]), businesses: [{ id: "biz-1", name: "Moth Press" }] },
     cutOff(network) { live[network].clear(); if (refreshes[network]) refreshes[network].clear(); },
     fail(match, answer) { failures.push({ match, answer }); },
   };
   const graph = META.graph(META_VERSION);
+  /** Snapchat and Reddit hand out access the same way. */
+  const oauth = (network, known, fields) => {
+    if (!known) return json(401, { error: "invalid_client" });
+    if (fields.grant_type === "authorization_code" && !world[network].codes.has(fields.code)) return json(400, { error: "invalid_grant" });
+    if (fields.grant_type === "refresh_token" && !refreshes[network].has(fields.refresh_token)) return json(400, { error: "invalid_grant" });
+    const a = `${network}-access-${id()}`;
+    const r = fields.refresh_token || `${network}-refresh-${id()}`;
+    live[network].add(a); refreshes[network].add(r);
+    return json(200, { access_token: a, refresh_token: r, expires_in: 3600, token_type: "bearer" });
+  };
 
   async function fetch(url, init = {}) {
     const method = init.method || "GET";
@@ -119,6 +132,55 @@ export function fakeSocialFetch({ apps } = {}) {
       if (path === "/post/publish/creator_info/query/") return json(200, { data: { privacy_level_options: world.tiktok.privacy }, error: ok });
       if (path === "/post/publish/content/init/") { const p = { network: "tiktok", place: "tt:open-7", id: `pub-${id()}`, fields: JSON.parse(body) }; posts.push(p); return json(200, { data: { publish_id: p.id }, error: ok }); }
       return json(404, { error: { code: "not_found", message: "no fake" } });
+    }
+
+    // ── TikTok for Business: everything answers 200, with its own code ──
+    if (url.startsWith(TIKTOK_ADS.api)) {
+      const payload = body ? JSON.parse(body) : {};
+      const path = u.pathname.replace("/open_api/v1.3", "");
+      const no = (code, message) => json(200, { code, message, data: {} });
+      const yes = (data = {}) => json(200, { code: 0, message: "OK", data });
+      if (path === "/oauth2/access_token/") {
+        if (payload.app_id !== apps.tiktokads.id || payload.secret !== apps.tiktokads.secret) return no(40001, "bad client");
+        if (!world.tiktokads.codes.has(payload.auth_code)) return no(40110, "bad code");
+        const a = `ttb-access-${id()}`; live.tiktokads.add(a);
+        return yes({ access_token: a, advertiser_ids: [], scope: [] });
+      }
+      if (path === "/oauth2/revoke_token/") { world.tiktokads.revoked++; live.tiktokads.clear(); return yes(); }
+      if (!live.tiktokads.has(init.headers["Access-Token"])) return no(40105, "Access token is incorrect or has been revoked.");
+      if (path === "/bc/get/") return yes({ list: world.tiktokads.businesses.map((bc_info) => ({ bc_info })) });
+      if (path === "/catalog/create/") { const c = id(); catalogs.push({ network: "tiktokads", kind: "catalog", id: c, ...payload }); return yes({ catalog_id: c }); }
+      if (path === "/catalog/feed/create/") { const f = id(); catalogs.push({ network: "tiktokads", kind: "feed", id: f, ...payload }); return yes({ feed_id: f }); }
+      if (path === "/catalog/feed/update/") { catalogs.push({ network: "tiktokads", kind: "feedUpdate", id: payload.feed_id, ...payload }); return yes(); }
+      return no(40002, "no fake");
+    }
+
+    // ── Snapchat ──
+    if (url === SNAPCHAT.token) return oauth("snapchat", fields.client_id === apps.snapchat.id && fields.client_secret === apps.snapchat.secret, fields);
+    if (url.startsWith(SNAPCHAT.api)) {
+      if (!live.snapchat.has(String(init.headers.Authorization).replace("Bearer ", ""))) return json(401, { request_status: "ERROR", display_message: "bad token" });
+      const path = u.pathname.replace("/v1", "");
+      const payload = body ? JSON.parse(body) : {};
+      const yes = (list, item, row) => json(200, { request_status: "SUCCESS", [list]: [].concat(row).map((r) => ({ sub_request_status: "SUCCESS", [item]: r })) });
+      if (path === "/me/organizations") return yes("organizations", "organization", world.snapchat.businesses);
+      let m;
+      if ((m = /^\/organizations\/([^/]+)\/catalogs$/.exec(path)) && method === "POST") { const c = { ...payload.catalogs[0], id: id() }; catalogs.push({ network: "snapchat", kind: "catalog", business: m[1], ...c }); return yes("catalogs", "catalog", c); }
+      if ((m = /^\/catalogs\/([^/]+)\/product_feeds$/.exec(path))) { const f = { ...payload.product_feeds[0] }; f.id ??= id(); catalogs.push({ network: "snapchat", kind: method === "PUT" ? "feedUpdate" : "feed", catalog: m[1], ...f }); return yes("product_feeds", "product_feed", f); }
+      return json(404, { request_status: "ERROR", display_message: "no fake" });
+    }
+
+    // ── Reddit ──
+    if (url === REDDIT.token) return oauth("reddit", init.headers.Authorization === `Basic ${Buffer.from(`${apps.reddit.id}:${apps.reddit.secret}`).toString("base64")}`, fields);
+    if (url.startsWith(REDDIT.api)) {
+      if (!live.reddit.has(String(init.headers.Authorization).replace("Bearer ", ""))) return json(401, { error: { code: 401, message: "Unauthorized" } });
+      const path = u.pathname.replace("/api/v3", "");
+      const data = body ? JSON.parse(body).data : {};
+      if (path === "/me/businesses") return json(200, { data: world.reddit.businesses });
+      let m;
+      if ((m = /^\/businesses\/([^/]+)\/product_catalogs$/.exec(path)) && method === "POST") { const c = id(); catalogs.push({ network: "reddit", kind: "catalog", id: c, business: m[1], ...data }); return json(200, { data: { id: c } }); }
+      if ((m = /^\/product_catalogs\/([^/]+)\/product_feeds$/.exec(path)) && method === "POST") { const f = id(); catalogs.push({ network: "reddit", kind: "feed", id: f, catalog: m[1], ...data }); return json(200, { data: { id: f } }); }
+      if ((m = /^\/product_feeds\/([^/]+)$/.exec(path)) && method === "PATCH") { catalogs.push({ network: "reddit", kind: "feedUpdate", id: m[1], ...data }); return json(200, { data: { id: m[1] } }); }
+      return json(404, { error: { code: 404, message: "no fake" } });
     }
     throw new Error(`fakeSocialFetch: nothing answers ${method} ${url}`);
   }

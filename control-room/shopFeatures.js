@@ -22,6 +22,16 @@ import { PLANS } from "../setup/steps.js";
 import { dayKey } from "./incomeHistory.js";
 
 export const MARKETING_TOOLS = Object.freeze(["groups", "reminders", "welcome", "links"]);
+/** The places a shop can sell, with where each one's ad code is saved (the shop's admin/channels/placeIds.ts and lib/adPixels.ts; the test holds them together). */
+export const CHANNEL_PLACES = Object.freeze([
+  ["google", "Google", "googleAdsTag"], ["meta", "Facebook & Instagram", "metaPixelId"], ["pinterest", "Pinterest", "pinterestTagId"], ["tiktok", "TikTok", "tiktokPixelId"],
+  ["snapchat", "Snapchat", "snapchatPixelId"], ["reddit", "Reddit", "redditPixelId"], ["microsoft", "Microsoft Bing", "microsoftAdsTag"],
+]);
+/** Which places the owner added by hand, and which ad companies hear about sales. Names only, never a code. */
+export const channelsSummary = (website) => ({
+  added: CHANNEL_PLACES.filter(([id]) => typeof website?.channelPlaces?.[id] === "string").map(([, name]) => name),
+  ads: CHANNEL_PLACES.filter(([, , field]) => String(website?.analytics?.[field] ?? "").trim()).map(([, name]) => name),
+});
 
 const DAY = 86_400_000;
 // Visit sources that are AI tools, compared by their letters. The same list as the shop's own Analytics
@@ -397,6 +407,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             comingSoon: comingSoonSummary(website),
             // Products, round two (step 18): kinds, collections, tags, launches, limits and table saves.
             productsRound2: productsRound2Summary(products, website, history, new Date(nowMs), launches),
+            channels: channelsSummary(website),
             accounts: accountsSummary(website, await shopData.find(shopId, "customers", { limit: MAX_ACCOUNTS, select: ["uid"] }), codes),
           },
         };
@@ -484,7 +495,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
 
     /**
      * The marketing tools of 24 December 2026 across every live shop with a website: which shops send newsletters to a
-     * group, send more than one cart reminder, give a welcome offer and have a campaign link. Settings and one record of
+     * group, send more than one cart reminder, give a welcome offer and have a campaign link, and the places
+     * their owners added by hand on Channels (the ones connected in one tap are on each shop's own page). Settings and one record of
      * each kind only: never a customer, a name on a link or a figure.
      */
     async marketingFeatures(claims) {
@@ -492,15 +504,17 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
       const tools = Object.fromEntries(MARKETING_TOOLS.map((id) => [id, []]));
+      const channels = CHANNEL_PLACES.map(([, name]) => ({ name, added: [], ads: 0 }));
       const unread = [];
       let shops = 0;
       await eachInTurn(rows, 4, async (row) => {
         const pressName = row.pressName ?? row.shopId;
         try {
-          const [emails, groups, links] = await Promise.all([
+          const [emails, groups, links, website] = await Promise.all([
             shopData.get(row.shopId, "settings/notifications"),
             shopData.find(row.shopId, "newsletterIssues", { where: [["to", "==", "group"]], limit: 1 }),
             shopData.find(row.shopId, "campaignLinks", { limit: 1 }),
+            shopData.get(row.shopId, "settings/website"),
           ]);
           shops += 1;
           const uses = {
@@ -510,12 +524,17 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             links: links.length > 0,
           };
           for (const id of MARKETING_TOOLS) if (uses[id]) tools[id].push(pressName);
+          const sells = channelsSummary(website);
+          for (const place of channels) {
+            if (sells.added.includes(place.name)) place.added.push(pressName);
+            if (sells.ads.includes(place.name)) place.ads += 1;
+          }
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName, error: failure.message });
         }
       });
-      for (const names of Object.values(tools)) names.sort((a, b) => a.localeCompare(b));
-      return { shops, tools, unread };
+      for (const names of [...Object.values(tools), ...channels.map((c) => c.added)]) names.sort((a, b) => a.localeCompare(b));
+      return { shops, tools, channels, unread };
     },
   };
 }

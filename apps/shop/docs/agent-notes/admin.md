@@ -885,6 +885,8 @@ the stockroom's own `bookSummary`, never from a copy here, and matches an unmatc
 
 ## Sales channels and Social posts (plan 27.5-27.7, 4 November 2026)
 
+The channels page was rebuilt on 24 December 2026: `agent-notes/admin/2026-12-24-channels-page.md`.
+
 Design and rules: `docs/social.md` (platform root). `SalesChannels.tsx` (tab `channels`, under Books in both menus) and
 `SocialPosts.tsx` (tab `socialPosts`, under Orders; Marketing in the combined admin) share `socialChannels.ts` (pure,
 tested). They call `adminApi.social(step, args)` → `functions/socialLink.js`. `#social-posts/book/<id>` opens the

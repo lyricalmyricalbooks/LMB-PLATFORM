@@ -284,11 +284,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   channels: {
-    intro: "Places your books can show up besides your website: Facebook, Instagram, Pinterest, TikTok and Google.",
+    intro: "Places your books can sell besides your website, like Google, Instagram, Pinterest and Reddit.",
     parts: [
-      { title: "Your website", text: "Always on. This is your own shop.", at: ["$.sc-site"] },
-      { title: "Connected places", text: "Each one says whether it's connected and when your books were last sent.", at: ["Facebook & Instagram"] },
-      { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
+      { title: "Sold from other places", text: "What people bought in the last four weeks after coming from each place.", at: ["$.ch-sold"] },
+      { title: "Books to fix", text: "A book with no price, no photo or a small photo gets refused. This says which ones.", at: ["$.ch-needs"] },
+      { title: "Add a place", text: "Open one for the steps and the link it reads your books from.", at: ["$.ch-more"] },
     ],
   },
   newsletter: {

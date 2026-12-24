@@ -14,7 +14,7 @@ import { usePhotoFinder } from "./productPhotos";
 import "./lists.css";
 import {
   CHANNELS, PLACE_WORDS, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postState, postablePlaces, socialError,
-  starterCaption, whenText, type PlaceKind, type SocialPost, type SocialStatus,
+  starterCaption, whenText, type SocialPost, type SocialStatus,
 } from "./socialChannels";
 
 type Props = {
@@ -26,7 +26,7 @@ type Props = {
 };
 
 const CAPTION_MAX = 2200;
-const PLACE_LOGO: Record<PlaceKind, BrandId> = { facebookPage: "facebook", instagram: "instagram", pinterestBoard: "pinterest", tiktok: "tiktok" };
+const PLACE_LOGO: Record<string, BrandId> = { facebookPage: "facebook", instagram: "instagram", pinterestBoard: "pinterest", tiktok: "tiktok" };
 /** The places that turned a post down, with their reasons. */
 const refusedOf = (post: SocialPost) => post.places.filter((p) => post.results?.[p.id]?.state === "failed").map((p) => ({ id: p.id, message: post.results?.[p.id]?.message }));
 
@@ -101,7 +101,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
           description={status?.enabled
             ? "Connect Facebook & Instagram, Pinterest or TikTok first."
             : "Post to Facebook, Instagram, Pinterest and TikTok from here, soon."}
-          action={<PrimaryButton onClick={() => onOpen("channels")}>Open Sales channels</PrimaryButton>}
+          action={<PrimaryButton onClick={() => onOpen("channels")}>Open Channels</PrimaryButton>}
         />
       </SectionCard>
     );

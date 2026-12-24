@@ -40,7 +40,7 @@ const data = () => ({
 test("lists every connection that stopped working, newest first, open shops only, with where to connect it again", async () => {
   const stopped = await stoppedConnections({ platform: fakePlatform(data()), registry });
   assert.deepEqual(stopped.map((s) => [s.pressName, s.name, s.since, s.where]), [
-    ["Moth Press", "Pinterest", "2026-11-12T06:00:00.000Z", "Sales channels"],
+    ["Moth Press", "Pinterest", "2026-11-12T06:00:00.000Z", "Channels"],
     ["Fern Books", "QuickBooks", "2026-11-11T03:30:00.000Z", "Settings › Apps › QuickBooks"],
     ["Moth Press", "Google", "2026-11-10T08:00:00.000Z", "Settings › Google"],
   ]);
