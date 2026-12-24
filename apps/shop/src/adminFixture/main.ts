@@ -2435,16 +2435,20 @@ let helperShown = false;
       if (sample === "closed") { next({ state: "closed", access: "closed", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", closing: { stage: "closed", closedAt: new Date().toISOString(), downloadUntil: kept }, headsUp }); return () => {}; }
       // `&test=1`: one of the platform's own test shops, with its test-shop tools.
       else if (sample === "trial") next({ state: "trial", access: "open", plan: "both", hasCard: false, trialEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(), sample: asked.get("test") === "1", hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", headsUp });
-      else next({ state: "active", access: "open", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", cancelAtPeriodEnd: sample === "cancelled", endsAt: sample === "cancelled" ? "2026-12-12T12:00:00Z" : null, headsUp });
+      else next({ state: "active", access: "open", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", cancelAtPeriodEnd: sample === "cancelled", endsAt: sample === "cancelled" ? new Date(Date.now() + 19 * 86_400_000).toISOString() : null, headsUp });
       return () => {};
     };
+    // The next bill is on the 12th of next month, and the months on the page end with this one, whatever today is.
+    const today = new Date(), monthOf = (back: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 12, 15));
+    const nextBillAt = monthOf(-1).toISOString(), monthId = (back: number) => monthOf(back).toISOString().slice(0, 7), monthName = (back: number, long = true) => monthOf(back).toLocaleDateString("en-CA", { month: long ? "long" : "short", timeZone: "UTC" }), monthYear = (back: number) => `${monthName(back)} ${monthOf(back).getUTCFullYear()}`;
+    const dayNow = today.getUTCDate(), daysIn = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
     let billing: any = { plan: "both", planName: "Colophon", price: "$5.00", plusTax: true, plans: [{ plan: "both", name: "Colophon", price: "$5.00", apps: ["shop", "stockroom"] }], status: "active", access: "open", cancelAtPeriodEnd: sample === "cancelled",
-      ...(sample === "trial" ? { status: "trialing", trialEnd: "2026-11-30T12:00:00Z" } : {}), ...(sample === "closed" ? { status: "canceled", access: "closed" } : {}),
-      currentPeriodEnd: "2026-12-12T12:00:00Z", nextPaymentAt: sample === "cancelled" ? null : "2026-12-12T12:00:00Z", hasCard: true, paymentWay: "monthly",
+      ...(sample === "trial" ? { status: "trialing", trialEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(), trialDaysLeft: 14 } : {}), ...(sample === "closed" ? { status: "canceled", access: "closed" } : {}),
+      currentPeriodEnd: nextBillAt, nextPaymentAt: sample === "cancelled" ? null : nextBillAt, hasCard: true, paymentWay: "monthly",
       card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, words: "Visa ending 4242" },
       // The bank feed add-on (beta): `&bankaddon=on` shows it turned on with two banks, `&bankaddon=none` hides it.
       // A season's pause is offered to a paid monthly shop (services/billing: a fifth of the fee).
-      ...(sample === "open" ? { pauseOffer: { months: [1, 2, 3], price: "$1.00" } } : {}),
+      ...(sample === "open" ? { pauseOffer: { months: [1, 2, 3], price: "$1.00", less: "$4.00" } } : {}),
       addOns: new URLSearchParams(location.search).get("bankaddon") === "none" ? undefined
         : { bankFeed: { on: new URLSearchParams(location.search).get("bankaddon") === "on", price: "CA$4", extraPrice: "CA$1.50", included: 2, banks: new URLSearchParams(location.search).get("bankaddon") === "on" ? 2 : 0, plusTax: true } } };
     // The running-cost tracker (Settings › Billing › Running costs): `&costs=over` is a month heading past the owner's
@@ -2455,33 +2459,48 @@ let helperShown = false;
     const $ = (cents: number) => ({ cents, text: `${usd ? "US$" : "$"}${(cents / 100).toFixed(2)}` });
     const alertAt = costsKind === "over" ? 1000 : 2500;
     billing = { ...billing, price: $(500).text, currency: usd ? "USD" : "CAD",
-      usage: { fee: $(500).text, lastMonth: costsKind === "new" || costsKind === "trial" ? null : { month: "2026-10", monthWords: "October 2026", ...$(268) }, alert: $(alertAt) } };
+      usage: { fee: $(500).text, lastMonth: costsKind === "new" || costsKind === "trial" ? null : { month: monthId(1), monthWords: monthYear(1), ...$(268) }, alert: $(alertAt) } };
     const costsAnswer = () => {
       const over = costsKind === "over", measured = costsKind !== "new", trial = costsKind === "trial";
       const groups = (over
         ? [["visitors", "Visitors", "14.2 GB of pages and photos shown", 294], ["work", "Orders and upkeep", "212,400 tasks run", 31], ["emails", "Emails", "410 emails sent", 25], ["storage", "Photos and files", "3.1 GB kept", 11], ["records", "Shop records", "About 486,000 looks and saves", 21]]
         : [["visitors", "Visitors", "5.6 GB of pages and photos shown", 116], ["emails", "Emails", "236 emails sent", 14], ["work", "Orders and upkeep", "38,200 tasks run", 12], ["records", "Shop records", "About 142,000 looks and saves", 9], ["storage", "Photos and files", "2.3 GB kept", 8]]
       ).map(([id, words, used, cents]) => ({ id, words, used, ...$(cents as number) }));
-      const soFar = groups.reduce((sum, g) => sum + g.cents, 0), monthEnd = Math.round((soFar * 30) / 14);
+      const soFar = groups.reduce((sum, g) => sum + g.cents, 0), monthEnd = Math.round((soFar * daysIn) / dayNow);
       const fee = 500, running = trial ? 0 : monthEnd;
       const past = costsKind === "new" || trial ? [null, null, null, null, null] : [null, 142, 197, 231, 268];
       const watched = fee + monthEnd;
       return { costs: {
-        month: "2026-11", monthWords: "November 2026", monthName: "November", day: 14, days: 30, measured, currency: usd ? "USD" : "CAD", plusTax: true, updatedAt: measured ? "2026-11-14T06:00:00Z" : null,
+        month: monthId(0), monthWords: monthYear(0), monthName: monthName(0), day: dayNow, days: daysIn, measured, currency: usd ? "USD" : "CAD", plusTax: true, updatedAt: measured ? today.toISOString() : null, reasons: measured && !trial ? ["More visitors: heading for 7.2 GB, 5.6 GB last month", "More emails: heading for 305 emails, 210 emails last month"] : [],
         soFar: measured ? $(soFar) : null, monthEnd: measured ? $(monthEnd) : null, groups: measured ? groups : [],
         estimate: { fee: $(fee), running: measured ? $(running) : null, beforeTax: measured ? $(fee + running) : null, freeTrial: trial },
-        trend: [...["Jun", "Jul", "Aug", "Sep", "Oct"].map((words, i) => ({ month: `2026-${String(i + 6).padStart(2, "0")}`, words, now: false, ...(past[i] === null ? { cents: null, text: "" } : $(past[i]!)) })), { month: "2026-11", words: "Nov", now: true, ...(measured ? $(monthEnd) : { cents: null, text: "" }) }],
-        lastMonth: past[4] === null ? null : { month: "2026-10", monthWords: "October 2026", ...$(268) }, average: past[4] === null ? null : $(210), change: past[4] === null || !measured ? null : Math.round(((monthEnd - 268) / 268) * 100),
+        trend: [...[5, 4, 3, 2, 1].map((back, i) => ({ month: monthId(back), words: monthName(back, false), now: false, ...(past[i] === null ? { cents: null, text: "" } : $(past[i]!)) })), { month: monthId(0), words: monthName(0, false), now: true, ...(measured ? $(monthEnd) : { cents: null, text: "" }) }],
+        lastMonth: past[4] === null ? null : { month: monthId(1), monthWords: monthYear(1), ...$(268) }, average: past[4] === null ? null : $(210), change: past[4] === null || !measured ? null : Math.round(((monthEnd - 268) / 268) * 100),
         alert: { ...$(billing.usage.alert.cents), on: billing.usage.alert.cents > 0, watched: measured ? $(watched) : null, passing: measured && billing.usage.alert.cents > 0 && watched > billing.usage.alert.cents, used: measured && billing.usage.alert.cents > 0 ? Math.min(1, watched / billing.usage.alert.cents) : null, sent: over },
         // `&texts=sent`: booking reminders went by text this month (their own line on the next bill).
         ...(q.get("texts") === "sent" ? { texts: { count: 42, ...$(67) } } : {}),
       } };
     };
+    let cards: any[] = [{ id: "pm_1", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, primary: true, backup: false, expired: false },
+      // `&cards=two`: a second card saved, not yet the backup; `&cards=backup`: it is.
+      ...(q.get("cards") ? [{ id: "pm_2", words: "Mastercard ending 5454", brand: "mastercard", last4: "5454", expMonth: 4, expYear: 2029, primary: false, backup: q.get("cards") === "backup", expired: false }] : [])];
+    let details: any = q.get("details") === "empty" ? { name: "Test Press", email: "owner@example.com", address: null, taxNumber: "", taxLabel: "GST/HST", plusTax: true, country: "CA", copyTo: "", bookkeeper: "" }
+      : { name: "Test Press Inc.", email: "owner@example.com", address: { line1: "18 Water Street", line2: "", city: "Halifax", state: "NS", postalCode: "B3H 1A1", country: "CA" }, taxNumber: "123456789 RT0001", taxLabel: "GST/HST", plusTax: true, country: "CA", copyTo: "books@example.com", bookkeeper: "" };
+    /** A paid bill `back` months ago, with what its paper says (services/billing billPaper). */
+    const paperBill = (back: number) => {
+      const running = [268, 231, 197, 142, 0][back] ?? 0, before = 500 + running, tax = usd ? 0 : Math.round(before * 0.13), at = monthOf(back + (dayNow < 12 ? 1 : 0)).toISOString();
+      const number = `COL-${String(40 - back).padStart(4, "0")}`;
+      return { id: `in_${back}`, number, date: at, covers: null, amount: $(before + tax).text, tax: tax ? $(tax).text : "", status: "paid", pdfUrl: "https://platform.example/bill.pdf", pageUrl: null, totalCents: before + tax, taxCents: tax,
+        paper: { from: { name: "Colophon", address: "", taxNumbers: [] }, to: { name: details.name, email: details.email, address: ["18 Water Street", "Halifax, NS B3H 1A1", "Canada"], taxNumbers: [] }, currency: usd ? "USD" : "CAD",
+          lines: [{ words: "Colophon plan", amount: $(500).text, kind: "fee", cents: 500 }, ...(running ? [{ words: `Running cost, ${monthYear(back + 1)}`, amount: $(running).text, kind: "running-cost", cents: running }] : [])],
+          subtotal: $(before).text, discount: "", taxes: tax ? [{ words: "HST 13%", amount: $(tax).text }] : [], total: $(before + tax).text, paid: $(before + tax).text, due: $(0).text, paidAt: at } };
+    };
+    billing = { ...billing, emailLanguage: { choice: "en", sends: "en" } };
     // Colophon's terms before opening (legal protection plan part 3): `&terms=needed` hasn't agreed yet, `&terms=changed`
     // agreed to older words; otherwise agreed. Agreeing here is kept for the page's life.
     const termsAsked = q.get("terms");
     let terms: any = { current: "2026-12-08", agreed: termsAsked !== "needed" && termsAsked !== "changed", agreedAt: "2026-12-01T15:00:00Z", earlier: termsAsked === "changed" ? "2026-11-24" : null, promised: termsAsked !== "needed" && termsAsked !== "changed", needsAgreement: termsAsked === "needed" || termsAsked === "changed" };
-    const answers: Record<string, (body?: any) => unknown> = {
+    const answers: Record<string, (body?: any, after?: string) => unknown> = {
       terms: () => ({ terms }),
       "agree-terms": (body: any) => { terms = { ...terms, agreed: true, promised: true, needsAgreement: false, earlier: null, agreedAt: new Date().toISOString(), current: body?.version ?? terms.current }; return { terms }; },
       costs: costsAnswer,
@@ -2493,13 +2512,27 @@ let helperShown = false;
         if (billing.status === "active") { billing = { ...billing, cancelAtPeriodEnd: true, cancelEndsAt: billing.currentPeriodEnd, nextPaymentAt: null }; return { closed: false, closesAt: billing.currentPeriodEnd }; }
         billing = { ...billing, status: "canceled", access: "closed" }; return { closed: true, closesAt: null };
       },
-      pause: (body: any) => { const resumeAt = new Date(Date.now() + Number(body?.months || 1) * 30 * 86_400_000).toISOString(); billing = { ...billing, access: "paused", pauseOffer: undefined, seasonPause: { resumeAt, price: "$1.00" } }; return { resumeAt }; },
-      resume: () => { billing = { ...billing, access: "open", seasonPause: null, pauseOffer: { months: [1, 2, 3], price: "$1.00" } }; return {}; },
+      pause: (body: any) => { const resumeAt = new Date(Date.now() + Number(body?.months || 1) * 30 * 86_400_000).toISOString(); billing = { ...billing, access: "paused", pauseOffer: undefined, seasonPause: { resumeAt, price: "$1.00", message: body?.message ?? "" } }; return { resumeAt }; },
+      resume: () => { billing = { ...billing, access: "open", seasonPause: null, pauseOffer: { months: [1, 2, 3], price: "$1.00", less: "$4.00" } }; return {}; },
       reopen: () => ({ url: "https://checkout.example/card" }),
-      upcoming: () => ({ bill: billing.cancelAtPeriodEnd ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon fee", amount: $(500).text }, { words: "Running cost, October 2026", amount: $(268).text }], subtotal: $(768).text, discount: "", tax: usd ? "" : $(100).text, total: $(768 + (usd ? 0 : 100)).text, cents: { beforeTax: 768, tax: usd ? 0 : 100 } } }),
-      "payment-methods": () => ({ cards: [{ id: "pm_1", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, primary: true, expired: false }] }),
-      invoices: () => ({ invoices: new URLSearchParams(asked.toString()).get("busy") ? ["$8.36", "$8.14", "$7.42", "$7.03", "$6.60"].map((amount, i) => ({ id: `in_${i}`, number: `COL-000${5 - i}`, date: new Date(Date.UTC(2026, 10 - i, 12, 12)).toISOString(), amount, tax: "$0.90", status: "paid", pdfUrl: null, pageUrl: null })) : [{ id: "in_1", number: "COL-0001", date: "2026-11-12T12:00:00Z", amount: "$8.36", tax: "$0.96", status: "paid", pdfUrl: null, pageUrl: null }], more: false, after: null }),
-      details: () => ({ details: { name: "Test Press", email: "owner@example.com", address: null, taxNumber: "", taxLabel: "GST/HST", plusTax: true, country: "CA" } }),
+      upcoming: () => {
+        if (billing.cancelAtPeriodEnd || billing.access === "closed") return { bill: null };
+        const running = costsKind === "trial" || sample === "trial" ? 0 : 268, helped = q.get("helper") && q.get("helper") !== "trial" ? 231 : 0;
+        const beforeTax = 500 + running + helped, tax = usd ? 0 : Math.round(beforeTax * 0.13);
+        return { bill: { date: billing.currentPeriodEnd, lines: [{ words: "Colophon plan", amount: $(500).text, kind: "fee", cents: 500 }, ...(running ? [{ words: `Running cost, ${monthYear(1)}`, amount: $(running).text, kind: "running-cost", cents: running }] : []), ...(helped ? [{ words: `Shop helper, ${monthYear(1)}`, amount: $(helped).text, kind: "helper", cents: helped }] : [])],
+          subtotal: $(beforeTax).text, discount: "", tax: tax ? $(tax).text : "", total: $(beforeTax + tax).text, cents: { beforeTax, tax } } };
+      },
+      "payment-methods": () => ({ cards }),
+      "payment-methods/primary": (body: any) => { cards = cards.map((c) => ({ ...c, primary: c.id === body?.cardId, backup: c.backup && c.id !== body?.cardId })); billing = { ...billing, card: cards.find((c) => c.primary) }; return {}; },
+      "payment-methods/backup": (body: any) => { cards = cards.map((c) => ({ ...c, backup: c.id === body?.cardId })); return {}; },
+      "payment-methods/remove": (body: any) => { cards = cards.filter((c) => c.id !== body?.cardId); return {}; },
+      card: () => ({}),
+      // Three newest first; "Show older bills" has two more.
+      invoices: (_body: any, after?: string) => { const many = !!asked.get("busy"), all = Array.from({ length: many ? 12 : 1 }, (_, i) => paperBill(i)); const from = after ? all.findIndex((x) => x.id === after) + 1 : 0, page = all.slice(from, from + 6); return { invoices: page, more: from + 6 < all.length, after: from + 6 < all.length ? page.at(-1)!.id : null }; },
+      "bills/send": (body: any) => { details = { ...details, bookkeeper: body?.email }; return { sent: body?.invoiceIds?.length ?? 0, to: body?.email }; },
+      details: () => ({ details }),
+      "details/save": (body: any) => { details = { ...details, ...body }; return {}; },
+      "email-language": (body: any) => { billing = { ...billing, emailLanguage: { choice: body?.language, sends: body?.language === "auto" ? "en" : body?.language } }; return {}; },
       "payment-way": () => ({ view: null }),
       // Refer a shop: `&refer=empty` nobody invited yet, `&refer=all` every step an invited shop can be at, `&refer=down` a failed read.
       referrals: () => {
@@ -2509,7 +2542,7 @@ let helperShown = false;
         const total = (free ? 0 : 500) + 268, tax = usd ? 0 : Math.round(total * 0.13);
         return { referrals: {
           link: "https://platform.example/from/test-press", offer: kind === "all" ? { months: 0, amount: $(750).text } : { months: 1, amount: "" }, left: kind === "all" ? $(500).text : "",
-          bill: kind === "nobill" ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon plan", amount: $(500).text, kind: "fee" }, ...(free ? [{ words: "Free month, Juniper Tea / Mois gratuit, Juniper Tea", amount: `-${$(500).text}`, kind: "free-month" }] : []), { words: "Running cost, October 2026", amount: $(268).text, kind: "running-cost" }], subtotal: $(total).text, discount: "", tax: tax ? $(tax).text : "", total: $(total + tax).text },
+          bill: kind === "nobill" ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon plan", amount: $(500).text, kind: "fee" }, ...(free ? [{ words: "Free month, Juniper Tea / Mois gratuit, Juniper Tea", amount: `-${$(500).text}`, kind: "free-month" }] : []), { words: `Running cost, ${monthYear(1)}`, amount: $(268).text, kind: "running-cost" }], subtotal: $(total).text, discount: "", tax: tax ? $(tax).text : "", total: $(total + tax).text },
           shops: kind === "empty" ? [] : kind === "all" ? [shop("", -1, 1, "opened"), shop("Harbour Ceramics", -5, 2, "trial", day(9)), shop("The Very Long Named Second Hand Furniture and Lighting Company", -20, 2, "first-month"), shop("Moss & Fern", -24, 2, "waiting"), shop("Juniper Tea", -74, 3, "paid"), shop("Kestrel Kites", -80, 3, "most"), shop("Low Tide", -400, 1, "left")]
             : [shop("Harbour Ceramics", -5, 2, "trial", day(9)), shop("Juniper Tea", -74, 3, "paid")],
         } };
@@ -2523,7 +2556,7 @@ let helperShown = false;
       const call = url.slice(HUB.length).split("?")[0], answer = answers[call];
       if (call === "referrals" && asked.get("refer") === "down") return new Response(JSON.stringify({ ok: false, message: "We couldn't read your invites just now. Try again in a minute." }), { status: 502, headers: { "Content-Type": "application/json" } });
       const sent = (() => { try { return JSON.parse(String(init?.body ?? "{}")); } catch { return {}; } })();
-      return new Response(JSON.stringify({ ok: true, ...(answer ? (answer(sent) as object) : {}) }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ ok: true, ...(answer ? (answer(sent, sent.after) as object) : {}) }), { status: 200, headers: { "Content-Type": "application/json" } });
     }) as typeof fetch;
   }
 }

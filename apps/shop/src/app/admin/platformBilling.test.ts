@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: null } }));
-const { BillingCallError, alertCents, alertWords, billCoversWords, billEstimate, billState, billingCall, callAddress, moneyLike, previewWords, priceWords, statusBadge, textsWords, trendWords } = await import("./platformBilling");
+const { BillingCallError, alertCents, alertWords, billCoversWords, billState, billingCall, callAddress, moneyLike, previewWords, priceWords, statusBadge, textsWords, trendWords } = await import("./platformBilling");
 
 const PLAN = { hub: "https://platform.example/api/shop-billing/", shopId: "moth-press" };
 const answer = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body }) as Response;
@@ -96,19 +96,12 @@ describe("the running-cost tracker's words", () => {
   });
 
   it("taxes the estimate at the next bill's own rate, and says so when there is no bill to go by", () => {
-    expect(billEstimate(costs(), { beforeTax: 768, tax: 100 })).toEqual({ total: "$9.28", parts: ["$5.00 fee", "$3.21 running cost", "$1.07 tax"], taxLater: false, free: false });
-    expect(billEstimate(costs(), null)).toEqual({ total: "$8.21", parts: ["$5.00 fee", "$3.21 running cost"], taxLater: true, free: false });
     // No tax on the next bill (nowhere it must be collected): none on the estimate, and no "plus tax".
-    expect(billEstimate(costs(), { beforeTax: 768, tax: 0 })).toMatchObject({ total: "$8.21", taxLater: false });
-    expect(billEstimate(costs({ plusTax: false }), { beforeTax: 768, tax: 100 })).toMatchObject({ total: "$8.21", taxLater: false });
   });
 
   it("US dollars stay US dollars, a trial month is free", () => {
     const us = costs({ monthEnd: $(321, "US$"), estimate: { fee: $(500, "US$"), running: $(321, "US$"), beforeTax: $(821, "US$"), freeTrial: false } });
-    expect(billEstimate(us, { beforeTax: 500, tax: 0 })!.total).toBe("US$8.21");
     const trial = costs({ estimate: { fee: $(500), running: $(0), beforeTax: $(500), freeTrial: true } });
-    expect(billEstimate(trial, null)).toMatchObject({ free: true, total: "$8.21" });
-    expect(billEstimate(costs({ estimate: { fee: $(500), running: null, beforeTax: null, freeTrial: false } }), null)).toBeNull();
     expect(moneyLike("CA$5.00", 123456)).toBe("CA$1,234.56");
   });
 

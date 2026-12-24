@@ -19,6 +19,15 @@ export function shopBreakState(status: unknown): ShopBreak | null {
   return access === "closed" ? "closed" : "paused";
 }
 
+/** What a break the owner asked for says (Settings › Plan and billing › Pause my shop): the day it opens, and their own line. */
+export type ShopPause = { backOn?: string; message?: string };
+export function shopPauseOf(status: unknown): ShopPause | null {
+  const pause = (status as { pause?: unknown } | null)?.pause;
+  if (!pause || typeof pause !== "object") return null;
+  const { backOn, message } = pause as { backOn?: unknown; message?: unknown };
+  return { backOn: typeof backOn === "string" ? backOn : "", message: typeof message === "string" ? message.trim().slice(0, 240) : "" };
+}
+
 /** The locked words, by state. */
 export const SHOP_BREAK_WORDS: Record<ShopBreak, { tag: string; title: string; message: string; footer: string }> = {
   paused: {
@@ -34,3 +43,14 @@ export const SHOP_BREAK_WORDS: Record<ShopBreak, { tag: string; title: string; m
     footer: "Thank you",
   },
 };
+
+/** The page's words: the locked ones, with the day a break ends and the owner's own line when they gave them. */
+export function shopBreakWords(state: ShopBreak, pause?: ShopPause | null, now = Date.now()) {
+  const words = SHOP_BREAK_WORDS[state];
+  const back = Date.parse(pause?.backOn || "");
+  if (state !== "paused" || !pause) return words;
+  const day = new Date(back);
+  // A day already past (the shop is about to open) is left out rather than shown wrong.
+  const title = back > now ? `Back on ${day.toLocaleDateString("en-CA", { month: "long", day: "numeric", ...(day.getUTCFullYear() !== new Date(now).getUTCFullYear() ? { year: "numeric" as const } : {}) })}` : words.title;
+  return { ...words, title, message: pause.message?.trim() || (back > now ? "We're taking a short break and can't take orders until then." : words.message) };
+}

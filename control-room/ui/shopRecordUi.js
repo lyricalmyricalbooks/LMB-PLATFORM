@@ -157,7 +157,9 @@ export function renderPlan({ el, record, plan, day, provider }) {
   const next = b?.cancelAtPeriodEnd ? `Ends ${day(b.currentPeriodEnd)}.` : b?.status === "trialing" && b.trialEnd ? `The trial ends ${day(b.trialEnd)}.` : b?.currentPeriodEnd ? `Next payment ${day(b.currentPeriodEnd)}.` : "";
   return figureTile({ el }, { title: "Its plan", figure: b ? PLAN_STATE[b.status] ?? b.status : "No plan yet", small: true, lead: [`${plan}${b?.currency ? `, billed in ${b.currency}` : ""}.`, next].filter(Boolean).join(" "), tint: trouble ? "apricot" : "mint" },
     rows({ el }, [
-      b ? { mark: "card", title: b.hasCard ? "Card on file" : "No card yet", sub: "How it pays Colophon" } : null,
+      b ? { mark: "card", title: b.hasCard ? "Card on file" : "No card yet", sub: b.hasBackupCard ? "How it pays Colophon, with a backup card saved" : "How it pays Colophon" } : null,
+      b?.seasonPause ? { mark: "clock", tint: "apricot", title: `On a break until ${day(b.seasonPause.resumeAt)}`, sub: b.seasonPause.message ? `Shoppers read: "${b.seasonPause.message}"` : "Shoppers read our usual words" } : null,
+      b?.billsCopied || b?.billsToBookkeeper ? { mark: "mail", title: b.billsCopied ? "Bills go to a second address too" : "Sends bills to a bookkeeper", sub: b.billsCopied && b.billsToBookkeeper ? "And past bills to a bookkeeper" : "Set by the shop" } : null,
       { mark: "tag", title: pay ? `${provider}${pay.connected ? "" : ", not connected yet"}` : "Not set up yet", sub: `How it takes money${pay?.payouts ? `, payouts ${pay.payouts}` : ""}` },
       bank ? { mark: "link", title: bank.on ? `Bank feed on since ${day(bank.since)}` : `Bank feed off${bank.offAt ? ` since ${day(bank.offAt)}` : ""}`, sub: bank.on ? (bank.banks.length ? bank.banks.join(", ") : "No bank connected yet") : "Its banks are disconnected" } : null,
     ].filter(Boolean), { label: "Its plan" }));

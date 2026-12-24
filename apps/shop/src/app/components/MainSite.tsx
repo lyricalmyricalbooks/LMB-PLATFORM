@@ -16,7 +16,7 @@ import { useSiteData } from "../features/site/useSiteData";
 import { useBookFieldDefs } from "../features/site/useBookFieldDefs";
 import { fieldBadges } from "../features/site/bookFields";
 import { useShopBreak } from "../features/site/useShopBreak";
-import { SHOP_BREAK_WORDS, type ShopBreak } from "../features/site/shopBreak";
+import { shopBreakWords } from "../features/site/shopBreak";
 import { BootSplash } from "./BootSplash";
 import { buildStorefrontTokenVars, STOREFRONT_TOKEN_CSS } from "../features/site/themeTokens";
 import { themeStyleCss } from "../features/site/templateStyles";
@@ -128,10 +128,10 @@ function SkeletonImage({ src, srcSet, sizes, alt, className, style, frameStyle, 
 // With `onBreak` (the plan is paused or closed, plan 6.7) it shows the platform's locked words (shopBreak.ts) in the
 // shop's own look: the owner can't change them or turn the page off.
 const LOCKED_KEYS: Record<string, "tag" | "title" | "message" | "footer"> = { maintenanceTag: "tag", maintenanceTitle: "title", maintenanceMessage: "message", maintenanceFooter: "footer" };
-function MaintenancePage({ message, design, onBreak }: { message?: string; design?: any; onBreak?: ShopBreak | null }) {
+function MaintenancePage({ message, design, onBreak }: { message?: string; design?: any; onBreak?: ReturnType<typeof useShopBreak> }) {
   const debug = typeof window !== "undefined" && window.location.search.includes("debug=true");
   const adminPath = debug ? "/admin?debug=true" : "/admin";
-  const locked = onBreak ? SHOP_BREAK_WORDS[onBreak] : null;
+  const locked = onBreak ? shopBreakWords(onBreak.state, onBreak.pause) : null;
   const c = (key: string) => (locked && LOCKED_KEYS[key] ? locked[LOCKED_KEYS[key]] : getCopy(design, key));
 
   return (

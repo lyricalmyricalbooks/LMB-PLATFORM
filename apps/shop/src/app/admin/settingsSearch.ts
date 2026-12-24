@@ -42,7 +42,7 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
     "password", "two-step", "2fa", "authenticator", "mfa", "sessions", "sign in",
   ],
   "settings/plan": [
-    "billing", "subscription", "trial", "card", "invoices", "bills", "upgrade", "downgrade", "plan",
+    "billing", "subscription", "trial", "card", "backup card", "invoices", "bills", "bookkeeper", "running costs", "limit", "pause", "break", "bank feed", "upgrade", "downgrade", "plan",
   ],
   "settings/accounts": [
     "account", "sign in", "log in", "login", "code", "customer", "saved", "wishlist", "address", "cancel", "add to order", "review",

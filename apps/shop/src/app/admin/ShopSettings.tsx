@@ -54,7 +54,7 @@ import { BookkeepingSettings } from "./BookkeepingSettings";
 
 /** QuickBooks lives in the app store (Settings › Apps); one function, so the page asks once. */
 const quickBooksStatus = () => adminApi.bookkeeping("status");
-import { BillingSettings, CloseShopSettings, PlanSettings } from "./PlanParts";
+import { CloseShopSettings, PlanSettings } from "./PlanParts";
 import { CustomerAccountsSettings } from "./CustomerAccounts";
 import { RulesSettings } from "./rules/RulesSettings";
 import { CheckoutQuestionsSettings } from "./questions/CheckoutQuestionsSettings";
@@ -199,7 +199,7 @@ export function ShopSettings({
           )}
           {activeTab === "apps" && !subTab && <OwnAccountOnly><SettingsAnchor id="gs-ai"><AiWriterCard /></SettingsAnchor></OwnAccountOnly>}
           {activeTab === "data" && <YourDataSettings />}
-          {(activeTab === "plan" || activeTab === "billing") && <div className="rp-stack" style={{ gap: 24 }}><PlanSettings /><BillingSettings /></div>}
+          {(activeTab === "plan" || activeTab === "billing") && <PlanSettings />}
           {activeTab === "accounts" && <CustomerAccountsSettings />}
           {activeTab === "questions" && <CheckoutQuestionsSettings />}
           {activeTab === "rules" && <RulesSettings />}

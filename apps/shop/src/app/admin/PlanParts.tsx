@@ -4,15 +4,15 @@ import { BackupsExportCard } from "./BackupsExportCard";
 import { CloseShopCard } from "./CloseShopCard";
 import { hubReady, planFacts, type PlatformPlan , planDate } from "./platformPlan";
 import { BillingLink, PlanBannerBar } from "./PlanBanner";
-import { BillingPage, HubNotReady, PlanPage } from "./BillingHub";
+import { HubNotReady } from "./BillingHub";
+import { PlanBillingPage } from "./planBilling/PlanBillingPage";
 import { TestShopBar } from "./TestShopBar";
 import { usePlatformPlan } from "./platformPlanApi";
-import { EmptyState, ErrorState, LoadingState, PageHeader, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { EmptyState, ErrorState, LoadingState, PageHeader, SecondaryButton, SectionCard, StatusBadge, ToastProvider } from "./riso/components";
 
-// The shop's plan in the admin (code plan 6.6, 6.7; the banner over every page is PlanBanner.tsx): Settings › Plan, Settings › Billing and
-// the locked desk a paused or closed plan opens on. Since 22.3 the plan and the bills are managed right here
-// (BillingHub.tsx), the way Shopify keeps them in Settings › Plan and Settings › Billing; a plan document from before
-// that (no `hub`) still links to the platform's Plan & billing page. Admin-only words.
+// The shop's plan in the admin (code plan 6.6, 6.7; the banner over every page is PlanBanner.tsx): Settings › Plan and billing,
+// and the locked desk a paused or closed plan opens on. A plan document from before the hub (no `hub`) still links to the
+// platform's account page. Admin-only words.
 
 const STATE_BADGE = {
   trial: { tone: "info", word: "Free trial" },
@@ -46,7 +46,7 @@ export function PlanCard({ plan, now }: { plan: PlatformPlan; now?: number }) {
   );
 }
 
-/** Settings › Plan. */
+/** Settings › Plan and billing: one page (planBilling/PlanBillingPage.tsx). */
 export function PlanSettings() {
   const { plan, failed } = usePlatformPlan(true);
   if (plan === undefined) return <LoadingState label="Reading your plan…" />;
@@ -56,16 +56,7 @@ export function PlanSettings() {
       <EmptyState sketch="cards" tone="mint" icon={<Wallet size={22} aria-hidden />} title="Your plan hasn't started" description="Your plan, card and bills show here once it does. Your shop works as normal meanwhile." />
     );
   }
-  return hubReady(plan) ? <PlanPage plan={plan} /> : <PlanCard plan={plan} />;
-}
-
-/** Settings › Billing: the next bill, saved cards, billing details and past bills (BillingHub.tsx). */
-export function BillingSettings() {
-  const { plan, failed } = usePlatformPlan(true);
-  if (plan === undefined) return <LoadingState label="Reading your billing…" />;
-  if (!plan && failed) return <ErrorState title="Billing not loaded" description="Your billing couldn't be read just now. Check your connection, then open this page again." />;
-  if (!plan) return null; // PlanSettings above says so for both.
-  return hubReady(plan) ? <BillingPage plan={plan} /> : <HubNotReady plan={plan} />;
+  return hubReady(plan) ? <PlanBillingPage plan={plan} /> : <><PlanCard plan={plan} /><HubNotReady plan={plan} /></>;
 }
 
 /**
@@ -85,10 +76,10 @@ export function CloseShopSettings() {
 export function PlanDesk({ plan, email, appearance }: { plan: PlatformPlan; email: string | null; appearance: "light" | "dark" }) {
   const closed = plan.state === "closed";
   return (
-    <div className="rp" data-rp-appearance={appearance}>
+    <ToastProvider><div className="rp" data-rp-appearance={appearance}>
       <main className="rp-main" style={{ maxWidth: 880, margin: "0 auto", padding: "24px 16px" }} data-plan-desk={plan.state}>
         <PageHeader
-          title="Plan & billing"
+          title="Plan and billing"
           description={closed
             ? "Your shop is closed. Shoppers see a closed page, and the rest of the admin opens again when you start a plan."
             : plan.seasonPause
@@ -98,13 +89,13 @@ export function PlanDesk({ plan, email, appearance }: { plan: PlatformPlan; emai
         />
         <div className="rp-stack" style={{ gap: 16 }}>
           <PlanBannerBar plan={plan} />
-          {hubReady(plan) ? <><PlanPage plan={plan} /><BillingPage plan={plan} /></> : <PlanCard plan={plan} />}
+          {hubReady(plan) ? <PlanBillingPage plan={plan} /> : <PlanCard plan={plan} />}
           <CloseShopCard plan={plan} />
           <BackupsExportCard />
           {email && <p className="rp-hint" style={{ margin: 0 }}>Signed in as {email}.</p>}
         </div>
         <TestShopBar plan={plan} />
       </main>
-    </div>
+    </div></ToastProvider>
   );
 }

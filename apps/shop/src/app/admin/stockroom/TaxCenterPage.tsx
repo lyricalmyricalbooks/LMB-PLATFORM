@@ -11,6 +11,8 @@ import { fmt, fmtD } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
+import { fileWaitingBills, filingOf } from "../planBilling/billsToBooks";
+import { usePlatformPlan } from "../platformPlanApi";
 import { DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, PrimaryButton, SectionCard, StatusBadge, Tabs } from "../riso/components";
 import { dialogMark } from "../riso/dialogMark";
 import { useShopSells, useShopWords } from "../shopWords";
@@ -418,6 +420,13 @@ export const MoneyReportsPage = taxPage("reports");
 /** Keeps the records on screen and swaps in the Tax centre as the save returned it (other devices' rows included). */
 function TaxCenterLive({ initial, part, onOpen }: { initial: StockroomRecords; part: TaxPart; onOpen?: NativePageProps["onOpen"] }) {
   const [records, setRecords] = useRatedRecords(initial);
+  // "File each bill in Bookkeeping" (Settings › Plan and billing): a Colophon bill paid since is filed as Bookkeeping opens.
+  const { plan } = usePlatformPlan(filingOf(initial.taxCenter as Record<string, any> | null).file);
+  useEffect(() => {
+    let live = true;
+    void fileWaitingBills(plan, initial.taxCenter as Record<string, any> | null).then((taxCenter) => { if (live && taxCenter) setRecords((r) => ({ ...r, taxCenter })); });
+    return () => { live = false; };
+  }, [plan?.hub, plan?.shopId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opening
   return <TaxCenterView part={part} records={records} onOpen={onOpen} onTaxCenter={(taxCenter) => setRecords((r) => ({ ...r, taxCenter }))}
     onState={(id, state) => setRecords((r) => ({ ...r, states: { ...r.states, [id]: state } }))}
     onBooks={(changes) => setRecords((r) => ({ ...r, books: (r.books as Record<string, any>[]).map((b) => (changes[b.id] ? { ...b, ...changes[b.id] } : b)) as typeof r.books }))} />;
