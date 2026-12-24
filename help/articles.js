@@ -817,6 +817,7 @@ export const ARTICLES = Object.freeze([
     answer: [
       "Customers sign in on your website with a six-digit code sent to their email, or with Google. There is no password, and nobody has to sign in to buy. Their orders are there already, matched by email address.",
       "On an order they can change the address or add something, and ask to cancel or return it. Asking changes nothing until you say yes. You choose what they can do, and what else the page shows, such as saved products and gift cards.",
+      "Some website designs leave the Account link out of the header. If yours does, Settings › Customer accounts tells you and takes you to the designer to show it.",
       "To see who has one, open Customers, press Filter and choose Has an account.",
     ],
     where: ["Settings › Customer accounts", "Customers"],
