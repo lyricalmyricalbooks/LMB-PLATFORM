@@ -67,6 +67,8 @@ const READY: Record<string, Record<string, any>> = {
     { value: "120", label: "Things made", prefix: "", suffix: "", description: "" }] },
   TeamSection: { items: [
     { name: "Name", role: "What they do", imageUrl: "" }, { name: "Name", role: "What they do", imageUrl: "" }, { name: "Name", role: "What they do", imageUrl: "" }] },
+  TableSection: { title: "Sizes", columns: 4, h1: "Size", h2: "Chest", h3: "Waist", h4: "Length", note: "Say how to measure, and what to do between two sizes.", items: [
+    { c1: "Small", c2: "00 cm", c3: "00 cm", c4: "00 cm" }, { c1: "Medium", c2: "00 cm", c3: "00 cm", c4: "00 cm" }, { c1: "Large", c2: "00 cm", c3: "00 cm", c4: "00 cm" }] },
   StockistsSection: { items: [{ name: "Name of the shop", town: "Town" }, { name: "Name of the shop", town: "Town" }, { name: "Name of the shop", town: "Town" }] },
   PricingTableSection: { sectionTitle: "Prices", sectionSubtitle: "", highlightPlan: "Standard", items: [
     { planName: "Small", price: "$20", period: "", description: "Who it is for", features: "What is included\nAnd one more thing", ctaText: "Choose this", ctaLink: SHOP, isHighlighted: false },
