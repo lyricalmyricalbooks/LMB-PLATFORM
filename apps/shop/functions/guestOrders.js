@@ -53,6 +53,43 @@ function moneyValue(v) {
   return n;
 }
 
+const shortText = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+const smallMap = (value, max) => (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length <= max ? value : null);
+const PAYMENT_METHODS = ["Stripe", "PayPal", "Free"];
+
+/**
+ * What a shopper's own page may say about its order: checkout's fields and nothing else (the same list as the rules'
+ * `match /orders` create). The server writes this order with full rights, so anything passed on unread (paymentStatus
+ * "paid", a downloadToken, a refund or stock marker) would be believed by every page and job that reads orders.
+ */
+function draftFields(draft) {
+  const out = {
+    items: draft.items,
+    subtotal: moneyValue(draft.subtotal), discount: moneyValue(draft.discount), shipping: moneyValue(draft.shipping),
+    tax: moneyValue(draft.tax), total: moneyValue(draft.total),
+    shippingMethod: shortText(draft.shippingMethod, 200),
+    paymentMethod: PAYMENT_METHODS.includes(draft.paymentMethod) ? draft.paymentMethod : "Stripe",
+    paymentInstructions: "",
+    customerId: shortText(draft.customerId, 128),
+    referralSource: shortText(draft.referralSource, 200) || "direct",
+    addressVerified: draft.addressVerified === true,
+    addressError: shortText(draft.addressError, 2000) || "",
+    testMode: draft.testMode === true,
+    appliedDiscount: smallMap(draft.appliedDiscount, 10),
+  };
+  if (typeof draft.cartId === "string" && draft.cartId.length <= 64) out.cartId = draft.cartId;
+  if (typeof draft.referralCode === "string" && draft.referralCode.length <= 12) out.referralCode = draft.referralCode;
+  if (typeof draft.acquisition === "string" && draft.acquisition.length <= 2000) out.acquisition = draft.acquisition;
+  if (typeof draft.orderNote === "string") out.orderNote = draft.orderNote.slice(0, 500);
+  if (typeof draft.locale === "string") out.locale = draft.locale.slice(0, 20);
+  if (Array.isArray(draft.giftCards)) out.giftCards = draft.giftCards.slice(0, 5);
+  if (smallMap(draft.fulfillmentSelection, 12)) out.fulfillmentSelection = draft.fulfillmentSelection;
+  // priceOrder checks a tip against the shop's switch and bounds.
+  if (Number.isInteger(draft.tipMinor) && draft.tipMinor >= 0 && draft.tipMinor <= 100000) out.tipMinor = draft.tipMinor;
+  if (smallMap(draft.metadata, 4)) out.metadata = { userAgent: shortText(draft.metadata.userAgent, 1000) || "", platform: shortText(draft.metadata.platform, 40) || "" };
+  return out;
+}
+
 function isAlreadyExists(err) {
   return err?.code === 6
     || err?.code === "already-exists"
@@ -150,9 +187,8 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
         ? req.body.notes.filter((n) => typeof n === "string" && n.trim()).slice(0, 2).map((n) => n.trim().slice(0, 300))
         : [];
 
-      const { gift: _gift, giftMessage: _giftMessage, ...rest } = draft;
       const safeOrder = {
-        ...rest,
+        ...draftFields(draft),
         ...giftOf(draft),
         customer: {
           name: typeof customer.name === "string" ? customer.name.trim().slice(0, 200) : "",
@@ -163,8 +199,9 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
         },
         orderId,
         trackingKey,
-        status: draft.status || "pending_payment",
-        paymentStatus: draft.paymentStatus || "unpaid",
+        // Always unpaid: only a verified payment ever says otherwise.
+        status: "pending_payment",
+        paymentStatus: "unpaid",
         createdAt: now,
         updatedAt: now,
         activity: [
