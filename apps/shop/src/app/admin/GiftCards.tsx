@@ -21,6 +21,7 @@ import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead 
 import { GoogleSheetLink } from "./GoogleSheetLink";
 import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
+import { timeZoneWords } from "../features/site/shopTime";
 import { MoreMenu } from "./riso/calm";
 import { FilterTabs, Meter } from "./riso/board";
 import "./marketing.css";
@@ -346,7 +347,7 @@ function ExpiryDialog({ card, onClose, onDone }: { card: any; onClose: () => voi
         <PrimaryButton disabled={saving || !date} onClick={() => save(date)}>{saving ? "Saving…" : "Save expiry"}</PrimaryButton>
       </>}>
       <div className="rp-stack" style={{ gap: 12 }}>
-        <TextField label="Expires on" type="date" value={date} onChange={(e) => setDate(e.target.value)} data-autofocus hint="Last day the card works (shop time, Toronto)." />
+        <TextField label="Expires on" type="date" value={date} onChange={(e) => setDate(e.target.value)} data-autofocus hint={`Last day the card works (${timeZoneWords()}).`} />
         <TextField label="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Extended as a courtesy" hint="Kept in the card's history." />
         {error && <p role="alert" className="rp-error-text" style={{ margin: 0 }}>{error}</p>}
       </div>

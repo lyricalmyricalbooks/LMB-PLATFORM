@@ -1,64 +1,57 @@
 import { useEffect, useState } from 'react';
 import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
-import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
+import { normalizePostalCode, quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
 import { readLocalFulfillment } from './localFulfillmentDraft';
+import { codeList, nearArea, newPickup, shopHome, type ShopHome } from './pickupHome';
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
 import { LocalBoard } from './shippingBoards';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
 import { useShopWords } from "./shopWords";
-import { SHOP_CURRENCY, US_SHOP } from "./moneySign";
+import { SHOP_CURRENCY } from "./moneySign";
 
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--rp-border)' } as const;
 const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', alignItems: 'start' } as const;
 
-// The page's words for the shop's country: a Canadian shop keeps the Toronto wording it always had; an American shop
-// talks about ZIP codes and states, and its quick pickup is open to everyone until the owner lists ZIP areas.
-const WORDS_US = {
-  quick: 'Free local pickup',
-  quickOn: 'Shoppers see a free "Local pickup" option at checkout. This switch saves by itself; changes below need Save.',
-  quickOff: 'Add your city and state below, then switch it on.',
-  pickupDesc: 'Collect in person.',
-  areaHint: 'Checked against the ZIP code the shopper enters at checkout.',
-  custom: 'Specific ZIP areas…', areas: 'Pickup ZIP areas', areasHint: '100 = every ZIP code starting with 100. 10001 = one ZIP code.',
-  state: 'State (e.g. NY)', zip: 'ZIP code (optional)',
-  deliveryDesc: 'Hand-delivered to nearby ZIP codes.', zones: 'the ZIP areas',
-  prefixes: 'ZIP code starts', prefixesHint: 'The first three or four digits each, separated by commas or new lines.', codes: 'Exact ZIP codes',
-  tryTitle: 'Try a ZIP code', tryLabel: 'ZIP code', tryPlaceholder: '10001', none: 'No pickup or delivery option for this ZIP code and subtotal.',
-  country: 'US', firstArea: '100',
+// The page's words for the shop's country. The examples come from the shop's own postal or ZIP code when it has one.
+const WORDS = {
+  US: {
+    areaHint: 'Checked against the ZIP code the shopper enters at checkout.',
+    near: (area: string) => `Near you (${area} ZIP codes)`,
+    custom: 'Only the ZIP areas you list', areas: 'Pickup ZIP areas',
+    areasHint: (near: string, one: string) => `The start of each ZIP code, with commas between. ${near} = every ZIP code starting with ${near}. ${one} = one ZIP code.`,
+    state: 'State', zip: 'ZIP code (optional)', region: 'state',
+    deliveryDesc: 'Hand-delivered to nearby ZIP codes.', zones: 'the ZIP areas',
+    prefixes: 'ZIP code starts', prefixesHint: 'The first three or four digits each, separated by commas or new lines.', codes: 'Exact ZIP codes',
+    tryTitle: 'Try a ZIP code', tryLabel: 'ZIP code', sample: '97205', none: 'No pickup or delivery option for this ZIP code and subtotal.',
+  },
+  CA: {
+    areaHint: 'Checked against the postal code the shopper enters at checkout.',
+    near: (area: string) => `Near you (${area} postal codes)`,
+    custom: 'Only the postal areas you list', areas: 'Pickup postal areas',
+    areasHint: (near: string, one: string) => `The start of each postal code, with commas between. ${near} = every postal code starting with ${near}. ${one} = one area.`,
+    state: 'Province', zip: 'Postal code (optional)', region: 'province',
+    deliveryDesc: 'Hand-delivered to nearby postal areas.', zones: 'the postal areas',
+    prefixes: 'Postal prefixes', prefixesHint: 'Three characters each, separated by commas or new lines.', codes: 'Exact postal codes',
+    tryTitle: 'Try a postal code', tryLabel: 'Canadian postal code', sample: 'V6B 1A1', none: 'No pickup or delivery option for this postal code and subtotal.',
+  },
 };
-const WORDS_TORONTO = {
-  quick: 'Free local pickup for Toronto shoppers',
-  quickOn: 'Toronto postal codes (starting with M) see a free "Local pickup" option. This switch saves by itself; changes below need Save.',
-  quickOff: 'Switch it on for Toronto shoppers. Address, hours and instructions can come later.',
-  pickupDesc: 'Collect in person. Toronto codes start with M.',
-  areaHint: 'Checked against the postal code the shopper enters at checkout.',
-  custom: 'Specific postal areas…', areas: 'Pickup postal areas', areasHint: 'M = all of Toronto. M6G = one area.',
-  state: 'Province (e.g. ON)', zip: 'Postal code (optional)',
-  deliveryDesc: 'Hand-delivered to nearby postal areas.', zones: 'the postal areas',
-  prefixes: 'Postal prefixes', prefixesHint: 'Three characters each, separated by commas or new lines.', codes: 'Exact postal codes',
-  tryTitle: 'Try a postal code', tryLabel: 'Canadian postal code', tryPlaceholder: 'M6G 3H1', none: 'No pickup or delivery option for this postal code and subtotal.',
-  country: 'CA', firstArea: 'M',
+
+/** One small area as an example: a whole ZIP code, or the first half of a postal code. */
+const exampleArea = (code: string, sample: string) => {
+  const clean = normalizePostalCode(code) || normalizePostalCode(sample);
+  return /^\d/.test(clean) ? clean : clean.slice(0, 3);
 };
-/** A Canadian shop outside Toronto: the same page without Toronto in it, and a quick pickup open to everyone. */
-const WORDS_CANADA = {
-  ...WORDS_TORONTO,
-  quick: 'Free local pickup',
-  quickOn: WORDS_US.quickOn,
-  quickOff: 'Switch it on to offer it free. Address, hours and instructions can come later.',
-  pickupDesc: 'Collect in person.',
-  areasHint: 'The start of a postal code. V = all of British Columbia. V6B = one area.',
-  firstArea: '',
-};
-/** The shop's own city (Settings › General) decides the wording; a shop with no city yet reads as it always did. */
-export const pickupPlace = (home: { city?: string }, us: boolean = US_SHOP): 'us' | 'toronto' | 'canada' =>
-  us ? 'us' : !String(home.city || '').trim() || /^toronto$/i.test(String(home.city).trim()) ? 'toronto' : 'canada';
-// Toronto postal codes all begin with M.
-const TORONTO_AREA = ['M'];
-/** An American shop's first pickup: open to everyone, at the shop's own city and state (Settings › General). */
-export const newUsPickup = (home: { city?: string; state?: string } = {}, country = 'United States') => ({ id: crypto.randomUUID(), enabled: false, name: 'Local pickup', price: 0, postalPrefixes: [] as string[], address: { street: '', city: home.city || '', state: home.state || '', zip: '', country }, instructions: 'Free pickup. We\u2019ll email you the pickup details.', hours: '', estimate: '' });
-const newTorontoPickup = () => ({ id: crypto.randomUUID(), enabled: false, name: 'Local pickup', price: 0, postalPrefixes: [...TORONTO_AREA], address: { street: '', city: 'Toronto', state: 'ON', zip: '', country: 'Canada' }, instructions: 'Free pickup for those in Toronto. We\u2019ll email you the pickup details.', hours: '', estimate: '' });
+
+type AreaMode = 'near' | 'custom' | 'everyone';
+
+/** A box for a list of areas or codes. It keeps what was typed, so a comma or a new line stays where the owner put it. */
+function CodesField({ value, onCodes, ...rest }: { label: string; hint?: string; rows?: number; error?: string; value: string[]; onCodes: (codes: string[]) => void }) {
+  const [text, setText] = useState(value.join(', '));
+  const shown = JSON.stringify(codeList(text)) === JSON.stringify(value) ? text : value.join(', ');
+  return <TextArea {...rest} value={shown} onChange={e => { setText(e.target.value); onCodes(codeList(e.target.value)); }} />;
+}
 
 export function useLocalFulfillmentDraft(load = true) {
   const [config, setConfig] = useState<LocalFulfillmentConfig>({ enabled: false, pickupLocations: [], deliveryZones: [] });
@@ -67,19 +60,18 @@ export function useLocalFulfillmentDraft(load = true) {
   const [loaded, setLoaded] = useState(false);
   // What is saved in Firestore, so the quick pickup switch can save only its own change.
   const [saved, setSaved] = useState<LocalFulfillmentConfig | null>(null);
-  // The shop's own city and state (Settings › General), where an American shop's first pickup starts.
-  const [home, setHome] = useState<{ city?: string; state?: string }>({});
+  // The shop's own address (Settings › General), where its first pickup starts.
+  const [home, setHome] = useState<ShopHome>(() => shopHome(undefined));
   useEffect(() => {
     if (!load) return;
     let active = true;
     adminApi.getSettings().then(settings => {
       if (!active) return;
       const raw = settings.localFulfillment ?? { enabled: false, pickupLocations: [], deliveryZones: [] };
-      const text = (value: unknown) => typeof value === 'string' ? value : '';
       const next = readLocalFulfillment(raw);
       setConfig(next);
       setSaved(next);
-      setHome({ city: text(settings.location?.city), state: text(settings.location?.state) });
+      setHome(shopHome(settings.location));
       if (validateLocalFulfillment(raw).length) setNotice('Saved local configuration needs repair. Review all fields before saving.');
       setLoaded(true);
     }).catch(() => { if (active) setNotice('Could not load pickup and delivery. Reload the page before saving.'); });
@@ -92,22 +84,23 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   const w = useShopWords();
   const localDraft = useLocalFulfillmentDraft(!draft);
   const { config, setConfig, notice, setNotice, busy, setBusy, loaded, saved, setSaved, home } = draft ?? localDraft;
-  const place = pickupPlace(home);
-  const L = place === 'us' ? WORDS_US : place === 'toronto' ? WORDS_TORONTO : WORDS_CANADA;
-  const newPickup = () => place === 'us' ? newUsPickup(home) : place === 'canada' ? newUsPickup(home, 'Canada') : newTorontoPickup();
+  const L = WORDS[home.country];
+  const homeArea = nearArea(home.zip, home.country);
   const dirty = loaded && !!saved && JSON.stringify(saved) !== JSON.stringify(config);
   useSettingsDirty('local-fulfillment', dirty);
   const [postal, setPostal] = useState('');
   const [askConfirm, confirmNode] = useConfirm();
-  // The chosen "Who can choose pickup" mode per location: a custom list of just ['M'] would otherwise read back as Toronto only.
-  const [areaModes, setAreaModes] = useState<Record<string, 'toronto' | 'custom' | 'everyone'>>({});
+  // The chosen "Who can choose pickup" per location: a list that happens to match "Near you" would otherwise close its box.
+  const [areaModes, setAreaModes] = useState<Record<string, AreaMode>>({});
   async function remove(kind: 'pickupLocations' | 'deliveryZones', id: string, name: string) {
     const what = kind === 'pickupLocations' ? 'pickup location' : 'delivery zone';
     if (!(await askConfirm({ title: `Remove this ${what}?`, message: `${name ? `“${name}”` : `This ${what}`} will be removed when you save. Discard instead of saving to keep it.`, confirmLabel: `Remove ${what}` }))) return;
     setConfig(current => ({ ...current, [kind]: current[kind].filter((item: any) => item.id !== id) }));
   }
   const [subtotal, setSubtotal] = useState('0');
-  const errors = validateLocalFulfillment(config);
+  // An empty list means everyone at checkout, so a chosen but empty list is never saved as one.
+  const emptyList = (id: string, areas: string[] = []) => areaModes[id] === 'custom' && !areas.length;
+  const errors = [...validateLocalFulfillment(config), ...(config.pickupLocations.some(l => emptyList(l.id, l.postalPrefixes)) ? [`List at least one area for pickup, or choose Everyone.`] : [])];
   function patch(kind: 'pickupLocations' | 'deliveryZones', id: string, change: any) {
     setConfig(current => ({ ...current, [kind]: current[kind].map(record => record.id === id ? { ...record, ...change } : record) }));
   }
@@ -123,48 +116,70 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     catch (error) { setNotice(friendlyError(error, 'save pickup & local delivery') + ' Your changes are still here.'); return false; }
     finally { setBusy(false); }
   }
-  // One click: turn on (creating a Toronto pickup if there isn't one) or off, and save straight away.
+  // One click: turn on (creating a pickup in the shop's own city if there isn't one) or off, and save straight away.
   // Applied to the saved settings only, so other unsaved edits on this page are never saved with it.
   const withQuickPickup = (base: LocalFulfillmentConfig, on: boolean): LocalFulfillmentConfig => {
-    const locations = base.pickupLocations.length ? base.pickupLocations : [newPickup()];
+    const locations = base.pickupLocations.length ? base.pickupLocations : [newPickup(home)];
     return on
-      ? { ...base, enabled: true, pickupLocations: locations.map((location, index) => index === 0 ? { ...location, enabled: true, address: { ...location.address, state: location.address.state || (place === 'toronto' ? 'ON' : home.state || ''), country: location.address.country || (US_SHOP ? 'United States' : 'Canada') } } : location) }
+      ? { ...base, enabled: true, pickupLocations: locations.map((location, index) => index === 0 ? { ...location, enabled: true, address: { ...location.address, state: location.address.state || home.state, country: location.address.country || (home.country === 'US' ? 'United States' : 'Canada') } } : location) }
       : { ...base, pickupLocations: base.pickupLocations.map(location => ({ ...location, enabled: false })) };
   };
   async function setQuickPickup(on: boolean) {
     const base = saved ?? config;
     const nextSaved = withQuickPickup(base, on);
+    // The province or state sets the tax on a pickup order. A shop that hasn't said where it is fills it in first.
+    if (on && !nextSaved.pickupLocations[0].address.state.trim()) {
+      setConfig(current => withQuickPickup(current, on));
+      setNotice('');
+      return;
+    }
     if (!(await save(nextSaved))) return;
     // Keep the owner's other unsaved edits on screen, with the pickup switch applied.
     setConfig(current => (current === base || JSON.stringify(current) === JSON.stringify(base)) ? nextSaved : withQuickPickup(current, on));
   }
+  const pickupLive = !!saved?.enabled && saved.pickupLocations.some(location => location.enabled);
+  const pickupHint = pickupOn && !pickupLive ? config.pickupLocations.some(l => l.enabled && !l.address.state.trim()) ? `Add the city and ${L.region} of your pickup spot below, then save.` : 'Not at checkout yet. Save to switch it on.'
+    : pickupOn ? 'Shoppers can choose it at checkout. This switch saves by itself; changes below need Save.'
+    : home.city ? `Offer free pickup in ${home.city}. Address, hours and instructions can come later.` : 'Offer free pickup at your shop. You choose the place and who can use it.';
   const noticeOk = notice === 'Pickup and delivery saved.';
-  const quotes = quoteLocalFulfillment(config, { country: L.country, zip: postal }, subtotal === '' ? NaN : Number(subtotal), [{ quantity: 1 }]);
+  const quotes = quoteLocalFulfillment(config, { country: home.country, zip: postal }, subtotal === '' ? NaN : Number(subtotal), [{ quantity: 1 }]);
   return <div className="rp-stack">
     <fieldset disabled={!loaded || busy} style={{ border: 0, padding: 0, margin: 0 }} className="rp-stack">
-    <LocalBoard config={config} pickupLabel={L.quick} pickupHint={pickupOn ? L.quickOn : L.quickOff} onPickup={on => void setQuickPickup(on)} onOffer={enabled => setConfig({ ...config, enabled })} />
+    <LocalBoard config={config} pickupLabel="Free local pickup" pickupHint={pickupHint} waiting={!pickupLive} onPickup={on => void setQuickPickup(on)} onOffer={enabled => setConfig({ ...config, enabled })} />
 
-    <SectionCard title="Pickup spots" description={L.pickupDesc} actions={<SecondaryButton onClick={() => setConfig({ ...config, pickupLocations: [...config.pickupLocations, newPickup()] })}>Add pickup location</SecondaryButton>}>
+    <SectionCard title="Pickup spots" description="Collect in person." actions={<SecondaryButton onClick={() => setConfig({ ...config, pickupLocations: [...config.pickupLocations, newPickup(home, true)] })}>Add pickup location</SecondaryButton>}>
       {!config.pickupLocations.length && <p className="rp-hint">No pickup spot yet. Add one, fill in the address, switch it on.</p>}
     </SectionCard>
     {config.pickupLocations.map((record, index) => {
       const areas = record.postalPrefixes ?? [];
-      const area = areaModes[record.id] ?? (!areas.length ? 'everyone' : areas.length === 1 && areas[0].trim().toUpperCase() === 'M' && place === 'toronto' ? 'toronto' : 'custom');
+      const near = nearArea(record.address.zip, home.country) || homeArea;
+      const isNear = !!near && areas.length === 1 && normalizePostalCode(areas[0]) === near;
+      const chosen = areaModes[record.id];
+      const area: AreaMode = chosen && (chosen !== 'near' || isNear) ? chosen : !areas.length ? 'everyone' : isNear ? 'near' : 'custom';
+      const choose = (mode: AreaMode) => {
+        setAreaModes(current => ({ ...current, [record.id]: mode }));
+        patch('pickupLocations', record.id, { postalPrefixes: mode === 'near' ? [near] : mode === 'everyone' ? [] : areas.length ? areas : near ? [near] : [] });
+      };
+      // "Near you" follows the pickup spot's own postal code as it is typed.
+      const editAddress = (field: string, value: string) => {
+        const moved = field === 'zip' && area === 'near' ? nearArea(value, home.country) || homeArea : '';
+        patch('pickupLocations', record.id, { address: { ...record.address, [field]: value }, ...(moved ? { postalPrefixes: [moved] } : {}) });
+      };
       return <SectionCard key={record.id} title={record.name || 'New pickup location'}>
         <div className="rp-stack">
           <Toggle label="Show this pickup at checkout" checked={record.enabled} onChange={enabled => patch('pickupLocations', record.id, { enabled })} />
           <TextField label="Name shoppers see" value={record.name} onChange={e => patch('pickupLocations', record.id, { name: e.target.value })} />
-          <SelectField label="Who can choose pickup" hint={L.areaHint} value={area} onChange={e => { const mode = e.target.value as 'toronto' | 'custom' | 'everyone'; setAreaModes(current => ({ ...current, [record.id]: mode })); patch('pickupLocations', record.id, { postalPrefixes: mode === 'toronto' ? [...TORONTO_AREA] : mode === 'everyone' ? [] : areas.length ? areas : L.firstArea ? [L.firstArea] : [] }); }}>
-            {place === 'toronto' && <option value="toronto">Toronto only (postal codes starting with M)</option>}
-            <option value="custom">{L.custom}</option>
+          <SelectField label="Who can choose pickup" hint={L.areaHint} value={area} onChange={e => choose(e.target.value as AreaMode)}>
             <option value="everyone">Everyone, anywhere</option>
+            {near && <option value="near">{L.near(near)}</option>}
+            <option value="custom">{L.custom}</option>
           </SelectField>
-          {area === 'custom' && <TextArea label={L.areas} hint={L.areasHint} value={areas.join(', ')} onChange={e => patch('pickupLocations', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />}
+          {area === 'custom' && <CodesField label={L.areas} rows={2} hint={L.areasHint(near || nearArea(L.sample, home.country), exampleArea(record.address.zip || home.zip, L.sample))} error={emptyList(record.id, areas) ? 'List at least one area, or choose Everyone.' : undefined} value={areas} onCodes={codes => { setAreaModes(current => ({ ...current, [record.id]: 'custom' })); patch('pickupLocations', record.id, { postalPrefixes: codes }); }} />}
           <TextField label={`Pickup fee (${SHOP_CURRENCY})`} hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
           <div className="rp-sect" style={{ margin: '8px 0 0' }}>Where shoppers collect it</div>
-          <div style={GRID}>{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: L.state, zip: L.zip, country: 'Country' }[field]} value={record.address[field]} onChange={e => patch('pickupLocations', record.id, { address: { ...record.address, [field]: e.target.value } })} />)}</div>
-          <TextArea label="Opening hours" value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
-          <TextArea label="Pickup instructions" hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
+          <div style={{ ...GRID, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' }}>{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: L.state, zip: L.zip, country: 'Country' }[field]} error={field === 'state' && record.enabled && !record.address.state.trim() ? `Add the ${L.region}. It sets the tax.` : undefined} value={record.address[field]} onChange={e => editAddress(field, e.target.value)} />)}</div>
+          <TextArea label="Opening hours" rows={2} value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
+          <TextArea label="Pickup instructions" rows={2} hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
           <TextField label="When it's ready" hint="E.g. Ready in 1–2 business days." value={record.estimate ?? ''} onChange={e => patch('pickupLocations', record.id, { estimate: e.target.value })} />
           <div style={ROW}><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('pickupLocations', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.pickupLocations.length - 1} onClick={() => move('pickupLocations', index, 1)}>Move down</SecondaryButton><span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('pickupLocations', record.id, record.name)}>Remove</DestructiveButton></div>
         </div>
@@ -180,8 +195,8 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
         <TextField label="Name shoppers see" value={record.name} onChange={e => patch('deliveryZones', record.id, { name: e.target.value })} />
         <div style={GRID}><TextField label={`Delivery fee (${SHOP_CURRENCY})`} hint="Use 0 for free delivery." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('deliveryZones', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
         <TextField label={`Minimum physical merchandise subtotal (${SHOP_CURRENCY})`} hint={w("Printed books, after discounts. 0 = none.")} type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
-        <TextArea label={L.prefixes} rows={2} hint={L.prefixesHint} value={record.postalPrefixes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
-        <TextArea label={L.codes} rows={2} hint="Comma or line separated." value={record.postalCodes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalCodes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
+        <CodesField label={L.prefixes} rows={2} hint={L.prefixesHint} value={record.postalPrefixes} onCodes={postalPrefixes => patch('deliveryZones', record.id, { postalPrefixes })} />
+        <CodesField label={L.codes} rows={2} hint="Comma or line separated." value={record.postalCodes} onCodes={postalCodes => patch('deliveryZones', record.id, { postalCodes })} />
         <TextArea label="Delivery instructions shoppers see" value={record.instructions ?? ''} onChange={e => patch('deliveryZones', record.id, { instructions: e.target.value })} />
         <TextField label="When it arrives" hint="Shown to shoppers, e.g. Delivered within 2 business days." value={record.estimate ?? ''} onChange={e => patch('deliveryZones', record.id, { estimate: e.target.value })} />
         <div style={ROW}><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('deliveryZones', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.deliveryZones.length - 1} onClick={() => move('deliveryZones', index, 1)}>Move down</SecondaryButton><span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('deliveryZones', record.id, record.name)}>Remove</DestructiveButton></div>
@@ -189,7 +204,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     </SectionCard>)}
     <SectionCard title={L.tryTitle} description="What a shopper there would see.">
       <div style={GRID}>
-        <TextField label={L.tryLabel} placeholder={L.tryPlaceholder} value={postal} onChange={e => setPostal(e.target.value)} />
+        <TextField label={L.tryLabel} placeholder={home.zip || L.sample} value={postal} onChange={e => setPostal(e.target.value)} />
         <TextField label={`Discounted physical merchandise subtotal (${SHOP_CURRENCY})`} type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
       </div>
       <p role="status" className="rp-hint" style={{ margin: '12px 0 0', padding: 12, border: '1px solid var(--rp-border)', background: 'var(--rp-surface-sunken)' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: ${SHOP_CURRENCY} ${q.price.toFixed(2)}`).join(' · ')}</> : L.none}</p>

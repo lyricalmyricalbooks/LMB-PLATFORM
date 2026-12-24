@@ -57,13 +57,13 @@ const requiredLines = (templateId: TemplateId, language: EmailLanguage) =>
   (language === "fr" ? REQUIRED_PLACEHOLDERS_FR : REQUIRED_PLACEHOLDERS)[templateId] || {};
 
 const SAMPLE: Record<string, string> = {
-  items_list: "1 × Visions of Toronto",
+  items_list: "1 × Canvas tote bag",
   request: "return",
-  item_title: "Visions of Toronto", item_price: `${MONEY_SIGN}35.00`, price_off: `${MONEY_SIGN}9`,
-  book_titles: "Visions of Toronto", customer_name: "Julianne Smith", order_id: "LM-98241", tracking_carrier: HOME_CARRIER, tracking_number: "123456789012",
-  total_price: `${MONEY_SIGN}45.00`, payment_method: BANK_TRANSFER_FULL, email: "julianne@reader.example", status: "out for delivery",
+  item_title: "Canvas tote bag", item_price: `${MONEY_SIGN}35.00`, price_off: `${MONEY_SIGN}9`,
+  book_titles: "Canvas tote bag", customer_name: "Maya Chen", order_id: "A1042", tracking_carrier: HOME_CARRIER, tracking_number: "123456789012",
+  total_price: `${MONEY_SIGN}45.00`, payment_method: BANK_TRANSFER_FULL, email: "maya@example.com", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: SAMPLE_CARRIER_SERVICE,
-  delivery_estimate: "2-4 business days after shipping", recipient_name: "Sam", sender_name: "Julianne", amount: `${MONEY_SIGN}50.00`,
+  delivery_estimate: "2-4 business days after shipping", recipient_name: "Sam", sender_name: "Maya", amount: `${MONEY_SIGN}50.00`,
   code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", expires_on: "November 5, 2026", shop_url: "#", items_table: "", shop_name: DEFAULT_SHOP_NAME,
 };
 

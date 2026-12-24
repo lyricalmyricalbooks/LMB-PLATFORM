@@ -22,10 +22,11 @@ export type SectionMetaLookup = (type: string) => any;
 /**
  * The whole starter on `design`: its look, then its section lists in place of those pages' sections, in the shop's own
  * words (`w`, shared/shopSells `wordsFor`). Pages without a section list in the starter keep theirs. Pure: the same
- * design and starter always give the same result, so applying a starter twice is the same as once.
+ * design and starter always give the same result, so applying a starter twice is the same as once. `place` is the
+ * shop's own town (`sellerPlace`), for the map and the opening hours.
  */
-export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { sample?: boolean } = {}): any {
-  const applied = applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples, { general: !opts.sample });
+export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { sample?: boolean; place?: string } = {}): any {
+  const applied = applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples, { general: !opts.sample, place: opts.place });
   // The made-up brand's own words go only into its sample shop (demo, picker preview); a real shop keeps general words
   // and gets the starter's lines as ideas in Studio (plan "Starters on a real shop", part 1, 1 December 2026).
   return opts.sample ? withStarterShopWords({ ...applied, ...sampleShopKeys(theme) }, theme) : applied;

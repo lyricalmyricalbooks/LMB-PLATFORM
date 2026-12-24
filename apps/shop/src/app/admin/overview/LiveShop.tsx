@@ -1,3 +1,4 @@
+import { sellerPlace } from "../../features/site/sellerLine";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sampleShopBooks } from "../../../designFirst/beforeShop";
 import { shopNameFromSettings } from "../../../shared/shopIdentity";
@@ -49,7 +50,7 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
   const own = !!books;
   const samples = theme && sellsProducts ? starterSampleBooks(theme) : [];
   const shown = !sellsProducts ? [] : books ?? (samples.length ? samples : sampleShopBooks("other"));
-  let design: any = asIs ? asIs : shaped ? applyStarter(settings.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), own ? undefined : { sample: true }) : settings.design || {};
+  let design: any = asIs ? asIs : shaped ? applyStarter(settings.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), own ? { place: sellerPlace(settings) } : { sample: true }) : settings.design || {};
   if (shaped && !asIs) design = withStarterWords(design, sells);
   if (shaped && own && !asIs) design = menuFromShop(withOwnBanner(design, shaped, sells), shown);
   design = { ...design, copy: { ...(design.copy || {}), siteName: name }, showUnderConstruction: false, ...(own ? {} : { categories: starterShelves(shown) }) };

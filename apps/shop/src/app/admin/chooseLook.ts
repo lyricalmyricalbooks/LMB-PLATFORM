@@ -9,6 +9,7 @@
 import { starterPhotos } from "./studio/starterPhotos";
 import { applyStarter, starterForShop, starterPagesToAdd } from "./studio/starterDesign";
 import { menuFromShop } from "./studio/shopMenu";
+import { sellerPlace } from "../features/site/sellerLine";
 import { wordsFor } from "../../shared/shopSells";
 // Only Choose your look loads this file, on a click (ChooseLookWelcome imports it lazily), so the section list stays out of Home.
 import { getSectionMeta } from "./ThemeEditorExtensions";
@@ -27,8 +28,8 @@ import type { LibraryTheme } from "./lookGallery";
 export * from "./lookGallery";
 
 /** The draft wearing `theme`: its look and layouts, the shop's own words, banner and menu. */
-const designWith = (theme: LibraryTheme, draft: any, publishes: string | null | undefined, as: { kind?: StarterKind; lead?: LeadSide }, books: any[]) =>
-  menuFromShop(withOwnBanner(withStarterWords(applyStarter(draft || {}, starterForShop(theme, as.kind ?? publishes, as.lead), getSectionMeta, wordsFor(publishes), starterPhotos(publishes)), publishes), theme, publishes), books);
+const designWith = (theme: LibraryTheme, draft: any, publishes: string | null | undefined, as: { kind?: StarterKind; lead?: LeadSide }, books: any[], place: string) =>
+  menuFromShop(withOwnBanner(withStarterWords(applyStarter(draft || {}, starterForShop(theme, as.kind ?? publishes, as.lead), getSectionMeta, wordsFor(publishes), starterPhotos(publishes), { place }), publishes), theme, publishes), books);
 
 /**
  * Puts `theme` in Studio's draft the way Use this look does. If another tab saved the draft meanwhile, it reads the
@@ -53,7 +54,7 @@ export async function applyChosenLook(theme: LibraryTheme, settings: any, publis
         await saveSavedThemes(ws, ws.savedThemes, withSwitchBack(ws.savedThemes, switchBackEntry(ws.draft, currentWebsite(ws.draft).name, styledName(theme))));
         kept = true;
       }
-      const next = designWith(theme, ws.draft, publishes, extra, books);
+      const next = designWith(theme, ws.draft, publishes, extra, books, sellerPlace(settings));
       await saveDraft(ws, logoUrl ? { ...next, logoUrl } : next, ws.rev);
       break;
     } catch (error) {
@@ -130,7 +131,7 @@ export async function keepMix(mix: { key: string; name: string; theme: LibraryTh
   const list: SavedTheme[] = ws.savedThemes || [];
   if (list.some((t) => t.id === mix.key)) return list;
   if (keptMixes(list).length >= MAX_KEPT_MIXES) return null;
-  const entry = JSON.parse(JSON.stringify({ id: mix.key, name: mix.name, savedAt: new Date().toISOString(), design: designWith(mix.theme, ws.draft, publishes, as, books), mix: { theme: mix.theme } }));
+  const entry = JSON.parse(JSON.stringify({ id: mix.key, name: mix.name, savedAt: new Date().toISOString(), design: designWith(mix.theme, ws.draft, publishes, as, books, sellerPlace(settings)), mix: { theme: mix.theme } }));
   const next = [entry, ...list];
   await saveSavedThemes(ws, list, next);
   return next;

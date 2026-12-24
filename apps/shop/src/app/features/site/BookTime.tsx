@@ -30,6 +30,7 @@ import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
 import { latestPreview, subscribePreview } from "./previewTab";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
+import { timeZoneWords } from "./shopTime";
 import {
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
   dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, cancellationDeadline, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
@@ -2070,12 +2071,5 @@ function ManageBooking({ id, manageKey, confirmAsked = false, c }: { id: string;
   );
 }
 
-/** "America/Toronto" → "Eastern Time" in the shopper's language; the place name if the browser can't name it. */
-function zoneName(zone: string): string {
-  try {
-    const name = new Intl.DateTimeFormat(bookingLocale().locale, { timeZone: zone, timeZoneName: "longGeneric" }).formatToParts(new Date())
-      .find((p) => p.type === "timeZoneName")?.value;
-    if (name && !/^GMT/.test(name)) return name;
-  } catch { /* fall through */ }
-  return zone.split("/").pop()!.replace(/_/g, " ");
-}
+/** "Eastern Time", in the shopper's language. */
+const zoneName = (zone: string) => timeZoneWords(zone, bookingLocale().locale);

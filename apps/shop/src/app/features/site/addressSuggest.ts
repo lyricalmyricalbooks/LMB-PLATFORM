@@ -59,7 +59,7 @@ const UNIT_ID = "([0-9][0-9a-z-]{0,7}|[a-z])";
 export type TypedAddress = { unit: string; number: string; street: string; tail: string };
 
 /** Splits what the shopper typed into unit, house number, street and anything after a comma (city…).
- *  "12-456 Montrose Ave" (the Canadian unit-house form) → unit 12, number 456. Hyphenated house numbers
+ *  "12-456 Main St" (the Canadian unit-house form) → unit 12, number 456. Hyphenated house numbers
  *  are only read as a unit outside the US (Queens uses "12-34 31st Ave" as one house number). */
 export function parseTypedAddress(input: string, countryCode = ""): TypedAddress {
   let s = String(input || "").replace(/\s+/g, " ").trim();

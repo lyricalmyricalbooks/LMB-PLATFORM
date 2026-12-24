@@ -115,8 +115,9 @@ export function describePostageLosses(fresh = []) {
 
 // ─── 3. Suggested website prices, per destination ─────────────────────────
 
+// 'ON' is the shop's own province or state (lib/home-region.js names it); the key is older than that.
 export const REGION_NAMES = {
-  ON: 'Ontario',
+  ON: 'your own province',
   CA: 'the rest of Canada',
   US: 'the United States',
   intl: 'other countries',
@@ -147,7 +148,7 @@ function percentile(values, pct) {
  * dollar, so an occasional heavy parcel doesn't set the price for everyone
  * and most don't lose money.
  */
-export function shippingPriceCheck(orders = [], { today = '', months = 6, minOrders = 5, pct = 75 } = {}) {
+export function shippingPriceCheck(orders = [], { today = '', months = 6, minOrders = 5, pct = 75, names = REGION_NAMES } = {}) {
   const cutoff = today ? Date.parse(`${today}T12:00:00`) - months * 30.5 * 86400000 : -Infinity;
   const byRegion = new Map();
   (Array.isArray(orders) ? orders : []).forEach(o => {
@@ -176,7 +177,7 @@ export function shippingPriceCheck(orders = [], { today = '', months = 6, minOrd
     const shortBy = cents(typicalPostage - typicalPaid);
     results.push({
       region,
-      name: REGION_NAMES[region],
+      name: names[region] || REGION_NAMES[region],
       orders: list.length,
       singles: singles.length,
       typicalPaid,

@@ -32,7 +32,7 @@ export function describeBackup(record: BackupRecord, now = Date.now()): BackupVi
   const base = { notes: [] as string[], exportNeedsRole: false, serviceAccount: record?.serviceAccount || "", running: false };
   if (record?.runningSince && now - Date.parse(record.runningSince) < 10 * 60 * 1000) base.running = true;
   if (!record || !record.lastAttemptAt) {
-    return { ...base, tone: "neutral", label: base.running ? "Backing up…" : "Not recorded yet", detail: "The nightly backup (3:17 am Toronto) records its result here after it runs. You can also press Back up now." };
+    return { ...base, tone: "neutral", label: base.running ? "Backing up…" : "Not recorded yet", detail: "The nightly backup records its result here after it runs. You can also press Back up now." };
   }
   const needsRole = exportRefused(record.export) || (!record.export && /PERMISSION_DENIED/i.test(String(record.error || "")));
   base.exportNeedsRole = needsRole;

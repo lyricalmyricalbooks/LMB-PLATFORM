@@ -1,6 +1,6 @@
 // Marketing › Newsletter › When should it go?: the times on offer, always on the shop's own clock (features/site/shopTime.ts),
 // whatever clock the owner's computer is on. Pure.
-import { isoToTorontoLocal, SHOP_TZ, torontoLocalToIso } from "../features/site/shopTime";
+import { isoToTorontoLocal, SHOP_TZ, timeZoneWords, torontoLocalToIso } from "../features/site/shopTime";
 import { addDays, shopDayKey } from "../lib/shopDay";
 
 export type WhenId = "now" | "tomorrow" | "weekend" | "other";
@@ -16,8 +16,8 @@ export const clock = (iso: string) => fmt(iso, { hour: "numeric", minute: "2-dig
 export const longDay = (iso: string) => `${fmt(iso, { weekday: "long" })}, ${fmt(iso, { month: "long" })} ${fmt(iso, { day: "numeric" })}`;
 const shortDay = (iso: string) => `${fmt(iso, { weekday: "short" }).replace(".", "")}, ${fmt(iso, { month: "short" }).replace(".", "")} ${fmt(iso, { day: "numeric" })}`;
 
-/** "Toronto time" */
-export const zoneName = () => `${(SHOP_TZ.split("/").pop() || "").replace(/_/g, " ")} time`;
+/** "Eastern Time": the clock the times are on. */
+export const zoneName = () => timeZoneWords();
 
 /** "today at 4:00 PM", "tomorrow at 9:00 AM", "on Saturday, May 8 at 10:00 AM". */
 export function whenWords(iso: string, now = Date.now()): string {

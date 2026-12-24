@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { appSource, extractDecl } from './helpers/extract-decl.js';
-import { shipmentRegion } from '../src/lib/countries.js';
+import { pricingRegionOf } from '../src/lib/home-region.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -294,13 +294,15 @@ describe('Shipping Analysis Hub Functions', () => {
         function normalizeShippingOrderNumber(num) { return num; }
       `;
 
-      getSmartShippingRecommendations = new Function('shipmentRegion', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
+      getSmartShippingRecommendations = new Function('pricingRegionOf', 'allOrders', 'shippoExpenses', 'weightOverride', 'recoMode', 'recoPercentile', `
         const BOOK_LIST = [{ id: 'book1', title: 'The Hound', shipWeight: 0.8, shipWeightUnit: 'kg' }];
         let shipAnalysisBookFilter = 'all';
         const getShipWeightOverride = () => weightOverride || 'default';
         const getShipRecoMode = () => recoMode || 'blended';
         const getShipRecoPercentile = () => recoPercentile || 75;
         function normalizeShippingOrderNumber(num) { return num; }
+        const estimateRegion = (region) => region;
+        const pricingRegion = (o) => pricingRegionOf(o, { country: 'CA', code: 'ON', name: 'Ontario' });
 
         ${getPercentileMatch[0]}
         ${getMeanMatch[0]}
@@ -309,7 +311,7 @@ describe('Shipping Analysis Hub Functions', () => {
         ${getWeightInKgMatch[0]}
         ${getSmartRecosMatch[0]}
         return getSmartShippingRecommendations(allOrders, shippoExpenses);
-      `).bind(null, shipmentRegion);
+      `).bind(null, pricingRegionOf);
     });
 
     it('returns weight-based defaults if there are no historical orders', () => {
@@ -442,7 +444,7 @@ describe('Shipping Analysis Hub Functions', () => {
       expect(updateShippingSimulationMatch).not.toBeNull();
 
       updateShippingSimulationFn = new Function(
-        'shipmentRegion', 'mockElements', 'mockState', 'mockBookList', 'mockTaxCenter', 'mockCalls',
+        'pricingRegionOf', 'mockElements', 'mockState', 'mockBookList', 'mockTaxCenter', 'mockCalls',
         `
         const BOOK_LIST = mockBookList;
         const TAX_CENTER = mockTaxCenter;
@@ -455,6 +457,8 @@ describe('Shipping Analysis Hub Functions', () => {
         const getShipRecoMode = () => 'blended';
         const getShipRecoPercentile = () => 75;
         function normalizeShippingOrderNumber(num) { return num; }
+        const estimateRegion = (region) => region;
+        const pricingRegion = (o) => pricingRegionOf(o, { country: 'CA', code: 'ON', name: 'Ontario' });
 
         ${getPercentileMatch[0]}
         ${getMeanMatch[0]}
@@ -465,7 +469,7 @@ describe('Shipping Analysis Hub Functions', () => {
         ${updateShippingSimulationMatch[0]}
 
         return updateShippingSimulation();
-      `).bind(null, shipmentRegion);
+      `).bind(null, pricingRegionOf);
     });
 
     it('correctly calculates and renders simulation results', () => {

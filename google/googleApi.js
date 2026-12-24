@@ -123,21 +123,21 @@ export function createGoogleApi({ fetch = globalThis.fetch, app, redirectUrl, no
     registerMerchantDeveloper: (token, { account, developerEmail }) =>
       call("POST", `${MERCHANT_ACCOUNTS}/${account}/developerRegistration:registerGcp`, token, { body: { developerEmail } }),
     listDataSources: async (token, account) => (await call("GET", `${MERCHANT_DATASOURCES}/${account}/dataSources`, token)).dataSources ?? [],
-    createDataSource: (token, account, { displayName, fileUri, feedLabel, contentLanguage, countries }) =>
+    createDataSource: (token, account, { displayName, fileUri, feedLabel, contentLanguage, countries, timeZone }) =>
       call("POST", `${MERCHANT_DATASOURCES}/${account}/dataSources`, token, {
         body: {
           displayName,
           primaryProductDataSource: { channel: "ONLINE_PRODUCTS", feedLabel, contentLanguage, countries },
-          fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: "America/Toronto" }, fileName: "books.xml" },
+          fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: timeZone || "America/Toronto" }, fileName: "books.xml" },
         },
       }),
     // The shelf file ("In stock near you", shelf.js): what is in the shop itself, read once a day like the product file.
-    createShelfSource: (token, account, { displayName, fileUri, feedLabel, contentLanguage }) =>
+    createShelfSource: (token, account, { displayName, fileUri, feedLabel, contentLanguage, timeZone }) =>
       call("POST", `${MERCHANT_DATASOURCES}/${account}/dataSources`, token, {
         body: {
           displayName,
           localInventoryDataSource: { feedLabel, contentLanguage },
-          fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: "America/Toronto" }, fileName: "shelf.xml" },
+          fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: timeZone || "America/Toronto" }, fileName: "shelf.xml" },
         },
       }),
     listMapsProfiles: async (token, account) => (await call("GET", `${MERCHANT_ACCOUNTS}/${account}/gbpAccounts`, token)).gbpAccounts ?? [],

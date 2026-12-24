@@ -2202,7 +2202,7 @@ function _tcRenderTripsPanel(selectedYear, baseCurrency) {
         <div class="empty-state tc-trip-empty-state" style="grid-column:1/-1;">
           <div class="e-icon" aria-hidden="true">✈</div>
           <strong style="font-size:var(--text-base);font-weight:700;color:var(--content-primary);margin-bottom:var(--space-1);display:block;">No Business Trips Logged Yet</strong>
-          <p style="font-size:var(--text-xs);color:var(--content-secondary);max-width:380px;margin:0 auto var(--space-3);line-height:var(--leading-snug);">Create a trip (e.g. "Toronto Book Fair") and every travel, lodging and booth expense you assign to it totals here, ready for your tax return.</p>
+          <p style="font-size:var(--text-xs);color:var(--content-secondary);max-width:380px;margin:0 auto var(--space-3);line-height:var(--leading-snug);">Create a trip (e.g. "Fall Book Fair") and every travel, lodging and booth expense you assign to it totals here, ready for your tax return.</p>
           <button class="btn gold sm" type="button" onclick="openNewTrip()" style="min-height:var(--target-min);display:inline-flex;align-items:center;gap:6px;">
             <span aria-hidden="true">✈</span>
             <span>Create your first trip</span>

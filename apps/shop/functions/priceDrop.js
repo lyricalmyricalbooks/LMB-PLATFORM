@@ -121,7 +121,7 @@ async function sampleValues(db, options) {
   const snap = await db.collection("books").orderBy("createdAt", "desc").limit(20).get();
   const ready = snap.docs.filter((d) => canBuy(d.data()) && priceOf(d.data())?.price > 0);
   const pick = ready.find((d) => bookPhotos(d.data()).length) || ready[0];
-  const book = pick ? pick.data() : { title: "Visions of Toronto", retailPrice: 35 };
+  const book = pick ? pick.data() : { title: "Canvas tote bag", retailPrice: 35 };
   const { price } = priceOf(book);
   const off = Math.max(1, Math.round(price * 0.25));
   return emailValues(book, pick ? pick.id : "sample", { price, off, was: round(price + off) }, options);

@@ -277,11 +277,11 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
                 {(a) => <input {...a} value={settings.location?.street || ""} placeholder="123 Example Street" autoComplete="street-address" onChange={(e) => set("location", { street: e.target.value })} />}
               </FormField>
               <FormRow>
-                <FormField label="City">{(a) => <input {...a} value={settings.location?.city || ""} placeholder={US_SHOP ? "Portland" : "Toronto"} onChange={(e) => set("location", { city: e.target.value })} />}</FormField>
-                <FormField label={US_SHOP ? "State" : "Province or state"}>{(a) => <input {...a} value={settings.location?.state || ""} placeholder={US_SHOP ? "Oregon" : "Ontario"} onChange={(e) => set("location", { state: e.target.value })} />}</FormField>
+                <FormField label="City">{(a) => <input {...a} value={settings.location?.city || ""} placeholder={US_SHOP ? "Portland" : "Vancouver"} onChange={(e) => set("location", { city: e.target.value })} />}</FormField>
+                <FormField label={US_SHOP ? "State" : "Province or state"}>{(a) => <input {...a} value={settings.location?.state || ""} placeholder={US_SHOP ? "Oregon" : "British Columbia"} onChange={(e) => set("location", { state: e.target.value })} />}</FormField>
               </FormRow>
               <FormRow>
-                <FormField label={POSTAL_LABEL}>{(a) => <input {...a} value={settings.location?.zip || ""} placeholder={US_SHOP ? "97205" : "M6G 3H1"} autoComplete="postal-code" onChange={(e) => set("location", { zip: e.target.value })} />}</FormField>
+                <FormField label={POSTAL_LABEL}>{(a) => <input {...a} value={settings.location?.zip || ""} placeholder={US_SHOP ? "97205" : "V6B 1A1"} autoComplete="postal-code" onChange={(e) => set("location", { zip: e.target.value })} />}</FormField>
                 <FormField label="Country">
                   {(a) => <select {...a} value={settings.location?.country || homeCountryName()} onChange={(e) => set("location", { country: e.target.value })}>
                     {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}

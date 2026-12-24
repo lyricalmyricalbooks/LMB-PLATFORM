@@ -224,11 +224,11 @@ export function rewriteProblem(kind: string, value: string): string {
  *  (aiStudio.test.ts). Quotes, testimonials and reviews are left out on purpose: the AI must never invent praise. */
 export const DRAFT_TYPES: Record<string, { label: string; fields: Record<string, number>; items?: Record<string, number>; html?: string[]; example: string }> = {
   HeroSection: { label: "Hero banner", fields: { eyebrow: 60, title: 90, subtitle: 200, ctaText: 30 }, example: "Our autumn poetry list is out: five new books from first-time poets." },
-  ImageWithTextSection: { label: "Image with text", fields: { eyebrow: 60, title: 90, body: 900, ctaText: 30 }, example: "How we print our books on a risograph in our Toronto studio." },
+  ImageWithTextSection: { label: "Image with text", fields: { eyebrow: 60, title: 90, body: 900, ctaText: 30 }, example: "How we print our books on a risograph in our own studio." },
   TextContentSection: { label: "Text block", fields: { eyebrow: 60, title: 90, subtitle: 160, content: 2500 }, html: ["content"], example: "A short introduction to the press and what we publish." },
   FAQSection: { label: "Questions & answers", fields: { title: 90, subtitle: 200 }, items: { question: 160, answer: 700 }, example: "Shipping, returns and pre-orders, based on our policies." },
   NewsletterSection: { label: "Newsletter sign-up", fields: { title: 90, description: 300, buttonLabel: 30 }, example: "A monthly letter with new books and events." },
-  FeatureGridSection: { label: "Feature grid", fields: { title: 90, subtitle: 200 }, items: { title: 70, description: 280 }, example: "Why buy from us: small runs, hand-finished, shipped from Toronto." },
+  FeatureGridSection: { label: "Feature grid", fields: { title: 90, subtitle: 200 }, items: { title: 70, description: 280 }, example: "Why buy from us: small runs, hand-finished, shipped from our studio." },
 };
 
 type Meta = { defaults?: Record<string, any>; blockDefaults?: Record<string, any> } | undefined;

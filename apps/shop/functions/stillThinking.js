@@ -120,7 +120,7 @@ async function sampleValues(db, options) {
   const snap = await db.collection("books").orderBy("createdAt", "desc").limit(20).get();
   const ready = snap.docs.filter((d) => canBuy(d.data()));
   const pick = ready.find((d) => bookPhotos(d.data()).length) || ready[0];
-  return emailValues(pick ? pick.data() : { title: "Visions of Toronto", retailPrice: 35 }, pick ? pick.id : "sample", options);
+  return emailValues(pick ? pick.data() : { title: "Canvas tote bag", retailPrice: 35 }, pick ? pick.id : "sample", options);
 }
 
 /**

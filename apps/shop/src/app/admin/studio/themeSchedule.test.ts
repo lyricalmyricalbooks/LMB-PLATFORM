@@ -17,7 +17,7 @@ describe("Toronto time (scheduling)", () => {
     expect(isNonexistentTorontoTime("2027-03-14T03:00")).toBe(false);
     expect(isNonexistentTorontoTime("2026-11-01T01:30")).toBe(false); // the repeated hour exists (twice)
     const now = Date.parse("2027-03-01T12:00:00Z");
-    expect(scheduleProblems({ kind: "publish", startAt: iso, startLocal: "2027-03-14T02:30" }, [], now)[0]).toMatch(/doesn't exist in Toronto/);
+    expect(scheduleProblems({ kind: "publish", startAt: iso, startLocal: "2027-03-14T02:30" }, [], now)[0]).toMatch(/doesn't exist in Eastern Time/);
     expect(scheduleProblems({ kind: "campaign", startAt: torontoLocalToIso("2027-03-10T09:00"), startLocal: "2027-03-10T09:00", endAt: iso, endLocal: "2027-03-14T02:30" }, [], now)[0]).toMatch(/The end time/);
     expect(scheduleProblems({ kind: "publish", startAt: torontoLocalToIso("2027-03-14T03:00"), startLocal: "2027-03-14T03:00" }, [], now)).toEqual([]);
   });

@@ -2257,7 +2257,7 @@
       <label for="tc-pending-trip">Trip / Project <span class="tc-opt">optional</span></label>
       <div class="tc-trip-picker-wrapper">
         <div class="tc-trip-input-container">
-          <input type="text" id="tc-pending-trip" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-pending-trip')" oninput="tcFilterTripDropdown('tc-pending-trip')">
+          <input type="text" id="tc-pending-trip" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-pending-trip')" oninput="tcFilterTripDropdown('tc-pending-trip')">
           <button class="tc-trip-dropdown-btn" type="button" onclick="tcToggleTripDropdown('tc-pending-trip')" tabindex="-1" aria-label="Show trip suggestions" aria-expanded="false">▼</button>
           <div id="tc-pending-trip-menu" class="tc-trip-dropdown-menu"></div>
         </div>
@@ -2297,13 +2297,13 @@
   <div class="tc-trip-form">
     <div class="form-group tc-trip-form-full">
       <label for="tc-new-trip-name">Trip name <span class="tc-req">required</span></label>
-      <input type="text" id="tc-new-trip-name" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025" oninput="tcNewTripValidate()">
+      <input type="text" id="tc-new-trip-name" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025" oninput="tcNewTripValidate()">
       <div class="tc-field-hint" id="tc-new-trip-name-hint">This is the label shown on the trip card and in the expense picker.</div>
     </div>
 
     <div class="form-group tc-trip-form-full">
       <label for="tc-new-trip-dest">Destination <span class="tc-opt">optional</span></label>
-      <input type="text" id="tc-new-trip-dest" autocomplete="off" placeholder="e.g. Toronto, ON">
+      <input type="text" id="tc-new-trip-dest" autocomplete="off" placeholder="City, province or state">
     </div>
 
     <div class="form-group">
@@ -2367,7 +2367,7 @@
     <label for="tc-edit-trip-input">Trip name (leave blank to remove)<span class="tip tip-mark" data-tip="Group expenses under a named trip (e.g. a book fair) so you can total travel, lodging and meals per event for your tax records.">?</span></label>
     <div class="tc-trip-picker-wrapper">
       <div class="tc-trip-input-container">
-        <input type="text" id="tc-edit-trip-input" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-edit-trip-input')" oninput="tcFilterTripDropdown('tc-edit-trip-input')">
+        <input type="text" id="tc-edit-trip-input" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-edit-trip-input')" oninput="tcFilterTripDropdown('tc-edit-trip-input')">
         <button class="tc-trip-dropdown-btn" type="button" onclick="tcToggleTripDropdown('tc-edit-trip-input')" tabindex="-1" aria-label="Show trip suggestions" aria-expanded="false">▼</button>
         <div id="tc-edit-trip-input-menu" class="tc-trip-dropdown-menu"></div>
       </div>
@@ -2521,7 +2521,7 @@
 
   <div class="bx-toolbar bx-toolbar-trip" id="bx-trip-wrap">
     <label for="bx-trip">Trip / project <span class="bx-opt">optional — applied to every expense in this batch</span></label>
-    <input type="text" id="bx-trip" list="bx-trip-options" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025">
+    <input type="text" id="bx-trip" list="bx-trip-options" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025">
     <datalist id="bx-trip-options"></datalist>
   </div>
 
@@ -3043,7 +3043,7 @@
       <div class="tc-trip-picker-wrapper">
         <div id="tc-trip-quick-chips" class="tc-trip-quick-chips"></div>
         <div class="tc-trip-input-container">
-          <input type="text" id="tc-exp-trip" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-exp-trip')" oninput="tcFilterTripDropdown('tc-exp-trip')">
+          <input type="text" id="tc-exp-trip" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('tc-exp-trip')" oninput="tcFilterTripDropdown('tc-exp-trip')">
           <button class="tc-trip-dropdown-btn" type="button" onclick="tcToggleTripDropdown('tc-exp-trip')" tabindex="-1" aria-label="Show trip suggestions" aria-expanded="false">▼</button>
           <div id="tc-exp-trip-menu" class="tc-trip-dropdown-menu"></div>
         </div>
@@ -3977,15 +3977,15 @@
             </summary>
           <div class="form-group" style="margin-bottom:8px;"><label>Sender Name</label><input type="text" id="sf-name" placeholder="Your Press"></div>
           <div class="form-group" style="margin-bottom:8px;"><label>Company</label><input type="text" id="sf-company" placeholder="Optional"></div>
-          <div class="form-group" style="margin-bottom:8px;"><label>Phone <span style="font-size:var(--text-2xs);color:var(--text3);text-transform:none;letter-spacing:0;">required for international</span></label><input type="tel" id="sf-phone" placeholder="+1 416 555 0123"></div>
+          <div class="form-group" style="margin-bottom:8px;"><label>Phone <span style="font-size:var(--text-2xs);color:var(--text3);text-transform:none;letter-spacing:0;">required for international</span></label><input type="tel" id="sf-phone" placeholder="+1 555 555 0123"></div>
           <div class="form-group" style="margin-bottom:8px;"><label>Street Address</label><input type="text" id="sf-street1" placeholder="123 Bookish Way"></div>
           <div class="form-group" style="margin-bottom:8px;"><label>Apt/Suite</label><input type="text" id="sf-street2" placeholder="Optional"></div>
           <div class="phone-address-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="form-group" style="margin-bottom:8px;"><label>City</label><input type="text" id="sf-city" placeholder="Toronto"></div>
-            <div class="form-group" style="margin-bottom:8px;"><label>Prov / State</label><input type="text" id="sf-state" placeholder="ON"></div>
+            <div class="form-group" style="margin-bottom:8px;"><label>City</label><input type="text" id="sf-city" placeholder="Your city"></div>
+            <div class="form-group" style="margin-bottom:8px;"><label>Prov / State</label><input type="text" id="sf-state" placeholder="e.g. BC or NY"></div>
           </div>
           <div class="phone-address-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="form-group" style="margin-bottom:8px;"><label>Postal / Zip</label><input type="text" id="sf-zip" placeholder="M4B 1B3"></div>
+            <div class="form-group" style="margin-bottom:8px;"><label>Postal / Zip</label><input type="text" id="sf-zip" placeholder="e.g. V6B 1A1 or 10001"></div>
             <div class="form-group" style="margin-bottom:8px;">
               <label>Country</label>
               <select id="sf-country" onchange="renderShippoIncotermHint()">
@@ -4485,7 +4485,7 @@
 
         <div class="fk-inline-field">
           <label for="st-event">Event</label>
-          <input type="text" id="st-event" placeholder="e.g. Toronto Art Book Fair">
+          <input type="text" id="st-event" placeholder="e.g. Fall Art Book Fair">
         </div>
         <div class="fk-inline-field">
           <label for="st-date">Date <span style="font-weight:400;opacity:0.65;font-size:0.85em;">(optional)</span></label>
@@ -5298,10 +5298,10 @@
     <div id="add-store-warning-banner" class="add-store-warning" style="display:none;"></div>
   </div>
   <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-name">Store name *</label><input id="ns-name" placeholder="e.g. Libreria Feltrinelli"></div><div class="form-group"><label for="ns-contact">Contact person</label><input id="ns-contact" placeholder="e.g. Maria Rossi"></div></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-email">Email</label><input id="ns-email" type="email" placeholder="store@email.com"></div><div class="form-group"><label for="ns-phone">Phone</label><input id="ns-phone" placeholder="e.g. +1 416-539-9595"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-email">Email</label><input id="ns-email" type="email" placeholder="store@email.com"></div><div class="form-group"><label for="ns-phone">Phone</label><input id="ns-phone" placeholder="e.g. +1 555 555 0123"></div></div>
   <div class="form-group" style="margin-bottom:12px;"><label for="ns-address">Street address</label><input id="ns-address" placeholder="e.g. 80 Spadina Ave, Suite 205"></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-city">City</label><input id="ns-city" placeholder="e.g. Milan"></div><div class="form-group"><label for="ns-region">State / Province</label><input id="ns-region" placeholder="e.g. ON"></div></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-postal">Postal / ZIP code</label><input id="ns-postal" placeholder="e.g. M5V 2J4"></div><div class="form-group"><label for="ns-country">Country</label><input id="ns-country" placeholder="e.g. Canada"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-city">City</label><input id="ns-city" placeholder="e.g. Milan"></div><div class="form-group"><label for="ns-region">State / Province</label><input id="ns-region" placeholder="e.g. BC or NY"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-postal">Postal / ZIP code</label><input id="ns-postal" placeholder="e.g. V6B 1A1 or 10001"></div><div class="form-group"><label for="ns-country">Country</label><input id="ns-country" placeholder="e.g. Canada"></div></div>
   <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="ns-website">Website</label><input id="ns-website" placeholder="e.g. store.com"></div><div class="form-group"><label for="ns-rate">Commission rate (%)<span class="tip tip-mark" data-tip="The store's cut of each sale. At 40%, you keep 60% of the list price on every book they sell.">?</span></label><input id="ns-rate" type="number" inputmode="decimal" step="any" value="40" min="0" max="100"></div></div>
   <div class="form-group" style="margin-bottom:12px;"><label for="ns-terms">Payment terms<span class="tip tip-mark" data-tip="When the store pays you for sold books — e.g. Net 30 (within 30 days) or paid on each sale. For your reference only.">?</span></label><input id="ns-terms" placeholder="e.g. Net 30, paid on sale"></div>
   <div class="form-group"><label for="ns-notes">Notes</label><textarea id="ns-notes" placeholder="Delivery info, special arrangements…"></textarea></div>
@@ -5317,10 +5317,10 @@
     <button type="button" class="btn tx modal-close-btn" onclick="attemptCloseModal('edit-store')" aria-label="Close dialog" title="Close (Esc)">✕</button>
   </div>
   <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-name">Store name *</label><input id="es-name" placeholder="e.g. Libreria Feltrinelli"></div><div class="form-group"><label for="es-contact">Contact person</label><input id="es-contact" placeholder="e.g. Maria Rossi"></div></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-email">Email</label><input id="es-email" type="email" placeholder="store@email.com"></div><div class="form-group"><label for="es-phone">Phone</label><input id="es-phone" placeholder="e.g. +1 416-539-9595"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-email">Email</label><input id="es-email" type="email" placeholder="store@email.com"></div><div class="form-group"><label for="es-phone">Phone</label><input id="es-phone" placeholder="e.g. +1 555 555 0123"></div></div>
   <div class="form-group" style="margin-bottom:12px;"><label for="es-address">Street address</label><input id="es-address" placeholder="e.g. 80 Spadina Ave, Suite 205"></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-city">City</label><input id="es-city" placeholder="e.g. Milan"></div><div class="form-group"><label for="es-region">State / Province</label><input id="es-region" placeholder="e.g. ON"></div></div>
-  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-postal">Postal / ZIP code</label><input id="es-postal" placeholder="e.g. M5V 2J4"></div><div class="form-group"><label for="es-country">Country</label><input id="es-country" placeholder="e.g. Canada"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-city">City</label><input id="es-city" placeholder="e.g. Milan"></div><div class="form-group"><label for="es-region">State / Province</label><input id="es-region" placeholder="e.g. BC or NY"></div></div>
+  <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-postal">Postal / ZIP code</label><input id="es-postal" placeholder="e.g. V6B 1A1 or 10001"></div><div class="form-group"><label for="es-country">Country</label><input id="es-country" placeholder="e.g. Canada"></div></div>
   <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-website">Website</label><input id="es-website" placeholder="e.g. store.com"></div><div class="form-group"><label for="es-rate">Commission rate (%)</label><input id="es-rate" type="number" inputmode="decimal" step="any" value="40" min="0" max="100"></div></div>
   <div class="g2" style="margin-bottom:12px;"><div class="form-group"><label for="es-terms">Payment terms</label><input id="es-terms" placeholder="e.g. Net 30, paid on sale"></div><div class="form-group"><label for="es-currency">Sells in</label><select id="es-currency"></select><div class="field-note">Sales for this store start in this currency.</div></div></div>
   <div class="form-group"><label for="es-notes">Notes</label><textarea id="es-notes" placeholder="Delivery info, special arrangements…"></textarea></div>
@@ -5544,7 +5544,7 @@
       <label for="edit-exp-trip">Trip / Project (optional)</label>
       <div class="tc-trip-picker-wrapper">
         <div class="tc-trip-input-container">
-          <input id="edit-exp-trip" type="text" autocomplete="off" placeholder="e.g. Toronto Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('edit-exp-trip')" oninput="tcFilterTripDropdown('edit-exp-trip')">
+          <input id="edit-exp-trip" type="text" autocomplete="off" placeholder="e.g. Fall Book Fair · Oct 2025" onfocus="tcOpenTripDropdown('edit-exp-trip')" oninput="tcFilterTripDropdown('edit-exp-trip')">
           <button class="tc-trip-dropdown-btn" type="button" onclick="tcToggleTripDropdown('edit-exp-trip')" tabindex="-1" aria-label="Show trip suggestions" aria-expanded="false">▼</button>
           <div id="edit-exp-trip-menu" class="tc-trip-dropdown-menu"></div>
         </div>
@@ -5602,15 +5602,15 @@
   <div id="inv-person-details" hidden>
     <div class="g2" style="margin-bottom:12px;">
       <div class="form-group"><label for="inv-person-email">Email</label><input id="inv-person-email" type="email" autocomplete="off" placeholder="name@email.com"></div>
-      <div class="form-group"><label for="inv-person-phone">Phone</label><input id="inv-person-phone" type="tel" autocomplete="off" placeholder="e.g. +1 416-539-9595"></div>
+      <div class="form-group"><label for="inv-person-phone">Phone</label><input id="inv-person-phone" type="tel" autocomplete="off" placeholder="e.g. +1 555 555 0123"></div>
     </div>
     <div class="form-group" style="margin-bottom:12px;"><label for="inv-person-address">Street address</label><input id="inv-person-address" type="text" autocomplete="off" placeholder="e.g. 80 Spadina Ave, Suite 205"></div>
     <div class="g2" style="margin-bottom:12px;">
       <div class="form-group"><label for="inv-person-city">City</label><input id="inv-person-city" type="text" autocomplete="off" placeholder="e.g. Milan"></div>
-      <div class="form-group"><label for="inv-person-region">State / Province</label><input id="inv-person-region" type="text" autocomplete="off" placeholder="e.g. ON"></div>
+      <div class="form-group"><label for="inv-person-region">State / Province</label><input id="inv-person-region" type="text" autocomplete="off" placeholder="e.g. BC or NY"></div>
     </div>
     <div class="g2" style="margin-bottom:12px;">
-      <div class="form-group"><label for="inv-person-postal">Postal / ZIP code</label><input id="inv-person-postal" type="text" autocomplete="off" placeholder="e.g. M5V 2J4"></div>
+      <div class="form-group"><label for="inv-person-postal">Postal / ZIP code</label><input id="inv-person-postal" type="text" autocomplete="off" placeholder="e.g. V6B 1A1 or 10001"></div>
       <div class="form-group"><label for="inv-person-country">Country</label><input id="inv-person-country" type="text" autocomplete="off" placeholder="e.g. Canada"></div>
     </div>
   </div>
@@ -5893,10 +5893,10 @@
     <div class="form-group" style="margin-bottom:10px;"><label for="sl-addr2">Address line 2 (optional)</label><input type="text" id="sl-addr2" placeholder="Apt, suite, unit…"></div>
     <div class="g2" style="margin-bottom:10px;">
       <div class="form-group" style="margin:0;"><label for="sl-city">City</label><input type="text" id="sl-city" placeholder="City"></div>
-      <div class="form-group" style="margin:0;"><label for="sl-province">Province / State <span style="font-weight:400;color:var(--text3);">(optional)</span></label><input type="text" id="sl-province" placeholder="e.g. ON"></div>
+      <div class="form-group" style="margin:0;"><label for="sl-province">Province / State <span style="font-weight:400;color:var(--text3);">(optional)</span></label><input type="text" id="sl-province" placeholder="e.g. BC or NY"></div>
     </div>
     <div class="g2" style="margin-bottom:1.25rem;">
-      <div class="form-group" style="margin:0;"><label for="sl-postal">Postal / ZIP</label><input type="text" id="sl-postal" placeholder="e.g. M5V 2T6"></div>
+      <div class="form-group" style="margin:0;"><label for="sl-postal">Postal / ZIP</label><input type="text" id="sl-postal" placeholder="e.g. V6B 1A1 or 10001"></div>
       <div class="form-group" style="margin:0;">
         <label for="sl-country">Country</label>
         <input type="text" id="sl-country" list="sl-country-options" placeholder="e.g. Canada" value="Canada" oninput="renderLabelCountryHint()">

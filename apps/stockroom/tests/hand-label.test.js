@@ -28,6 +28,9 @@ describe('hand-addressed label', () => {
     const origin = { company: 'Your Press', street1: '456 Montrose Ave', city: 'Toronto', state: 'ON', zip: 'm6g3h1', country: 'CA' };
     expect(returnLines(origin, ['x'])).toEqual(['Your Press', '456 Montrose Ave', 'Toronto ON  M6G 3H1', 'Canada']);
     expect(returnLines({}, ['fallback'])).toEqual(['fallback']);
+    // Nothing saved: no return address at all, never another shop's.
+    expect(returnLines({ country: 'CA' })).toEqual([]);
+    expect(buildHandLabelDocument({ to: { name: 'Ada' }, from: [] })).not.toContain('class="from"');
   });
 
   it('starts in the chosen layout, sized to match, and escapes what was typed', () => {

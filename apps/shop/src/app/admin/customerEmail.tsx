@@ -267,7 +267,7 @@ export function wordsFor(templateId: TemplateKey, data: NotificationSettings, la
 }
 
 /** Stands in for the shop's own product until one is read, or in an empty shop. */
-export const SAMPLE_PRODUCT: PreviewProduct = { title: "Visions of Toronto", price: fillSample("still_thinking", "{{item_price}}", {}), photo: "" };
+export const SAMPLE_PRODUCT: PreviewProduct = { title: "Canvas tote bag", price: fillSample("still_thinking", "{{item_price}}", {}), photo: "" };
 
 /** The products in an email that brings people back: the newest three side by side, or the one they looked at or bought. */
 function productsTable(templateId: TemplateKey, products: PreviewProduct[], theme?: string) {

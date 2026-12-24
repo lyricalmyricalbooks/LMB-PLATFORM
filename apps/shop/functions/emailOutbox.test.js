@@ -296,8 +296,8 @@ describe("admin actions (Settings › Notifications)", () => {
     const res = await app.call({ templateId: "order_confirmation", email: "owner@example.com",
       template: { subject: "Draft subject {{order_id}}", body: "Draft body for {{customer_name}} {{typo}}" }, brand: { brandColor: "#123456", logoUrl: "javascript:alert(1)" } });
     expect(res.code).toBe(200);
-    expect(app.delivered[0].subject).toBe("[TEST] Draft subject LM-98241");
-    expect(app.delivered[0].html).toContain("Draft body for Julianne Smith");
+    expect(app.delivered[0].subject).toBe("[TEST] Draft subject A1042");
+    expect(app.delivered[0].html).toContain("Draft body for Maya Chen");
     expect(app.delivered[0].html).not.toContain("{{typo}}");
     expect(app.delivered[0].html).toContain("#123456");
     expect(app.delivered[0].html).not.toContain("javascript:");
@@ -741,12 +741,12 @@ describe("notification fixes from the email review", () => {
     const res = await app.call({ templateId: "order_confirmation", email: "owner@example.com", language: "fr", template: { subject: "Essai {{order_id}}", body: "Bonjour {{customer_name}}" } });
     expect(res.code).toBe(200);
     const sent = app.delivered.at(-1);
-    expect(sent.subject).toBe("[TEST] Essai LM-98241");
+    expect(sent.subject).toBe("[TEST] Essai A1042");
     expect(sent.html).toContain("Sous-total");
     expect(sent.html).toContain("Télécharger");
     const en = harness({ gmailFails: false });
     await en.call({ templateId: "order_confirmation", email: "owner@example.com", template: { subject: "Try {{order_id}}" } });
-    expect(en.delivered.at(-1).subject).toBe("[TEST] Try LM-98241");
+    expect(en.delivered.at(-1).subject).toBe("[TEST] Try A1042");
     expect(en.delivered.at(-1).html).toContain("Subtotal");
   });
 

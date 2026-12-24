@@ -657,7 +657,7 @@ function renderFairName() {
 
 async function fairSetName() {
   const fair = readCurrentFair(today());
-  const name = await promptDialog("Which fair are you at today? Each sale will be labelled with it. Leave it empty to stop labelling.", fair?.name || '', { title: "Today's fair", okLabel: 'Save', placeholder: 'e.g. Toronto Art Book Fair' });
+  const name = await promptDialog("Which fair are you at today? Each sale will be labelled with it. Leave it empty to stop labelling.", fair?.name || '', { title: "Today's fair", okLabel: 'Save', placeholder: 'e.g. Fall Art Book Fair' });
   if (name === null) return;
   const saved = saveCurrentFair(name, today());
   renderFairName();

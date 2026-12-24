@@ -382,7 +382,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
         <Dialog open onClose={() => setNaming(null)} title="Save as group" description="Keeps these filters under a name, so you can pick them again from Saved groups."
           footer={<><SecondaryButton onClick={() => setNaming(null)}>Cancel</SecondaryButton><PrimaryButton disabled={groupBusy || !!nameProblem} onClick={() => void saveNamed()}>{groupBusy ? "Saving…" : "Save group"}</PrimaryButton></>}>
           <form onSubmit={(e) => { e.preventDefault(); void saveNamed(); }}>
-            <TextField label="Group name" placeholder="e.g. Toronto regulars" maxLength={60} value={naming} onChange={(e) => setNaming(e.target.value)} data-autofocus
+            <TextField label="Group name" placeholder="e.g. Local regulars" maxLength={60} value={naming} onChange={(e) => setNaming(e.target.value)} data-autofocus
               hint={naming.trim() && nameProblem ? nameProblem : `${rows.length} customer${rows.length === 1 ? "" : "s"} match now. The group updates as customers change.`} />
           </form>
         </Dialog>

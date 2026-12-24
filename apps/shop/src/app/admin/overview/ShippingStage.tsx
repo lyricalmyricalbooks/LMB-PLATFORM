@@ -25,7 +25,6 @@ const CHOICES = PROFILE_STARTERS.filter(s => s.id !== "copy" && s.id !== "blank"
 const TITLE = "What should delivery cost?";
 const FREE_OVER = 75;
 const HOME = US_SHOP ? "the United States" : "Canada";
-const CITY = US_SHOP ? "Chicago" : "Toronto";
 const money = (n: number) => `${HOME_SIGN}${n.toFixed(2)}`;
 const short = (n: number) => `${HOME_SIGN}${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
@@ -190,7 +189,7 @@ export function ShippingStage({ settings, onDone, onOpen }: {
   return (
     <StageFrame title={TITLE} sub={w("We filled in usual prices for books. Change any of them.")} preview={{
       body: (
-        <StagePaper title={`Delivery to ${CITY}`} lines={[[order.name, money(order.price)], ["Delivery", isFree ? "Free" : money(homePrice)]]} total={["Total", money(order.price + pays)]}>
+        <StagePaper title={`Delivery in ${HOME}`} lines={[[order.name, money(order.price)], ["Delivery", isFree ? "Free" : money(homePrice)]]} total={["Total", money(order.price + pays)]}>
           <p data-box=""><span>Standard, {USUAL_DAYS.home.words}</span><b>{isFree ? "Free" : money(homePrice)}</b></p>
           {pickup && <p data-box="" data-off=""><span>Pick up your order</span><b>Free</b></p>}
           {freeOver !== null && !isFree && <>
@@ -199,7 +198,7 @@ export function ShippingStage({ settings, onDone, onOpen }: {
           </>}
         </StagePaper>
       ),
-      strip: { title: "At checkout", note: isFree ? `${CITY} pays nothing for delivery` : `${CITY} pays ${money(homePrice)}` },
+      strip: { title: "At checkout", note: isFree ? `Shoppers in ${HOME} pay nothing for delivery` : `Shoppers in ${HOME} pay ${money(homePrice)}` },
     }}>
       <form className="rp-stage-fields" noValidate onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
         <div className="rp-stage-card" data-prices="">

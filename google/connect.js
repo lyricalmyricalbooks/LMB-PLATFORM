@@ -43,7 +43,8 @@ export const CONNECT_STEPS = Object.freeze([...CORE_STEPS, ...EXTRA_STEPS]);
 
 const FEED_FILE = "google-merchant-feed.xml";
 const FEED_NAME = "Book feed from Colophon";
-const TIME_ZONE = "America/Toronto";
+/** The shop's own time zone, as its row says; Eastern time for a shop with none on record. */
+const zoneOf = (row) => row.timeZone || "America/Toronto";
 
 /** The shop's own address, https://… with no trailing slash. */
 export function siteOf(row) {
@@ -90,7 +91,7 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
         if (found) propertyId = found.property.replace(/^properties\//, "");
         else {
           if (!summaries.length) return { state: "waiting", detail: "Google needs you to accept its Analytics terms once. Open analytics.google.com, follow its first steps, then press Try again." };
-          const made = await google.createProperty(ctx.token, { account: summaries[0].account, displayName, timeZone: TIME_ZONE, currencyCode: ctx.row.currency || "CAD" });
+          const made = await google.createProperty(ctx.token, { account: summaries[0].account, displayName, timeZone: zoneOf(ctx.row), currencyCode: ctx.row.currency || "CAD" });
           propertyId = made.name.replace(/^properties\//, "");
         }
       }
@@ -177,7 +178,7 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
         if (!account) {
           // Google links every account made through the API to Colophon's own Merchant Center account (plan 15.14).
           if (!config.merchantProviderId) return { state: "waiting", detail: "Google Shopping isn't open yet." };
-          account = (await google.createMerchantAccount(ctx.token, { accountName, ownerEmail: ctx.accountEmail, timeZone: TIME_ZONE, languageCode: "en", providerId: config.merchantProviderId })).name;
+          account = (await google.createMerchantAccount(ctx.token, { accountName, ownerEmail: ctx.accountEmail, timeZone: zoneOf(ctx.row), languageCode: "en", providerId: config.merchantProviderId })).name;
         }
       }
       const feedUrl = `${siteOf(ctx.row)}/${FEED_FILE}`;
@@ -187,7 +188,7 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
         const found = (await google.listDataSources(ctx.token, account)).find((d) => d.displayName === FEED_NAME);
         // A US shop's products are listed in the United States. A file made before this said Canada for everyone.
         feedLabel = found ? found.primaryProductDataSource?.feedLabel ?? "CA" : ctx.row.country === "US" ? "US" : "CA";
-        dataSource = found?.name ?? (await google.createDataSource(ctx.token, account, { displayName: FEED_NAME, fileUri: feedUrl, feedLabel, contentLanguage: "en", countries: [feedLabel] })).name;
+        dataSource = found?.name ?? (await google.createDataSource(ctx.token, account, { displayName: FEED_NAME, fileUri: feedUrl, feedLabel, contentLanguage: "en", countries: [feedLabel], timeZone: zoneOf(ctx.row) })).name;
       }
       if (!prev.freeListingsAt || prev.account !== account) await google.enableFreeListings(ctx.token, account);
       return {
@@ -233,7 +234,7 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
         }
       }
       const summary = `${ctx.row.pressName || ctx.shopId} events`;
-      if (!calendarId) calendarId = (await google.createCalendar(ctx.token, { summary, timeZone: TIME_ZONE })).id;
+      if (!calendarId) calendarId = (await google.createCalendar(ctx.token, { summary, timeZone: zoneOf(ctx.row) })).id;
       return { state: "done", detail: `Launches and fairs you add to the "${summary}" calendar show on your website's events.`, record: { calendarId, summary, stoppedAt: null } };
     },
 

@@ -39,15 +39,15 @@ export function localChoices(config: LocalFulfillmentConfig) {
 
 const listed = (names: string[]) => (names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(" and "));
 
-export function LocalBoard({ config, pickupLabel, pickupHint, onPickup, onOffer }: {
-  config: LocalFulfillmentConfig; pickupLabel: string; pickupHint: string; onPickup: (on: boolean) => void; onOffer: (on: boolean) => void;
+export function LocalBoard({ config, pickupLabel, pickupHint, waiting = false, onPickup, onOffer }: {
+  config: LocalFulfillmentConfig; pickupLabel: string; pickupHint: string; /** Switched on here but not saved yet, so not at checkout. */ waiting?: boolean; onPickup: (on: boolean) => void; onOffer: (on: boolean) => void;
 }) {
   const { pickups, zones } = localChoices(config);
   const on = pickups.length > 0;
   return (
     <Board label="Pickup and local delivery at a glance" wide>
-      <BoardTile title="Local pickup" media={<TileArt name="store" />} tone={on ? "mint" : "sky"}>
-        <p className="rp-btile-big" data-size="words">{on ? "Pickup is on" : "Pickup is off"}</p>
+      <BoardTile title="Local pickup" media={<TileArt name="store" />} tone={on && !waiting ? "mint" : "sky"}>
+        <p className="rp-btile-big" data-size="words">{on && waiting ? "Pickup is almost on" : on ? "Pickup is on" : "Pickup is off"}</p>
         <p className="rp-btile-line">{pickupHint}</p>
         <div className="rp-btile-foot"><Toggle label={pickupLabel} checked={on} onChange={onPickup} /></div>
       </BoardTile>

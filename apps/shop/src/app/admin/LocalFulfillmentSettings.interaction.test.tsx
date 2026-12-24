@@ -6,6 +6,7 @@ const { getSettings, updateLocalFulfillment } = vi.hoisted(() => ({ getSettings:
 vi.mock('./api', () => ({ adminApi: { getSettings, updateLocalFulfillment } }));
 import { LocalFulfillmentSettings, useLocalFulfillmentDraft } from './LocalFulfillmentSettings';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+const VANCOUVER = { street: '1 Example Lane', city: 'Vancouver', state: 'BC', zip: 'V6B 1A1', country: 'Canada' };
 let container: HTMLDivElement;
 beforeEach(() => { container = document.createElement('div'); document.body.replaceChildren(container); getSettings.mockReset(); });
 it('blocks all configuration editing while initial settings are loading', async () => {
@@ -59,21 +60,21 @@ it('does not accept edits before delayed settings arrive', async () => {
   await act(async () => root.unmount());
 });
 
-it('one switch turns on free Toronto pickup and saves it without an address', async () => {
+it('one switch turns on free pickup in the shop’s own city and saves it without a street', async () => {
   const { adminApi } = await import('./api');
-  getSettings.mockResolvedValue({ localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
+  getSettings.mockResolvedValue({ location: VANCOUVER, localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
   const root = createRoot(container);
   await act(async () => root.render(<LocalFulfillmentSettings />));
-  const quick = Array.from(container.querySelectorAll<HTMLElement>('[role="switch"]')).find(el => el.closest('label, div')?.textContent?.includes('Free local pickup for Toronto'))!;
+  const quick = Array.from(container.querySelectorAll<HTMLElement>('[role="switch"]')).find(el => el.closest('label, div')?.textContent?.includes('Free local pickup'))!;
   await act(async () => quick.click());
   const saved = (adminApi.updateLocalFulfillment as any).mock.calls.at(-1)[0];
   expect(saved.enabled).toBe(true);
-  expect(saved.pickupLocations[0]).toMatchObject({ enabled: true, price: 0, postalPrefixes: ['M'], address: { street: '', city: 'Toronto', state: 'ON' } });
+  expect(saved.pickupLocations[0]).toMatchObject({ enabled: true, price: 0, postalPrefixes: [], address: { street: '', city: 'Vancouver', state: 'BC', country: 'Canada' } });
   await act(async () => root.unmount());
 });
 
 it('the quick pickup switch saves only itself, not other unsaved edits', async () => {
-  getSettings.mockResolvedValue({ localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
+  getSettings.mockResolvedValue({ location: VANCOUVER, localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
   updateLocalFulfillment.mockReset().mockResolvedValue(undefined);
   const root = createRoot(container);
   await act(async () => root.render(<LocalFulfillmentSettings />));
@@ -87,5 +88,63 @@ it('the quick pickup switch saves only itself, not other unsaved edits', async (
   expect(savedConfig.pickupLocations[0].enabled).toBe(true);
   // The unsaved delivery zone is still on screen, waiting for Save.
   expect(container.textContent).toContain('Minimum physical merchandise subtotal');
+  await act(async () => root.unmount());
+});
+
+const show = async (settings: any) => {
+  getSettings.mockResolvedValue(settings);
+  updateLocalFulfillment.mockReset().mockResolvedValue(undefined);
+  const root = createRoot(container);
+  await act(async () => root.render(<LocalFulfillmentSettings />));
+  return root;
+};
+const field = <T extends HTMLElement>(label: string) => container.querySelector<T>(`#${CSS.escape(Array.from(container.querySelectorAll('label')).find(l => l.textContent?.startsWith(label))!.getAttribute('for')!)}`)!;
+const type = async (el: HTMLElement, value: string) => act(async () => {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value);
+  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+});
+const pickup = (over: any = {}) => ({ id: 'p1', enabled: true, name: 'Local pickup', price: 0, postalPrefixes: [], address: { street: '', city: 'Vancouver', state: 'BC', zip: '', country: 'Canada' }, ...over });
+
+it('asks a shop with no address yet where its pickup is, and saves nothing until it says', async () => {
+  const root = await show({ localFulfillment: { enabled: false, pickupLocations: [], deliveryZones: [] } });
+  await act(async () => container.querySelector<HTMLButtonElement>('[role="switch"]')!.click());
+  expect(updateLocalFulfillment).not.toHaveBeenCalled();
+  expect(container.textContent).toContain('Add the city and province of your pickup spot below');
+  expect(container.textContent).not.toMatch(/toronto/i);
+  await type(field('City'), 'Halifax');
+  await type(field('Province'), 'NS');
+  expect(container.textContent).not.toContain('Fix before saving');
+  await act(async () => root.unmount());
+});
+
+it('offers the area near the shop, and keeps commas in the owner’s own list', async () => {
+  const root = await show({ location: VANCOUVER, localFulfillment: { enabled: true, pickupLocations: [pickup()], deliveryZones: [] } });
+  const who = () => field<HTMLSelectElement>('Who can choose pickup');
+  expect(who().value).toBe('everyone');
+  expect(who().textContent).toContain('V6 postal codes');
+  await type(who(), 'near');
+  expect(who().value).toBe('near');
+  await type(who(), 'custom');
+  const list = () => field<HTMLTextAreaElement>('Pickup postal areas');
+  expect(list().value).toBe('V6');
+  await type(list(), 'V6,');
+  expect(list().value).toBe('V6,');
+  await type(list(), 'V6, V5');
+  expect(list().value).toBe('V6, V5');
+  // An emptied list would mean everyone, so it can't be saved as one.
+  await type(list(), '');
+  expect(container.textContent).toContain('List at least one area');
+  await act(async () => root.unmount());
+});
+
+it('reads a saved Toronto pickup as it was, and an American shop in ZIP codes', async () => {
+  let root = await show({ location: { ...VANCOUVER, city: 'Toronto', state: 'ON', zip: 'M5V 2T6' }, localFulfillment: { enabled: true, pickupLocations: [pickup({ postalPrefixes: ['M'] })], deliveryZones: [] } });
+  expect(field<HTMLSelectElement>('Who can choose pickup').value).toBe('near');
+  await act(async () => root.unmount());
+  root = await show({ location: { city: 'Toronto', state: 'ON' }, localFulfillment: { enabled: true, pickupLocations: [pickup({ postalPrefixes: ['M'] })], deliveryZones: [] } });
+  expect(field<HTMLTextAreaElement>('Pickup postal areas').value).toBe('M');
+  await act(async () => root.unmount());
+  root = await show({ location: { city: 'Portland', state: 'OR', zip: '97205', country: 'United States' }, localFulfillment: { enabled: true, pickupLocations: [pickup()], deliveryZones: [] } });
+  expect(field<HTMLSelectElement>('Who can choose pickup').textContent).toContain('972 ZIP codes');
   await act(async () => root.unmount());
 });

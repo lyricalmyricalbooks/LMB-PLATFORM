@@ -2041,7 +2041,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                     </button>
                     <ScanBarcodeButton label="Scan the ISBN" onCode={code => { setFormData((prev: any) => ({ ...prev, isbn: code })); void fillFromIsbn(code); }} />
                   </div>}
-                  <TextField label="Item code" name="sku" value={formData.sku} onChange={handleChange} placeholder="LM-2024-…" />
+                  <TextField label="Item code" name="sku" value={formData.sku} onChange={handleChange} placeholder="e.g. MUG-BLUE-01" />
                   <div>
                     <TextField label="Barcode / UPC" name="barcode" value={formData.barcode || ""} onChange={handleChange} placeholder="0-00000-00000-0" />
                     <ScanBarcodeButton label="Scan the barcode" onCode={code => setFormData((prev: any) => ({ ...prev, barcode: code }))} />

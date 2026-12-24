@@ -271,9 +271,12 @@ export function samplePhotoFiller(samples?: StarterPhotos): (type: string, setti
 /**
  * A section's settings as a real shop gets them (plan "Starters on a real shop", part 2): a banner keeps only the lines
  * the shop can stand behind, its free-shipping amount taken from the shop's own shipping settings (promises.ts).
- * null leaves the section out (every line was a promise).
+ * null leaves the section out (every line was a promise). A made-up shop's address becomes the shop's own town
+ * (`place`); a shop with no town yet gets its opening hours without an address and no map.
  */
-function generalSettings(type: string, settings: any): any | null {
+function generalSettings(type: string, settings: any, place = ""): any | null {
+  if (type === "MapSection" && settings.address) return place ? { ...settings, address: place } : null;
+  if (type === "BookingHoursSection" && settings.address) return { ...settings, address: place };
   if (type !== "MarqueeSection" || typeof settings.text !== "string") return settings;
   const text = generalBannerText(settings.text, settings.separator || "·");
   return text ? { ...settings, text } : null;
@@ -283,7 +286,7 @@ function generalSettings(type: string, settings: any): any | null {
  * The draft with the preset's section lists in place of those templates' sections. Everything else is kept. `w` is the
  * shop's words (useShopWords): a books shop's layouts come in exactly as written.
  */
-export function applyPresetSections(design: any, preset: PresetLike, meta: (type: string) => any, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { general?: boolean } = {}): any {
+export function applyPresetSections(design: any, preset: PresetLike, meta: (type: string) => any, w: (text: string) => string = (t) => t, samples?: StarterPhotos, opts: { general?: boolean; place?: string } = {}): any {
   let next = design;
   const fill = samplePhotoFiller(samples);
   for (const [id, specs] of Object.entries(presetSections(preset))) {
@@ -291,7 +294,7 @@ export function applyPresetSections(design: any, preset: PresetLike, meta: (type
     // Booking sections are written in services words already ("Book" is the verb there), so they are never re-worded.
     const sections = specs.flatMap(s => {
       const settings = { ...(meta(s.type)?.defaults || {}), ...(s.settings || {}) };
-      const own = opts.general ? generalSettings(s.type, settings) : settings;
+      const own = opts.general ? generalSettings(s.type, settings, opts.place) : settings;
       if (!own) return [];
       return [{ ...makeSection(s.type, fill(s.type, SERVICES_WORDED.has(s.type) ? own : wordedSettings(own, w))), ...(s.own ? {} : { sample: true }) }];
     });

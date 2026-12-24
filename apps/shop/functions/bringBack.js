@@ -123,7 +123,7 @@ async function sampleValues(db, templateId, options) {
   const order = { customer: { name: "Ann" }, items: first ? [{ id: first.id }] : [] };
   const found = await values(db, which, order, options);
   if (found && (which === "missed" || first)) return found;
-  const view = productView({ title: "Visions of Toronto", retailPrice: 35 }, "sample", options);
+  const view = productView({ title: "Canvas tote bag", retailPrice: 35 }, "sample", options);
   const theme = options.notificationSettings?.brand?.emailTheme;
   return { customer_name: "Ann", item_title: view.title, button_url: view.url, items_table: which === "missed"
     ? productRow([view], theme, options.escapeHtml) : productCard({ ...view, price: "", theme, escapeHtml: options.escapeHtml }) };

@@ -102,7 +102,7 @@ export function HoursStage({ address, onDone, onCalendar }: {
             ))}
           </div>
         </fieldset>
-        {place === "At my place" && <TextField label="Address" value={words} maxLength={140} disabled={busy} autoComplete="street-address" placeholder="12 Queen Street, Toronto" onChange={(e) => { setWords(e.target.value); setPlaced(true); }} />}
+        {place === "At my place" && <TextField label="Address" value={words} maxLength={140} disabled={busy} autoComplete="street-address" placeholder="12 Main Street" onChange={(e) => { setWords(e.target.value); setPlaced(true); }} />}
         {place === "Something else" && <TextField label="Where is it?" value={words} maxLength={160} disabled={busy} placeholder="The park by the river" onChange={(e) => { setWords(e.target.value); setPlaced(true); }} />}
         <p className="rp-stage-links"><button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>Breaks, days off and different hours each day</button></p>
         {error && <StageError>{error}</StageError>}
