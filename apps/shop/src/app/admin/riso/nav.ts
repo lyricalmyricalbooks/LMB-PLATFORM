@@ -396,7 +396,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   overview: { title: "Overview", description: "What needs you today, and how sales are going." },
   helper: { title: "Helper", description: "Ask for anything. You say yes before it changes." },
   alerts: { title: "Alerts", description: "Things in your shop that need you, most urgent first." },
-  help: { title: "Help", description: "Ask a question, take the tour, or write to a person." },
+  help: { title: "Help", description: "Ask, be shown how, or write to a person." },
   analytics: { title: "Analytics", description: "Who visits your shop, where they come from and what they look at." },
   orders: { title: "Orders", description: "Every order: check the payment, pack it and ship it." },
   repeats: { title: "Repeat deliveries", description: "What goes out again and again, to whom, and when." },

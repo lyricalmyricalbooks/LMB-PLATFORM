@@ -33,6 +33,7 @@ function article(a, open, fr) {
   return `<details class="article" id="${esc(a.id)}"${open ? " open" : ""}>
   <summary><h3>${esc(a.question)}</h3></summary>
   ${a.answer.map((p) => `<p>${esc(p)}</p>`).join("\n  ")}
+  ${a.steps?.length ? `<ol class="steps">${a.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
   ${where}
   <p class="link"><a href="#${esc(a.id)}">${fr ? "Lien vers cette réponse" : "Link to this answer"}</a>
   <button type="button" class="ink" data-copy-answer>${fr ? "Copier le lien" : "Copy link"}</button>

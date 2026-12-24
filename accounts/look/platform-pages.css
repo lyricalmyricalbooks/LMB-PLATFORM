@@ -325,6 +325,7 @@ html.cp-page { background: var(--rp-canvas); }
 .cp details.article[open] summary::after { content: "–"; background: var(--rp-inverse); color: var(--rp-on-inverse); }
 .cp details.article summary h3 { margin: 0; font: 600 15px/1.4 var(--rp-font-body); letter-spacing: 0; }
 .cp details.article > p { margin: 0 0 12px; color: var(--rp-text-muted); max-width: 70ch; }
+.cp details.article .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; color: var(--rp-text); max-width: 70ch; }
 .cp details.article .where { font: 400 12px/1.5 var(--rp-font-mono); color: var(--rp-text); }
 .cp details.article .where span, .cp details.article .link { font: 400 12px/1.5 var(--rp-font-mono); color: var(--rp-text-subtle); }
 .cp section.support { border-radius: var(--cl-radius-tile); }

@@ -276,7 +276,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   if (books.length === 0) {
     return (
       <SectionCard>
-        <EmptyState sketch="cards" icon="📚" title={w("No books yet")} description={w("Add your first title to start selling. It shows on your website as soon as it's published.")}
+        <EmptyState sketch="cards" icon="📚" title={w("No books yet")} description={w("Add your first book to start selling. It shows on your website as soon as it's published.")}
           action={<div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
             <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={onAdd}>{w("Add book")}</PrimaryButton>
             <SecondaryButton icon={<Rows3 size={16} aria-hidden />} onClick={() => setSeveralOpen(true)}>{w("Add several books")}</SecondaryButton>

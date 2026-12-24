@@ -1,47 +1,24 @@
-/* Page help panel and page tour (PageHelp.tsx). Tokens only: every colour comes from adminThemes.css. One type
-   family and one size scale, like Help (Julian, 14 November 2026: no mono labels mixed in). */
-.rp-ph { display: grid; gap: 24px; font-family: var(--rp-font-body); }
-.rp-ph-hero { display: grid; gap: 12px; padding: 22px 22px 20px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp-ph-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; opacity: .8; }
-.rp-ph-intro { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 500; letter-spacing: -0.01em; }
-.rp-ph-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
-.rp-ph-start .rp-btn { gap: 8px; }
-.rp-ph-count { font-size: 13px; opacity: .8; }
-
-.rp-ph-h { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--rp-text-muted); }
-.rp-ph-parts { list-style: none; margin: 0; padding: 0; display: grid; }
-.rp-ph-parts li { border-top: 1px solid var(--rp-divider); }
-.rp-ph-parts li:last-child { border-bottom: 1px solid var(--rp-divider); }
-.rp-ph-part {
-  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 14px; width: 100%;
-  padding: 14px 6px; border: 0; background: transparent; color: var(--rp-text); text-align: left; font: inherit;
-}
-button.rp-ph-part { cursor: pointer; border-radius: 12px; }
-button.rp-ph-part:hover { background: var(--rp-surface-2); }
-button.rp-ph-part:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
-.rp-ph-num {
-  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
-  background: var(--rp-surface-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
-}
-.rp-ph-words { display: grid; gap: 3px; min-width: 0; }
-.rp-ph-words strong { font-size: 15px; font-weight: 600; line-height: 1.3; }
-.rp-ph-words span { font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
-.rp-ph-go { display: inline-flex; align-items: center; gap: 4px; align-self: center; font-size: 13px; font-weight: 600; color: var(--rp-text-muted); white-space: nowrap; }
-button.rp-ph-part:hover .rp-ph-go { color: var(--rp-text); }
-
-.rp-ph-foot { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* The tour card's "All parts" link: quiet, on the left of Back and Next. */
-.rp-ph-tour .rp-tour-foot { justify-content: flex-end; }
-.rp-ph-list-link {
-  margin-right: auto; padding: 8px 2px; border: 0; background: transparent; color: var(--rp-text-muted);
-  font: 500 14px/1 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-}
-.rp-ph-list-link:hover { color: var(--rp-text); }
-.rp-ph-list-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
-
-@media (max-width: 767px) {
-  .rp-ph-go { display: none; }
-  .rp-ph-part { grid-template-columns: 28px minmax(0, 1fr); }
-  .rp-ph-intro { font-size: 16px; }
-}
+/* The "?" panel (PageHelpPanel.tsx). Tokens only. */
+.rp-ph { display: grid; gap: 26px; }
+.rp .rp-ph-intro { margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty; }
+.rp-ph ul { margin: 0; padding: 0; list-style: none; }
+.rp-ph-guides { display: grid; gap: 10px; }
+.rp-ph-guides button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 104px; padding: 16px 20px; border: 0; border-radius: 22px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
+.rp-ph-guides [data-tone="sky"] { background: var(--rp-tile-sky); }
+.rp-ph-guides [data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp-ph-guides [data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-ph-guides span { display: grid; gap: 4px; }
+.rp-ph-guides b { font-size: 20px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; }
+.rp-ph-guides small { font-size: 14px; }
+.rp-ph-guides .rp-tileart { flex: none; width: 100px; height: 72px; margin: 0; padding: 0; }
+.rp:not(.studio-editor) .rp-ph-h { margin: 0 0 4px; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -.02em; text-transform: none; color: var(--rp-text); }
+.rp-ph-parts li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.rp-ph-parts li + li, .rp-ph-answers li + li { border-top: 1px solid var(--rp-divider); }
+.rp-ph-words { display: grid; gap: 2px; font-size: 15px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp-ph-words strong { font-weight: 600; color: var(--rp-text); }
+.rp-ph-parts button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--rp-surface-2); color: var(--rp-text); font: 600 14px/1 var(--rp-font-body); cursor: pointer; }
+.rp-ph-answers button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; background: none; color: var(--rp-text); font: 500 15px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-ph-answers button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.rp-ph svg { flex: none; }
+.rp-ph button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+@media (pointer: coarse) { .rp-ph-parts button { min-height: 44px; } }
