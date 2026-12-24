@@ -189,7 +189,7 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
     d.cartDrawerDesign === "soft" ? softBagCss(titleFont) : "",
     bagIsPage(d) ? BAG_PAGE_CSS : "",
-    // Whole screen (Slides in from › Whole screen): the bag covers the page and its rows sit in a centred column.
+    // Whole screen (Where the bag opens › Whole screen): the bag covers the page and its rows sit in a centred column.
     d.cartDrawerSide === "full" ? `.fm-bag[data-bag-full]>*:not(style):not(link){width:100%;max-width:760px;margin-inline:auto;}` : "",
   ].join("");
 }

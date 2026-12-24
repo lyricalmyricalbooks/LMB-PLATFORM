@@ -56,7 +56,7 @@ function breakableTitle(title: unknown) {
   return parts.map((part, i) => <span key={i}>{part}{i < parts.length - 1 && <wbr />}</span>);
 }
 
-/** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Slides in from). */
+/** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Where the bag opens). */
 export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
   const { setIsCartOpen } = shopper;
@@ -216,7 +216,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   // Style › Cart drawer › Total & checkout button › Ships-by line (off by default): only when every printed book can leave on schedule.
   const showShipBy = cartShipByOn(design) && bagShipsOnSchedule(cart, booksMap);
   const fromLeft = design.cartDrawerSide === "left";
-  // Style › Bag › Slides in from › "Whole screen" (frame designs): the bag rises over the whole page, its contents centred.
+  // Style › Bag › Where the bag opens › "Whole screen" (frame designs): the bag rises over the whole page, its contents centred.
   const fullBag = design.cartDrawerSide === "full";
   const grayscaleThumbs = design.cartDrawerGrayscaleThumbs ?? false;
   const showThumbs = design.cartDrawerShowThumbs ?? true;

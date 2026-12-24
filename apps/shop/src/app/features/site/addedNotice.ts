@@ -17,7 +17,7 @@ export const noticeAllowedOn = (pathname: string): boolean => !/(^|\/)checkout(\
 
 // Token-only CSS layered on the bag's own look (.fm-bag from cartDrawerStyle.ts), so the notice
 // follows every Cart drawer colour, font and button control. Sits in the bag's corner (side follows
-// "Slides in from"), full width on phones, never animates under reduced motion.
+// "Where the bag opens"), full width on phones, never animates under reduced motion.
 export const ADDED_NOTICE_CSS = `
 .fm-bag.fm-bag-notice{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));z-index:65;width:min(380px,calc(100vw - 24px));
 border:var(--bag-edge-w,2px) solid var(--bag-edge,currentColor);box-shadow:var(--rp-shadow-x,4px) var(--rp-shadow-x,4px) 0 var(--bag-edge,currentColor);

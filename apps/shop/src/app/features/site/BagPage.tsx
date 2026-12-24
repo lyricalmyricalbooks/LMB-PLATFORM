@@ -1,4 +1,4 @@
-// The bag on its own page (/cart), between the shop's header and footer: Studio › Bag › Slides in from › "Its own page"
+// The bag on its own page (/cart), between the shop's header and footer: Studio › Bag › Where the bag opens › "Its own page"
 // (24 December 2026). The bag itself is CartDrawer, so its lines, totals and switches are the same ones.
 import { CartDrawer } from "../../components/CartDrawer";
 import { useSEO } from "../../lib/seo";
