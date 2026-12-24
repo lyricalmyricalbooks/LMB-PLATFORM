@@ -83,7 +83,7 @@ export function SocialAccountsFields({ settings, onChange, onOrder, books }: {
       )}
       <div className="rp-social-foot-row">
         <p className="rp-fk-hint rp-social-foot">
-          Icons show in this order on your website. <a href="#designer?tab=style">Change how they look in Design</a>
+          Icons show in this order on your website. <a href="#designer?tab=style">Change how they look in the designer</a>
         </p>
         {filled.length > 0 && (
           <button type="button" className="rp-social-checkbtn" onClick={runCheck} disabled={checking} aria-busy={checking || undefined}>

@@ -140,8 +140,8 @@ const DETAILS = "#settings/general/details";
 // "{page}" in an action is the menu's own name for the step's page (`pageLabel`), so a button never names a page the
 // menu calls something else (Online store or Design, Bookings or Calendar).
 const WORDS: Record<StepId, StepWords> = {
-  logo: { title: "Add your logo", why: "Your logo goes in the shop's header, on your emails and when someone shares a link to your shop.", hash: "#designer?tab=essentials", action: "Open Studio" },
-  look: { title: "Make your website yours", why: "Add your logo, colours and words in Studio, then press Publish so shoppers see it.", hash: "#designer?yours=1", action: "Open Studio" },
+  logo: { title: "Add your logo", why: "Your logo goes in the shop's header, on your emails and when someone shares a link to your shop.", hash: "#designer?tab=essentials", action: "Open designer" },
+  look: { title: "Make your website yours", why: "Add your logo, colours and words in the designer, then press Publish so shoppers see it.", hash: "#designer?yours=1", action: "Open designer" },
   "add-books": { title: "Add your first book", why: "A title, a price and a photo are enough to start. You can fill in the rest later.", tab: "catalog", action: "Add a book" },
   "bring-books": { title: "Bring your shop with you", why: "Export your products from your old shop and choose that file in Import spreadsheet. Photos, prices and editions come over as drafts, and old links keep working.", tab: "catalog", action: "Open {page}" },
   "import-spreadsheet": { title: "Import your spreadsheet", why: "Choose your spreadsheet of books in Import spreadsheet: Excel or CSV both work. You see every book before anything is saved.", tab: "catalog", action: "Open {page}" },
@@ -299,7 +299,7 @@ function makeStep(id: StepId, group: StepGroup, doc: FirstWeekDoc, facts: FirstW
     Object.assign(words, { why: "Your details and policies are in. Last, agree to Colophon's terms: you're allowed to sell what you list, and you look after your own sales tax, refunds and shipping.", tab: AGREE_TERMS_TAB, action: "Read and agree", hash: undefined, anchor: undefined });
   }
   if (id === "google" && doc.google?.coming) words.why = "Coming soon: Google is still approving the one sign-in for shops here. We'll remind you when it's ready.";
-  if (id === "look" && facts.settings?.design && !facts.settings.design.themeBase?.id && doc.welcome) words.why = "Your website is saved as a draft. Add your logo in Studio, then press Publish so shoppers see it.";
+  if (id === "look" && facts.settings?.design && !facts.settings.design.themeBase?.id && doc.welcome) words.why = "Your website is saved as a draft. Add your logo in the designer, then press Publish so shoppers see it.";
   const auto = autoDone(id, facts, doc);
   const ticked = !!doc.done?.[id];
   const skipped = OPTIONAL.has(id) && !!doc.done?.[skipKey(id)];

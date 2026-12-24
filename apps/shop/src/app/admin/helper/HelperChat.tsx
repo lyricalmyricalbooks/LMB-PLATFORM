@@ -79,7 +79,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
           {change.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
         </>}
-        {made && inStudio && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button>}
+        {made && inStudio && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in the designer</button>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
       </div>
     </div>
@@ -92,7 +92,7 @@ function SiteDone({ site }: { site: NonNullable<HelperMessage["site"]> }) {
   return (
     <div className="hp-card" data-status={site.status === "kept" ? "done" : undefined}>
       <Lead tone={site.status === "kept" ? "mint" : site.status === "back" ? "plain" : "apricot"} done={site.status === "kept"} title={`${site.status === "kept" ? "Kept in your draft: " : site.status === "back" ? "Put back: " : "Waiting for you: "}${site.edits.map((e) => e.label).join(", ")}`} />
-      {site.status !== "back" && <div className="hp-acts"><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button></div>}
+      {site.status !== "back" && <div className="hp-acts"><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in the designer</button></div>}
     </div>
   );
 }

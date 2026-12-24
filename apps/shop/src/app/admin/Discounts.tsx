@@ -280,7 +280,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
                 <Checkbox key={cat.name} checked={(form.selectedCategories || []).includes(cat.name)} onChange={() => toggleIn("selectedCategories", cat.name)}
                   label={cat.parent ? `${cat.parent} › ${cat.name}` : cat.missing ? `${cat.name} (no longer a shop category)` : cat.renamedTo ? `${cat.name} (old name of ${cat.renamedTo})` : cat.name} />
               ))}
-            {shopCategories !== null && <p className="rp-fk-hint" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>{w("Categories come from Studio › Menus › Shop categories. A parent category also covers its sub-categories’ books, just like the shop’s category pages.")}</p>}
+            {shopCategories !== null && <p className="rp-fk-hint" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>{w("Categories come from the designer › Menus › Shop categories. A parent category also covers its sub-categories’ books, just like the shop’s category pages.")}</p>}
           </div>
         )}
         {form.appliesTo === "tags" && (() => {

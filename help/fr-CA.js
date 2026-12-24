@@ -88,7 +88,7 @@ export const HELP_FR = Object.freeze({
   "policies": ["Où préparer les politiques de ma boutique?",
     "Préparez vos textes sur la livraison, les retours, la confidentialité et les conditions de vente. Relisez-les dans l’aperçu, puis faites vérifier qu’ils conviennent à votre entreprise."],
   "look": ["Comment changer l’apparence de ma boutique?",
-    "Ouvrez votre boutique en ligne, puis Studio. Essayez les couleurs ou un autre modèle. Comparez les aperçus sur ordinateur et sur téléphone avant de publier."],
+    "Ouvrez Online store, puis appuyez sur Open designer. Essayez les couleurs ou un autre modèle. Comparez les aperçus sur ordinateur et sur téléphone avant de publier."],
   "words": ["Comment modifier les textes du site?",
     "Dans les paramètres de conception, ouvrez les textes et les libellés. Modifiez les mots affichés à votre clientèle et vérifiez chaque page dans l’aperçu."],
   "discounts": ["Comment créer un code de réduction?",

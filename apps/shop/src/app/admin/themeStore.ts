@@ -28,7 +28,7 @@ export class ThemeConflictError extends Error {
 /** Thrown when the private draft documents can't be read or written (rules not deployed, signed out). */
 export class ThemeStoreUnavailableError extends Error {
   constructor(cause?: unknown) {
-    super("Studio's private draft storage isn't available. Check that you're signed in as the shop admin.");
+    super("Your website's private draft isn't available. Check that you're signed in as the shop admin.");
     this.name = "ThemeStoreUnavailableError";
     (this as any).cause = cause;
   }
@@ -195,7 +195,7 @@ export async function saveDraft(_ws: Workspace, design: any, expectedRev: number
 export async function publishDesign(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
   const snapshot = upgradeDesign(clone(design));
   const rev = await backend.write(expectedRev, snapshot, snapshot);
-  await auditLog.record("settings", "Published the Studio design").catch(() => {});
+  await auditLog.record("settings", "Published the website design").catch(() => {});
   return rev;
 }
 

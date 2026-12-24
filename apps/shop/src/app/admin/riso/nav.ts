@@ -58,7 +58,7 @@ export const NAV: NavEntry[] = [
     { id: "shipping", label: "Shipping", icon: Truck },
     { id: "payments", label: "Payments", icon: CreditCard },
     { id: "taxes", label: "Sales tax", icon: Receipt },
-    { id: "designer", label: "Design", icon: Palette },
+    { id: "designer", label: "Designer", icon: Palette },
     // One email page: templates, shop alerts, Gmail sending, sender details and recent deliveries.
     { id: "notifications", label: "Emails", icon: Mail },
     // Every Google service in one place, with one sign-in (GoogleSettings.tsx); hidden on a shop not run by Colophon.

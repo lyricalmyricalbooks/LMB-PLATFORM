@@ -137,7 +137,7 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
               Hold to see the original
             </button>
           </div>
-          <p className="be-note">{shape.note}. The shape follows your Studio settings for each place.</p>
+          <p className="be-note">{shape.note}. The shape follows what you set in the designer for each place.</p>
         </div>
         <div className="be-crop-side">
           <details className="be-crop-group" open>

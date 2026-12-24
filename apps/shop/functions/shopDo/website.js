@@ -14,7 +14,7 @@ const lower = (value) => String(value ?? "").trim().toLowerCase();
 
 async function draft(ctx) {
   const { exists, data } = await ctx.read(DRAFT);
-  if (!exists || !data.draft || typeof data.draft !== "object") refuse("Open Studio once so your website has a draft. After that I can change it.");
+  if (!exists || !data.draft || typeof data.draft !== "object") refuse("Open the designer once so your website has a draft. After that I can change it.");
   return data;
 }
 const sectionsOf = (data) => (Array.isArray(data.draft?.heroPage?.sections) ? data.draft.heroPage.sections : []);
@@ -24,7 +24,7 @@ function find(list, wanted) {
   const hits = list.filter((s) => s.id === wanted);
   const named = hits.length ? hits : list.filter((s) => lower(nameOf(s)) === said || lower(s.label) === said);
   if (!named.length) refuse("I can't find that part of your home page.");
-  if (named.length > 1) refuse("More than one part of your home page has that name. Change it in Studio.");
+  if (named.length > 1) refuse("More than one part of your home page has that name. Change it in the designer.");
   return named[0];
 }
 const order = (list) => list.filter((s) => s.visible !== false).map((s, i) => `${i + 1}. ${nameOf(s)}`).join("\n");
@@ -34,7 +34,7 @@ async function words(ctx, request) {
   const settings = section.settings || {};
   const said = lower(request.which) || "heading";
   const wanted = { heading: ["heading", "title"], above: ["eyebrow"], second: ["subtitle"], words: ["body", "text", "description", "subtitle"], button: ["ctaText", "buttonText"] }[said] || refuse("Say if it's the heading, the words or the button.");
-  const field = wanted.find((f) => typeof settings[f] === "string") || refuse(`${nameOf(section)} has no ${said === "button" ? "button" : said === "heading" ? "heading" : "words like that"} to change here. Open it in Studio.`);
+  const field = wanted.find((f) => typeof settings[f] === "string") || refuse(`${nameOf(section)} has no ${said === "button" ? "button" : said === "heading" ? "heading" : "words like that"} to change here. Open it in the designer.`);
   const to = text(request.to, ["body", "text", "description"].includes(field) ? 2000 : 200);
   if (!to) refuse("Say what it should say.");
   // Some parts keep their words as formatted text: plain words go in the same way.
@@ -121,7 +121,7 @@ async function pageDraft(ctx, request) {
   if (pages.some((p) => lower(p.title) === lower(title))) refuse(`You already have a page called ${title}.`);
   return {
     lines: [], title,
-    make: { type: "page", data: { title, slug: await freeSlug(ctx, "pages", title), body: asPage(body), status: "draft", showInNav: false, order: pages.reduce((n, p) => Math.max(n, Number(p.order) || 0), 0) + 1 }, rows: [["Page", title], ["Words", body], ["On your website", "Not until you publish it in Studio"]] },
+    make: { type: "page", data: { title, slug: await freeSlug(ctx, "pages", title), body: asPage(body), status: "draft", showInNav: false, order: pages.reduce((n, p) => Math.max(n, Number(p.order) || 0), 0) + 1 }, rows: [["Page", title], ["Words", body], ["On your website", "Not until you publish it in the designer"]] },
   };
 }
 
