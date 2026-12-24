@@ -16,7 +16,7 @@ export const CARLAW: Recipe = {
   fonts: { heading: "Syne", headingWeight: 700, body: "Figtree" },
   frame: { header: ["split", "centered", "modern"], product: ["market", "quiet", "open"], card: ["", "centred", "framed"], shop: [""], footer: ["line", "card", "wordmark"], bag: ["left"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Free delivery in Canada over $50", shopHeading: "All make-up", shopIntro: "",
+  notice: "Free delivery over $50", shopHeading: "All make-up", shopIntro: "",
   products: [
     p("Everyday foundation", "foundation", "Face", 32, "Satin", "Medium cover you can build with a second pump. Comes in light, medium and deep.", "30 ml. Water, squalane, iron oxides. No fragrance.", ["Shade", { Light: "#ecc9a5", Medium: "#cf9c70", Deep: "#7d4a2c" }]),
     p("Lipstick", "lipstick", "Lips", 18, "Soft matte", "Goes on in one coat and stays put through a coffee, though not through a burger. The case is refillable.", "3.5 g. Castor oil, candelilla wax, pigments.", ["Colour", { Coral: "#e8735f", Rose: "#d9566a", Brick: "#a9442f" }]),
@@ -52,7 +52,7 @@ export const CARLAW: Recipe = {
         { question: "How do I pick a foundation shade?", answer: "Send us a photo taken by a window, with no make-up on, and we'll reply with the closest two. If it's wrong when it arrives, we'll swap it." },
         { question: "Can I return something I've opened?", answer: "Yes, once. Send it back within 30 days and we'll refund you. We can't resell it, so we ask what went wrong." },
         { question: "How do refills work?", answer: "The lipstick and pressed powder have a refill at about half the price. Both click in without tools." },
-        { question: "How long does delivery take?", answer: "Two to four working days in Canada. It's free over $50 and $8 below that." } ] } },
+        { question: "How long does delivery take?", answer: "Two to four working days. It's free over $50 and $8 below that." } ] } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },

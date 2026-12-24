@@ -1,7 +1,7 @@
 // Wardrobe's sample shop (Dovercourt) in Canadian French. Category names stay as they are: a category's address is made
 // from its name. Sample words only, never a shop's own.
 export const WARDROBE_FRENCH: Record<string, string> = {
-  "Free delivery in Canada over $150": "Livraison gratuite au Canada dès 150 $",
+  "Free delivery over $150": "Livraison gratuite dès 150 $",
   "All clothing": "Tous les vêtements",
   "The linen suit, in mint and white": "Le tailleur en lin, menthe ou blanc",
   "Shop tailoring": "Voir les tailleurs",
@@ -20,13 +20,13 @@ export const WARDROBE_FRENCH: Record<string, string> = {
   "What size are the models wearing?": "Quelle taille portent les mannequins?",
   "Both are 178 cm and wear a small in everything. The blazers are cut two sizes wide, so take your usual size.": "Elles mesurent toutes deux 178 cm et portent un petit partout. Les vestons sont coupés deux tailles plus larges, alors prenez votre taille habituelle.",
   "How long does delivery take?": "Combien de temps prend la livraison?",
-  "Two to four working days in Canada, five to eight in the United States. It's free in Canada over $150 and $12 below that.": "De deux à quatre jours ouvrables au Canada, de cinq à huit aux États-Unis. C’est gratuit au Canada dès 150 $, et 12 $ en dessous.",
+  "Two to four working days, or five to eight to another country. It's free over $150 and $12 below that.": "De deux à quatre jours ouvrables, ou de cinq à huit vers un autre pays. C’est gratuit dès 150 $, et 12 $ en dessous.",
   "How do returns work?": "Comment fonctionnent les retours?",
   "You have 30 days. Print the label from your order email and drop the parcel at any post office. We refund you within three days of getting it back.": "Vous avez 30 jours. Imprimez l’étiquette jointe au courriel de commande et déposez le colis dans un bureau de poste. On vous rembourse dans les trois jours suivant sa réception.",
   "Can the knits go in the machine?": "Les tricots vont-ils à la machine?",
   "Yes, at 30 degrees in a net bag. Dry them flat or they'll grow.": "Oui, à 30 degrés dans un filet. Séchez-les à plat, sinon ils s’allongent.",
   "Seamless activewear": "Vêtements de sport sans couture",
-  "Knitted in Granby, Quebec": "Tricotés à Granby, au Québec",
+  "Knitted by a family mill": "Tricotés par un atelier familial",
   "Cotton knits": "Tricots de coton",
   "Knitted in Porto, Portugal": "Tricotés à Porto, au Portugal",
   "Send us a message": "Écrivez-nous",

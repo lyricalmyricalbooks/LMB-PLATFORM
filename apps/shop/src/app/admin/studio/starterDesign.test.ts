@@ -153,4 +153,12 @@ describe("the made-up shop's address on a real shop", () => {
       expect(none.some((s: any) => s.type === "MapSection" || s.settings.address), theme.id).toBe(false);
     }
   });
+
+  it("covers the visit card beside a contact form too", () => {
+    const rushton = THEME_LIBRARY.find((t: any) => t.id === "starter-commission")!;
+    const visit = (opts: any) => Object.values(applyStarter({}, rushton, () => null, undefined, undefined, opts)).flatMap((v: any) => Array.isArray(v) ? v : Array.isArray(v?.sections) ? v.sections : []).find((s: any) => s?.type === "ContactFormSection" && s.settings.visitTitle)?.settings.visitAddress;
+    expect(visit({ sample: true })).toBeTruthy();
+    expect(visit({ place: "Halifax, NS" })).toBe("Halifax, NS");
+    expect(visit({})).toBe("");
+  });
 });

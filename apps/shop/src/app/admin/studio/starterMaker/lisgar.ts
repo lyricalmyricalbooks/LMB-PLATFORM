@@ -17,7 +17,7 @@ export const LISGAR: Recipe = {
   fonts: { heading: "DM Sans", headingWeight: 600, body: "DM Sans" },
   frame: { header: ["modern", "open", "quiet", "split", "shelf"], product: ["open", "split", "quiet", "market"], card: ["caption", "quiet", "", "centred"], shop: ["", "ruled"], footer: ["line", "full", "card", "centred", "wordmark"], bag: ["right", "left", "full"] },
   shape: { corners: 4, photo: "4:3", columns: 3 },
-  notice: "Delivery to any room in Ontario, $90", shopHeading: "All furniture", shopIntro: "",
+  notice: "Delivery to any room, $90", shopHeading: "All furniture", shopIntro: "",
   products: [
     p("Hollis sofa, green velvet", "green-sofa", "Sofas", 2890, LIVING, "Three seats and a back low enough to sit under a window. The velvet is cotton, so it creases a little and that's normal.", "Cotton velvet, beech frame", "228 x 95 x 78 cm"),
     p("Harbord sofa, blue linen", "blue-sofa", "Sofas", 2640, LIVING, "Deep enough to lie on with someone else. All the covers come off and go in the wash at 30 degrees.", "Linen and cotton, pine frame", "236 x 104 x 80 cm", ["Size", ["Two seats", "Three seats"]]),
@@ -41,7 +41,7 @@ export const LISGAR: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "Sofas, chairs and tables from Hamilton", body: "Pick a dot to see the price.", layout: "words-above", aspect: "wide", imageUrl: at("room"), imageAlt: "A long blue linen sofa against a pink wall, with two framed photographs above it and an oak lamp beside it", items: [{ productSlug: "harbord-sofa-blue-linen", x: 40, y: 62 }, { productSlug: "marble-coffee-table", x: 50, y: 88 }, { productSlug: "oak-floor-lamp", x: 80, y: 22 }] } },
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "Sofas, chairs and tables from our workshop", body: "Pick a dot to see the price.", layout: "words-above", aspect: "wide", imageUrl: at("room"), imageAlt: "A long blue linen sofa against a pink wall, with two framed photographs above it and an oak lamp beside it", items: [{ productSlug: "harbord-sofa-blue-linen", x: 40, y: 62 }, { productSlug: "marble-coffee-table", x: 50, y: 88 }, { productSlug: "oak-floor-lamp", x: 80, y: 22 }] } },
       plainRow("Sofas", "All sofas", "/collections/sofas", { headingSize: 32, productSource: "category", productCategory: "Sofas", productLimit: 4, columnsDesktop: 2, columnsMobile: 1, imageAspectRatio: "4:3" }),
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { imageUrl: at("cushion"), alt: "A striped linen cushion on a blue sofa", title: "", linkUrl: "/page/contact", size: "wide" },
@@ -52,7 +52,7 @@ export const LISGAR: Recipe = {
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 32, title: "Before it arrives", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Will it fit through my door?", answer: "Send us the width of the door and any tight corner. We check it against the box before we take your money." },
         { question: "How long does a sofa take?", answer: "Six to eight weeks, because we make it after you order. Chairs, tables and lamps leave within a week." },
-        { question: "Do you take the old one away?", answer: "Yes, for $60. It goes to a charity in Hamilton if it's clean, and to the recycling yard if it isn't." },
+        { question: "Do you take the old one away?", answer: "Yes, for $60. It goes to a local charity if it's clean, and to the recycling yard if it isn't." },
         { question: "Can I send it back?", answer: "You have 30 days. We come and get it for $90, and refund the rest." } ] } },
     ],
     "page:about": [

@@ -277,6 +277,7 @@ export function samplePhotoFiller(samples?: StarterPhotos): (type: string, setti
 function generalSettings(type: string, settings: any, place = ""): any | null {
   if (type === "MapSection" && settings.address) return place ? { ...settings, address: place } : null;
   if (type === "BookingHoursSection" && settings.address) return { ...settings, address: place };
+  if (type === "ContactFormSection" && settings.visitAddress) return { ...settings, visitAddress: place };
   if (type !== "MarqueeSection" || typeof settings.text !== "string") return settings;
   const text = generalBannerText(settings.text, settings.separator || "·");
   return text ? { ...settings, text } : null;

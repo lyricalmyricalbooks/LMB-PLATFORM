@@ -1,6 +1,6 @@
 /** French sample words for Northline. The keys are the English words of the starter. */
 export const NORTHLINE_FRENCH: Record<string, string> = {
-  "Free delivery in Canada over $100": "Livraison offerte au Canada dès 100 $",
+  "Free delivery over $100": "Livraison offerte dès 100 $",
   "All clothing": "Tous les vêtements",
   "Hoodies, sweats and shorts.\nNo logos.": "Hoodies, molletons et shorts.\nSans logo.",
   "Shop sweats": "Voir les molletons",
@@ -24,7 +24,7 @@ export const NORTHLINE_FRENCH: Record<string, string> = {
   "Which size should I get?": "Quelle taille choisir ?",
   "Your usual one. The hoodies are cut wide already, so go down a size if you want them close.": "Votre taille habituelle. Les hoodies sont déjà amples : prenez une taille de moins si vous les aimez ajustés.",
   "How fast do you ship?": "En combien de temps expédiez-vous ?",
-  "Orders placed before 2 pm on a weekday leave the same day. Most of Canada gets them in two to four days.": "Les commandes passées avant 14 h en semaine partent le jour même. Presque partout au Canada, comptez deux à quatre jours.",
+  "Orders placed before 2 pm on a weekday leave the same day. Most people get them in two to four days.": "Les commandes passées avant 14 h en semaine partent le jour même. Comptez deux à quatre jours en général.",
   "How do returns work?": "Comment faire un retour ?",
   "There's a prepaid label in the box. You have 60 days, as long as you haven't trained in it.": "Une étiquette prépayée est dans la boîte. Vous avez 60 jours, tant que vous ne vous êtes pas entraîné avec.",
   "Will it shrink?": "Est-ce que ça rétrécit ?",

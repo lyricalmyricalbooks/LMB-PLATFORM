@@ -30,7 +30,7 @@ export const WABASH: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 68, titleSizePxMobile: 40, title: "Pottery classes for people who've never done it", body: "Six wheels, eight people at most, on Wabash Avenue in Toronto. Clay, tools and firing are in the price.", ctaText: "Pick a class", ctaUrl: "/book", secondaryCtaText: "Shop pots", secondaryCtaUrl: "/collections/all", captionText: "", imageUrl: at("opening"), imageAlt: "Two people throwing pots at wooden wheels in a sunny studio, with finished pots in front" } },
+      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 68, titleSizePxMobile: 40, title: "Pottery classes for people who've never done it", body: "Six wheels, eight people at most. Clay, tools and firing are in the price.", ctaText: "Pick a class", ctaUrl: "/book", secondaryCtaText: "Shop pots", secondaryCtaUrl: "/collections/all", captionText: "", imageUrl: at("opening"), imageAlt: "Two people throwing pots at wooden wheels in a sunny studio, with finished pots in front" } },
       { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", title: "Classes", subtitle: "", buttonLabel: "See dates", maxServices: 4, showPrice: true, showDescription: true, showLength: true, showAll: true, align: "left" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { title: "Clay, tools, an apron and two firings are included", caption: "Book a class", tileColor: "#f5cf4f", tileTextColor: "#1c2523", linkUrl: "/book", size: "big" },
@@ -44,7 +44,7 @@ export const WABASH: Recipe = {
         { question: "What should I wear?", answer: "Anything you can wash. Clay comes out of everything except suede. Short nails help on the wheel." },
         { question: "When do I get my pots?", answer: "About three weeks later. They dry for one, then go through the kiln twice. We email you when they're on the shelf." },
         { question: "Can we book the whole studio?", answer: "Yes, on Sundays, for six to eight people. Write to us with a date and we'll send a price." } ] } },
-      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Find the studio", address: "Wabash Avenue, Toronto", showMap: true, showCancelRule: false, align: "left" } },
+      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Find the studio", address: "12 Mill Street", showMap: true, showCancelRule: false, align: "left" } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },

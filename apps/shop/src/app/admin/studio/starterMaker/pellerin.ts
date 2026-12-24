@@ -16,7 +16,7 @@ export const PELLERIN: Recipe = {
   fonts: { heading: "Archivo Black", headingWeight: 400, body: "Inter" },
   frame: { header: ["split", "open", "minimal"], product: ["open", "market", "shelf"], card: ["", "quiet", "centred"], shop: [""], footer: ["wordmark", "contact", "line"], bag: ["right", "full", "left"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Tents ship free in Canada", shopHeading: "All gear", shopIntro: "",
+  notice: "Tents ship free", shopHeading: "All gear", shopIntro: "",
   sizeGuide: "Chest, measured round the fullest part: XS 84 cm, S 91 cm, M 98 cm, L 106 cm, XL 114 cm.\nThe vests are cut to go over a sweatshirt. If you'll wear yours over a tee, go down a size.",
   products: [
     p("Two-person tent, yellow", "tent-two", "Tents", 389, HEAVY, "Two doors, so nobody climbs over anybody. The inner is mesh and stands up on its own.", "Ripstop nylon, aluminium poles", "Packs to 45 x 16 cm, 1.9 kg"),
@@ -43,11 +43,11 @@ export const PELLERIN: Recipe = {
         { title: "Tents", linkUrl: "/collections/tents", imageUrl: at("tent-two") }, { title: "Sleeping", linkUrl: "/collections/sleeping", imageUrl: at("green-bag") }, { title: "Packs", linkUrl: "/collections/packs", imageUrl: at("day-pack") },
         { title: "Kitchen", linkUrl: "/collections/kitchen", imageUrl: at("cup") }, { title: "Clothing", linkUrl: "/collections/clothing", imageUrl: at("red-vest") } ] } },
       plainRow("Tents and spares", "All tents", "/collections/tents", { headingSize: 34, productSource: "category", productCategory: "Tents", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 52, title: "Two people, two nights, 11 kg", body: "What Marc and Elise took to Algonquin in October. They used all of it except the second torch.", layout: "words-left", aspect: "portrait", imageUrl: at("two"), imageAlt: "Two people with packs standing in a forest beside a green duffel", items: [{ productSlug: "day-pack-25-litres", x: 24, y: 50 }, { productSlug: "padded-vest-red", x: 54, y: 46 }, { productSlug: "roll-mat", x: 64, y: 62 }, { productSlug: "duffel-45-litres", x: 42, y: 93 }] } },
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", headingSize: 52, title: "Two people, two nights, 11 kg", body: "What Marc and Elise took on a canoe trip in October. They used all of it except the second torch.", layout: "words-left", aspect: "portrait", imageUrl: at("two"), imageAlt: "Two people with packs standing in a forest beside a green duffel", items: [{ productSlug: "day-pack-25-litres", x: 24, y: 50 }, { productSlug: "padded-vest-red", x: 54, y: 46 }, { productSlug: "roll-mat", x: 64, y: 62 }, { productSlug: "duffel-45-litres", x: 42, y: 93 }] } },
       plainRow("Wear it to camp, wear it to work", "All clothing", "/collections/clothing", { headingSize: 34, productSource: "category", productCategory: "Clothing", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "We mend tents, ours or anyone's", subtitle: "From $25. Send a photo and we'll tell you if it's worth doing.", linkUrl: "/page/contact", imageUrl: at("peg") }] } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you order", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "Can I see a tent put up first?", answer: "Yes. Come to the shop in Sudbury and we'll pitch any of them in the yard. Phone ahead if it's snowing." },
+        { question: "Can I see a tent put up first?", answer: "Yes. Come to the shop and we'll pitch any of them in the yard. Phone ahead if it's snowing." },
         { question: "What do the temperatures mean?", answer: "The lowest night most people sleep through in a base layer. If you're always cold, add 5 degrees." },
         { question: "Can I return a tent I've slept in?", answer: "Once, within 60 days, if it's dry and clean. We sell it on as used." },
         { question: "How long do repairs take?", answer: "About ten days, or three weeks in June. Zips and seams are free on anything we made." } ] } },
