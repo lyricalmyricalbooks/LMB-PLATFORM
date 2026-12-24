@@ -1,5 +1,6 @@
 // A shipping zone as its own form page (v4 form kit). The owner taps a quick pick, searches, or opens the place list;
 // the zone names itself from what is picked; a new zone can take its first price here. Picks: zonePlaces.ts.
+import { MONEY_SIGN } from "../moneySign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHead } from "../riso/components";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail } from "../riso/FormKit";
@@ -137,7 +138,7 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
           value={picks.restOfWorld ? "Everywhere else" : legacyOnly ? String(zone.region) : `${placeCount(picks)} ${placeCount(picks) === 1 ? "place" : "places"}`}
           sub={picks.restOfWorld ? "Every place your other zones leave out." : finalName || "Pick where it ships"}
           rows={[
-            ...(isNew && firstBase != null ? [{ label: "Standard shipping", value: `$${firstBase.toFixed(2)}` }] : []),
+            ...(isNew && firstBase != null ? [{ label: "Standard shipping", value: `${MONEY_SIGN}${firstBase.toFixed(2)}` }] : []),
             ...(!isNew ? [{ label: "Rates", value: String((zone.rates || []).length) }] : []),
           ]} />
       }>

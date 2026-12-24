@@ -125,7 +125,7 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
           </div>
         <TextArea label="Message to the recipient (optional)" rows={3} maxLength={300} value={form.message} onChange={(e) => set("message", e.target.value)} hint="Shown in the gift card email. Up to 300 characters." />
         <Toggle label="Email the code to the recipient" checked={form.sendEmail} onChange={(v) => set("sendEmail", v)} />
-        <p className="rp-hint" style={{ margin: 0 }}>Uses the “Gift card” email in Settings › Email sender.</p>
+        <p className="rp-hint" style={{ margin: 0 }}>Uses the “Gift card” email in Settings › Emails.</p>
         </FormGroup>
         </div>
       </div>

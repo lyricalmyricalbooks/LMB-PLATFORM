@@ -188,12 +188,12 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
   if (platformCards && !lastEmail) items.push({ id: "email", label: "No emails sent yet", detail: "Your practice order sends you a receipt, so you see exactly what your customers will get.", status: "warn", tab: "payments", action: "Open Payments" });
   else if (platformCards && emailWorks) items.push({ id: "email", label: "Emails are going out", detail: "Receipts and order emails are sent from your shop. Check one arrived to see how it looks.", status: "ok", tab: "notifications", action: "Open Email sender" });
   else items.push(!lastEmail
-    ? { id: "email", label: "No emails sent yet", detail: "Send a test from Settings › Email sender, then verify receipt in the destination inbox.", status: "warn", tab: "notifications", action: "Open Email sender" }
+    ? { id: "email", label: "No emails sent yet", detail: "Send a test from Settings › Emails, then verify receipt in the destination inbox.", status: "warn", tab: "notifications", action: "Open Email sender" }
     : lastEmail.status === "failed" || lastEmail.status === "queued"
       ? { id: "email", label: lastEmail.status === "queued" ? "The last email could not be sent and is waiting to retry" : "The last email failed to send", detail: String(lastEmail.error || "See Recent deliveries for the reason."), status: "block", tab: "notifications", action: "Open Email sender" }
       // Resend's test sender only delivers to the Resend account owner: customers get nothing.
       : String(lastEmail.from || "").toLowerCase() === "onboarding@resend.dev"
-        ? { id: "email", label: "Emails only reach you, not customers", detail: "The last email went out from a test address, which only delivers to your own inbox. Finish setting up your email sender (Settings › Email sender) so customers receive your emails.", status: "block", tab: "notifications", action: "Open Email sender" }
+        ? { id: "email", label: "Emails only reach you, not customers", detail: "The last email went out from a test address, which only delivers to your own inbox. Finish setting up your email sender (Settings › Emails) so customers receive your emails.", status: "block", tab: "notifications", action: "Open Email sender" }
       : { id: "email", label: "Email accepted; inbox delivery unverified", detail: "The provider accepted the latest message. Check the destination inbox and provider delivery events; acceptance does not prove delivery.", status: "warn", tab: "notifications", action: "Open Email sender" });
 
   // End-to-end proof. On a Colophon shop a practice order (plan 7.6) proves checkout without moving money, so it counts.

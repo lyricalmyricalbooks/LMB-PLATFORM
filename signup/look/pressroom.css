@@ -1616,7 +1616,7 @@ div.rp-listcard-main { cursor: default; }
 @media (pointer: coarse) { .rp:not(.studio-editor) .rp-input, .rp:not(.studio-editor) .rp-select { min-height: var(--rp-touch); } }
 .rp:not(.studio-editor) .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
 .rp:not(.studio-editor) .rp-hint { font-size: 12px; color: var(--rp-text-subtle); }
-.rp:not(.studio-editor) .rp-todo-mark { width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--rp-text); background: transparent; }
+.rp:not(.studio-editor) .rp-todo-mark { border-radius: 5px; width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--rp-text); background: transparent; }
 .rp:not(.studio-editor) .rp-todo-mark[data-done] { background: var(--rp-text); color: var(--rp-canvas); }
 
 /* Tables live on a sheet: mono labels on paper, 56px rows, hairlines */
@@ -2234,7 +2234,9 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-badge[data-tone="neutral"] { color: var(--rp-text); font-weight: 600; }
 
 /* Inventory (redesign): one table card; the low-stock line and drafts switch sit quietly underneath. */
-.rp:not(.studio-editor) .inv-threshold { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0; }
+.rp:not(.studio-editor) .inv-threshold { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 0; }
+/* The picker carries its label on top, so the words beside the boxes centre on the boxes, not on the whole row. */
+.rp:not(.studio-editor) .inv-threshold > :is(label, span) { display: inline-flex; align-items: center; min-height: 36px; }
 .rp:not(.studio-editor) .inv-threshold .rp-checkbox, .rp:not(.studio-editor) .inv-threshold label:last-child { margin-left: auto; }
 .rp:not(.studio-editor) .inv-receive-help { margin: 0; padding: 14px 20px 0; }
 .rp:not(.studio-editor) .rp-reorder-card { padding: 20px 20px 8px; }
@@ -2409,7 +2411,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rp .rp-fk-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .rp .rp-fk-label { font: 600 13px/1.3 var(--rp-font-body); color: var(--rp-text); }
-.rp .rp-fk-required { font: 400 11px/1.2 var(--rp-font-mono); color: var(--rp-text-subtle); }
+.rp .rp-fk-required { font: 400 12px/1.2 var(--rp-font-body); color: var(--rp-text-subtle); }
 .rp .rp-fk-field[data-missing][data-touched] .rp-fk-required, .rp.rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required, .rp-fk-attempted .rp-fk-field[data-missing] .rp-fk-required { color: var(--rp-warning); }
 .rp .rp-fk-control { display: flex; align-items: center; border-radius: 12px; background: var(--rp-input-bg); }
 .rp .rp-fk-control > :is(input, select, textarea) { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }

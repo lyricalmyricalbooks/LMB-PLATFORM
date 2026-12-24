@@ -27,7 +27,7 @@ export const SERVICE_INFO: Record<ServiceId, ServiceInfo> = {
   analytics: { gives: ["Where your visitors come from", "Google's visit figures on your Home page"], googleUrl: "https://analytics.google.com/", admin: { hash: "#overview", label: "See your figures" } },
   searchConsole: { gives: ["Your shop and books sent to Google search", "The words people searched to find you"], googleUrl: "https://search.google.com/search-console" },
   merchantCenter: { gives: ["Your books in Google Shopping's free listings, every day", "A list of any book Google turned down, with the fix"], googleUrl: "https://merchants.google.com/" },
-  email: { gives: ["Order emails sent from your own address", "Replies land in your own inbox"], admin: { hash: "#settings/notifications", label: "Open Email sender" } },
+  email: { gives: ["Order emails sent from your own address", "Replies land in your own inbox"], admin: { hash: "#settings/notifications", label: "Open Emails" } },
   domain: { gives: ["Your own web address counted with your shop", "Search results show your address"], admin: { hash: "#settings/general/details", label: "Open your web address" } },
   businessProfile: { gives: ["Your Google Maps listing linked to your shop", "Nothing on it is changed without you"], googleUrl: "https://business.google.com/" },
   drive: { gives: ["A folder you own for copies of your shop", "Your stock list in a Google Sheet"], googleUrl: "https://drive.google.com/" },
