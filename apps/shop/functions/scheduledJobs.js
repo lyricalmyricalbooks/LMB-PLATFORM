@@ -191,7 +191,7 @@ function scheduledJobs({
       // Carts nobody can still be reminded about are deleted, so this collection (and every later sweep)
       // stays small however many carts visitors have written. Own try/catch: never blocks the reminders.
       try { await pruneOldCarts(db); } catch (err) { console.warn("abandonedCartSweep: cart cleanup failed:", err.message); }
-      try { await dropOldCodes(db, "cart"); } catch (err) { console.warn("abandonedCartSweep: old codes not cleared:", err.message); }
+      try { await dropOldCodes(db, "cart"); await dropOldCodes(db, "welcome"); } catch (err) { console.warn("abandonedCartSweep: old codes not cleared:", err.message); }
       // Plan 13.8: admin history older than two years goes too (retention.js). Orders are never touched.
       try { await require("./retention").pruneOldAuditLog(db); } catch (err) { console.warn("abandonedCartSweep: history cleanup failed:", err.message); }
       const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();

@@ -235,6 +235,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Write a new one", text: "Your words, up to three products and a button. Then choose when it goes.", at: ["Write a new one"] },
       { title: "Already sent", text: "Open one to see who opened it, what they clicked and what they bought.", at: ["Already sent"] },
+      { title: "Welcome offer", text: "Give everyone who joins your list something off their first order, with a code of their own.", at: ["Welcome offer"] },
     ],
   },
   bringBack: {

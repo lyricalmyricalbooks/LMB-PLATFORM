@@ -32,6 +32,6 @@ describe("Notifications template checks", () => {
   });
 
   it("lists placeholders for every email", () => {
-    expect(Object.keys(PLACEHOLDERS)).toHaveLength(24);
+    expect(Object.keys(PLACEHOLDERS)).toHaveLength(25);
   });
 });
