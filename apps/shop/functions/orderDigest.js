@@ -11,7 +11,7 @@ const ageDays = (iso, now) => {
   return Number.isFinite(t) ? Math.floor((now - t) / DAY) : null;
 };
 
-function buildOrderDigest(orders, operationsById = new Map(), now = Date.now()) {
+function buildOrderDigest(orders, operationsById = new Map(), now = Date.now(), waitDays = UNSHIPPED_DAYS) {
   const unshipped = [];
   const stuck = [];
   const labelChecks = [];
@@ -35,7 +35,7 @@ function buildOrderDigest(orders, operationsById = new Map(), now = Date.now()) 
     const released = preorderClockStart(order, ops);
     const paidDays = ageDays(order.paidAt || order.createdAt, now);
     const days = released && paidDays !== null ? Math.min(paidDays, Math.floor((now - released) / DAY)) : paidDays;
-    if (days !== null && days >= UNSHIPPED_DAYS) unshipped.push({ id: order.id, label, days, customer: order.customer?.name || "" });
+    if (days !== null && days >= waitDays) unshipped.push({ id: order.id, label, days, customer: order.customer?.name || "" });
   }
   const byAge = (a, b) => b.days - a.days;
   return { unshipped: unshipped.sort(byAge), stuck: stuck.sort(byAge), labelChecks, total: unshipped.length + stuck.length + labelChecks.length };

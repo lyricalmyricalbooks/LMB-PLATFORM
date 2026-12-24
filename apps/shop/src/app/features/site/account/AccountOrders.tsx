@@ -168,6 +168,7 @@ export function OrderView({ order, design, books, formatPrice, settings, downloa
             {o.tax > 0 && row(copy("summaryTax"), money(o.tax))}
             {o.tip > 0 && row(copy("coTipRow"), money(o.tip))}
             {orderGiftCardRows(o).map((card, n) => row(getCopy(design, "coGiftCardSummary", { last4: card.last4 }), `-${money(card.cad)}`, `gc-${n}`))}
+            {o.poNumber && row(copy("accountTradeOrderNumber"), o.poNumber)}
             <div className="fm-acct-total"><dt>{copy("summaryTotal")}</dt><dd translate="no">{orderChargedTotal(o, formatPrice)}</dd></div>
           </dl>
           {address?.street && (

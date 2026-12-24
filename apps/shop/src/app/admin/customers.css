@@ -19,4 +19,6 @@
   .rp-cust-best li:nth-child(n + 3) { display: none; }
   .rp-cust-table .rp-cust-who { width: 56px; }
   .rp-cust-foot { padding-inline: 14px; }
+  /* Search, Filter and Sort stay on one line. */
+  .rp-listcard[aria-label="Customers"] > .rp-listcard-head > .rp-search { flex-basis: 140px; min-width: 140px; }
 }
