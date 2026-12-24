@@ -406,7 +406,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   tellFriend: { title: "Tell a friend", description: "Customers share a link, a friend saves, and the sharer earns a gift card." },
   bringBack: { title: "Bring people back", description: "Emails that go by themselves: about a cart left behind, and after an order." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
-  launches: { title: "Launches", description: "People sign up for something new, and hear the moment it's on sale." },
+  launches: { title: "Launches", description: "People sign up for something new, and your best customers buy first." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
   channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },

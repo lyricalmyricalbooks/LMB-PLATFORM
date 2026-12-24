@@ -38,3 +38,22 @@ export function nextLaunch<T>(books: T[], now: number = Date.now()): T | undefin
     .filter((b: any) => b?.status === "published" && launchCountdown(b, now))
     .sort((a, b) => (launchTimeOf(a) as number) - (launchTimeOf(b) as number))[0];
 }
+
+/** Early access on a Coming soon product: how long before the launch it opens, how many pieces wait for launch day (0:
+ *  none) and the most one person can buy (0: any number). Who gets in is known only to the server (functions/earlyAccess.js). */
+export type EarlyAccess = { round: string; minutes: number; keep: number; max: number; at: number };
+
+/** A product's early access, or null when it has none (it needs a launch time to count back from). */
+export function earlyAccessOf(book: any): EarlyAccess | null {
+  const e = book?.early, launch = launchTimeOf(book);
+  const minutes = Math.floor(Number(e?.minutes));
+  if (book?.comingSoon !== true || launch === null || !e || typeof e.round !== "string" || !e.round || !(minutes > 0)) return null;
+  const whole = (n: any) => Math.max(0, Math.floor(Number(n)) || 0);
+  return { round: e.round, minutes, keep: whole(e.keep), max: whole(e.max), at: launch - minutes * 60000 };
+}
+
+/** Early access is open: it has begun, and the product isn't on sale to everyone yet. */
+export function earlyAccessOpen(book: any, now: number = Date.now()): boolean {
+  const e = earlyAccessOf(book);
+  return !!e && e.at <= now && stillComingSoon(book, now);
+}

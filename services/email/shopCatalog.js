@@ -43,6 +43,11 @@ export const DEFAULT_WORDS = Object.freeze({
     "body": "{{item_title}} will be on sale {{launch_date}}. We'll write to you then.\n\n{{items_table}}",
     "buttonText": "Have another look"
   },
+  "launch_early": {
+    "subject": "You're in early",
+    "body": "Hi {{customer_name}},\n\n{{item_title}} is yours to buy now. It opens to everyone {{launch_date}}.\n\n{{items_table}}",
+    "buttonText": "Buy it now"
+  },
   "launch_out": {
     "subject": "On sale now: {{item_title}}",
     "body": "You asked us to tell you, so here it is.\n\n{{items_table}}",
@@ -226,6 +231,7 @@ const ROWS = [
   ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
   ["missed-you", "We've missed you", "customers", "Once, after a subscriber hasn't ordered for a while, once the shop turns it on", "shopper", { template: "missed_you", kinds: ["missed-you"] }],
   ["launch-joined", "You're on the list", "customers", "A shopper joins the list for something not on sale yet", "shopper", { template: "launch_joined", kinds: ["launch-joined"] }],
+  ["launch-early", "You're in early", "customers", "Early access opens for someone the shop chose", "shopper", { template: "launch_early", kinds: ["launch-early"] }],
   ["launch-out", "It's on sale now", "customers", "Something a shopper joined the list for goes on sale", "shopper", { template: "launch_out", kinds: ["launch-out"] }],
   ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],
 
