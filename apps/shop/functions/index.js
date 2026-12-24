@@ -78,7 +78,8 @@ const { amountLine, formatAmount } = require("./shared/soldByAmount");
 const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
 const { extraOn } = require("./shared/extraFeatures");
 const { tradePricer, tradeActions } = require("./tradeDesk");
-const { paymentLinkFor, addOnParentClosed, linkProblem, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
+const { orderEditActions } = require("./orderEdits");
+const { paymentLinkFor, addOnParentClosed, linkProblem, sendLinkEmail, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
 const { taxLinesFor, taxBookName } = require("./shared/taxBooks");
@@ -2059,7 +2060,7 @@ exports.paypalWebhook = onRequest(
           // Running total across every PayPal refund of this capture, not just this one.
           const refundedMinor = fullAmount ? (refund.amount?.value != null ? toMinor(refund.amount.value) : null) : paypalRefundedTotalMinor(order, refund);
           const orderMinor = Number(order.expectedAmountMinor) || null;
-          if (fullAmount || refundedMinor == null || orderMinor == null || refundedMinor >= orderMinor) {
+          if (fullAmount || refundedMinor == null || orderMinor == null || reachesAll(order, refundedMinor, orderMinor)) {
             await applyOrderRefund(match.docs[0].id, {
               provider: "paypal", refundId: refund.id || null, amountMinor: refundedMinor, currency: refund.amount?.currency_code || null,
               status: "succeeded", actor: "paypal", note: req.body.event_type === "PAYMENT.CAPTURE.REFUNDED" ? "refunded in PayPal" : "payment reversed by PayPal",
@@ -2351,7 +2352,27 @@ const paymentLinkEmailDeps = async () => ({
   settings: await loadNotificationSettings(), compileEmailTemplate, orderTrackUrl, formatTotal: chargedTotalFmt,
   sendEmail: message => sendEmail(message), secret: resendSecretValue(),
 });
-const { handlePaymentLink, handleCustomerAddOn } = paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, publicErrorMessage, hitLimit, LIMITS, canViewOrder, orderRequestKey, orderRequestIdentity, linkEmailDeps: paymentLinkEmailDeps });
+const { handlePaymentLink, handleCustomerAddOn, makeLinkOrder } = paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, publicErrorMessage, hitLimit, LIMITS, canViewOrder, orderRequestKey, orderRequestIdentity, linkEmailDeps: paymentLinkEmailDeps });
+// Changing a paid order (orderEdits.js): made of the steps above, each recorded once.
+const { handleChangeOrder } = orderEditActions({
+  db, requireAdmin, PricingError, publicErrorMessage, shopCurrency, makeLinkOrder, testMode: () => shopTestMode(),
+  applyPartialRefund: (...args) => applyPartialRefund(...args), refundPaidOrder: (...args) => refundPaidOrder(...args),
+  emailGiftCard: (...args) => emailGiftCard(...args),
+  sendLink: async orderId => sendLinkEmail({ db, orderId, now: Date.now(), ...(await paymentLinkEmailDeps()) }),
+  // A practice payment stays practice: no revenue and no gift card taken.
+  settle: async (orderId, message, sandbox) => {
+    if (!sandbox) return completeOrderWithoutCard(orderId, message);
+    const result = await settlePayment(orderId, { provider: "Checkout", message, sandbox: () => true });
+    return result.paid || result.reason === "already-paid";
+  },
+  // The tax these items would carry on this order today, in the shop's currency.
+  taxOf: async (order, items, discount, shipping) => {
+    if (!items.length) return 0;
+    const settings = (await db.collection("settings").doc("website").get()).data() || {};
+    const books = Object.fromEntries(await Promise.all([...new Set(items.map(item => item.id))].map(async id => [id, (await db.collection("books").doc(id).get()).data() || {}])));
+    return authoritativeTax(items, discount, null, books, await withLocalTax(settings, order, order.fulfillment), order, order.fulfillment, shipping).tax;
+  },
+});
 // Card pay links for stockroom invoices and settle-ups (invoicePay.js): no shop order, the admin reads whether they're paid.
 const { handleInvoicePay, handleInvoicePayOpen, cardLinks } = require("./invoicePay").invoicePayActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
@@ -2849,6 +2870,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   tradeAsk: handleTradeAsk,
   tradeWelcome: handleTradeWelcome,
   paymentLink: handlePaymentLink,
+  changeOrder: handleChangeOrder,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -3051,6 +3073,15 @@ async function markStripeOrderPaid(orderId, session, opts = {}) {
   return result.paid;
 }
 
+/** Refunded without the card provider moving money: store credit, or money the owner handed back (orderEdits.js). */
+const outsideRefunded = order => Math.max(0, Math.floor(Number(order?.refundedOutsideMinor) || 0));
+/**
+ * Whether a refunded total the provider reports closes the order. A changed order can have given everything back and still
+ * be packed, so once part went back outside the card only a refund of the whole order closes it.
+ */
+const reachesAll = (order, refundedMinor, chargedMinor) => refundedMinor >= chargedMinor
+  && (!outsideRefunded(order) || !!(order.refundRequest && !order.refundRequest.partial));
+
 // Records a refund on an order, whoever made it (admin, Stripe/PayPal dashboard, a lost
 // dispute): stock back (unless declined), the discount use given back and revenue
 // reversed — each at most once. A pending refund does all of that now and only
@@ -3176,7 +3207,10 @@ async function applyOrderRefund(orderId, { provider, refundId = null, amountMino
 // `refundedAmountMinor` — the same state a Stripe Dashboard partial refund leaves — and only the
 // lines the owner ticked (or the inspected resellable copies of a return) go back to stock.
 // Recorded once per provider refund id; discount use, gift cards and revenue are left alone.
-async function applyPartialRefund(orderId, { provider, refundId = null, amountMinor, already = 0, currency = null, status = "succeeded", restockLines = [], fromReturn = false, reason = "", actor = "system", claimedAt = null }) {
+// Changing a paid order (orderEdits.js) records its steps here too: `changeId` names the step (recorded once), `outside`
+// money never went through the card provider (store credit, or handed back by the owner), so the provider's own total is
+// that much lower; `quiet` leaves out the refund email; `credit` { id, data } is a gift card made in the same step.
+async function applyPartialRefund(orderId, { provider, refundId = null, amountMinor, already = 0, currency = null, status = "succeeded", restockLines = [], fromReturn = false, reason = "", actor = "system", claimedAt = null, changeId = null, outside = false, quiet = false, credit = null }) {
   const orderRef = db.collection("orders").doc(orderId);
   let alreadyRecorded = false;
   await db.runTransaction(async transaction => {
@@ -3185,13 +3219,14 @@ async function applyPartialRefund(orderId, { provider, refundId = null, amountMi
     if (!snap.exists) { alreadyRecorded = true; return; }
     const order = snap.data();
     const records = Array.isArray(order.partialRefunds) ? order.partialRefunds : [];
-    if (order.paymentStatus !== "paid" || (refundId && records.some(r => r && r.id === refundId))) { alreadyRecorded = true; return; }
+    if (order.paymentStatus !== "paid" || (refundId && records.some(r => r && r.id === refundId)) || (changeId && records.some(r => r && r.changeId === changeId))) { alreadyRecorded = true; return; }
     const now = new Date().toISOString();
     // Sandbox payments never touch real stock, except on the test shop (sandboxStockTaken).
     const lines = order.sandboxPayment === true && !sandboxStockTaken(order, shopConfig.testShop) ? [] : restockLines;
     const books = lines.length ? await readBooks(transaction, db, lines) : new Map();
     if (lines.length) writeStock(transaction, db, lines, books, 1, now);
-    const label = provider === "stripe" ? CARD() : provider === "paypal" ? "PayPal" : "Manual";
+    if (credit) transaction.set(db.collection("giftCards").doc(credit.id), credit.data);
+    const label = provider === "stripe" ? CARD() : provider === "paypal" ? "PayPal" : provider === "credit" ? "Store credit" : "Manual";
     const cur = String(currency || order.expectedCurrency || shopCurrency()).toUpperCase();
     // Stripe/PayPal may already have reported this refund (webhook first): never count it twice.
     const total = Math.max(refundedSoFar(order), already + amountMinor);
@@ -3199,7 +3234,9 @@ async function applyPartialRefund(orderId, { provider, refundId = null, amountMi
     transaction.update(orderRef, {
       partiallyRefunded: true,
       refundedAmountMinor: total,
-      partialRefunds: [...records, { id: refundId, provider, amountMinor, currency: cur, status, reason: String(reason || "").slice(0, 500), actor, createdAt: now,
+      ...(outside ? { refundedOutsideMinor: outsideRefunded(order) + amountMinor } : {}),
+      ...(quiet ? { refundedQuietMinor: (Number(order.refundedQuietMinor) || 0) + amountMinor } : {}),
+      partialRefunds: [...records, { id: refundId, provider, amountMinor, currency: cur, status, ...(changeId ? { changeId } : {}), reason: String(reason || "").slice(0, 500), actor, createdAt: now,
         restocked: lines.map(line => ({ index: line.index, quantity: line.quantity })) }],
       ...(lines.length ? { partialRestockedItems: [...(Array.isArray(order.partialRestockedItems) ? order.partialRestockedItems : []),
         ...lines.map(line => ({ index: line.index, id: line.id, variantId: line.variantId || null, quantity: line.quantity, at: now }))] } : {}),
@@ -3279,7 +3316,8 @@ async function revertFailedRefund(orderId, { refundId = null, source = "", charg
       refundFailedAt: now,
       refundRequest: null,
       refundedAt: null,
-      refundedAmountMinor: null,
+      // What went back outside the card (store credit for a changed order) still did.
+      refundedAmountMinor: outsideRefunded(order) || null,
       preRefund: null,
       ...(restocked.length ? { inventoryRestockedAt: null, restockedItems: null } : {}),
       ...(discountRef ? { discountUsageReversedAt: null } : {}),
@@ -3319,12 +3357,13 @@ async function revertFailedRefund(orderId, { refundId = null, source = "", charg
 async function syncStripeReversal(orderId, { charge, dispute = null, source }) {
   const r = reversalState(charge, dispute);
   const orderRef = db.collection("orders").doc(orderId);
-  let fullRefund = null;
+  let fullRefund = null, outsideMinor = 0;
   await db.runTransaction(async transaction => {
     fullRefund = null;
     const orderDoc = await transaction.get(orderRef);
     if (!orderDoc.exists) return;
     const order = orderDoc.data();
+    outsideMinor = outsideRefunded(order);
     const now = new Date().toISOString();
     const notes = [];
     const update = {};
@@ -3352,8 +3391,10 @@ async function syncStripeReversal(orderId, { charge, dispute = null, source }) {
 
     if ((r.fullyRefunded || r.disputeStatus === "lost") && ["paid", "refund_pending"].includes(order.paymentStatus)) {
       fullRefund = r.fullyRefunded ? "refund" : "dispute";
-    } else if (r.partiallyRefunded && order.paymentStatus === "paid" && (order.refundedAmountMinor || 0) !== r.refundedMinor) {
-      update.refundedAmountMinor = r.refundedMinor;
+    } else if (r.partiallyRefunded && order.paymentStatus === "paid" && reachesAll(order, r.refundedMinor + outsideRefunded(order), r.amountMinor)) {
+      fullRefund = "refund";
+    } else if (r.partiallyRefunded && order.paymentStatus === "paid" && (order.refundedAmountMinor || 0) !== r.refundedMinor + outsideRefunded(order)) {
+      update.refundedAmountMinor = r.refundedMinor + outsideRefunded(order);
       update.partiallyRefunded = true;
       notes.push(`Partial refund in ${CARD()}: ${(r.refundedMinor / 100).toFixed(2)} ${r.currency} of ${(r.amountMinor / 100).toFixed(2)}. Order stays paid — adjust what you ship (${source}).`);
     }
@@ -3368,7 +3409,7 @@ async function syncStripeReversal(orderId, { charge, dispute = null, source }) {
 
   if (fullRefund === "refund") {
     // Refunds made in the Stripe Dashboard follow the admin's restock choice when one was saved.
-    await applyOrderRefund(orderId, { provider: "stripe", refundId: null, amountMinor: r.refundedMinor, currency: r.currency, status: "succeeded", actor: "stripe-dashboard", note: source });
+    await applyOrderRefund(orderId, { provider: "stripe", refundId: null, amountMinor: Math.min(r.amountMinor, r.refundedMinor + outsideMinor), currency: r.currency, status: "succeeded", actor: "stripe-dashboard", note: source });
   } else if (fullRefund === "dispute") {
     // A lost chargeback: the money is gone, so the order is reversed like a refund. The books were sent; no restock.
     await applyOrderRefund(orderId, { provider: "dispute", amountMinor: r.amountMinor, currency: r.currency, status: "succeeded", restock: false, actor: "stripe-dispute", note: source });
@@ -3742,6 +3783,163 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
   } catch (error) { res.status(error.status || 500).json({ error: error.message || "Could not update return." }); }
 });
 
+/**
+ * Refunds a paid order in full or in part (Orders › Refund, and a changed order that leaves money to give back). Answers
+ * { status, body }. For orderEdits.js only: `changeId` names a change's step, always a partial refund and sent once, and
+ * `changeFrom` is what had been refunded before it (the provider's notice may already have counted it); `changeFinishing`
+ * lets the change close its own order.
+ */
+async function refundPaidOrder(adminUser, body, { changeId = null, changeFrom = 0, changeFinishing = false } = {}) {
+  const answer = (status, value) => ({ status, body: value });
+  const { orderId, reason, restock = true, amountMinor = null, restockLines = null } = body;
+
+  const orderRef = db.collection("orders").doc(orderId);
+  const actor = adminUser.email || adminUser.uid;
+  const reasonText = String(reason || "Admin refund").slice(0, 500);
+  const claimedAt = new Date().toISOString();
+  let claimed = false, providerAccepted = false, providerCalled = false;
+  // A refund attempt that never reached the provider must not leave its claim behind:
+  // a stale refundRequest would block every later return step on this order.
+  const releaseClaim = () => db.runTransaction(async transaction => {
+    const snap = await transaction.get(orderRef);
+    const current = snap.exists ? snap.data() : null;
+    if (current && current.paymentStatus === "paid" && current.refundRequest?.at === claimedAt) transaction.update(orderRef, { refundRequest: null });
+  }).catch(err => console.warn(`Could not release refund claim for ${orderId}:`, err.message));
+  try {
+    // Claim the refund first and save the admin's restock choice, so a Stripe/PayPal
+    // refund webhook that lands before we finish follows the same choice.
+    let plan = null, partialLines = [], fromReturn = false;
+    const order = await db.runTransaction(async transaction => {
+      const snap = await transaction.get(orderRef);
+      if (!snap.exists) { const e = new Error("Order not found"); e.status = 404; throw e; }
+      const current = snap.data();
+      if (current.paymentStatus !== "paid") {
+        const e = new Error(current.paymentStatus === "refunded" ? "This order has already been refunded." : "Only paid orders can be refunded.");
+        e.status = 409; throw e;
+      }
+      // Books on their way back (approved / received) are inspected before the money goes back.
+      // A request the shop hasn't approved (e-book orders, goodwill refunds) can be refunded directly.
+      if (current.customerRequest?.type === "return" && current.customerRequest.status === "open" && ["approved", "received"].includes(current.returnProgress?.state)) {
+        const error = new Error("Receive and inspect the returned books before refunding this return."); error.status = 409; throw error;
+      }
+      // Never more than was charged; an amount reaching what is left is today's full refund.
+      const reviewOps = body.returnRevision === undefined ? null :
+        (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
+      if (reviewOps) checkReturnReview(current, reviewOps.returnCase, body.returnRevision, true);
+      if (!changeId && !changeFinishing && (current.changes || []).some(change => change?.state === "working")) {
+        const error = new Error("This order is being changed. Finish the change first."); error.status = 409; throw error;
+      }
+      plan = refundPlan(changeId ? { ...current, refundedAmountMinor: changeFrom } : current, amountMinor);
+      if (changeId) plan.kind = "partial";
+      partialLines = []; fromReturn = false;
+      if (plan.kind === "partial") {
+        fromReturn = current.returnProgress?.state === "inspected";
+        if (fromReturn && restock !== false) {
+          // A partial return: the inspected resellable copies go back, as for a full return refund.
+          const ops = reviewOps || (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
+          partialLines = restockLinesFor(current, (ops.returnCase?.inspection || []).map(row => ({ index: row.index, quantity: row.restockQuantity ?? (row.condition === "resellable" ? row.quantity : 0) })));
+        } else if (!fromReturn) partialLines = restockLinesFor(current, restockLines);
+      }
+      // A gift card this order bought that has since been spent can't be taken back by a refund.
+      const issued = plan.kind === "full" && Array.isArray(current.giftCardsIssued) ? current.giftCardsIssued : [];
+      if (issued.length) {
+        const cards = await Promise.all(issued.map(card => transaction.get(db.collection("giftCards").doc(card.id))));
+        const spentMinor = cards.reduce((sum, cardSnap) => {
+          const card = cardSnap.exists ? cardSnap.data() : null;
+          return card ? sum + Math.max(0, Math.floor(Number(card.initialMinor) || 0) - Math.floor(Number(card.balanceMinor) || 0)) : sum;
+        }, 0);
+        if (spentMinor > 0) {
+          const error = new Error(`${shopSign()}${(spentMinor / 100).toFixed(2)} of the gift cards this order bought has already been spent. A full refund would give that money back twice. Refund only the unused part in ${CARD()} or PayPal directly, then disable the card in Gift cards.`);
+          error.status = 409; throw error;
+        }
+      }
+      transaction.update(orderRef, { refundRequest: plan.kind === "partial"
+        ? { restock: false, partial: true, amountMinor: plan.amountMinor, reason: reasonText, actor, at: claimedAt }
+        : { restock: restock !== false, reason: reasonText, actor, at: claimedAt } });
+      return current;
+    });
+    claimed = true;
+
+    const provider = refundProviderOf(order);
+    // Part of it went back outside the card, so the card can only return what is left: always name the amount.
+    const outside = outsideRefunded(order) > 0;
+    if (!provider && !(outside && plan.remaining === 0)) {
+      await releaseClaim();
+      return answer(409, { error: `This order has no saved card or PayPal payment to refund. Refund it in ${CARD()} or PayPal directly; the order updates itself.` });
+    }
+    let outcome;
+    if (changeId && refundedSoFar(order) >= changeFrom + plan.amountMinor) {
+      // An earlier try reached the provider and its notice counted the money; only our own record is missing.
+      outcome = { refundId: null, amountMinor: plan.amountMinor, currency: plan.currency, status: "succeeded" };
+    } else if (outside && plan.kind === "full" && plan.remaining === 0) {
+      // Everything already went back; this only closes the order.
+      outcome = { refundId: null, amountMinor: 0, currency: plan.currency, status: "succeeded" };
+    } else if (provider === "stripe") {
+      outcome = await payments.refund({
+        mode: order.stripeMode, accountId: order.stripeAccountId || null, paymentIntentId: order.stripePaymentIntentId,
+        amountMinor: plan.kind === "partial" || outside ? plan.amountMinor : null,
+        metadata: { order_id: orderId, admin_email: adminUser.email || "", reason: reasonText },
+        idempotencyKey: changeId ? `order-change-${orderId}-${changeId}` : plan.kind === "partial" ? partialRefundKey(orderId, plan.already, plan.amountMinor) : `order-refund-${orderId}-full${refundRetrySuffix(order)}`,
+        onCalling: () => { providerCalled = true; },
+      });
+    } else if (provider === "paypal") {
+      const config = await getPayPalConfig();
+      if (order.paypalMode === "test") config.testMode = true;
+      else if (order.paypalMode === "live") config.testMode = false;
+      providerCalled = true;
+      const refund = await paypalRequest(config, `/v2/payments/captures/${encodeURIComponent(order.paypalCaptureId)}/refund`, {
+        method: "POST",
+        headers: { "PayPal-Request-Id": changeId ? `change-${orderId}-${changeId}` : plan.kind === "partial" ? `refund-${orderId}-partial-${plan.already}-${plan.amountMinor}` : `refund-${orderId}-full${refundRetrySuffix(order)}` },
+        body: JSON.stringify({ note_to_payer: reasonText.slice(0, 255),
+          ...(plan.kind === "partial" || outside ? { amount: { value: (plan.amountMinor / 100).toFixed(2), currency_code: String(order.paypalCurrency || plan.currency).toUpperCase() } } : {}) }),
+      });
+      const status = String(refund.status || "").toUpperCase();
+      if (!["COMPLETED", "PENDING"].includes(status)) throw new Error(`PayPal refund was not accepted (status: ${refund.status}).`);
+      outcome = {
+        refundId: refund.id,
+        amountMinor: refund.amount?.value != null ? toMinor(refund.amount.value) : null,
+        currency: refund.amount?.currency_code || order.paypalCurrency || null,
+        status: status === "COMPLETED" ? "succeeded" : "pending",
+      };
+    } else {
+      // e-Transfer, cash, pickup: the money goes back outside the shop; this records it.
+      outcome = { refundId: null, amountMinor: plan.kind === "partial" ? plan.amountMinor : null, currency: plan.kind === "partial" ? plan.currency : null, status: "succeeded" };
+    }
+
+    providerAccepted = true;
+    if (plan.kind === "partial") {
+      const result = await applyPartialRefund(orderId, {
+        provider, refundId: outcome.refundId, amountMinor: outcome.amountMinor ?? plan.amountMinor, already: plan.already,
+        currency: outcome.currency || plan.currency, status: outcome.status, restockLines: partialLines, fromReturn, reason: reasonText, actor, claimedAt, changeId,
+      });
+      return answer(200, { refundId: outcome.refundId, amount: (outcome.amountMinor ?? plan.amountMinor) / 100, currency: String(outcome.currency || plan.currency).toUpperCase(),
+        status: outcome.status, provider, partial: true, alreadyRecorded: result.alreadyRecorded });
+    }
+    // After earlier partial refunds the provider refunds what is left; record the running total.
+    if (plan.already > 0 && outcome.amountMinor != null) outcome.amountMinor += plan.already;
+    const result = await applyOrderRefund(orderId, {
+      provider: provider || "manual", ...outcome, restock: restock !== false, reason: reasonText, actor,
+    });
+    return answer(200, {
+      refundId: outcome.refundId,
+      amount: outcome.amountMinor != null ? outcome.amountMinor / 100 : Number(order.total) || 0,
+      currency: String(outcome.currency || order.checkoutCurrency || shopCurrency()).toUpperCase(),
+      status: outcome.status,
+      provider,
+      alreadyRecorded: result.alreadyRecorded,
+    });
+  } catch (err) {
+    console.error("refundOrder failed:", err);
+    // Keep the claim only when the provider may have taken the refund (accepted, or a lost
+    // connection): its webhook then follows the admin's restock choice.
+    // Only a certain refusal (refundRefusal.js, or the platform service's own: paymentGuards.js) means the provider
+    // took no refund; anything else may still complete.
+    if (claimed && !providerAccepted && (!providerCalled || refundRefused(err) || platformRefusedRefund(err))) await releaseClaim();
+    const status = httpStatus(err) || (err.type?.startsWith("Stripe") ? 400 : 500); // Stripe shops only (an error type)
+    return answer(status, { error: err.message || "Refund failed" });
+  }
+}
+
 exports.refundOrder = onBrowserRequest(
   { secrets: withPlatformKey([STRIPE_SECRET_KEY, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET]) },
   async (req, res) => {
@@ -3756,143 +3954,8 @@ exports.refundOrder = onBrowserRequest(
 
     const body = readBody(req, res, refundOrderBody);
     if (!body) return;
-    const { orderId, reason, restock = true, amountMinor = null, restockLines = null } = body;
-
-    const orderRef = db.collection("orders").doc(orderId);
-    const actor = adminUser.email || adminUser.uid;
-    const reasonText = String(reason || "Admin refund").slice(0, 500);
-    const claimedAt = new Date().toISOString();
-    let claimed = false, providerAccepted = false, providerCalled = false;
-    // A refund attempt that never reached the provider must not leave its claim behind:
-    // a stale refundRequest would block every later return step on this order.
-    const releaseClaim = () => db.runTransaction(async transaction => {
-      const snap = await transaction.get(orderRef);
-      const current = snap.exists ? snap.data() : null;
-      if (current && current.paymentStatus === "paid" && current.refundRequest?.at === claimedAt) transaction.update(orderRef, { refundRequest: null });
-    }).catch(err => console.warn(`Could not release refund claim for ${orderId}:`, err.message));
-    try {
-      // Claim the refund first and save the admin's restock choice, so a Stripe/PayPal
-      // refund webhook that lands before we finish follows the same choice.
-      let plan = null, partialLines = [], fromReturn = false;
-      const order = await db.runTransaction(async transaction => {
-        const snap = await transaction.get(orderRef);
-        if (!snap.exists) { const e = new Error("Order not found"); e.status = 404; throw e; }
-        const current = snap.data();
-        if (current.paymentStatus !== "paid") {
-          const e = new Error(current.paymentStatus === "refunded" ? "This order has already been refunded." : "Only paid orders can be refunded.");
-          e.status = 409; throw e;
-        }
-        // Books on their way back (approved / received) are inspected before the money goes back.
-        // A request the shop hasn't approved (e-book orders, goodwill refunds) can be refunded directly.
-        if (current.customerRequest?.type === "return" && current.customerRequest.status === "open" && ["approved", "received"].includes(current.returnProgress?.state)) {
-          const error = new Error("Receive and inspect the returned books before refunding this return."); error.status = 409; throw error;
-        }
-        // Never more than was charged; an amount reaching what is left is today's full refund.
-        const reviewOps = body.returnRevision === undefined ? null :
-          (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
-        if (reviewOps) checkReturnReview(current, reviewOps.returnCase, body.returnRevision, true);
-        plan = refundPlan(current, amountMinor);
-        partialLines = []; fromReturn = false;
-        if (plan.kind === "partial") {
-          fromReturn = current.returnProgress?.state === "inspected";
-          if (fromReturn && restock !== false) {
-            // A partial return: the inspected resellable copies go back, as for a full return refund.
-            const ops = reviewOps || (await transaction.get(db.collection("order-operations").doc(orderId))).data() || {};
-            partialLines = restockLinesFor(current, (ops.returnCase?.inspection || []).map(row => ({ index: row.index, quantity: row.restockQuantity ?? (row.condition === "resellable" ? row.quantity : 0) })));
-          } else if (!fromReturn) partialLines = restockLinesFor(current, restockLines);
-        }
-        // A gift card this order bought that has since been spent can't be taken back by a refund.
-        const issued = plan.kind === "full" && Array.isArray(current.giftCardsIssued) ? current.giftCardsIssued : [];
-        if (issued.length) {
-          const cards = await Promise.all(issued.map(card => transaction.get(db.collection("giftCards").doc(card.id))));
-          const spentMinor = cards.reduce((sum, cardSnap) => {
-            const card = cardSnap.exists ? cardSnap.data() : null;
-            return card ? sum + Math.max(0, Math.floor(Number(card.initialMinor) || 0) - Math.floor(Number(card.balanceMinor) || 0)) : sum;
-          }, 0);
-          if (spentMinor > 0) {
-            const error = new Error(`${shopSign()}${(spentMinor / 100).toFixed(2)} of the gift cards this order bought has already been spent. A full refund would give that money back twice. Refund only the unused part in ${CARD()} or PayPal directly, then disable the card in Gift cards.`);
-            error.status = 409; throw error;
-          }
-        }
-        transaction.update(orderRef, { refundRequest: plan.kind === "partial"
-          ? { restock: false, partial: true, amountMinor: plan.amountMinor, reason: reasonText, actor, at: claimedAt }
-          : { restock: restock !== false, reason: reasonText, actor, at: claimedAt } });
-        return current;
-      });
-      claimed = true;
-
-      const provider = refundProviderOf(order);
-      if (!provider) {
-        await releaseClaim();
-        res.status(409).json({ error: `This order has no saved card or PayPal payment to refund. Refund it in ${CARD()} or PayPal directly; the order updates itself.` });
-        return;
-      }
-      let outcome;
-      if (provider === "stripe") {
-        outcome = await payments.refund({
-          mode: order.stripeMode, accountId: order.stripeAccountId || null, paymentIntentId: order.stripePaymentIntentId,
-          amountMinor: plan.kind === "partial" ? plan.amountMinor : null,
-          metadata: { order_id: orderId, admin_email: adminUser.email || "", reason: reasonText },
-          idempotencyKey: plan.kind === "partial" ? partialRefundKey(orderId, plan.already, plan.amountMinor) : `order-refund-${orderId}-full${refundRetrySuffix(order)}`,
-          onCalling: () => { providerCalled = true; },
-        });
-      } else if (provider === "paypal") {
-        const config = await getPayPalConfig();
-        if (order.paypalMode === "test") config.testMode = true;
-        else if (order.paypalMode === "live") config.testMode = false;
-        providerCalled = true;
-        const refund = await paypalRequest(config, `/v2/payments/captures/${encodeURIComponent(order.paypalCaptureId)}/refund`, {
-          method: "POST",
-          headers: { "PayPal-Request-Id": plan.kind === "partial" ? `refund-${orderId}-partial-${plan.already}-${plan.amountMinor}` : `refund-${orderId}-full${refundRetrySuffix(order)}` },
-          body: JSON.stringify({ note_to_payer: reasonText.slice(0, 255),
-            ...(plan.kind === "partial" ? { amount: { value: (plan.amountMinor / 100).toFixed(2), currency_code: String(order.paypalCurrency || plan.currency).toUpperCase() } } : {}) }),
-        });
-        const status = String(refund.status || "").toUpperCase();
-        if (!["COMPLETED", "PENDING"].includes(status)) throw new Error(`PayPal refund was not accepted (status: ${refund.status}).`);
-        outcome = {
-          refundId: refund.id,
-          amountMinor: refund.amount?.value != null ? toMinor(refund.amount.value) : null,
-          currency: refund.amount?.currency_code || order.paypalCurrency || null,
-          status: status === "COMPLETED" ? "succeeded" : "pending",
-        };
-      } else {
-        // e-Transfer, cash, pickup: the money goes back outside the shop; this records it.
-        outcome = { refundId: null, amountMinor: plan.kind === "partial" ? plan.amountMinor : null, currency: plan.kind === "partial" ? plan.currency : null, status: "succeeded" };
-      }
-
-      providerAccepted = true;
-      if (plan.kind === "partial") {
-        const result = await applyPartialRefund(orderId, {
-          provider, refundId: outcome.refundId, amountMinor: outcome.amountMinor ?? plan.amountMinor, already: plan.already,
-          currency: outcome.currency || plan.currency, status: outcome.status, restockLines: partialLines, fromReturn, reason: reasonText, actor, claimedAt,
-        });
-        res.status(200).json({ refundId: outcome.refundId, amount: (outcome.amountMinor ?? plan.amountMinor) / 100, currency: String(outcome.currency || plan.currency).toUpperCase(),
-          status: outcome.status, provider, partial: true, alreadyRecorded: result.alreadyRecorded });
-        return;
-      }
-      // After earlier partial refunds the provider refunds what is left; record the running total.
-      if (plan.already > 0 && outcome.amountMinor != null) outcome.amountMinor += plan.already;
-      const result = await applyOrderRefund(orderId, {
-        provider, ...outcome, restock: restock !== false, reason: reasonText, actor,
-      });
-      res.status(200).json({
-        refundId: outcome.refundId,
-        amount: outcome.amountMinor != null ? outcome.amountMinor / 100 : Number(order.total) || 0,
-        currency: String(outcome.currency || order.checkoutCurrency || shopCurrency()).toUpperCase(),
-        status: outcome.status,
-        provider,
-        alreadyRecorded: result.alreadyRecorded,
-      });
-    } catch (err) {
-      console.error("refundOrder failed:", err);
-      // Keep the claim only when the provider may have taken the refund (accepted, or a lost
-      // connection): its webhook then follows the admin's restock choice.
-      // Only a certain refusal (refundRefusal.js, or the platform service's own: paymentGuards.js) means the provider
-      // took no refund; anything else may still complete.
-      if (claimed && !providerAccepted && (!providerCalled || refundRefused(err) || platformRefusedRefund(err))) await releaseClaim();
-      const status = httpStatus(err) || (err.type?.startsWith("Stripe") ? 400 : 500); // Stripe shops only (an error type)
-      res.status(status).json({ error: err.message || "Refund failed" });
-    }
+    const { status, body: answer } = await refundPaidOrder(adminUser, body);
+    res.status(status).json(answer);
   },
 );
 
@@ -5080,11 +5143,13 @@ async function handleOrderUpdated(event) {
     // customer. One email per new running total.
     const refundedBefore = Number(before.refundedAmountMinor) || 0;
     const refundedAfter = Number(after.refundedAmountMinor) || 0;
+    // Store credit from a changed order has its own email, or pays for what was added: not a refund to write about.
+    const quietly = Math.max(0, (Number(after.refundedQuietMinor) || 0) - (Number(before.refundedQuietMinor) || 0));
     if (after.paymentStatus === "paid" && after.partiallyRefunded && refundedAfter > refundedBefore
-      && notificationSettings.order_refunded?.enabled !== false) {
+      && refundedAfter - refundedBefore > quietly && notificationSettings.order_refunded?.enabled !== false) {
       const currency = String(after.expectedCurrency || after.checkoutCurrency || shopCurrency()).toUpperCase();
       // refundedAmountMinor is already in the charged currency: format it, never convert it again.
-      const amountText = refundAmountText({ refund: { amount: (refundedAfter - refundedBefore) / 100, currency } });
+      const amountText = refundAmountText({ refund: { amount: (refundedAfter - refundedBefore - quietly) / 100, currency } });
       const compiled = compileEmailTemplate("order_refunded", notificationSettings, {
         customer_name: after.customer?.name || "there",
         order_id: after.orderId || orderId,
