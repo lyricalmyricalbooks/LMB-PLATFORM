@@ -38,9 +38,10 @@ export function createLettersPage({ el, api, host, page, say, askYes, openDrawer
   const usersOf = async (place) => { if (!place || !view.canTell.includes(place)) return []; return (users[place] ??= (await post("uses", { place })).shopIds); };
   const openPanel = (title, body) => { if (title === null) return closeDrawer(); openDrawer(title, null, body); };
 
-  async function begin(kind, from) {
+  /** `shopIds` picks who it goes to from the start: Marketing writes to the shops one campaign brought. */
+  async function begin(kind, from, shopIds = null) {
     if (from) from.disabled = true;
-    try { fresh = (await post("start", { kind })).letter; go(fresh.id); } catch (failure) { say(failure.message); }
+    try { fresh = (await post("start", { kind })).letter; if (shopIds) fresh.who = { groups: [], shopIds }; go(fresh.id); } catch (failure) { say(failure.message); }
     if (from) from.disabled = false;
   }
   async function hold(letter) {

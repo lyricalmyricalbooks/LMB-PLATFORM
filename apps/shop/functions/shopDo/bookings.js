@@ -230,7 +230,7 @@ async function facts(ctx) {
     ...(Array.isArray(data.hours) ? { "opening hours": Object.fromEntries(DAYS.map((name, n) => [name, hourWords(data.hours[n])])) } : {}),
     ...(entries(data.staff).length ? { "booking team": data.staff.filter((p) => p?.name).slice(0, 30).map((p) => ({ name: text(p.name, 60), ...(p.active === false ? { off: true } : {}), does: p.serviceIds?.length ? p.serviceIds.slice(0, 30) : "every service",
       works: p.ownHours && Array.isArray(p.hours) ? Object.fromEntries(DAYS.flatMap((name, n) => (p.hours[n]?.length ? [[name, hourWords(p.hours[n])]] : []))) : "the opening hours", ...(p.daysOff?.some((d) => d >= today) ? { daysOff: p.daysOff.filter((d) => d >= today).slice(0, 20) } : {}) })) } : {}),
-    ...(entries(data.blocks).length ? { "time kept free": data.blocks.filter((b) => b.weekly || b.day >= today).slice(0, 30).map((b) => ({ day: b.day, hours: `${b.start} to ${b.end}`, ...(b.weekly ? { weekly: true } : {}), what: text(b.title, 60) })) } : {}),
+    ...(entries(data.blocks).length ? { "time kept free": data.blocks.filter((b) => b.weekly || (b.to || b.day) >= today).slice(0, 30).map((b) => ({ day: b.day, hours: `${b.start} to ${b.end}`, ...(b.weekly ? { weekly: true } : {}), ...(b.days?.length ? { on: b.days.map((d) => DAYS[d]).join(", ") } : {}), ...(b.to ? { lastDay: b.to } : {}), what: text(b.title, 60) })) } : {}),
     "days off": (Array.isArray(data.daysOff) ? data.daysOff : []).filter((d) => isDay(d) && d >= today).slice(0, 40),
   };
 }

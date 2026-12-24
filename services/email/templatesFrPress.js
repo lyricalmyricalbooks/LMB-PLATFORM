@@ -931,6 +931,18 @@ export const PRESS_TEMPLATES_FR = {
     });
   },
 
+  /** French twin of "story-ask". */
+  "story-ask": ({ orders, link }, { settings, pressName }) => layout({
+    subject: `Pouvons-nous faire connaître ${pressName}?`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      orders > 1 ? `${pressName} a déjà reçu ${orders} commandes, et nous aimerions en parler autour de nous.` : `Nous aimerions parler de ${pressName} autour de nous.`,
+      `Si vous dites oui, votre boutique apparaîtra sur le site de ${settings.platformName} et dans nos publications : une image de votre site web, quelques mots de vous et un lien vers votre boutique. Rien n'est montré sans votre accord, et vous pouvez le retirer à tout moment.`,
+    ],
+    buttons: [["Répondre oui ou non", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "shop-card". The owner's own line comes through as it is. */
   "shop-card": ({ moment, n, domain, line, picture, link }, { settings, pressName }) => {
     const [subject, story] = {

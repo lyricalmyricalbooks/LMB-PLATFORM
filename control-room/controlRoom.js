@@ -386,7 +386,7 @@ function accessActions(client) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   const at = () => now().toISOString();
 
@@ -938,6 +938,7 @@ export function createControlRoom({
         // Presses that pressed Open my shop over a day ago with no live shop yet (setupPresses.js "stuck").
         // Chit Chats orders late for tracking or with a problem (chitChats.js shops); a failed read leaves Today as it was.
         parcels: parcels ? await parcels().catch(() => []) : [],
+        toReach: toReach ? await toReach().catch(() => []) : [],
         opening: presses?.list ? setupSummary({ records: await presses.list(), rows, now: now().getTime() }).presses.filter((p) => p.flag === "stuck") : [],
       });
       const role = admins && !Array.isArray(admins) && typeof admins === "object"

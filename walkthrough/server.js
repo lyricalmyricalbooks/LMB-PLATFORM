@@ -27,6 +27,7 @@ import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js"
 import { seedRoom } from "./seedRoom.js";
 import { inboxPage } from "../demo/practiceServices.js";
 import { inviteDoor } from "../signup/inviteDoor.js";
+import { goPath } from "../control-room/marketing.js";
 
 const PLATFORM_INBOX = {
   intro: "Every email the platform itself sends lands here instead of anyone's mailbox: sign-in links, waitlist invites, trial and billing notices, support answers and the rest. These are the real emails a press would get. Nothing leaves this computer.",
@@ -85,13 +86,13 @@ export const SEED_PRESSES = Object.freeze([
 
 /** People waiting on the waitlist, for the control room's Sign-ups and the waitlist. */
 export const SEED_WAITLIST = Object.freeze([
-  { email: "riso@example.com", name: "Rae", press: "Riso Rabbit", plan: "shop", firstSignedUpAt: "2026-10-20T15:00:00Z" },
+  { email: "riso@example.com", name: "Rae", press: "Riso Rabbit", plan: "shop", source: "join:go:potters", firstSignedUpAt: "2026-10-20T15:00:00Z" },
   { email: "chapbooks@example.com", name: "Cy", press: "Chapbook Corner", plan: "both", firstSignedUpAt: "2026-10-26T09:30:00Z" },
   { email: "stickers@example.com", name: "", press: "", plan: "stockroom", firstSignedUpAt: "2026-10-28T08:10:00Z" },
-  { email: "linocut@example.com", name: "Lou", press: "Linocut Lane", plan: "both", firstSignedUpAt: "2026-10-21T11:20:00Z" },
+  { email: "linocut@example.com", name: "Lou", press: "Linocut Lane", plan: "both", source: "join:go:potters", firstSignedUpAt: "2026-10-21T11:20:00Z" },
   { email: "poems@example.com", name: "Priya", press: "Small Hours Poetry", plan: "shop", firstSignedUpAt: "2026-10-23T16:45:00Z" },
   { email: "comics@example.com", name: "Marco", press: "Gutter Comics", plan: "both", firstSignedUpAt: "2026-10-25T10:05:00Z" },
-  { email: "tees@example.com", name: "Jo", press: "Ink & Thread", plan: "shop", firstSignedUpAt: "2026-10-27T19:30:00Z" },
+  { email: "tees@example.com", name: "Jo", press: "Ink & Thread", plan: "shop", source: "join:go:newsletter", firstSignedUpAt: "2026-10-27T19:30:00Z" },
 ]);
 
 const SEED_OWNER = Object.freeze({ uid: "uid-owner", email: "owner@example.com", email_verified: true, name: "Ada Owner" });
@@ -329,7 +330,8 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
     // The links in the emails to shops: a page, a picture or a way on (control-room/letters.js).
     if (pathname.startsWith("/n/") || pathname.startsWith("/go/")) {
       const { search } = new URL(request.url, "http://walkthrough.local");
-      const answer = await made.door({ method: request.method, path: `${pathname}${search}`, headers: request.headers, body: {} });
+      const asked = { method: request.method, path: `${pathname}${search}`, headers: request.headers, body: {}, rawBody: request.method === "POST" ? await readBody(request) : "" };
+      const answer = await made.door(pathname.startsWith("/go/") ? goPath(asked, pathname) : asked);
       if (answer.image) return send(response, 200, Buffer.from(answer.image.base64, "base64"), answer.image.type);
       return send(response, answer.status, answer.html ?? answer.body, TYPES[".html"], answer.headers);
     }

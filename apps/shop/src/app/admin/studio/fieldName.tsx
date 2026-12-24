@@ -127,7 +127,7 @@ export function fieldName(label: string, key?: string): { name: string; hint: st
 export const WholeNameContext = createContext(false);
 
 /** What a setting's surroundings know about it: that it was changed, how to put it back, and a note of its own. */
-export type FieldState = { hint?: string; undo?: { /** The whole sentence, for screen readers. */ label: string; /** What pointing at it says. */ tip: string; run: () => void } };
+export type FieldState = { /** Its name inside a topic, where the topic says what it is about. */ name?: string; hint?: string; undo?: { /** The whole sentence, for screen readers. */ label: string; /** What pointing at it says. */ tip: string; run: () => void } };
 export const FieldStateContext = createContext<FieldState | null>(null);
 
 /** The name of a setting with its "i" and, once changed, the arrow that puts it back. Goes first in a `.studio-row`. */
@@ -136,7 +136,7 @@ export function FieldName({ label, fieldKey, htmlFor, state, children }: { label
   const shopWords = useShopWords(), id = useId();
   const [open, setOpen] = useState(false);
   const whole = useContext(WholeNameContext);
-  const cut = whole ? { name: wholeName(label), hint: "" } : fieldName(label, fieldKey), name = shopWords(cut.name);
+  const cut = whole ? { name: wholeName(label), hint: "" } : fieldName(label, fieldKey), name = shopWords(!whole && about?.name || cut.name);
   const hint = [cut.hint, about?.hint].filter(Boolean).map(h => h!.replace(/\.?$/, ".")).join(" ");
   return <>
     <span className="studio-row-name" data-changed={about?.undo ? "" : undefined}>
@@ -153,4 +153,4 @@ export function FieldName({ label, fieldKey, htmlFor, state, children }: { label
 export const wholeName = (label: string) => label.replace(/\s*\((?!s\))[^()]*\)/g, "").trim() || label;
 
 /** A drop-down sits beside its name when every choice fits there, and under it when one wouldn't. */
-export const choicesFit = (options: { label: string }[]) => options.every(o => o.label.length <= 17);
+export const choicesFit = (options: { label: string }[]) => options.every(o => o.label.replace(" (default)", "").length <= 17);

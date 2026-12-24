@@ -536,6 +536,50 @@ describe("blocked time (plan 4, 1.3)", () => {
     const removed = await t.adm({ op: "removeBlock", id: added.body.id });
     expect(removed.body.blocks).toEqual([]);
   });
+
+  test("a block can be changed in place, and one that has gone says so", async () => {
+    const t = setup();
+    await t.seed();
+    const { id } = (await t.adm({ op: "addBlock", block: { title: "Lunch", day: "2026-11-17", start: "12:00", end: "13:00" } })).body;
+    const changed = await t.adm({ op: "updateBlock", id, block: { title: "Holiday", day: "2026-11-17", to: "2026-11-19", start: "00:00", end: "24:00" } });
+    expect(changed.body.blocks).toEqual([{ id, title: "Holiday", staffId: "", day: "2026-11-17", to: "2026-11-19", start: "00:00", end: "24:00", weekly: false, until: "" }]);
+    const days = (await t.pub({ action: "bookingTimes", serviceId: "visit", from: "2026-11-17", days: 5 })).body.days;
+    expect(["2026-11-17", "2026-11-18", "2026-11-19"].flatMap((d) => days[d] || [])).toEqual([]);
+    expect(days["2026-11-20"].length).toBeGreaterThan(0);
+    expect((await t.adm({ op: "updateBlock", id, block: { day: "2026-11-17", start: "13:00", end: "12:00" } })).body.code).toBe("block");
+    expect((await t.adm({ op: "updateBlock", id: "gone", block: { day: "2026-11-17", start: "09:00", end: "10:00" } })).body.code).toBe("block");
+    expect(t.db.store.get("bookingSettings/main").blocks[0].title).toBe("Holiday");
+  });
+});
+
+describe("New booking's day strip and phone-only customers", () => {
+  test("freeDays counts the same times as op times, and finds the first free one past the days shown", async () => {
+    const t = setup();
+    await t.seed();
+    const r = await t.adm({ op: "freeDays", serviceId: "visit", from: "2026-11-16", days: 7, first: true });
+    expect(r.body.days).toHaveLength(7);
+    for (const d of r.body.days) expect(d.free).toBe((await t.adm({ op: "times", serviceId: "visit", day: d.day })).body.times.length);
+    const open = r.body.days.find((d) => d.free > 0);
+    expect(r.body.first).toBe((await t.adm({ op: "times", serviceId: "visit", day: open.day })).body.times[0]);
+    await t.adm({ op: "addBlock", block: { title: "Away", day: "2026-11-16", to: "2026-11-30", start: "00:00", end: "24:00" } });
+    const away = await t.adm({ op: "freeDays", serviceId: "visit", from: "2026-11-16", days: 7, first: true });
+    expect(away.body.days.every((d) => d.free === 0)).toBe(true);
+    expect(away.body.first > "2026-12-01").toBe(true);
+    expect((await t.adm({ op: "freeDays", serviceId: "nope" })).statusCode).toBe(404);
+  });
+
+  test("the shop can book someone in by phone number alone; the website still asks for an email", async () => {
+    const t = setup();
+    await t.seed();
+    const start = at("2026-11-20", "10:00");
+    expect((await t.adm({ op: "create", serviceId: "visit", start, name: "Cy" })).statusCode).toBe(400);
+    expect((await t.adm({ op: "create", serviceId: "visit", start, name: "Cy", phone: "555" })).statusCode).toBe(400);
+    expect((await t.adm({ op: "create", serviceId: "visit", start, name: "Cy", email: "not-one", phone: "555 010 0199" })).statusCode).toBe(400);
+    expect((await t.pub({ action: "bookingStart", serviceId: "visit", start, name: "Cy", phone: "555 010 0199" })).statusCode).toBe(400);
+    const made = await t.adm({ op: "create", serviceId: "visit", start, name: "Cy", phone: "555 010 0199" });
+    expect(made.statusCode).toBe(200);
+    expect(t.db.store.get(`bookings/${made.body.id}`).customer).toMatchObject({ name: "Cy", email: "", phone: "555 010 0199" });
+  });
 });
 
 describe("booking over a taken time (plan 4, 1.4)", () => {

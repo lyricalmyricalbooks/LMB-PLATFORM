@@ -1,3 +1,4 @@
+import { CHOICE_ART, ChoiceList, ChoicePictures, ChoiceSegments, inSegments } from "./studio/settingChoices";
 import { useCatalogWords } from "./shopWords";
 import { choicesFit, FieldName } from "./studio/fieldName";
 import { useRef, useState } from "react";
@@ -35,9 +36,9 @@ function normalizeHexForColorInput(hex: string): string {
 /**
  * A drop-down whose saved value isn't one of its choices (usually: never set, so the section's own
  * default applies) must not show its first choice as if it were picked: the owner would read the
- * wrong setting and couldn't pick that first choice (no change event). It shows "Default" instead.
+ * wrong setting and couldn't pick that first choice (no change event). It shows "Automatic" instead.
  */
-const UNSET_OPTION_LABEL = "Default";
+const UNSET_OPTION_LABEL = "Automatic";
 function needsDefaultOption(options: { value: string }[], value: any): boolean {
   return !options.some(o => o.value === String(value ?? ""));
 }
@@ -45,13 +46,10 @@ function selectValue(options: { value: string }[], value: any): string {
   return needsDefaultOption(options, value) ? "" : String(value ?? "");
 }
 
-/** Swatch shown for a colour that isn't set: a white tile with a red diagonal ("none"), never black. */
-const UNSET_SWATCH = "linear-gradient(to top right, #fff calc(50% - 1px), #e8402a calc(50% - 1px), #e8402a calc(50% + 1px), #fff calc(50% + 1px))";
-
 /**
  * Colour box shared by section, block, Style and colour-scheme fields. An empty value means
- * "not set" (the section or theme default applies), so it must not look like black: the swatch shows
- * the "none" tile and the text box says so.
+ * "not set" (the section or theme default applies), so it must not look like black: its dot is
+ * an empty ring and the box says "Automatic".
  */
 function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: {
   label: string; value: any; onChange: (value: string) => void; tidy?: boolean; size?: string;
@@ -63,10 +61,10 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
     <div className="studio-row-colour">
     <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-unset={unset ? "true" : undefined}>
       <button type="button" className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`} aria-label={`Choose ${label}`} aria-expanded={open} data-colour-open
-        onClick={() => setOpen(o => !o)} style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text} />
+        onClick={() => setOpen(o => !o)} data-empty={unset || undefined} style={{ background: unset ? undefined : text }} title={unset ? "Not set" : text} />
       <input aria-label={label}
         value={text}
-        placeholder="Default" title={unset ? "Not set: the website’s own colour shows" : undefined}
+        placeholder="Automatic" title={unset ? "Not set: the website’s own colour shows" : undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={tidy ? (e) => {
           // Only tidy things that are meant to be hex ("abc", "#AABBCC", "aabbcc"). Blank must stay
@@ -1706,10 +1704,14 @@ export function BlockListFieldEditor({
 function SelectInput({ field, value, onChange }: { field: { key: string; label: string; options: { value: string; label: string }[] }; value: any; onChange: (v: string) => void }) {
   const { ownFonts = [] } = useStudioPickerData(), cw = useCatalogWords();
   const options = withOwnFonts(field.key, cw(field.options), ownFonts);
-  return <select aria-label={field.label} value={selectValue(options, value)} onChange={(e) => onChange(e.target.value)}>
-    {needsDefaultOption(options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-    {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-  </select>;
+  const now = selectValue(options, value), unset = needsDefaultOption(options, value), art = CHOICE_ART[field.key];
+  const props = { field, options, value: unset ? "\0" : now, onChange };
+  if (art) return <>
+    <ChoicePictures {...props} />
+    {art.few && <ChoiceList {...props} value={now} label={`${field.label}: every choice`} unset={unset ? UNSET_OPTION_LABEL : undefined} />}
+  </>;
+  if (inSegments(options)) return <ChoiceSegments {...props} />;
+  return <ChoiceList {...props} value={now} unset={unset ? UNSET_OPTION_LABEL : undefined} />;
 }
 
 export function BlockFieldEditor({
@@ -1802,6 +1804,7 @@ export function BlockFieldEditor({
         {labelEl}
         <input aria-label={field.label}
           type="number"
+          placeholder={UNSET_OPTION_LABEL}
           value={value ?? ""}
           min={field.min}
           max={field.max}
@@ -1813,7 +1816,7 @@ export function BlockFieldEditor({
     );
   }
 
-  if (field.kind === "select") return <div className="studio-row" data-beside={choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
+  if (field.kind === "select") return <div className="studio-row" data-beside={!CHOICE_ART[field.key] && choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
 
   // image
   return (
@@ -2908,6 +2911,7 @@ export function SectionFieldEditor({
           {labelEl}
           <input aria-label={field.label}
             type="number"
+            placeholder={UNSET_OPTION_LABEL}
             value={value ?? ""}
             min={field.min}
             max={field.max}
@@ -2924,7 +2928,7 @@ export function SectionFieldEditor({
       return (
         <div className="studio-row" data-beside data-range data-unset={unset || undefined}>
           {labelEl}
-          <span className="studio-row-value">{unset ? "Default" : <>{current}{field.suffix || ""}</>}</span>
+          <span className="studio-row-value">{unset ? "Auto" : <>{current}{field.suffix || ""}</>}</span>
           <input aria-label={field.label}
             type="range"
             min={field.min}
@@ -2938,7 +2942,7 @@ export function SectionFieldEditor({
         </div>
       );
     }
-    case "select": return <div className="studio-row" data-beside={choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
+    case "select": return <div className="studio-row" data-beside={!CHOICE_ART[field.key] && choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
     case "toggle": {
       const on = Boolean(value ?? (field as any).defaultValue);
       return (

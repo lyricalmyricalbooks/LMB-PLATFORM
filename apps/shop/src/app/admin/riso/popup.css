@@ -1,0 +1,122 @@
+/* What the pop-up windows are built from (popup.tsx): panels, choices as pills, days with their free times, a line that
+   says what will be saved, and what to do next. Tokens only (adminThemes.test.ts). */
+.rp-pop { display: grid; gap: 14px; }
+.rp-pop-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.rp-pop-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.rp-pop-pan { display: grid; gap: 14px; align-content: start; min-width: 0; padding: 18px; border-radius: 22px; background: var(--rp-surface-2); }
+.rp-pop-pan > h3 { margin: 0; font: 600 18px/1.2 var(--rp-font-body); letter-spacing: -0.02em; color: var(--rp-text); }
+.rp-pop-pan > .rp-field, .rp-pop-pan > * { min-width: 0; }
+.rp-pop-label { margin: 0 0 8px; font: 600 14px/1.3 var(--rp-font-body); color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp-dialog .rp-pop-pan :is(.rp-input, .rp-select, .rp-textarea) { background: var(--rp-surface); border-color: transparent; }
+:root[data-admin-look="colophon"] .rp-dialog .rp-pop-pan :is(.rp-input, .rp-select, .rp-textarea)[aria-invalid="true"] { border-color: var(--rp-danger); }
+.rp-pop-pan .rp-hint { margin: 0; }
+
+.rp-pop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.rp-pop-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 14px/1.2 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
+.rp-pop-chip:hover { box-shadow: inset 0 0 0 1px var(--rp-text); }
+.rp-pop-chip[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp-pop-chip:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.rp-pop-chip .rp-initials { margin-left: -10px; }
+.rp-pop :is(.rp-pop-chip, .rp-pop-day, .rp-pop-opt, .rp-pop-next button, .rp-pop-result):focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.rp-pop-round { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-pop-round .rp-pop-chip { width: 40px; padding: 0; justify-content: center; font-weight: 600; }
+.rp-pop-round .rp-pop-chip[aria-pressed="true"] { background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+
+.rp-pop-opts { display: grid; gap: 6px; }
+.rp-pop-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto); gap: 12px; align-items: center; min-height: 46px; padding: 10px 16px; border: 0; border-radius: 16px; background: var(--rp-surface); color: var(--rp-text); font: 400 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-pop-opt strong { font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-opt span { font-size: 13px; color: var(--rp-text-muted); }
+.rp-pop-opt b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.rp-pop-opt:hover { box-shadow: inset 0 0 0 1px var(--rp-border-strong); }
+.rp-pop-opt[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--rp-text); }
+.rp-pop-more { justify-self: start; }
+
+.rp-pop-rows { display: grid; }
+.rp-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; }
+.rp-pop-row + .rp-pop-row { border-top: 1px solid var(--rp-divider); }
+.rp-pop-row > label, .rp-pop-row > span:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rp-pop-row[data-tall] { display: grid; gap: 8px; padding: 12px 0; }
+.rp-pop-row .rp-select { width: auto; max-width: 60%; min-height: 38px; }
+.rp-pop-row .rp-toggle { flex: 0 0 auto; width: auto; }
+.rp-pop-row .rp-toggle > span { display: none; }
+
+/* A week of days, each with how much is free on it. */
+.rp-pop-monthrow { display: flex; align-items: center; gap: 6px; }
+.rp-pop-month { position: relative; margin-right: auto; font-size: 14px; color: var(--rp-text-muted); border-radius: 8px; text-decoration: underline; text-decoration-color: var(--rp-border-strong); text-underline-offset: 4px; cursor: pointer; }
+.rp-pop-month:focus-within { box-shadow: var(--rp-focus-ring); }
+.rp-pop-month input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rp-pop-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rp-pop-day { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 74px; min-width: 0; padding: 10px 0; border: 0; border-radius: 16px; background: var(--rp-surface); color: var(--rp-text); cursor: pointer; }
+.rp-pop-day span, .rp-pop-day em { font: 500 12px/1.1 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp-pop-day em { font-size: 11px; font-style: normal; letter-spacing: -0.01em; }
+.rp-pop-day strong { font: 600 20px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+.rp-pop-day:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--rp-text); }
+.rp-pop-day[data-quiet] { background: none; }
+.rp-pop-day:disabled { opacity: 0.4; cursor: default; }
+.rp-pop-day[aria-pressed="true"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp-pop-day[aria-pressed="true"] :is(span, em) { color: inherit; }
+
+.rp-pop-warn { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: 14px; }
+.rp-pop-warn[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-pop-warn > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.rp-pop-warn strong { font-weight: 600; }
+.rp-pop-warn span { font-size: 13px; }
+.rp-pop-warn > .rp-btn { flex: none; }
+
+.rp-foot-start:has(.rp-pop-sum) { flex: 1 1 0; min-width: 0; align-self: center; }
+.rp-pop-sum { display: grid; gap: 3px; min-width: 0; font-size: 15px; line-height: 1.3; color: var(--rp-text); }
+.rp-pop-sum strong { font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-sum span { font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+
+/* Saved: the thing itself, then the likely next steps. */
+.rp-pop-ticket { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 22px; background: var(--rp-surface-2); }
+.rp-pop-leaf { display: grid; place-items: center; align-content: center; gap: 4px; flex: none; width: 76px; height: 80px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-pop-leaf span { font: 500 13px/1 var(--rp-font-body); }
+.rp-pop-leaf strong { font: 600 32px/1 var(--rp-font-body); letter-spacing: -0.03em; }
+.rp-pop-ticket > div:last-child { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
+.rp-pop-ticket > div:last-child strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.rp-pop-next button { display: grid; gap: 5px; align-content: start; justify-items: start; padding: 16px; border: 0; border-radius: 20px; background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-pop-next button:hover:not(:disabled) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-pop-next button:hover:not(:disabled) span { color: inherit; }
+.rp-pop-next button:disabled { cursor: default; }
+.rp-pop-next svg { margin-bottom: 6px; }
+.rp-pop-next strong { font-weight: 600; }
+.rp-pop-next span { font-size: 13px; color: var(--rp-text-muted); }
+
+/* Find a customer. */
+.rp-pop-person, .rp-pop-result { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; border: 0; color: var(--rp-text); font: 400 14px/1.3 var(--rp-font-body); text-align: left; }
+.rp-pop-person { padding: 12px; border-radius: 18px; background: var(--rp-surface); }
+.rp-pop-person > div, .rp-pop-result > span:last-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rp-pop-person strong, .rp-pop-result strong { font-weight: 600; overflow-wrap: anywhere; }
+.rp-pop-person div span, .rp-pop-result small { font-size: 13px; color: var(--rp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-pop-results { display: grid; gap: 2px; padding: 6px; border-radius: 20px; background: var(--rp-surface); }
+.rp-pop-result { padding: 9px 10px; border-radius: 14px; background: none; cursor: pointer; }
+.rp-pop-result[aria-selected="true"], .rp-pop-result:hover { background: var(--rp-surface-2); }
+.rp-pop-result mark { background: var(--rp-tile-lilac); color: var(--rp-on-tile); border-radius: 4px; }
+.rp-pop-plus { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-pop-finder { display: grid; gap: 8px; }
+.rp-pop-newhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rp-pop-newhead .rp-pop-label { margin: 0; }
+
+/* The question when a click outside, or Escape, would lose what was typed. */
+.rp-dialog-keep { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 14px 14px; padding: 12px 14px 12px 18px; border-radius: 18px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font: 600 14px/1.3 var(--rp-font-body); }
+.rp-dialog-keep > span { flex: 1 1 180px; }
+
+@media (max-width: 760px) { .rp-pop-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .rp-pop-pan { padding: 14px; border-radius: 18px; }
+  .rp-pop-days { gap: 4px; }
+  .rp-pop-day { min-height: 68px; border-radius: 13px; }
+  .rp-pop-day span, .rp-pop-day em { font-size: 11px; }
+  .rp-pop-day strong { font-size: 18px; }
+  .rp-pop-chip { min-height: 44px; }
+  .rp-pop-round .rp-pop-chip { width: 42px; min-height: 42px; }
+  .rp-foot-start:has(.rp-pop-sum) { flex: 1 1 100%; }
+  .rp-pop-next { grid-template-columns: minmax(0, 1fr); }
+  .rp-pop-next button { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; }
+  .rp-pop-next svg { grid-row: span 2; margin: 2px 0 0; }
+}
+
+/* A window with two columns. */
+.rp-dialog.rp-dialog[data-size="wide"] { width: min(100%, 980px); }
