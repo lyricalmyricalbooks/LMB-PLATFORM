@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { AWAITING_YES, STARTER_SITES } from "../app/admin/lookGallery";
-import { filterEntries, LIBRARY_FILTERS, libraryEntries, libraryRoute, liveHref, readOfferedChoice, STARTER_INFO, joinHref } from "./starterLibrary";
+import { COLOUR_FRENCH, LIBRARY_FRENCH } from "./libraryFrench";
+import { libraryEntries, libraryRoute, liveHref, readOfferedChoice, STARTER_INFO, joinHref } from "./starterLibrary";
 
 const everyone = { order: STARTER_SITES, known: STARTER_SITES };
 
 describe("starter library", () => {
-  it("knows what every starter suits, and every filter has starters once all are offered", () => {
-    for (const id of STARTER_SITES) expect(STARTER_INFO[id], id).toBeTruthy();
-    const all = libraryEntries(everyone, "/demo/");
+  it("knows what every website suits, in English and French, with its colours", () => {
+    const all = libraryEntries(everyone);
     expect(all.map((e) => e.id)).toEqual(STARTER_SITES);
-    for (const f of LIBRARY_FILTERS) expect(filterEntries(all, f.id).length, f.id).toBeGreaterThan(0);
     for (const e of all) {
       expect(e.styles).toHaveLength(4);
-      expect(e.cover, e.id).toMatch(/^\/demo\/(starters|samples)\//);
-      expect(e.bestFor.length).toBeGreaterThan(0);
+      expect(LIBRARY_FRENCH[e.id]?.bestFor, e.id).toHaveLength(e.bestFor.length);
+      expect(LIBRARY_FRENCH[e.id].strengths, e.id).toHaveLength(3);
+      for (const s of e.styles) expect(COLOUR_FRENCH[s.name], `${e.id} ${s.name}`).toBeTruthy();
     }
-    // Every card shows its own photo.
-    expect(new Set(all.map((e) => e.cover)).size).toBe(all.length);
+  });
+
+  it("keeps what each website is for, which the screen check (scripts/starter-check.mjs) reads", () => {
+    for (const id of STARTER_SITES) expect(STARTER_INFO[id].kinds.length, id).toBeGreaterThan(0);
+    expect(STARTER_INFO["starter-salon"].kinds).toEqual(["services"]);
+    expect(STARTER_INFO["starter-workshop"].kinds).toEqual(["services"]);
   });
 
   it("lists only what the control room offers: new starters wait for the yes, hidden styles stay hidden", () => {
@@ -41,6 +45,7 @@ describe("starter library", () => {
     expect(liveHref(larder, "olive")).toBe("/demo/?starter=starter-larder&style=olive&sells=home");
     expect(joinHref(larder, "olive")).toBe("/join/?starter=starter-larder&style=olive&name=Larder+Green");
     expect(joinHref(larder, "harvest")).toBe("/join/?starter=starter-larder&style=harvest&name=Larder+Yellow");
+    expect(joinHref(larder, "berry", "fr")).toBe("/join/?starter=starter-larder&style=berry&name=Larder&lang=fr");
     expect(joinHref(larder, "berry")).toBe("/join/?starter=starter-larder&style=berry&name=Larder");
   });
 

@@ -8,7 +8,7 @@
 // accessibility fixture. The address then becomes the shop's page with ?preview=true, so the shop never reads or writes a
 // database. The choice is kept for the tab, so a link inside the shop (or a reload) stays in the same starter.
 //
-// The starter library (/demo/starters/ and /demo/starters/<id>, round three phase 2b) is served by the same page: it
+// One website's own page (/demo/starters/<id>, behind "Look around" on the Websites page) is served by the same page: it
 // draws itself (libraryPage.ts) and opens sample shops in frames, which leave out the sample bar (`frame=1`).
 import { demoDesign, demoChoice, demoShopName, demoSnapshot, DEMO_KEY, underBase } from "./demoShop";
 import { frenchSample } from "./sampleFrench";
@@ -76,14 +76,14 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   bar.dataset.demoBar = "";
   // In the corner, where openings leave room: centred along the bottom it covered the headline and its links.
   bar.style.cssText = "position:fixed;right:16px;bottom:16px;width:max-content;z-index:2147483000;display:flex;align-items:center;gap:4px;"
-    + "max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:999px;background:#111;color:#f6f1e7;"
-    + "font:500 14px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)";
+    + "max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:999px;background:#1d1b16;color:#fff;"
+    + "font:500 14px/1.3 Archivo,Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)";
   const words = document.createElement("span");
   words.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
   const small = window.matchMedia("(max-width: 480px)").matches;
-  words.textContent = french ? (small ? "Démo" : "Boutique fictive") : "Sample shop";
+  words.textContent = french ? (small ? "Démo" : "Boutique fictive") : small ? "Sample" : "Sample shop";
   const start = document.createElement("a");
-  // Use this starter (round three phase 1): sign-up opens with this starter, in this style, already picked.
+  // Start with this website: sign-up opens with this starter, in this style, already picked.
   const join = new URLSearchParams({ starter: picked.starter, style: picked.style, name: starterName });
   const services = picked.sells === "studio" || picked.sells === "beauty";
   join.set("type", picked.kind || (services ? "services" : "products"));
@@ -91,8 +91,8 @@ function showSampleBar(starterName: string, picked: { starter: string; style: st
   join.set("lang", french ? "fr" : "en");
   start.href = `/join/?${join}`;
   start.dataset.useStarter = picked.starter;
-  start.textContent = french ? "Choisir ce modèle" : "Use this starter";
-  start.style.cssText = "flex:none;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 16px;border-radius:999px;background:#a9e8c6;color:#111;text-decoration:none;font-weight:600";
+  start.textContent = french ? "Commencer avec ce site" : "Start with this website";
+  start.style.cssText = "flex:none;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 16px;border-radius:999px;background:#fff;color:#1d1b16;text-decoration:none;font-weight:600";
   const other = document.createElement("a");
   other.textContent = french ? "EN" : "FR";
   other.lang = french ? "en" : "fr-CA";
