@@ -460,9 +460,10 @@ export function personHoursOn(settings: Pick<BookingSettings, "hours" | "special
 /**
  * Blocked time: nobody can book it online (a person's, or the whole shop's when `staffId` is ""). `start`/`end` are the
  * shop's clock ("00:00" to "24:00" is all day). `weekly` repeats it on the same weekday from `day`, until `until` ("" for
- * no end). The owner can still book over it from the calendar.
+ * no end); `days` (0 is Sunday) repeats it on those weekdays instead. `to` keeps the same hours on every day up to that
+ * one (a holiday). The owner can still book over it from the calendar.
  */
-export type TimeBlock = { id: string; title: string; staffId: string; day: string; start: string; end: string; weekly: boolean; until: string };
+export type TimeBlock = { id: string; title: string; staffId: string; day: string; start: string; end: string; weekly: boolean; until: string; days?: number[]; to?: string };
 export const MAX_BLOCKS = 100;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 
@@ -477,10 +478,12 @@ export function cleanBlocks(raw: unknown, today = ""): TimeBlock[] {
     if (!isDay(r.day) || !CLOCK.test(start) || !CLOCK.test(end) || minutesOf(start) >= minutesOf(end)) continue;
     const weekly = r.weekly === true;
     const until = weekly && isDay(r.until) && r.until >= r.day ? r.until : "";
-    if (today && (weekly ? until && until < today : r.day < today)) continue;
+    const days = weekly && Array.isArray(r.days) ? [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.days as unknown[]).includes(d)) : [];
+    const to = !weekly && isDay(r.to) && r.to > r.day ? r.to : "";
+    if (today && (weekly ? until && until < today : (to || r.day) < today)) continue;
     const id = typeof r.id === "string" && /^[\w-]{1,40}$/.test(r.id) ? r.id : `b${out.length}${String(r.day).replace(/-/g, "")}`;
     if (out.some((x) => x.id === id)) continue;
-    out.push({ id, title: String(r.title || "").trim().slice(0, 60), staffId: typeof r.staffId === "string" ? r.staffId.slice(0, 40) : "", day: r.day, start, end, weekly, until });
+    out.push({ id, title: String(r.title || "").trim().slice(0, 60), staffId: typeof r.staffId === "string" ? r.staffId.slice(0, 40) : "", day: r.day, start, end, weekly, until, ...(days.length ? { days } : {}), ...(to ? { to } : {}) });
     if (out.length >= MAX_BLOCKS) break;
   }
   return out;
@@ -488,7 +491,8 @@ export function cleanBlocks(raw: unknown, today = ""): TimeBlock[] {
 
 /** Does a block fall on this shop day? */
 export const blockOn = (b: TimeBlock, day: string): boolean =>
-  b.weekly ? day >= b.day && (!b.until || day <= b.until) && weekdayOf(day) === weekdayOf(b.day) : b.day === day;
+  b.weekly ? day >= b.day && (!b.until || day <= b.until) && (b.days?.length ? b.days.includes(weekdayOf(day)) : weekdayOf(day) === weekdayOf(b.day))
+    : b.to ? b.day <= day && day <= b.to : b.day === day;
 
 /** A block's stretch on one shop day, in milliseconds ("24:00" is the next midnight). */
 export function blockSpan(b: Pick<TimeBlock, "start" | "end">, day: string, zone: string): { start: number; end: number } {

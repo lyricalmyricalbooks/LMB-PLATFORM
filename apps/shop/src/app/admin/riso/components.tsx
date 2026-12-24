@@ -13,7 +13,9 @@ import { createPortal } from "react-dom";
 import "./adminThemes.css";
 import "./riso.css";
 import "./calm.css";
+import "./popup.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
+import { useTypedGuard } from "../../lib/typedGuard";
 import { usePageScroll, type ScreenKey } from "./pageScroll";
 import { CardMark } from "./cardMark";
 import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
@@ -660,22 +662,29 @@ export function TabPanel({ tabId, active, children, alone = false }: {
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
 
-export function Dialog({ open, onClose, title, description, footer, footerStart, logo, mark, children, size, variant = "dialog", appearance }: {
+export function Dialog({ open, onClose, title, description, footer, footerStart, logo, mark, children, size, variant = "dialog", appearance, unsaved, savesItself }: {
   open: boolean; onClose: () => void; title: string; description?: string; footer?: ReactNode;
   /** Partner companies this dialog is about: their logos sit before the title. */ logo?: BrandId | BrandId[];
   /** The round picture above the title. Left out, it comes from the job in the title (dialogMark); null = none. */ mark?: DialogMark | null | { node: ReactNode };
   /** A destructive action, alone on the far left of the footer. */ footerStart?: ReactNode;
-  children: ReactNode; size?: "sm" | "md" | "lg" | "full"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
+  children: ReactNode; size?: "sm" | "md" | "lg" | "wide" | "full"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
+  /** Something was chosen here that isn't saved. Typed words are noticed without it. */ unsaved?: boolean;
+  /** Saves as you go, so there is never anything to lose by closing it. */ savesItself?: boolean;
 }) {
   // `appearance` set = mounted outside an AppShell (owns its tokens); unset = inherits the shell's.
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useFocusTrap(ref, open, onClose);
+  // A click outside or Escape never loses what was typed: it asks first. The X and Cancel are plain answers already.
+  const typed = useTypedGuard(ref, open);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { if (!open) setAsking(false); }, [open]);
+  const slip = () => { if (!savesItself && (unsaved || typed())) setAsking(true); else onClose(); };
+  useFocusTrap(ref, open, asking ? () => setAsking(false) : slip);
   if (!open) return null;
   const shown = mark !== undefined ? mark : logo ? null : dialogMark(title);
   return (
     <div className={appearance ? "rp rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
-      <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
+      <div className="rp-dialog-scrim" onClick={slip} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         style={size === "full" ? { width: "min(100%, 1400px)", height: "calc(100dvh - 32px)", maxHeight: "none" } : undefined}>
         <div className="rp-dialog-head" data-tone={shown && "tone" in shown ? shown.tone : shown ? "lilac" : logo ? undefined : "sky"}>
@@ -693,6 +702,13 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
         </div>
         <div className="rp-dialog-body">{children}</div>
         {(footer || footerStart) && <div className="rp-dialog-foot">{footerStart && <span className="rp-foot-start">{footerStart}</span>}{footer}</div>}
+        {asking && (
+          <div className="rp-dialog-keep" role="group" aria-label="Close without saving?">
+            <span role="status">You haven't saved this yet.</span>
+            <SecondaryButton onClick={() => { setAsking(false); onClose(); }}>Throw it away</SecondaryButton>
+            <InkButton autoFocus onClick={() => setAsking(false)}>Keep going</InkButton>
+          </div>
+        )}
       </div>
     </div>
   );

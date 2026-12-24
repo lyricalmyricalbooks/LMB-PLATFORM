@@ -759,6 +759,12 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
       settings = { ...settings, blocks: [...(settings.blocks || []), made] };
       return { ok: true, id: made.id, blocks: settings.blocks };
     }
+    if (op === "updateBlock") {
+      const [made] = cleanBlocks([{ ...(body.block as object), id }]);
+      if (!made) throw new Error("Pick a day and a start before the end.");
+      settings = { ...settings, blocks: (settings.blocks || []).map((b) => (b.id === id ? made : b)) };
+      return { ok: true, blocks: settings.blocks };
+    }
     if (op === "removeBlock") { settings = { ...settings, blocks: (settings.blocks || []).filter((b) => b.id !== id) }; return { ok: true, blocks: settings.blocks }; }
     if (op === "accept") rows = rows.map((b) => (b.id === id ? { ...b, status: "confirmed", answerBy: null } : b));
     if (op === "decline") rows = rows.map((b) => (b.id === id ? { ...b, status: "cancelled", declined: true, answerBy: null } : b));
@@ -790,6 +796,10 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     if (op === "timeOff") return { timeOff: [...offRows].reverse() };
     if (op === "answerTimeOff") { offRows = offRows.map((t) => (t.id === id ? { ...t, status: body.yes ? "approved" : "declined", answer: String(body.answer || "") || undefined } : t)); return { ok: true }; }
     if (op === "cancel") rows = rows.map((b) => (b.id === id ? { ...b, status: "cancelled", ...(b.pack && body.packBack !== false ? { pack: { ...b.pack, returned: true } } : {}) } : b));
+    if (op === "clientSummary") {
+      const theirs = rows.filter((b) => b.customer.email === body.email && b.status !== "cancelled");
+      return { email: body.email, visits: theirs.length, noShows: 0, upcoming: 0, spentMinor: theirs.reduce((sum, b) => sum + (b.priceMinor || 0), 0), loyaltyPoints: 0, hasSavedCard: false, rule: { email: body.email, requireCard: false, blockOnline: false, note: "", updatedAt: "" } };
+    }
     if (op === "waitlist") return { waiting: waiting.filter((w) => w.day >= String(body.from) && w.day <= String(body.to)) };
     if (op === "packs") return { packs: packRows };
     // The form before the first visit: the fixture's first client signed it.
@@ -913,9 +923,23 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
       const first = Date.parse(String(body.start));
       return { visits: Array.from({ length: run.visits }, (_, n) => ({ start: new Date(first + n * run.everyWeeks * 7 * 86_400_000).toISOString(), free: n !== 2 })) };
     }
+    // Free times per day, as op `times` below: fewer on some days, none on Sundays.
+    const freeOn = (day: string) => { const d = new Date(`${day}T12:00:00Z`); return d.getUTCDay() === 0 ? [] : [10, 10.5, 11, 13, 14.5, 15].slice(d.getUTCDate() % 3); };
+    if (op === "freeDays") {
+      const from = String(body.from || new Date().toLocaleDateString("en-CA"));
+      const later = Array.from({ length: 60 }, (_, i) => addDays(from, i)).flatMap((d) => freeOn(d).slice(0, 1).map((h) => new Date(`${d}T${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}:00`))).find((t) => t.getTime() > Date.now());
+      return { days: Array.from({ length: Number(body.days) || 7 }, (_, i) => ({ day: addDays(from, i), free: freeOn(addDays(from, i)).length })), first: later?.toISOString() || "" };
+    }
+    if (op === "create") {
+      const s = services.find((x) => x.id === body.serviceId) || services[0];
+      const made = booking(`new-${rows.length + 1}`, s, String(body.start), String(body.name), { payment: s.priceMinor ? "atShop" : "free", paid: false, source: "admin", customer: { name: String(body.name), email: String(body.email || ""), phone: String(body.phone || "") } });
+      rows = [...rows, made];
+      changed();
+      return { ok: true, id: made.id };
+    }
     if (op === "times") {
       const day = String(body.day || new Date().toLocaleDateString("en-CA"));
-      return { times: [10, 10.5, 11, 13, 14.5, 15].map((h) => new Date(`${day}T${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}:00`).toISOString()) };
+      return { times: freeOn(day).map((h) => new Date(`${day}T${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}:00`).toISOString()) };
     }
     changed();
     return { ok: true };
