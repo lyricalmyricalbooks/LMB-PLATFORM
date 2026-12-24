@@ -20,7 +20,7 @@ import { columns as twoColumns, renderOrders, renderShopTop, renderStory, render
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { googleProblem, roomRefusal } from "./signInSteps.js";
-import { figureTile, noteTile } from "./ui/tiles.js";
+import { drawing, figureTile, noteTile } from "./ui/tiles.js";
 import { approvalRow, renderAbout, renderShopAddresses, renderAppsOf, renderAway, renderBrought, renderEmailsToShop, renderFee, renderLook, renderOwner, renderParcels, renderPlan, renderPolicies, renderSafety, renderSocial, renderSteps, renderToCheck, renderTookData, renderUsing, renderUsual, wayRow } from "./ui/shopRecordUi.js";
 import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
 import { renderCanJoin, renderFunnel, renderMaking, renderSettingUp, renderSetupNeeds, renderStuckSignups, renderWaitingCount, renderWaitlist, renderWebsitesWorn, setupLine } from "./ui/joiningUi.js";
@@ -53,6 +53,7 @@ const {
 
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
+$("#gate-tile").append(drawing("street"));
 const status = $("#status");
 
 function el(tag, { dataset, ...props } = {}, ...children) {
