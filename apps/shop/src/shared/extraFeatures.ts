@@ -3,7 +3,7 @@
 // settings/website `extras.<id>`; while it is off its page stays out of the menu, shoppers never meet it, and what was
 // made with it is kept. The server checks the same switch, so hiding a page is never the only thing that stops it.
 
-export type ExtraId = "repeats" | "trade";
+export type ExtraId = "repeats" | "trade" | "ads";
 
 export interface ExtraFeature {
   id: ExtraId;
@@ -17,6 +17,7 @@ export interface ExtraFeature {
 export const EXTRA_FEATURES: ExtraFeature[] = [
   { id: "repeats", label: "Repeat deliveries", line: "Customers get the same thing again every week or month.", kept: "Repeats customers already have keep going." },
   { id: "trade", label: "Trade accounts", line: "Other shops buy from you at trade prices.", kept: "Your trade shops are kept, and pay your normal prices for now." },
+  { id: "ads", label: "Ads", line: "Advertise your products on the places you connect.", kept: "Ads already running keep going until you end them." },
 ];
 
 /** What the owner chose: on, off, or null when they never touched the switch. */

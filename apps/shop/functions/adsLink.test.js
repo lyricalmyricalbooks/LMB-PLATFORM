@@ -13,9 +13,9 @@ const BOOKS = {
   shirt: { title: "Shirt", slug: "shirt", variants: [{ id: "s" }, { id: "m" }, { id: "xl", notMade: true }] },
   gone: { title: "No page" },
 };
-function make({ url = "https://platform.example/api/ads", answer = () => [200, { ok: true }] } = {}) {
+function make({ on = true, url = "https://platform.example/api/ads", answer = () => [200, { ok: true }] } = {}) {
   const calls = [];
-  const at = { books: BOOKS, settings: { website: { analytics: { metaPixelId: "1234567890123" } } } };
+  const at = { books: BOOKS, settings: { website: { extras: { ads: on }, analytics: { metaPixelId: "1234567890123" } } } };
   const db = { collection: (name) => ({ doc: (id) => ({ get: async () => ({ exists: !!at[name][id], data: () => at[name][id] }) }) }) };
   const { handleAds } = adsActions({
     url, shopId: () => "moth-press", serviceKey: () => "key-1", db, siteUrl: () => `${SITE}/`,
@@ -37,6 +37,13 @@ function make({ url = "https://platform.example/api/ads", answer = () => [200, {
 const AD = { step: "start", adId: "giftsunder40", place: "google", name: "Gifts", productIds: ["mug", "shirt", "mug"], words: "", audience: "looking", daily: 10, end: "2027-01-06", total: 140 };
 
 describe("the Ads page's steps", () => {
+  test("a shop that hasn't switched Ads on makes none, but can still see, pause and end the ones it has", async () => {
+    const { run, calls } = make({ on: false });
+    const refused = await run(AD);
+    expect([refused.statusCode, refused.body.code, calls.length]).toEqual([409, "switched_off", 0]);
+    for (const step of ["status", "pause", "end"]) expect((await run({ step, adId: "giftsunder40" })).statusCode).toBe(200);
+    expect(calls.map((c) => c.op)).toEqual(["ads.status", "ads.pause", "ads.end"]);
+  });
   test("a product is sent as its lines in the product list, the same ids the list uses", async () => {
     expect(itemIdsOf({ id: "mug" })).toEqual([feedItemId("mug")]);
     const long = { id: "a".repeat(45), variants: [{ id: "large-blue" }] };

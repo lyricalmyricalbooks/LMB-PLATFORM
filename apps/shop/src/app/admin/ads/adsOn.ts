@@ -26,4 +26,6 @@ export function useKnownAds(soon = false): AdsStatus | null {
   }, [soon]);
   return status;
 }
+/** Ads not ended yet keep their page in the menu even when the owner switched Ads off: they still cost money. */
+export const useAdsRunning = (): boolean => !!useKnownAds()?.ads.some((ad) => ad.status !== "ended" || ad.stillRunning);
 export const useAdsOn = (signedIn: boolean): boolean => usable(useKnownAds(signedIn));

@@ -802,7 +802,7 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I advertise my products?",
     answer: ["Make the ad here, once you have connected a place that shows ads. That place bills your own card. You set the most it can spend a day and the day it ends."],
-    steps: ["Open Ads. Press New ad.", "Choose where it shows. Then pick your products.", "Set the amount a day and how long. The most it can cost is shown before you start.", "Come back to see what it sold. Pause or end it any time."],
+    steps: ["Switch Ads on in Settings › Your shop, under Extra features.", "Open Ads. Press New ad.", "Choose where it shows. Then pick your products.", "Set the amount a day and how long. The most it can cost is shown before you start.", "Come back to see what it sold. Pause or end it any time."],
     where: ["Ads"],
     plans: ["shop"],
   },

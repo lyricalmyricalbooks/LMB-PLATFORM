@@ -13,6 +13,7 @@
 // A chosen product is sent as its lines in the shop's own product list, which is how every company knows it. Without
 // PLATFORM_ADS_URL `status` answers { enabled: false } and the Ads page stays out of the menu.
 const { shopCountry } = require("./shopMoney");
+const { extraOn } = require("./shared/extraFeatures");
 const FEED_FILE = "social-product-feed.csv";
 const STEPS = Object.freeze({ status: "ads.status", ready: "ads.ready", start: "ads.start", pause: "ads.pause", resume: "ads.resume", end: "ads.end", change: "ads.change" });
 /** Where each company's tracking code is saved, in settings/website.analytics (src/app/lib/adPixels.ts, the same names). */
@@ -72,9 +73,8 @@ function adsActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, fetch 
   }
 
   /** The shop's own code at that company, which is how it knows who visited. */
-  async function pixelOf(place) {
+  function pixelOf(place, website) {
     if (!Object.hasOwn(PIXEL_FIELDS, place)) return "";
-    const website = (await db.collection("settings").doc("website").get()).data?.() || {};
     return text(website.analytics?.[PIXEL_FIELDS[place]], 40).trim();
   }
 
@@ -84,9 +84,12 @@ function adsActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, fetch 
     if (step === "ready") return { place: text(body.place, 20) };
     if (step === "change") return { adId: text(body.adId, 40), ...money };
     if (step !== "start") return { adId: text(body.adId, 40) };
+    // Off in Extra features: no new ads. Ones already made can still be read, paused, changed and ended.
+    const website = (await db.collection("settings").doc("website").get()).data?.() || {};
+    if (!extraOn(website, "ads")) throw new StepError(409, "switched_off", "Ads is switched off for your shop. Switch it on in Settings, under Extra features.");
     return {
       adId: text(body.adId, 40), place: text(body.place, 20), name: text(body.name, 200), words: text(body.words, 500), audience: text(body.audience, 20), ...money,
-      products: await chosen(body.productIds), pixel: await pixelOf(text(body.place, 20)), country: shopCountry(), feedUrl: `${site()}/${FEED_FILE}`, link: `${site()}/`,
+      products: await chosen(body.productIds), pixel: pixelOf(text(body.place, 20), website), country: shopCountry(), feedUrl: `${site()}/${FEED_FILE}`, link: `${site()}/`,
     };
   }
 

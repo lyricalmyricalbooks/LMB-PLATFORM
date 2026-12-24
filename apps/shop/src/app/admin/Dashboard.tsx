@@ -92,7 +92,7 @@ import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
 import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
-import { useAdsOn } from "./ads/adsOn";
+import { useAdsOn, useAdsRunning } from "./ads/adsOn";
 import { leaveSeed } from "./ads/adsView";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
@@ -418,11 +418,13 @@ export function Dashboard() {
   const extrasShown = useExtrasShown(!!user);
   const repeatsOn = extrasShown.includes("repeats");
   const tradeOn = extrasShown.includes("trade");
+  const adsRunning = useAdsRunning();
+  const adsShown = extrasShown.includes("ads") || adsRunning;
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsOn || activeTab === "ads" ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
@@ -1114,6 +1116,8 @@ export function Dashboard() {
   const content = (() => {
     // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
+    // Starting an ad is asking for the feature: it switches Ads on, so the server takes the ad and the page stays in the menu.
+    const wantAds = () => { if (!extrasShown.includes("ads")) adminApi.setExtraFeature("ads", true).catch(() => toast.error("Ads couldn't be switched on. Check your connection and try again.")); };
     const extrasButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</SecondaryButton>;
     switch (activeTab) {
       case "overview":
@@ -1139,8 +1143,10 @@ export function Dashboard() {
       case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "ads": return <Ads making={subTab === "ads-new"} onMaking={(on) => openSubTab(on ? "ads-new" : "ads")} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
-      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={(id) => { leaveSeed(id ? { place: id } : null); void goTo("ads"); openSubTab("ads-new", "ads"); }} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "ads": return !adsShown && subTab !== "ads-new" ? <EmptyState title="Ads is switched off" description="Switch it on to advertise your products from here." action={extrasButton} /> : <Ads making={subTab === "ads-new"} onMaking={(on) => { if (on) wantAds(); openSubTab(on ? "ads-new" : "ads"); }} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
+      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={(id) => {
+        wantAds();
+        leaveSeed(id ? { place: id } : null); void goTo("ads"); openSubTab("ads-new", "ads"); }} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;

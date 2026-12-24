@@ -2,15 +2,16 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Repeat, type LucideIcon } from "lucide-react";
+import { Handshake, Repeat, Target, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { adminApi } from "./api";
+import { useAdsOn } from "./ads/adsOn";
 import { extrasData } from "./extrasApi";
 import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], ads: [Target, "apricot"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();
@@ -35,6 +36,8 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
   const [hadTrade, setHadTrade] = useState(false);
   useEffect(() => extrasData.watch(setSettings), []);
   useEffect(() => { extrasData.leftover("trade").then(setHadTrade, () => {}); }, []);
+  // Ads has a switch only once some place takes them from here.
+  const adsOffered = useAdsOn(true);
   const isOn = (id: ExtraId) => extraChoice(settings, id) ?? (id === "trade" && hadTrade);
   const set = async (feature: ExtraFeature, on: boolean) => {
     setBusy(feature.id);
@@ -50,7 +53,7 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
     <FormSection title="Extra features" description="Turn on only what you'd use. The rest stays out of your way.">
       {settings === null
         ? <p className="rp-fk-hint" role="status">We couldn't read your switches. Reload the page to try again.</p>
-        : EXTRA_FEATURES.map((f) => <ExtraRow key={f.id} feature={f} on={isOn(f.id)} busy={settings === undefined || busy === f.id} onChange={(on) => { void set(f, on); }} onOpen={() => onOpen(f.id)} />)}
+        : EXTRA_FEATURES.filter((f) => f.id !== "ads" || adsOffered).map((f) => <ExtraRow key={f.id} feature={f} on={isOn(f.id)} busy={settings === undefined || busy === f.id} onChange={(on) => { void set(f, on); }} onOpen={() => onOpen(f.id)} />)}
     </FormSection>
   );
 }

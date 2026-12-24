@@ -30,7 +30,8 @@ export function useExtrasShown(enabled = true): ExtraId[] {
   const [left, setLeft] = useState<ExtraId[]>([]);
   useEffect(() => (enabled ? extrasData.watch(setSettings) : undefined), [enabled]);
   const asks = settings === null ? "" : EXTRA_FEATURES.map((f) => f.id)
-    .filter((id) => extraChoice(settings, id) === null || (id === "repeats" && extraChoice(settings, id) === false)).join(",");
+    // Ads still running are known from the ads themselves (ads/adsOn.ts).
+    .filter((id) => id !== "ads").filter((id) => extraChoice(settings, id) === null || (id === "repeats" && extraChoice(settings, id) === false)).join(",");
   useEffect(() => {
     let live = true;
     const ids = asks.split(",").filter(Boolean) as ExtraId[];

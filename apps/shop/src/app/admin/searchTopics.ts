@@ -147,9 +147,9 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   },
   {
     id: "topic-extras",
-    label: "Settings · Extra features (Repeat deliveries, Trade accounts)",
+    label: "Settings · Extra features (Repeat deliveries, Trade accounts, Ads)",
     group: "Settings",
-    keywords: ["extra features", "turn on", "repeat deliveries", "subscriptions", "trade accounts", "wholesale"],
+    keywords: ["extra features", "turn on", "repeat deliveries", "subscriptions", "trade accounts", "wholesale", "ads", "advertise"],
     target: { kind: "settings", tab: "general", anchor: "gs-extras" },
   },
   {
