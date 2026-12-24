@@ -73,10 +73,10 @@ test("the services test shop is a believable salon: groups, photos, a team, ever
   const services = docs.filter((d) => d.path.startsWith("bookingServices/")).map((d) => d.data);
   assert.equal(services.length, 8);
   assert.deepEqual([...new Set(services.map((s) => s.group))], ["Cuts", "Colour", "Care", "Classes"]);
-  for (const s of services.filter((s) => s.photo)) assert.match(s.photo, /^https:\/\/lmb-test-studio\.web\.app\/starters\/salon\/[a-z]+\.jpg$/);
+  for (const s of services.filter((s) => s.photo)) assert.match(s.photo, /^https:\/\/lmb-test-studio\.web\.app\/samples\/beauty\/[a-z-]+\.webp$/);
   // Each photo is one the shop serves.
   const { existsSync } = await import("node:fs");
-  for (const s of services.filter((s) => s.photo)) assert.ok(existsSync(new URL(`../apps/shop/public/starters/salon/${s.photo.split("/").pop()}`, import.meta.url)), s.photo);
+  for (const s of services.filter((s) => s.photo)) assert.ok(existsSync(new URL(`../apps/shop/public/samples/beauty/${s.photo.split("/").pop()}`, import.meta.url)), s.photo);
   assert.deepEqual([...new Set(services.map((s) => s.payment))].sort(), ["atShop", "deposit", "free", "full"]);
   assert.ok(services.some((s) => s.holdCard && s.lateFeeMinor > 0), "a card on file with a missed-visit fee");
   assert.ok(services.some((s) => s.processMinutes > 0), "processing time");

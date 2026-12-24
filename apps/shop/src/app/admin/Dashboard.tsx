@@ -35,7 +35,7 @@ import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, ShopPhotosSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
+  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
@@ -127,7 +127,6 @@ const BookkeeperDesk = lazy(() => import("./BookkeeperDesk").then(m => ({ defaul
 const TeamDesk = lazy(() => import("./TeamDesk").then(m => ({ default: m.TeamDesk })));
 const PlanDesk = lazy(() => import("./PlanParts").then(m => ({ default: m.PlanDesk })));
 import { TestShopBar } from "./TestShopBar";
-import { shopPhotos } from "./productPhotos";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
@@ -1368,7 +1367,7 @@ export function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                <ShopPhotosSlot.Provider value={shopPhotos}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
+                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
               <BookEditor
                 key={editingBook ? `book-${editingBook.id}` : `new-${newBookRound}`}
                 book={editingBook}
@@ -1387,7 +1386,7 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider></ShopPhotosSlot.Provider>
+              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>

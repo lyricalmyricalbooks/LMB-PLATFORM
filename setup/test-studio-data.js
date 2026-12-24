@@ -48,9 +48,9 @@ const service = (id, order, name, minutes, priceMinor, extra = {}) => ({
   data: { id, name, description: "", minutes, gapAfter: 15, priceMinor, payment: priceMinor > 0 ? "full" : "free", depositMinor: 0, depositPercent: 0, holdCard: false, lateFeeMinor: 0, meet: false, packVisits: 0, packPriceMinor: 0, packDays: 0, location: "Test Studio, 1 Test Street", active: true, order, questions: [], places: 1, classTimes: [], chargeTax: false, roomId: "", rebookWeeks: 0, repeats: false, extras: [], ...extra },
 });
 
-/** The Test Studio's address, where the salon starter's sample photos are served from (apps/shop/public/starters/salon). */
-const STUDIO_PHOTOS = "https://lmb-test-studio.web.app/starters/salon";
-const photo = (name) => `${STUDIO_PHOTOS}/${name}.jpg`;
+/** The Test Studio's address, where our sample salon photographs are served from (apps/shop/public/samples/beauty: real photographs, never made-up ones). */
+const STUDIO_PHOTOS = "https://lmb-test-studio.web.app/samples/beauty";
+const photo = (name) => `${STUDIO_PHOTOS}/${name}.webp`;
 
 /**
  * The Test Studio's services, hours and sample clients: [{ path, data }]. Eight services in three groups, with photos,
@@ -63,10 +63,10 @@ export function testStudioDocs() {
     // Free, so clients can book it as a standing appointment (every few weeks, several visits) to try that out.
     service("test-consultation", 0, "Test Consultation", 15, 0, { description: "A free chat about what you'd like.", gapAfter: 0, repeats: true, group: "Cuts" }),
     // Sells a pack of five, so a test purchase of a pack and a visit booked with it can be tried.
-    service("test-cut", 1, "Test Cut and Style", 45, 6000, { description: "Wash, cut and blow-dry.", packVisits: 5, packPriceMinor: 27000, packDays: 365, group: "Cuts", photo: photo("cut"),
+    service("test-cut", 1, "Test Cut and Style", 45, 6000, { description: "Wash, cut and blow-dry.", packVisits: 5, packPriceMinor: 27000, packDays: 365, group: "Cuts", photo: photo("cut-and-style"),
       // Add-ons a client may tick: one adds time and money, one only money.
       extras: [{ id: "deep", name: "Deep conditioning", minutes: 15, priceMinor: 2000 }, { id: "long", name: "Long hair", minutes: 15, priceMinor: 1500 }], questions: [{ id: "q1", label: "Anything we should know?", long: true, required: false }] }),
-    service("test-trim", 2, "Test Fringe Trim", 15, 1500, { description: "A quick tidy between cuts.", gapAfter: 0, group: "Cuts", photo: photo("cut") }),
+    service("test-trim", 2, "Test Fringe Trim", 15, 1500, { description: "A quick tidy between cuts.", gapAfter: 0, group: "Cuts", photo: photo("cut-and-style") }),
     // A deposit when booking, the rest at the visit: what most salons do for a long appointment. The colour develops
     // for 40 minutes in the middle, so the stylist can take someone else then (processing time).
     service("test-colour", 3, "Test Colour", 120, 14000, { description: "Full colour with a toner.", gapAfter: 30, payment: "deposit", depositPercent: 25, roomId: "colour-chair", group: "Colour", photo: photo("colour"), processAfter: 30, processMinutes: 40 }),
@@ -75,7 +75,7 @@ export function testStudioDocs() {
     service("test-facial", 5, "Test Calming Facial", 45, 8500, { description: "Cleanse, mask and a slow massage.", payment: "atShop", holdCard: true, lateFeeMinor: 2500, group: "Care", photo: photo("facial") }),
     service("test-manicure", 6, "Test Gel Manicure", 40, 4500, { description: "Shape, cuticle care and a gel colour.", group: "Care", photo: photo("manicure") }),
     // A weekly group class: six places every Saturday morning.
-    service("test-class", 7, "Test Styling Class", 60, 3000, { description: "Learn a quick blow-dry at home. Six places.", places: 6, classTimes: [{ weekday: 6, time: "10:00" }], group: "Classes", photo: photo("about") }),
+    service("test-class", 7, "Test Styling Class", 60, 3000, { description: "Learn a quick blow-dry at home. Six places.", places: 6, classTimes: [{ weekday: 6, time: "10:00" }], group: "Classes", photo: photo("story") }),
     ...testStudioClients(),
     {
       path: "bookingSettings/main",

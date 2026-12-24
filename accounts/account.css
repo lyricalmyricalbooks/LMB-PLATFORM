@@ -26,7 +26,14 @@
 .account-page #ledger .cp-big { font-size: 30px; }
 .account-page #attention .button { justify-self: start; }
 .account-page .card.welcome { text-align: center; justify-items: center; align-content: center; padding: 28px; gap: 16px; }
-.welcome img { width: min(310px, 82%); height: auto; border-radius: 14px; }
+.welcome .shopfront { display: block; width: min(330px, 88%); height: auto; }
+.shopfront .ink { fill: var(--cl-art-ink); }
+.shopfront .paper { fill: var(--cl-art-paper); }
+.shopfront .mint { fill: var(--cl-art-mint); }
+.shopfront .apricot { fill: var(--cl-art-apricot); }
+.shopfront .sky { fill: var(--cl-art-sky); }
+.shopfront .lilac { fill: var(--cl-art-lilac); }
+.shopfront .line { fill: none; stroke: var(--cl-art-paper); stroke-width: 4; }
 .account-page .welcome h3 { font-size: clamp(26px, 3vw, 40px); line-height: 1.08; letter-spacing: -.035em; margin: 6px 0 0; }
 .account-page .welcome .primary { padding-inline: 32px; font-size: 16px; }
 .invitation { display: flex; text-align: left; align-items: center; gap: 14px; width: 100%; border-top: 1px solid var(--cl-track); padding-top: 20px; margin-top: 8px; }
@@ -68,7 +75,7 @@
   .account-page #nav-in > a { padding-inline: 9px; font-size: 14px; }
   .account-page .profile-menu { margin-left: 0; }
   .account-page .card.welcome { padding: 20px; gap: 12px; }
-  .welcome img { width: min(205px, 75%); }
+  .welcome .shopfront { width: min(230px, 80%); }
   .account-page .cp-shop { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; }
   .account-page .cp-shop .cp-thumb { width: 40px; height: 40px; }
   .account-page .cp-shop .cp-actions > .primary { flex: 1 1 100%; }
