@@ -15,6 +15,8 @@
 const { shopCountry } = require("./shopMoney");
 const FEED_FILE = "social-product-feed.csv";
 const STEPS = Object.freeze({ status: "ads.status", ready: "ads.ready", start: "ads.start", pause: "ads.pause", resume: "ads.resume", end: "ads.end", change: "ads.change" });
+/** Where each company's tracking code is saved, in settings/website.analytics (src/app/lib/adPixels.ts, the same names). */
+const PIXEL_FIELDS = Object.freeze({ meta: "metaPixelId", pinterest: "pinterestTagId", tiktok: "tiktokPixelId", snapchat: "snapchatPixelId", reddit: "redditPixelId" });
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_PRODUCTS = 50;
 
@@ -69,6 +71,13 @@ function adsActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, fetch 
     });
   }
 
+  /** The shop's own code at that company, which is how it knows who visited. */
+  async function pixelOf(place) {
+    if (!Object.hasOwn(PIXEL_FIELDS, place)) return "";
+    const website = (await db.collection("settings").doc("website").get()).data?.() || {};
+    return text(website.analytics?.[PIXEL_FIELDS[place]], 40).trim();
+  }
+
   async function argsOf(step, body) {
     const money = { daily: Number(body.daily), end: text(body.end, 10), total: Number(body.total) };
     if (step === "status") return {};
@@ -77,7 +86,7 @@ function adsActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, fetch 
     if (step !== "start") return { adId: text(body.adId, 40) };
     return {
       adId: text(body.adId, 40), place: text(body.place, 20), name: text(body.name, 200), words: text(body.words, 500), audience: text(body.audience, 20), ...money,
-      products: await chosen(body.productIds), country: shopCountry(), feedUrl: `${site()}/${FEED_FILE}`, link: `${site()}/`,
+      products: await chosen(body.productIds), pixel: await pixelOf(text(body.place, 20)), country: shopCountry(), feedUrl: `${site()}/${FEED_FILE}`, link: `${site()}/`,
     };
   }
 
@@ -99,4 +108,4 @@ function adsActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, fetch 
   return { handleAds };
 }
 
-module.exports = { adsActions, itemIdsOf, STEPS };
+module.exports = { adsActions, itemIdsOf, STEPS, PIXEL_FIELDS };

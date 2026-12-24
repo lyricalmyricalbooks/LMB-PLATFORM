@@ -621,7 +621,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Google page says "coming soon" (a status of `enabled: false`), and nothing else is answered.
   const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, beforeAdsStop: async (shopId) => ads?.service.beforeDisconnect(shopId, "google"), now: nowMs, log });
   // Ads a shop makes in its own ad accounts (services/ads). Off until ADS_PLACES names a place.
-  ads = hostedAds({ env, platform, registry, auditLog, googleLink, fetch, now: nowMs, log });
+  ads = hostedAds({ env, platform, registry, auditLog, googleLink, social: social?.service ?? null, fetch, now: nowMs, log });
   // Delete for good (services/billing/eraser.js): a closed shop's own pieces in the shared project, and the platform's
   // records that hold its access to other companies. Off until there is a shared project for real shops.
   const eraseIn = String(env.SHARED_SHOPS_PROJECT ?? "").trim();

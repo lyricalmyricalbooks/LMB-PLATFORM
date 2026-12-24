@@ -4,7 +4,7 @@
 //
 //   ads.status                     the places ads can be made in, and the shop's ads with their figures
 //   ads.ready { place }            can this shop make an ad there right now, asked of the company itself:
-//                                  { state: "ready" | "connect" | "account" | "card" | "products", currency, timeZone, … }
+//                                  { state: "ready" | "connect" | "account" | "page" | "card" | "products", currency, timeZone, … }
 //   ads.start { adId, place, name, products, words, audience, country, daily, end, total, feedUrl, link }
 //   ads.pause { adId } / ads.resume { adId } / ads.end { adId }
 //   ads.change { adId, daily, end, total }
@@ -15,6 +15,7 @@
 //      more than the one shown, the shown one wins.
 //   2. One press makes one ad. The record is claimed before the company is asked, and everything is made switched off
 //      and switched on last, so a half-made ad spends nothing and a second press carries on where the first stopped.
+//      Only for the very same ad: one that was changed since needs its own id, or it would keep the first try's limit.
 //   3. Pause means paused. An ad that couldn't be switched off says it is still running, and the hourly sweep keeps
 //      trying (`mustPause`).
 //
@@ -22,7 +23,7 @@
 // sold out is paused, and started again when one is back; ads are paused when the shop closes.
 //
 // A place's driver (google.js, and one file each):
-//   place, audiences, minDaily(currency), maxProducts, takesWords
+//   place, audiences, minDaily(currency), minDays (1 when left out), maxProducts, takesWords
 //   ready(row)                              as ads.ready
 //   start(row, ad, { have, keep, again })   makes everything switched off; keep(part) saves what exists so far
 //   setRunning(row, ad, on)                 switches the whole ad on or off
@@ -83,8 +84,10 @@ export function readyWords(place, state) {
     off: `Ads on ${name} aren't available yet.`,
     connect: `Connect ${name} first, and say yes when it asks about ads.`,
     account: `You need an ad account with ${name} first. Making one is free.`,
+    page: `Your shop needs a Facebook Page first. Making one is free. Then connect ${name} again from Channels.`,
     card: `Add your card at ${name} first. It charges you, not Colophon.`,
     products: `Send your products to ${name} first, then come back in a day once it has read them.`,
+    visits: `${name} can't tell who visited your shop yet. Add your ${name} code in Settings, under Apps, or show this ad to new people.`,
   }[state] ?? `${name} can't take an ad from your shop yet.`;
 }
 function refusalWords(place, err) {
@@ -94,6 +97,9 @@ function refusalWords(place, err) {
   if (err.status >= 500 || err.status === 429) return `${name} didn't answer. Try again in a few minutes.`;
   return `${name} turned that down. Nothing was spent.`;
 }
+
+/** Everything the owner chose for an ad, to tell a second press from a different ad. */
+const chosen = (ad) => JSON.stringify([ad.place, ad.products.map((p) => [p.id, ...p.itemIds]), ad.words, ad.audience, ad.country, ad.daily, ad.end, ad.total]);
 
 /** Days' figures added up. */
 export function sumDays(days = {}) {
@@ -139,7 +145,7 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     return {
       enabled: config.places.length > 0,
       places: PLACES.filter(offered).map((place) => ({
-        place, name: nameOf(place), audiences: drivers[place].audiences, takesWords: drivers[place].takesWords, maxProducts: drivers[place].maxProducts,
+        place, name: nameOf(place), audiences: drivers[place].audiences, minDays: drivers[place].minDays ?? 1, takesWords: drivers[place].takesWords, maxProducts: drivers[place].maxProducts,
       })),
       ads: ads.filter((a) => a.status !== "failed").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).map(view),
     };
@@ -162,7 +168,7 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     const worked = money(spent + daily * days, currency);
     return Number.isFinite(shown) && shown > 0 ? Math.min(worked, money(shown, currency)) : worked;
   }
-  function readBudget(args, driver, { currency, day }) {
+  function readBudget(args, driver, { currency, day, from = day }) {
     const daily = money(Number(args.daily), currency);
     const least = driver.minDaily(currency);
     if (!Number.isFinite(daily) || daily < least) throw new AdsError(400, "too_little", `The least a day there is ${least} ${currency}.`, { least });
@@ -170,6 +176,8 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     if (!isDay(args.end)) throw bad("Choose the ad's last day.");
     const days = daysBetween(day, args.end);
     if (days < 1) throw bad("That last day has passed. Choose a later one.");
+    const shortest = driver.minDays ?? 1;
+    if (daysBetween(from, args.end) < shortest) throw bad(`An ad there runs for at least ${shortest} days. Choose a later last day.`);
     if (days > MAX_DAYS) throw bad(`An ad can run for up to ${MAX_DAYS} days.`);
     const shown = Number(args.total);
     if (!Number.isFinite(shown) || shown <= 0) throw bad("total is needed");
@@ -192,6 +200,8 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     if (driver.takesWords && !words) throw bad("Write a few words for the ad.");
     if (words.length > WORDS_MAX) throw bad(`Keep the words under ${WORDS_MAX} letters.`);
     const audience = driver.audiences.includes(args.audience) ? args.audience : driver.audiences[0];
+    // The shop's own tracking code there, for "people who visited" (none: a driver that needs it says so).
+    const pixel = typeof args.pixel === "string" && /^[A-Za-z0-9_-]{5,40}$/.test(args.pixel) ? args.pixel : null;
     if (!/^[A-Z]{2}$/.test(String(args.country ?? ""))) throw bad("country must be a two-letter code");
     const own = (value, what) => {
       let url;
@@ -199,7 +209,7 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
       if (url.protocol !== "https:" || !shopHosts(row).has(url.hostname.toLowerCase())) throw bad(`${what} must be on one of the shop's own addresses`);
       return url.toString();
     };
-    return { adId: args.adId, name, products: clean, words, audience, country: args.country, feedUrl: own(args.feedUrl, "feedUrl"), link: own(args.link, "link") };
+    return { adId: args.adId, name, products: clean, words, audience, pixel, country: args.country, feedUrl: own(args.feedUrl, "feedUrl"), link: own(args.link, "link") };
   }
 
   async function start(row, args = {}) {
@@ -216,6 +226,8 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
       total: limitOf({ daily: budget.daily, days: budget.days, shown: budget.shown, currency: can.currency }),
       status: "starting", startingAt: iso(), open: false, mustPause: false, problem: null, days: {}, createdAt: before?.createdAt ?? iso(), remote: before?.remote ?? {},
     };
+    // A later day has fewer days left, so its limit may be lower than the first try's: that is a different ad too.
+    if (before && chosen(before) !== chosen(fresh)) throw new AdsError(409, "changed", "This ad was changed since the last try. Start it again as a new one.");
     const claim = await store.claim(row.shopId, asked.adId, fresh, { staleBefore: iso(now() - STARTING_STALE_MS), most: MAX_ADS });
     if (!claim.claimed) {
       if (claim.full) throw new AdsError(409, "full", "Your shop has made as many ads as it can here. Ask us for more room.");
@@ -297,7 +309,7 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     let ad = await adOf(row, args);
     const driver = driverOf(ad.place);
     if (!["on", "paused"].includes(ad.status)) throw new AdsError(409, "ended", "This ad has ended. Make a new one.");
-    const budget = readBudget(args, driver, { currency: ad.currency, day: today(ad) });
+    const budget = readBudget(args, driver, { currency: ad.currency, day: today(ad), from: ad.start });
     // What it has spent up to now decides the new limit, so it is asked fresh.
     try { ad = await readFigures(row, ad); } catch (err) { throw refused(ad.place, err); }
     const { spent } = sumDays(ad.days);

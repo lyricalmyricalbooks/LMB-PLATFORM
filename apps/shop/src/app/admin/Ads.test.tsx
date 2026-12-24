@@ -5,7 +5,7 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ ads: vi.fn(), getAllBooks: vi.fn() }));
+const api = vi.hoisted(() => ({ ads: vi.fn(), social: vi.fn(), getAllBooks: vi.fn() }));
 const paid = vi.hoisted(() => ({ orders: vi.fn() }));
 vi.mock("./api", () => ({ adminApi: api }));
 vi.mock("./ordersCache", () => ({ getOrdersCached: paid.orders }));
@@ -26,6 +26,14 @@ const flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { 
 const text = () => document.body.textContent || "";
 const buttons = (label: string) => [...document.querySelectorAll("button")].filter((b) => (b.getAttribute("aria-label") || b.textContent || "").trim() === label);
 const click = async (label: string) => { const b = buttons(label).pop(); if (!b) throw new Error(`no button ${label}: ${text()}`); await act(async () => { b.click(); }); await flush(); };
+const type = async (label: string, value: string) => {
+  const id = [...document.querySelectorAll("label")].find((l) => l.textContent?.includes(label))!.htmlFor;
+  const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value);
+    el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+  });
+};
 const show = async (making = false) => {
   const el = document.body.appendChild(document.createElement("div"));
   root = createRoot(el);
@@ -94,12 +102,40 @@ describe("a new ad", () => {
     expect(steps("start")[0][1].adId).toBe(steps("start")[1][1].adId);
     expect(onMaking).not.toHaveBeenCalled();
   });
+  it("is another ad once anything is changed, so it can't keep the first try's limit", async () => {
+    world.start = () => { throw new Error("offline"); };
+    await seeded();
+    await click("Start the ad"); await click("Start the ad");
+    await type("Each day, CAD", "4");
+    await click("Start the ad"); await click("Start the ad");
+    const [first, second] = steps("start").map((s) => s[1]);
+    expect(second.total).toBeLessThan(first.total);
+    expect(second.adId).not.toBe(first.adId);
+  });
   it("can't start at a place that isn't ready, and says what to do", async () => {
     world.ready = { state: "connect", words: "Connect Google first." };
     await seeded();
     expect((buttons("Start the ad")[0] as HTMLButtonElement).disabled).toBe(true);
     await click("Connect Google");
     expect(onChannels).toHaveBeenCalledWith("google");
+  });
+  it("shows an ad to visitors only once the shop's own code there is set", async () => {
+    world.status.places = [{ place: "meta", name: "Facebook & Instagram", audiences: ["new", "back"], minDays: 2, takesWords: true, maxProducts: 20 }];
+    await seeded();
+    await type("Who sees it", "back");
+    await click("Start the ad");
+    expect(text()).toContain("Facebook can't tell who visited yet.");
+    expect(steps("start")).toHaveLength(0);
+  });
+  it("opens the company's sign-in page again when it never said yes to ads", async () => {
+    world.status.places = [{ place: "meta", name: "Facebook & Instagram", audiences: ["new"], takesWords: true, maxProducts: 20 }];
+    world.ready = { state: "connect", words: "Connect Facebook & Instagram first, and say yes when it asks about ads." };
+    api.social.mockRejectedValue(new Error("offline"));
+    await seeded();
+    await click("Connect Facebook & Instagram");
+    expect(api.social).toHaveBeenCalledWith("connect", expect.objectContaining({ network: "meta", returnUrl: expect.stringContaining("#channels/meta") }));
+    expect(onChannels).not.toHaveBeenCalled();
+    expect(buttons("Connect Facebook & Instagram")).toHaveLength(1);
   });
   it("asks for a product before anything else", async () => {
     await show(true);

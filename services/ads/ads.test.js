@@ -110,7 +110,7 @@ test("what can't start: too little a day, a day that passed, too long, no words,
 
 test("no card, no ad account or no products there: the owner is told what to do and nothing is made", async () => {
   const t = setup();
-  for (const state of ["card", "account", "products", "connect"]) {
+  for (const state of ["card", "account", "page", "products", "connect"]) {
     t.meta.world.answer = { state };
     assert.equal((await t.call("ads.ready", { place: "meta" })).body.words, readyWords("meta", state));
     const refused = await t.start();
@@ -139,6 +139,26 @@ test("an ad half-made at the company spends nothing, and trying again carries on
   assert.equal((await t.start()).status, 200);
   assert.equal(live(t).length, 1);
   assert.equal(live(t)[0].on, true);
+});
+
+test("a failed ad that was changed since is another ad: it can't carry on with the first one's higher limit", async () => {
+  const t = setup();
+  t.meta.world.failOn.half = { status: 422 };
+  await t.start();
+  for (const more of [{ daily: 5, total: 70 }, { place: "pinterest", audience: "new" }, { words: "Other words." }, { products: [{ id: "mug", title: "Mug", itemIds: ["mug"] }] }]) {
+    assert.equal((await t.start(more)).body.error.code, "changed", JSON.stringify(more));
+  }
+  assert.equal((await t.start({ adId: "giftsunder41", daily: 5, total: 70 })).status, 200);
+  assert.deepEqual(live(t).map((a) => [a.on, a.total]), [[false, 140], [true, 70]]);
+});
+
+test("a place that wants at least two days says so, from the ad's own first day", async () => {
+  const t = setup();
+  t.meta.minDays = 2;
+  assert.match((await t.start({ end: "2026-12-24", total: 10 })).body.error.message, /at least 2 days/);
+  assert.equal((await t.start({ end: "2026-12-25", total: 20 })).status, 200);
+  t.tick(DAY);
+  assert.equal((await t.call("ads.change", { adId: "giftsunder40", daily: 12, end: "2026-12-25", total: 12 })).status, 200);
 });
 
 test("if switching on goes wrong and it can't be switched off, the sweep keeps trying until it is", async () => {
@@ -296,5 +316,5 @@ test("the product list: quoted commas and lines, and nothing read when it isn't 
 });
 
 test("every word an owner can read is plain", () => {
-  for (const state of ["off", "connect", "account", "card", "products"]) assert.deepEqual(findBanned(readyWords("meta", state)), []);
+  for (const state of ["off", "connect", "account", "page", "card", "products", "visits"]) assert.deepEqual(findBanned(readyWords("meta", state)), []);
 });

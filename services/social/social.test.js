@@ -65,6 +65,18 @@ test("settings: off by default, keys go in pairs, a token key and an answer addr
   assert.equal(readSocialConfig(ENV).redirectUrl("meta"), "https://social.platform.example/meta/oauth");
 });
 
+test("ads permissions are asked for only where shops can make ads", async () => {
+  const scopeOf = async (network, env) => {
+    const { call } = await setup({ env });
+    return new URL((await call("social.connectLink", { network, returnUrl: `${SITE}/admin` })).body.url).searchParams.get("scope").split(",");
+  };
+  for (const [network, name] of [["meta", META], ["pinterest", PINTEREST]]) {
+    assert.deepEqual(await scopeOf(network, ENV), [...name.scopes]);
+    assert.deepEqual(await scopeOf(network, { ...ENV, ADS_PLACES: "google" }), [...name.scopes]);
+    assert.deepEqual(await scopeOf(network, { ...ENV, ADS_PLACES: "google, Meta,pinterest" }), [...name.scopes, ...name.adsScopes]);
+  }
+});
+
 test("while off, status says so and nothing else runs", async () => {
   const { call } = await setup({ env: { ...ENV, SOCIAL_ENABLED: "false" } });
   const status = await call("social.status");

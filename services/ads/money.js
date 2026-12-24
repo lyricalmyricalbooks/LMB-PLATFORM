@@ -17,6 +17,13 @@ export const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z
 export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 /** An amount cut to what the currency has: cents, or whole units. */
 export const money = (amount, currency) => (NO_CENTS.has(currency) ? Math.round(amount) : Math.round(amount * 100) / 100);
+/** Roughly what one US dollar is worth, for the least a day only: a currency not here counts as a dollar. */
+const TO_THE_DOLLAR = Object.freeze({
+  AED: 4, BRL: 5, CLP: 950, CNY: 7, COP: 4000, CZK: 23, DKK: 7, HKD: 8, HUF: 360, IDR: 16000, ILS: 4, INR: 85, ISK: 140, JPY: 150, KRW: 1400,
+  MXN: 18, MYR: 4, NOK: 10, PHP: 57, PLN: 4, RON: 5, SAR: 4, SEK: 10, THB: 34, TRY: 40, TWD: 32, UAH: 42, VND: 25000, ZAR: 18,
+});
+/** An amount in US dollars as a round one in another currency. */
+export const aboutUsd = (dollars, currency) => dollars * (TO_THE_DOLLAR[currency] ?? 1);
 /** Millionths, the unit most ad companies count in. */
 export const micros = (amount, currency) => Math.round(money(amount, currency) * 100) * 10_000;
 export const fromMicros = (value) => Number(value ?? 0) / 1_000_000;

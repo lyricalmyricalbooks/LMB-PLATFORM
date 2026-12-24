@@ -4,7 +4,8 @@ import { describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
 import { feedItemId } from "../src/app/lib/feedItemId.mjs";
 const require = createRequire(import.meta.url);
-const { adsActions, itemIdsOf } = require("./adsLink.js");
+import { AD_FIELDS } from "../src/app/lib/adPixels.ts";
+const { adsActions, itemIdsOf, PIXEL_FIELDS } = require("./adsLink.js");
 
 const SITE = "https://moth-press.web.app";
 const BOOKS = {
@@ -14,7 +15,8 @@ const BOOKS = {
 };
 function make({ url = "https://platform.example/api/ads", answer = () => [200, { ok: true }] } = {}) {
   const calls = [];
-  const db = { collection: () => ({ doc: (id) => ({ get: async () => ({ exists: !!BOOKS[id], data: () => BOOKS[id] }) }) }) };
+  const at = { books: BOOKS, settings: { website: { analytics: { metaPixelId: "1234567890123" } } } };
+  const db = { collection: (name) => ({ doc: (id) => ({ get: async () => ({ exists: !!at[name][id], data: () => at[name][id] }) }) }) };
   const { handleAds } = adsActions({
     url, shopId: () => "moth-press", serviceKey: () => "key-1", db, siteUrl: () => `${SITE}/`,
     requireAdmin: async (req, res) => (req.admin ? { email: "owner@example.com" } : (res.status(403).json({ error: "no" }), null)),
@@ -46,6 +48,13 @@ describe("the Ads page's steps", () => {
       products: [{ id: "mug", title: "Mug", itemIds: ["mug"] }, { id: "shirt", title: "Shirt", itemIds: ["shirt_s", "shirt_m"] }],
       feedUrl: `${SITE}/social-product-feed.csv`, link: `${SITE}/`, country: "CA", daily: 10, total: 140,
     });
+  });
+
+  test("the shop's own tracking code goes with it, by the names the shop saves them under", async () => {
+    for (const [place, field] of Object.entries(PIXEL_FIELDS)) expect(field).toBe(AD_FIELDS[place]);
+    const { run, calls } = make();
+    for (const place of ["meta", "pinterest", "google"]) await run({ ...AD, place, pixel: "from-the-browser" });
+    expect(calls.map((c) => c.args.pixel)).toEqual(["1234567890123", "", ""]);
   });
 
   test("a product with no page, no products, or a made-up id is refused before anything is sent", async () => {

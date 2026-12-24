@@ -9,6 +9,7 @@
 //                                                     before; `keep(catalogId)` saves a new catalog before its feed is
 //                                                     made, so a try that stops half-way never makes a second one
 //   publish(tokens, place, post, extra)               -> { remoteId } (Meta, Pinterest, TikTok)
+//   api(tokens, path, options)                        one call as the shop, for the ads service (Meta, Pinterest)
 //   revoke(tokens)                                    gives the press's permission back (best effort)
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
@@ -51,7 +52,7 @@ async function send(fetch, network, url, { method = "GET", headers = {}, body, t
 
 // ── Meta: Facebook Pages and their Instagram accounts ─────────────────────────────────────────────────────────────
 
-export function createMetaClient({ fetch, app, version = META_VERSION, now = () => Date.now() }) {
+export function createMetaClient({ fetch, app, version = META_VERSION, ads = false, now = () => Date.now() }) {
   const graph = META.graph(version);
   async function gx(path, { method = "GET", token, query = {}, fields } = {}) {
     const isGet = method === "GET" || method === "DELETE";
@@ -71,7 +72,7 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
   return {
     network: "meta",
     authorizeUrl: ({ state, redirectUrl }) => withQuery(META.authorize(version), {
-      client_id: app.id, redirect_uri: redirectUrl, state, response_type: "code", scope: META.scopes.join(","),
+      client_id: app.id, redirect_uri: redirectUrl, state, response_type: "code", scope: [...META.scopes, ...(ads ? META.adsScopes : [])].join(","),
     }),
     async exchangeCode({ code, redirectUrl }) {
       const short = await gx("/oauth/access_token", { query: { client_id: app.id, client_secret: app.secret, redirect_uri: redirectUrl, code } });
@@ -79,6 +80,8 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
       const long = await gx("/oauth/access_token", { query: { grant_type: "fb_exchange_token", client_id: app.id, client_secret: app.secret, fb_exchange_token: short.access_token } });
       return { accessToken: long.access_token, accessExpiresAt: secondsFrom(now(), long.expires_in) };
     },
+    /** One call as the shop, for the ads service (services/ads/meta.js). */
+    api: (tokens, path, options) => gx(path, { ...options, token: tokens.accessToken }),
     async refresh(tokens) { return tokens; },
     async places(tokens) {
       const me = await gx("/me", { token: tokens.accessToken, query: { fields: "id,name" } });
@@ -142,7 +145,7 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
 
 // ── Pinterest ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function createPinterestClient({ fetch, app, now = () => Date.now() }) {
+export function createPinterestClient({ fetch, app, ads = false, now = () => Date.now() }) {
   const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
   async function px(path, { method = "GET", token, json, query } = {}) {
     const url = withQuery(`${PINTEREST.api}${path}`, query);
@@ -169,9 +172,11 @@ export function createPinterestClient({ fetch, app, now = () => Date.now() }) {
   return {
     network: "pinterest",
     authorizeUrl: ({ state, redirectUrl }) => withQuery(PINTEREST.authorize, {
-      client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: PINTEREST.scopes.join(","), state,
+      client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: [...PINTEREST.scopes, ...(ads ? PINTEREST.adsScopes : [])].join(","), state,
     }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
+    /** One call as the shop, for the ads service (services/ads/pinterest.js). */
+    api: (tokens, path, options) => px(path, { ...options, token: tokens.accessToken }),
     async refresh(tokens) {
       const fresh = await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken });
       return { ...tokens, ...fresh, refreshExpiresAt: fresh.refreshExpiresAt ?? tokens.refreshExpiresAt ?? null };
@@ -467,5 +472,5 @@ const MAKERS = {
 /** One client for each network whose keys are set. */
 export function createNetworkClients({ fetch, config, now }) {
   return Object.fromEntries(Object.entries(MAKERS).filter(([network]) => config.apps[network])
-    .map(([network, make]) => [network, make({ fetch, app: config.apps[network], now }, config)]));
+    .map(([network, make]) => [network, make({ fetch, app: config.apps[network], ads: Boolean(config.adsPlaces?.includes(network)), now }, config)]));
 }

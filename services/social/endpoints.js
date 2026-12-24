@@ -36,8 +36,11 @@
 // Microsoft is left out on purpose: its Merchant Center reads a file from a link daily already, and its API can't find a
 // shop's store ("closed-beta participants only", learn.microsoft.com/advertising/shopping-content/store-resource).
 
-/** Meta's Graph API version. Meta keeps each version two years; move it forward with the app's own version. [MF] */
-export const META_VERSION = "v23.0";
+/**
+ * Meta's Graph API version. A new app can't use an older one, and the ads calls stop working about a year after a version
+ * comes out (v25's on 23 February 2027), much sooner than the rest: move this forward every autumn. [MF], 24 December 2026
+ */
+export const META_VERSION = "v27.0";
 
 export const META = Object.freeze({
   authorize: (version = META_VERSION) => `https://www.facebook.com/${version}/dialog/oauth`, // [MF]
@@ -48,6 +51,8 @@ export const META = Object.freeze({
     "instagram_basic", "instagram_content_publish",
     "business_management", "catalog_management",
   ]),
+  /** Asked for as well while shops can make ads there (ADS_PLACES): the ads, and speaking as the shop's Page in them. */
+  adsScopes: Object.freeze(["ads_management", "pages_manage_ads"]),
   /** The error code Meta gives for a token that no longer works (expired, changed password, app removed). [MF] */
   lostTokenCode: 190,
 });
@@ -57,6 +62,8 @@ export const PINTEREST = Object.freeze({
   token: "https://api.pinterest.com/v5/oauth/token", // [P]
   api: "https://api.pinterest.com/v5", // [P]
   scopes: Object.freeze(["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write", "catalogs:read", "catalogs:write"]),
+  /** Asked for as well while shops can make ads there (ADS_PLACES). `billing:read` only answers "is there a card". */
+  adsScopes: Object.freeze(["ads:read", "ads:write", "billing:read"]),
 });
 
 export const TIKTOK = Object.freeze({

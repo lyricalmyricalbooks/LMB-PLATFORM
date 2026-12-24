@@ -3,12 +3,14 @@
 //
 //   shopAds/<shop id>~<ad id>   one ad: what the owner asked for, the company's ids for it, and its figures by day
 //
-//   hostedAds({ env, platform, registry, auditLog, googleLink, fetch, now, log })
+//   hostedAds({ env, platform, registry, auditLog, googleLink, social, fetch, now, log })
 //     -> { service, handle(request), closingHooks, forget(shopId) }, or null when ADS_PLACES is wrong
 import { createAdsService } from "./ads.js";
 import { readAdsConfig } from "./config.js";
 import { createGoogleAds } from "./google.js";
 import { handleAds } from "./http.js";
+import { createMetaAds } from "./meta.js";
+import { createPinterestAds } from "./pinterest.js";
 
 const SHOP_ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const AD_ID = /^[a-z0-9]{8,32}$/;
@@ -48,7 +50,7 @@ export function adsStore(platform) {
   };
 }
 
-export function hostedAds({ env = {}, platform, registry, auditLog, googleLink = null, fetch, now = () => Date.now(), log = console.error }) {
+export function hostedAds({ env = {}, platform, registry, auditLog, googleLink = null, social = null, fetch, now = () => Date.now(), log = console.error }) {
   let config;
   try { config = readAdsConfig(env); } catch (error) {
     log(`Ads are off: ${error.message}`);
@@ -56,6 +58,8 @@ export function hostedAds({ env = {}, platform, registry, auditLog, googleLink =
   }
   const drivers = {
     ...(googleLink?.config?.app && googleLink.config.adsAccess !== "off" ? { google: createGoogleAds({ google: googleLink.google, tokens: googleLink.link.tokens, now }) } : {}),
+    ...(social?.offered("meta") ? { meta: createMetaAds({ social, now }) } : {}),
+    ...(social?.offered("pinterest") ? { pinterest: createPinterestAds({ social, now }) } : {}),
   };
   const store = adsStore(platform);
   const service = createAdsService({ drivers, store, registry, auditLog, config, fetch, now });

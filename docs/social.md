@@ -53,7 +53,7 @@ connections, catalogs and recent post failures, with no tokens.
 `PINTEREST_APP_ID`/`PINTEREST_APP_SECRET`, `TIKTOK_CLIENT_KEY`/`TIKTOK_CLIENT_SECRET`,
 `TIKTOK_ADS_APP_ID`/`TIKTOK_ADS_APP_SECRET`, `SNAPCHAT_CLIENT_ID`/`SNAPCHAT_CLIENT_SECRET`,
 `REDDIT_APP_ID`/`REDDIT_APP_SECRET`, optional `META_GRAPH_VERSION`
-(default v23.0). Each shop needs `platformSocialUrl` in its config. Approvals: `docs/start-real-accounts.md`.
+(default v27.0; Meta retires a version for ads after about a year, so move it forward each autumn). Each shop needs `platformSocialUrl` in its config. Approvals: `docs/start-real-accounts.md`.
 
 **Hosted (12 November 2026).** The platform's server runs the service at `/api/social` (`services/social/hosted.js`,
 routed in `server/world.js`), and every shared-system shop is given `PLATFORM_SOCIAL_URL="<platform>/api/social"`.

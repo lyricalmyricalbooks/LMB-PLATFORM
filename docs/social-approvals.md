@@ -46,6 +46,13 @@ The app keys each network gives go into the social service's settings (names in 
 | `business_management` | Finds the business that owns the Page, so the shop's product catalog can be made in that business. |
 | `catalog_management` | Makes one product catalog for the shop and points it at the shop's product file, read daily, so posts can tag products. |
 
+For ads made in Colophon (`docs/ads.md`), also ask for these two, in the same review or a later one:
+
+| Permission | How Colophon uses it |
+| --- | --- |
+| `ads_management` | Makes an ad for the shop's own products in the shop owner's own ad account, when the owner presses Start the ad. The owner picks the products, words, a daily amount and a last day, and can pause or end it at any time. Reads what that ad spent, so the owner sees it. Meta charges the owner directly. |
+| `pages_manage_ads` | Shows the ad as coming from the shop's own Facebook Page. |
+
 4. Upload the screen recording (below) to each permission.
 
 ## Pinterest
@@ -55,7 +62,10 @@ The app keys each network gives go into the social service's settings (names in 
    owner connects their Pinterest account, picks a board, and pins one of their products with a link to its page.
    Owners can also send their product file to a Pinterest catalog so products show as shoppable pins. Colophon only
    acts when the owner presses a button and never reads other people's pins."
-3. Scopes asked for: boards (read, write), pins (read, write), catalogs (read, write), account (read).
+3. Scopes asked for: boards (read, write), pins (read, write), catalogs (read, write), account (read). For ads made in
+   Colophon, also ads (read, write) and billing (read): "The owner makes an ad for their own products in their own ad
+   account, with a daily amount and a last day, and can pause it. Billing is read only to tell the owner when there is no
+   card on their account. Pinterest charges the owner directly."
 4. Attach the screen recording.
 
 ## TikTok

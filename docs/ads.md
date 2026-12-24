@@ -30,7 +30,12 @@ the shop menu.
 | Place | What Colophon needs from the company |
 | --- | --- |
 | Google | The sign-in screen approved for the `adwords` permission, then an access level (below) |
-| Facebook and Instagram, Pinterest, TikTok, Snapchat, Reddit | Added with each driver |
+| Facebook and Instagram | Two more permissions in Meta's review (`docs/social-approvals.md`) |
+| Pinterest | Standard access with the ads permissions (`docs/social-approvals.md`) |
+| TikTok, Snapchat, Reddit | Added with each driver |
+
+A shop that connected before its place was named here has to connect once more, because the first yes didn't cover ads. New ad
+says so.
 
 ### Google
 
@@ -45,6 +50,19 @@ the Google Ads API page and ask for **Basic** access. Words for the form:
 - **Who pays Google:** "The shop owner, directly. Colophon doesn't handle ad spending or add a fee."
 
 Then set `GOOGLE_ADS_ACCESS` to the level given, and `ADS_PLACES=google`.
+
+### Facebook and Instagram
+
+- One campaign, one ad set, one ad, from the shop's own Page. The total is the ad set's lifetime budget, which Meta doesn't
+  pass, and it wants at least two days.
+- "People who visited but didn't buy" needs the shop's Meta code (Settings › Apps). Without it the form says so.
+- Meta retires each version for ads after about a year. `META_VERSION` in `services/social/endpoints.js` moves forward every autumn.
+
+### Pinterest
+
+- The total is the ad group's lifetime budget. Pinterest keeps the budget somewhere else unless `is_campaign_budget_optimization`
+  is sent as false, so it always is.
+- Showing an ad to people who visited isn't offered: Pinterest needs a visitors list built from its tag first.
 
 ## What is counted as sold
 

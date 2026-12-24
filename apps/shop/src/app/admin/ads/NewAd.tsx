@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { typeById } from "../../../shared/productTypes";
 import { BrandLogo } from "../../components/brand/BrandLogo";
 import { shopNameFromSettings } from "../../features/site/shopIdentity";
+import { AD_FIELDS, adIdsOf, type AdCompany } from "../../lib/adPixels";
 import { productSegment } from "../../lib/productHref";
 import { adminApi } from "../api";
 import { priceInfo } from "../catalogList";
@@ -30,8 +31,11 @@ const FOURTEEN = 13;
 export function NewAd({ places, books, shopName, settings, onBack, onChannels, onStarted }: Props) {
   const w = useShopWords();
   const [seed] = useState(() => takeSeed());
-  const adId = useRef(newAdId());
-  const [where, setWhere] = useState<AdPlaceId>(() => (places.some((p) => p.place === seed?.place) ? seed!.place! : places[0].place));
+  // The same press again is the same ad, so a lost answer never makes two. Once anything is changed it is another ad.
+  const sent = useRef({ adId: newAdId(), as: "" });
+  // A place can be switched off while the form is open; the first one left takes over.
+  const [asked, setWhere] = useState<AdPlaceId | undefined>(seed?.place);
+  const where = places.some((p) => p.place === asked) ? asked! : places[0].place;
   const [picks, setPicks] = useState<string[]>(seed?.productIds || []);
   const [words, setWords] = useState(seed?.words || "");
   const [audience, setAudience] = useState<Audience | "">(seed?.audience || "");
@@ -39,7 +43,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   const [end, setEnd] = useState("");
   const [ready, setReady] = useState<Partial<Record<AdPlaceId, AdReady | "failed">>>({});
   const [picking, setPicking] = useState(false);
-  const [errors, setErrors] = useState<{ picks?: string; words?: string; daily?: string; end?: string }>({});
+  const [errors, setErrors] = useState<{ picks?: string; words?: string; who?: string; daily?: string; end?: string }>({});
   const [starting, setStarting] = useState(false);
   const [refused, setRefused] = useState<{ text: string; link?: string } | null>(null);
   const [confirm, confirmNode] = useConfirm();
@@ -57,6 +61,18 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
     adminApi.ads("ready", { place: id }).then((answer) => setReady((r) => ({ ...r, [id]: answer })), () => setReady((r) => ({ ...r, [id]: "failed" })));
   };
   useEffect(() => { if (!ready[where]) ask(where); setRefused(null); }, [where]);
+
+  /** Straight to the company's sign-in page: a shop connected before it could make ads there has to say yes once more. */
+  const connect = async () => {
+    const network = placeById(where)?.network;
+    if (!network) { onChannels(where); return; }
+    setStarting(true);
+    try {
+      const { url } = await adminApi.social("connect", { network, returnUrl: `${window.location.origin}${window.location.pathname}#channels/${where}` });
+      if (!url) throw new Error("no address");
+      window.location.assign(url);
+    } catch (err) { setRefused({ text: plainError(err, `${name} didn't open`) }); setStarting(false); }
+  };
 
   const site = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}`;
   const listed = useMemo(() => listedProducts(site, books, {
@@ -80,12 +96,15 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   const currency = state?.currency || SHOP_CURRENCY;
   const today = state?.today || shopDayKey(Date.now());
   const last = end || addDays(today, FOURTEEN);
+  const shortest = place.minDays || 1;
   const least = state?.minDaily || 1;
   const each = Number(daily) || Math.max(10, least);
   const days = daysTo(today, last);
-  const fine = each >= least && days >= 1 && days <= MAX_DAYS;
+  const fine = each >= least && days >= shortest && days <= MAX_DAYS;
   const most = mostOf(each, days);
   const who = place.audiences.includes(audience as Audience) ? (audience as Audience) : place.audiences[0];
+  /** A company knows who visited from the shop's own code there (Settings › Apps). */
+  const knowsVisitors = !Object.hasOwn(AD_FIELDS, where) || !!adIdsOf(settings)[where as AdCompany];
   const country = new Intl.DisplayNames(["en"], { type: "region" }).of(SHOP_COUNTRY);
 
   const leave = async () => { if (!dirty || await confirm({ title: "Leave without starting it?", message: "This ad isn't saved, so you'd begin again.", confirmLabel: "Leave" })) onBack(); };
@@ -94,8 +113,9 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
     const problems = {
       ...(!picks.length ? { picks: w("Pick at least one product.") } : cant ? { picks: `${name} can't show ${cant.title}. ${why(cant.id)}.` } : picks.length > place.maxProducts ? { picks: `${name} takes up to ${place.maxProducts} in one ad.` } : {}),
       ...(place.takesWords && !words.trim() ? { words: "Write a few words for it." } : {}),
+      ...(who === "back" && !knowsVisitors ? { who: `${charger} can't tell who visited yet. Add your ${name} code in Settings, under Apps, or pick new people.` } : {}),
       ...(each < least ? { daily: `The least ${charger} takes is ${adMoney(least, currency)} a day.` } : {}),
-      ...(days < 1 ? { end: "Pick a later day." } : days > MAX_DAYS ? { end: `An ad can run for up to ${MAX_DAYS} days.` } : {}),
+      ...(days < 1 ? { end: "Pick a later day." } : days < shortest ? { end: `${charger} runs an ad for at least ${shortest} days.` } : days > MAX_DAYS ? { end: `An ad can run for up to ${MAX_DAYS} days.` } : {}),
     };
     setErrors(problems);
     setRefused(null);
@@ -103,10 +123,15 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
     if (!(await confirm({ title: "Start this ad?", message: `${charger} can charge your card up to ${adMoney(most, currency)}, and never more. It ends by itself after ${days} ${days === 1 ? "day" : "days"}.`, confirmLabel: "Start the ad" }))) return;
     setStarting(true);
     try {
-      const { ad } = await adminApi.ads("start", { adId: adId.current, place: where, name: adName(chosen.map((b) => String(b.title || ""))), productIds: picks, words: place.takesWords ? words.trim() : "", audience: who, daily: each, end: last, total: most });
+      const ask = { place: where, name: adName(chosen.map((b) => String(b.title || ""))), productIds: picks, words: place.takesWords ? words.trim() : "", audience: who, daily: each, end: last, total: most };
+      const as = JSON.stringify(ask);
+      if (sent.current.as && sent.current.as !== as) sent.current.adId = newAdId();
+      sent.current.as = as;
+      const { ad } = await adminApi.ads("start", { adId: sent.current.adId, ...ask });
       toast.success(`Your ad is on ${name}`);
       onStarted(ad!);
     } catch (err) {
+      if ((err as { code?: string })?.code === "changed") sent.current = { adId: newAdId(), as: "" };
       setRefused({ text: plainError(err, "It didn't start"), link: (err as { link?: string })?.link });
       setStarting(false);
     }
@@ -115,7 +140,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   return (
     <div className="es-page ad-page">
       <PageHead title="New ad" back={{ label: "Ads", onClick: () => { void leave(); } }} />
-      <PageActions><PrimaryButton disabled={!open || starting} onClick={() => { void start(); }}>{starting ? "Starting…" : "Start the ad"}</PrimaryButton></PageActions>
+      <PageActions><PrimaryButton disabled={!open || starting} onClick={() => { void start(); }}>{starting && open ? "Starting…" : "Start the ad"}</PrimaryButton></PageActions>
       {refused && (
         <div role="alert" className="rp-alert" data-tone="danger"><span className="rp-alert-glyph" aria-hidden="true">!</span>
           <div className="rp-alert-text"><span className="rp-alert-detail">{refused.text} {refused.link && <a href={refused.link} target="_blank" rel="noopener noreferrer">Open {name}</a>}</span></div></div>
@@ -129,7 +154,8 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
             {!can ? <p className="ad-note" role="status">Asking {name} if your shop is ready…</p>
               : can === "failed" ? <div className="ad-need"><p>{name} didn't answer.</p><SecondaryButton size="sm" onClick={() => ask(where)}>Try again</SecondaryButton></div>
               : !open && <div className="ad-need"><p>{state?.words}</p>
-                  {state?.state === "connect" || state?.state === "products" ? <SecondaryButton size="sm" onClick={() => onChannels(where)}>{state.state === "connect" ? `Connect ${name}` : `Open ${name} in Channels`}</SecondaryButton>
+                  {state?.state === "connect" ? <SecondaryButton size="sm" disabled={starting} onClick={() => { void connect(); }}>Connect {name}</SecondaryButton>
+                    : state?.state === "products" ? <SecondaryButton size="sm" onClick={() => onChannels(where)}>Open {name} in Channels</SecondaryButton>
                     : <>{state?.link && <a className="rp-btn rp-btn-secondary" data-size="sm" href={state.link} target="_blank" rel="noopener noreferrer">Open {name} <ExternalLink size={15} aria-hidden /></a>}
                       <SecondaryButton size="sm" onClick={() => ask(where)}>Check again</SecondaryButton></>}
                 </div>}
@@ -145,11 +171,11 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
               : <p className="ad-note">{name} shows them to people in {country} searching for things like yours, with your own photos and prices.</p>}
           </section>
           <section className="nl-card" aria-label="Who and how much"><h2>{place.audiences.length > 1 ? "Who sees it, and how much?" : "How much?"}</h2>
-            {place.audiences.length > 1 && <SelectField label="Who sees it" value={who} disabled={starting} onChange={(e) => setAudience(e.target.value as Audience)}>
+            {place.audiences.length > 1 && <SelectField label="Who sees it" value={who} disabled={starting} error={errors.who} onChange={(e) => { setAudience(e.target.value as Audience); setErrors({}); }}>
               {place.audiences.map((a) => <option key={a} value={a}>{AUDIENCE_WORDS[a]}</option>)}</SelectField>}
             <div className="ad-two">
               <TextField label={`Each day, ${currency}`} type="number" inputMode="decimal" min={least} step="any" value={daily} disabled={starting} placeholder={String(Math.max(10, least))} error={errors.daily} onChange={(e) => { setDaily(e.target.value); setErrors({}); }} />
-              <TextField label="Last day" type="date" min={today} max={addDays(today, MAX_DAYS - 1)} value={last} disabled={starting} error={errors.end} onChange={(e) => { setEnd(e.target.value); setErrors({}); }} />
+              <TextField label="Last day" type="date" min={addDays(today, shortest - 1)} max={addDays(today, MAX_DAYS - 1)} value={last} disabled={starting} error={errors.end} onChange={(e) => { setEnd(e.target.value); setErrors({}); }} />
             </div>
           </section>
         </div>

@@ -1,5 +1,5 @@
 // Made-up ads for the admin preview: Marketing › Ads, the form and the "Make an ad" buttons on Channels. `?ads=none`: no ads
-// yet, `?ads=off`: the platform has no place that takes them, `?ads=error`: they can't be read, `?ads=connect|account|card|products`:
+// yet, `?ads=off`: the platform has no place that takes them, `?ads=error`: they can't be read, `?ads=connect|account|page|card|products`:
 // what every place answers when asked if it is ready. Changes stay in memory.
 import type { AdPlace, AdPlaceId, AdsStep, ShopAd } from "../app/admin/ads/adsView";
 
@@ -7,12 +7,13 @@ const DAY = 86_400_000;
 const key = (n: number) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
 const PLACES: AdPlace[] = [
   { place: "google", name: "Google", audiences: ["looking"], takesWords: false, maxProducts: 50 },
-  { place: "meta", name: "Facebook and Instagram", audiences: ["new", "back"], takesWords: true, maxProducts: 10 },
-  { place: "pinterest", name: "Pinterest", audiences: ["new", "back"], takesWords: true, maxProducts: 10 },
+  { place: "meta", name: "Facebook & Instagram", audiences: ["new", "back"], minDays: 2, takesWords: true, maxProducts: 20 },
+  { place: "pinterest", name: "Pinterest", audiences: ["new"], takesWords: false, maxProducts: 50 },
   { place: "tiktok", name: "TikTok", audiences: ["new", "back"], takesWords: true, maxProducts: 20 },
 ];
 const WORDS: Record<string, string> = {
   connect: "Connect it first, then come back here.", account: "Your ad account there isn't set up yet.",
+  page: "Your shop needs a Facebook Page first. Making one is free.",
   card: "Add a card to your ad account there. It charges you directly.", products: "It hasn't got your products yet. Sending them takes one tap.",
 };
 type Seed = [id: string, place: AdPlaceId, products: Array<[string, string]>, daily: number, from: number, to: number, more: Partial<ShopAd>];
@@ -37,7 +38,7 @@ export function sampleAds(asked: string) {
   return async (step: AdsStep, args: any = {}): Promise<any> => {
     if (asked === "error") throw new Error("offline");
     if (step === "status") return asked === "off" ? { enabled: false, places: [], ads: [] } : { enabled: true, places: PLACES, ads };
-    if (step === "ready") return WORDS[asked] ? { state: asked, words: WORDS[asked], ...(asked === "account" || asked === "card" ? { link: "https://example.com/" } : {}) } : { state: "ready", currency: "CAD", minDaily: args.place === "tiktok" ? 20 : 1, today: key(0), accountName: "Example" };
+    if (step === "ready") return WORDS[asked] ? { state: asked, words: WORDS[asked], ...(["account", "page", "card"].includes(asked) ? { link: "https://example.com/" } : {}) } : { state: "ready", currency: "CAD", minDaily: args.place === "tiktok" ? 20 : args.place === "meta" ? 5 : 1, today: key(0), accountName: "Example" };
     if (step === "pause") return change(args.adId, { status: "paused", pausedBy: "owner" });
     if (step === "resume") return change(args.adId, { status: "on", pausedBy: null });
     if (step === "end") return change(args.adId, { status: "ended", daysLeft: 0 });

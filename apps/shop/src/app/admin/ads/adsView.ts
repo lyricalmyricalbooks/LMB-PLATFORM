@@ -10,7 +10,7 @@ import type { Bar } from "../riso/board";
 export type AdsStep = "status" | "ready" | "start" | "pause" | "resume" | "end" | "change";
 export type AdPlaceId = "google" | "meta" | "tiktok" | "pinterest" | "snapchat" | "reddit";
 export type Audience = "new" | "back" | "looking";
-export type AdPlace = { place: AdPlaceId; name: string; audiences: Audience[]; takesWords: boolean; maxProducts: number };
+export type AdPlace = { place: AdPlaceId; name: string; audiences: Audience[]; takesWords: boolean; minDays?: number; maxProducts: number };
 export type ShopAd = {
   adId: string; place: AdPlaceId; name: string; products: Array<{ id: string; title: string }>; words: string; audience: Audience; country: string;
   daily: number; total: number; currency: string; start: string; end: string;
@@ -22,7 +22,7 @@ export type ShopAd = {
 };
 export type AdsStatus = { enabled: boolean; places: AdPlace[]; ads: ShopAd[] };
 /** Whether a place can take an ad now. `words` says what is missing, `link` where to do it. */
-export type AdReady = { state: "ready" | "off" | "connect" | "account" | "card" | "products"; words?: string; link?: string; currency?: string; minDaily?: number; today?: string; accountName?: string };
+export type AdReady = { state: "ready" | "off" | "connect" | "account" | "page" | "card" | "products"; words?: string; link?: string; currency?: string; minDaily?: number; today?: string; accountName?: string };
 
 /** The logo an ad wears: Instagram for the Facebook and Instagram one, as on Channels. */
 export const adLogo = (place: AdPlaceId) => placeById(place)!.logos[place === "meta" ? 1 : 0];
