@@ -55,7 +55,7 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "quotes", label: "Invoices", description: "Quotes: send a price first, then turn a yes into an invoice." },
   { id: "recurring", label: "Invoices", description: "Invoices made and emailed for you on a schedule." },
   { id: "qrcodes", label: "QR codes", description: "Codes to print for card payments, your shop and any link you choose." },
-  { id: "reconcile", label: "Tax & Bookkeeping", description: "Every entry in the ledger, card payouts to your bank, and your banks." },
+  { id: "reconcile", label: "Tax & Bookkeeping", description: "What is in your accounts, and everything that came in and went out." },
   { id: "payouts", label: "Payments", description: "Payouts to your bank, card sales on their way and your pay links." },
   { id: "expenses", label: "Tax & Bookkeeping", description: "Drop or email receipts here. Every cost, its receipt, your bills and what repeats." },
   { id: "bills", label: "Tax & Bookkeeping", description: "Suppliers' bills: what is due, what is late, and what went into your expenses." },

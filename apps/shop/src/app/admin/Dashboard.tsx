@@ -135,6 +135,7 @@ const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: 
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
+const Launches = lazy(() => import("./launches/Launches").then((m) => ({ default: m.Launches })));
 const Messages = lazy(() => import("./Messages"));
 const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
 const PageWorker = lazy(() => import("./helper/PageWorker").then((m) => ({ default: m.PageWorker })));
@@ -1114,6 +1115,7 @@ export function Dashboard() {
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
       case "reviews": return <ReviewsModeration />;
       case "collections": return <Collections />;
+      case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;
       // Every stockroom page is drawn by the admin itself (stockroom/nativePages.ts).
       case STOCKROOM_TAB:

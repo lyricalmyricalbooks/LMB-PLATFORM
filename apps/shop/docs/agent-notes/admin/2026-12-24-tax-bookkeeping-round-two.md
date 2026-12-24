@@ -29,3 +29,15 @@ or their desk shows another figure.
 - Three writers pass `evenClosed: true`: paid website orders, filling in exchange rates, and putting a backup back.
   Anything else that does so needs the same kind of reason. The month then says "Changed since you closed it".
 - Fixture: `&closed=1` closes every month before last.
+
+## Step 3: Money in and out
+
+- `MoneyInOut.tsx` replaced the bank feed card, the ledger card and `ReconcilePage`. Top: `BankHero.tsx` (what the accounts
+  hold) and `WhatIsThis.tsx` (one bank line at a time). Below: one list, days grouped by month, In and Out columns (`moneyList.ts`).
+  Julian rejected a first design with unlike coloured tiles, rows that each had a black button, and pills everywhere.
+- Bank files: `bankFile.ts` reads the file in the browser; `BankFileDialog.tsx` shows the lines before anything is kept;
+  `functions/bankFiles.js` stores them (`docs/decisions/2026-12-24-bank-files.md`).
+- `bankAccounts.ts` (pure): a balance is worked out from the bank's own figure and the lines around it. `cluesFor` lists what
+  could explain a difference. `bankMonth` lays a difference at one month only, never at the whole year.
+- `useBank.ts` holds the one read of the bank's side. The Overview shares it (`bankOnce` in `TaxCenterPage.tsx`).
+- Fixture: `&bank=soon|off|connect|signin|empty|files`; without it, a live bank with a card that is CA$48 off.

@@ -117,7 +117,6 @@ describe("Tax centre figures are the stockroom's", () => {
     expect(file.name).toMatch(/^[A-Za-z0-9_]+_Tax_Ledger_2026-11-11\.csv$/);
     expect(file.name.toLowerCase()).not.toContain("lyrical");
     expect(file.text.charCodeAt(0)).toBe(0xfeff);
-    expect(file.text).toContain("Booth fee");
     expect(file.text).toMatch(/"Booth fee".*"-250\.00"/);
   });
 });
@@ -173,7 +172,6 @@ describe("the pages", () => {
   it("draw their figures", async () => {
     const tax = await draw(<TaxCenterView records={records} now={NOW} orders={[]} />);
     expect(tax.container.textContent).toContain("Money in");
-    expect(tax.container.textContent).toContain("Booth fee");
     await act(async () => tax.root.unmount());
     // Bookkeeping › Receipts: Freight has no receipt, the print run's is filed.
     const exp = await draw(<ReceiptsGrid records={records} year="2026" />);
@@ -193,7 +191,7 @@ describe("the pages", () => {
   it("show the whole Tax centre with zeros when there is nothing yet", async () => {
     const empty = await draw(<TaxCenterView records={{ books: [], states: {}, taxCenter: null }} orders={[]} />);
     const text = empty.container.textContent || "";
-    for (const part of ["Money in", "Money out", "Net", "By month in", "Tax to remit", "Before you file", "Past filings", "Where the money went", "Trips and events", "Standing costs", "Costs that may be missing", "Ledger"]) expect(text).toContain(part);
+    for (const part of ["Money in", "Money out", "Net", "By month in", "Tax to remit", "Before you file", "Past filings", "Where the money went", "Trips and events", "Standing costs", "Costs that may be missing"]) expect(text).toContain(part);
     expect(text).not.toContain("Nothing in the Tax centre yet");
     await act(async () => empty.root.unmount());
   });
