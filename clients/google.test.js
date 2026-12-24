@@ -116,6 +116,21 @@ test("backups: only a drill database can be removed (plan 13.5)", async () => {
   await assert.rejects(google.backups.removeScratch(P, "stockroom"), /not a drill database/);
 });
 
+test("backups: a scratch copy whose restore fails is removed again", async () => {
+  const D = `https://firestore.googleapis.com/v1/projects/${P}/databases`;
+  const { fetch, google } = clients([
+    defaultBucket,
+    { method: "GET", url: `https://storage.googleapis.com/storage/v1/b/${BUCKET}/o?prefix=backups%2F2026-10-27%2Fexport%2F`, json: { items: [{ name: "backups/2026-10-27/export/x.overall_export_metadata" }] } },
+    { method: "GET", url: `${D}/(default)`, json: { locationId: "northamerica-northeast1" } },
+    { method: "GET", url: `${D}/drill-2026-10-28`, ...notFound },
+    { method: "POST", url: `${D}?databaseId=drill-2026-10-28`, json: { done: true, response: {} } },
+    { method: "POST", url: `${D}/drill-2026-10-28:importDocuments`, status: 403, json: { error: { code: 403, status: "PERMISSION_DENIED", message: "no reading the export" } } },
+    { method: "DELETE", url: `${D}/drill-2026-10-28`, json: { done: true, response: {} } },
+  ]);
+  await assert.rejects(google.backups.restoreScratch(P, { folder: "backups/2026-10-27/" }), /no reading the export/);
+  fetch.done();
+});
+
 test("storage: the default bucket is read and made through Firebase Storage", async () => {
   const { fetch, google } = clients([
     { method: "GET", url: defaultBucket.url, ...notFound },
