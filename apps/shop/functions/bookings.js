@@ -549,8 +549,7 @@ function bookingActions({
       if (!snap.exists) return;
       const had = snap.data() || {};
       const nowMs = now().getTime();
-      const open = live === true ? await openToNew(db) : null;
-      const listed = live === true ? (await readServices()).filter((s) => !open || open(s)) : [];
+      const listed = live === true ? await readServices() : [];
       const classes = live === true && (await classesOn(db)) && listed.some((s) => onTimetable(s) || courseOpen(s, zone(), nowMs));
       // A "Book a time" link with nothing to book is an empty part (plan "Starters on a real shop", idea 3): the link
       // shows once at least one service is on.
@@ -560,7 +559,7 @@ function bookingActions({
       if ((had.classesLive === true) !== classes) changes.classesLive = classes;
       // Every service's own page (/book/<slug>, shared/servicePages.js). Left alone while bookings are off, so the same
       // addresses come back with them.
-      if (live === true && !open) {
+      if (live === true) {
         const pages = servicePages(listed, had.servicePages);
         if (JSON.stringify(pages) !== JSON.stringify(had.servicePages ?? [])) changes.servicePages = pages;
       }

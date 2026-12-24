@@ -174,3 +174,14 @@ test("an owner changing to a services type turns Bookings on only while services
   await w.registry.createShop("test-press", { shopId: "test-press", status: "live", plan: "both", testShop: true });
   assert.equal((await w.desk.ownerOpen({ shopId: "test-press" })).changed, true);
 });
+
+test("a shop's website puts its Bookings links out when Bookings goes, and lets them back with it", async () => {
+  const w = await world();
+  await w.desk.set(ADMIN, { shopId: SHOP, on: true });
+  assert.equal(await w.shopData.get(SHOP, "settings/website"), null, "a shop with no website settings yet gets none");
+  await w.shopData.set(SHOP, "settings/website", { info: { name: "Moth" }, waysClosed: ["events"] });
+  await w.desk.set(ADMIN, { shopId: SHOP, on: false });
+  assert.deepEqual(await w.shopData.get(SHOP, "settings/website"), { info: { name: "Moth" }, waysClosed: ["events", "bookings"] });
+  await w.desk.set(ADMIN, { shopId: SHOP, on: true });
+  assert.deepEqual((await w.shopData.get(SHOP, "settings/website")).waysClosed, ["events"]);
+});

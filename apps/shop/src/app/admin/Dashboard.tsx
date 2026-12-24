@@ -73,6 +73,8 @@ import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { pageLook, productsIcon } from "./riso/areas";
 import { HelperMark } from "./helper/HelperLogo";
+import { useAdminFeatures } from "./featuresApi";
+import { NotesLine } from "./riso/calm";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -414,6 +416,8 @@ export function Dashboard() {
   const extrasShown = useExtrasShown(!!user);
   const repeatsOn = extrasShown.includes("repeats");
   const tradeOn = extrasShown.includes("trade");
+  // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts).
+  const features = useAdminFeatures(!!user);
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
@@ -422,7 +426,8 @@ export function Dashboard() {
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
-    ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
+    ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : []), ...features.hidden]);
+  const tillOff = features.hidden.has(STOCKROOM_ITEM_PREFIX + "pos");
   // Product addresses follow the same answer: /products/<slug> in a shop that doesn't sell books (lib/productHref.ts).
   setProductSells(sellsAnswer);
   const w = adminWordsFor(sellsAnswer);
@@ -533,7 +538,8 @@ export function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false);
   // Fair mode (v3 mockups): the rail shows only the Till and its shortcuts. Kept on this device until ended.
-  const [fairMode, setFairMode] = useState(() => COMBINED && rememberedFair());
+  const [fairChosen, setFairMode] = useState(() => COMBINED && rememberedFair());
+  const fairMode = fairChosen && !tillOff;
   const [settings, setSettings] = useState<any>(null);
   const [originalSettings, setOriginalSettings] = useState<any>(null);
   // The rail's wordmark: the shop's own name (plan 1.16), first word then the rest in italics.
@@ -1055,6 +1061,7 @@ export function Dashboard() {
     combined: COMBINED,
     servicesOnly: menuKind === "services",
     hasAccountLink: Boolean(accountHref),
+    hidden: features.hidden,
   }).map((t) => ({
     id: t.id,
     label: w(t.label),
@@ -1077,9 +1084,9 @@ export function Dashboard() {
   }));
 
   const destinations = [
-    ...nav.filter((n) => !n.children).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
-    ...(COMBINED ? COMBINED_PAGES.map((p) => ({ id: p.id, label: p.label, run: () => { void goTo(p.id); } })) : []),
-    ...(COMBINED ? STOCKROOM_PAGES.map((p) => ({ id: `stockroom-${p.id}`, label: p.label, run: () => { void openStockroomPage(p.id); } })) : []),
+    ...nav.filter((n) => !n.children && !features.hidden.has(n.id)).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
+    ...(COMBINED ? COMBINED_PAGES.filter((p) => !features.hidden.has(p.id)).map((p) => ({ id: p.id, label: p.label, run: () => { void goTo(p.id); } })) : []),
+    ...(COMBINED ? STOCKROOM_PAGES.filter((p) => !features.hidden.has(STOCKROOM_ITEM_PREFIX + p.id)).map((p) => ({ id: `stockroom-${p.id}`, label: p.label, run: () => { void openStockroomPage(p.id); } })) : []),
     ...(NAV.find((n) => n.children)?.children || []).filter((c) => !hiddenPages.has(SETTINGS_ITEM_PREFIX + c.id)).map((c) => ({
       id: `settings-${c.id}`, label: `Settings · ${c.label}`,
       run: () => { setActiveTab("settings"); setSettingsTab(c.id); setShowEditor(false); setSelectedOrder(null); },
@@ -1107,10 +1114,13 @@ export function Dashboard() {
     },
     onRetry: () => refreshAlertsRef.current(),
   };
+  const openPageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
   const content = (() => {
     // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     const extrasButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</SecondaryButton>;
+    // Opened from a link or a bookmark while the control room has it off.
+    if (features.hidden.has(openPageId)) return <EmptyState title="This page is away for now" description="Colophon has switched it off. Everything you made with it is safe, and comes back with it." action={<PrimaryButton onClick={() => { void goTo("overview"); }}>Back to Home</PrimaryButton>} />;
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
@@ -1200,14 +1210,14 @@ export function Dashboard() {
 
   // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
   const ownMasthead = activeTab === "overview" && !selectedOrder;
-  const pageAlerts = null;
+  const pageAlerts = features.paused.has(openPageId) && !showEditor ? <div className="rp-paused-note"><NotesLine notes={["New sales here are paused by Colophon. What you already sold carries on as before."]} /></div> : null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
   const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);
   // The rail's items (top level only) and the pills for the pages of the item you are on (redesign, 11 Nov 2026).
   const setFair = (on: boolean) => {
     rememberFair(on); setFairMode(on);
-    void openMenuPage(on ? FAIR_MENU[0].pages[0] : sideMenu("stockroom", menuKind)[0].pages[0]);
+    void openMenuPage(on ? menuWithout(FAIR_MENU, hiddenPages)[0].pages[0] : sideMenu("stockroom", menuKind)[0].pages[0]);
   };
   const railMenu = menuWithout(COMBINED ? (fairMode ? FAIR_MENU : sideMenu(currentSide, menuKind, leadSide)) : ADMIN_MENU, hiddenPages);
   const railItems = sidebarItems(nav, railMenu).map((n) => {
@@ -1220,7 +1230,7 @@ export function Dashboard() {
     const badge = pages ? pages.reduce((sum, c) => sum + c.badge, 0) : badgeFor(n.id);
     return { ...n, icon: productsIcon(n.icon, w(n.label)), tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
-  const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
+  const activePageId = openPageId;
   // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
   // Colophon) belongs to its item all the same, so the settings column stays beside it (calmer admin plan).
   const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU
@@ -1309,7 +1319,7 @@ export function Dashboard() {
               onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
             <div className="rp-topbar-actions">
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
-              {COMBINED && menuKind !== "services" && (
+              {COMBINED && menuKind !== "services" && !tillOff && (
                 <button type="button" className="rp-topbar-fair" aria-pressed={fairMode} onClick={() => setFair(!fairMode)}>
                   {fairMode ? "End fair mode" : "Fair mode"}
                 </button>
@@ -1435,7 +1445,7 @@ export function Dashboard() {
           </div>
         </div>
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
-          fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
+          fairMode={fairMode} onFair={COMBINED && !tillOff ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
         {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} /></Suspense>}
       </AppShell>

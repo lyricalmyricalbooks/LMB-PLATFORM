@@ -200,9 +200,10 @@ function eventActions({
   // in step here: after an event is saved or deleted, and when the owner flips the switch (admin op `hint`). Only a
   // hint for showing a link: every public action above still checks the real switches. A shop with no website
   // settings yet is left alone (a record holding only this would stand in for the starting design).
+  // What the shop itself has. A way closed to anybody new is hidden by settings/website `waysClosed` (featureSwitches.ts).
   async function tellWebsite() {
     try {
-      const coming = (await featureOn({ forNew: true })) ? comingLive(await readEvents(), now().getTime()) : [];
+      const coming = (await featureOn()) ? comingLive(await readEvents(), now().getTime()) : [];
       const live = coming.length > 0;
       // When the last of them is over, so the pages take the link down by themselves with no scheduled job.
       // Each one's own address, for the list Google gets (shared/sectionPages.js liveEventPages).

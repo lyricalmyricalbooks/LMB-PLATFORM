@@ -200,11 +200,14 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
 
 export function filterSearchTopics(
   topics: readonly SearchTopic[],
-  opts: { combined?: boolean; servicesOnly?: boolean; hasAccountLink?: boolean } = {},
+  opts: { combined?: boolean; servicesOnly?: boolean; hasAccountLink?: boolean; hidden?: ReadonlySet<string> } = {},
 ): SearchTopic[] {
   return topics.filter((t) => {
     if (t.combinedOnly && !opts.combined) return false;
     if (t.servicesHide && opts.servicesOnly) return false;
+    // A page the platform has switched off isn't offered either.
+    const at = t.target.kind === "settings" ? `settings/${t.target.tab}` : t.target.kind === "account" ? "" : t.target.kind === "stockroom" ? `stockroom/${t.target.page}` : t.target.page;
+    if (opts.hidden?.has(at)) return false;
     if (t.target.kind === "account" && !opts.hasAccountLink) return false;
     return true;
   });

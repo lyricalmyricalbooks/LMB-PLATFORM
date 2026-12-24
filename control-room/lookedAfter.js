@@ -25,6 +25,19 @@ export async function stillThere(shopData, shopId, id) {
   } catch { return true; }
 }
 
+/**
+ * Puts a way's (or Bookings') links out on the shop's website, or lets them back: settings/website `waysClosed`, read by
+ * apps/shop/src/shared/featureSwitches.ts. A shop with no website settings yet has no links to put out.
+ */
+export async function closeOnWebsite(shopData, shopId, id, closed) {
+  const website = await shopData.get(shopId, "settings/website");
+  if (!website) return false;
+  const was = Array.isArray(website.waysClosed) ? website.waysClosed : [];
+  if (was.includes(id) === closed) return false;
+  await shopData.set(shopId, "settings/website", { waysClosed: closed ? [...was, id] : was.filter((one) => one !== id) }, { fields: ["waysClosed"] });
+  return true;
+}
+
 /** `platform/features` with one feature shut to anybody new, or open again. */
 export function withClosed(saved, id, shut) {
   const { closed, ...features } = saved ?? {};

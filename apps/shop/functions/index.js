@@ -11,6 +11,8 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
+const { shopHas, withoutFeatureEmails } = require("./featureGate");
+const { featureOn } = require("./shared/featureSwitches");
 const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy, boughtBefore } = require("./tellFriend");
 const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
@@ -965,6 +967,8 @@ async function fetchValidDiscount(code) {
   // Pasted/autocorrected codes often carry spaces ("SUMMER25 ").
   const clean = String(code || "").trim().toUpperCase();
   if (!clean) throw new Error("Invalid or expired discount code");
+  // Discounts is switched off for this shop in the platform's control room.
+  if (!(await shopHas(db, "discounts"))) throw new Error("This shop isn't taking discount codes right now");
   const snap = await db
     .collection("discounts")
     .where("code", "==", clean)
@@ -1353,8 +1357,10 @@ class PricingError extends Error {
 
 // Active automatic discounts (Discounts › Automatic): no code, applied by checkout itself.
 async function loadAutomaticDiscounts() {
+  if (!(await shopHas(db, "discounts"))) return [];
+  const setsOn = await shopHas(db, "pickthree");
   const snap = await db.collection("discounts").where("method", "==", "automatic").limit(50).get();
-  return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() })).filter(discount => !discountProblem(discount));
+  return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() })).filter(discount => !discountProblem(discount) && (setsOn || discount.type !== "set"));
 }
 
 // The public "automaticDiscounts" answer only: shared by every caller of one shop on this instance for 30 s (kept
@@ -1589,6 +1595,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const settings = knownSettings || (await db.collection("settings").doc("website").get()).data() || {};
   // Settings › General › Store status › Maintenance: every checkout path is priced here, so this stops them all.
   if (checkoutClosed(settings)) throw new PricingError("The shop is paused for maintenance, so checkout is closed for now. Please try again soon.", "store_closed");
+  // Gift cards is switched off for this shop: none are sold, and every card already bought is spent below as always.
+  if (!link && items.some(item => item.giftCard === true) && !featureOn(settings, "giftcards")) {
+    throw new PricingError("This shop isn't selling gift cards right now. Please remove it from your bag to check out.");
+  }
   // Digital D1: downloads are sold only to buyers in the shop's chosen countries (Settings › General › Digital
   // downloads; Canada and the US to start), read where the tax reads it (authoritativeTax): the delivery address, else
   // the billing one (a download-only bag); for pickup, the billing one. A payment link is the owner's own deal.
@@ -3446,7 +3456,7 @@ async function handleMyReferralCode(req, res) {
   const who = await orderRequestIdentity(req);
   if (!who?.email || who.email_verified !== true) return res.status(401).json({ error: "Please sign in." });
   const website = (await db.collection("settings").doc("website").get()).data() || {};
-  if (!referralProgram(website.referrals).on) return res.status(200).json({ code: "" });
+  if (!featureOn(website, "friend") || !referralProgram(website.referrals).on) return res.status(200).json({ code: "" });
   const code = await registerReferralCode(db, who.email);
   return res.status(200).json({ code, ...(await friendsOf(db, code)) });
 }
@@ -4245,6 +4255,8 @@ async function loadNotificationSettings() {
   try {
     const website = (await db.collection("settings").doc("website").get()).data() || {};
     merged.shopName = String(website.communications?.fromName || "").trim() || pressName(website, shopConfig.senderName);
+    // No email of a feature the control room has off.
+    merged = withoutFeatureEmails(merged, website);
   } catch (err) {
     console.warn("Failed to load the shop name for emails, using the deploy's:", err);
   }
@@ -4691,7 +4703,7 @@ async function handleOrderUpdated(event) {
     if (becamePaid && after.source !== "import") {
       try {
         const website = (await db.collection("settings").doc("website").get()).data() || {};
-        if (referralProgram(website.referrals).on) await registerReferralCode(db, after.customer.email);
+        if (featureOn(website, "friend") && referralProgram(website.referrals).on) await registerReferralCode(db, after.customer.email);
         if (after.referralCode) await rewardReferral(orderId);
       } catch (err) {
         console.error(`Could not handle tell-a-friend for ${orderId}:`, err);
@@ -5642,6 +5654,9 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // released = the book just stopped being "Coming soon": signups made on that page get "Out now" wording.
   // (backInStockSweep can't see the switch any more; it reads the releasePending stamp set below.)
   const stuckBefore = Date.now() - 15 * 60 * 1000;
+  // Back in stock emails, or Launches, is off: the people waiting stay on their list and nobody is written to.
+  const [launchesOn, restocksOn] = [await shopHas(db, "launches"), await shopHas(db, "backinstock")];
+  if (!launchesOn || !restocksOn) docs = docs.filter(doc => (released || doc.data().releasePending === true ? launchesOn : restocksOn));
   const restockSettings = await loadNotificationSettings();
   // /products/<slug> in a shop that doesn't sell books (src/shared/shopSells.ts productBase).
   const link = siteLink(`/${productBase(restockSettings.sells)}/${encodeURIComponent(book.slug || bookId)}`);
@@ -5943,6 +5958,8 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
 // Social posts whose time has come (plan 27.4): each is claimed, then sent once to each of its places.
 exports.socialPostSweep = onSchedule({ schedule: "every 5 minutes", name: "socialPostSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) }, async () => {
   if (!shopConfig.platformSocialUrl) return;
+  // Social posts is switched off: posts waiting to go out are held.
+  if (!(await shopHas(db, "social"))) return;
   const out = await social.runDuePosts();
   if (out.sent) console.log(`socialPostSweep: sent ${out.sent} post(s)`);
 });
@@ -6403,7 +6420,7 @@ exports.unpaidPaymentSweep = onSchedule(
 
     // Marketing › Newsletter: the next page of a newsletter that is sending (own try/catch; leased, so never twice).
     try {
-      const result = await runNewsletterIssues({
+      const result = !(await shopHas(db, "newsletter")) ? {} : await runNewsletterIssues({
         db, optOutId, compileEmailTemplate, escapeHtml,
         notificationSettings: await loadNotificationSettings(),
         unsubscribeUrl: await newsletterUnsubscribeLink(),

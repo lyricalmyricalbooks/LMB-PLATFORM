@@ -236,3 +236,22 @@ test("the platform's own jobs turn a way on with apply, named by who they are, a
   await assert.rejects(w.desk.apply({ shopId: "nope", way: "giving", on: true, by: "rollout" }), (e) => e.status === 404);
   await assert.rejects(w.desk.set(PRESS, { shopId: SHOP, way: "giving", on: true }), (e) => e.status === 403);
 });
+
+test("off with tickets sold: closed to anybody new and looked after; with none it simply goes; the website is told", async () => {
+  const w = await world();
+  await w.shopData.set(SHOP, "settings/website", { info: { name: "Moth" } });
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true });
+  await w.shopData.set(SHOP, "events/launch", { title: "Launch" });
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: false });
+  const closed = await w.shopData.get(SHOP, FEATURES_DOC);
+  assert.deepEqual([closed.ways, closed.closed], [{ events: true }, { events: true }]);
+  assert.deepEqual((await w.shopData.get(SHOP, "settings/website")).waysClosed, ["events"]);
+  assert.deepEqual((await w.registry.getShop(SHOP)).waysBeta, []);
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: true });
+  assert.equal((await w.shopData.get(SHOP, FEATURES_DOC)).closed, undefined);
+  assert.deepEqual((await w.shopData.get(SHOP, "settings/website")).waysClosed, []);
+  await w.shopData.remove(SHOP, "events/launch");
+  await w.desk.set(ADMIN, { shopId: SHOP, way: "events", on: false });
+  const gone = await w.shopData.get(SHOP, FEATURES_DOC);
+  assert.deepEqual([gone.ways, gone.closed], [{}, undefined]);
+});

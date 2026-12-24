@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PLANS } from "../setup/steps.js";
-import { stillThere, withClosed } from "./lookedAfter.js";
+import { closeOnWebsite, stillThere, withClosed } from "./lookedAfter.js";
 
 /** Where the shop's feature switches live in its own folder (admin-only, like platform/plan). */
 export const FEATURES_DOC = "platform/features";
@@ -214,6 +214,7 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
       const stamp = at();
       const who = typeof by === "string" && by ? by : "owner";
       await shopData.set(shopId, FEATURES_DOC, { ...saved, bookings: true, bookingsChangedAt: stamp, bookingsChangedBy: who });
+      await closeOnWebsite(shopData, shopId, "bookings", false);
       await registry.updateShop(shopId, { bookingsBeta: true });
       await log(shopId, "bookings-opened-by-owner", { by: who, to: true });
       return { shopId, on: true, changed: true };
@@ -242,6 +243,8 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
       // Times already booked are looked after: the shop keeps Bookings to see them through, and nobody new can book.
       const keep = !on && saved.bookings === true && (await stillThere(shopData, shopId, "bookings"));
       await shopData.set(shopId, FEATURES_DOC, { ...withClosed(saved, "bookings", keep), bookings: on || keep, bookingsChangedAt: stamp, bookingsChangedBy: by });
+      // Before the registry row, so a website that couldn't be told is tried again.
+      await closeOnWebsite(shopData, shopId, "bookings", !on);
       await registry.updateShop(shopId, { bookingsBeta: on });
       await log(shopId, "bookings-set", { by, to: on });
       return { shopId, on, changed: true };

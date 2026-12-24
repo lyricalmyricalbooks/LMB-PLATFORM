@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
 import { Handshake, Repeat, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
+import { featureOn } from "../../shared/featureSwitches";
 import { adminApi } from "./api";
 import { extrasData } from "./extrasApi";
 import { FormSection } from "./riso/FormKit";
@@ -46,11 +47,14 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
       toast.error("Couldn't save that. Check your connection and try again.");
     } finally { setBusy(null); }
   };
+  // One the platform has switched off isn't offered (featureSwitches.ts).
+  const offered = EXTRA_FEATURES.filter((f) => featureOn(settings, f.id));
+  if (!offered.length) return null;
   return (
     <FormSection title="Extra features" description="Turn on only what you'd use. The rest stays out of your way.">
       {settings === null
         ? <p className="rp-fk-hint" role="status">We couldn't read your switches. Reload the page to try again.</p>
-        : EXTRA_FEATURES.map((f) => <ExtraRow key={f.id} feature={f} on={isOn(f.id)} busy={settings === undefined || busy === f.id} onChange={(on) => { void set(f, on); }} onOpen={() => onOpen(f.id)} />)}
+        : offered.map((f) => <ExtraRow key={f.id} feature={f} on={isOn(f.id)} busy={settings === undefined || busy === f.id} onChange={(on) => { void set(f, on); }} onOpen={() => onOpen(f.id)} />)}
     </FormSection>
   );
 }

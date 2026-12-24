@@ -1,4 +1,5 @@
 import { fieldName, FieldStateContext, WholeNameContext } from "./fieldName";
+import { featureOn } from "../../../shared/featureSwitches";
 import { StudioPublish } from "./StudioPublish";
 import { StudioYoursPrompt } from "./StudioYoursPrompt";
 import { stillTheSample, yoursItems, type YoursItem, type YoursSpot } from "./yoursPrompt";
@@ -2965,7 +2966,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             )}
 
             <div hidden={leftTab !== "pages"}>
-              <StudioPages pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
+              <StudioPages blogOff={!featureOn(settings, "blog")} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest} newPageRequest={newPageRequest} onNewPage={openAddPage}

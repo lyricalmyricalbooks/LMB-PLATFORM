@@ -5374,3 +5374,18 @@ describe("multiple locations (plan 5, phase 6)", () => {
     expect(story.body.slots.length).toBeGreaterThan(0);
   });
 });
+
+describe("closed by the control room", () => {
+  test("nobody new can book, while a time already booked still opens and can be cancelled, and the owner keeps the page", async () => {
+    const t = setup();
+    await t.seed();
+    const { body } = await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-17", "10:00"), ...CUSTOMER });
+    await t.db.collection("platform").doc("features").set({ bookings: true, closed: { bookings: true } });
+    expect((await t.pub({ action: "bookingInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-17", "13:00"), name: "Bo", email: "bo@example.com" })).statusCode).toBeGreaterThanOrEqual(400);
+    expect([...t.db.store.keys()].filter((k) => k.startsWith("bookings/"))).toEqual(["bookings/booking001"]);
+    expect((await t.pub({ action: "bookingView", id: body.id, key: body.key })).statusCode).toBe(200);
+    expect((await t.pub({ action: "bookingCancel", id: body.id, key: body.key })).statusCode).toBe(200);
+    expect((await t.adm({ op: "saveSettings", settings: {} })).statusCode).not.toBe(403);
+  });
+});

@@ -21,7 +21,7 @@ import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { FEATURES_DOC } from "./bookingsBeta.js";
 import { PLANS } from "../setup/steps.js";
-import { stillThere, withClosed } from "./lookedAfter.js";
+import { closeOnWebsite, stillThere, withClosed } from "./lookedAfter.js";
 import { WAYS, waysIn } from "../shared/ways/ways.js";
 
 /** Where the owner's own switches are kept (Settings › General › Ways to sell). */
@@ -284,6 +284,8 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
           ways: Object.fromEntries(inShop.map((w) => [w, true])),
           waysChanged: { ...(saved.waysChanged ?? {}), [id]: { at: stamp, by } },
         });
+        // Before the registry row, so a website that couldn't be told is tried again.
+        await closeOnWebsite(shopData, shopId, id, !on);
         await registry.updateShop(shopId, { waysBeta: next });
       }
       if (ownerOff) await shopData.set(shopId, START_DOC, { ways: { ...(start.ways ?? {}), [id]: true } }, { fields: ["ways"] });

@@ -134,7 +134,7 @@ function rentalActions({
   // owner's switch (op `hint`). Only a hint for the link: every public action checks the real switches.
   async function tellWebsite() {
     try {
-      const live = (await featureOn({ forNew: true })) && (await readItems()).some((i) => i.status === "live");
+      const live = (await featureOn()) && (await readItems()).some((i) => i.status === "live");
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       const had = snap.exists ? snap.data() : null;

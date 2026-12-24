@@ -46,7 +46,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
-    f("nearyou", "In stock near you", "Which stockists have it.", "pin"),
+    f("nearyou", "In stock near you", "Google shows people nearby what is on the shelf.", "pin", "", { needs: "google" }),
     f("domains", "Own web addresses", "A web address of their own.", "globe", "Addresses already connected keep working. Nobody new can connect one.", ask("custom-domains", "all")),
   ] },
   { name: "Marketing", tint: "lilac", features: [
@@ -57,7 +57,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("welcome", "Welcome offer", "Something off the first order.", "gift", "Codes already sent still work until they run out.", { needs: "newsletter" }),
     f("campaign", "Campaign links", "A QR code for each poster or parcel.", "link", "Codes already printed still open the shop."),
     f("social", "Social posts", "Post a product now or later.", "image", "Posts waiting to go out are held."),
-    f("channels", "Sales channels", "Google, Instagram, Pinterest and TikTok.", "chart"),
+    f("channels", "Sales channels", "Google, Instagram, Pinterest and TikTok.", "chart", "Products already listed there stay listed. The page to add more goes."),
     f("searchcheck", "Search check", "What Google sees, and what is missing.", "search"),
   ] },
   { name: "Stock and money", tint: "mint", features: [

@@ -2,6 +2,7 @@
 // one the day before, unless the owner ticked it or sent the return in the Tax centre. The dates are the Tax centre's own
 // (src/shared/taxDates.ts). Never an amount: the email goes to a mailbox, the figures stay in the admin. Pure apart from
 // sendTaxDateReminders, which scheduledJobs.js calls with its readers; marks are saved only after the email went out.
+const { featureOn } = require("./shared/featureSwitches");
 const { taxDates } = require("./shared/taxDates");
 const { salesTaxSetupOf } = require("./shared/salesTaxSetup");
 
@@ -45,6 +46,8 @@ async function sendTaxDateReminders({ db, readTaxCenter, country, now, send, lin
   // No stockroom, no Tax centre to tick a date off in.
   if (taxCenter === undefined) return 0;
   const websiteSnap = await db.collection("settings").doc("website").get();
+  // Tax and bookkeeping is switched off: no Tax centre to open either.
+  if (!featureOn(websiteSnap.exists ? websiteSnap.data() : null, "tax")) return 0;
   const salesTax = salesTaxSetupOf(websiteSnap.exists ? websiteSnap.data() : {});
   if (!taxCenter && !salesTax?.registered) return 0;
   // Someone paid royalties or for their work needs a year-end slip (yearSlips.ts); makers paid only for goods don't.

@@ -180,10 +180,15 @@ service cloud.firestore {
           allow write: if isAdmin();
         }
       }
+      function samePlatformList(name) {
+        return request.resource.data.get(name, []) == (resource == null ? [] : resource.data.get(name, []));
+      }
       match /settings/{docId} {
         allow read: if true;
         // bookOwners is read by the stockroom's file rules to let an author in: never written from a browser.
-        allow write: if isAdmin() && docId != 'bookOwners';
+        // featuresOff and waysClosed are the platform's (which features the control room has off): no browser changes them.
+        allow create, update: if isAdmin() && docId != 'bookOwners' && (docId != 'website' || (samePlatformList('featuresOff') && samePlatformList('waysClosed')));
+        allow delete: if isAdmin() && docId != 'bookOwners' && docId != 'website';
       }
       // URL redirects in numbered pages of 500 (plan 5.6; features/site/redirects.ts): public like settings/redirects,
       // written by the admin, pages 1 to 10 only.

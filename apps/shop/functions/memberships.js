@@ -219,7 +219,7 @@ function membershipActions({
     try {
       // The Membership link shows only while there is a plan to join (8 December 2026): before, it showed as soon as
       // the switch was on and led to "We aren't taking new members right now".
-      const live = (await featureOn({ forNew: true })) && (await listPlans()).length > 0;
+      const live = (await featureOn()) && (await listPlans()).length > 0;
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       if (snap.exists && (snap.data().membershipsLive === true) !== live) await ref.set({ membershipsLive: live }, { merge: true });

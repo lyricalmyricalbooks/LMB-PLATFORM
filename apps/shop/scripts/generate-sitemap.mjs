@@ -15,10 +15,12 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 // Sale and release days follow the shop's own clock (shopTimeZone.ts, merchantFeed.mjs), read from the profile as on a page.
 globalThis.__SHOP_PROFILE__ ??= readShopProfileSync();
 const siteUrl = await shopSiteUrl();
-const [{ books, pages: allPages, settings, reviews }, journalPosts] = await Promise.all([
+const [{ books, pages: allPages, settings, reviews }, journalPostsRead] = await Promise.all([
   readPublicStorefront(),
   shopDocumentsBase().then(base => readPublishedPosts(base)),
 ]);
+// No blog while the platform's control room has it off.
+const journalPosts = createRequire(import.meta.url)('../functions/shared/featureSwitches.js').featureOn(settings, 'blog') ? journalPostsRead : [];
 // Blog posts dated after today wait for their day (pageLive); the fingerprint below sees every page and changes that day.
 const pages = allPages.filter(page => pageLive(page));
 // A Services shop's products stay out of the site map, the page drawings, the feeds and llms.txt (sitemapData.mjs).

@@ -236,7 +236,7 @@ function givingActions({
   // `givingTips` (the tip percents, empty when tips are off) tells the checkout page whether to ask for a tip.
   async function tellWebsite() {
     try {
-      const live = await featureOn({ forNew: true });
+      const live = await featureOn();
       const settings = await readSettings();
       const tips = live && settings.checkoutTip ? settings.tipPercents : [];
       const ref = db.collection("settings").doc("website");

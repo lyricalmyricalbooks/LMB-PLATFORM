@@ -40,6 +40,7 @@ import { AppVerificationError } from "../lib/appVerification";
 import { StorefrontThemeStyle } from "./features/site/StorefrontThemeStyle";
 import { ExpressCheckoutBar } from "./components/ExpressCheckoutBar";
 import { accountsEnabled } from "./features/site/customerAccounts";
+import { withFeaturesOff } from "../shared/featureSwitches";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
 import { sellerName, soldByWords } from "./features/site/sellerLine";
 import { shopName } from "./features/site/shopIdentity";
@@ -380,7 +381,7 @@ export function Checkout() {
         // check the shop makes, so it equals a Firestore read now); otherwise the live Firestore reads. The server
         // still prices every payment and checkout confirms a changed total before charging.
         const file = await currentStorefrontData(fetchStorefrontDataFile, publicApi.getCatalogVersion, { fresh: true });
-        const [profiles, siteSettings, bookList] = file ? await Promise.all([
+        const [profiles, readSettings, bookList] = file ? await Promise.all([
           shippingProfilesFrom(file) || adminApi.getShippingProfiles(),
           withTryout(publicApi.publicSettingsFrom(file.settings as any)),
           file.books as any[],
@@ -390,6 +391,8 @@ export function Checkout() {
           // Same ID-ordered reader as the shop, so books saved without createdAt are not missing here.
           loadCatalog((size, cursor) => adminApi.getStorefrontBooks(size, cursor))
         ]);
+        // Features the control room has off read as ones the shop never set up.
+        const siteSettings = withFeaturesOff(readSettings);
         setShippingProfiles(profiles);
         setTaxRates(activeTaxRates(siteSettings));
         setBooks(bookList);
