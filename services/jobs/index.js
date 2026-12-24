@@ -2,7 +2,7 @@
 // stops running.
 //
 //   JOBS                      every scheduled job in the code, with how often it is meant to run
-//   createJobs({ store, email, alertTo, now })
+//   createJobs({ store, email, alertTo, waiting, now })
 //     runJob(name, fn)        runs one job and records it: { name, startedAt, finishedAt, ms, ok, error, summary }.
 //                             Never throws: a failed job is a run with ok false (the hosted scheduler reads `ok`).
 //                             Each job keeps its last 50 runs. After a run it checks the other jobs are on time (at
@@ -10,6 +10,9 @@
 //     jobsStatus({ now })     each job: its last run, last success, how long it took, and `late` when the last run
 //                             started more than twice its gap ago. A job that has never run is `never`, not late: until
 //                             a schedule calls it, nothing could have run it.
+//                             `waitsOn` says a job isn't in trouble, only waiting for someone to switch something on:
+//                             "switch" (it is in `waiting`, so nothing calls it) or "email" (the only thing its last run
+//                             couldn't do was send an email, while email sending is off).
 //     alertLate({ now })      emails the alert address (HEALTH_ALERT_TO, the health checks' address) once for each job
 //                             that has gone late; it emails again only after the job has run on time and gone late again
 //
@@ -18,10 +21,13 @@
 //           add(name, run) keeps the newest KEEP_RUNS per job; list(name, { limit }) -> runs, newest first;
 //           getState(name) / setState(name, state): whether the late alert was sent
 //   email   sendPlatform(message) (services/email)
+//   waiting the jobs whose schedule is paused, { name: … } (server/jobs.js waitingJobs): never late
 //   alertTo the platform's alert address; without it nothing is emailed and the page still shows the late jobs
 //
 // The hosted schedules wrap each job: `jobs.runJob("health-checks", () => realHealth({ job: "checks" }))`; server/jobs.js
 // gives every job here its runner and server/schedules.js its time (a test fails when one is missing).
+import { EMAIL_OFF } from "../settings.js";
+
 export const KEEP_RUNS = 50;
 export const LATE_TIMES = 2;
 export const JOB_LATE = "job-late";
@@ -105,8 +111,17 @@ export function drillSummary(result) {
   return summaryOf(result);
 }
 
-export function createJobs({ store, email = null, alertTo = null, now = () => new Date() }) {
+/**
+ * True when every failure a run names is "email sending is off". Runs list their failures with ";" between them, so one
+ * shop's real trouble next to an unsent email still counts as trouble (and so does a list cut short).
+ */
+export const onlyEmailOff = (error) => Boolean(error) && String(error).split(/;\s*/).every((one) => one.includes(EMAIL_OFF));
+
+export function createJobs({ store, email = null, alertTo = null, waiting = {}, now = () => new Date() }) {
   if (!store) throw new Error("the jobs page needs its run log");
+
+  const isLate = (job, last, nowMs) => !waiting[job.name] && Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
+  const waitsOn = (job, last, late) => (waiting[job.name] ? "switch" : last && !late && last.ok === false && onlyEmailOff(last.error) ? "email" : null);
 
   async function statusRows(at, newestOnly, prefetchedSummaries = null) {
     const nowMs = at.getTime();
@@ -116,12 +131,13 @@ export function createJobs({ store, email = null, alertTo = null, now = () => ne
       if (summaries) {
         const entry = summaries[job.name] ?? null;
         const last = entry?.lastRun ?? null;
-        const late = Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
+        const late = isLate(job, last, nowMs);
         rows.push({
           name: job.name, words: job.words, every: job.every,
           lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,
           lastSuccessAt: entry?.lastSuccessAt ?? null,
           late,
+          waitsOn: waitsOn(job, last, late),
           never: !last,
           runs: last ? 1 : 0,
         });
@@ -130,12 +146,13 @@ export function createJobs({ store, email = null, alertTo = null, now = () => ne
       const runs = await store.list(job.name, { limit: newestOnly ? 1 : KEEP_RUNS });
       const last = runs[0] ?? null;
       const lastOk = runs.find((run) => run.ok) ?? null;
-      const late = Boolean(last) && nowMs - Date.parse(last.startedAt) > LATE_TIMES * job.every * 60_000;
+      const late = isLate(job, last, nowMs);
       rows.push({
         name: job.name, words: job.words, every: job.every,
         lastRun: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, ms: last.ms, ok: last.ok, error: last.error ?? null, summary: last.summary ?? "" } : null,
         lastSuccessAt: lastOk?.startedAt ?? null,
         late,
+        waitsOn: waitsOn(job, last, late),
         never: !last,
         runs: runs.length,
       });
@@ -196,7 +213,7 @@ export function createJobs({ store, email = null, alertTo = null, now = () => ne
         result = await fn();
         if (result && typeof result === "object" && result.ok === false) {
           ok = false;
-          error = plainError(result.error ?? "it finished but said something went wrong");
+          error = plainError(result.error ?? (typeof result.detail === "string" && result.detail ? result.detail : null) ?? "it finished but said something went wrong");
         } else if (Array.isArray(result) && failedEntries(result).length) {
           // Every shop failing (a refused key, a provider down) must not show as a run that went well.
           const failed = failedEntries(result);

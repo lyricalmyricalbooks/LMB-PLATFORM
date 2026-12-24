@@ -35,7 +35,7 @@ import { platformSettings } from "../settings.js";
 import { recordDay } from "../../control-room/thirtyDays.js";
 
 /** `projectId`: the platform project; the hosted jobs server passes its own (server/jobs.js). */
-export async function realHealth({ job, env = process.env, fetch = globalThis.fetch, token = gcloudToken, projectId = PLATFORM_PROJECT, print = console.log }) {
+export async function realHealth({ job, env = process.env, fetch = globalThis.fetch, token = gcloudToken, projectId = PLATFORM_PROJECT, waiting = {}, print = console.log }) {
   if (!["checks", "nightly", "drill", "botcheck"].includes(job)) throw new Error('say which job to run: "checks", "nightly", "drill" or "botcheck"');
   if (job !== "nightly" && !env.HEALTH_ALERT_TO) throw new Error("HEALTH_ALERT_TO is not set");
   const platform = firestoreClient({ fetch, token, projectId });
@@ -54,12 +54,17 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   });
   if (job === "nightly") {
     const { signups } = firestoreSignupStores(platform);
-    await alertStuckSignups({ signups, notify, alertTo: env.HEALTH_ALERT_TO });
+    // Only a note about sign-ups: one that can't be sent must never make the night's copies look like they failed.
+    await alertStuckSignups({ signups, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => console.error(`the stuck sign-ups note wasn't sent: ${error.message}`));
     return nightly;
   }
   if (job === "drill") {
     const google = googleClients({ fetch, token });
-    return runRestoreDrill({ registry, backups: google.backups, firestore: google.firestore, notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
+    // Written down like any other job's run, so "What runs by itself" shows how the drill went, not only that it was asked for.
+    let result = null;
+    const run = await createJobs({ store: firestoreJobRuns(platform), waiting }).runJob("restore-drill", async () => (result = await runRestoreDrill({ registry, backups: google.backups, firestore: google.firestore, notify, config: { alertTo: env.HEALTH_ALERT_TO }, print })));
+    if (!result) throw new Error(run.error);
+    return result;
   }
   if (job === "botcheck") {
     await runBotCheckWatch({ registry, google: googleClients({ fetch, token }), platformState: firestorePlatformState(platform), notify, config: { alertTo: env.HEALTH_ALERT_TO }, print });
@@ -70,7 +75,7 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   const state = firestorePlatformState(platform);
   await republishStatus({ registry, platform, state });
   // Today's square on Behind the scenes' 30-day strips (control-room/thirtyDays.js). Never fails the checks.
-  const jobs = await createJobs({ store: firestoreJobRuns(platform) }).jobsStatus({ newestOnly: true }).catch(() => null);
+  const jobs = await createJobs({ store: firestoreJobRuns(platform), waiting }).jobsStatus({ newestOnly: true }).catch(() => null);
   await recordDay({ rows: await registry.listShops(), jobs, state }).catch((error) => print(`The day's record wasn't kept: ${error.message}`));
   // An update that shops started failing right after stops by itself (releaseGuard.js).
   const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));

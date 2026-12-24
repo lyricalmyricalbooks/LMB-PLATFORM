@@ -35,7 +35,7 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ### Click-to-edit, structure and search
 - New storefront regions carry `data-studio-target` + `data-studio-label` (or `regionProps` in every layout); `studioTargets.test.ts`, `studio/targetLabels.ts`, `elementCatalog.test.ts`. Header parts inside `<header>`, footer inside `<footer>`, pop-overs `role="dialog"` (+ `STUDIO_OVERLAYS`, `useStudioOverlay`).
-- New `STYLE_GROUPS`/`COPY_SCHEMA` groups go under a heading in `studio/settingsMap.ts` (`settingsMap.test.ts`).
+- New `STYLE_GROUPS`/`COPY_SCHEMA` groups go under a heading in `studio/settingsMap.ts` (`settingsMap.test.ts`). Every new setting gets a line with a short name in `studio/styleTopics.ts`, under the thing it changes (`styleTopics.test.ts`).
 
 ### Preview pipeline
 - Receivers follow Studio only through `subscribePreview` (`previewSubscribe.test.ts`); snapshots stay clone-safe (`toCloneable`).

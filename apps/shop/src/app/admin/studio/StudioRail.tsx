@@ -9,7 +9,7 @@ type Workspace = { id: RailTab; label: string; short: string; Icon: typeof Palet
  */
 export const WORKSPACES: Workspace[] = [
   { id: "sections", label: "Page", short: "Page", Icon: LayoutList, hint: "This page's sections, top to bottom: add, arrange and edit them" },
-  { id: "essentials", label: "Basics", short: "Basics", Icon: Sparkles, hint: "Name, logo, colours, fonts and the first steps", home: "style" },
+  { id: "essentials", label: "First steps", short: "First steps", Icon: Sparkles, hint: "Name, logo, colours, fonts and the first steps", home: "style" },
   { id: "style", label: "Style", short: "Style", Icon: Palette, hint: "The whole shop's look: colours, fonts, buttons and every part" },
   { id: "pages", label: "Pages", short: "Pages", Icon: FileText, hint: "About, Contact, policies and the menus that reach them" },
   { id: "menus", label: "Menus", short: "Menus", Icon: Navigation, hint: "Menus, shop categories and their order", home: "pages" },
@@ -18,16 +18,16 @@ export const WORKSPACES: Workspace[] = [
 ];
 /** The rail's buttons, in order. */
 export const RAIL_TABS = WORKSPACES.filter(w => !w.home);
-/** The rail button a workspace lights up (Basics → Style, Menus → Pages). */
+/** The rail button a workspace lights up (First steps → Style, Menus → Pages). */
 export const railHome = (tab: RailTab): RailTab => WORKSPACES.find(w => w.id === tab)?.home || tab;
-/** The workspaces that share one rail button, in the switch's order (Basics before Every setting). */
+/** The workspaces that share one rail button, in the switch's order (First steps before Every setting). */
 export const workspaceGroup = (tab: RailTab): Workspace[] => {
   const home = railHome(tab);
   return WORKSPACES.filter(w => w.id === home || w.home === home);
 };
 export const workspaceLabel = (tab: RailTab) => WORKSPACES.find(w => w.id === tab)?.label || tab;
 
-/** The switch at the top of a panel whose rail button holds two workspaces (Style: Basics · Every setting). */
+/** The switch at the top of a panel whose rail button holds two workspaces (Style: First steps · Every setting). */
 export function WorkspaceSwitch({ active, onSelect, onLooks }: { active: RailTab; onSelect: (id: RailTab) => void; /** Back to the ready looks (a computer's Look). */ onLooks?: () => void }) {
   const group = workspaceGroup(active);
   if (group.length < 2) return null;

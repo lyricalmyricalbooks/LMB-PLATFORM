@@ -44,6 +44,14 @@ function corner(design: any): CSSProperties {
   };
 }
 
+/** How far down a card's own tags (top left) start, so they never cover a sold-out badge in that corner. 0 = nothing in the way. */
+export function soldOutCornerRoom(design: any): number {
+  const look = soldOutLook(design);
+  if (look === "stamp" || look === "band" || String(design?.soldOutBadgePosition || "top-left") !== "top-left") return 0;
+  const words = size(design, look === "tag" ? 14 : look === "pill" ? 12 : 8);
+  return Math.ceil(look === "tag" ? words * 2.23 + 12 : look === "pill" ? words * 2.2 + 22 : words * 1.5 + 30);
+}
+
 const size = (design: any, auto: number, scale = 1) => {
   const n = Number(design?.soldOutBadgeSize);
   return Number.isFinite(n) && n > 0 ? n : Math.round(auto * scale);

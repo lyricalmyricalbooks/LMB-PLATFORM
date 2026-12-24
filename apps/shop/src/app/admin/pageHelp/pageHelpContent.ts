@@ -116,6 +116,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
+  points: {
+    intro: "Customers earn points when they buy. Enough points turn into money off, sent to them by email.",
+    parts: [
+      { title: "The way to a reward", text: "What they spend, and what they get for it. Change sets both.", at: ["$.pp-path"] },
+      { title: "A birthday treat", text: "Money off once a year, for customers who add their day to their account.", at: ["$.pp-bday"] },
+      { title: "Bonus weeks", text: "Pick a quiet week when points count double or triple.", at: ["Double points", "Triple points"] },
+      { title: "Closest to a reward", text: "Who is nearly there. Tap someone to see their card, or to add points by hand.", at: ["$.pp-list"] },
+    ],
+  },
   trade: {
     intro: "Shops that resell what you make. They sign in on your website, see your trade prices and order many things at once.",
     parts: [
@@ -544,9 +553,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Sell at a fair, a market or your counter. It keeps selling when the signal drops.",
     parts: [
       { title: "Books", text: "Tap a book to add it to the cart.", at: ["$.rp-till-grid"] },
-      { title: "Cart", text: "What's being bought. Charge opens the payment sheet.", at: ["Cart"] },
+      { title: "Cart", text: "What's being bought. Hold puts a sale aside while you serve someone else, and Charge takes the payment.", at: ["Cart"] },
+      { title: "Add the customer", text: "See the store credit, gift cards and rewards they can use on this sale.", at: ["$.rp-till-addwho"] },
       { title: "Till-only items", text: "Things you sell only at the till, like bags or badges. They're in More.", at: ["Till-only items", "More"] },
-      { title: "End of day", text: "Count the cash and see the day's takings.", at: ["End of day"] },
+      { title: "End of day", text: "Count the cash and see the day's takings and who sold what.", at: ["End of day"] },
     ],
   },
   "stockroom/shipping": {

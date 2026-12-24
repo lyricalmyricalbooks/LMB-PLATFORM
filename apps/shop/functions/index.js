@@ -114,6 +114,8 @@ const cartReminderWords = require("./shared/cartReminders");
 const { noteCartBought } = require("./cartReminderJobs");
 const { sendWelcome, noteWelcomeUsed, welcomeOfferActions } = require("./welcomeOfferJobs");
 const { WELCOME_OFFER_WORDS, bodyWithoutLastDay } = require("./shared/welcomeOffer");
+const { runBirthdayTreats } = require("./birthdayTreatJobs");
+const { BIRTHDAY_WORDS } = require("./shared/birthdayTreat");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -2348,7 +2350,8 @@ const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
 });
 
 // A signed-in customer's saved products, addresses, gift cards, points and trade account, on every device they use.
-const { handleAccountHome, handleAccountSaved, handleAccountAddresses } = customerAccountActions({
+const { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
+  sign: () => shopSign(),
   db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
 });
 
@@ -2816,6 +2819,12 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
 const handleCreateGuestOrder = createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto });
 
+// Sell in person: store credit, gift cards, rewards and points at the counter (tillTabs.js).
+const { handleTill } = require("./tillTabs").tillTabs({
+  db, requireAdmin, shopTestMode: () => shopTestMode(), today: () => shopDate(), publicErrorMessage,
+  givePoints: (...args) => bookingDesk.tillPointsFor(...args), pointsOf: (email) => bookingDesk.tillPointsOf(email),
+});
+
 const CHECKOUT_FUNCTION_ACTIONS = {
   shopHelper: handleShopHelper,
   shopActions: handleShopActions,
@@ -2875,6 +2884,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   accountHome: handleAccountHome,
   accountSaved: handleAccountSaved,
   accountAddresses: handleAccountAddresses,
+  accountBirthday: handleAccountBirthday,
   orderReceipt: handleOrderReceipt,
   returnLabel: handleReturnLabel,
   stockistPricing: handleStockistPricing,
@@ -2887,6 +2897,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   paymentLink: handlePaymentLink,
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
+  till: handleTill,
+  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage }).handlePointsPage,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -4035,6 +4047,8 @@ const DEFAULT_NOTIFICATIONS = {
   abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
   // Newsletter › Welcome offer, off by default (functions/welcomeOfferJobs.js).
   welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
+  // Points › A birthday treat, off by default (functions/birthdayTreatJobs.js).
+  birthday_treat: { ...BIRTHDAY_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -5957,10 +5971,12 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
       // Keep in touch (plan 4, 5.4): welcome, birthday and "we miss you" emails.
       const kept = await bookingDesk.sweepKeepInTouch().catch(err => { console.warn("bookingSweep: keep in touch failed:", err?.message || err); return {}; });
       if (kept.welcomed || kept.birthdays || kept.missed) console.log(`bookingSweep: ${kept.welcomed} welcome, ${kept.birthdays} birthday, ${kept.missed} we-miss-you emails sent`);
-      // Loyalty points (plan 4, 5.5): visits and paid orders earn once each; rewards go out as one-use codes.
-      const points = await bookingDesk.sweepLoyalty().catch(err => { console.warn("bookingSweep: loyalty points failed:", err?.message || err); return {}; });
-      if (points.visits || points.orders || points.rewards) console.log(`bookingSweep: points for ${points.visits} visits and ${points.orders} orders, ${points.rewards} rewards sent`);
     }
+  }
+  if (every15) {
+    // Points, for any shop that switched them on: visits and paid orders earn once each; rewards go out as one-use codes.
+    const points = await bookingDesk.sweepLoyalty().catch(err => { console.warn("bookingSweep: loyalty points failed:", err?.message || err); return {}; });
+    if (points.visits || points.orders || points.rewards) console.log(`bookingSweep: points for ${points.visits} visits and ${points.orders} orders, ${points.rewards} rewards sent`);
   }
   const [eventsOn, rentalsOn, givingOn, membershipsOn] = await Promise.all([
     eventDesk.featureOn(), rentalDesk.featureOn(), givingDesk.featureOn(), membershipDesk.featureOn(),
@@ -6443,6 +6459,20 @@ exports.unpaidPaymentSweep = onSchedule(
         if (result.sent || result.skipped) console.log("unpaidPaymentSweep: bring people back", result);
       }
     } catch (err) { console.error("unpaidPaymentSweep: bring people back emails failed:", err.message); }
+
+    // The birthday treat, once a day from nine in the shop's morning, when switched on (own try/catch).
+    try {
+      const notificationSettings = await loadNotificationSettings();
+      if (notificationSettings.birthday_treat?.enabled === true) {
+        const result = await runBirthdayTreats({
+          db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId, footerAddress,
+          sign: shopSign, language: emailFrench.shopLanguage, unsubscribeUrl: await newsletterUnsubscribeLink(),
+          shopDay: ms => yearlyShopDay(ms, shopTimeZone()), shopHour: ms => Number(new Intl.DateTimeFormat("en-GB", { timeZone: shopTimeZone(), hour: "2-digit", hourCycle: "h23" }).format(ms)),
+          sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
+        });
+        if (result.sent || result.skipped) console.log("unpaidPaymentSweep: birthday treats", result);
+      }
+    } catch (err) { console.error("unpaidPaymentSweep: birthday treats failed:", err.message); }
 
     // Payment link reminders two days before a link closes (plan 21.5; own try/catch).
     try {

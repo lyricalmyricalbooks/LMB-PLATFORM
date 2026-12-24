@@ -244,31 +244,33 @@ export const JOB_NAMES = Object.freeze({
 });
 const JOB_ICONS = [[/address/, "globe"], [/backup|keep-times|deletion|restore/, "box"], [/bot|banned|self-checks|health|watch|look|checkup/, "search"], [/chitchats/, "truck"], [/speed|scores/, "run"], [/mailchimp|note|summary|messages|terms|tips|setup-clock/, "mail"], [/paid|cost|usage|bank|book|income|texts|helper|switch/, "card"], [/app|connect/, "link"], [/shop|closing/, "shops"]];
 const jobIcon = (name) => JOB_ICONS.find(([is]) => is.test(name))?.[1] ?? "clock";
-const JOB_TINT = { good: "mint", bad: "alert", none: "paper" };
+const JOB_TINT = { good: "mint", bad: "alert", warn: "apricot", none: "paper" };
 const everyWords = (minutes) => (minutes < 60 ? `Every ${minutes} minutes` : minutes < 1440 ? (minutes === 60 ? "Every hour" : `Every ${minutes / 60} hours`) : minutes < 7 * 1440 ? "Every day" : minutes < 28 * 1440 ? "Every week" : "Every month");
-const jobState = (job) => (job.late ? ["bad", "Late"] : job.never ? ["none", "Hasn’t run yet"] : job.lastRun?.ok ? ["good", "On time"] : ["bad", "Didn’t work"]);
+const JOB_WAITS = { switch: ["none", "Switched off"], email: ["warn", "Waiting for email"] };
+const jobState = (job) => JOB_WAITS[job.waitsOn] ?? (job.late ? ["bad", "Late"] : job.never ? ["none", "Hasn’t run yet"] : job.lastRun?.ok ? ["good", "On time"] : ["bad", "Didn’t work"]);
 const plainShop = (words) => String(words).replace(/\bpress(es)?\b/gi, (word, more) => `${word[0] === "P" ? "S" : "s"}hop${more ? "s" : ""}`);
 
 /** The daily jobs: the ones to look at first, then by how often they run. */
 export function renderAutomatic({ el, jobs, slo = null, onRun }) {
-  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
+  const groups = [["Needs a look", (j) => jobState(j)[0] === "bad"], ["Waiting for email", (j) => j.waitsOn === "email"], ["All day long", (j) => j.every < 1440], ["Every day", (j) => j.every < 7 * 1440], ["Every week or month", () => true]];
   const left = [...jobs];
-  const n = { good: 0, bad: 0, none: 0 };
+  const n = { good: 0, bad: 0, warn: 0, none: 0 };
   for (const job of jobs) n[jobState(job)[0]] += 1;
   const total = jobs.length ? figureTile({ el }, { title: n.bad ? "Needs a look" : "Running by itself", figure: `${n.good} of ${jobs.length}`, lead: n.bad ? `jobs ran on time. ${plural(n.bad, "one")} didn’t.`.replace(/(\d+) ones/, "$1") : "jobs ran on time.", tint: n.bad ? "apricot" : "mint" },
-    split({ el }, [{ words: `${n.good} on time`, n: n.good, tint: "ink" }, { words: `${n.bad} late or stopped`, n: n.bad, tint: "alert" }, { words: `${n.none} not run yet`, n: n.none, tint: "paper" }], "How the jobs are doing")) : null;
+    split({ el }, [{ words: `${n.good} on time`, n: n.good, tint: "ink" }, { words: `${n.bad} late or stopped`, n: n.bad, tint: "alert" }, { words: `${n.warn} waiting for email`, n: n.warn, tint: "sky" }, { words: `${n.none} not running yet`, n: n.none, tint: "paper" }], "How the jobs are doing")) : null;
   const tiles = groups.map(([title, mine]) => {
     const list = left.filter(mine);
     for (const job of list) left.splice(left.indexOf(job), 1);
     if (!list.length) return null;
-    return board({ el }, { title, aside: title === "Needs a look" ? null : plural(list.length, "job") }, rows({ el }, list.map((job) => {
+    return board({ el }, { title, aside: title === "Needs a look" ? null : plural(list.length, "job"), lead: title === "Waiting for email" ? "They ran, but had an email to send and Colophon’s email isn’t switched on yet. It’s on the Launch list." : null }, rows({ el }, list.map((job) => {
       const [level, words] = jobState(job);
       const name = JOB_NAMES[job.name] ?? plainShop(job.words);
       return {
         mark: jobIcon(job.name), tint: JOB_TINT[level], title: name, sub: [everyWords(job.every), job.lastRun ? `last ${agoWords(job.lastRun.startedAt)}` : ""].filter(Boolean).join(", "), level, words,
         more: [
           para({ el }, `${plainShop(job.words)}.`),
-          job.lastRun && !job.lastRun.ok ? para({ el }, `What it said: ${job.lastRun.error ?? "nothing"}${job.lastSuccessAt ? `. It last worked ${agoWords(job.lastSuccessAt)}.` : ""}`) : null,
+          job.waitsOn === "switch" ? para({ el }, "It starts by itself once what it needs is switched on. Until then nothing calls it.") : null,
+          !job.waitsOn && job.lastRun && !job.lastRun.ok ? para({ el }, `What it said: ${job.lastRun.error ?? "nothing"}${job.lastSuccessAt ? `. It last worked ${agoWords(job.lastSuccessAt)}.` : ""}`) : null,
           job.canRun ? el("div", { className: "cr-run-actions" }, outline({ el }, "Run it now", () => onRun(job, name))) : null,
         ].filter(Boolean),
       };

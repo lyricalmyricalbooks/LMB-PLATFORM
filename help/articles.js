@@ -222,10 +222,9 @@ export const ARTICLES = Object.freeze([
     id: "booking-loyalty", side: "services",
     topic: "Selling",
     question: "How do I keep clients coming back?",
-    answer: ["These run by themselves once you turn them on under Hours & rules. Anyone who unsubscribed gets none."],
+    answer: ["These run by themselves once you turn them on under Hours & rules. Anyone who unsubscribed gets none. Points for each visit have their own page, Customers › Points."],
     steps: [
       "Keep in touch. A welcome after a first visit, a birthday note and a \"we miss you\" email.",
-      "Loyalty points. Clients earn them on visits and orders, then get a money-off code.",
       "Promo texts. One text, in the daytime, to clients who ticked \"Text me offers\".",
     ],
     where: ["Bookings › Hours & rules"],
@@ -952,6 +951,21 @@ export const ARTICLES = Object.freeze([
     plans: ["stockroom"],
   },
   {
+    id: "till-customer", side: "products",
+    topic: "Stockroom",
+    question: "Can customers use store credit or a gift card in person?",
+    answer: ["Yes. Add the customer to the sale and the till shows what they can use. This needs a signal; the rest of the till works without one."],
+    steps: [
+      "On the Till, press Add the customer and type their name, email or phone.",
+      "Press Charge, then switch on the credit, gift card or reward they want to use.",
+      "For a gift card on its own, press Scan or type a gift card.",
+      "Choose how they pay the rest.",
+      "To serve someone else first, press Hold and give the sale a name.",
+      "To see who sold what, open More and add names under Who's selling.",
+    ],
+    plans: ["stockroom"],
+  },
+  {
     id: "stock-everywhere", side: "products",
     topic: "Stockroom",
     question: "How do I keep my stock right on the website and in the stockroom?",
@@ -1059,6 +1073,19 @@ export const ARTICLES = Object.freeze([
       "Answer shops that ask from your website. They wait on the same page.",
     ],
     where: ["Customers › Trade accounts"],
+  },
+  {
+    id: "points",
+    topic: "Selling",
+    question: "How do I thank customers who come back?",
+    answer: ["Turn on Points. Customers earn them when they buy, online or at the till, and get a money-off code by email when they have enough."],
+    steps: [
+      "Turn on Points in Settings, under What you offer.",
+      "Open Customers › Points. Press Change to say what they spend and what they get off.",
+      "Press Pick a week to make points count double or triple on quiet days.",
+      "Turn on A birthday treat to send money off once a year. Customers add the day in their account.",
+    ],
+    where: ["Customers › Points"],
   },
   {
     id: "change-paid-order",

@@ -1,4 +1,8 @@
 // ── A small in-memory Firestore: enough for the triggers under test ──────────────────────────
+/** As Firestore's own `merge: true`: maps join key by key, everything else is replaced. */
+const isMap = (v) => Object.prototype.toString.call(v) === "[object Object]" && Object.getPrototypeOf(v) === Object.prototype;
+const deepMerge = (old, next) => Object.entries(next).reduce((out, [k, v]) => ({ ...out, [k]: isMap(v) && isMap(out[k]) ? deepMerge(out[k], v) : v }), old);
+
 export function makeDb(seed = {}) {
   const store = new Map(Object.entries(seed));
   let auto = 0;
@@ -9,7 +13,7 @@ export function makeDb(seed = {}) {
     const ref = {
       id, path: key,
       async get() { const data = store.get(key); return { exists: data !== undefined, id, ref, data: () => clone(data), get: f => dig(data, f) }; },
-      set(d, opts) { store.set(key, opts?.merge ? { ...(store.get(key) || {}), ...clone(d) } : clone(d)); return Promise.resolve(); },
+      set(d, opts) { store.set(key, opts?.merge ? deepMerge(store.get(key) || {}, clone(d)) : clone(d)); return Promise.resolve(); },
       update(d) { if (!store.has(key)) return Promise.reject(new Error('NOT_FOUND')); store.set(key, { ...store.get(key), ...clone(d) }); return Promise.resolve(); },
       delete() { store.delete(key); return Promise.resolve(); },
     };
