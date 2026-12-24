@@ -67,7 +67,7 @@ Today or in its counts, except before the first real shop.
   its free address (`services/domains` `standIn`) and move back by themselves once its own address works.
 - **Money** (`ui/moneyUi.js`): This month is what each paying shop pays beside what it costs, and what that leaves
   (`moneyMonth.js`, `GET /api/control/money-month`); a second currency has its own total. Bills lists every shop's bills
-  from Stripe (`GET /api/control/bills`, `billing.recentBills`). Costs, Tax, and Prices and offers follow. A new price
+  from Stripe (`GET /api/control/bills`, `billing.recentBills`). Costs, Tax, and Prices follow. A new price
   setting gets its plain words in `PRICE_TILES`; without them it shows the server's own.
   Costs also has **Turn AI off**, the one switch for every shop's AI and for Ask here (`switchAi`, the flag `shop-helper-calls`).
 - **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health
