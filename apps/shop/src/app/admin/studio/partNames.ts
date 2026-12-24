@@ -26,6 +26,15 @@ const LAYOUTS: Record<string, string> = {
 };
 export const layoutName = (design: { id: string; type: string; label: string }): string => LAYOUTS[design.id] || design.label;
 
+/** What a part says, in a few words, so two parts of the same kind can be told apart ("Most often bought"). */
+export function partSays(settings: any): string {
+  for (const key of ["title", "titleOverride", "heading", "headline", "sectionTitle", "text"]) {
+    const words = typeof settings?.[key] === "string" ? settings[key].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+    if (words && !words.includes("{{")) return words.length > 48 ? `${words.slice(0, 47).trimEnd()}…` : words;
+  }
+  return "";
+}
+
 const PHOTO_KEYS = ["imageUrl", "sideImageUrl", "bgImageUrl", "posterUrl", "logoUrl"];
 /** The first photo a part shows, for its row in the list. */
 export function partPhoto(settings: any, blocks: any[] = []): string | null {

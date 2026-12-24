@@ -365,7 +365,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     // It came with a sample photo, which is changed on the page; its field is under More choices.
     await click(document.querySelector("[data-studio-more-toggle]")!);
     await click(document.querySelector("[data-studio-more-group='words'] > button")!);
-    expect(document.querySelector("input[placeholder='https://… or upload']")).not.toBeNull();
+    await click(buttons("Use a web address")[0]);
+    expect(document.querySelector("input[placeholder='https://…']")).not.toBeNull();
     expect(buttons("Upload image").length).toBeGreaterThan(0);
   });
 

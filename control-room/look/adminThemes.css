@@ -215,6 +215,10 @@
   /* Charts, rings and progress: the deep shade of each tile's colour, 3:1 on its own tile and on white. */
   --rp-chart-mint: #13805a; --rp-chart-apricot: #c4570f; --rp-chart-sky: #2470c8; --rp-chart-lilac: #9a45b8;
   --rp-surface: #ffffff;
+  /* The colour picker shows every colour there is, so these stay the same day and night. */
+  --rp-picker-ring: #ffffff; --rp-picker-ink: #1f1e1b; --rp-picker-edge: rgba(31, 30, 27, .38);
+  --rp-picker-hues: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  --rp-picker-any: conic-gradient(from 210deg, #f4c7c1, #f6e3b4, #cfe8c9, #c3dcf3, #dccbf0, #f4c7c1);
   --rp-surface-2: #efede8;
   --rp-surface-sunken: #efede8;
   --rp-surface-inset: #e4e1da;
@@ -296,6 +300,10 @@
   --rp-tile-mint: #1e402f; --rp-tile-apricot: #54351a; --rp-tile-sky: #233a51; --rp-tile-lilac: #432f48; --rp-tile-alert: #5c2e26; --rp-on-tile: #efede8;
   --rp-chart-mint: #35a876; --rp-chart-apricot: #d57a35; --rp-chart-sky: #4d93dc; --rp-chart-lilac: #b86bcb;
   --rp-surface: #22211e;
+  /* The colour picker shows every colour there is, so these stay the same day and night. */
+  --rp-picker-ring: #ffffff; --rp-picker-ink: #1f1e1b; --rp-picker-edge: rgba(31, 30, 27, .38);
+  --rp-picker-hues: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  --rp-picker-any: conic-gradient(from 210deg, #f4c7c1, #f6e3b4, #cfe8c9, #c3dcf3, #dccbf0, #f4c7c1);
   --rp-surface-2: #2c2b27;
   --rp-surface-sunken: #2c2b27;
   --rp-surface-inset: #34322e;

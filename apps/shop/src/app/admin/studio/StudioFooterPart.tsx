@@ -202,7 +202,7 @@ export function StudioFooterPart(p: FooterPartProps) {
       </label>}
       {automatic && !copyKey && <p className="studio-hint">Only the footer changes. Leave it empty to use the page’s own name.</p>}
       {row.id === "footer-contact" && <p className="studio-hint">It opens an email to {email || "your shop"}. Change the address in Settings, under Your shop.</p>}
-      {own && <LinkPicker label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
+      {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {own && /^https?:/i.test(resolveHref(own)) && <p className="studio-hint">Links to another website open in a new tab.</p>}
       {!parent && groups.length > 1 && pills("Which group", "group", groups.map(g => ({ id: g.id, label: g.heading || "No heading" })), group.id,
