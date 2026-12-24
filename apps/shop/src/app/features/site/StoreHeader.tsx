@@ -810,7 +810,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         style={{ ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
-          <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
+          <div className="fm-hdr-in mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
             {/* Phone size up to PHONE_MAX, the desktop size above it (a 5vw clamp used to cap the desktop size at ~60px on a 1200px screen). */}
             <style>{`.fm-ref-masthead{font-size:${mastheadMobile}px}@media(min-width:${PHONE_MAX + 1}px){.fm-ref-masthead{font-size:${mastheadDesktop}px}}.fm-ref-catbar{column-gap:${navGapMobile}px}@media(min-width:${PHONE_MAX + 1}px){.fm-ref-catbar{column-gap:${navGapDesktop}px}}`}</style>
             {/* Wraps so a long masthead never pushes the bag off a phone screen; the bag then sits on its own line. */}
@@ -936,14 +936,14 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         )}
         {placed && (placed.below.some((id) => id !== "links") || (navBelow && primaryNav.length > 0)) && (
           <div className="border-t" style={{ borderColor: headerBorderColor }} data-hdr-spot="below">
-            <div className={`mx-auto flex items-center gap-8 px-6 ${placed.middle.includes("logo") ? "justify-center" : ""}`} style={{ maxWidth }}>
+            <div className={`fm-hdr-in mx-auto flex items-center gap-8 px-6 ${placed.middle.includes("logo") ? "justify-center" : ""}`} style={{ maxWidth }}>
               {spot(placed.below.includes("links") ? placed.below : [...placed.below, "links"], navBelow && <div className="min-w-0 max-w-full">{navBar}</div>)}
             </div>
           </div>
         )}
         {!placed && !isReferenceCatalog && navBelow && !minimal && (
           <div className={`border-t${phoneMenu ? " max-md:hidden" : ""}`} style={{ borderColor: headerBorderColor }}>
-            <div className={`mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
+            <div className={`fm-hdr-in mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
         )}
         {!minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}

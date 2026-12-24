@@ -3554,7 +3554,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await spaces.locator('[data-page-space="calm"]').click();
   await spaces.locator('[data-page-space="calm"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await inPage(side, null, "the calm spaces didn't reach the page");
-  await inPage(doc => { const row = doc.querySelector("[data-fm-header] .fm-hdr-row"); return !row || doc.defaultView.getComputedStyle(row).paddingLeft === doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim(); }, null, "the header doesn't start at the page's side");
+  await inPage(doc => { const row = doc.querySelector("[data-fm-header] :is(.fm-hdr-row, .fm-hdr-in)"); return !!row && doc.defaultView.getComputedStyle(row).paddingLeft === doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim(); }, null, "the header doesn't start at the page's side");
   await shot(page, "space-calm");
   await spaces.locator('[data-page-space="off"]').click();
   await inPage(doc => !doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim(), null, "Off left the shared spaces on the page");

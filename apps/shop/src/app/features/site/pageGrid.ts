@@ -54,7 +54,9 @@ export function pageGridCss(d: any): string {
   const top = (px: number) => `${S} .fm-catalog-top{padding-top:${px}px;}${S} .fm-shop-main [data-page-part]:first-child:not(:has(> [data-fm-block] .fm-catalog-top)){padding-top:${px}px;}`;
   return (base ? `${S}{font-size:${base}px;}@media${UP_TO.mobile}{${S}{font-size:${Math.max(16, base - 1)}px;}}` : "")
     + `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars(pageGridPhone(v))}}}`
-    + `${S} .fm-hdr-row.fm-hdr-row.fm-hdr-row{padding-inline:var(--page-side);}`
+    + `${S} :is(.fm-hdr-row.fm-hdr-row.fm-hdr-row,.fm-hdr-in){padding-inline:var(--page-side);}`
+    // A strip under the header keeps its own height but starts on the same line.
+    + `${S} [data-section="headerSections"] [data-studio-spacing].px-6{padding-inline:var(--page-side);}`
     // A long name on a phone wraps like a sentence, not each half on lines of its own.
     + `@media${UP_TO.mobile}{${S} .fm-hdr-row .fm-logo{display:block;text-wrap:balance;}}`
     // A sale price beside the old one, as in every other row.
