@@ -19,8 +19,9 @@ type Row = Record<string, any>;
 export type TripRow = { name: string; total: number; count: number; minDate?: string; maxDate?: string; deductible?: number; items?: Row[]; categories?: Record<string, number> };
 const todayText = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
-  trips: TripRow[]; taxCenter: Row | null; money: (n: number) => string; baseCurrency: string; onSaved?: (taxCenter: Row) => void;
+/** `look="row"`: in the side panel of Expenses and receipts, which has the title and is too narrow for a table. */
+export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved, look = "card" }: {
+  look?: "card" | "row"; trips: TripRow[]; taxCenter: Row | null; money: (n: number) => string; baseCurrency: string; onSaved?: (taxCenter: Row) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ name: string | null; form: TripForm } | null>(null);
@@ -64,21 +65,11 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
     setTimeout(() => { try { win.print(); } catch { /* the window was closed */ } }, 600);
   }
 
-  return (
-    <SectionCard title="Trips and events" flush
-      actions={onSaved ? <SecondaryButton size="sm" onClick={() => setEditing({ name: null, form: tripToForm(taxCenter, null) })}>New trip</SecondaryButton> : undefined}>
-      <DataTable stackOnPhone caption="Trips" rowKey={(t) => t.name} rows={trips}
-        empty={<EmptyState inline title="No trips in this period" />}
-        columns={[
-          { key: "t", header: "Trip", lead: true, render: (t) => <PicName pic={<RowPic icon={MapPin} tone="lilac" />}><button type="button" className="rp-sr-open" onClick={() => setOpen(t.name)}>{t.name}</button></PicName> },
-          { key: "d", header: "Dates", render: (t) => (t.minDate && t.maxDate ? (t.minDate === t.maxDate ? fmtD(t.minDate) : `${fmtD(t.minDate)} to ${fmtD(t.maxDate)}`) : "-") },
-          { key: "n", header: "Expenses", phone: "hide", numeric: true, render: (t) => t.count },
-          { key: "s", header: "Spent", phone: "end", numeric: true, render: (t) => money(t.total) },
-          ...(anyBudget ? [{ key: "b", header: "Budget", numeric: true, render: (t: TripRow) => (budgets[t.name] > 0 ? money(budgets[t.name]) : "-") }] : []),
-          { key: "x", header: "Deductible", numeric: true, render: (t) => money(t.deductible ?? t.total) },
-        ]} />
-      {note && <p className="rp-sr-save rp-money-pad" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
-
+  const dates = (t: TripRow) => (t.minDate && t.maxDate ? (t.minDate === t.maxDate ? fmtD(t.minDate) : `${fmtD(t.minDate)} to ${fmtD(t.maxDate)}`) : "");
+  const add = onSaved ? <SecondaryButton size="sm" onClick={() => setEditing({ name: null, form: tripToForm(taxCenter, null) })}>New trip</SecondaryButton> : undefined;
+  const said = note && <p className={look === "row" ? "rp-sr-save" : "rp-sr-save rp-money-pad"} data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>;
+  const windows = (
+    <>
       {shown && (
         <Dialog open onClose={() => setOpen(null)} title={shown.name} mark={dialogMark("trip")} size="lg"
           description={[rec?.destination, rec?.startDate || rec?.endDate ? [rec?.startDate, rec?.endDate].filter(Boolean).join(" to ") : "", rec?.purpose].filter(Boolean).join(" · ") || undefined}
@@ -134,6 +125,41 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
         message={deleting ? (tripExpenseCount(taxCenter, deleting) ? `"${deleting}" goes. Its ${tripExpenseCount(taxCenter, deleting)} expenses stay in your ledger without a trip.` : `"${deleting}" goes.`) : ""}
         onCancel={() => setDeleting(null)}
         onConfirm={() => { const name = deleting!; setDeleting(null); void run((tc) => deleteTrip(tc, name), `Trip "${name}" deleted.`); }} />
+    </>
+  );
+
+  if (look === "row") return (
+    <>
+      {trips.length === 0 ? <EmptyState inline title="No trips in this period" description="Add a fair or a trip, then pick it when you log a cost." action={add} /> : <>
+        {add && <div className="rp-ex-lead" data-side="">{add}</div>}
+        <ul className="rp-ex-list">{trips.map((t) => (
+          <li key={t.name} className="rp-ex-row" data-side="">
+            <RowPic icon={MapPin} tone="lilac" />
+            <div className="rp-ex-what"><b><button type="button" className="rp-sr-open" onClick={() => setOpen(t.name)}>{t.name}</button></b><small>{[dates(t), `${t.count} ${t.count === 1 ? "cost" : "costs"}`].filter(Boolean).join(", ")}</small></div>
+            <div className="rp-ex-sum"><b>{money(t.total)}</b>{budgets[t.name] > 0 && <small>of {money(budgets[t.name])}</small>}</div>
+          </li>
+        ))}</ul>
+      </>}
+      {said}
+      {windows}
+    </>
+  );
+
+  return (
+    <SectionCard title="Trips and events" flush
+      actions={add}>
+      <DataTable stackOnPhone caption="Trips" rowKey={(t) => t.name} rows={trips}
+        empty={<EmptyState inline title="No trips in this period" />}
+        columns={[
+          { key: "t", header: "Trip", lead: true, render: (t) => <PicName pic={<RowPic icon={MapPin} tone="lilac" />}><button type="button" className="rp-sr-open" onClick={() => setOpen(t.name)}>{t.name}</button></PicName> },
+          { key: "d", header: "Dates", render: (t) => dates(t) || "-" },
+          { key: "n", header: "Expenses", phone: "hide", numeric: true, render: (t) => t.count },
+          { key: "s", header: "Spent", phone: "end", numeric: true, render: (t) => money(t.total) },
+          ...(anyBudget ? [{ key: "b", header: "Budget", numeric: true, render: (t: TripRow) => (budgets[t.name] > 0 ? money(budgets[t.name]) : "-") }] : []),
+          { key: "x", header: "Deductible", numeric: true, render: (t) => money(t.deductible ?? t.total) },
+        ]} />
+      {said}
+      {windows}
     </SectionCard>
   );
 }

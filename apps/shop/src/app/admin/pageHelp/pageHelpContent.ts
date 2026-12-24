@@ -548,10 +548,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "stockroom/expenses": {
     intro: BOOKKEEPING_INTRO + " Expenses is what you spend to run the shop.",
     parts: [
-      { title: "Costs that may be missing", text: "Costs we expected but haven't seen, so nothing is forgotten.", at: ["Costs that may be missing"] },
-      { title: "Log an expense", text: "Add one cost, or several at once.", at: ["Log a business expense"] },
-      { title: "Recurring subscriptions", text: "Costs that come every month, added for you.", at: ["Recurring subscriptions"] },
-      { title: "Sorting rules", text: "Put costs from the same place in the same category every time.", at: ["Sorting rules"] },
+      { title: "Where the money goes", text: "What each kind of cost came to. Set a yearly limit and the bar turns darker when it goes over.", at: ["Where the money goes"] },
+      { title: "Receipts", text: "Drop a photo or a PDF, or forward the email. The ones still missing are gone through one at a time.", at: ["Drop a receipt here"] },
+      { title: "Drives and home", text: "The part of your car and home that belongs to the shop, for your income tax.", at: ["Drives and home"] },
+      { title: "Big purchases", text: "Things you keep for years, and how much of each to claim this year.", at: ["Big purchases"] },
+      { title: "More", text: "Costs that may be missing, costs to come, trips, sorting rules and logging several at once.", at: ["More"] },
     ],
   },
   "stockroom/receipts": {

@@ -13,6 +13,7 @@ declare module "@stockroom/merge-state.js" {
   ): { value: unknown; merged: boolean; conflicts: Array<{ part: string; key?: string; local?: unknown; remote?: unknown }> };
 }
 declare module "@stockroom/bookkeeper-copy.js" {
+  export const FIGURE_KEYS: string[];
   export const BOOKKEEPER_COPY_KEY: string;
   export function bookkeeperTaxCopy(taxCenter: unknown, at?: string): Record<string, unknown>;
   export function bookkeeperCopyKey(copy: unknown): string;
