@@ -169,6 +169,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "buttonHoverTextColor", label: "Hover text", kind: "color" },
       { key: "buttonRadius", label: "Corner radius", kind: "range", min: 0, max: 999, step: 1, suffix: "px" },
       { key: "buttonUppercase", label: "UPPERCASE labels", kind: "toggle" },
+      { key: "sentenceWords", label: "Built-in button words without capitals (Add to bag, not ADD TO BAG)", kind: "toggle", defaultValue: false },
       { key: "buttonIcons", label: "Small icons on the Add to bag and newsletter buttons", kind: "toggle", defaultValue: true },
       { key: "buttonShadow", label: "Drop shadow (on a template that draws none, adds its hard shadow; Print style & template details › Hard shadow distance 0 takes one away)", kind: "toggle" },
     ],

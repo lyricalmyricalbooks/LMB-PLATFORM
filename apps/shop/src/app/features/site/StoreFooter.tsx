@@ -83,12 +83,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
   const drawing = drawingIn(d, "footerDrawing");
+  const smallPrint = [getCopy(d, "footerCopyright"), soldBy, d.showCookieBanner !== false ? getCopy(d, "footerCookieSettings") : ""].filter(Boolean).join(" · ");
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
       data-footer-design={design}
       data-footer-signup={signupHere && design !== "card" ? "" : undefined}
       data-footer-drawing={drawing ? "" : undefined}
+      data-small-print={drawing && smallPrint.length > 56 ? "long" : undefined}
       className="border-t-2 border-white/30 bg-black/40"
       style={elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : d?.footerBg ? { backgroundColor: d.footerBg } : undefined}
     >

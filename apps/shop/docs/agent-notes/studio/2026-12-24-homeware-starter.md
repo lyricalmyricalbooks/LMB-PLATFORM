@@ -42,3 +42,12 @@ The whole website was rebuilt in Studio from the bakery one, using only its cont
 pixel at 1440 and 390 wide. Not driven by hand: the menu and footer links, and picking the sample products.
 It found one fault: Studio added a second copy of the page's words under a "Form beside a photo". `features/site/pageWords.ts`
 `showsPageWords` is now the one rule for "this section already draws the page's words", for the page and for Studio.
+
+## Tried on a real shop (stationery, seven products, no sample words)
+
+- Hand-picked product rows are the sample shop's own; a real shop gets its newest products there (`generalSettings`).
+- **Built-in button words without capitals** (`sentenceWords`, `storeCopy.ts` `writtenCopy`): ADD TO BAG reads Add to bag.
+  Only the built-in words change; words an owner typed stay as typed.
+- A long shop name wraps in two even lines on a phone; long small print (over 56 characters) sits above the footer drawing.
+- The open look also covers reviews and questions (`openReviewsCss` in `softPagesStyle.ts`).
+- In a see-through header the shop's name takes the opening photo's words' colour too (the Dark colours were unreadable).

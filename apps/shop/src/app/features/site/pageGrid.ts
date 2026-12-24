@@ -54,6 +54,10 @@ export function pageGridCss(d: any): string {
   return (base ? `${S}{font-size:${base}px;}@media${UP_TO.mobile}{${S}{font-size:${Math.max(16, base - 1)}px;}}` : "")
     + `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars(pageGridPhone(v))}}}`
     + `${S} .fm-hdr-row.fm-hdr-row.fm-hdr-row{padding-inline:var(--page-side);}`
+    // A long name on a phone wraps like a sentence, not each half on lines of its own.
+    + `@media${UP_TO.mobile}{${S} .fm-hdr-row .fm-logo{display:block;text-wrap:balance;}}`
+    // A sale price beside the old one, as in every other row.
+    + `${S} .fm-shop-grid .fm-card-price-wrap{flex-direction:row-reverse;align-items:baseline;gap:6px;}${S} .fm-shop-grid .fm-card-price-old{margin:0;font-size:1em;}`
     + `${S} [data-fm-footer] > .px-6{padding-inline:var(--page-side);}`
     + `${P} [data-studio-spacing]${COLUMN}{max-width:none;padding-inline:var(--page-side);}`
     + `${P} ~ [data-section-id] [data-studio-spacing]${COLUMN}{padding-top:var(--page-space);padding-bottom:0;}`

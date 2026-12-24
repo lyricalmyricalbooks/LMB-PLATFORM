@@ -378,7 +378,7 @@ function emptyStatesCss(): string {
  * "open" (Tilbrook, 24 December 2026): the quiet pages with no boxes. A large page title at the page's own left side, words
  * and fields straight on the page with one line under each field, and only the order summary on the shop's tinted colour.
  */
-function openPagesCss(): string {
+function openKit() {
   const side = "var(--page-side, 24px)";
   const title = "font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:clamp(48px, 6.1vw, 88px);line-height:.98;letter-spacing:-.035em;text-transform:none;";
   const h2 = "font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:30px;line-height:1.15;letter-spacing:-.02em;text-transform:none;";
@@ -388,6 +388,29 @@ function openPagesCss(): string {
   const inputOn = "border-bottom-color:currentColor;box-shadow:0 1px 0 currentColor;outline:0;";
   const label = "font-weight:400;font-size:15px;color:var(--text-muted, rgba(var(--fg-rgb), .72));";
   const button = "font-size:1em;letter-spacing:0;min-height:56px;padding-inline:32px;";
+  return { side, title, h2, bare, input, inputOn, label, button };
+}
+
+/** Reviews and questions on a product's page: the page's own sides, large headings, one line under each field. */
+function openReviewsCss(): string {
+  const { side, h2, bare, input, inputOn, button } = openKit();
+  const V = `${X} [data-store-region=productReviews]`;
+  return [
+    `${V} > div{border:0;margin:0;}${V} > div > .max-w-4xl{max-width:none;padding:0 ${side};}${V} > div > .max-w-4xl > *{max-width:720px;}`,
+    `${V} [data-store-region=reviewsHeading]{margin-bottom:24px;}${V} [data-store-region=reviewsHeading] p{${small}font-weight:400;font-size:16px;color:inherit;}${V} [data-store-region=reviewsHeading] p:first-child,${V} .fm-qa h3{${h2}color:inherit;margin-bottom:12px;}`,
+    `${V} [data-store-region=reviewsEmpty]{${small}font-size:1em;color:inherit;}${V} .fm-qa{margin-top:var(--page-row, 64px);border:0;padding:0 0 var(--page-space, 96px);}${V} .fm-qa svg{display:none;}${V} .fm-qa p{${small}font-size:1em;color:inherit;}`,
+    `${V} :is(p,span,button,select){letter-spacing:0;text-transform:none;font-family:inherit;font-weight:400;}`,
+    // The stars' table stands open, and a review reads larger than the line that says who wrote it.
+    `${V} .rounded-2xl:has(+ [data-store-region=reviewsList]){${bare}padding:0;}${V} :is(button:not([type=submit]),select).rounded-full{${bare}padding-inline:0;min-height:44px;text-decoration:underline;text-underline-offset:5px;}`,
+    `${V} [data-store-region=reviewsList] li{border-color:${hair};}${V} [data-store-region=reviewsList] :is(h4,[data-store-region=reviewsBody]){font-size:18px;line-height:1.45;color:inherit;}${V} [data-store-region=reviewsList] h4{font-weight:500;}${V} [data-store-region=reviewsReply] p{font-size:1em;}`,
+    `${V} :is([data-store-region=reviewsForm],.fm-qa form){${bare}padding:0;}${V} [data-store-region=reviewsForm] :is(h3,span,p),${V} .fm-qa form > p{${small}font-weight:400;font-size:16px;color:inherit;}`,
+    `${V} :is(input:not([type=checkbox]):not([type=file]),textarea){${input}font-size:18px;padding-block:12px;}${V} :is(input,textarea):focus{${inputOn}}`,
+    `${V} :is([data-store-region=reviewsForm],.fm-qa) button[type=submit]{${berry}${button}}`,
+  ].join("\n");
+}
+
+function openPagesCss(): string {
+  const { side, title, h2, bare, input, inputOn, label, button } = openKit();
   const T = `${X}.fm-track`, A = `${X} [data-store-region=accountLogin]`, H = `${X} [data-store-region=wishlistHeader]`, E = `${X} [data-store-region=wishlistEmpty]`, C = `${X}.fm-co`, D = `${X} .fm-search-drawer`;
   return [
     // Order tracking and the pages that share its look.
@@ -443,5 +466,5 @@ export function softSignupBoxCss(design: any): string {
   const kind = design?.utilityPagesDesign;
   if (kind !== "soft" && kind !== "quiet" && kind !== "open") return "";
   pickKit(kind);
-  return signupBoxSoftCss();
+  return signupBoxSoftCss() + (kind === "open" ? openReviewsCss() : "");
 }

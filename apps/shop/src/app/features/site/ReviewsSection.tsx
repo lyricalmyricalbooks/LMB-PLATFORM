@@ -33,6 +33,9 @@ function Stars({ value, onChange, size = 16, design }: { value: number; onChange
   );
 }
 
+/** The open look of the shop's own pages (Studio, softPagesStyle.ts) reads at the page's size, with no small print. */
+const smallText = (design: any) => (size: string) => (design?.utilityPagesDesign === "open" ? "" : size);
+
 /** Pinned ("featured") reviews first, otherwise newest first as loaded. */
 export function featuredFirst<T extends { featured?: boolean }>(list: T[]): T[] {
   return [...list].sort((a, b) => Number(b.featured === true) - Number(a.featured === true));
@@ -41,15 +44,16 @@ export function featuredFirst<T extends { featured?: boolean }>(list: T[]): T[] 
 export function ReviewsSummary({ count, average }: { count: number; average: number }) {
   const { settings } = useSiteData();
   const c = (k: string, v?: Record<string, string | number>) => getCopy(settings?.design, k, v);
+  const small = smallText(settings?.design);
   if (!count) {
     return (
-      <p className="text-[9px] font-black tracking-widest text-white/60 uppercase">{c("reviewsNone")}</p>
+      <p className={`${small("text-[9px]")} font-black tracking-widest text-white/60 uppercase`}>{c("reviewsNone")}</p>
     );
   }
   return (
     <div className="flex items-center gap-3">
       <Stars value={Math.round(average)} size={14} design={settings?.design} />
-      <span className="text-[10px] font-black tracking-widest text-white/60 uppercase">
+      <span className={`${small("text-[10px]")} font-black tracking-widest text-white/60 uppercase`}>
         {average.toFixed(1)} · {c(count === 1 ? "reviewsCountOne" : "reviewsCountMany", { count })}
       </span>
     </div>
@@ -59,6 +63,7 @@ export function ReviewsSummary({ count, average }: { count: number; average: num
 export default function ReviewsSection({ bookId, title: product = "", photo, hideHeader = false }: { bookId: string; title?: string; photo?: string; hideHeader?: boolean }) {
   const { settings } = useSiteData();
   const c = (k: string, v?: Record<string, string | number>) => getCopy(settings?.design, k, v);
+  const small = smallText(settings?.design);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   // Firestore's own count and average of ALL approved reviews (the list below is paged, 50 at a time).
@@ -179,18 +184,18 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
         {!hideHeader && (
           <header {...regionProps("reviewsHeading")} className="flex items-center justify-between mb-10">
             <div>
-              <p className="text-[9px] font-black tracking-[0.4em] uppercase text-white/60 mb-2">{c("reviewsHeading")}</p>
+              <p className={`${small("text-[9px]")} font-black tracking-[0.4em] uppercase text-white/60 mb-2`}>{c("reviewsHeading")}</p>
               {!loadError && <ReviewsSummary count={aggregate.count} average={aggregate.average} />}
             </div>
           </header>
         )}
 
         {loading ? (
-          <p {...regionProps("reviewsEmpty")} className="text-[10px] tracking-widest text-white/60 uppercase">{c("reviewsLoading")}</p>
+          <p {...regionProps("reviewsEmpty")} className={`${small("text-[10px]")} tracking-widest text-white/60 uppercase`}>{c("reviewsLoading")}</p>
         ) : loadError ? (
           <div {...regionProps("reviewsEmpty")} role="alert" className="mb-12 flex flex-wrap items-center gap-4">
             <p className="text-white/60 text-sm">{c("reviewsLoadError")}</p>
-            <button type="button" onClick={load} className="text-[10px] tracking-[0.3em] font-bold uppercase underline underline-offset-4">{c("reviewsRetry")}</button>
+            <button type="button" onClick={load} className={`${small("text-[10px]")} tracking-[0.3em] font-bold uppercase underline underline-offset-4`}>{c("reviewsRetry")}</button>
           </div>
         ) : reviews.length === 0 ? (
           <p {...regionProps("reviewsEmpty")} className="text-white/40 text-sm mb-12">{c("reviewsEmpty")}</p>
@@ -204,13 +209,13 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                       key={b.star}
                       type="button"
                       onClick={() => setStarFilter(starFilter === b.star ? null : b.star)}
-                      className={`w-full flex items-center gap-3 text-left text-xs transition-opacity ${starFilter && starFilter !== b.star ? "opacity-40" : "opacity-100"}`}
+                      className={`w-full flex items-center gap-3 text-left ${small("text-xs")} transition-opacity ${starFilter && starFilter !== b.star ? "opacity-40" : "opacity-100"}`}
                     >
-                      <span className="w-10 font-mono text-[11px]">{b.star}★</span>
+                      <span className={`w-10 font-mono ${small("text-[11px]")}`}>{b.star}★</span>
                       <span className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
                         <span className="block h-full rounded-full" style={{ width: `${b.percent}%`, backgroundColor: "var(--accent, #ffffff)" }} />
                       </span>
-                      <span className="w-10 text-right font-mono text-[10px] opacity-60">{b.count}</span>
+                      <span className={`w-10 text-right font-mono ${small("text-[10px]")} opacity-60`}>{b.count}</span>
                     </button>
                   ))}
                 </div>
@@ -219,7 +224,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                     <button
                       type="button"
                       onClick={() => setStarFilter(null)}
-                      className="px-3 py-1.5 rounded-full border border-white/20 text-[10px] uppercase tracking-wider"
+                      className={`px-3 py-1.5 rounded-full border border-white/20 ${small("text-[10px]")} uppercase tracking-wider`}
                     >
                       {c("reviewsFilterAllStars")}
                     </button>
@@ -227,7 +232,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                   <button
                     type="button"
                     onClick={() => setVerifiedOnly(v => !v)}
-                    className={`px-3 py-1.5 rounded-full border text-[10px] uppercase tracking-wider transition-colors ${verifiedOnly ? "border-white text-white" : "border-white/20 text-white/60"}`}
+                    className={`px-3 py-1.5 rounded-full border ${small("text-[10px]")} uppercase tracking-wider transition-colors ${verifiedOnly ? "border-white text-white" : "border-white/20 text-white/60"}`}
                   >
                     {c("reviewsFilterVerifiedOnly")}
                   </button>
@@ -235,7 +240,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                     aria-label={c("reviewsSortLabel")}
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as ReviewSort)}
-                    className="bg-transparent border border-white/20 rounded-full px-3 py-1.5 text-[10px] uppercase tracking-wider"
+                    className={`bg-transparent border border-white/20 rounded-full px-3 py-1.5 ${small("text-[10px]")} uppercase tracking-wider`}
                   >
                     <option value="featured">{c("reviewsSortFeatured")}</option>
                     <option value="newest">{c("reviewsSortNewest")}</option>
@@ -256,18 +261,18 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
               ).map(r => (
               <li key={r.id} className="border-t border-white/[0.06] pt-8 first:border-t-0 first:pt-0">
                 {r.featured === true && (
-                  <p {...regionProps("reviewsFeatured")} className="text-[9px] tracking-widest uppercase mb-2" style={{ color: "var(--accent)" }}>{c("reviewsFeatured")}</p>
+                  <p {...regionProps("reviewsFeatured")} className={`${small("text-[9px]")} tracking-widest uppercase mb-2`} style={{ color: "var(--accent)" }}>{c("reviewsFeatured")}</p>
                 )}
                 <div className="flex items-center justify-between mb-3">
                   <span className="flex items-center gap-3">
                     <Stars value={r.rating} size={13} design={settings?.design} />
                     {r.verified === true && (
-                      <span {...regionProps("reviewsVerified")} className="inline-flex items-center gap-1 text-[9px] tracking-widest uppercase text-white/50">
+                      <span {...regionProps("reviewsVerified")} className={`inline-flex items-center gap-1 ${small("text-[9px]")} tracking-widest uppercase text-white/50`}>
                         <CheckCircle2 size={11} aria-hidden /> {c("reviewsVerified")}
                       </span>
                     )}
                   </span>
-                  <span {...regionProps("reviewsDate")} className="text-[9px] tracking-widest text-white/60 uppercase">
+                  <span {...regionProps("reviewsDate")} className={`${small("text-[9px]")} tracking-widest text-white/60 uppercase`}>
                     {new Date(r.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -275,7 +280,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                 <p {...regionProps("reviewsBody")} className="text-white/70 text-sm leading-relaxed mb-3">{r.body}</p>
                 <ReviewPhotoThumbs review={r} design={settings?.design} onOpen={setOpen} />
                 <div className="flex items-center justify-between gap-4">
-                  <p {...regionProps("reviewsAuthor")} className="text-[10px] tracking-widest text-white/40 uppercase">{c("reviewsAuthor", { author: r.authorName })}</p>
+                  <p {...regionProps("reviewsAuthor")} className={`${small("text-[10px]")} tracking-widest text-white/40 uppercase`}>{c("reviewsAuthor", { author: r.authorName })}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -285,7 +290,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                       setHelpfulIds(next);
                       try { localStorage.setItem("fm_helpful_reviews", JSON.stringify(next)); } catch { /* ignore */ }
                     }}
-                    className={`inline-flex items-center gap-1.5 text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border ${helpfulIds.includes(r.id) ? "border-white/40 text-white" : "border-white/15 text-white/50"}`}
+                    className={`inline-flex items-center gap-1.5 ${small("text-[10px]")} tracking-wider uppercase px-2.5 py-1 rounded-full border ${helpfulIds.includes(r.id) ? "border-white/40 text-white" : "border-white/15 text-white/50"}`}
                   >
                     <ThumbsUp size={11} aria-hidden="true" />
                     <span>{c("reviewsHelpfulButton")}{r.helpfulCount ? ` (${r.helpfulCount})` : ""}</span>
@@ -293,7 +298,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                 </div>
                 {r.reply?.body && (
                   <div {...regionProps("reviewsReply")} className="mt-4 border-l-2 border-white/20 pl-3">
-                    <p className="text-[10px] tracking-widest text-white/50 uppercase mb-1">{c("reviewsReply")}</p>
+                    <p className={`${small("text-[10px]")} tracking-widest text-white/50 uppercase mb-1`}>{c("reviewsReply")}</p>
                     <p className="text-white/70 text-sm leading-relaxed">{r.reply.body}</p>
                   </div>
                 )}
@@ -305,7 +310,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
         {hasMore && (
           <div {...regionProps("reviewsMore")} className="mb-12">
             <button type="button" onClick={loadMore} disabled={loadingMore}
-              className="px-6 py-3 rounded-full border border-white/20 text-[10px] tracking-[0.3em] font-bold uppercase disabled:opacity-50">
+              className={`px-6 py-3 rounded-full border border-white/20 ${small("text-[10px]")} tracking-[0.3em] font-bold uppercase disabled:opacity-50`}>
               {c("reviewsMore")}
             </button>
             {moreError && <p role="alert" className="mt-3 text-sm" style={{ color: "var(--danger)" }}>{c("reviewsMoreError")}</p>}
@@ -322,7 +327,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
             <form onSubmit={submit} className="space-y-5">
               <h3 className="text-lg font-bold tracking-tight">{c("reviewsWrite")}</h3>
               <div className="flex items-center gap-3">
-                <span className="text-[10px] tracking-widest uppercase text-white/40">{c("reviewsRating")}</span>
+                <span className={`${small("text-[10px]")} tracking-widest uppercase text-white/40`}>{c("reviewsRating")}</span>
                 <Stars value={rating} onChange={setRating} design={settings?.design} />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -359,23 +364,23 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                 rows={4}
                 className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-[var(--muted)] outline-none focus:border-white/30 resize-none"
               />
-              {error && <p className="text-[11px] text-rose-400">{error}</p>}
+              {error && <p className={`${small("text-[11px]")} text-rose-400`}>{error}</p>}
               <button
                 type="submit"
                 disabled={submitting}
-                className="fm-active px-8 py-3 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase hover:bg-white/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+                className={`fm-active px-8 py-3 rounded-full ${small("text-[10px]")} tracking-[0.3em] font-bold uppercase hover:bg-white/90 transition-colors disabled:opacity-50 flex items-center gap-2`}
               >
                 {submitting ? <Loader2 size={12} className="animate-spin" /> : null}
                 {c("reviewsSubmit")}
               </button>
-              <p {...regionProps("reviewsGuidance")} className="text-[9px] tracking-widest text-white/60 uppercase">
+              <p {...regionProps("reviewsGuidance")} className={`${small("text-[9px]")} tracking-widest text-white/60 uppercase`}>
                 {c("reviewsModerated")}
               </p>
             </form>
           )}
         </div>}
 
-        <div className="mt-14 border-t border-white/10 pt-10 space-y-6">
+        <div className="fm-qa mt-14 border-t border-white/10 pt-10 space-y-6">
           <div className="flex items-center gap-2">
             <MessageSquare size={16} aria-hidden="true" />
             <h3 className="text-sm font-bold tracking-widest uppercase">{c("qaHeading")}</h3>
@@ -387,10 +392,10 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
               {questions.map((q) => (
                 <li key={q.id} className="border border-white/10 rounded-2xl p-4 space-y-2">
                   <p className="text-sm font-semibold text-white">{q.question}</p>
-                  <p className="text-[10px] tracking-widest uppercase text-white/40">{q.authorName}</p>
+                  <p className={`${small("text-[10px]")} tracking-widest uppercase text-white/40`}>{q.authorName}</p>
                   {q.answer && (
                     <div className="border-l-2 border-white/20 pl-3 pt-1">
-                      <p className="text-[10px] tracking-widest uppercase text-white/50">{c("qaStoreReply")}</p>
+                      <p className={`${small("text-[10px]")} tracking-widest uppercase text-white/50`}>{c("qaStoreReply")}</p>
                       <p className="text-sm text-white/80">{q.answer}</p>
                     </div>
                   )}
@@ -419,7 +424,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
               }}
               className="space-y-3 border border-white/10 rounded-2xl p-5 bg-white/[0.02]"
             >
-              <p className="text-xs font-bold uppercase tracking-wider">{c("qaAskHeading")}</p>
+              <p className={`${small("text-xs")} font-bold uppercase tracking-wider`}>{c("qaAskHeading")}</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input
                   required
@@ -438,11 +443,11 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
                   className="md:col-span-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder:text-[var(--muted)] outline-none"
                 />
               </div>
-              {qaError && <p className="text-xs text-rose-400">{qaError}</p>}
+              {qaError && <p className={`${small("text-xs")} text-rose-400`}>{qaError}</p>}
               <button
                 type="submit"
                 disabled={qaBusy}
-                className="px-5 py-2 rounded-full border border-white/20 text-[10px] tracking-[0.25em] font-bold uppercase disabled:opacity-50"
+                className={`px-5 py-2 rounded-full border border-white/20 ${small("text-[10px]")} tracking-[0.25em] font-bold uppercase disabled:opacity-50`}
               >
                 {c("qaSubmit")}
               </button>

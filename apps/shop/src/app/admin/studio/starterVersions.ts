@@ -277,7 +277,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-24", note: "The first version, in Wine, Olive, Blue and Dark." },
     ],
-    looks: { wine: "x", olive: "x", harbour: "x", night: "x" },
+    looks: { wine: "1d061zv", olive: "1dgew6u", harbour: "11l2nb9", night: "1x3v60p" },
   },
   "starter-commission": {
     releases: [

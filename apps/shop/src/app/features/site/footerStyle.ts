@@ -140,7 +140,7 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${t} .fm-footer-brand{display:block;width:auto;max-width:none;border:0;padding:0;margin:0;text-align:left;}`
         + `${t} .fm-footer-signup{border:0;padding:0;margin:0;}`
         + `${t} .fm-footer-signup h3{margin:0;max-width:11ch;font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:${size}px;line-height:1;letter-spacing:-.035em;text-wrap:balance;color:${text};}`
-        + `${t} .fm-footer-signup p{max-width:44ch;font-size:${px}px;letter-spacing:0;text-transform:none;color:${text};}${t} .fm-footer-signup p[data-empty]{display:none;}`
+        + `${t} .fm-footer-signup p{max-width:44ch;font-size:${px}px;letter-spacing:0;text-transform:none;color:${text};}${t} .fm-footer-signup h3 + p:not([data-empty]){margin-top:20px;}${t} .fm-footer-signup p[data-empty]{display:none;}`
         + `${t} .fm-footer-signup form{gap:0;max-width:480px;margin-top:40px;border-bottom:1px solid ${text === "inherit" ? "currentColor" : text};}`
         + `${t} .fm-footer-signup input{height:56px;padding:0;border:0;border-radius:0;background:none;font-size:${px}px;color:${text};}`
         + `${t} .fm-footer-signup input::placeholder{color:${text};opacity:.82;}`
@@ -165,7 +165,9 @@ export function footerDrawingCss(size: number): string {
     + `${s} .fm-footer-drawing{position:absolute;right:-20px;bottom:-52px;width:min(${size}px, 56vw);z-index:0;}`
     + `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-drawing{right:-6px;bottom:-26px;width:min(${Math.max(200, Math.round(size * .46))}px, 90vw);}`
     // Phones: the drawing sits under the links, and the small print over its foot.
-    + `${s} > .px-6{padding-top:0;}${s} .fm-footer-bar:last-child{margin-top:min(${Math.round(size * .37)}px, 72vw);}}`;
+    + `${s} > .px-6{padding-top:0;}${s} .fm-footer-bar:last-child{margin-top:min(${Math.round(size * .37)}px, 72vw);}`
+    // Small print of more than a line or two would run over the leaves: it goes above the drawing instead.
+    + `${s}[data-small-print="long"][data-footer-design][data-footer-design]:not(#fm-x) .fm-footer-bar:last-child{margin-top:0;padding-bottom:min(${Math.round(size * .42)}px, 80vw);}}`;
 }
 
 export type FooterBrandAlign = "center" | "start";

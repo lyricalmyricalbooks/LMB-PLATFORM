@@ -2252,7 +2252,16 @@ export function shopCopyFallback(settings: any, key: string): string | undefined
   return undefined;
 }
 
+/** Built-in words written in capitals (ADD TO BAG, JOIN), which `sentenceWords` turns into ordinary ones (Add to bag). */
+const CAPITAL_WORDS = new Set(["newsletterButton", "preorderButton", "comingSoonButton", "addToBagLabel", "alertButton", "productDescriptionLabel", "catalogAllCategories", "pageHomeLink", "currencyLabel", "coDiscountExpired"]);
+const sentence = (text: string) => text !== text.toUpperCase() ? text : text.toLowerCase().replace(/(^|· )\p{L}/gu, (c) => c.toUpperCase());
+
 export function getCopyTemplate(design: any, key: string): string {
+  const text = writtenCopy(design, key);
+  return design?.sentenceWords === true && CAPITAL_WORDS.has(key) ? sentence(text) : text;
+}
+
+function writtenCopy(design: any, key: string): string {
   const override = design?.copy?.[key];
   if (typeof override === "string") return override;
   const legacy = design?.[key];
