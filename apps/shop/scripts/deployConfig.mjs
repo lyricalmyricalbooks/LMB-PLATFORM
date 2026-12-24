@@ -43,12 +43,12 @@ export const FRONT_DOOR = "frontDoor";
 export const PER_SHOP_FILES = [
   "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**", "journal/**", "book/**",
   ...SECTIONS.map((name) => `${name}.html`),
-  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "google-local-inventory.xml", "social-product-feed.csv",
+  "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "google-local-inventory.xml", "social-product-feed.csv", "product-list.xml",
   "seo-published-fingerprint.txt", "prerender-routes.xml", "blog.xml",
 ];
 const FRONT_DOOR_PATHS = [
   "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/rss.xml", "/storefront-data.json", "/agent-commerce.json", "/llms.txt",
-  "/google-merchant-feed.xml", "/google-local-inventory.xml", "/social-product-feed.csv", "/seo-published-fingerprint.txt", "/blog.xml",
+  "/google-merchant-feed.xml", "/google-local-inventory.xml", "/social-product-feed.csv", "/product-list.xml", "/seo-published-fingerprint.txt", "/blog.xml",
 ];
 // The storefront pages a shop draws ahead (scripts/prerenderHtml.mjs routeOutputPath): home, books, products, pages, collections,
 // journal posts, services, and the pages with one address each.
@@ -61,6 +61,11 @@ const FRONT_DOOR_KEY = "^/[0-9a-f]{32}\\.txt$";
 const FRONT_DOOR_CALENDAR = "^/calendar/(?:b/[A-Za-z0-9_-]{6,40}/)?[a-f0-9]{48}\\.ics$";
 // A campaign link's short address (functions/frontDoor.js CAMPAIGN_PATH).
 const FRONT_DOOR_LINK = "^/go/[^/]+/?$";
+
+// A product photo as a JPG, for places that don't take WebP (functions/productPhoto.js). Its own function: turning
+// pictures needs more memory than the front door has, and a place reading a whole catalogue must not slow the shops.
+export const PRODUCT_PHOTO = "productPhoto";
+const PRODUCT_PHOTO_PATH = "^/product-photo/[a-z0-9-]+/[A-Za-z0-9._-]+\\.jpg$";
 
 function stripFrontDoorNoCache(headers = []) {
   return headers.map((rule) => {
@@ -92,6 +97,7 @@ export function frontDoorHosting(hosting, region) {
       { regex: FRONT_DOOR_KEY, ...to },
       { regex: FRONT_DOOR_CALENDAR, ...to },
       { regex: FRONT_DOOR_LINK, ...to },
+      { regex: PRODUCT_PHOTO_PATH, function: { functionId: PRODUCT_PHOTO, region } },
       ...(hosting.rewrites ?? []),
     ],
   };

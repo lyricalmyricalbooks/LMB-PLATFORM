@@ -1526,6 +1526,11 @@ const known: Record<string, (...a: any[]) => any> = {
       { network: "pinterest", name: "Pinterest", available: true, connected: true, problem: null, accountName: "examplepress", canSendCatalog: true,
         places: [{ id: "pin:900", kind: "pinterestBoard", name: "New books" }], catalog: null },
       { network: "tiktok", name: "TikTok", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: false },
+      { network: "tiktokads", name: "TikTok product list", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: true, canPost: false },
+      { network: "snapchat", name: "Snapchat", available: true, connected: true, problem: null, accountName: "Example Press", canSendCatalog: true, canPost: false,
+        places: [{ id: "snap:1", kind: "business", name: "Example Press" }, { id: "snap:2", kind: "business", name: "Example Events" }],
+        catalog: { sentAt: new Date(Date.now() - 86_400_000).toISOString(), feedUrl: "https://example.web.app/social-product-feed.csv", placeId: "snap:1" } },
+      { network: "reddit", name: "Reddit", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: true, canPost: false },
     ] };
     if (step === "posts") return { posts: [
       { id: "p1", bookId: "b1", bookTitle: "Salt Hours", imageUrl: img, caption: "Salt Hours, new this week.\n\n$20.00. Link in the post.", status: "scheduled",
@@ -3092,6 +3097,29 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
     return next;
   };
   api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
+}
+
+// Marketing › Channels (`?page=channels`, `channels/google`): a shop selling from four places, two products to fix and
+// Reddit added by hand (`?channels=new`: nothing connected, added or sold yet). Changes stay in memory.
+if ((new URLSearchParams(location.search).get("page") || "").startsWith("channels") && new URLSearchParams(location.search).get("busy")) {
+  const api = adminApi as any;
+  const fresh = new URLSearchParams(location.search).get("channels") === "new";
+  const settings = api.getSettings;
+  api.getSettings = async () => ({ ...(await settings()), ...(fresh ? {} : { channelPlaces: { reddit: new Date(Date.now() - 6 * 86_400_000).toISOString() } }) });
+  api.setChannelPlaces = async () => {};
+  if (fresh) {
+    api.social = async (step: string) => (step === "status" ? { enabled: false, networks: [] } : { posts: [] });
+    const visits = api.getDailyAnalyticsBetween;
+    api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, sources: { direct: r.visits } }));
+  } else {
+    const from = ["google", "instagram", "", "pinterest", "google", "reddit", "instagram", ""];
+    const listed = api.getFulfillmentOrders;
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8] } : o));
+    const visits = api.getDailyAnalyticsBetween;
+    api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
+    const books = api.getAllBooks;
+    api.getAllBooks = async () => (await books()).map((b: any) => (b.id === "candle" ? { ...b, photos: (b.photos || []).slice(0, 1).map((p: any) => ({ ...p, width: 320, height: 320 })) } : b.id === "stool" ? { ...b, photos: [], photoUrl: "" } : b));
+  }
 }
 
 if (!helperShown) {

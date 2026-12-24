@@ -740,9 +740,8 @@ The site build (`scripts/generate-sitemap.mjs`) also writes `dist/social-product
 match everywhere. Meta Commerce Manager (Facebook and Instagram) and Pinterest catalogs read CSV with Google's column
 names. Availability uses their spaced words, and `backorder` becomes `preorder` because neither offers a backorder value.
 `additional_image_link` is one comma-joined field. Line breaks become spaces, so a row is always one line. Hosting serves
-`*.csv` with `no-cache`, like the XML files, and `hosting-smoke.mjs` checks it. Admin: Books › More catalog actions ›
-Instagram, Facebook and Pinterest (`admin/SocialFeedDialog.tsx`) shows the address and the one-time steps. It appears on
-every shop, including those on Colophon, since there is no one-click connection for these sites. Tests:
+`*.csv` with `no-cache`, like the XML files, and `hosting-smoke.mjs` checks it. Admin: each place's page under Marketing ›
+Channels shows the address and the steps (`agent-notes/admin/2026-12-24-channels-page.md`). Tests:
 `socialFeed.test.ts`.
 
 ## Product addresses follow what the shop sells (4 November 2026, platform plan 12.18 part 5)
