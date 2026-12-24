@@ -200,13 +200,13 @@ describe("a per-shop cache (perShop written to as plain fields)", () => {
   });
 });
 
-describe("a Square shop's dispute warning", () => {
-  it("names Square, not Stripe", () => {
+describe("a disputed payment's label warning", () => {
+  it("waits for the bank, naming no payment company", () => {
     const { labelProblem } = require("./fulfillmentGuard");
     const order = { paymentStatus: "paid", status: "processing", items: [{ title: "A book", quantity: 1 }], disputeStatus: "needs_response" };
     const square = { ...shopA, config: Object.freeze({ paymentProvider: "square" }) };
-    expect(runInShop(square, () => labelProblem(order))).toContain("settled in Square");
-    expect(runInShop({ ...shopA, config: Object.freeze({ paymentProvider: "stripe" }) }, () => labelProblem(order))).toContain("settled in Stripe");
+    expect(runInShop(square, () => labelProblem(order))).toContain("until the customer's bank decides");
+    expect(runInShop({ ...shopA, config: Object.freeze({ paymentProvider: "stripe" }) }, () => labelProblem(order))).toContain("until the customer's bank decides");
   });
 });
 

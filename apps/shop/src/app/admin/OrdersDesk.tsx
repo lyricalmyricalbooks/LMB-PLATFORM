@@ -344,7 +344,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                     aria-label={`${o.customer?.name || "No name"}, order ${o.orderId || o.id}, ${m.text}, ${badgeText(badge.text)}`}>
                     <Photo src={cover} name={String(o.items?.[0]?.title || "")} size={52} />
                     <span className="od-sheet-body">
-                      <span className="od-sheet-name">{o.customer?.name || "—"}{o.isTest ? <span className="rp-hint"> · test</span> : null}</span>
+                      <span className="od-sheet-name">{o.customer?.name || "—"}{o.isTest ? <span className="rp-hint"> · test</span> : null}{o.operations?.marks?.[0] ? <span className="rp-hint"> · {o.operations.marks[0]}</span> : null}</span>
                       <span className="od-sheet-meta">{meta}</span>
                     </span>
                     <span className="od-sheet-end">
@@ -518,7 +518,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
                       <td className="od-photo-col"><PhotoStack items={photosOf(o)} /></td>
                       <td><button type="button" className="rp-row-name" aria-label={`Open order ${o.orderId || o.id}, ${o.customer?.name || o.customer?.email || "no name"}`} onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.customer?.name || o.customer?.email || "No name"}</button>
-                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
+                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.operations?.marks?.[0] ? <> <StatusBadge tone="warning" glyph={false}>{o.operations.marks[0]}</StatusBadge></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
                       <td>{orderContents(o) || itemCount(o)}{where ? <span className="rp-row-sub">{where}</span> : null}</td>
                       <td className="od-steps-col"><StepTrack step={at.step} text={at.text} warn={at.warn} strong={at.strong} /></td>
                       <td className="rp-num" data-refunded={refund === "full" || undefined}>{orderMoney(o).text}</td>

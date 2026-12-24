@@ -101,7 +101,7 @@ const handOver: Finisher = {
     if (!steps) return { stop: "This order can't go back to that step. Look at it on its own page." };
     if (o.customerRequest?.status === "open") return { stop: "The customer asked to cancel or return this. Answer that first." };
     if (reviewOpen(o)) return { stop: REVIEW_PROBLEM };
-    if (disputeOpen(o) && o.fulfillmentStatus !== "out_for_delivery") return { stop: `This payment is disputed. Don't hand it over until that is settled in ${providerName()}.` };
+    if (disputeOpen(o) && o.fulfillmentStatus !== "out_for_delivery") return { stop: `This payment is disputed. Don't hand it over until the customer's bank decides.` };
     if (o.operations?.hold) return { stop: `It's on hold: ${o.operations.hold}. Ask me to take it off hold first.` };
     if (queueOf(o) === "Awaiting release") return { stop: "This is a pre-order that isn't released yet." };
     const issues = fulfillmentMethod(o) === "local_delivery" ? addressIssues(o) : [];

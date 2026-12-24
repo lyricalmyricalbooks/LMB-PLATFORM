@@ -932,6 +932,52 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't read another shop's repeat deliveries", assertFails(getDoc(doc(ownerS2, "repeats/r2"))));
 }
 
+// Trade accounts (functions/tradeDesk.js): what a shop's stockists pay is private to its owner; a stockist hears its own
+// prices from the server, never from here.
+{
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(folder(ctx.firestore()), "tradeRules/main"), { percentOff: 40 }),
+    setDoc(doc(folder(ctx.firestore()), "stockists/reader@example.com"), { name: "Harbour Goods", status: "asked" }),
+    setDoc(doc(ctx.firestore(), "shops/s2/tradeRules/main"), { percentOff: 30 }),
+    setDoc(doc(ctx.firestore(), "shops/s2/stockists/reader@example.com"), { name: "Harbour Goods", status: "approved" }),
+  ]));
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  const reader = signedIn("u1", { email: "reader@example.com", email_verified: true });
+  const ownerS2 = signedIn("o1", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  const ownerThereInS1 = signedIn("o9", { email: "owner2@example.com", email_verified: true }, { tenant: "tenant-s2" });
+  for (const path of ["tradeRules/main", "stockists/reader@example.com"]) {
+    await check(`owner can read ${path}`, assertSucceeds(getDoc(doc(owner, path))));
+    await check(`owner can change ${path}`, assertSucceeds(setDoc(doc(owner, path), { note: "x" }, { merge: true })));
+    for (const [who, db] of [["the stockist", reader], ["anon", anon], ["another shop's owner", ownerThereInS1]]) {
+      await check(`${who} can't read ${path}`, assertFails(getDoc(doc(db, path))));
+      await check(`${who} can't change ${path}`, assertFails(setDoc(doc(db, path), { status: "approved" }, { merge: true })));
+    }
+    await check(`owner can't read another shop's ${path}`, assertFails(getDoc(doc(ownerS2, path))));
+  }
+}
+
+// The owner's rules (functions/ruleDesk.js): theirs alone, and how often each ran is only ever counted by the server.
+{
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(folder(ctx.firestore()), "ruleBook/main"), { big: { on: true } }),
+    setDoc(doc(folder(ctx.firestore()), "ruleBook/runs"), { month: "2027-01", counts: { big: 2 } }),
+    setDoc(doc(ctx.firestore(), "shops/s2/ruleBook/main"), { big: { on: true } }),
+  ]));
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  const reader = signedIn("u1", { email: "reader@example.com", email_verified: true });
+  const ownerS2 = signedIn("o1", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  await check("owner can read their rules", assertSucceeds(getDoc(doc(owner, "ruleBook/main"))));
+  await check("owner can change their rules", assertSucceeds(setDoc(doc(owner, "ruleBook/main"), { big: { on: false } }, { merge: true })));
+  await check("owner can read how often rules ran", assertSucceeds(getDoc(doc(owner, "ruleBook/runs"))));
+  await check("owner can't change how often rules ran", assertFails(setDoc(doc(owner, "ruleBook/runs"), { counts: { big: 9 } })));
+  for (const [who, db] of [["a customer", reader], ["anon", anon]]) {
+    await check(`${who} can't read the rules`, assertFails(getDoc(doc(db, "ruleBook/main"))));
+    await check(`${who} can't change the rules`, assertFails(setDoc(doc(db, "ruleBook/main"), { big: { on: true } })));
+  }
+  await check("owner can't read another shop's rules", assertFails(getDoc(doc(ownerS2, "ruleBook/main"))));
+  await check("owner can't change another shop's rules", assertFails(setDoc(doc(ownerS2, "ruleBook/main"), { big: { on: false } })));
+}
+
 // "Try it first" (features/site/tryout.ts): a shopper adds one to one seen count of a running test, and nothing else.
 {
   const test = { name: "New look", status: "running", startedAt: "2026-12-24T12:00:00.000Z", seenA: 0, seenB: 0, boughtA: 0, boughtB: 0 };

@@ -3,128 +3,12 @@
 // refund restock defaults, Sync with Stripe on paid orders, shipping live-rate rules, box-set weights,
 // discount claims, PayPal total, gift-card adjust history and secret bindings.
 import { test, expect } from 'vitest';
-import fs from 'node:fs';
-import vm from 'node:vm';
-import { createRequire } from 'node:module';
+import { harness, baseSettings, realRequire, source } from './shopHarness.fakes.mjs';
 import { failedRefundId, ordersDueReversalCheck } from './stripeRecovery.js';
 import { refundRetrySuffix } from './partialRefund.js';
 import { sameOrderLines } from './paymentGuards.js';
 import { emailIdentity, openClaims, limitReached } from './discountClaims.js';
 
-const realRequire = createRequire(import.meta.url);
-const source = fs.readFileSync(new URL('./index.js', import.meta.url), 'utf8');
-
-const getPath = (data, path) => path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), data);
-function resolvePatch(current, patch) {
-  const out = { ...(current || {}) };
-  for (const [key, value] of Object.entries(patch)) {
-    let next = value;
-    if (value && typeof value === 'object' && '__inc' in value) next = (Number(getPath(out, key)) || 0) + value.__inc;
-    else if (value && typeof value === 'object' && '__union' in value) next = [...(getPath(out, key) || []), ...value.__union];
-    if (key.includes('.')) {
-      const parts = key.split('.');
-      let cursor = out;
-      parts.slice(0, -1).forEach(part => { cursor[part] = { ...(cursor[part] || {}) }; cursor = cursor[part]; });
-      cursor[parts.at(-1)] = next;
-    } else out[key] = next;
-  }
-  return out;
-}
-
-function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000 } = {}) {
-  docs.settings ||= { website: {} };
-  const stripeCalls = { refunds: [], intents: [] }, emails = [];
-  const store = (name) => (docs[name] ||= {});
-  const docRef = (name, id) => ({
-    _name: name, _id: id, id,
-    collection: sub => ({ doc: subId => docRef(`${name}/${id}/${sub}`, subId) }),
-    async get() { const data = store(name)[id]; return { exists: data !== undefined, id, data: () => data }; },
-    async set(data, opts) { store(name)[id] = opts?.merge ? resolvePatch(store(name)[id], data) : data; },
-    async update(change) { store(name)[id] = resolvePatch(store(name)[id], change); },
-    async create(data) { store(name)[id] = data; },
-    async delete() { delete store(name)[id]; },
-  });
-  const query = (name, filters = [], max = Infinity) => ({
-    where(field, op, value) { return query(name, [...filters, { field, op, value }], max); },
-    limit(n) { return query(name, filters, n); },
-    orderBy() { return this; },
-    async get() {
-      const hits = Object.entries(store(name)).filter(([, data]) => filters.every(({ field, op, value }) => {
-        const actual = getPath(data, field);
-        if (op === '==') return actual === value;
-        if (op === 'in') return value.includes(actual);
-        if (op === '>=') return actual >= value;
-        if (op === '<=') return actual <= value;
-        return true;
-      })).slice(0, max).map(([id, data]) => ({ id, data: () => data, ref: docRef(name, id) }));
-      return { empty: !hits.length, docs: hits, size: hits.length, forEach: fn => hits.forEach(fn) };
-    },
-  });
-  const db = {
-    collection(name) { return { doc: id => docRef(name, id), ...query(name) }; },
-    async runTransaction(fn) {
-      return fn({
-        get: async ref => (ref.get ? ref.get() : ref),
-        set: (ref, data, opts) => { store(ref._name)[ref._id] = opts?.merge ? resolvePatch(store(ref._name)[ref._id], data) : data; },
-        update: (ref, change) => { store(ref._name)[ref._id] = resolvePatch(store(ref._name)[ref._id], change); },
-        delete: ref => { delete store(ref._name)[ref._id]; },
-      });
-    },
-  };
-  const FieldValue = { increment: n => ({ __inc: n }), arrayUnion: (...v) => ({ __union: v }), delete: () => undefined, serverTimestamp: () => new Date().toISOString() };
-  const admin = {
-    initializeApp() {},
-    firestore: Object.assign(() => db, { FieldValue }),
-    auth: () => ({ verifyIdToken: async () => identity || ({ email: 'owner@example.com', email_verified: true, uid: 'admin1' }) }),
-  };
-  const wrap = (...args) => args.at(-1);
-  const Stripe = class {
-    constructor() {
-      this.paymentIntents = {
-        retrieve: async (id) => ({ id, status: 'requires_payment_method', ...(intents[id] || {}), ...(charge ? { metadata: { order_id: 'o1' }, latest_charge: charge } : {}) }),
-        create: async payload => { stripeCalls.intents.push(payload); return { id: 'pi_new', client_secret: 'pi_new_secret_x' }; },
-        cancel: async id => ({ id, status: 'canceled' }),
-      };
-      this.refunds = {
-        list: async () => ({ data: refunds }),
-        create: async (payload, options) => { stripeCalls.refunds.push({ payload, options }); return { id: `re_${stripeCalls.refunds.length}`, status: stripeRefundStatus, amount: payload.amount ?? refundDefault, currency: 'cad' }; },
-      };
-      this.disputes = { list: async () => ({ data: [] }) };
-      this.checkout = { sessions: { create: async () => ({ id: 'cs_x', url: 'https://x' }), retrieve: async id => ({ id, status: 'open', payment_status: 'unpaid' }) } };
-      this.webhooks = { constructEvent: body => JSON.parse(body) };
-    }
-  };
-  const mockRequire = name => {
-    if (name === 'firebase-admin') return admin;
-    if (name === 'stripe') return Stripe;
-    if (name === 'resend') return { Resend: class { constructor() { this.emails = { send: async m => { emails.push(m); return { data: { id: 'e' } }; } }; } } };
-    if (name === 'nodemailer') return { createTransport: () => ({ sendMail: async m => { emails.push(m); return { messageId: 'x' }; } }) };
-    if (name.startsWith('firebase-functions/v2/')) return new Proxy({}, { get: () => wrap });
-    if (name === 'firebase-functions/params') return { defineSecret: () => ({ value: () => 'whsec_fake' }) };
-    return realRequire(name);
-  };
-  const mod = { exports: {} };
-  const mockFetch = async (url) => {
-    const text = String(url);
-    if (text.includes('er-api')) return { ok: true, json: async () => ({ rates: { USD: 1, EUR: 1 } }) };
-    if (text.includes('shippo') || text.includes('goshippo')) {
-      if (carrierFails) throw new Error('Shippo unreachable');
-      return { ok: true, status: 200, json: async () => ({ rates: carrierRates || [] }), text: async () => '{}' };
-    }
-    throw new Error(`Unexpected network: ${text}`);
-  };
-  const exposed = `${source}\nmodule.exports.__test = { applyOrderRefund, revertFailedRefund, checkStripeReversal, assertDiscountNotUsedByCustomer, priceOrder, resolveShipping, releaseSupersededAttempt, makeMembershipBoxOrder };`;
-  vm.runInNewContext(exposed, { module: mod, exports: mod.exports, require: mockRequire, process, Buffer, console, setTimeout, clearTimeout, URL, AbortController, fetch: mockFetch }, { filename: 'index.js' });
-  async function call(handler, body = {}, { admin: asAdmin = false, orderKey = 'a'.repeat(64) } = {}) {
-    const response = { code: 200, value: null, set() { return this; }, status(code) { this.code = code; return this; }, json(value) { this.value = value; return this; }, send(value) { this.value = value; return this; } };
-    await mod.exports[handler]({ method: 'POST', body, headers: { origin: 'http://localhost:5173', 'x-order-key': orderKey, ...(asAdmin || identity ? { authorization: 'Bearer tok' } : {}) }, socket: { remoteAddress: '127.0.0.1' } }, response);
-    return response;
-  }
-  return { docs, call, stripeCalls, emails, ...mod.exports.__test };
-}
-
-const pickup = { enabled: true, pickupLocations: [{ id: 'shop', enabled: true, name: 'Shop', price: 2, address: { street: '1 Main', city: 'Toronto', state: 'ON', zip: 'M6G3H1', country: 'CA' } }], deliveryZones: [] };
-const baseSettings = (extra = {}) => ({ website: { localFulfillment: pickup, taxes: { rates: [] }, payments: { stripe: { secretKey: 'sk_live_fake', connected: true }, manualMethods: [{ id: 'cash', enabled: true, name: 'Cash', instructions: 'Pay' }] }, ...extra } });
 const manualDraft = (items) => ({ customer: { name: 'Reader', email: 'reader@example.com', billingAddress: { country: 'Canada', state: 'ON' } }, items, fulfillmentSelection: { method: 'pickup', optionId: 'pickup:shop' } });
 const placeManual = (app, items) => app.call('createStripeCheckoutSession', { action: 'createManualLocalOrder', manualMethodId: 'cash', orderDraft: manualDraft(items) });
 
@@ -409,6 +293,19 @@ test('stockists: an order claimed by an approved stockist pays wholesale where a
   expect(unitPrices(wholesale)).toEqual([20, 33, 20]);
   expect(wholesale.items.map(item => item.wholesale === true)).toEqual([true, true, false]);
   expect(wholesale.subtotal).toBe(93);
+});
+
+test('extra features: a switched-off one charges the normal way', async () => {
+  const off = harness({ docs: stockistDocs({ settings: baseSettings({ extras: { trade: false } }) }) });
+  expect(unitPrices(await off.priceOrder(stockistOrder({ stockistId: 'shop@boutique.example' })))).toEqual([40, 66, 20]);
+  const books = { coffee: { status: 'published', title: 'Coffee', format: 'Apparel', retailPrice: 20, repeat: { enabled: true, every: ['1m'], percentOff: 10 } } };
+  const again = stockistOrder({ items: [{ id: 'coffee', quantity: 1, repeat: { every: '1m' } }] });
+  const on = harness({ docs: stockistDocs({ books, settings: baseSettings({ extras: { repeats: true } }) }) });
+  expect(unitPrices(await on.priceOrder(again, { repeatOk: true }))).toEqual([18]);
+  for (const extras of [{}, { repeats: false }]) {
+    const shut = harness({ docs: stockistDocs({ books, settings: baseSettings({ extras }) }) });
+    await expect(shut.priceOrder(again, { repeatOk: true })).rejects.toMatchObject({ code: 'repeat_gone' });
+  }
 });
 
 test('stockists: a paused, unknown or malformed stockist pays the shop price, and the browser cannot mark a line wholesale', async () => {
@@ -890,4 +787,53 @@ test('limit per order: lines of one product add up, and a size keeps its own lim
   await expect(app.priceOrder(order([{ id: 'tee', variantId: 's', quantity: 2 }]))).rejects.toMatchObject({ code: 'order_limit', message: expect.stringMatching(/up to 1 of "Tee \(S\)"/) });
   const ok = await app.priceOrder(order([{ id: 'tee', variantId: 's', quantity: 1 }, { id: 'tee', variantId: 'm', quantity: 2 }]));
   expect(ok.items.length).toBe(2);
+});
+
+// ── Wholesale rules (shared/tradeRules.ts): the shop-wide saving, quantity steps and the smallest order ──────────────────
+const tradeDocs = (rules, extra = {}) => stockistDocs({ tradeRules: { main: { percentOff: 40, steps: [{ minQty: 12, percentOff: 50 }], ...rules } }, ...extra });
+const asShop = (items, extra = {}) => stockistOrder({ stockistId: 'shop@boutique.example', items, ...extra });
+
+test('wholesale: every size counts towards the step, and a product with its own trade price keeps it', async () => {
+  const app = harness({ docs: tradeDocs({}) });
+  expect(unitPrices(await app.priceOrder(asShop([{ id: 'mug', quantity: 11 }, { id: 'tee', quantity: 40 }])))).toEqual([12, 20]);
+  expect(unitPrices(await app.priceOrder(asShop([{ id: 'mug', quantity: 6 }, { id: 'mug', quantity: 6 }])))).toEqual([10, 10]);
+  // Nobody else gets it, whatever the page sends.
+  expect(unitPrices(await app.priceOrder(stockistOrder({ items: [{ id: 'mug', quantity: 12 }] })))).toEqual([20]);
+});
+
+test('wholesale: a small trade order is refused, more the first time than after, and an ordinary shopper never is', async () => {
+  const docs = tradeDocs({ minFirst: 250, minNext: 100 });
+  const first = harness({ docs });
+  await expect(first.priceOrder(asShop([{ id: 'mug', quantity: 12 }]))).rejects.toMatchObject({ code: 'trade_minimum' });
+  expect((await first.priceOrder(asShop([{ id: 'mug', quantity: 25 }]))).subtotal).toBe(250);
+  const again = harness({ docs: { ...docs, orders: { old: { stockistId: 'shop@boutique.example', paymentStatus: 'paid' } } } });
+  expect((await again.priceOrder(asShop([{ id: 'mug', quantity: 12 }]))).subtotal).toBe(120);
+  expect((await first.priceOrder(stockistOrder({ items: [{ id: 'mug', quantity: 1 }] }))).subtotal).toBe(20);
+});
+
+test('wholesale: a small bag at the ordinary checkout stays at the shop price; on an invoice it is refused with the reason', async () => {
+  const docs = tradeDocs({ minFirst: 100, minNext: 100 }, { stockists: { 'shop@boutique.example': { status: 'approved', name: 'Boutique', terms: 30 } } });
+  docs.orders = { o1: { ...stockistOrder({ items: [{ id: 'mug', quantity: 1 }] }), paymentStatus: 'unpaid', status: 'pending_payment', trackingKey: 'a'.repeat(64) } };
+  const app = harness({ docs, identity: boutique });
+  expect((await app.call('createStripeCheckoutSession', { action: 'stockistPricing', orderId: 'o1' })).value).toEqual({ wholesale: false, code: 'trade_minimum' });
+  expect(app.docs.orders.o1.stockistId).toBeUndefined();
+  const refused = await app.call('createStripeCheckoutSession', invoiceBody({ orderDraft: manualDraft([{ id: 'mug', quantity: 1 }]) }));
+  expect(refused.code).toBe(400);
+  expect(refused.value.code).toBe('trade_minimum');
+  const placed = await app.call('createStripeCheckoutSession', invoiceBody({ orderDraft: { ...manualDraft([{ id: 'mug', quantity: 12 }]), poNumber: ' HG-2041 ' } }));
+  expect(placed.code).toBe(200);
+  expect(app.docs.orders[placed.value.orderId]).toMatchObject({ poNumber: 'HG-2041', stockistId: 'shop@boutique.example' });
+});
+
+test('wholesale: paying by e-transfer keeps the trade prices but is not an invoice, and a stranger is refused', async () => {
+  const docs = tradeDocs({});
+  docs.settings.website.payments = { ...docs.settings.website.payments, manualMethods: [{ id: 'etransfer', name: 'E-transfer', enabled: true }] };
+  const body = { action: 'createManualLocalOrder', manualMethodId: 'etransfer', tradePrices: true, currency: 'cad', orderDraft: manualDraft([{ id: 'mug', quantity: 2 }]) };
+  const app = harness({ docs, identity: boutique });
+  const placed = await app.call('createStripeCheckoutSession', body);
+  expect(placed.code).toBe(200);
+  expect(app.docs.orders[placed.value.orderId]).toMatchObject({ paymentStatus: 'pending', paymentMethod: 'E-transfer', stockistId: 'shop@boutique.example' });
+  expect(app.docs.orders[placed.value.orderId].invoice).toBeUndefined();
+  expect(app.docs.orders[placed.value.orderId].items[0].price).toBe(12);
+  expect((await harness({ docs: tradeDocs({}, { settings: docs.settings }) }).call('createStripeCheckoutSession', body)).code).toBe(400);
 });

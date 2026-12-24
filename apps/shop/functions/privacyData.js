@@ -72,6 +72,7 @@ function redactedOrderFields(now, order = null) {
     ...(order?.giftMessage ? { giftMessage: "" } : {}),
     // Answers to the shop's own checkout questions can name anyone.
     ...(order?.answers ? { answers: [] } : {}),
+    ...(order?.poNumber ? { poNumber: "" } : {}),
     // A payment link's note to the customer (plan 21.1) can name them too.
     ...(order?.paymentLink ? { "paymentLink.note": "" } : {}),
     privacyRedactedAt: now,

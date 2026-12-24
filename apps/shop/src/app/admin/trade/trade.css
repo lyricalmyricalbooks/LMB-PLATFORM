@@ -1,0 +1,40 @@
+/* Customers › Trade accounts: the price steps, the two small tiles and the list of shops. */
+.rp .ta-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .rp .ta-page p { margin: 0; }
+.rp .ta-lead { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 16px; }
+.rp .rp-board > .ta-side.ta-side { grid-column: auto; } .rp .ta-side { display: grid; grid-auto-rows: 1fr; gap: 16px; } .rp .ta-side .rp-btile { min-height: 0; }
+.rp .ta-prices { min-height: 426px; } .rp .ta-prices .rp-btile-body { gap: 18px; min-width: 0; }
+.rp .ta-say { max-width: none; font: 600 25px/1.25 var(--rp-font-body); letter-spacing: -.025em; }
+
+.rp .ta-ladder { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 10px; margin: auto 0 0; padding: 0; list-style: none; }
+.rp .ta-ladder li { display: grid; grid-template-rows: 1fr auto auto; gap: 3px; box-sizing: border-box; min-height: 180px; padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--rp-surface) 55%, transparent); font: 500 14px/1.35 var(--rp-font-body); }
+.rp .ta-ladder li:nth-child(2) { min-height: 252px; background: color-mix(in srgb, var(--rp-surface) 78%, transparent); }
+.rp .ta-ladder li:nth-child(3) { min-height: 324px; background: var(--rp-surface); }
+.rp .ta-ladder b { font: 600 36px/1.05 var(--rp-font-body); letter-spacing: -.04em; }
+.rp .ta-stack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-content: start; }
+.rp .ta-stack .rp-photo { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
+
+.rp .ta-rows { margin: 0; padding: 4px 20px; list-style: none; }
+.rp .ta-rows li { display: grid; grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) 110px auto; align-items: center; gap: 20px; padding: 13px 0; }
+.rp .ta-rows li + li { border-top: 1px solid var(--rp-divider); } .rp .ta-rows li[aria-busy] { opacity: .55; }
+.rp .ta-t { display: grid; gap: 2px; min-width: 0; } .rp .ta-t :is(strong, em) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp .ta-t strong { font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -.01em; }
+.rp .ta-t em, .rp .ta-note { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .ta-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rp .ta-rows [data-warn] { color: var(--rp-danger); } .rp .ta-t .ta-phone { display: none; }
+.rp .ta-money { font: 600 16px/1.3 var(--rp-font-body); font-variant-numeric: tabular-nums; text-align: right; }
+.rp li[data-quiet] :is(.ta-money, .ta-t strong) { color: var(--rp-text-muted); } .rp .ta-more { padding: 4px 20px 20px; }
+
+.rp .ta-form { display: grid; gap: 22px; } .rp .ta-form blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--rp-surface-2); font: 400 15px/1.5 var(--rp-font-body); white-space: pre-line; }
+.rp .ta-form section { display: grid; gap: 14px; min-width: 0; } .rp .ta-form h3 { margin: 0; font: 600 17px/1.3 var(--rp-font-body); }
+.rp .ta-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; } .rp .ta-pair > p { align-self: end; margin: 0; padding-bottom: 12px; font: 500 15px/1.4 var(--rp-font-body); }
+
+@media (max-width: 1100px) and (min-width: 768px) {
+  .rp .ta-lead { grid-template-columns: minmax(0, 1fr); } .rp .ta-side { grid-template-columns: 1fr 1fr; } .rp .ta-lead[data-alone] .ta-side { grid-template-columns: 1fr; }
+  .rp .ta-rows li { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 100px auto; } .rp .ta-rows li:not([data-asked]) > .ta-note:nth-of-type(2), .rp .ta-rows li[data-asked] > .ta-note + .ta-note { display: none; }
+}
+@media (max-width: 767px) {
+  .rp .ta-page, .rp .ta-lead, .rp .ta-side { gap: 12px; } .rp .ta-lead { grid-template-columns: minmax(0, 1fr); } .rp .ta-side { grid-auto-rows: auto; } .rp .ta-side > :not([data-phone]), .rp .ta-side .rp-tileart { display: none; }
+  .rp .ta-prices { min-height: 0; } .rp .ta-ladder { gap: 6px; } .rp .ta-ladder li { min-height: 124px; padding: 10px; } .rp .ta-ladder li:nth-child(2) { min-height: 152px; } .rp .ta-ladder li:nth-child(3) { min-height: 180px; } .rp .ta-ladder b { font-size: 21px; white-space: nowrap; }
+  .rp .ta-stack { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; } .rp .ta-stack .rp-photo { border-radius: 5px; }
+  .rp .ta-rows { padding: 4px 16px; } .rp .ta-rows li { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; } .rp .ta-rows li > .ta-note { display: none; } .rp .ta-t .ta-phone { display: block; }
+}

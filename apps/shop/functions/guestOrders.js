@@ -5,6 +5,7 @@ const defaultCrypto = require("node:crypto");
 const { checkoutRefusal } = require("./paymentGuards");
 const { giftOf } = require("./giftNote");
 const { answersOf } = require("./checkoutAnswers");
+const { cleanPoNumber } = require("./shared/tradeRules");
 const { shopCalendarDay, shopTimeZone } = require("./shared/shopTimeZone");
 
 // How long the same bag, typed by the same shopper, is read as one attempt being retried (the browser keeps a card
@@ -83,6 +84,7 @@ function draftFields(draft) {
   if (typeof draft.referralCode === "string" && draft.referralCode.length <= 12) out.referralCode = draft.referralCode;
   if (typeof draft.acquisition === "string" && draft.acquisition.length <= 2000) out.acquisition = draft.acquisition;
   if (typeof draft.orderNote === "string") out.orderNote = draft.orderNote.slice(0, 500);
+  if (cleanPoNumber(draft.poNumber)) out.poNumber = cleanPoNumber(draft.poNumber);
   if (typeof draft.locale === "string") out.locale = draft.locale.slice(0, 20);
   if (Array.isArray(draft.giftCards)) out.giftCards = draft.giftCards.slice(0, 5);
   if (smallMap(draft.fulfillmentSelection, 12)) out.fulfillmentSelection = draft.fulfillmentSelection;

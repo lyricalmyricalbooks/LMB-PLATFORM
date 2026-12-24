@@ -176,27 +176,42 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
    * Makes the order and its link record from a cleaned link. Answers the request itself and returns nothing; `parent` is
    * the order the items are added to (already checked), `actor` names who made it in the order's history.
    */
-  async function createLinkOrder(res, input, { actor, createdBy, parent = null, byCustomer = false }) {
+  async function createLinkOrder(res, input, options) {
+    try {
+      return res.status(200).json(await makeLinkOrder(input, options));
+    } catch (err) {
+      if (err instanceof PricingError) return res.status(400).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
+      throw err;
+    }
+  }
+
+  /**
+   * The same, for a caller with its own answer to give (orderEdits.js, changing a paid order). `id`: a fixed order id, so
+   * asking twice makes one order. `giftCards`: codes that pay part of it. `free`: the total may be nothing, or less than a card takes. `dry`: only the priced
+   * result, nothing saved. `extra`: more
+   * fields for the order; `message`: its first history line. Throws PricingError when the products can't be sold.
+   */
+  async function makeLinkOrder(input, { actor, createdBy, parent = null, byCustomer = false, id = "", giftCards = [], free = false, dry = false, extra = {}, message = "" }) {
+    if (id && !dry) {
+      const made = await db.collection("orders").doc(id).get();
+      if (made.exists) return { orderId: id, trackingKey: made.data().trackingKey, total: made.data().total, expiresAt: made.data().paymentLink?.expiresAt || "" };
+    }
     const at = now();
     const createdAt = at.toISOString();
-    const orderId = crypto.randomBytes(12).toString("hex").toUpperCase();
+    const orderId = id || crypto.randomBytes(12).toString("hex").toUpperCase();
     const trackingKey = crypto.randomBytes(32).toString("hex");
     const expiresAt = new Date(at.getTime() + input.days * 86400000).toISOString();
     const order = {
       customer: { ...input.customer, billingAddress: input.customer.address },
       items: input.lines.map(line => ({ id: line.id, variantId: line.variantId, quantity: line.quantity })),
       trackingKey,
+      ...(giftCards.length ? { giftCards: giftCards.map(code => ({ code })) } : {}),
     };
     const draft = { status: "open", keyHash: keyHash(trackingKey), lines: input.lines, shipping: input.shipping, note: input.note, expiresAt };
-    let priced;
-    try {
-      priced = await priceOrder(order, { orderId, paymentLink: draft });
-    } catch (err) {
-      if (err instanceof PricingError) return res.status(400).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
-      throw err;
-    }
+    const priced = await priceOrder(order, { orderId, paymentLink: draft });
+    if (dry) return priced;
     // A card can't take less than about 50 cents; a free order is better recorded by hand.
-    if (!(priced.total >= 0.5)) return res.status(400).json({ error: "The total is under $0.50, which a card can't take. Raise a price or record the order another way." });
+    if (!(priced.total >= 0.5) && !free) throw new PricingError("The total is under $0.50, which a card can't take. Raise a price or record the order another way.");
     // The prices are frozen now: a line left blank keeps today's shop price even if the catalog changes later.
     const link = {
       ...draft,
@@ -211,7 +226,7 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       subtotal: priced.subtotal, discount: 0, appliedDiscount: null, shipping: priced.shipping,
       ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
       fulfillment: priced.fulfillment, tax: priced.tax, taxLines: priced.taxLines, total: priced.total,
-      giftCardAmount: 0, giftCardRedemptions: [],
+      giftCardAmount: priced.giftCardAmount || 0, giftCardRedemptions: priced.giftCardRedemptions || [],
       // "Stripe" is what every card order carries (a Square shop's too): refunds, the admin and stock follow it.
       // Every link order keeps source "payment_link": the unpaid sweep, the reminder and stock holds follow it.
       orderId, status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Stripe", source: "payment_link",
@@ -219,10 +234,11 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       referralSource: "payment_link",
       ...(byCustomer ? { addedByCustomer: true } : {}),
       ...(parent ? { shipsWith: input.shipsWith } : {}),
+      ...extra,
       createdAt, updatedAt: createdAt,
-      activity: [{ type: "event", message: `${byCustomer ? `The customer added items, to pay by ${closingDay(expiresAt)}` : `Payment link made by ${actor}, open until ${closingDay(expiresAt)}`}.${parent ? ` Adds to order ${parent.orderId || input.shipsWith}; pack them together.` : ""}`, createdAt }],
+      activity: [{ type: "event", message: message || `${byCustomer ? `The customer added items, to pay by ${closingDay(expiresAt)}` : `Payment link made by ${actor}, open until ${closingDay(expiresAt)}`}.${parent ? ` Adds to order ${parent.orderId || input.shipsWith}; pack them together.` : ""}`, createdAt }],
     });
-    return res.status(200).json({ orderId, trackingKey, total: priced.total, expiresAt });
+    return { orderId, trackingKey, total: priced.total, expiresAt };
   }
 
   async function handlePaymentLink(req, res) {
@@ -322,7 +338,7 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       return res.status(500).json({ error: publicErrorMessage(err, "We couldn't add these items. Please try again.") });
     }
   }
-  return { handlePaymentLink, handleCustomerAddOn };
+  return { handlePaymentLink, handleCustomerAddOn, makeLinkOrder };
 }
 
 // A reminder (code plan 21.5): one email to the customer when an unpaid link has two days or less left, from the

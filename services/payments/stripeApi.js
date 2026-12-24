@@ -6,6 +6,8 @@
 // (`metadata[order_id]=…`, `line_items[0][quantity]=…`, `expand[]=…`).
 
 export const STRIPE_API = "https://api.stripe.com";
+/** Files (the proof a shop sends a customer's bank) go to their own address. */
+export const STRIPE_FILES_API = "https://files.stripe.com";
 
 /**
  * The Stripe API version every call asks for (code plan 15.2), so the code decides what Stripe's answers look like and
@@ -103,6 +105,35 @@ export function createStripeApi({ fetch, keys, apiVersion = DEFAULT_STRIPE_API_V
       let response;
       try {
         response = await fetch(url, { method, headers, ...(method !== "GET" ? { body } : {}) });
+      } catch (err) {
+        throw new StripeApiError({ message: `Stripe could not be reached: ${err?.message || err}`, type: "api_connection_error", statusCode: 502 });
+      }
+      let data = null;
+      try { data = await response.json(); } catch { data = null; }
+      if (!response.ok) {
+        const error = data?.error ?? {};
+        throw new StripeApiError({ message: error.message, type: error.type, code: error.code, param: error.param, statusCode: response.status, ...parseRetryHeaders(response.headers) });
+      }
+      return data;
+    },
+    /**
+     * One file kept at Stripe (`/v1/files`), sent as a form with the file in it. Answers and refusals as `call`.
+     * @param {"live"|"test"} mode
+     * @param {{ purpose: string, name: string, type: string, bytes: Buffer }} file
+     */
+    async upload(mode, { purpose, name, type, bytes }, { account = null, idempotencyKey = null } = {}) {
+      if (mode !== "live" && mode !== "test") throw new StripeApiError({ message: `unknown mode ${mode}`, type: "invalid_request_error", statusCode: 400 });
+      const key = keys?.[mode];
+      if (!key) throw new StripeApiError({ message: `The platform has no Stripe ${mode} key.`, type: "api_error", code: "platform_key_missing", statusCode: 503 });
+      const body = new FormData();
+      body.append("purpose", purpose);
+      body.append("file", new Blob([bytes], { type }), name);
+      const headers = { Authorization: `Bearer ${key}`, "Stripe-Version": apiVersion };
+      if (account) headers["Stripe-Account"] = account;
+      if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+      let response;
+      try {
+        response = await fetch(`${STRIPE_FILES_API}/v1/files`, { method: "POST", headers, body });
       } catch (err) {
         throw new StripeApiError({ message: `Stripe could not be reached: ${err?.message || err}`, type: "api_connection_error", statusCode: 502 });
       }

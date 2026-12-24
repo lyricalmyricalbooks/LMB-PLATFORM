@@ -93,7 +93,7 @@ export class ServiceError extends Error {
 }
 
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
-const ids = { tml: /^tml_[A-Za-z0-9_]+$/, tmc: /^tmc_[A-Za-z0-9_]+$/, tmr: /^tmr_[A-Za-z0-9_]+$/, pi: /^pi_[A-Za-z0-9_]+$/, cs: /^cs_[A-Za-z0-9_]+$/, evt: /^evt_[A-Za-z0-9_]+$/, sub: /^sub_[A-Za-z0-9_]+$/, pm: /^pm_[A-Za-z0-9_]+$/, po: /^po_[A-Za-z0-9_]+$/, txn: /^txn_[A-Za-z0-9_]+$/ };
+const ids = { tml: /^tml_[A-Za-z0-9_]+$/, tmc: /^tmc_[A-Za-z0-9_]+$/, tmr: /^tmr_[A-Za-z0-9_]+$/, pi: /^pi_[A-Za-z0-9_]+$/, cs: /^cs_[A-Za-z0-9_]+$/, evt: /^evt_[A-Za-z0-9_]+$/, sub: /^sub_[A-Za-z0-9_]+$/, pm: /^pm_[A-Za-z0-9_]+$/, po: /^po_[A-Za-z0-9_]+$/, txn: /^txn_[A-Za-z0-9_]+$/, dispute: /^(du|dp)_[A-Za-z0-9_]+$/, file: /^file_[A-Za-z0-9_]+$/ };
 
 // Parameters that would move money anywhere but the press's own account, or set the platform's fee. A shop never
 // sets them: the service adds the fee itself, and any of these from a shop is refused, at any depth.
@@ -261,6 +261,41 @@ const invoiceListParams = (params) => {
   return out;
 };
 
+// Answering a customer's bank: the words and files a shop may send with its answer, nothing else.
+const EVIDENCE_TEXT = ["product_description", "customer_name", "customer_email_address", "billing_address", "shipping_address", "shipping_carrier", "shipping_date", "shipping_tracking_number", "service_date", "access_activity_log", "refund_policy_disclosure", "uncategorized_text"];
+const EVIDENCE_FILES = ["receipt", "customer_communication", "customer_signature", "shipping_documentation", "service_documentation", "uncategorized_file"];
+/** Stripe's own ceiling for all the words of one answer. */
+const EVIDENCE_TEXT_MAX = 150_000;
+const disputeAnswerParams = (params) => {
+  const out = only(params, ["evidence", "submit"]);
+  if (typeof out.submit !== "boolean") throw bad("submit must be true or false");
+  const evidence = only(out.evidence, [...EVIDENCE_TEXT, ...EVIDENCE_FILES]);
+  if (!Object.keys(evidence).length) throw bad("evidence is needed");
+  let length = 0;
+  for (const [key, value] of Object.entries(evidence)) {
+    if (EVIDENCE_FILES.includes(key)) { idFor("file", value); continue; }
+    if (typeof value !== "string") throw bad(`evidence.${key} must be text`);
+    length += value.length;
+  }
+  if (length > EVIDENCE_TEXT_MAX) throw bad("the answer is too long");
+  return { evidence, submit: out.submit };
+};
+
+// A file for that answer: a PDF or a picture, told by its own first bytes, in base64. Banks take 4.5 MB in all.
+export const PROOF_MAX_BYTES = 4_500_000;
+const PROOF_TYPES = [["application/pdf", [0x25, 0x50, 0x44, 0x46]], ["image/jpeg", [0xff, 0xd8, 0xff]], ["image/png", [0x89, 0x50, 0x4e, 0x47]]];
+const proofFile = (params) => {
+  const out = only(params, ["purpose", "file"]);
+  if (out.purpose !== "dispute_evidence") throw bad("purpose must be dispute_evidence");
+  const file = only(out.file, ["name", "data"]);
+  if (typeof file.name !== "string" || !/^[\w .()-]{1,120}$/.test(file.name)) throw bad("a plain file name is needed");
+  if (typeof file.data !== "string" || !file.data || file.data.length > Math.ceil(PROOF_MAX_BYTES / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) throw bad("the file must be base64, 4.5 MB at most");
+  const bytes = Buffer.from(file.data, "base64");
+  const type = PROOF_TYPES.find(([, start]) => start.every((byte, i) => bytes[i] === byte))?.[0];
+  if (!type) throw bad("the file must be a PDF, JPEG or PNG");
+  return { purpose: out.purpose, name: file.name, type, bytes };
+};
+
 /** The Stripe calls a shop may ask for. Each names Stripe's path and checks the shop's parameters. */
 const SHOP_OPS = Object.freeze({
   "paymentIntents.create": { method: "POST", path: () => "/v1/payment_intents", create: "top" },
@@ -279,6 +314,11 @@ const SHOP_OPS = Object.freeze({
   "refunds.create": { method: "POST", path: () => "/v1/refunds", refund: true },
   "refunds.list": { method: "GET", path: () => "/v1/refunds", params: refundListParams },
   "disputes.list": { method: "GET", path: () => "/v1/disputes", params: listParams },
+  "disputes.retrieve": { method: "GET", path: (a) => `/v1/disputes/${idFor("dispute", a.id)}`, params: (p) => only(p, []) },
+  // The bank takes one answer: the shop's admin asks before it sends `submit: true` or gives the money up (close).
+  "disputes.update": { method: "POST", path: (a) => `/v1/disputes/${idFor("dispute", a.id)}`, params: disputeAnswerParams },
+  "disputes.close": { method: "POST", path: (a) => `/v1/disputes/${idFor("dispute", a.id)}/close`, params: (p) => only(p, []) },
+  "files.create": { method: "POST", path: () => "/v1/files", upload: true, params: proofFile },
   "events.retrieve": { method: "GET", path: (a) => `/v1/events/${idFor("evt", a.id)}`, params: (p) => only(p, []) },
   "balanceTransactions.list": { method: "GET", path: () => "/v1/balance_transactions", params: payoutListParams },
   "terminal.locations.list": { method: "GET", path: () => "/v1/terminal/locations", params: (p) => { const out = only(p, ["limit"]); limitOk(out.limit); return out; } },
@@ -714,6 +754,7 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
     } else if (op.create) params = createParams(op.create, args.params, fee);
     else if (op.refund) params = refundParams(args.params, terms ? { ...fee, refunded: true } : fee);
     else params = op.params(args.params);
+    if (op.upload) return stripe.upload(mode, params, { account: row.payments.accountId });
     const answer = await callGivingBackFee(mode, op, path, params, row.payments.accountId, idempotencyKey);
     if (held?.ref && held.feeMinor > 0) await ledger.link(row.shopId, [answer?.id, answer?.payment_intent], held.ref);
     return answer;

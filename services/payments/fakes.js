@@ -24,7 +24,7 @@ export function fakeStripeFetch(answers = []) {
   const requests = [];
   const byKey = new Map();
   let next = 1;
-  const world = { accounts: new Map(), intents: new Map(), sessions: new Map(), subscriptions: new Map(), events: new Map(), refunds: [], paymentDomains: [], balanceTransactions: [] };
+  const world = { accounts: new Map(), intents: new Map(), sessions: new Map(), subscriptions: new Map(), events: new Map(), refunds: [], paymentDomains: [], balanceTransactions: [], disputes: new Map(), files: [] };
 
   const missing = (what) => ({ status: 404, body: { error: { type: "invalid_request_error", code: "resource_missing", message: `No such ${what}` } } });
 
@@ -95,6 +95,18 @@ export function fakeStripeFetch(answers = []) {
     if (method === "GET" && (path === "/v1/refunds" || path === "/v1/disputes")) {
       return { status: 200, body: { object: "list", data: path === "/v1/refunds" ? world.refunds.filter((r) => r.account === account && r.payment_intent === params.payment_intent) : [] } };
     }
+    // A bank's question about a payment; `world.disputes` is filled by a test.
+    if ((m = path.match(/^\/v1\/disputes\/((?:du|dp)_\w+)(\/close)?$/))) {
+      const dispute = world.disputes.get(m[1]);
+      if (!dispute || dispute.account !== account) return missing("dispute");
+      if (method === "POST") dispute.status = m[2] ? "lost" : params.submit === "true" ? "under_review" : dispute.status;
+      return { status: 200, body: dispute };
+    }
+    if (method === "POST" && path === "/v1/files") {
+      const file = { id: `file_fake${next++}`, object: "file", purpose: params.purpose, account, name: params.file.name, type: params.file.type, size: params.file.size };
+      world.files.push(file);
+      return { status: 200, body: file };
+    }
     if (path === "/v1/balance_transactions" && method === "GET") {
       // A payout's transactions (each `{ account, payout, ... }` in world.balanceTransactions), newest first, paged.
       const all = world.balanceTransactions.filter((t) => t.account === account && t.payout === params.payout).map(({ account: _a, payout: _p, ...t }) => t);
@@ -128,8 +140,8 @@ export function fakeStripeFetch(answers = []) {
     const method = init.method ?? "GET";
     const headers = { ...(init.headers ?? {}) };
     const json = headers["Content-Type"] === "application/json";
-    const params = json ? JSON.parse(init.body) : formPairs(method === "GET" ? parsed.search.slice(1) : init.body);
-    requests.push({ method, path: parsed.pathname, headers, params });
+    const params = json ? JSON.parse(init.body) : init.body instanceof FormData ? Object.fromEntries(init.body) : formPairs(method === "GET" ? parsed.search.slice(1) : init.body);
+    requests.push({ method, host: parsed.host, path: parsed.pathname, headers, params });
     const queued = queue.shift();
     if (queued === "network") throw new Error("socket hang up");
     let result = queued;

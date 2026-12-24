@@ -8,6 +8,7 @@
 // (`claimStockistPricing`); every pricing path (priceOrder) then reads `order.stockistId`, checks the registry again, and
 // charges the wholesale price where the product has one lower than the shop's price. Without a stockist nothing changes.
 
+const { extraChoice } = require("./shared/extraFeatures");
 const idOf = (email) => String(email || "").trim().toLowerCase();
 const validId = (id) => /^[^\s/@]+@[^\s/@]+\.[^\s/@]{2,}$/.test(String(id || "")) && String(id).length <= 254;
 
@@ -16,7 +17,10 @@ async function loadStockist(db, id) {
   if (!validId(id)) return null;
   const snap = await db.collection("stockists").doc(id).get();
   const data = snap.exists ? snap.data() : null;
-  return data && data.status === "approved" ? { id, name: String(data.name || "").slice(0, 200), terms: invoiceDays(data.terms) } : null;
+  if (!data || data.status !== "approved") return null;
+  // Switched off in Settings › Extra features: the shop is kept and pays the normal prices until it is on again.
+  if (extraChoice((await db.collection("settings").doc("website").get()).data(), "trade") === false) return null;
+  return { id, name: String(data.name || "").slice(0, 200), terms: invoiceDays(data.terms) };
 }
 
 /** Days to pay an invoice (net 30 = 30), or 0 when the account pays by card. Whole days, at most a year. */
@@ -33,19 +37,6 @@ function invoiceRecord(days, now = new Date()) {
 /** Invoices past their due date that nobody has marked paid (the owner's "to chase" list). */
 function overdueInvoices(orders, now = new Date()) {
   return (orders || []).filter(o => o && o.invoice && !o.invoice.paidAt && o.status !== "cancelled" && !["refunded", "refund_pending"].includes(o.paymentStatus) && o.invoice.dueAt && new Date(o.invoice.dueAt) < now);
-}
-
-/**
- * The wholesale unit price for a line, or null when this product has none that beats `basePrice`. `wholesale` is the
- * product's private wholesale price; `book` gives the retail price it is measured against. An edition (variant) pays the
- * product's wholesale share of its own price, the same rule as the printed line sheet (admin/lineSheet.ts).
- */
-function wholesaleUnitPrice({ book, variant, wholesale, basePrice }) {
-  const w = Number(wholesale);
-  const retail = Number(book && book.retailPrice);
-  if (!(w > 0) || !(retail > 0) || !Number.isFinite(basePrice)) return null;
-  const price = variant ? Math.round(basePrice * (w / retail) * 100) / 100 : w;
-  return price > 0 && price < basePrice ? price : null;
 }
 
 /** A product's private wholesale price (cached per book for one pricing run). */
@@ -66,7 +57,7 @@ function claimProblem({ order, stockist, identity }) {
   return null;
 }
 
-function stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey }) {
+function stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey, priceOrder }) {
   // The shopper signs in as the stockist's email and asks for wholesale prices on the order they are checking out.
   // Same proof of ownership as the rest of checkout (the order's key or their sign-in); the answer says whether it applies.
   async function handleStockistPricing(req, res) {
@@ -82,6 +73,12 @@ function stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdent
       const stockist = identity && identity.email_verified === true ? await loadStockist(db, idOf(identity.email)) : null;
       const problem = claimProblem({ order, stockist, identity });
       if (problem) return res.status(problem === "not_found" ? 404 : problem === "sign_in" ? 401 : problem === "closed" ? 409 : 200).json(problem === "not_a_stockist" ? { wholesale: false } : { error: problem });
+      // Below the smallest trade order it stays an ordinary one at the shop's prices, so a small bag can still be bought.
+      const small = await priceOrder({ ...order, stockistId: stockist.id }, { orderId, repeatOk: true }).then(() => false, (err) => err?.code === "trade_minimum");
+      if (small) {
+        if (order.stockistId) await orderRef.update({ stockistId: null, updatedAt: new Date().toISOString() });
+        return res.status(200).json({ wholesale: false, code: "trade_minimum" });
+      }
       if (order.stockistId !== stockist.id) await orderRef.update({ stockistId: stockist.id, updatedAt: new Date().toISOString() });
       return res.status(200).json({ wholesale: true, name: stockist.name });
     } catch (err) {
@@ -104,4 +101,4 @@ function stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdent
   return { handleStockistPricing, handleStockistStatus };
 }
 
-module.exports = { idOf, validId, loadStockist, invoiceDays, invoiceRecord, overdueInvoices, wholesaleUnitPrice, privateWholesale, claimProblem, stockistActions };
+module.exports = { idOf, validId, loadStockist, invoiceDays, invoiceRecord, overdueInvoices, privateWholesale, claimProblem, stockistActions };

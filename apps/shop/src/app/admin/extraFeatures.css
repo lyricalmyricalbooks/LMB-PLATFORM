@@ -1,0 +1,4 @@
+/* Settings › General › Extra features (ExtraFeaturesCard.tsx) */
+.rp .rp-extra { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .rp-extra .rp-fk-toggle-text { flex: 1; min-width: 0; }
+.rp .rp-extra .rp-fk-switch { flex: none; }

@@ -8,6 +8,7 @@ import { plainError } from "./plainError";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
 import { FulfillmentWorkbench } from "./FulfillmentWorkbench";
+import { RuleReminder } from "./rules/RuleReminder";
 import { OrderAnswers } from "./questions/OrderAnswers";
 import { LabelBuyer } from "./LabelBuyer";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
@@ -37,6 +38,11 @@ import { StoreCreditCard } from "./StoreCreditCard";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
 import { RefundDialog, type RefundAsk, type RefundStart } from "./RefundDialog";
 import { AddedItemsCard } from "./AddedItemsCard";
+import { ChangeOrder } from "./orderChange/ChangeOrder";
+import { BankCard } from "./dispute/BankCard";
+import { Bought } from "./dispute/Bought";
+import { ChangeNote } from "./orderChange/ChangeNote";
+import { canChangeOrder } from "./orderChange/changeView";
 import { addItemsProblem } from "./paymentLinks";
 import { PastImportUndo, PastOrderRate } from "./PastOrdersDialog";
 import { refreshOrdersCache } from "./ordersStore";
@@ -154,6 +160,8 @@ export function OrderDetail({
   const [refunding, setRefunding] = useState<RefundStart | null>(null);
   // Add items to this order (code plan 24.6, part B): a linked order to pay that ships with this one.
   const [addingItems, setAddingItems] = useState(false);
+  // Change order: its own page over this one (orderChange/ChangeOrder.tsx).
+  const [changing, setChanging] = useState(false);
   const [isVoiding, setIsVoiding] = useState(false);
   const voidingRef = useRef(false);
   const [working, setWorking] = useState(false);
@@ -680,6 +688,7 @@ export function OrderDetail({
     else goToStep("ship");
   };
 
+  if (changing) return <ChangeOrder order={order} books={books} onClose={() => setChanging(false)} onSaved={() => { setChanging(false); void loadOrder(); }} />;
   return (
     <div className="rp-stack fw-detail">
       {/* v4 (mockup 1b): the order is its own page; the shell's header carries its number, the way back and the buttons. */}
@@ -748,7 +757,9 @@ export function OrderDetail({
                   // A past order brought over from the old shop is history only: it was paid and refunded there.
                   ...(order.source === "import" ? [] : paid
                     ? [
-                        ...(!["In transit", "Completed"].includes(queueOf(order)) && (order.items || []).some((item: any, index: number) => !isDigitalItem(item) && copiesToSend(order, index) > 0)
+                        // One way to change what's in it; the two older ways stay for an order that can only take one of them.
+                        ...(canChangeOrder(order) ? [{ label: "Change order", onSelect: () => setChanging(true) }] : []),
+                        ...(!canChangeOrder(order) && !["In transit", "Completed"].includes(queueOf(order)) && (order.items || []).some((item: any, index: number) => !isDigitalItem(item) && copiesToSend(order, index) > 0)
                           ? [{
                               label: "Take items off this order",
                               onSelect: () => {
@@ -756,7 +767,7 @@ export function OrderDetail({
                               },
                             }]
                           : []),
-                        ...(!addItemsProblem(order) && !order.shipsWith
+                        ...(!canChangeOrder(order) && !addItemsProblem(order) && !order.shipsWith
                           ? [{ label: "Add items to this order", onSelect: () => setAddingItems(true) }]
                           : []),
                         {
@@ -788,6 +799,7 @@ export function OrderDetail({
             {order.isTest && (
               <StatusBadge tone="danger">Test order</StatusBadge>
             )}
+            {(order.operations?.marks || []).map((mark: string) => <span key={mark} title="Marked by your rule in Settings, Rules"><StatusBadge tone="warning" glyph={false}>{mark}</StatusBadge></span>)}
             {orderInFrench(order) && (
               <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>Shopped in French</StatusBadge></span>
             )}
@@ -818,6 +830,7 @@ export function OrderDetail({
         />
       )}
       <div className="od-urgent-stack" data-testid="order-urgent-banner">
+        <ChangeNote order={order} books={books} onChanged={loadOrder} onOpen={onNavigate} />
         {order.paymentMismatch && !order.paymentMismatch.resolvedAt && order.paymentStatus !== "paid" && (
           <SectionCard title={order.paymentMismatch.paidAfterHold ? "Paid after checkout closed" : order.paymentMismatch.paidAfterCancel ? "Paid after cancelling" : "Payment doesn't match"}>
             <p className="fw-summary">
@@ -853,21 +866,6 @@ export function OrderDetail({
             </div>
           </SectionCard>
         )}
-        {disputeOpen(order) && (
-          <SectionCard title="Payment disputed">
-            <p className="fw-summary">
-              The customer's bank opened a chargeback ({String(order.disputeStatus).replace(/_/g, " ")}). The money is held until the bank decides.
-              Packing, labels and shipping are paused until it is settled. Answer it in {providerName()} with your evidence (order details, tracking, messages) before its deadline.
-            </p>
-            {order.stripePaymentIntentId && (
-              <div className="fw-actions">
-                <a className="rp-btn rp-btn-secondary rp-btn-sm" href={providerDashboardUrl(order, order.disputeId ? `disputes/${order.disputeId}` : `payments/${order.stripePaymentIntentId}`)} target="_blank" rel="noopener noreferrer">
-                  Open in {providerName()} <ExternalLink size={12} aria-hidden />
-                </a>
-              </div>
-            )}
-          </SectionCard>
-        )}
         {Array.isArray(order.duplicatePayments) && order.duplicatePayments.length > 0 && (
           <SectionCard title="Paid twice">
             <p className="fw-summary">{providerName()} took more than one payment for this order. Keep the first and refund the extra in the {providerName()} Dashboard:</p>
@@ -884,10 +882,11 @@ export function OrderDetail({
             </ul>
           </SectionCard>
         )}
-        {refundedMinor(order) > 0 && order.paymentStatus === "paid" && (
+        {/* What a change took off to pay for something else isn't money back, so it isn't told here. */}
+        {refundedMinor(order) > (Number(order.refundedQuietMinor) || 0) && order.paymentStatus === "paid" && (
           <SectionCard title="Partly refunded">
             <p className="fw-summary">
-              {formatMinor(refundedMinor(order), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
+              {formatMinor(refundedMinor(order) - (Number(order.refundedQuietMinor) || 0), chargedOf(order).currency)} refunded so far of {formatMinor(chargedOf(order).minor, chargedOf(order).currency)}.
               {" "}{formatMinor(refundableMinor(order), chargedOf(order).currency)} remains. The order stays paid — check what still needs to ship.
             </p>
           </SectionCard>
@@ -931,8 +930,11 @@ export function OrderDetail({
       )}
       <div className="fw-layout">
         <div className="rp-stack fw-main">
+        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setShowRefund(true)} />}
         <OrderAnswers order={order} />
-        <FulfillmentWorkbench
+        <RuleReminder order={order} onChanged={loadOrder} />
+        {/* A parcel on its way still has its steps: marking it delivered is proof for the bank. */}
+        {disputeOpen(order) && queueOf(order) !== "In transit" && order.fulfillmentStatus !== "out_for_delivery" ? <Bought order={order} books={books} /> : <FulfillmentWorkbench
           order={order}
           onFixStock={order.isTest ? undefined : setStockItem}
           books={books}
@@ -1008,7 +1010,7 @@ export function OrderDetail({
           onReleasePreorder={() => setConfirmReleasePreorder(true)}
           onClearAppLabel={() => setConfirmClearAppLabel(true)}
           onClearLabelLock={() => setConfirmClearLabelLock(true)}
-        />
+        />}
         </div>
         <aside className="rp-stack fw-aside" aria-label="Order summary">
           <PaymentLinkCard order={order} />
@@ -1040,6 +1042,7 @@ export function OrderDetail({
               {customerMailto(order) ? <a href={customerMailto(order)}>{order.customer?.email}</a> : order.customer?.email}
               <br />
               {telHref(order.customer?.phone) ? <a href={telHref(order.customer?.phone)}>{order.customer?.phone}</a> : order.customer?.phone || ""}
+              {order.stockistId && <><br />Trade account{order.poNumber ? <>, their order number <strong>{order.poNumber}</strong></> : ""}</>}
             </p>
             {order.gift === true && (
               <div className="fw-notice" style={{ marginTop: 16 }}>
@@ -1159,10 +1162,10 @@ export function OrderDetail({
                   <dd className="rp-money" style={{ margin: 0 }}>{formatMinor(Number(order.expectedAmountMinor), order.expectedCurrency)}</dd>
                 </div>
               )}
-              {refundedMinor(order) > 0 && (
+              {refundedMinor(order) > (Number(order.refundedQuietMinor) || 0) && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                   <dt>Refunded</dt>
-                  <dd className="rp-money" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order), chargedOf(order).currency)}</dd>
+                  <dd className="rp-money" style={{ margin: 0 }}>− {formatMinor(refundedMinor(order) - (Number(order.refundedQuietMinor) || 0), chargedOf(order).currency)}</dd>
                 </div>
               )}
             </dl>

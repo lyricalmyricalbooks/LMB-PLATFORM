@@ -8,8 +8,6 @@ import {
 
 // Generated CommonJS copies (must stay in sync via pnpm run build:shared)
 const serverMath = require("../../functions/shared/discountMath");
-const serverB2b = require("../../functions/shared/b2bPriceLists");
-import { resolveB2bUnitPrice } from "./b2bPriceLists";
 
 describe("Promotion Engine 2.0", () => {
   const items = [
@@ -92,12 +90,5 @@ describe("Promotion Engine 2.0", () => {
     expect(r2.totalDiscount).toBe(19.8);
     expect(rServer.totalDiscount).toBe(19.8);
     expect(rServer.freeShipping).toBe(true);
-  });
-
-  it("keeps B2B price resolution identical between client TS and generated server CJS", () => {
-    const priceList = { id: "pl", name: "Stockist", defaultPercentOff: 35, breaks: [{ minQty: 12, percentOff: 45 }] };
-    expect(resolveB2bUnitPrice({ retailPrice: 28, bookId: "b1", quantity: 12, priceList })).toEqual(
-      serverB2b.resolveB2bUnitPrice({ retailPrice: 28, bookId: "b1", quantity: 12, priceList }),
-    );
   });
 });

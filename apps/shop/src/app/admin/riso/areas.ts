@@ -12,7 +12,7 @@ export type AreaTone = EmptyTone;
 
 /** Apricot: orders and what needs sending. Mint: money and ways to sell. Sky: products and stock. Lilac: people. */
 const TONES: Record<string, AreaTone> = {
-  overview: "mint", helper: "lilac", analytics: "sky", orders: "apricot", repeats: "mint", customers: "lilac", messages: "lilac",
+  overview: "mint", helper: "lilac", analytics: "sky", orders: "apricot", repeats: "mint", customers: "lilac", trade: "lilac", messages: "lilac",
   inventory: "sky", catalog: "sky", collections: "sky", filters: "sky", launches: "lilac", reviews: "lilac",
   bookings: "mint", takePayment: "mint", events: "lilac", classes: "sky", giving: "lilac", memberships: "mint", rentals: "apricot",
   discounts: "mint", giftCards: "lilac", newsletter: "sky", tellFriend: "lilac", bringBack: "apricot", campaignLinks: "mint", socialPosts: "sky", searchCheck: "mint", channels: "apricot",
@@ -20,7 +20,7 @@ const TONES: Record<string, AreaTone> = {
 };
 const SETTINGS_TONES: Record<string, AreaTone> = {
   general: "mint", shipping: "sky", payments: "mint", taxes: "apricot", designer: "lilac", notifications: "sky", google: "sky", apps: "lilac", data: "sky",
-  move: "sky", team: "lilac", security: "mint", plan: "mint", refer: "lilac", accounts: "lilac", questions: "sky", billing: "mint", close: "apricot",
+  move: "sky", team: "lilac", security: "mint", plan: "mint", refer: "lilac", accounts: "lilac", questions: "sky", rules: "lilac", billing: "mint", close: "apricot",
 };
 const STOCKROOM: Record<string, [LucideIcon, AreaTone]> = {
   todo: [ListChecks, "apricot"], dashboard: [ArrowUpDown, "sky"], history: [History, "mint"], manual: [PenLine, "mint"], pos: [Calculator, "mint"],
