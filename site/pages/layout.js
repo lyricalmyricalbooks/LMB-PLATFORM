@@ -2,6 +2,7 @@
 // English and French. Each page (front.js, pricing.js, …) gives its own words and tiles. Styles: waitlist/site.css.
 import { SITE_URL } from "../seo.js";
 import { ICONS } from "./icons.js";
+import { ON_A_PHONE, WEBSITES } from "./websiteList.js";
 
 /** Each page's address in both languages. */
 export const PATHS = Object.freeze({
@@ -63,8 +64,10 @@ export function bars({ t, prices, price }) {
 }
 
 /** Four of the websites as tall phone screens. */
-export const phones = ({ t }, first = false) => `<div class="phones">${[["season", "Slow Season"], ["larder", "Larder"], ["toolroom", "Toolroom"], ["workshop", "Workshop"]]
-  .map(([id, name]) => picture(`website-${id}-phone`, t(`The sample shop Fern &amp; Kiln in the ${name} website, on a phone`, `La boutique fictive Fern &amp; Kiln avec le site ${name}, sur un téléphone`), 640, 1477, { first })).join("")}</div>`;
+export const phones = ({ t }, first = false) => `<div class="phones">${ON_A_PHONE.map((id) => {
+  const name = WEBSITES.find((w) => w[0] === id)[1];
+  return picture(`website-${id}-phone`, t(`A sample shop in the ${name} website, on a phone`, `Une boutique fictive avec le site ${name}, sur un téléphone`), 640, 1477, { first });
+}).join("")}</div>`;
 
 function menu(tools, current) {
   const { t, helper, to } = tools;
@@ -103,7 +106,7 @@ const foot = (tools, page) => {
   const { t, fr, to } = tools;
   const other = PATHS[page]?.[fr ? "en" : "fr"] ?? (fr ? "/" : "/fr/");
   return `<footer class="ft"><nav aria-label="${t("More", "Autres pages")}"><a href="${to("services")}">${t("Appointments and classes", "Rendez-vous et cours")}</a><a href="${to("bookshops")}">${t("Selling books", "Vendre des livres")}</a><a href="${to("retail")}">${t("Shops and markets", "Magasins et marchés")}</a><a href="${fr ? "/fr/help/" : "/help/"}">${t("Help", "Aide")}</a><a href="/trust/${fr ? "?lang=fr" : ""}">${t("Keeping your shop safe", "La sécurité de votre boutique")}</a><a href="/status/${fr ? "?lang=fr" : ""}">${t("Is everything working?", "Est-ce que tout fonctionne?")}</a><a href="/terms/${fr ? "?lang=fr" : ""}">${t("Terms and privacy", "Conditions et confidentialité")}</a><a href="${other}" lang="${fr ? "en" : "fr-CA"}" hreflang="${fr ? "en" : "fr-CA"}">${fr ? "English" : "Français"}</a></nav>
-<p>${t("Colophon is made in Canada. Fern &amp; Kiln is a sample shop.", "Colophon est conçu au Canada. Fern &amp; Kiln est une boutique fictive.")}</p></footer>`;
+<p>${t("Colophon is made in Canada. The shops shown are samples.", "Colophon est conçu au Canada. Les boutiques présentées sont fictives.")}</p></footer>`;
 };
 
 /**
