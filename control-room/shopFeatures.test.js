@@ -228,10 +228,11 @@ test("product features across shops (products round two, step 18): admins only, 
   await w.shopData.set(SHOP, "stockists/buyer@example.com", { name: "Harbour Goods", status: "approved" });
   await w.shopData.set(SHOP, "bookingSettings/main", { loyalty: { on: true } });
   await w.shopData.set(SHOP, "settings/notifications", { birthday_treat: { enabled: true, value: 5 } });
+  await w.shopData.set(SHOP, "tillTabs/pos-1", { state: "sold", email: "ada@example.com" });
   await w.shopData.set(SHOP, "ruleBook/main", { big: { on: false }, soldOut: { on: true } });
   await w.shopData.set(SHOP, "orders/o9", { disputeAnswer: { sentAt: ago(2) } });
   const { totals, unread } = await w.desk.productFeatures(ADMIN);
-  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1, trade: 1, points: 1, birthday: 1, rules: 1, banks: 1, filters: 0, filtersChanged: 0 });
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1, trade: 1, points: 1, birthday: 1, till: 1, rules: 1, banks: 1, filters: 0, filtersChanged: 0 });
   assert.equal(unread.length, 0);
   await assert.rejects(w.desk.productFeatures(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");

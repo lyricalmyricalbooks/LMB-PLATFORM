@@ -147,6 +147,8 @@ export const HELP_FR = Object.freeze({
     "Préparez le colis, ouvrez la commande et ajoutez le numéro de suivi si vous en avez un. Indiquez que la commande est expédiée, puis vérifiez l’avis envoyé à la clientèle."],
   "fairs": ["Comment vendre dans un salon ou un marché?",
     "Dans Stockroom, ouvrez le point de vente de l’événement sur votre téléphone. Enregistrez chaque vente, puis vérifiez les stocks et les paiements à la fin de la journée."],
+  "till-customer": ["Un client peut-il utiliser un crédit ou une carte-cadeau en personne?",
+    "Oui. Dans la caisse, choisissez Add the customer et tapez son nom, son courriel ou son téléphone. Au moment de payer, activez le crédit, la carte-cadeau ou la récompense à utiliser, puis choisissez comment il paie le reste. Il faut une connexion pour cela; le reste de la caisse fonctionne sans réseau. Pour servir quelqu’un d’autre entre-temps, choisissez Hold et donnez un nom à la vente. Pour savoir qui a vendu quoi, ajoutez des noms sous Who’s selling, dans le menu More."],
   "stock-everywhere": ["Comment vérifier les stocks en ligne et en magasin?",
     "Comparez le même article et la même variante dans Stockroom et sur le site. En cas d’écart, vérifiez les ventes récentes et la synchronisation avant de corriger la quantité."],
   "team": ["Comment ajouter un membre de mon équipe?",

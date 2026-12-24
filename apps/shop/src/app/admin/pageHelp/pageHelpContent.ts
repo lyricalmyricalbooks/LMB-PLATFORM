@@ -528,9 +528,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Sell at a fair, a market or your counter. It keeps selling when the signal drops.",
     parts: [
       { title: "Books", text: "Tap a book to add it to the cart.", at: ["$.rp-till-grid"] },
-      { title: "Cart", text: "What's being bought. Charge opens the payment sheet.", at: ["Cart"] },
+      { title: "Cart", text: "What's being bought. Hold puts a sale aside while you serve someone else, and Charge takes the payment.", at: ["Cart"] },
+      { title: "Add the customer", text: "See the store credit, gift cards and rewards they can use on this sale.", at: ["$.rp-till-addwho"] },
       { title: "Till-only items", text: "Things you sell only at the till, like bags or badges. They're in More.", at: ["Till-only items", "More"] },
-      { title: "End of day", text: "Count the cash and see the day's takings.", at: ["End of day"] },
+      { title: "End of day", text: "Count the cash and see the day's takings and who sold what.", at: ["End of day"] },
     ],
   },
   "stockroom/shipping": {

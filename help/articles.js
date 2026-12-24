@@ -924,6 +924,21 @@ export const ARTICLES = Object.freeze([
     plans: ["stockroom"],
   },
   {
+    id: "till-customer", side: "products",
+    topic: "Stockroom",
+    question: "Can customers use store credit or a gift card in person?",
+    answer: ["Yes. Add the customer to the sale and the till shows what they can use. This needs a signal; the rest of the till works without one."],
+    steps: [
+      "On the Till, press Add the customer and type their name, email or phone.",
+      "Press Charge, then switch on the credit, gift card or reward they want to use.",
+      "For a gift card on its own, press Scan or type a gift card.",
+      "Choose how they pay the rest.",
+      "To serve someone else first, press Hold and give the sale a name.",
+      "To see who sold what, open More and add names under Who's selling.",
+    ],
+    plans: ["stockroom"],
+  },
+  {
     id: "stock-everywhere", side: "products",
     topic: "Stockroom",
     question: "How do I keep my stock right on the website and in the stockroom?",

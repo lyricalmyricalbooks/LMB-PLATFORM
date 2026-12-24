@@ -964,7 +964,7 @@ rounded tint with no edge bar, list headings in body type).
 **Till payment sheet (12 November 2026, v4 mockup 1j):** the Till (`stockroom/TillPage.tsx`) has one **Charge <total>**
 button; it opens `PaySheet` ("Take payment"): How they pay (`SHEET_PAYS`: Cash, Card reader, QR, Other = e-transfer or
 free copy), and for a one-currency cart Exact / 20 / 50 / 100, Cash given and a Change due / Still to pay tile
-(`cashChange`, `till.ts`). Charge runs the till's own `charge(method)` (queue, Undo, upload unchanged) and waits while the
+(`cashChange`, `till.ts`). (`PaySheet` moved to `TillPay.tsx` on 24 December 2026, `2026-12-24-fuller-till.md`.) Charge runs the till's own `charge(method)` (queue, Undo, upload unchanged) and waits while the
 cash typed is short. The stockroom app's own till has the same sheet (`apps/stockroom/CLAUDE.md`).
 
 **Home in v4 (12 November 2026):** To do tiles (`RunTiles`, `OverviewParts.tsx`) take their tone from the job's kind
