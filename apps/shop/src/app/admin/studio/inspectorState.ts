@@ -33,6 +33,12 @@ export function splitCommon<T extends { key: string }>(fields: T[]): { common: T
  * the shop category only for "Books in a shop category". Sections without that choice always show them.
  */
 export function appliesNow<T extends { key: string }>(field: T, fields: T[], settings: any): boolean {
+  // A slideshow or video opening with light words over the photo has its own places and heights instead of the older ones.
+  if (fields.some(f => f.key === "wordsLook")) {
+    const lit = settings?.wordsLook === "photo";
+    if (field.key === "wordsAt" || field.key === "height") return lit;
+    if (field.key === "minHeight" || field.key === "textAlign" || field.key === "slideTextColor") return !lit;
+  }
   const wants = field.key === "manualSlugs" ? "manual" : field.key === "productCategory" ? "category" : null;
   if (!wants || !fields.some(f => f.key === "productSource")) return true;
   return settings?.productSource === wants;
