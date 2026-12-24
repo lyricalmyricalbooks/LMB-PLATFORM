@@ -57,12 +57,12 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "wishlistActions", label: "Saved-book actions" },
     { id: "wishlistShareBar", label: "Share wishlist / shared list bar" },
   ] },
-  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx"], regions: [
+  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AddressForm.tsx", "features/site/account/SavedItems.tsx"], regions: [
     { id: "accountLogin", label: "Sign-in panel", required: true }, { id: "accountIntro", label: "Sign-in heading & description" },
-    { id: "accountHeader", label: "Account navigation", required: true }, { id: "accountProfile", label: "Customer profile" },
-    { id: "accountVitals", label: "Account cards", grid: true }, { id: "accountSaved", label: "Wishlist card" },
-    { id: "accountOrders", label: "Order count card" }, { id: "accountAddress", label: "Address card", required: true },
-    { id: "accountAddressForm", label: "Address form", required: true }, { id: "accountHistory", label: "Order history", required: true }, { id: "accountBookings", label: "Your bookings card" }, { id: "accountMembership", label: "Membership card" }, { id: "accountYourData", label: "Your data" }, { id: "accountFriend", label: "Tell a friend" },
+    { id: "accountHeader", label: "Account menu", required: true }, { id: "accountProfile", label: "Page heading (the greeting)", required: true },
+    { id: "accountSaved", label: "Saved items" },
+    { id: "accountOrders", label: "Latest order", required: true }, { id: "accountAddress", label: "Your details heading", required: true },
+    { id: "accountAddressForm", label: "Address form", required: true }, { id: "accountHistory", label: "Earlier orders", required: true }, { id: "accountBookings", label: "Your bookings card" }, { id: "accountMembership", label: "Membership card" }, { id: "accountYourData", label: "Your data" }, { id: "accountFriend", label: "Tell a friend" },
     { id: "accountLibrary", label: "Your library" }, { id: "accountPlayer", label: "Listen and watch player" }, { id: "accountDownloads", label: "Purchased downloads", required: true }, { id: "accountShipment", label: "Shipment information", required: true },
     { id: "accountTrackOrder", label: "Track order link" }, { id: "accountBuyAgain", label: "Buy again button" },
     { id: "accountRequests", label: "Return & cancel requests" },

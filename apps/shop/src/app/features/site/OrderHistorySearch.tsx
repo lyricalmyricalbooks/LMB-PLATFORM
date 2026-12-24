@@ -20,21 +20,21 @@ export function OrderHistorySearch({ orders, design, children }: {
     return terms.every(term => fields.some(field => field.includes(term)));
   });
   const copy = (key: string) => getCopy(design, key);
-  const control = "block mt-1 w-full min-h-[44px] rounded-xl border border-current bg-transparent px-3 text-base";
+  const filtering = !!(search || status);
   return <>
-    <div className="flex flex-wrap items-end gap-4 mb-4">
-      <label className="flex-1 min-w-0 basis-56 text-sm">{copy("accountHistorySearch")}
-        <input type="search" autoComplete="off" data-clarity-mask="true" className={control} value={search} onChange={e => setSearch(e.target.value)} />
+    <div className="fm-acct-find" hidden={!filtering && orders.length < 6}>
+      <label>{copy("accountHistorySearch")}
+        <input type="search" autoComplete="off" data-clarity-mask="true" className="fm-track-input" value={search} onChange={e => setSearch(e.target.value)} />
       </label>
-      <label className="max-w-full text-sm">{copy("accountHistoryStatus")}
-        <select className={control} value={status} onChange={e => setStatus(e.target.value)}>
+      <label>{copy("accountHistoryStatus")}
+        <select className="fm-track-input" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">{copy("accountHistoryAll")}</option>
           {statuses.map(key => <option key={key} value={key}>{copy(key)}</option>)}
         </select>
       </label>
-      {(search || status) && <button type="button" className="min-h-[44px] underline text-sm" onClick={() => { setSearch(""); setStatus(""); }}>{copy("accountHistoryClear")}</button>}
+      {filtering && <button type="button" className="fm-acct-u" onClick={() => { setSearch(""); setStatus(""); }}>{copy("accountHistoryClear")}</button>}
     </div>
-    <p role="status" className="text-sm mb-4">{!matches.length ? copy("accountHistoryNone") :
+    <p role="status" className={filtering ? "fm-acct-soft mb-4" : "sr-only"}>{!filtering ? "" : !matches.length ? copy("accountHistoryNone") :
       getCopy(design, "accountHistoryCount", { count: matches.length, total: orders.length })}</p>
     {children(matches)}
   </>;

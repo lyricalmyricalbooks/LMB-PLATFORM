@@ -26,7 +26,7 @@ describe("gift cards on the order page and the account's order history", () => {
   });
 
   it("is shown on both pages, in the checkout's own gift card words", () => {
-    for (const file of ["OrderTracking.tsx", "Account.tsx"]) {
+    for (const file of ["OrderTracking.tsx", "account/AccountOrders.tsx"]) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
       expect(source, file).toMatch(/orderGiftCardRows\((order|o)\)\.map/);
       expect(source, file).toContain('"coGiftCardSummary"');
