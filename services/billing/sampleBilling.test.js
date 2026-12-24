@@ -17,7 +17,7 @@ const settings = platformSettings({ PLATFORM_URL: "https://platform.example" });
 const now = new Date("2026-11-17T01:00:00Z");
 const CA = { shopId: "test-press", pressName: "Test Press", ownerEmail: "owner@example.com", testShop: true };
 const US = { shopId: "test-press-us", pressName: "Test Press US", ownerEmail: "owner@example.com", testShop: true, currency: "USD" };
-const ask = (call, row = CA) => sampleBillingAnswer(call, row, { settings, now, email: "owner@example.com" });
+const ask = (call, row = CA) => sampleBillingAnswer(call, row, { settings, now, email: "owner@example.com", share: 200 });
 
 function makeStores(initialRow = CA) {
   let row = structuredClone(initialRow);
@@ -39,6 +39,7 @@ function makeStores(initialRow = CA) {
     body,
     row,
     settings,
+    share: 200,
     now,
     email: "owner@example.com",
     returnUrl: "https://lmb-test-shop.web.app/admin#settings/billing",
@@ -74,6 +75,9 @@ test("a new test shop starts on a 14-day free trial with no card yet, payment-wa
   const way = ask("payment-way");
   assert.equal(way.view.way, "monthly");
   assert.equal(way.view.button.to, "payAsYouSell");
+  // Off in the control room: a test shop hides it like a real one.
+  const off = sampleBillingAnswer("payment-way", CA, { settings, now });
+  assert.deepEqual([off.view.button, off.view.note, off.view.lines.length], [null, "", 1]);
 });
 
 test("the US test shop is all in US dollars with no tax line", () => {

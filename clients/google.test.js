@@ -124,10 +124,23 @@ test("backups: a scratch copy whose restore fails is removed again", async () =>
     { method: "GET", url: `${D}/(default)`, json: { locationId: "northamerica-northeast1" } },
     { method: "GET", url: `${D}/drill-2026-10-28`, ...notFound },
     { method: "POST", url: `${D}?databaseId=drill-2026-10-28`, json: { done: true, response: {} } },
-    { method: "POST", url: `${D}/drill-2026-10-28:importDocuments`, status: 403, json: { error: { code: 403, status: "PERMISSION_DENIED", message: "no reading the export" } } },
+    { method: "POST", url: `${D}/drill-2026-10-28:importDocuments`, body: { inputUriPrefix: `gs://${BUCKET}/backups/2026-10-27/export` }, status: 403, json: { error: { code: 403, status: "PERMISSION_DENIED", message: "no reading the export" } } },
     { method: "DELETE", url: `${D}/drill-2026-10-28`, json: { done: true, response: {} } },
   ]);
   await assert.rejects(google.backups.restoreScratch(P, { folder: "backups/2026-10-27/" }), /no reading the export/);
+  fetch.done();
+});
+
+test("backups: removing the scratch copy is tried again while Google is busy with it, and says why when refused", async () => {
+  const url = `https://firestore.googleapis.com/v1/projects/${P}/databases/drill-2026-10-28`;
+  const busy = { method: "DELETE", url, status: 409, json: { error: { code: 409, status: "ABORTED", message: "busy" } } };
+  const op = `projects/${P}/databases/drill-2026-10-28/operations/op1`;
+  const { fetch, google } = clients([
+    busy, busy, { method: "DELETE", url, json: { name: op, done: false } }, { method: "GET", url: `https://firestore.googleapis.com/v1/${op}`, ...notFound },
+    { method: "DELETE", url, status: 403, json: { error: { code: 403, status: "PERMISSION_DENIED", message: "not allowed" } } },
+  ]);
+  await google.backups.removeScratch(P, "drill-2026-10-28");
+  await assert.rejects(google.backups.removeScratch(P, "drill-2026-10-28"), /not allowed/);
   fetch.done();
 });
 

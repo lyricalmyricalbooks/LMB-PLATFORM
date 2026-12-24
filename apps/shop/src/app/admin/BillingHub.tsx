@@ -237,7 +237,8 @@ export function PlanPage({ plan }: Hub) {
 
       {!ended && billing.addOns?.bankFeed && <AddOnsCard plan={plan} addOn={billing.addOns.bankFeed} change={change} />}
 
-      {way && (
+      {/* With one way to pay and nothing to choose, Your plan above already says it. */}
+      {way && (way.button || way.note) && (
         <SectionCard title={way.title} collapsible={false}>
           <div className="rp-stack" style={{ gap: 12 }}>
             {way.lines.map((line) => <p key={line} style={{ margin: 0 }}>{line}</p>)}
