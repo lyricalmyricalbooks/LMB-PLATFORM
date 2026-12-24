@@ -21,7 +21,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 export function bookkeeperReports(input: StatementInput, pressName: string): BookkeeperReports {
   const balance = balanceSheet(input, input.today);
   const year = Number(input.today.slice(0, 4));
-  const taxInput = { books: input.records.books as Row[], states: input.sources.states, taxCenter: input.sources.taxCenter, fxRateCache: input.sources.fxRateCache };
+  const taxInput = { books: input.records.books as Row[], states: input.sources.states, taxCenter: input.sources.taxCenter, fxRateCache: input.sources.fxRateCache, serviceSales: input.sources.serviceSales };
   const pl = [String(year), String(year - 1)].map((y) => {
     const f = yearFigures(taxInput, y);
     return { year: y, revenue: round(f.revenue), cogs: round(f.cogs), opex: round(f.opex), shares: round(f.shares), profit: round(f.profit) };

@@ -28,6 +28,8 @@ export type StockroomRecords = {
   submissions?: Record<string, { sales?: Record<string, unknown>; expenses?: Record<string, unknown> }>;
   /** What the shop's bookings brought in (serviceSales.ts), added by the money pages' loader (moneyRecords.ts); never saved. */
   serviceSales?: ServiceSale[];
+  /** The card fees of the paid website orders as cost lines (cardFees.ts cardFeeRows), added by the same loader; never saved. */
+  cardFees?: Record<string, any>[];
 };
 
 /** The stockroom's own place in the shop's project, as the page's profile names it (missing: the project's defaults). */

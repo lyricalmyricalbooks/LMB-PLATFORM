@@ -3,14 +3,21 @@
 // Saved in the Tax centre record: `taxCenter.drives` (rows with an `id`; removing one voids it, WRITING.md rule 3) and
 // `taxCenter.mileage` ({ unit, rates }). A rate holds from its start date until the next one starts, so a new year's
 // rate is added beside last year's and old drives keep the rate of their own day. A rate may drop after a distance
-// driven in the calendar year (Canada's first 5,000 km). Pure; the saves go through saveTaxCenter.
+// driven in the calendar year (Canada's first 5,000 km).
+// How the car counts (24 December 2026): in Canada a person running their own shop claims the business share of what the
+// car really cost (T2125 line 9281: business km over all km, times gas, insurance, repairs…), not a rate per km; that
+// rate is what a company pays someone back. In the US the standard rate per mile is the usual way. So `mileage.method`
+// is "share" or "rate", starting from the shop's currency, and `carYears[year]` holds the year's whole distance and cost. Pure; the saves go through saveTaxCenter.
 import { toCsv } from "@stockroom/csv.js";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
 export type Unit = "km" | "mi";
 export type MileageRate = { id: string; from: string; unit: Unit; rate: number; tierAfter?: number; tierRate?: number; label: string };
-export type Mileage = { unit: Unit; rates: MileageRate[] };
+export type CarMethod = "share" | "rate";
+export type Mileage = { unit: Unit; rates: MileageRate[]; method?: CarMethod };
+/** One year of the car: every kilometre or mile it drove, and everything it cost to run. */
+export type CarYear = { total: number; unit: Unit; costs: number };
 export type Drive = {
   id: string; date: string; from: string; to: string; purpose: string; distance: number; unit: Unit; roundTrip: boolean;
   trip?: string; stockist?: string; voided?: boolean; created?: string;
@@ -58,7 +65,21 @@ export function mileageOf(tc: Row | null, currency: string = SHOP_CURRENCY): Mil
       ...(num(r.tierAfter) > 0 && num(r.tierRate) > 0 ? { tierAfter: num(r.tierAfter), tierRate: num(r.tierRate) } : {}),
     }))
     .sort((a: MileageRate, b: MileageRate) => a.from.localeCompare(b.from));
-  return { unit: m?.unit === "mi" || m?.unit === "km" ? m.unit : currency === "USD" ? "mi" : "km", rates };
+  return { unit: m?.unit === "mi" || m?.unit === "km" ? m.unit : currency === "USD" ? "mi" : "km", rates,
+    method: m?.method === "share" || m?.method === "rate" ? m.method : currency === "USD" ? "rate" : "share" };
+}
+
+/** The year's car figures the owner typed, or null. */
+export function carYearOf(tc: Row | null, year: string): CarYear | null {
+  const c = tc?.carYears?.[year];
+  return c && num(c.total) > 0 && num(c.costs) > 0 ? { total: num(c.total), unit: asUnit(c.unit), costs: num(c.costs) } : null;
+}
+
+/** The Tax centre with how the car counts and one year's figures (empty figures take the year off). */
+export function saveCar(tc: Row | null, method: CarMethod, year: string, car: CarYear | null, currency: string = SHOP_CURRENCY): Row {
+  const cur: Row = tc && typeof tc === "object" ? tc : {};
+  const { method: _was, ...m } = mileageOf(cur, currency);
+  return { ...cur, mileage: { ...m, ...(cur.mileage || {}), method }, carYears: { ...(cur.carYears || {}), [year]: car && car.total > 0 && car.costs > 0 ? { total: round2(car.total), unit: car.unit, costs: round2(car.costs) } : null } };
 }
 
 /** The preset that suits the shop's currency first. */
@@ -84,10 +105,21 @@ export function pricedDrives(tc: Row | null, currency: string = SHOP_CURRENCY): 
   const m = mileageOf(tc, currency);
   const sorted = [...drivesOf(tc)].sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   const drivenKm: Record<string, number> = {};
+  const inYearKm: Record<string, number> = {};
+  for (const d of sorted) inYearKm[d.date.slice(0, 4)] = (inYearKm[d.date.slice(0, 4)] || 0) + convert(driveTotal(d), asUnit(d.unit), "km");
   return sorted.map((d) => {
     const unit = asUnit(d.unit);
     const total = driveTotal(d);
     const year = d.date.slice(0, 4);
+    if (m.method === "share") {
+      // The drive's part of the car's real costs: costs over all the distance of the year, times this drive. More
+      // business distance than the car drove at all can't be right, so the drives never add up past the whole cost.
+      const car = carYearOf(tc, year);
+      if (!car) return { ...d, unit, total, deduction: 0, rate: null };
+      const whole = Math.max(convert(car.total, car.unit, "km"), inYearKm[year]);
+      const perUnit = car.costs / convert(whole, "km", unit);
+      return { ...d, unit, total, deduction: round2(total * perUnit), rate: { id: `car-${year}`, from: `${year}-01-01`, unit, rate: perUnit, label: `Your car in ${year}` } };
+    }
     const before = drivenKm[year] || 0;
     drivenKm[year] = before + convert(total, unit, "km");
     const rate = rateOn(m, d.date);
@@ -109,7 +141,10 @@ export function mileageYear(tc: Row | null, year: string, currency: string = SHO
   const drives = pricedDrives(tc, currency).filter((d) => d.date.startsWith(year));
   const distance = drives.reduce((s, d) => s + convert(d.total, d.unit, m.unit), 0);
   const deduction = round2(drives.reduce((s, d) => s + d.deduction, 0));
-  return { drives, distance, deduction, noRate: drives.filter((d) => !d.rate).length, unit: m.unit };
+  const car = m.method === "share" ? carYearOf(tc, year) : null;
+  // The part of the car's year that was for the shop, 0 to 1.
+  const share = car ? Math.min(1, distance / convert(car.total, car.unit, m.unit)) : null;
+  return { drives, distance, deduction: car && share !== null ? round2(car.costs * share) : deduction, noRate: drives.filter((d) => !d.rate).length, unit: m.unit, method: m.method || "rate", car, share };
 }
 
 /** The drives on a trip or event, any year, with their deduction. */
@@ -188,7 +223,7 @@ export function saveMileage(tc: Row | null, m: Mileage): Row {
     id: r.id, from: r.from, unit: r.unit, rate: r.rate, label: r.label.trim(),
     ...(r.tierAfter && r.tierRate ? { tierAfter: r.tierAfter, tierRate: r.tierRate } : {}),
   }));
-  return { ...cur, mileage: { unit: m.unit, rates } };
+  return { ...cur, mileage: { ...(cur.mileage || {}), ...(m.method ? { method: m.method } : {}), unit: m.unit, rates } };
 }
 
 /** The settings with a preset's rates added; a rate already starting that day is replaced. */
@@ -197,7 +232,7 @@ export function withPreset(m: Mileage, presetId: string): Mileage {
   if (!preset) return m;
   const adding = preset.rates.map((r, i) => ({ ...r, id: `${preset.id}-${i}` }));
   const days = new Set(adding.map((r) => r.from));
-  return { unit: m.rates.length ? m.unit : adding[0].unit, rates: [...m.rates.filter((r) => !days.has(r.from)), ...adding].sort((a, b) => a.from.localeCompare(b.from)) };
+  return { ...m, unit: m.rates.length ? m.unit : adding[0].unit, rates: [...m.rates.filter((r) => !days.has(r.from)), ...adding].sort((a, b) => a.from.localeCompare(b.from)) };
 }
 
 /** The year's drive log as a spreadsheet. */
@@ -205,7 +240,7 @@ export function drivesCsv(drives: PricedDrive[], year: string, currency: string)
   const rows = [
     ["Date", "From", "To", "Purpose", "Trip or event", "Stockist", "Round trip", "Distance", "Unit", "Rate", `Deduction (${currency})`],
     ...drives.map((d) => [d.date, d.from, d.to, d.purpose, d.trip || "", d.stockist || "", d.roundTrip ? "Yes" : "No",
-      String(Math.round(d.total * 100) / 100), d.unit, d.rate ? rateText(d.rate, currency) : "No rate for this day", d.deduction.toFixed(2)]),
+      String(Math.round(d.total * 100) / 100), d.unit, d.rate ? (d.rate.id.startsWith("car-") ? "Share of the car's costs" : rateText(d.rate, currency)) : "Not worked out yet", d.deduction.toFixed(2)]),
     ["", "", "", "", "", "", "", "", "", "Total", drives.reduce((s, d) => s + d.deduction, 0).toFixed(2)],
   ];
   return { text: toCsv(rows), name: `Drive_log_${year}.csv` };

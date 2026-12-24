@@ -1,15 +1,16 @@
-// Bookkeeping › Expenses › Drives: log business drives and turn them into a deduction at a rate the owner sets
-// (Canada's CRA or the US IRS rate to start from, labelled with their year). Rules in mileage.ts.
+// Bookkeeping › Expenses › Drives: log business drives and turn them into a deduction, as the business share of what the
+// car really cost (a Canadian owner's way) or at a rate for each km or mile (the US way). Rules in mileage.ts.
 import { fmtD } from "@stockroom/money.js";
 import { useMemo, useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { ConfirmDialog, DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { dialogMark } from "../riso/dialogMark";
 import { FormChoice, FormField, FormRow, FormToggle } from "../riso/FormKit";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import {
-  distanceText, driveProblem, drivesCsv, driveToForm, driveTotal, mileageOf, mileageYear, presetsFor, rateText, ratesProblem,
-  removeDrive, saveDrive, saveMileage, UNIT_WORD, withPreset, type DriveForm, type Mileage, type MileageRate, type PricedDrive, type Unit,
+  carYearOf, distanceText, driveProblem, drivesCsv, driveToForm, driveTotal, mileageOf, mileageYear, presetsFor, rateText, ratesProblem,
+  removeDrive, saveCar, saveDrive, saveMileage, UNIT_WORD, withPreset, type CarMethod, type DriveForm, type Mileage, type MileageRate, type PricedDrive, type Unit,
 } from "./mileage";
 
 type Row = Record<string, any>;
@@ -30,6 +31,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
 }) {
   const [editing, setEditing] = useState<{ id: string | null; form: DriveForm } | null>(null);
   const [rates, setRates] = useState<{ unit: Unit; rows: RateDraft[] } | null>(null);
+  const [car, setCar] = useState<{ method: CarMethod; total: string; costs: string } | null>(null);
   const [removing, setRemoving] = useState<PricedDrive | null>(null);
   const [note, setNote] = useState<SaveNote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,16 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
     setRates(null);
     void run((tc) => saveMileage(tc, rateDraft), "Rates saved. Every drive is worked out again.");
   }
+  const openCar = () => { const c = carYearOf(taxCenter, year); setCar({ method: y.method, total: c ? String(c.total) : "", costs: c ? String(c.costs) : "" }); };
+  const carTotal = car ? parseFloat(car.total) || 0 : 0;
+  // Fewer kilometres in all than the drives logged can't be right, so it says so before saving.
+  const carIssue = car?.method === "share" && carTotal > 0 && carTotal < y.distance ? `You logged ${distanceText(y.distance, y.unit)} of drives for the shop, so the whole year can't be less.` : "";
+  function submitCar() {
+    if (!car || carIssue) return;
+    const { method, costs } = car;
+    setCar(null);
+    void run((tc) => saveCar(tc, method, year, { total: carTotal, unit: settings.unit, costs: parseFloat(costs) || 0 }, baseCurrency), "Saved. Your drives are worked out again.");
+  }
   const setForm = (patch: Partial<DriveForm>) => setEditing((e) => (e ? { ...e, form: { ...e.form, ...patch } } : e));
   const setRow = (i: number, patch: Partial<RateDraft>) => setRates((r) => (r ? { ...r, rows: r.rows.map((row, at) => (at === i ? { ...row, ...patch } : row)) } : r));
   const addPreset = (id: string) => setRates((r) => {
@@ -72,9 +84,10 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
 
   return (
     <SectionCard title="Drives" flush
-      description={current ? `Rate: ${rateText(current, baseCurrency)}${current.label ? ` (${current.label})` : ""}.` : "Set a rate to turn your drives into a deduction."}
+      description={y.method === "share" ? "What you can claim is the shop's part of what your car really cost." : current ? `Rate: ${rateText(current, baseCurrency)}${current.label ? ` (${current.label})` : ""}.` : "Set a rate to turn your drives into a deduction."}
       actions={onSaved ? <>
-        <SecondaryButton size="sm" onClick={() => setRates({ unit: settings.unit, rows: settings.rates.map(toDraft) })}>Rates</SecondaryButton>
+        <SecondaryButton size="sm" onClick={openCar}>Your car</SecondaryButton>
+        {y.method === "rate" && <SecondaryButton size="sm" onClick={() => setRates({ unit: settings.unit, rows: settings.rates.map(toDraft) })}>Rates</SecondaryButton>}
         <SecondaryButton size="sm" onClick={() => setEditing({ id: null, form: driveToForm(taxCenter, null, todayText()) })}>Log a drive</SecondaryButton>
       </> : undefined}>
       <div className="rp-tiles rp-money-pad">
@@ -84,9 +97,9 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           <span className="rp-tile-sub">{y.drives.length} {y.drives.length === 1 ? "drive" : "drives"}</span>
         </div>
         <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">Deduction for {year}</span>
+          <span className="rp-tile-label">{y.method === "share" ? `Car costs to claim for ${year}` : `Deduction for ${year}`}</span>
           <span className="rp-tile-value">{money(y.deduction)}</span>
-          <span className="rp-tile-sub">{y.noRate ? `${y.noRate} ${y.noRate === 1 ? "drive has" : "drives have"} no rate yet` : "At the rate of each drive's day"}</span>
+          <span className="rp-tile-sub">{y.method === "share" ? (y.car && y.share !== null ? `${Math.round(y.share * 1000) / 10}% of ${money(y.car.costs)}` : "Add your car's year to work it out") : y.noRate ? `${y.noRate} ${y.noRate === 1 ? "drive has" : "drives have"} no rate yet` : "At the rate of each drive's day"}</span>
         </div>
       </div>
       <DataTable stackOnPhone caption={`Drives in ${year}`} rowKey={(d) => String(d.id)} rows={[...y.drives].reverse()}
@@ -96,7 +109,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           { key: "r", header: "Route", lead: true, render: (d) => <>{d.from ? `${d.from} to ${d.to}` : d.to}{d.roundTrip && <span className="rp-money-sub"> and back</span>}</> },
           { key: "w", header: "Why", render: (d) => [d.purpose, d.trip, d.stockist].filter(Boolean).join(" · ") || "-" },
           { key: "k", header: "Distance", phone: "sub", numeric: true, render: (d) => distanceText(d.total, d.unit) },
-          { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : "No rate") },
+          { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : y.method === "share" ? "-" : "No rate") },
           ...(onSaved ? [{ key: "a", header: "", render: (d: PricedDrive) => <GhostButton size="sm" onClick={() => setEditing({ id: String(d.id), form: driveToForm(taxCenter, String(d.id), todayText()) })}>Edit</GhostButton> }] : []),
         ]} />
       {y.drives.length > 0 && <div className="rp-money-pad">
@@ -140,6 +153,29 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
             )}
             {problem && editing.form.to.trim() && editing.form.distance && <p className="rp-sr-save" data-tone="error" role="alert">{problem}</p>}
           </form>
+        </Dialog>
+      )}
+
+      {car && (
+        <Dialog open onClose={() => setCar(null)} title={`Your car in ${year}`} mark={dialogMark("expense")}
+          footer={<><SecondaryButton onClick={() => setCar(null)}>Cancel</SecondaryButton><PrimaryButton disabled={!!carIssue || busy} onClick={submitCar}>Save</PrimaryButton></>}>
+          <div className="rp-money-form">
+            <FormChoice label="How it counts" value={car.method} onChange={(method) => setCar((c) => (c ? { ...c, method } : c))}
+              options={[{ value: "share", label: "Part of its real cost" }, { value: "rate", label: `A rate for each ${unitWord.one}` }]} />
+            <p className="rp-money-note">{car.method === "share"
+              ? baseCurrency === "CAD" ? "The way to claim it in Canada when you run the shop yourself." : "The shop's share of everything the car cost this year."
+              : baseCurrency === "CAD" ? "Only for a company that pays you back for each kilometre." : "The standard rate, set each year by the tax office."}</p>
+            {car.method === "share" && <>
+              <FormField label={`Everything it drove in ${year}`} suffix={unitWord.short} hint="Shop and personal together, from the odometer.">
+                {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} value={car.total} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, total: v } : c)); }} />}
+              </FormField>
+              <FormField label={`Everything it cost in ${year}`} suffix={baseCurrency} hint="Gas, insurance, licence, repairs, lease or loan interest. Leave out any you already logged as a cost.">
+                {(p) => <input {...p} className="rp-input" type="number" inputMode="decimal" min={0} step="0.01" value={car.costs} onChange={(e) => { const v = e.target.value; setCar((c) => (c ? { ...c, costs: v } : c)); }} />}
+              </FormField>
+              {carIssue ? <p className="rp-sr-save" data-tone="error" role="alert">{carIssue}</p>
+                : carTotal > 0 && parseFloat(car.costs) > 0 && <p className="rp-money-note" role="status">{distanceText(y.distance, y.unit)} for the shop is {Math.round((y.distance / carTotal) * 1000) / 10}% of it, so you can claim {money(parseFloat(car.costs) * (y.distance / carTotal))}.</p>}
+            </>}
+          </div>
         </Dialog>
       )}
 

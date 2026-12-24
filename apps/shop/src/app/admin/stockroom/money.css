@@ -116,6 +116,7 @@
 .rp-bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: var(--rp-space-4); align-items: start; }
 .rp-bk-pl { width: 100%; border-collapse: collapse; font-size: var(--rp-text-sm); }
 .rp-bk-pl td { padding: 10px 0; border-top: 1px solid var(--rp-border); }
+.rp-dialog-body .rp-bk-pl td { padding: 10px 16px; }
 .rp-bk-pl td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-bk-pl tr:first-child td { border-top: 0; }
 .rp-bk-pl tr[data-total] td { font-weight: 700; border-top: 2px solid var(--rp-text); }
