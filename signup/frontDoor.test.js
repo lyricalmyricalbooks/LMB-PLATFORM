@@ -536,6 +536,25 @@ test("Open my shop starts the plan once, queues the shop and locks setup", async
   assert.equal((await w.ask("POST", "/api/press/setup", { pressId, pressName: "Other" }, ADA)).status, 409);
 });
 
+test("a shop's invite follows the press to its plan; a broken one is dropped without stopping anything (Refer a shop)", async () => {
+  const w = world();
+  const pressId = await readyPress(w);
+  // Saved on its own as soon as they are signed in: the answers kept on another device stay as they are.
+  const version = w.stores.presses.rows.get(pressId).draftVersion;
+  const saved = await w.ask("POST", "/api/press/setup", { pressId, from: "fern-kiln" }, ADA);
+  assert.equal(saved.body.press.from, "fern-kiln");
+  assert.equal(w.stores.presses.rows.get(pressId).draftVersion, version);
+  assert.deepEqual((await w.stores.presses.listByInvite("fern-kiln")).map((p) => p.pressId), [pressId]);
+  await w.ask("POST", "/api/press/open", { pressId, ...OPEN }, ADA);
+  assert.equal(w.trials[0].from, "fern-kiln");
+
+  const x = world();
+  const other = await readyPress(x);
+  assert.equal((await x.ask("POST", "/api/press/setup", { pressId: other, from: "../../etc" }, ADA)).status, 200);
+  await x.ask("POST", "/api/press/open", { pressId: other, ...OPEN }, ADA);
+  assert.equal("from" in x.trials[0], false);
+});
+
 test("Open my shop starts making the shop at once, once, and a failed start still opens it (sign-up plan, move 3)", async () => {
   const started = [];
   const w = world({ startMaking: async (shopId) => { started.push(shopId); throw new Error("the jobs server is down"); } });

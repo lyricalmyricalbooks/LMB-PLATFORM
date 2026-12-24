@@ -69,6 +69,8 @@ Today or in its counts, except before the first real shop.
   (`moneyMonth.js`, `GET /api/control/money-month`); a second currency has its own total. Bills lists every shop's bills
   from Stripe (`GET /api/control/bills`, `billing.recentBills`). Costs, Tax, and Prices follow. A new price
   setting gets its plain words in `PRICE_TILES`; without them it shows the server's own.
+  **Referrals** (`ui/referralsUi.js`, `referralDesk.js`) sets what Refer a shop gives each side and its yearly most, and
+  lists who brought whom and what it has cost.
   Costs also has **Turn AI off**, the one switch for every shop's AI and for Ask here (`switchAi`, the flag `shop-helper-calls`).
 - **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health
   checks, only when there is news) and the next update. **Send to all shops** and **Take every shop back one update**

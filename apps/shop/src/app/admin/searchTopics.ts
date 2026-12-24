@@ -97,6 +97,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "plan" },
   },
   {
+    id: "topic-refer",
+    label: "Settings · Refer a shop",
+    group: "Settings",
+    keywords: ["refer", "referral", "invite", "recommend", "free month"],
+    target: { kind: "settings", tab: "refer" },
+  },
+  {
     id: "topic-backups",
     label: "Settings · Backups & data export",
     group: "Settings",

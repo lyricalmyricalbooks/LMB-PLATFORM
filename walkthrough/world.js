@@ -84,6 +84,7 @@ import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { pretendAnswer } from "./pretendHelper.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
@@ -208,7 +209,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   };
   const billing = createBilling({
     ...billingDeps, webhookSecrets: [WEBHOOK_SECRET], shopPlan: shopPlanCopies({ shopData, stockroomData, registry }),
-    live,
+    live, presses: { listByInvite: (shopId) => frontDoorStores.presses.listByInvite(shopId) },
     closeApp: async (entry) => void closed.push(entry),
     // Pretend: a closed app's records "deleted" once its 90 days are over (nothing real to delete here).
     deleteApp: async (entry) => void closed.push({ ...entry, deleted: true }),
@@ -481,6 +482,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
+    ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
