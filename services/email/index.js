@@ -36,7 +36,7 @@
 // The press's own Gmail (plan 6.20, switched on by Julian): with `gmailSend` passed in and the registry's
 // `gmailSender.on`, the shop's emails go from the press's Gmail through the Google link; if Gmail refuses one, it goes
 // the usual way instead, so nothing is lost.
-import { platformSettings } from "../settings.js";
+import { EMAIL_OFF, platformSettings } from "../settings.js";
 import { sellsBooks, sellsOf, wordsFor } from "../../shared/sells/sells.js";
 import { goodsWordsFr } from "./templatesFrPress.js";
 import { gmailClient } from "./gmail.js";
@@ -99,7 +99,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
   const settings = platformSettings(env);
   let client;
   const mailer = () => {
-    if (!hasEmailSending(env)) throw new Error("Email sending is off: Google sending isn't set up yet (GMAIL_SENDING)");
+    if (!hasEmailSending(env)) throw new Error(EMAIL_OFF);
     return (client ??= gmailClient({ fetch, token: token ?? metadataToken({ fetch }), account: mailAccount(env), mailbox: settings.senderEmail, ...(sleep ? { sleep } : {}) }));
   };
 
