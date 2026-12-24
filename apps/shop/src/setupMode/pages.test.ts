@@ -11,8 +11,8 @@ describe("setup mode's menu (code plan 18.6)", () => {
   const menu = setupMenu();
 
   it("is exactly the admin's own menu (v4: the website side, and the stockroom side behind the switch)", () => {
-    // Bookings is turned on shop by shop (beta), so it isn't shown before the shop exists.
-    expect(menu).toEqual(withoutPages(sidebarItems(NAV, WEBSITE_SIDE), new Set(["helper", "bookings", "events", "classes", "giving", "memberships"])));
+    // Bookings (beta) and Ads are turned on later, so they aren't shown before the shop exists.
+    expect(menu).toEqual(withoutPages(sidebarItems(NAV, WEBSITE_SIDE), new Set(["helper", "bookings", "events", "classes", "giving", "memberships", "ads"])));
     expect(JSON.stringify(menu)).not.toContain("bookings");
     expect(menu.map((i) => i.label)).toEqual(["Home", "Orders", "Messages", "Books", "Customers", "Marketing", "Analytics", "Online store", "Settings"]);
     expect(setupMenu("stockroom")).toEqual(sidebarItems(NAV, STOCKROOM_SIDE));

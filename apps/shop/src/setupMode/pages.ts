@@ -29,7 +29,7 @@ export const setupLocked = (page: string): boolean => !SETUP_PAGES.has(page);
  * Pages the platform turns on shop by shop (Bookings, Events, Classes, Giving and Members, in beta) aren't promised before the shop exists,
  * and neither is the Helper, which only the platform turns on.
  */
-const NOT_IN_SETUP: ReadonlySet<string> = new Set(["helper", "bookings", "events", "classes", "giving", "memberships"]);
+const NOT_IN_SETUP: ReadonlySet<string> = new Set(["helper", "bookings", "events", "classes", "giving", "memberships", "ads"]);
 export function setupMenu(side: AdminSide = "website", nav: NavEntry[] = NAV): NavEntry[] {
   return withoutPages(sidebarItems(nav, sideMenu(side)), NOT_IN_SETUP);
 }
@@ -210,7 +210,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   filters: "What shoppers can narrow your shop by, like size, colour or price.",
   launches: "People sign up for something new before it's out, and hear the moment it's on sale.",
   reviews: "Reviews from your readers, checked by you before they show on your website.",
-  channels: "Sell on Facebook, Instagram, Pinterest and TikTok.",
+  channels: "Show your products on Google, Facebook, Instagram, TikTok, Pinterest and more.",
   newsletter: "Write to people who asked for your news, now or later, and see what it sold.",
   tellFriend: "Customers share a link: their friend saves, and they earn a gift card.",
   campaignLinks: "A link or QR code for each poster, parcel card or post, and what each one sold.",
