@@ -6,6 +6,14 @@ import toast from "react-hot-toast";
 import { GhostButton, SecondaryButton } from "./riso/components";
 import "./photoField.css";
 
+/** Makes a chosen picture smaller and keeps it under `assets/<folder>/`; answers with its address. */
+export async function keepPhoto(file: File, folder: string): Promise<string> {
+  const [{ prepareProductImage }, { adminApi }] = await Promise.all([import("./prepareImage"), import("./api")]);
+  const ready = await prepareProductImage(file, 1600);
+  const ext = (ready.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  return adminApi.uploadFile(ready, `assets/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`);
+}
+
 export function PhotoField({ photo, onChange, folder, label = "Picture (optional)", hint, shape = "wide" }: {
   photo: string; onChange: (url: string) => void; folder: string; label?: string; hint: string; shape?: "wide" | "square";
 }) {
@@ -16,10 +24,7 @@ export function PhotoField({ photo, onChange, folder, label = "Picture (optional
     if (!file.type.startsWith("image/")) { toast.error("Choose a picture (JPG, PNG or WebP)."); return; }
     setBusy(true);
     try {
-      const [{ prepareProductImage }, { adminApi }] = await Promise.all([import("./prepareImage"), import("./api")]);
-      const ready = await prepareProductImage(file, 1600);
-      const ext = (ready.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      onChange(await adminApi.uploadFile(ready, `assets/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`));
+      onChange(await keepPhoto(file, folder));
     } catch {
       toast.error("The picture couldn't be added. Try again.");
     } finally {

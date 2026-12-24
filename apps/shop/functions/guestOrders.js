@@ -4,6 +4,8 @@ const defaultCrypto = require("node:crypto");
 
 const { checkoutRefusal } = require("./paymentGuards");
 const { giftOf } = require("./giftNote");
+const { answersOf } = require("./checkoutAnswers");
+const { shopCalendarDay, shopTimeZone } = require("./shared/shopTimeZone");
 
 // How long the same bag, typed by the same shopper, is read as one attempt being retried (the browser keeps a card
 // attempt 25 minutes). After that it is a new purchase: without a limit, anyone buying the same things twice was handed
@@ -170,6 +172,15 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
         }
       }
 
+      // The shop's own questions, checked before this attempt takes a claim: a refused one can be put right and sent again.
+      let answers;
+      try {
+        answers = answersOf(draft, (await db.collection("settings").doc("website").get())?.data?.(), shopCalendarDay(new Date(), shopTimeZone()));
+      } catch (err) {
+        if (err.code !== "question_answers") throw err;
+        return res.status(400).json({ error: err.message, code: err.code, problems: err.problems });
+      }
+
       const rawIdemKey = String(req.headers?.["idempotency-key"] || req.body?.idempotencyKey || "").trim().slice(0, 200);
       let claimRef = null;
       const orderId = makeOrderId(crypto);
@@ -190,6 +201,7 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
       const safeOrder = {
         ...draftFields(draft),
         ...giftOf(draft),
+        ...answers,
         customer: {
           name: typeof customer.name === "string" ? customer.name.trim().slice(0, 200) : "",
           email,

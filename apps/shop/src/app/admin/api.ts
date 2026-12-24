@@ -31,6 +31,7 @@ import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bo
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
 import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
+import { cleanQuestions, type CheckoutQuestion } from "../../shared/checkoutQuestions";
 import type { SwitchAnswer } from "./platformPayments";
 import type { DomainCheck, DomainList, DomainStep } from "./customDomains";
 import type { BookkeepingOptions, BookkeepingSave, BookkeepingStatus } from "./quickbooksLink";
@@ -860,7 +861,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    const { welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -896,6 +897,13 @@ export const adminApi = {
     }
     await adminApi.recordAuditLog("settings", open === undefined ? "Changed what customers can do in their account" : `Customer accounts are ${open ? "open" : "closed"}`)
       .catch(error => console.warn("Customer accounts saved; audit log unavailable", error));
+  },
+  /** Settings › Checkout questions: only this writes `checkoutQuestions`, so an older settings form never brings one back. */
+  saveCheckoutQuestions: async (questions: CheckoutQuestion[]) => {
+    const checkoutQuestions = cleanQuestions(questions);
+    await setDoc(doc(db, "settings", "website"), { checkoutQuestions }, { mergeFields: ["checkoutQuestions"] });
+    await adminApi.recordAuditLog("settings", "Changed the checkout questions").catch(error => console.warn("Checkout questions saved; audit log unavailable", error));
+    return checkoutQuestions;
   },
   /** The email of everyone with an account here (lowercase): the first sign-in makes the record (Account.tsx). */
   getAccountEmails: async (): Promise<Set<string>> => {
@@ -1562,7 +1570,7 @@ export const adminApi = {
       body: JSON.stringify({ action: "platformPayments", step, origin: window.location.origin }),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Couldn't reach your card account.");
+    if (!response.ok) throw Object.assign(new Error(result.error || "Couldn't reach your card account."), { code: result.code });
     return result as SwitchAnswer;
   },
 

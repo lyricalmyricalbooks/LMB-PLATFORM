@@ -1,12 +1,12 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift, UserRoundCheck, UserRoundPlus, Newspaper,
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
-  CircleUserRound, Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
+  CircleUserRound, MessageCircleQuestion, Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
   Shapes, Layers,
   Database,
   DoorClosed,
-  ArrowDownToLine, QrCode,
+  ArrowDownToLine, QrCode, Repeat,
 } from "lucide-react";
 import { HelperIcon } from "../helper/HelperIcon";
 import type { NavEntry } from "./components";
@@ -18,6 +18,8 @@ export const NAV: NavEntry[] = [
   { id: "helper", label: "Helper", icon: HelperIcon },
   { id: "analytics", label: "Analytics", icon: ChartLine },
   { id: "orders", label: "Orders", icon: ShoppingCart },
+  // What shoppers get again and again (repeats/RepeatDeliveries.tsx): turned on in a product, sent as ordinary orders.
+  { id: "repeats", label: "Repeat deliveries", icon: Repeat },
   { id: "customers", label: "Customers", icon: Users },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
@@ -63,6 +65,7 @@ export const NAV: NavEntry[] = [
     { id: "taxes", label: "Sales tax", icon: Receipt },
     // What customers can do and see in their account, and whether they can have one (CustomerAccounts.tsx).
     { id: "accounts", label: "Customer accounts", icon: CircleUserRound },
+    { id: "questions", label: "Checkout questions", icon: MessageCircleQuestion },
     { id: "designer", label: "Designer", icon: Palette },
     // One email page: templates, shop alerts, Gmail sending, sender details and recent deliveries.
     { id: "notifications", label: "Emails", icon: Mail },
@@ -109,7 +112,7 @@ export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
@@ -130,7 +133,7 @@ export const WEBSITE_SIDE: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   // The v3 mockups (Julian, 11 November 2026): Messages is its own item; Customers is top-level. All sales moved to
   // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
-  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
@@ -185,7 +188,7 @@ export const FAIR_MENU: Menu = [
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
   { label: "Shop", pages: ["general", "move", "notifications", "team", "plan", "refer"] },
-  { label: "Selling", pages: ["shipping", "payments", "taxes", "accounts"] },
+  { label: "Selling", pages: ["shipping", "payments", "taxes", "accounts", "questions"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
 ].map((g) => ({ ...g, pages: g.pages.flatMap((id) => id === "google" ? [SETTINGS_ITEM_PREFIX + id, S("sheets")] : [SETTINGS_ITEM_PREFIX + id]) }));
@@ -227,7 +230,7 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Ways to sell", icon: Shapes, pages: ["events", "classes", "giving", "memberships", "rentals"] },
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Sales", icon: Receipt, pages: ["orders", SALES_TAB], labels: { orders: "Website sales" } },
+  { label: "Sales", icon: Receipt, pages: ["orders", "repeats", SALES_TAB], labels: { orders: "Website sales" } },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
@@ -249,7 +252,7 @@ export const SERVICES_MENU: Menu = [
   // Simpler admin, change 6: every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["events", "classes", "giving", "memberships", "rentals"] },
   { label: "Clients", icon: Users, pages: ["customers", "messages"] },
-  { label: "Sales", icon: Receipt, pages: ["orders", "discounts", "giftCards", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
+  { label: "Sales", icon: Receipt, pages: ["orders", "repeats", "discounts", "giftCards", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SERVICES_SETTINGS },
 ];
@@ -266,7 +269,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
@@ -277,7 +280,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
@@ -289,7 +292,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
@@ -394,6 +397,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   help: { title: "Help", description: "Ask a question, take the tour, or write to a person." },
   analytics: { title: "Analytics", description: "Who visits your shop, where they come from and what they look at." },
   orders: { title: "Orders", description: "Every order: check the payment, pack it and ship it." },
+  repeats: { title: "Repeat deliveries", description: "What goes out again and again, to whom, and when." },
   bookings: { title: "Bookings", description: "Times customers reserved with you, the services on offer, and your hours." },
   takePayment: { title: "Take a payment", description: "Take payment at the desk, on a card reader or with a code the client scans." },
   events: { title: "Events", description: "Readings, launches and workshops, their tickets, and who is coming." },
@@ -427,6 +431,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   notifications: { title: "Emails", description: "The emails your shop sends, and who they come from." },
   security: { title: "Security", description: "Two-step sign-in for whoever is signed in." },
   general: { title: "Your shop", description: "Your name, address, web address, policies and whether the shop is open." },
+  questions: { title: "Checkout questions", description: "What you ask while someone pays, like a delivery day." },
   accounts: { title: "Customer accounts", description: "What customers can do and see once they sign in." },
   taxes: { title: "Sales tax", description: "Turn tax on and get the right rates." },
   team: { title: "Team", description: "People who help run your shop, and what each can do." },

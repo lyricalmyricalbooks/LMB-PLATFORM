@@ -15,7 +15,6 @@ import type { StandardKind } from "../../shared/productKinds";
 import { useProductGroups } from "./productGroups";
 import { sellsGroups, typeGroup, typeOfProduct, type OwnType, type ProductType } from "../../shared/productTypes";
 import { MONEY_SIGN } from "./moneySign";
-import { cleanProductSubscription, INTERVAL_LABELS, SUBSCRIPTION_INTERVALS } from "../../shared/productSubscriptions";
 
 type Setter = (name: string, value: any) => void;
 
@@ -232,46 +231,6 @@ export function ProductTypeCard({ form, onType, onKind }: { form: any; onType: (
         <TypePicker open groups={groups} current={type?.id} currentName={ownName} allowBlank={false} title={named ? "Change type" : "Choose a type"}
           onClose={() => setPicking(false)} onPick={(picked, own) => { setPicking(false); if (picked) onType(picked, own ?? null); }} />
       )}
-    </SectionCard>
-  );
-}
-
-// ── Subscribe & Save ───────────────────────────────────────────────
-export function SubscriptionEditor({ form, set }: { form: any; set: Setter }) {
-  const cfg = cleanProductSubscription(form.subscription);
-  const update = (patch: Partial<typeof cfg>) => set("subscription", cleanProductSubscription({ ...cfg, ...patch }));
-  const toggleInterval = (id: (typeof SUBSCRIPTION_INTERVALS)[number]) => {
-    const has = cfg.intervals.includes(id);
-    const next = has ? cfg.intervals.filter((x) => x !== id) : [...cfg.intervals, id];
-    update({ intervals: next.length ? next : ["1m"] });
-  };
-  return (
-    <SectionCard title="Subscribe & Save" description="Let shoppers subscribe to repeat deliveries at a discount.">
-      <div className="be-stack">
-        <Toggle label="Offer recurring delivery" checked={cfg.enabled} onChange={(v) => update({ enabled: v })} />
-        {cfg.enabled && (
-          <>
-            <TextField
-              label="Subscriber discount (%)"
-              type="number"
-              min={0}
-              max={50}
-              step={1}
-              value={cfg.discountPercent}
-              onChange={(e) => update({ discountPercent: Number(e.target.value) || 0 })}
-              hint="0 to 50% off the regular price."
-            />
-            <div className="flex flex-wrap gap-2">
-              {SUBSCRIPTION_INTERVALS.map((id) => (
-                <label key={id} className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-                  <input type="checkbox" checked={cfg.intervals.includes(id)} onChange={() => toggleInterval(id)} />
-                  <span>{INTERVAL_LABELS[id].en}</span>
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
     </SectionCard>
   );
 }

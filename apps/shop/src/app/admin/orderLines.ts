@@ -1,5 +1,6 @@
 import { bookingAmountMinor } from "./bookingAmount";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { isRepeatEvery, repeatWords } from "../../shared/repeatDeliveries";
 import { lineAmountText } from "../../shared/soldByAmount";
 // How admin order views describe the newer kinds of order line: paid add-ons (signed copy,
 // inscription, gift wrap), box sets and their books, gift cards and the free gift, plus the
@@ -40,6 +41,7 @@ export function giftCardLineText(item: any, order?: any): string {
 export function lineDetails(item: any, order?: any): string[] {
   const out: string[] = [];
   if (isFreeGiftLine(item)) out.push("Free gift");
+  if (isRepeatEvery(item?.repeat?.every)) out.push(`Repeat delivery, ${repeatWords(item.repeat.every).toLowerCase()}`);
   const amount = lineAmountText(item);
   if (amount) out.push(`Amount: ${amount}`);
   const parts = bundlePartsText(item);

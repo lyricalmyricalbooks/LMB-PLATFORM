@@ -48,6 +48,7 @@ export function fakeStripeFetch(answers = []) {
     if (method === "POST" && path === "/v1/account_links") {
       return { status: 200, body: { object: "account_link", url: `https://connect.stripe.example/setup/${params.account}`, expires_at: 1900000000 } };
     }
+    if (method === "POST" && path === "/v1/customers") return { status: 200, body: { id: `cus_fake${next++}`, object: "customer", email: params.email, account } };
     if (method === "POST" && path === "/v1/payment_intents") {
       const id = `pi_fake${next++}`;
       const intent = { id, object: "payment_intent", amount: Number(params.amount), currency: params.currency, status: "requires_payment_method", client_secret: `${id}_secret_x`, metadata: { order_id: params["metadata[order_id]"] }, account };
