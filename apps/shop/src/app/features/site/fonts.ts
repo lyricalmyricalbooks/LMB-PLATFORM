@@ -18,6 +18,7 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Space Mono", weights: [400, 700] },
   { name: "IBM Plex Mono", weights: [400, 500, 600] },
   { name: "Inter", weights: [400, 500, 600, 700, 800] },
+  { name: "Albert Sans", weights: [400, 500, 600, 700], note: "Even and quiet (Homeware)" },
   { name: "Work Sans", weights: [400, 500, 600, 700, 800] },
   { name: "Syne", weights: [400, 500, 600, 700, 800] },
   { name: "Unbounded", weights: [400, 500, 600, 700, 800, 900], note: "Wide display (Warehouse)" },

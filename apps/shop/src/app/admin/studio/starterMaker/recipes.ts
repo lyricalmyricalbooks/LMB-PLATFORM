@@ -15,5 +15,6 @@ import { LISGAR } from "./lisgar";
 import { MARCHMOUNT } from "./marchmount";
 import { TARLOW } from "./tarlow";
 import { BRUNTON } from "./brunton";
+import { TILBROOK } from "./tilbrook";
 
-export const RECIPES: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW];
+export const RECIPES: Recipe[] = [CARLAW, DOVERCOURT, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON, HADDON, PELLERIN, OSLER, LISGAR, MARCHMOUNT, BRUNTON, TARLOW, TILBROOK];

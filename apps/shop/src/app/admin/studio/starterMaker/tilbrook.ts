@@ -1,0 +1,51 @@
+// Homeware: cups, bowls and vases (sample brand Tilbrook). Built on 24 December 2026 from a design the owner approved as a
+// picture first, page by page. One photographer's pictures of one room; the only colour is the red of the leaves in them.
+import type { Recipe } from "./starterMaker";
+import { plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/tilbrook/${n}.jpg`;
+const CUPS = "Cups", BOWLS = "Bowls and plates", VASES = "Vases", SERVING = "Serving";
+const p = (title: string, file: string, category: string, price: number, description: string, dimensions: string, holds: string, material: string, more: Record<string, unknown> = {}) => ({
+  title, category, price, photo: at(file), morePhotos: [], description, dimensions, material, details: { ...(holds ? { Holds: holds } : {}), Care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry" }, ...more,
+});
+
+export const TILBROOK: Recipe = {
+  id: "starter-homeware", name: "Homeware", brand: "Tilbrook",
+  mood: "For cups, bowls and things for the home: one large photo with your headline on its empty side, four products across, and lots of white",
+  bestFor: ["Homeware and tableware", "Small ranges", "Shops with good photos"],
+  colours: { paper: "#ffffff", ink: "#1f1613", soft: "#ebe7e1", muted: "#6b5f59", line: "#ddd6cf", accent: "#4d1812", onAccent: "#ffffff", footer: "#4d1812", onFooter: "#f3ece6", footerMuted: "#dcc9c0" },
+  fonts: { heading: "Albert Sans", headingWeight: 400, body: "Albert Sans" },
+  frame: { header: ["modern"], product: ["open"], card: [""], shop: [""], footer: ["line"], bag: ["right"] },
+  shape: { corners: 0, photo: "4:5", columns: 4 },
+  notice: "", shopHeading: "Shop", shopIntro: "",
+  products: [
+    p("Clay tumbler", "tumbler-clay", CUPS, 24, "A straight-sided cup with no handle and a rough, unglazed outside. The inside is glazed, so coffee doesn't stain it. It sits well in the hand and two will stack.", "9 cm tall, 8 cm across", "280 ml", "Stoneware", { morePhotos: [at("cup-vase"), at("cup-books"), at("cup-chair"), at("topdown")], options: [{ name: "Finish", values: ["Clay", "Speckled"] }] }),
+    p("Tall vase", "vase-tall", VASES, 58, "Wide enough at the neck for a branch or a whole bunch. It's heavy at the bottom, so it doesn't tip.", "31 cm tall, 14 cm across", "2 litres", "Stoneware"),
+    p("Breakfast bowl", "bowls", BOWLS, 22, "Deep enough for cereal, shallow enough for eggs. The foot is left bare so it doesn't slide.", "15 cm across, 7 cm tall", "600 ml", "Stoneware"),
+    p("Stoneware jug", "jug", SERVING, 62, "Pours without dripping, which took us four tries. We use it for water at lunch and flowers after.", "22 cm tall", "1.4 litres", "Stoneware"),
+    p("Dipped mug", "mugs", CUPS, 28, "Glazed to halfway, so the part you hold isn't slippery. The handle fits three fingers.", "9 cm tall, 8 cm across", "300 ml", "Stoneware"),
+    p("Pasta bowl", "plates", BOWLS, 26, "A wide rim to rest a fork on. They stack six high in a normal cupboard.", "23 cm across, 4 cm tall", "", "Stoneware"),
+    p("Pleated vase", "vase-pleated", VASES, 52, "The folds are pressed in by hand while the clay is soft, so no two are quite the same.", "24 cm tall, 12 cm across", "1.2 litres", "Stoneware", { soldOut: true }),
+    p("Speckled tumbler", "tumbler-white", CUPS, 24, "The same shape as the clay one, glazed all over. The specks are iron in the clay.", "9 cm tall, 8 cm across", "280 ml", "Stoneware"),
+    p("Ribbed carafe", "carafe", SERVING, 44, "Fits in a fridge door. The ribs give you something to hold when it's cold and wet.", "26 cm tall", "1 litre", "Stoneware"),
+    p("Teapot", "teapot", SERVING, 68, "Makes three cups. The lid stays on when you pour the last one.", "14 cm tall", "900 ml", "Stoneware"),
+    p("Walnut bowl", "walnut-bowls", BOWLS, 46, "Turned from one piece and finished with oil. Rub a little more in twice a year.", "20 cm across, 7 cm tall", "", "Walnut"),
+    p("Round board", "board", SERVING, 54, "For bread, cheese or carrying four cups at once. One side is flat, the other has a lip.", "34 cm across, 2 cm thick", "", "Walnut"),
+  ],
+  pages: {
+    heroPage: [
+      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "buttons", title: "Cups, bowls and vases we use ourselves", body: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A vase of dark red leaves on a walnut sideboard" } },
+      plainRow("New in", "See everything", "/collections/all", { headingSize: 40, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, items: [
+        { title: "Vases", imageUrl: at("dark"), alt: "A vase of leaves in a shaft of light", linkUrl: "/collections/vases", tileTextColor: "#ffffff" },
+        { title: "Cups", imageUrl: at("stacks"), alt: "Three pairs of stacked cups on a shelf", linkUrl: "/collections/cups" } ] } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", headingSize: 40, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "Cups, bowls and a jug on three walnut shelves", leadLinkUrl: "/collections/all", productSource: "all", productLimit: 8 } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, items: [{ title: "", imageUrl: at("flatlay"), alt: "Bowls, cups and round boards seen from above", linkUrl: "" }] } },
+      { type: "MulticolumnSection", settings: { cardStyle: "plain", title: "", subtitle: "", columns: 3, align: "left", items: [
+        { title: "Delivery", body: "Orders leave within two working days, wrapped in paper and card." },
+        { title: "Returns", body: "You have 30 days to change your mind. Send it back unused and we refund you." },
+        { title: "Breakages", body: "If something arrives broken, send us a photo and we post another one." } ] } },
+    ],
+  },
+  starterPages: ["about", "shipping", "contact"],
+  extra: { pageTitleUppercase: false, showAnnouncement: false, hideNewsletter: true, showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, pageTitleSizePx: 88, pageTitleSizePxMobile: 48, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
+};
