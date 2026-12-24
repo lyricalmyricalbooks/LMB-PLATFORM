@@ -59,7 +59,8 @@ export function fromChat(data) {
   const output = Math.max(Number(usage.completion_tokens) || 0, (Number(usage.total_tokens) || 0) - input);
   return {
     candidates: text ? [{ content: { role: "model", parts: [{ text }] }, finishReason: choice?.finish_reason === "length" ? "MAX_TOKENS" : "STOP" }] : [],
-    usageMetadata: { promptTokenCount: input, candidatesTokenCount: output },
+    // Google charges a tenth for the part of the request it already had at hand (config.js PRICES).
+    usageMetadata: { promptTokenCount: input, candidatesTokenCount: output, cachedContentTokenCount: Number(usage.prompt_tokens_details?.cached_tokens) || 0 },
   };
 }
 

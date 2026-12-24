@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { createHelper, runHelper, TRIAL_LIMIT_CENTS } from "./index.js";
+import { readHelperConfig } from "./config.js";
 import { cleanRequest } from "./request.js";
 import { proven } from "./scores.js";
 
@@ -244,8 +245,33 @@ test("a request and its answer are turned into the open model's shape and back",
   assert.equal(chat.max_tokens, 100);
   assert.deepEqual(fromChat({ choices: [{ message: { content: "```json\n{}\n```" }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 30 } }), {
     candidates: [{ content: { role: "model", parts: [{ text: "{}" }] }, finishReason: "STOP" }],
-    usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 },
+    usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, cachedContentTokenCount: 0 },
   });
+});
+
+test("text Google already had at hand is counted at its lower price, and never below it", async () => {
+  const cost = async (usage, second = false) => {
+    const { call, helper } = setup({ testShop: true, ask: async (model) => (model.includes("/") ? fromChat({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }], usage }) : { ...reply(), usageMetadata: usage }) });
+    assert.equal((await call("helper.ask", { request, second })).ok, true);
+    return (await helper.monthUse("2026-12")).moth.micros;
+  };
+  const chat = (cached) => ({ prompt_tokens: 6000, completion_tokens: 200, total_tokens: 6200, prompt_tokens_details: { cached_tokens: cached } });
+  // 6,000 in at 0.3 and 200 out at 1.2; then 4,000 of the 6,000 at 0.03.
+  assert.equal(await cost(chat(0)), 2040);
+  assert.equal(await cost(chat(4000)), 960);
+  assert.equal(await cost(chat(9000)), 420, "never more cached than was read");
+  assert.equal(await cost(chat(-5)), 2040);
+  // The backup says it Google's own way: 2,000 at 0.25, 4,000 at 0.025, 200 out at 1.5.
+  assert.equal(await cost({ promptTokenCount: 6000, cachedContentTokenCount: 4000, candidatesTokenCount: 200 }, true), 900);
+});
+
+test("a price typed in by hand, or a model with no listed price, counts repeated text in full", () => {
+  const typed = readHelperConfig({ HELPER_IN_MICROS_USD: "0.5" });
+  assert.deepEqual(typed.prices[typed.model], { in: 0.5, cached: 0.5, out: 1.2 });
+  const other = readHelperConfig({ HELPER_MODEL: "gemini-9-new", HELPER_IN_MICROS_USD: "2" });
+  assert.equal(other.prices["gemini-9-new"].cached, 2);
+  const usual = readHelperConfig({});
+  assert.deepEqual([usual.prices[usual.model].cached, usual.prices[usual.backup].cached], [0.03, 0.025]);
 });
 
 const DEEPSEEK = "deepseek-ai/deepseek-v4.1-flash-maas", GEMINI = "gemini-3.1-flash-lite";
