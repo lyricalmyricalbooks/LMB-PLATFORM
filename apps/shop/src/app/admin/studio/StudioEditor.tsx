@@ -937,11 +937,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // so selecting a shared section on "About" keeps the canvas on About.
   const [sharedPageSlug, setSharedPageSlug] = useState<string | null>(null);
   useEffect(() => { if (template.pageSlug) setSharedPageSlug(template.pageSlug); }, [template.pageSlug]);
+  // The blog page: its list, or its newest post while "Each post" is being designed.
+  const [blogPost, setBlogPost] = useState(false);
+  const keepPanel = useRef(false);
+  useEffect(() => { setBlogPost(false); }, [template.id]);
   const previewUrl = useMemo(() => {
     const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
     const withQ = (p: string) => `${base}${p}${p.includes("?") ? "&" : "?"}preview=true`;
-    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages }));
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug]);
+    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost }));
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
 
   // ── Pictures of the shop's own pages and parts (pageCamera.ts): Add a part, All pages ──
@@ -1038,7 +1042,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const path = id === "productPage" && productSlug ? productHref(productSlug)
       : id === "collectionPage" && collectionSlug ? `/collections/${collectionSlug}`
       : id === "storefront" ? "/?catalog=true"
-      : ["wishlistPage", "accountPage", "trackingPage", "bookingsPage", "eventsPage", "classesPage", "supportPage", "membershipPage", "rentalsPage", "setsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", bookingsPage: "/book", eventsPage: "/events", classesPage: "/classes", supportPage: "/support", membershipPage: "/membership", rentalsPage: "/rentals", setsPage: "/sets" } as Record<string, string>)[id]
+      : ["wishlistPage", "accountPage", "trackingPage", "bookingsPage", "eventsPage", "classesPage", "supportPage", "membershipPage", "rentalsPage", "setsPage", "journalPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", bookingsPage: "/book", eventsPage: "/events", classesPage: "/classes", supportPage: "/support", membershipPage: "/membership", rentalsPage: "/rentals", setsPage: "/sets", journalPage: "/journal" } as Record<string, string>)[id]
       : id === "page" || template.pageSlug ? (new URL(previewUrl).pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/")
       : "/";
     return `${base}${path}${path.includes("?") ? "&" : "?"}preview=true`;
@@ -1126,7 +1130,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     postPreview({ type: "GRID_ARRANGE", sectionId: arrangeId, device });
   }, [arrangeId, device, previewStatus, previewRevision]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new page in the preview: its structure is re-read, and a part selected on the old page closes.
-  useEffect(() => { setStructure(null); setHoverKey(null); setSelectedElement(null); }, [previewUrl, previewRevision]);
+  useEffect(() => { setStructure(null); setHoverKey(null); if (!keepPanel.current) setSelectedElement(null); }, [previewUrl, previewRevision]);
   useEffect(() => { setPreviewStatus("loading"); const timer = setTimeout(() => setPreviewStatus(s => s === "loading" ? "error" : s), 15000); return () => clearTimeout(timer); }, [previewUrl, previewRevision]);
 
   // Open the settings behind a click-to-edit target (from the preview or the page structure).
@@ -3061,7 +3065,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const usedPhotos = useMemo(() => photoPick || pagePhoto ? [...new Set(collectStrings(design)
     .filter(s => /(image|photo|picture|poster)url$|^(image|photo|src)$/i.test(String(s.path[s.path.length - 1])) && /^(https?:\/\/|\/|data:image)/.test(s.value)).map(s => s.value))].slice(0, 24) : [], [photoPick, pagePhoto, design]);
   // A built-in page, or the bag: its layouts, look and colours come first (StudioPagePart.tsx).
-  const ownPart = selectedElement && !headerView && !footerView && !showGlobal ? pagePartOf(template.id, selectedElement) : null;
+  const ownPart = selectedElement && !headerView && !footerView && !showGlobal ? pagePartOf(template.id, selectedElement, sections.some(showsPageWords)) : null;
   const bagPart = selectedElement && !ownPart && BAG_LABELS.has(selectedElement.label);
   // A photo on top of the page sits above what is on the screen: bring it into view once it is drawn.
   const photoToShow = useRef(false);
@@ -3073,17 +3077,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
     const bag = bagToOpen.current && flat([...(structure?.overlay || []), ...(structure?.main || [])]).find(i => BAG_LABELS.has(i.label));
     if (bag) { bagToOpen.current = false; openStructureItem(bag); }
+    if (structure && keepPanel.current) { keepPanel.current = false; openPagePanel(); }
     if (!photoToShow.current) return;
     const photo = flat(structure?.main || []).find(i => i.label === PAGE_PHOTO);
     if (photo) { photoToShow.current = false; postPreview({ type: "SELECT_NODE", key: photo.key, scroll: true }); }
   }, [structure]); // eslint-disable-line react-hooks/exhaustive-deps
   const openPagePanel = () => {
     const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
-    const main = PAGE_PARTS[template.id]?.main || [], page = flat(structure?.main || []).find(i => main.includes(i.region) || (WHOLE_PAGE.has(i.label) && i.label !== PAGE_PHOTO));
+    const main = PAGE_PARTS[template.id]?.main || [], all = flat(structure?.main || []);
+    const page = all.find(i => WHOLE_PAGE.has(i.label) && i.label !== PAGE_PHOTO) || all.find(i => main.includes(i.region));
     if (page) openStructureItem(page);
   };
   const elementLead = ownPart ? <PageLead spec={ownPart} surface={template.id} design={design} schemes={colorSchemes} books={books} change={change}
-      onNotice={text => say("ok", text, undoAction())} onPhoto={() => setPagePhoto(true)} onReveal={revealPagePhoto} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
+      onNotice={text => say("ok", text, undoAction())} onPhoto={() => setPagePhoto(true)} onReveal={revealPagePhoto} onShows={side => { const post = side === "post"; if (post !== blogPost) { keepPanel.current = true; setBlogPost(post); } }}
+      onWrite={() => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: template.pageSlug || "", nonce: Date.now() }); }} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
     : bagPart ? <BagLead design={design} schemes={colorSchemes} change={change} onSaveColours={colours => saveColoursAs(colours, (d, id) => writeBagColours(d, { colorSchemeId: id }))} /> : undefined;
   const regionsOnPage = useMemo(() => { const ids = new Set<string>(); const walk = (items: StructureItem[]) => items.forEach(i => { if (i.region) ids.add(i.region); walk(i.children); }); walk(structure?.main || []); return ids; }, [structure]);
   const pagePhotoPanel = ownPart && pagePhoto && <div className="studio-inspector">

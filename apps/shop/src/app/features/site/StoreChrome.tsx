@@ -7,7 +7,7 @@ import { bookingsMenu } from "./bookingsMenu";
 import { PageTopPhoto } from "./PagePhoto";
 
 /** Pages that had their own small title bar and no shop header before Studio 2.0 · 2.1. */
-export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "setsPage" | "bagPage" | "page404";
+export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "setsPage" | "journalPage" | "bagPage" | "page404";
 
 const InStoreChrome = createContext(false);
 
@@ -36,7 +36,8 @@ export function storeChromeVisible(design: any, surface: UtilitySurface): boolea
 export function StoreChrome({ surface, children }: { surface: UtilitySurface; children: ReactNode }) {
   const { settings, pages, books, loading } = useSiteData();
   const design = settings?.design;
-  const visible = !loading && storeChromeVisible(design, surface);
+  // The blog never had a small title bar of its own, so it always has the shop's header.
+  const visible = !loading && (surface === "journalPage" || storeChromeVisible(design, surface));
   const header = surface === "bookingsPage" ? bookingHeader(design) : design;
   return (
     <div data-fm-store={visible ? true : undefined} data-store-chrome={surface} className={visible ? "fm-page flex min-h-screen flex-col" : "contents"}>
