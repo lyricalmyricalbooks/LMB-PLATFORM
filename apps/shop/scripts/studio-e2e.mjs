@@ -596,6 +596,8 @@ await check("your own colours: two clicks on any part, they show on the page as 
   await page.locator(".studio-colour-low").waitFor({ timeout: 4000 });
   await code.fill("#f3ead7"); await code.press("Enter");
   await page.locator(".studio-colour-ok").waitFor({ timeout: 4000 });
+  // The panel answers at once; the page takes the colour a moment later, like the background above.
+  for (let i = 0; i < 20 && !await has("rgb(243, 234, 215)", "color"); i++) await page.waitForTimeout(150);
   if (!await has("rgb(243, 234, 215)", "color")) throw new Error("the words didn't take the colour");
   await savedByItself(page);
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop();
