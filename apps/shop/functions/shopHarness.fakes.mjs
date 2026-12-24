@@ -24,9 +24,9 @@ function resolvePatch(current, patch) {
   return out;
 }
 
-export function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000, mail = false } = {}) {
+export function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000, mail = false, dispute = null } = {}) {
   docs.settings ||= { website: {} };
-  const stripeCalls = { refunds: [], intents: [], sessions: [] }, emails = [];
+  const stripeCalls = { refunds: [], intents: [], sessions: [], answers: [], files: [], closed: [] }, emails = [];
   const store = (name) => (docs[name] ||= {});
   const docRef = (name, id) => ({
     _name: name, _id: id, id,
@@ -82,7 +82,14 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
         list: async () => ({ data: refunds }),
         create: async (payload, options) => { stripeCalls.refunds.push({ payload, options }); return { id: `re_${stripeCalls.refunds.length}`, status: stripeRefundStatus, amount: payload.amount ?? refundDefault, currency: 'cad' }; },
       };
-      this.disputes = { list: async () => ({ data: [] }) };
+      // `dispute`: the bank's question on the payment, changed in place as the shop answers.
+      this.disputes = {
+        list: async () => ({ data: dispute ? [dispute] : [] }),
+        retrieve: async () => ({ ...dispute }),
+        update: async (id, payload) => { stripeCalls.answers.push({ id, payload }); dispute.status = dispute.status.startsWith('warning_') ? 'warning_under_review' : 'under_review'; return { ...dispute }; },
+        close: async id => { stripeCalls.closed.push(id); dispute.status = 'lost'; return { ...dispute }; },
+      };
+      this.files = { create: async payload => { stripeCalls.files.push(payload); return { id: `file_${stripeCalls.files.length}` }; } };
       this.checkout = { sessions: { create: async payload => { stripeCalls.sessions.push(payload); return { id: 'cs_x', url: 'https://x' }; }, retrieve: async id => ({ id, status: 'open', payment_status: 'unpaid' }) } };
       this.webhooks = { constructEvent: body => JSON.parse(body) };
     }
@@ -110,7 +117,7 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
   vm.runInNewContext(exposed, { module: mod, exports: mod.exports, require: mockRequire, process, Buffer, console, setTimeout, clearTimeout, URL, AbortController, fetch: mockFetch }, { filename: 'index.js' });
   async function call(handler, body = {}, { admin: asAdmin = false, orderKey = 'a'.repeat(64) } = {}) {
     const response = { code: 200, value: null, set() { return this; }, status(code) { this.code = code; return this; }, json(value) { this.value = value; return this; }, send(value) { this.value = value; return this; } };
-    await mod.exports[handler]({ method: 'POST', body, headers: { origin: 'http://localhost:5173', 'x-order-key': orderKey, ...(asAdmin || identity ? { authorization: 'Bearer tok' } : {}) }, socket: { remoteAddress: '127.0.0.1' } }, response);
+    await mod.exports[handler]({ method: 'POST', body, rawBody: JSON.stringify(body), headers: { origin: 'http://localhost:5173', 'x-order-key': orderKey, ...(asAdmin || identity ? { authorization: 'Bearer tok' } : {}) }, socket: { remoteAddress: '127.0.0.1' } }, response);
     return response;
   }
   return { docs, call, stripeCalls, emails, ...mod.exports.__test };

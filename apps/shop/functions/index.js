@@ -79,6 +79,7 @@ const { loadStockist, privateWholesale, stockistActions } = require("./stockists
 const { extraOn } = require("./shared/extraFeatures");
 const { tradePricer, tradeActions } = require("./tradeDesk");
 const { orderEditActions } = require("./orderEdits");
+const { disputeActions, disputeNews } = require("./disputes");
 const { paymentLinkFor, addOnParentClosed, linkProblem, sendLinkEmail, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
@@ -2353,6 +2354,8 @@ const paymentLinkEmailDeps = async () => ({
   sendEmail: message => sendEmail(message), secret: resendSecretValue(),
 });
 const { handlePaymentLink, handleCustomerAddOn, makeLinkOrder } = paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, publicErrorMessage, hitLimit, LIMITS, canViewOrder, orderRequestKey, orderRequestIdentity, linkEmailDeps: paymentLinkEmailDeps });
+// Answering a customer's bank from the order page (disputes.js).
+const { handleAnswerDispute } = disputeActions({ db, requireAdmin, payments, publicErrorMessage, shopCurrency, applyOrderRefund: (...args) => applyOrderRefund(...args) });
 // Changing a paid order (orderEdits.js): made of the steps above, each recorded once.
 const { handleChangeOrder } = orderEditActions({
   db, requireAdmin, PricingError, publicErrorMessage, shopCurrency, makeLinkOrder, testMode: () => shopTestMode(),
@@ -2871,6 +2874,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   tradeWelcome: handleTradeWelcome,
   paymentLink: handlePaymentLink,
   changeOrder: handleChangeOrder,
+  answerDispute: handleAnswerDispute,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -3551,12 +3555,16 @@ exports.stripeWebhook = onRequest(
           if (!snap.empty) {
             await noteOnOrder(snap.docs[0].id,
               event.type === "charge.dispute.created"
-                ? `${CARD()} dispute opened (${(dispute.amount / 100).toFixed(2)} ${(dispute.currency || "").toUpperCase()}, reason: ${dispute.reason || "unknown"}). Respond in the ${CARD()} Dashboard before the evidence deadline.`
-                : `${CARD()} dispute is now ${String(dispute.status || "updated").replace(/_/g, " ")}.`,
+                ? `The customer's bank asked about this payment (${(dispute.amount / 100).toFixed(2)} ${(dispute.currency || "").toUpperCase()}, reason: ${String(dispute.reason || "unknown").replace(/_/g, " ")}).`
+                : `The customer's bank: ${String(dispute.status || "updated").replace(/^warning_/, "").replace(/_/g, " ")}.`,
               { disputeStatus: dispute.status || "needs_response", disputeId: dispute.id });
             if (event.type === "charge.dispute.closed" && dispute.status === "lost") {
               await applyOrderRefund(snap.docs[0].id, { provider: "dispute", amountMinor: dispute.amount, currency: dispute.currency, status: "succeeded", restock: false, actor: "stripe-dispute", note: "chargeback lost" });
             }
+            // The order already says what happened, so an email that fails is only logged.
+            const news = disputeNews({ type: event.type, dispute, order: snap.docs[0].data(), orderId: snap.docs[0].id, escapeHtml, link: siteLink(`/admin#orders/${encodeURIComponent(snap.docs[0].id)}`),
+              amount: chargedTotalFmt({ expectedAmountMinor: dispute.amount, expectedCurrency: dispute.currency }) });
+            if (news) await sendEmail({ to: ADMIN_TO(), kind: "bank-question", ...news, secret: resendSecretValue() }).catch(err => console.error("The bank's news wasn't emailed:", err?.message || err));
           }
         }
       }

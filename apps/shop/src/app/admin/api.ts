@@ -1471,7 +1471,7 @@ export const adminApi = {
         if (operations.hold) throw new Error("Take the order off hold first.");
         if (queueOf(o) === "Awaiting release") throw new Error("This pre-order hasn't been released yet. Press \"Ready to ship now\" if the books have arrived.");
         // Books already on their way may still be marked delivered (proof for the dispute).
-        if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand over the books until the dispute is settled in ${providerName()}.`);
+        if (disputeOpen(o) && current !== "out_for_delivery") throw new Error(`This payment is disputed. Don't hand it over until the customer's bank decides.`);
         if (operations.packed !== packingKey(o)) throw new Error("Complete the packing checklist first.");
         if (method === "local_delivery" && (addressIssues(o).length || operations.addressReviewed !== addressKey(o))) throw new Error("Review and confirm the delivery address first.");
         const next = method === "pickup"

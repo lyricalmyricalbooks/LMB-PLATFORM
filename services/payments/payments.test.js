@@ -499,10 +499,40 @@ test("a saved card's holder is made on the shop's own account, with an email and
   }
 });
 
+test("a shop answers a bank on its own account only, with proof the bank can read", async () => {
+  const { call, stripe } = await world();
+  stripe.world.disputes.set("du_1", { id: "du_1", status: "needs_response", account: "acct_moth" });
+  stripe.world.disputes.set("du_2", { id: "du_2", status: "needs_response", account: "acct_other" });
+  assert.equal((await call("disputes.retrieve", { id: "du_1" })).body.status, "needs_response");
+  assert.equal((await call("disputes.retrieve", { id: "du_2" })).status, 404);
+  assert.equal((await call("disputes.close", { id: "du_2" })).status, 404);
+
+  const file = (bytes, name = "parcel.png") => ({ params: { purpose: "dispute_evidence", file: { name, data: Buffer.from(bytes).toString("base64") } } });
+  const png = [0x89, 0x50, 0x4e, 0x47, 1, 2, 3];
+  const kept = await call("files.create", file(png));
+  assert.equal(kept.status, 200);
+  const sent = stripe.requests.at(-1);
+  assert.deepEqual([sent.host, sent.path, sent.headers["Stripe-Account"], sent.headers["Content-Type"]], ["files.stripe.com", "/v1/files", "acct_moth", undefined]);
+  assert.deepEqual([stripe.world.files[0].type, stripe.world.files[0].size, stripe.world.files[0].purpose], ["image/png", 7, "dispute_evidence"]);
+  for (const wrong of [file([1, 2, 3, 4]), file(png, "../x"), { params: { purpose: "identity_document", file: file(png).params.file } }, file(Buffer.alloc(4_600_000, 0xff)), { params: { purpose: "dispute_evidence" } }]) {
+    assert.equal((await call("files.create", wrong)).status, 400);
+  }
+
+  for (const params of [{ submit: true }, { evidence: {}, submit: true }, { evidence: { uncategorized_text: "x" } }, { evidence: { receipt: "x" }, submit: true }, { evidence: { surprise: "x" }, submit: true }, { evidence: { uncategorized_text: "x".repeat(150_001) }, submit: true }, { evidence: { uncategorized_text: "x" }, submit: true, metadata: {} }]) {
+    assert.equal((await call("disputes.update", { id: "du_1", params })).status, 400, JSON.stringify(params).slice(0, 80));
+  }
+  assert.equal((await call("disputes.update", { id: "../refunds", params: { evidence: { uncategorized_text: "x" }, submit: true } })).status, 400);
+  const answered = await call("disputes.update", { id: "du_1", params: { evidence: { uncategorized_text: "It arrived.", shipping_documentation: kept.body.id }, submit: true } });
+  assert.equal(answered.body.status, "under_review");
+  assert.equal(stripe.requests.at(-1).params["evidence[uncategorized_text]"], "It arrived.");
+});
+
 test("every call a shop can make is listed", () => {
   assert.deepEqual([...SHOP_OP_NAMES].sort(), [
     "account.onboardingLink", "account.paymentDomain", "account.status", "balanceTransactions.list", "checkout.sessions.create", "checkout.sessions.expire", "checkout.sessions.retrieve", "disputes.list",
     "events.retrieve", "paymentIntents.cancel", "paymentIntents.create", "paymentIntents.retrieve", "refunds.create", "refunds.list",
+    // Answering a customer's bank
+    "disputes.close", "disputes.retrieve", "disputes.update", "files.create",
     // Repeat deliveries: the holder of a saved card
     "customers.create",
     // Memberships (M1)

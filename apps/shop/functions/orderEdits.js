@@ -22,7 +22,7 @@ const { newGiftCardCode, giftCardId, last4 } = require("./giftCards");
 
 const SETTLE = ["link", "paid", "forgive"];
 const REFUND_TO = ["original", "credit", "self"];
-const DISPUTE_CLOSED = ["won", "lost", "warning_closed", "closed", "charge_refunded"];
+const DISPUTE_CLOSED = ["won", "lost", "warning_closed", "closed", "charge_refunded", "prevented"];
 const LINK_DAYS = 14;
 // A card can't take less than this; a smaller difference is let go.
 const SMALLEST_CARD_MINOR = 50;

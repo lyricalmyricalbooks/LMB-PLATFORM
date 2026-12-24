@@ -22,9 +22,10 @@ import { createLogger, parseTraceContext } from "./logger.js";
 export const MAX_BODY_BYTES = 1024 * 1024;
 /**
  * Doors that take a whole file in their JSON, with their own ceiling. The shop helper reads an emailed receipt of up
- * to 5 MB (services/receipts/mailbox.js), which arrives a third larger as text.
+ * to 5 MB (services/receipts/mailbox.js), which arrives a third larger as text. Payments take one file of proof for a
+ * customer's bank, up to 4.5 MB (services/payments/service.js PROOF_MAX_BYTES).
  */
-export const LARGE_BODY_DOORS = Object.freeze({ "/api/helper/shop": 11 * 1024 * 1024 });
+export const LARGE_BODY_DOORS = Object.freeze({ "/api/helper/shop": 11 * 1024 * 1024, "/api/payments/shop": 7 * 1024 * 1024 });
 
 export class TooLarge extends Error {
   constructor() {

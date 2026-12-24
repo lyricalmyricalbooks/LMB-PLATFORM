@@ -79,12 +79,12 @@ describe("a Square shop's admin names Square", () => {
     expect(say(testSaleSteps({ platform: "square" } as any))).not.toMatch(/Stripe/);
   });
 
-  it("refunds and dispatch: a disputed payment is settled in Square", () => {
+  it("refunds and dispatch: a disputed payment waits for the bank, not Stripe", () => {
     const disputed = { paymentStatus: "paid", disputeStatus: "needs_response", items: [{ id: "b", quantity: 1 }] };
     const said = Object.values(fulfillment).filter((f): f is (o: any) => unknown => typeof f === "function" && f.length <= 2)
       .map((f) => { try { return f(disputed); } catch { return null; } });
     expect(say(said)).not.toMatch(/Stripe/);
-    expect(say(said)).toMatch(/settled in Square/);
+    expect(say(said)).toMatch(/until the customer's bank decides/);
   });
 });
 

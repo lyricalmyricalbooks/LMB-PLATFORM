@@ -38,6 +38,8 @@ import { StoreCreditCard } from "./StoreCreditCard";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
 import { AddedItemsCard } from "./AddedItemsCard";
 import { ChangeOrder } from "./orderChange/ChangeOrder";
+import { BankCard } from "./dispute/BankCard";
+import { Bought } from "./dispute/Bought";
 import { ChangeNote } from "./orderChange/ChangeNote";
 import { canChangeOrder } from "./orderChange/changeView";
 import { addItemsProblem } from "./paymentLinks";
@@ -914,21 +916,6 @@ export function OrderDetail({
             </div>
           </SectionCard>
         )}
-        {disputeOpen(order) && (
-          <SectionCard title="Payment disputed">
-            <p className="fw-summary">
-              The customer's bank opened a chargeback ({String(order.disputeStatus).replace(/_/g, " ")}). The money is held until the bank decides.
-              Packing, labels and shipping are paused until it is settled. Answer it in {providerName()} with your evidence (order details, tracking, messages) before its deadline.
-            </p>
-            {order.stripePaymentIntentId && (
-              <div className="fw-actions">
-                <a className="rp-btn rp-btn-secondary rp-btn-sm" href={providerDashboardUrl(order, order.disputeId ? `disputes/${order.disputeId}` : `payments/${order.stripePaymentIntentId}`)} target="_blank" rel="noopener noreferrer">
-                  Open in {providerName()} <ExternalLink size={12} aria-hidden />
-                </a>
-              </div>
-            )}
-          </SectionCard>
-        )}
         {Array.isArray(order.duplicatePayments) && order.duplicatePayments.length > 0 && (
           <SectionCard title="Paid twice">
             <p className="fw-summary">{providerName()} took more than one payment for this order. Keep the first and refund the extra in the {providerName()} Dashboard:</p>
@@ -993,8 +980,10 @@ export function OrderDetail({
       )}
       <div className="fw-layout">
         <div className="rp-stack fw-main">
+        {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setShowRefund(true)} />}
         <OrderAnswers order={order} />
-        <FulfillmentWorkbench
+        {/* A parcel on its way still has its steps: marking it delivered is proof for the bank. */}
+        {disputeOpen(order) && queueOf(order) !== "In transit" && order.fulfillmentStatus !== "out_for_delivery" ? <Bought order={order} books={books} /> : <FulfillmentWorkbench
           order={order}
           onFixStock={order.isTest ? undefined : setStockItem}
           books={books}
@@ -1070,7 +1059,7 @@ export function OrderDetail({
           onReleasePreorder={() => setConfirmReleasePreorder(true)}
           onClearAppLabel={() => setConfirmClearAppLabel(true)}
           onClearLabelLock={() => setConfirmClearLabelLock(true)}
-        />
+        />}
         </div>
         <aside className="rp-stack fw-aside" aria-label="Order summary">
           <PaymentLinkCard order={order} />

@@ -2930,6 +2930,9 @@ if (new URLSearchParams(location.search).get("busy")) {
   const { changeApi } = await import("../app/admin/orderChange/changeApi");
   const { sampleChange } = await import("./sampleChange");
   Object.assign(changeApi, sampleChange(new URLSearchParams(location.search).get("change") || "", orders, products));
+  const { disputeApi } = await import("../app/admin/dispute/disputeApi");
+  const { sampleDispute } = await import("./sampleDispute");
+  Object.assign(disputeApi, sampleDispute(new URLSearchParams(location.search).get("bank") || "", orders));
   // Checkout questions, and the newest order to pack with its answers.
   const settingsNow = api.getSettings;
   api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });
