@@ -66,7 +66,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   openCountries: Object.freeze(["CA", "US"]),
   payAsYouSell: Object.freeze({ on: false, basisPoints: 200 }),
   // Refer a shop (services/billing/referralOffer.js): what each side gets, and the most one shop earns in a year.
-  referrals: DEFAULT_OFFER,
+  referrals: Object.freeze({ ...DEFAULT_OFFER, on: true }),
 });
 
 export const PLAN_NAMES = Object.freeze({ shop: "Shop", stockroom: "Stockroom", both: "Shop and stockroom" });
@@ -220,6 +220,8 @@ export const EDITABLE = Object.freeze({
   "payAsYouSell.on": { kind: "yesNo", label: "Shops can choose pay as you sell", reach: "Off: no shop sees it. A shop already paying this way keeps it until it switches to monthly." },
   "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale" },
   // Refer a shop: hidden here because Marketing › Refer a shop shows and saves them (control-room/referralDesk.js).
+  // On or off: What shops get › Features (control-room/featureFlags.js).
+  "referrals.on": { kind: "yesNo", label: "Shops can invite another shop", hidden: true },
   "referrals.months": { kind: "whole", ...LIMITS["referrals.months"], label: "Refer a shop: free months each side gets", hidden: true },
   "referrals.cents": { kind: "cents", ...LIMITS["referrals.cents"], label: "Refer a shop: a set amount instead of months (0 uses months)", hidden: true },
   "referrals.yearlyCap": { kind: "whole", ...LIMITS["referrals.yearlyCap"], label: "Refer a shop: most free months one shop can earn in a year", hidden: true },

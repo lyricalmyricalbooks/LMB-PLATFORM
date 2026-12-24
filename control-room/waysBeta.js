@@ -21,6 +21,7 @@ import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { FEATURES_DOC } from "./bookingsBeta.js";
 import { PLANS } from "../setup/steps.js";
+import { stillThere, withClosed } from "./lookedAfter.js";
 import { WAYS, waysIn } from "../shared/ways/ways.js";
 
 /** Where the owner's own switches are kept (Settings › General › Ways to sell). */
@@ -142,6 +143,8 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
   const at = () => now().toISOString();
   const ids = ways.map((way) => way.id);
   const onIn = (map) => waysIn(map).filter((id) => ids.includes(id));
+  /** The ways on for a shop: a closed one stays in its `ways` only to look after what was sold. */
+  const openIn = (saved) => onIn(saved?.ways).filter((id) => saved?.closed?.[id] !== true);
 
   async function liveShop(claims, shopId) {
     const by = adminOf(claims, admins, now().getTime());
@@ -176,7 +179,7 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
         const start = await shopData.get(shopId, START_DOC);
         const owner = onIn(start?.ways);
         const asked = Array.isArray(start?.alsoSells) ? start.alsoSells : [];
-        const allowed = onIn(features.ways);
+        const allowed = openIn(features);
         // How the shop uses what it has. A use that can't be read is left out: the switches still show.
         const use = {};
         if (allowed.includes("events") && shopData.find) {
@@ -260,7 +263,8 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
       if (on && way.built !== true) throw new ControlError(409, `${way.label} isn't built yet, so there's nothing to turn on.`);
       if (!(await auditLog.ready(shopId))) throw new ControlError(409, "The shop's records aren't ready yet.");
       const saved = (await shopData.get(shopId, FEATURES_DOC)) ?? {};
-      const before = onIn(saved.ways);
+      const before = openIn(saved);
+      const kept = onIn(saved.ways);
       const listed = (Array.isArray(row.waysBeta) ? row.waysBeta : []).includes(id);
       // Turning a way on here switches it on in the shop too (Julian, 8 December 2026: "I don't see these ways of
       // selling in my test shop when I turn them on"): before, it only offered the way in the shop's Settings, so
@@ -271,10 +275,13 @@ export function createWaysBeta({ admins, registry, auditLog, shopData, activity 
       if (before.includes(id) === on && listed === on && !ownerOff) return { shopId, way: id, on, changed: false };
       const stamp = at();
       const next = ids.filter((w) => (w === id ? on : before.includes(w)));
+      // Members, tickets, gifts and rentals already there are looked after: the way stays, closed to anybody new.
+      const keep = !on && kept.includes(id) && (await stillThere(shopData, shopId, id));
+      const inShop = ids.filter((w) => (w === id ? on || keep : kept.includes(w)));
       if (before.includes(id) !== on || listed !== on) {
         await shopData.set(shopId, FEATURES_DOC, {
-          ...saved,
-          ways: Object.fromEntries(next.map((w) => [w, true])),
+          ...withClosed(saved, id, keep),
+          ways: Object.fromEntries(inShop.map((w) => [w, true])),
           waysChanged: { ...(saved.waysChanged ?? {}), [id]: { at: stamp, by } },
         });
         await registry.updateShop(shopId, { waysBeta: next });

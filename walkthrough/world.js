@@ -115,6 +115,7 @@ import { bookingsBetaRoutes, createBookingsBeta } from "../control-room/bookings
 import { createProductApproval, productApprovalRoutes } from "../control-room/productApproval.js";
 import { createWaysBeta, waysBetaRoutes } from "../control-room/waysBeta.js";
 import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
+import { createFeatureUse, featureUseRoutes } from "../control-room/featureUse.js";
 import { createRollout } from "../services/featureRollout.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
@@ -374,7 +375,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const shopFeatures = createShopFeatures({ admins, registry, shopData, now: clock.date });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
-  const flagDesk = createFlagDesk({ admins, platformState, registry, activity, bookings: bookingsBeta, ways: waysBeta, now: clock.date });
+  const flagDesk = createFlagDesk({ admins, platformState, registry, shopData, activity, bookings: bookingsBeta, ways: waysBeta, controls, settings: live, now: clock.date });
+  const featureUse = createFeatureUse({ admins, registry, shopData, stockroomData, installs: appInstallStores.installs, now: clock.date });
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const shopLooks = createShopLooks({ admins, registry, shopData, now: clock.date });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now: clock.date });
@@ -499,6 +501,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...productApprovalRoutes(productApproval),
     ...waysBetaRoutes(waysBeta),
     ...flagRoutes(flagDesk),
+    ...featureUseRoutes(featureUse),
     // Delete for good, on a pretend shared project: the real sweep and desk, with nothing real behind the deleting.
     ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date,
       closing: createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms }) })),

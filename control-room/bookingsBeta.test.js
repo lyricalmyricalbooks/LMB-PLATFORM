@@ -64,9 +64,21 @@ test("off until turned on; on writes the shop's switch and the registry, logged 
   const shown = (await w.desk.forShop(ADMIN, { shopId: SHOP })).bookings;
   assert.deepEqual([shown.on, shown.changedBy], [true, "admin@example.com"]);
   await w.desk.set(ADMIN, { shopId: SHOP, on: false });
-  assert.equal((await w.shopData.get(SHOP, FEATURES_DOC)).bookings, false);
-  assert.equal((await w.shopData.get(SHOP, FEATURES_DOC)).other, "kept");
+  // Times already booked are looked after: the shop keeps Bookings to see them through, closed to anybody new.
+  const off = await w.shopData.get(SHOP, FEATURES_DOC);
+  assert.deepEqual([off.bookings, off.closed, off.other], [true, { bookings: true }, "kept"]);
+  assert.equal((await w.registry.getShop(SHOP)).bookingsBeta, false);
+  assert.equal((await w.desk.forShop(ADMIN, { shopId: SHOP })).bookings.on, false);
   assert.ok(await w.shopData.get(SHOP, "bookings/a"), "turning it off keeps the bookings");
+  assert.equal((await w.desk.set(ADMIN, { shopId: SHOP, on: false })).changed, false);
+  await assert.rejects(w.desk.ownerOpen({ shopId: SHOP, by: "owner@example.com", open: true }), /isn't open right now/, "the owner can't open it over the control room");
+  await w.desk.set(ADMIN, { shopId: SHOP, on: true });
+  assert.equal("closed" in (await w.shopData.get(SHOP, FEATURES_DOC)), false, "on again opens it");
+  // With nothing booked there is nothing to look after, so it simply goes.
+  for (const id of ["a", "b", "c", "d", "old"]) await w.shopData.remove(SHOP, `bookings/${id}`);
+  await w.desk.set(ADMIN, { shopId: SHOP, on: false });
+  const gone = await w.shopData.get(SHOP, FEATURES_DOC);
+  assert.deepEqual([gone.bookings, gone.closed], [false, undefined]);
 });
 
 test("a shop not live, or without a website, can't have Bookings; a missing answer is refused", async () => {
