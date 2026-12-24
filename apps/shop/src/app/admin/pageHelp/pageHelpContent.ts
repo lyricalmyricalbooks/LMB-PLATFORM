@@ -256,6 +256,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
     ],
   },
+  campaignLinks: {
+    intro: "A short link and QR code for each place people see your shop, so you know which ones sell.",
+    parts: [
+      { title: "Make a link", text: "Name it, say where people will see it and pick the page it opens. Then copy or print it.", at: ["Make a link"] },
+      { title: "Selling the most", text: "The link that brought in the most orders in the last four weeks.", at: ["Selling the most", "Opened the most", "Ready to share"] },
+      { title: "Visits from links", text: "How many times your links were opened or scanned, week by week.", at: ["Visits from links"] },
+      { title: "Orders", text: "Paid orders from people who came through the link, when they allow visit cookies.", at: [TABLE] },
+    ],
+  },
   tellFriend: {
     intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
     parts: [

@@ -231,6 +231,21 @@ test("product features across shops (products round two, step 18): admins only, 
   assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="product-features"/);
 });
 
+test("marketing tools across shops: admins only, by the shops' own settings, without anything about a customer", async () => {
+  const w = await world();
+  assert.deepEqual((await w.desk.marketingFeatures(ADMIN)).tools, { groups: [], reminders: [], welcome: [], links: [] });
+  await w.shopData.set(SHOP, "settings/notifications", { abandoned_cart: { enabled: true }, abandoned_cart_step3: { enabled: true }, welcome_offer: { enabled: true } });
+  await w.shopData.set(SHOP, "newsletterIssues/g1", { subject: "A first look", to: "group", group: { name: "Best customers" }, status: "sent" });
+  await w.shopData.set(SHOP, "campaignLinks/winter-market", { name: "Winter market poster", path: "/" });
+  const view = await w.desk.marketingFeatures(ADMIN);
+  assert.equal(view.shops, 1);
+  assert.deepEqual(Object.values(view.tools).map((names) => names.length), [1, 1, 1, 1]);
+  assert.doesNotMatch(JSON.stringify(view), /Best customers|Winter market/);
+  await assert.rejects(w.desk.marketingFeatures(PRESS));
+  assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/marketing-features"/);
+  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="marketing-features"/);
+});
+
 test("visits from AI tools are counted from the shop's daily counters", () => {
   assert.equal(aiVisits([{ sources: { "chatgpt com": 2, google: 9 } }, { sources: { perplexity: 1 } }, {}]), 3);
   assert.equal(aiVisits([]), 0);

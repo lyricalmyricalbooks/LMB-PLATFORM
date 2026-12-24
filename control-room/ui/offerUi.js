@@ -196,6 +196,19 @@ export function renderProductFeatures({ el, totals: t, unread }) {
     unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(unread.map((u) => u.pressName))} couldn’t be read, so ${unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null);
 }
 
+/** The newer marketing tools and which shops use each. */
+export function renderMarketingFeatures({ el, view }) {
+  const row = (words, names) => ({ words, n: names.length, of: view.shops, note: names.length ? namesLine(names, 3) : null });
+  return board({ el }, { title: "Marketing tools in use", aside: plural(view.shops, "shop") },
+    bars({ el }, [
+      row("Newsletters to a group", view.tools.groups),
+      row("More than one cart reminder", view.tools.reminders),
+      row("Welcome offer", view.tools.welcome),
+      row("Campaign links", view.tools.links),
+    ]),
+    view.unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(view.unread.map((u) => u.pressName))} couldn’t be read, so ${view.unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null);
+}
+
 /** The line under the title on Bookings. */
 export const bookingsLine = (t) => (t.on ? `${plural(t.on, "shop takes", "shops take")} bookings` : "No shop takes bookings yet");
 

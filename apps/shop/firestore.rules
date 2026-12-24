@@ -618,6 +618,14 @@ service cloud.firestore {
         allow read: if isAdminReader();
         allow write: if isAdmin();
       }
+      // Marketing › Campaign links: the owner's short addresses, their names and how many opened each. The front door
+      // reads and counts them (functions/campaignVisits.js); a shopper never sees one.
+      match /campaignLinks/{slug} {
+        allow read: if isAdminReader();
+        allow create, update: if isAdmin() && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.path is string && request.resource.data.path.size() <= 400;
+        allow delete: if isAdmin();
+      }
       // Studio media library (2.4): image records (description, focal point, sizes, files). Admin only —
       // the picture files are public under Storage assets/media/, and a placed picture's srcset details
       // travel in the published design, so shoppers never read these.

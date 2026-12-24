@@ -21,6 +21,8 @@ import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { PLANS } from "../setup/steps.js";
 import { dayKey } from "./incomeHistory.js";
 
+export const MARKETING_TOOLS = Object.freeze(["groups", "reminders", "welcome", "links"]);
+
 const DAY = 86_400_000;
 // Visit sources that are AI tools, compared by their letters. The same list as the shop's own Analytics
 // (apps/shop/src/app/lib/aiReferrals.ts); the server never imports the shop copy.
@@ -396,6 +398,42 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       });
       return { totals, unread };
     },
+
+    /**
+     * The marketing tools of 24 December 2026 across every live shop with a website: which shops send newsletters to a
+     * group, send more than one cart reminder, give a welcome offer and have a campaign link. Settings and one record of
+     * each kind only: never a customer, a name on a link or a figure.
+     */
+    async marketingFeatures(claims) {
+      adminOf(claims, admins, now().getTime());
+      if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
+      const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
+      const tools = Object.fromEntries(MARKETING_TOOLS.map((id) => [id, []]));
+      const unread = [];
+      let shops = 0;
+      await eachInTurn(rows, 4, async (row) => {
+        const pressName = row.pressName ?? row.shopId;
+        try {
+          const [emails, groups, links] = await Promise.all([
+            shopData.get(row.shopId, "settings/notifications"),
+            shopData.find(row.shopId, "newsletterIssues", { where: [["to", "==", "group"]], limit: 1 }),
+            shopData.find(row.shopId, "campaignLinks", { limit: 1 }),
+          ]);
+          shops += 1;
+          const uses = {
+            groups: groups.length > 0,
+            reminders: emails?.abandoned_cart_step2?.enabled === true || emails?.abandoned_cart_step3?.enabled === true,
+            welcome: emails?.welcome_offer?.enabled === true,
+            links: links.length > 0,
+          };
+          for (const id of MARKETING_TOOLS) if (uses[id]) tools[id].push(pressName);
+        } catch (failure) {
+          unread.push({ shopId: row.shopId, pressName, error: failure.message });
+        }
+      });
+      for (const names of Object.values(tools)) names.sort((a, b) => a.localeCompare(b));
+      return { shops, tools, unread };
+    },
   };
 }
 
@@ -408,5 +446,7 @@ export function shopFeaturesRoutes(desk) {
     "GET /api/control/products-for-google": (claims) => desk.productsForGoogle(claims),
     //   GET /api/control/product-features: product kinds, collections, launches, limits and table saves across shops (read only)
     "GET /api/control/product-features": (claims) => desk.productFeatures(claims),
+    //   GET /api/control/marketing-features: which shops use each of the newer marketing tools (read only)
+    "GET /api/control/marketing-features": (claims) => desk.marketingFeatures(claims),
   };
 }
