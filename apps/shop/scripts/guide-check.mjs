@@ -97,6 +97,18 @@ async function newOwner(size, kind, guide) {
   }
   await page.context().close();
 }
+// Take the tour in the account menu while a guide is running: the guide closes, so its card never sits over the welcome.
+async function tourDuringGuide() {
+  const page = await shop("computer", "busy=1&plan=open&ways=events,classes&page=help", true);
+  await page.locator(".rp-help-guides button").first().click();
+  await page.waitForSelector(".gd-card");
+  await page.locator('[aria-label="Account actions"]:visible').click();
+  await page.getByText("Take the tour", { exact: true }).click({ timeout: 5000 });
+  await page.waitForSelector(".gd-welcome");
+  await page.waitForTimeout(500);
+  if (await page.locator(".gd-card").count()) bad.push("Take the tour during a guide: the guide's card stays over the welcome");
+  await page.context().close();
+}
 const want = (g) => !only || only.includes(g.id);
 const jobs = Object.keys(SIZES).flatMap((size) => [
   ...all.filter(want).map((g) => [`${g.id} on a ${size}`, () => fromHelp(size, g)]),
@@ -105,6 +117,7 @@ const jobs = Object.keys(SIZES).flatMap((size) => [
     ...list.filter(want).map((g) => [`${g.id}, new ${kind} shop, ${size}`, () => newOwner(size, kind, g)]),
   ]),
 ]);
+if (!only) jobs.push(["Take the tour during a guide", tourDuringGuide]);
 const total = jobs.length;
 await Promise.all(Array.from({ length: Number(process.env.WORKERS) || 4 }, async () => {
   for (let job; (job = jobs.shift());) await job[1]().catch((e) => bad.push(`${job[0]}: ${String(e.message).split("\n")[0]}`));

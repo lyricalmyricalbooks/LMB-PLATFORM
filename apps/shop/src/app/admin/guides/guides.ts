@@ -57,8 +57,9 @@ export const GUIDES: Guide[] = [
   ] },
   { id: "book-someone", name: "Add a booking", tone: "lilac", art: "calendar", page: "bookings", answers: ["booking-calendar"], side: "services", stops: [
     { title: "Press New booking", text: "For someone who calls, writes or walks in.", at: [".rp-page-header .rp-page-actions .rp-btn-primary"], press: true },
-    { title: "Pick what they want", text: "Then add their name, and an email if they want a reminder.", at: [".rp-dialog"] },
-    { title: "Pick a time", text: "Only free times show. Change the day with the arrows.", at: [".bkg-times"] },
+    { title: "Say who it's for", text: "Type a name, email or phone number. Press Someone new if they haven't been before.", at: ["~Who it's for"] },
+    { title: "Pick what they want", text: "The length and price come with it.", at: ["~What they want"] },
+    { title: "Pick a time", text: "Choose a day, then a free time. First free time finds the soonest one.", at: ["~When"] },
     { title: "Save it", text: "Press the black button. It goes in your calendar right away.", at: ["=Book"], press: true },
   ] },
   { id: "take-bookings", name: "Set up bookings", tone: "sky", art: "clock", page: "bookings", answers: ["take-bookings"], side: "services", stops: [

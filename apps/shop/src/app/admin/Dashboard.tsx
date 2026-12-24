@@ -942,6 +942,7 @@ export function Dashboard() {
   const stripHidden = (activeTab === "settings" && (settingsTab === "billing" || settingsTab === "plan")) || (activeTab === "overview" && !!closingDay(platformPlan));
   const startTour = () => {
     if (fairMode) { rememberFair(false); setFairMode(false); }
+    setGuide(null); setPageHelp(null); // a guide still running would sit over the welcome
     setWelcome("first");
   };
   const onStockroomPage = activeTab === STOCKROOM_TAB;
