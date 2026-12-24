@@ -927,11 +927,31 @@ export const PRESS_TEMPLATES_FR = {
     });
   },
 
+  /** French twin of "shop-card". The owner's own line comes through as it is. */
+  "shop-card": ({ moment, n, domain, line, picture, link }, { settings, pressName }) => {
+    const [subject, story] = {
+      first: [`La première vente de ${pressName}`, "Quelqu'un vient de passer votre toute première commande. C'est la plus difficile, et c'est fait."],
+      orders: [`${n} commandes chez ${pressName}`, `Votre boutique a maintenant reçu ${n} commandes. Derrière chacune, quelqu'un vous a choisi.`],
+      year: n > 1 ? [`${pressName} a ${n} ans`, `Votre boutique est ouverte depuis ${n} ans.`] : [`${pressName} a un an`, "Votre boutique est ouverte depuis une année entière."],
+      best: [`La meilleure semaine de ${pressName}`, `${n} commandes en une semaine, plus que toutes les semaines précédentes.`],
+      opened: [`${pressName} est ouverte`, "Votre boutique est ouverte à tous. Bravo d'être arrivé jusqu'ici."],
+      address: [`${pressName} a sa propre adresse web`, `Votre boutique s'ouvre maintenant à ${domain}.`],
+    }[moment] ?? [];
+    if (!subject) throw new Error("the card is for nothing we know");
+    return layout({
+      subject, greeting: "Bonjour,",
+      paragraphs: [...(line?.trim() ? line.trim().split(/\n{2,}/) : [story]), ...(link ? ["La carte est aussi sur l'accueil de votre boutique, avec une image à partager."] : [])],
+      photo: picture ? { src: picture, alt: `Le site web de ${pressName}` } : null,
+      buttons: link ? [["Ouvrir l'administration de votre boutique", safeLink(link)]] : [],
+      footer: signOff(settings),
+    });
+  },
+
   /** French twin of "press-message". The message's own words come through as they are. */
-  "press-message": ({ words, endsOn, link }, { settings, pressName }) => {
+  "press-message": ({ title, words, endsOn, link }, { settings, pressName }) => {
     if (typeof words !== "string" || !words.trim()) throw new Error("the message has no words");
     return layout({
-      subject: `Un message de ${settings.platformName} pour ${pressName}`,
+      subject: title || `Un message de ${settings.platformName} pour ${pressName}`,
       greeting: "Bonjour,",
       paragraphs: [
         ...words.trim().split(/\n{2,}/),

@@ -227,3 +227,29 @@ button.rp-hr-main { cursor: pointer; }
   color: var(--rp-text-muted);
   text-wrap: pretty;
 }
+
+/* News from Colophon, or its congratulations (NewsTile.tsx). */
+.rp-hnews { flex-direction: row; align-items: center; gap: 28px; }
+.rp-hnews-words { flex: 1; min-width: 0; }
+.rp:not(.studio-editor) .rp-ht.rp-hnews h2 { font-size: 23px; line-height: 1.2; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.rp-hnews-words p { max-width: 58ch; margin-top: 7px; font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.rp-hnews-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; font-size: 14px; }
+.rp:not(.studio-editor) .rp-hnews .rp-hnews-foot .rp-btn { min-height: 40px; padding-inline: 18px; }
+.rp:not(.studio-editor) .rp-hnews .rp-hnews-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
+.rp-hnews > :is(img, svg) { flex: none; width: 164px; height: 123px; }
+.rp-hnews > img[data-photo] { width: 200px; height: 142px; border-radius: 16px; object-fit: cover; object-position: top; }
+.rp:not(.studio-editor) .rp-hnews[data-kind="congrats"] h2 { font-size: clamp(38px, 4.6vw, 60px); line-height: 1; letter-spacing: -0.05em; }
+.rp-hnews[data-kind="congrats"] p { margin-top: 12px; font-size: 16px; }
+.rp-hnews .rp-hnews-line { font-weight: 500; }
+.rp-hnews .rp-hnews-from { font-weight: 600; letter-spacing: -0.02em; }
+.rp-hnews[data-kind="congrats"] { padding: 16px 16px 16px 26px; }
+.rp-hnews[data-kind="congrats"] > img[data-photo] { width: min(46%, 520px); height: auto; aspect-ratio: 16 / 10; }
+.rp-hnews[data-kind="congrats"] > svg { width: 220px; height: 165px; }
+@media (max-width: 720px) {
+  .rp-hnews { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
+  .rp-hnews > :is(img, svg) { width: 116px; height: 87px; margin-left: -8px; }
+  .rp-hnews > img[data-photo], .rp-hnews[data-kind="congrats"] > img[data-photo] { width: 100%; height: auto; aspect-ratio: 16 / 10; margin: 0; }
+  .rp-hnews[data-kind="congrats"] { padding: 14px 14px 20px; }
+  .rp-hnews[data-kind="congrats"] .rp-hnews-words { padding: 0 6px; }
+  .rp:not(.studio-editor) .rp-hnews .rp-hnews-foot .rp-btn { min-height: 44px; }
+}

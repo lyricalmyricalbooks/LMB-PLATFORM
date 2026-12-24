@@ -13,6 +13,7 @@ export const GROUPS = [
     { words: "To do", pages: [["today"]] },
     { words: "Live", pages: [["live"]] },
     { words: "Growth", pages: [["growth"]] },
+    { words: "The week", pages: [["week"]] },
   ] },
   { id: "shops", name: "Shops", tabs: [
     { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
@@ -64,6 +65,7 @@ export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
   { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
   { words: "Growth", go: "growth", group: "Today", keywords: "visits website visitors funnel found google instagram sign-ups fifty 50 shops what if pace" },
+  { words: "The week", go: "week", group: "Today", keywords: "monday weekly summary best moments first sale congratulations card shop of the week milestones" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
   { words: "Every shop this morning", go: "morning", group: "Shops", keywords: "daily health line last sale last email backup stuck waiting quiet send again" },
   { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
@@ -117,7 +119,7 @@ export const PLACES = Object.freeze([
 export const ACTIONS = Object.freeze([
   { words: "Ask about your shops", run: "ask", keywords: "ask question ai helper assistant" },
   { words: "Invite a shop", run: "invite", keywords: "new shop invite someone to sign up" },
-  { words: "Write to every shop", go: "message-form", keywords: "send a message to brands announcement notice email" },
+  { words: "Tell your shops something new", go: "message-form", keywords: "write to every shop send a message to brands announcement news notice email picture" },
   { words: "Open a shop’s admin…", run: "act-as", keywords: "act as a shop impersonate view shop admin" },
   { words: "Open the test shops", go: "test-lab", keywords: "open test lab day-1 billing preview" },
   { words: "Check new shops can be made", go: "opening-doctor", keywords: "run the shop setup check stuck signup rescue opening doctor" },

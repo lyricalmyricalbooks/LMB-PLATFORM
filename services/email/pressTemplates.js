@@ -72,10 +72,34 @@ export function pressTemplates({ layout, safeLink, signOff }) {
      * words (the message, plain text), endsOn (the day it leaves the admin, in words), link (the shop's admin, or null
      * for a press with no shop admin) }.
      */
-    "press-message": ({ words, endsOn, link }, { settings, pressName }) => {
+    /**
+     * A congratulations card the platform's owner sent from the control room (control-room/week.js). `data`: { moment
+     * ("first", "orders", "year", "best", "opened" or "address"), n (how many), domain, line (a line from the owner),
+     * picture (the shop's website, an https address, or null), link (the shop's admin, or null) }.
+     */
+    "shop-card": ({ moment, n, domain, line, picture, link }, { settings, pressName }) => {
+      const [subject, story] = {
+        first: [`${pressName}'s first sale`, "Someone bought your very first order. That's the hardest one, and it's done."],
+        orders: [`${n} orders at ${pressName}`, `Your shop has now had ${n} orders. Each one is somebody who chose you.`],
+        year: n > 1 ? [`${pressName} is ${n} years old`, `Your shop has been open for ${n} years.`] : [`${pressName} is a year old`, "Your shop has been open for a whole year."],
+        best: [`${pressName}'s best week so far`, `${n} orders in one week, more than any week before it.`],
+        opened: [`${pressName} is open`, "Your shop is open for everyone. Well done getting here."],
+        address: [`${pressName} has its own web address`, `Your shop now opens at ${domain}.`],
+      }[moment] ?? [];
+      if (!subject) throw new Error("the card is for nothing we know");
+      return layout({
+        subject, greeting: "Hello,",
+        paragraphs: [...(line?.trim() ? line.trim().split(/\n{2,}/) : [story]), ...(link ? ["The card is on your shop's Home too, with a picture you can share."] : [])],
+        photo: picture ? { src: picture, alt: `${pressName}'s website` } : null,
+        buttons: link ? [["Open your shop's admin", safeLink(link)]] : [],
+        footer: signOff(settings),
+      });
+    },
+
+    "press-message": ({ title, words, endsOn, link }, { settings, pressName }) => {
       if (typeof words !== "string" || !words.trim()) throw new Error("the message has no words");
       return layout({
-        subject: `A message from ${settings.platformName} for ${pressName}`,
+        subject: title || `A message from ${settings.platformName} for ${pressName}`,
         greeting: "Hello,",
         paragraphs: [
           ...words.trim().split(/\n{2,}/),

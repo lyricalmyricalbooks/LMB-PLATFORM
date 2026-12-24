@@ -255,3 +255,49 @@ test("the notice days match what the terms promise", async () => {
   const { CHANGE_NOTICE_DAYS } = await import("../terms/terms.js");
   assert.equal(NOTICE_DAYS, CHANGE_NOTICE_DAYS);
 });
+
+test("news with a picture: shown on Home with its button, a promised notice keeps its banner, and opens are counted", async () => {
+  const w = await world();
+  const add = (more) => w.ask(w.admin(), "POST", "/api/control/messages/add", { ...base, audience: { all: true }, ...more });
+  const card = { title: "Send a gift card by email", picture: "gift", button: { words: "Try it", to: "giftCards" } };
+  const sent = await add({ card });
+  assert.equal(sent.status, 200, sent.body.message);
+  const [shown] = w.banner("moth-press").messages;
+  assert.deepEqual([shown.card.kind, shown.card.title, shown.card.tint, shown.card.button, shown.banner], ["news", card.title, "sky", { words: "Try it", tab: "giftCards" }, undefined]);
+  assert.match(shown.card.picture, /^data:image\/svg\+xml,/);
+  await w.shopData.set("moth-press", "adminSecrets/colophonNews", { seen: { [shown.id]: "2026-11-02T13:00:00Z" }, pressed: { [shown.id]: "2026-11-02T13:01:00Z" } });
+  await w.shopData.set("owl-press", "adminSecrets/colophonNews", { seen: { [shown.id]: "2026-11-02T13:00:00Z" } });
+  const [listed] = (await w.ask(w.admin(), "GET", "/api/control/messages")).body.messages;
+  assert.deepEqual([listed.reaches, listed.seen, listed.pressed], [3, 2, 1]);
+  await add({ card: { ...card, title: "The fee changes" }, notice: "price-rise", takesEffect: ends(40) });
+  assert.equal(w.banner("moth-press").messages.find((m) => m.card.title === "The fee changes").banner, true);
+});
+
+test("news is checked: a headline, a known picture or a small photo, and a button that goes somewhere safe", async () => {
+  const w = await world();
+  const add = (card) => w.ask(w.admin(), "POST", "/api/control/messages/add", { ...base, audience: { all: true }, card });
+  for (const card of [
+    { picture: "gift" }, { title: "Hi", picture: "nothing" }, { title: "Hi", picture: "https://elsewhere.example/x.jpg" }, { title: "Hi", picture: `data:image/jpeg;base64,${"A".repeat(200_001)}` },
+    { title: "<b>Hi</b>", picture: "gift" }, { title: "Hi", picture: "gift", button: { words: "Go", to: "javascript:alert(1)" } }, { title: "Hi", picture: "gift", button: { words: "Go", to: "http://plain.example" } },
+  ]) assert.equal((await add(card)).status, 400, JSON.stringify(card).slice(0, 90));
+  assert.equal((await add({ title: "Hi", picture: "data:image/jpeg;base64,/9j/4AAQ", button: { words: "Read it", to: "https://example.com/news" } })).status, 200);
+});
+
+test("news can go to shops that sell products, take bookings, are test shops, or are ticked one by one", async () => {
+  const w = await world();
+  await w.registry.updateShop("owl-press", { testShop: true });
+  await w.registry.updateShop("moth-press", { sells: "services", bookingsBeta: true });
+  const reach = async (audience) => {
+    const { status, body } = await w.ask(w.admin(), "POST", "/api/control/messages/add", { ...base, words: JSON.stringify(audience).replace(/[<&]/g, ""), audience });
+    assert.equal(status, 200, body.message);
+    return ["moth-press", "owl-press"].filter((id) => (w.banner(id)?.messages ?? []).some((m) => m.id === body.message.id));
+  };
+  assert.deepEqual(await reach({ tests: true }), ["owl-press"]);
+  assert.deepEqual(await reach({ shopIds: ["moth-press"] }), ["moth-press"]);
+  assert.ok((await reach({ sells: "products" })).includes("owl-press"));
+});
+
+test("a shop holds its three newest cards at most", () => {
+  const list = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, words: "x", level: "info", audience: { all: true }, startsAt: ends(i / 10), endsAt: ends(9), card: { kind: "news", title: `${i}`, picture: "p", tint: "sky" } }));
+  assert.deepEqual(messagesForShop({ shopId: "a" }, list, START + DAY).map((m) => m.id), ["m2", "m3", "m4"]);
+});

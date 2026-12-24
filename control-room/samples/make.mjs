@@ -72,7 +72,7 @@ async function addShops(world) {
     const row = await world.registry.getShop(address);
     const at = new Date(now - DAY / 3).toISOString();
     await world.registry.updateShop(address, {
-      createdAt: new Date(now - open * DAY).toISOString(), liveAt: new Date(now - (open - 1) * DAY).toISOString(), website: { starter, style }, sales: { at, days, fair: {}, firstOrderOn: first },
+      createdAt: new Date(now - open * DAY).toISOString(), liveAt: new Date(now - (open - 1) * DAY).toISOString(), website: { starter, style }, sales: { at, days, fair: {}, firstOrderOn: first, earlier: open > 84 ? 40 : 0 },
       health: { ...(row.health ?? {}), checkedAt: at, ok: true, checks: { ...Object.fromEntries(["pages", "checkout", "webhook"].map((id) => [id, { ok: true }])), backup: { ok: true, memo: { shopAt: at, stockroomAt: at } } } },
     });
   }
@@ -103,6 +103,10 @@ async function record(walk) {
       await page.evaluate((to) => { location.hash = to; }, one);
       await settle();
     }
+    // Every week The week can go back to.
+    await page.evaluate(() => { location.hash = "week"; });
+    await settle();
+    for (let i = 0; i < 12 && await page.locator("#week-before:visible").count(); i += 1) { await page.locator("#week-before").click(); await settle(); }
     for (const row of await walk.world.registry.listShops()) {
       await page.evaluate((to) => { location.hash = to; }, `shop/${row.shopId}`);
       await settle();
