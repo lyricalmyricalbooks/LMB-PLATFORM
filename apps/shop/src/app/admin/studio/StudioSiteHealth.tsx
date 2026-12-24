@@ -30,7 +30,7 @@ async function checkPage(url: string, width: number, snapshot: Snapshot, opts: H
   frame.setAttribute("aria-hidden", "true");
   frame.setAttribute("data-studio-site-health", "");
   frame.tabIndex = -1;
-  frame.title = "Studio Health page check";
+  frame.title = "Website check of one page";
   // Behind Studio and see-through, but on screen at the device's width, so the page lays out and animates as shoppers see it.
   Object.assign(frame.style, { position: "fixed", left: "0", top: "0", width: `${width}px`, height: "900px", border: "0", opacity: "0", pointerEvents: "none", zIndex: "-1" });
   const origin = window.location.origin;

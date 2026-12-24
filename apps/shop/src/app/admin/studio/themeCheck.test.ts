@@ -24,7 +24,7 @@ describe("the theme check", () => {
   });
 
   it("checks the palette, the home layout and the starter pages exist", () => {
-    expect(themeProblems({ ...base, palettePreset: "mauve" })).toEqual(["Test: the palette \"mauve\" isn't one Studio lists"]);
+    expect(themeProblems({ ...base, palettePreset: "mauve" })).toEqual(["Test: the palette \"mauve\" isn't one the designer lists"]);
     expect(themeProblems({ ...base, homeLayoutTemplate: "nowhere" })).toEqual(["Test: the home layout \"nowhere\" doesn't exist"]);
     expect(themeProblems({ ...base, content: { starterPages: ["about", "blank", "nope"] } })).toHaveLength(2);
   });
@@ -33,8 +33,8 @@ describe("the theme check", () => {
     const sections = (settings: Record<string, unknown>, type = "HeroSection") => ({ ...base, content: { sections: { heroPage: [{ type, settings }] } } });
     expect(themeProblems(sections({ title: "Hi", height: "medium", bgColor: "#ffffff" }))).toEqual([]);
     expect(themeProblems(sections({ wobble: 2 }))).toEqual(["Test: Home section 1 (HeroSection): \"wobble\" has no control in the section's settings"]);
-    expect(themeProblems(sections({}, "MadeUpSection"))).toEqual(["Test: Home section 1 (MadeUpSection) isn't a section Studio can add"]);
-    expect(themeProblems({ ...base, content: { sections: { basement: [{ type: "HeroSection" }] } } })).toEqual(["Test: sections for \"basement\", which isn't a Studio page"]);
+    expect(themeProblems(sections({}, "MadeUpSection"))).toEqual(["Test: Home section 1 (MadeUpSection) isn't a section the designer can add"]);
+    expect(themeProblems({ ...base, content: { sections: { basement: [{ type: "HeroSection" }] } } })).toEqual(["Test: sections for \"basement\", which isn't a page in the designer"]);
   });
 
   it("refuses something that isn't a theme", () => {

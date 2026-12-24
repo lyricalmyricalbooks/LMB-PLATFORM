@@ -76,20 +76,20 @@ export function themeProblems(theme: any): string[] {
   }
 
   if (theme.palettePreset !== undefined && !PALETTES.some((p: any) => p.id === theme.palettePreset)) {
-    problems.push(`${name}: the palette "${theme.palettePreset}" isn't one Studio lists`);
+    problems.push(`${name}: the palette "${theme.palettePreset}" isn't one the designer lists`);
   }
   if (theme.homeLayoutTemplate !== undefined && !presetSections({ homeLayoutTemplate: theme.homeLayoutTemplate }).heroPage) {
     problems.push(`${name}: the home layout "${theme.homeLayoutTemplate}" doesn't exist`);
   }
 
   for (const id of Object.keys(theme.content?.sections || {})) {
-    if (!(id in PRESET_SECTION_TEMPLATES)) problems.push(`${name}: sections for "${id}", which isn't a Studio page`);
+    if (!(id in PRESET_SECTION_TEMPLATES)) problems.push(`${name}: sections for "${id}", which isn't a page in the designer`);
   }
   for (const [id, specs] of Object.entries(presetSections(theme))) {
     specs.forEach((spec, index) => {
       const where = `${name}: ${PRESET_SECTION_TEMPLATES[id]} section ${index + 1} (${spec.type})`;
       if (!getSectionMeta(spec.type)) {
-        problems.push(`${where} isn't a section Studio can add`);
+        problems.push(`${where} isn't a section the designer can add`);
         return;
       }
       for (const key of settingsWithoutControl(spec.type, spec.settings)) problems.push(`${where}: "${key}" has no control in the section's settings`);
@@ -101,7 +101,7 @@ export function themeProblems(theme: any): string[] {
     if (block?.hidden && isRequired(block.type)) problems.push(`${name}: the product page can't hide "${block.type}"`);
   }
   for (const id of theme.content?.starterPages || []) {
-    if (id === "blank" || !PAGE_STARTERS.some(s => s.id === id)) problems.push(`${name}: "${id}" isn't a Studio › Pages starter`);
+    if (id === "blank" || !PAGE_STARTERS.some(s => s.id === id)) problems.push(`${name}: "${id}" isn't a page starter in the designer`);
   }
   return problems;
 }
@@ -161,13 +161,13 @@ export function importedThemeProblems(design: any, known: Iterable<string> = [])
 
   const problems: string[] = [];
   if (settings.length) problems.push(settings.length === 1
-    ? `1 setting has no control in Studio, so you couldn't change it afterwards: ${quoted(settings)}.`
-    : `${settings.length} settings have no control in Studio, so you couldn't change them afterwards: ${quoted(settings)}.`);
+    ? `1 setting has no control in the designer, so you couldn't change it afterwards: ${quoted(settings)}.`
+    : `${settings.length} settings have no control in the designer, so you couldn't change them afterwards: ${quoted(settings)}.`);
   if (words.length) problems.push(words.length === 1
     ? `1 piece of text isn't in Text & labels, so it would never show: ${quoted(words)}.`
     : `${words.length} pieces of text aren't in Text & labels, so they would never show: ${quoted(words)}.`);
   if (sections.size) problems.push(sections.size === 1
-    ? `1 kind of section isn't one Studio has, so it wouldn't show or be editable: ${quoted([...sections])}.`
-    : `${sections.size} kinds of section aren't ones Studio has, so they wouldn't show or be editable: ${quoted([...sections])}.`);
+    ? `1 kind of section isn't one the designer has, so it wouldn't show or be editable: ${quoted([...sections])}.`
+    : `${sections.size} kinds of section aren't ones the designer has, so they wouldn't show or be editable: ${quoted([...sections])}.`);
   return problems;
 }

@@ -128,7 +128,7 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
             <button type="button" onClick={() => setStep(i)}><span aria-hidden>{i < step ? <Check size={12} /> : i + 1}</span>{s.title}</button>
           </li>)}
         </ol>
-        <p className="studio-hint">{done ? "Your shop is set up. Everything stays changeable in Studio." : MAKE_STEPS[step].hint}</p>
+        <p className="studio-hint">{done ? "Your shop is set up. You can still change everything in the designer." : MAKE_STEPS[step].hint}</p>
       </div>
       <div className="studio-library-body" data-make-step={done ? "done" : MAKE_STEPS[step].id}>
         {step === 0 && <section className="studio-library-group">
@@ -235,7 +235,7 @@ export function StudioMakeItYours({ design, sells, words, meta, samples, change,
         <div className="studio-inline-actions">
           {step > 0 && <SecondaryButton size="sm" onClick={() => setStep((s) => s - 1)}>Back</SecondaryButton>}
           {!done && <PrimaryButton size="sm" onClick={() => setStep((s) => s + 1)}>{step === MAKE_STEPS.length - 1 ? "Finish" : "Next"}</PrimaryButton>}
-          {done && <PrimaryButton size="sm" onClick={onClose}>Back to Studio</PrimaryButton>}
+          {done && <PrimaryButton size="sm" onClick={onClose}>Back to the designer</PrimaryButton>}
         </div>
       </div>
     </div>

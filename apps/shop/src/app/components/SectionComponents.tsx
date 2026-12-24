@@ -2769,7 +2769,7 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
   const tags = fromPosts && settings.showTagFilter ? allTags(latestPosts(sitePages, { withDrafts: inStudioPreview() })) : [];
   const cards = fromPosts
     ? sampleInPreview(posts, [
-      { id: "sample-post", tag: "", title: "Your newest post shows here", date: "", excerpt: "Write posts in Studio › Pages › New post. The newest ones appear here by themselves.", imageUrl: "", linkUrl: "#" },
+      { id: "sample-post", tag: "", title: "Your newest post shows here", date: "", excerpt: "Write posts in the designer › Pages › New post. The newest ones appear here by themselves.", imageUrl: "", linkUrl: "#" },
     ])
     : sampleInPreview(items, [
       { title: "Add an article", date: "", excerpt: "Create article cards in the blocks editor to share news, releases, and reading guides.", imageUrl: "", linkUrl: "#" },
@@ -4173,7 +4173,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   const title = settings.titleOverride || page?.title || fb("PageContentSection.page.title");
   const body = settings.bodyOverride
     ? settings.bodyOverride.split(/\n{2,}/).map((p: string) => `<p>${p.replace(/[<>&]/g, (c: string) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" } as any)[c]).replace(/\n/g, "<br/>")}</p>`).join("")
-    : sampleHtml(page?.body, "<p>Your page text appears here. Write it in Studio › Pages.</p>");
+    : sampleHtml(page?.body, "<p>Your page text appears here. Write it in the designer › Pages.</p>");
   // Option D "Ruled" pieces — each value comes from Style › Custom pages or the section's own fields.
   const lineUp = settings.maxWidth === "header";
   // "full", a side-margin width (`min(…)` from contentMaxWidth) or a px Content width (up to 2560, like the header).

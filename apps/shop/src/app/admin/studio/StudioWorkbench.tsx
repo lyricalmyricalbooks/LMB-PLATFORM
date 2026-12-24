@@ -32,7 +32,7 @@ type Props = {
 };
 
 const TABS: { id: WorkbenchTab; label: string; Icon: typeof History }[] = [
-  { id: "health", label: "Health", Icon: ShieldCheck },
+  { id: "health", label: "Check", Icon: ShieldCheck },
   { id: "changes", label: "Changes", Icon: History },
   { id: "setup", label: "To-dos", Icon: ListChecks },
 ];

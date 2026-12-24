@@ -61,7 +61,7 @@ function StatusNote({ status, onRetry }: { status: MediaLibraryStatus; onRetry: 
     <div className="studio-media-note" role="note" data-media-status={status}>
       <strong>{status === "denied" ? "The media library isn't switched on yet" : "Couldn't load your images"}</strong>
       <p>{status === "denied"
-        ? "It isn't set up for your shop yet, so Studio can't list or save library images. Image fields still take a link or Upload image, exactly as before."
+        ? "It isn't set up for your shop yet, so the designer can't list or save library images. Image fields still take a link or Upload image, exactly as before."
         : "Check your connection and try again. Image fields still take a link or Upload image."}</p>
       <SecondaryButton onClick={onRetry}><RefreshCw size={14} aria-hidden /> Try again</SecondaryButton>
     </div>
@@ -306,7 +306,7 @@ function MediaDetails({ item, usage, lib, onBack, onOpenItem, savedThemes, getVe
     try { stored = getStoredDesigns ? await getStoredDesigns() : []; }
     catch { setError("Couldn't check scheduled designs and share links for this image, so it wasn't deleted. Check your connection and try again."); return; }
     const scheduled = storedDesignUses(item, stored || []);
-    if (scheduled.length) { setError(`This image is used by ${scheduled.join(", ")}. It would break when that goes live or is opened, so it can't be deleted yet. Cancel that schedule (Studio actions › Schedule publishing) or revoke the share link (Themes › Share a preview link) first.`); return; }
+    if (scheduled.length) { setError(`This image is used by ${scheduled.join(", ")}. It would break when that goes live or is opened, so it can't be deleted yet. Cancel that schedule (⋯ menu › Schedule publishing) or revoke the share link (⋯ menu › Share a preview link) first.`); return; }
     const ok = await askConfirm({ title: "Delete this image?", message: `“${item.name}” and all its sizes will be removed from your library and storage. This can't be undone.`, confirmLabel: "Delete image" });
     if (!ok) return;
     await act("Deleting…", async () => { 

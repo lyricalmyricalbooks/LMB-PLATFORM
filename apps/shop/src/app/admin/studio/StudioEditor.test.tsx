@@ -54,7 +54,7 @@ const openAdd = async () => { await click(buttons("Add a part")[0]); await click
 const part = (type: string) => document.querySelector(`[data-library-type=${type}] .studio-library-card`) || undefined;
 /** The rarer places (Pages, Text & labels, Media) are in the ⋯ menu on a computer. */
 const openFromMenu = async (label: string) => {
-  await click(buttons("Studio actions")[0]);
+  await click(buttons("Designer menu")[0]);
   await click([...document.body.querySelectorAll("[role=menuitem]")].find(b => b.textContent?.startsWith(label)));
 };
 const key = async (k: string, extra: KeyboardEventInit = {}) => {
@@ -73,10 +73,10 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   it("opens on the page outline with every workspace and lists draft pages as templates", async () => {
     await mount();
     for (const tab of ["Parts", "Add", "Look"]) expect(buttons(tab)).toHaveLength(1);
-    await click(buttons("Studio actions")[0]);
+    await click(buttons("Designer menu")[0]);
     const rare = [...document.body.querySelectorAll("[role=menuitem]")].map(b => b.textContent);
     expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Media", "Find anything"]));
-    await click(buttons("Studio actions")[0]);
+    await click(buttons("Designer menu")[0]);
     await click(buttons("Page to edit")[0]);
     const cards = [...document.querySelectorAll("[data-page-card]")].map(o => o.querySelector(".studio-page-name")?.textContent);
     expect(cards).toEqual(expect.arrayContaining(["Home pagePublished", "AboutPublished", "Open callNot published"]));
@@ -465,7 +465,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await openAdd();
     await click(part("NewsletterSection"));
     await saveNow();
-    await click(buttons("Studio actions")[0]);
+    await click(buttons("Designer menu")[0]);
     await click(buttons(/^Discard saved draft/)[0]);
     await click(buttons("Discard draft")[0]);
     const discard = fixture.calls.filter(c => c.method === "saveDesign").pop();

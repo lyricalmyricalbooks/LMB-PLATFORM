@@ -16,7 +16,7 @@ export function friendlyReason(err: unknown): string {
   if (has("deadline-exceeded", "timed out", "timeout")) return "The shop took too long to answer. Try again in a moment.";
   if (has("resource-exhausted", "quota")) return "The shop's database is over its daily limit for now. Try again later.";
   if (has("unavailable", "failed to fetch", "network", "offline", "load failed")) return "The connection dropped. Check your internet and try again.";
-  if (has("not-found", "not found")) return "That item no longer exists. Reload Studio to see what's current.";
+  if (has("not-found", "not found")) return "That item no longer exists. Reload the designer to see what's current.";
   return "";
 }
 
