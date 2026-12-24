@@ -39,7 +39,7 @@ async function call(name, docs, body = {}, identity = who) {
 describe("a customer's account", () => {
   it("answers nobody without a proven email", async () => {
     for (const identity of [null, { uid: "u1", email: "maya@example.com" }]) {
-      for (const name of ["handleAccountHome", "handleAccountSaved", "handleAccountAddresses"]) expect((await call(name, {}, {}, identity)).code).toBe(403);
+      for (const name of ["handleAccountHome", "handleAccountSaved", "handleAccountAddresses", "handleAccountBirthday"]) expect((await call(name, {}, {}, identity)).code).toBe(403);
     }
   });
 
@@ -71,6 +71,17 @@ describe("a customer's account", () => {
     expect((await call("handleAccountHome", { ...docs })).body.points).toBeNull();
     const on = await call("handleAccountHome", { ...docs, "bookingSettings/main": { loyalty: { on: true } } });
     expect(on.body.points).toEqual({ balance: 40, toNext: 60, rewardMinor: 1000, rewards: [{ code: "THX-1", minor: 1000, until: "2027-01-30" }] });
+  });
+
+  it("asks for a birthday only while the shop gives a treat, and keeps a day and a month", async () => {
+    const docs = { "customerLists/u1": { birthday: "01-09", saved: ["a"] } };
+    expect((await call("handleAccountHome", { ...docs })).body.birthday).toBeUndefined();
+    const on = await call("handleAccountHome", { ...docs, "settings/notifications": { birthday_treat: { enabled: true, value: 5, days: 14 } } });
+    expect(on.body.birthday).toEqual({ day: "01-09", offer: "$5 off" });
+    expect((await call("handleAccountBirthday", docs, { birthday: "02-29" })).body).toEqual({ birthday: "02-29" });
+    expect(docs["customerLists/u1"]).toMatchObject({ birthday: "02-29", saved: ["a"], email: "maya@example.com" });
+    expect((await call("handleAccountBirthday", docs, { birthday: "13-40" })).body).toEqual({ error: "invalid" });
+    expect((await call("handleAccountBirthday", docs, { birthday: "" })).body).toEqual({ birthday: "" });
   });
 
   it("shows an approved trade account what is still to pay", async () => {

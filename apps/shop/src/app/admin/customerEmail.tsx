@@ -11,6 +11,7 @@ import { fillSample, PLACEHOLDERS, withRequiredPlaceholders, type EmailLanguage,
 import { FRENCH_DEFAULTS } from "./emailFrenchDefaults";
 import { bodyWithoutOffer, CART_REMINDER_WORDS, cartLinesTable, cartOffer, offerWords, subjectWithoutOffer, type CartReminderSettings } from "../../shared/cartReminders";
 import { bodyWithoutLastDay, lastDayWords, WELCOME_OFFER_WORDS, welcomeChoice, welcomeWords, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
+import { BIRTHDAY_WORDS, birthdayChoice, birthdayValues, type BirthdaySettings } from "../../shared/birthdayTreat";
 import { DEFAULT_SHOP_NAME } from "../features/site/shopIdentity";
 
 export type NotificationSettings = {
@@ -32,6 +33,7 @@ export type NotificationSettings = {
   abandoned_cart_step3: TemplateFields & CartReminderSettings;
   /** Newsletter › Welcome offer (functions/welcomeOfferJobs.js), off unless switched on. */
   welcome_offer: TemplateFields & WelcomeOfferSettings;
+  birthday_treat: TemplateFields & BirthdaySettings;
   order_cancelled: TemplateFields;
   order_refunded: TemplateFields;
   customer_welcome: TemplateFields;
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   abandoned_cart_step2: { ...CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
   abandoned_cart_step3: { ...CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
   welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
+  birthday_treat: { ...BIRTHDAY_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -286,15 +289,15 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 export const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "launch_joined", "launch_early", "launch_out", "first_hello", "missed_you", "welcome_offer"]);
+export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "launch_joined", "launch_early", "launch_out", "first_hello", "missed_you", "welcome_offer", "birthday_treat"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
-export const OFF_UNTIL_ON = new Set<string>(["review_request", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "first_hello", "missed_you", "welcome_offer"]);
+export const OFF_UNTIL_ON = new Set<string>(["review_request", "abandoned_cart_step2", "abandoned_cart_step3", "still_thinking", "price_drop", "first_hello", "missed_you", "welcome_offer", "birthday_treat"]);
 /** Emails that greet by first name. */
-export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "launch_early", "first_hello", "missed_you", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"]);
+export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "launch_early", "first_hello", "missed_you", "birthday_treat", "abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"]);
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
-export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you", "abandoned_cart_step2", "abandoned_cart_step3", "welcome_offer"];
+export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you", "abandoned_cart_step2", "abandoned_cart_step3", "welcome_offer", "birthday_treat"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
-export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS.filter((id) => id !== "welcome_offer"), "abandoned_cart", "launch_joined", "launch_early", "launch_out"]);
+export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS.filter((id) => id !== "welcome_offer" && id !== "birthday_treat"), "abandoned_cart", "launch_joined", "launch_early", "launch_out"]);
 /** Emails about a launch: the product's photo and name, no price. */
 export const LAUNCH_EMAILS = new Set<string>(["launch_joined", "launch_early", "launch_out"]);
 /** The greeting name in a sample. */
@@ -331,6 +334,12 @@ function welcomeSample(saved: WelcomeOfferSettings | undefined, french: boolean)
   return { code: "HELLO-7Q3FXB", offer: welcomeWords(offer, MONEY_SIGN, french), expires: lastDayWords(last, french) };
 }
 
+/** The birthday email's code, what it is worth and its last day, as the sample shows them. */
+function birthdaySample(saved: BirthdaySettings | undefined, french: boolean): Record<string, string> {
+  const choice = birthdayChoice(saved);
+  return birthdayValues(choice, "BDAY-7Q3FXB", new Date(Date.now() + choice.days * 86400000).toLocaleDateString("en-CA"), MONEY_SIGN, french);
+}
+
 export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", products: PreviewProduct[] = [SAMPLE_PRODUCT], more: Record<string, string> = {}) {
   const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
   const product = products[0] || SAMPLE_PRODUCT;
@@ -344,7 +353,7 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
   const offer = templateId === "abandoned_cart_step3" ? cartOffer(data.abandoned_cart_step3) : null;
   const plain = templateId === "abandoned_cart_step3" && !offer;
   const required = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
-  const welcome = templateId === "welcome_offer" ? welcomeSample(data.welcome_offer, french) : null;
+  const welcome = templateId === "welcome_offer" ? welcomeSample(data.welcome_offer, french) : templateId === "birthday_treat" ? birthdaySample(data.birthday_treat, french) : null;
   const body = plain ? bodyWithoutOffer(required) : welcome && !welcome.expires ? bodyWithoutLastDay(required) : required;
   const heading = template.subject || fallback.subject;
   const values = { shop_name: shopName, item_title: product.title, item_price: product.price, price_off: sampleDrop(product).off, ...sampleName(templateId), ...(offer ? { offer: offerWords(offer, MONEY_SIGN, french), code: "BACK-4TQ9" } : {}), ...(welcome || {}), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}), ...more };

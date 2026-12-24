@@ -1,13 +1,15 @@
 // A signed-in customer's account beside their orders (better customer accounts, stage 4): saved products on every device,
 // several addresses, their gift cards and points, their trade account, and what they already reviewed.
 //
-//   customerLists/{uid}   { email, saved: [product ids], addresses: [...], updatedAt }   server only
+//   customerLists/{uid}   { email, saved: [product ids], addresses: [...], birthday: "MM-DD", treatAt, updatedAt }   server only
 //
 // Everything needs a proven email (a verified sign-in): a card's code or a trade price is never shown to someone who only
 // typed an address. The first address is copied to customers/{uid}.defaultAddress, which checkout and the admin read.
 // Rules shared with the page: shared/customerLists.ts. Money is only read here; checkout prices gift cards as before.
 const crypto = require("crypto");
 const { applySaved, cleanAddresses, cleanSaved } = require("./shared/customerLists");
+const { cleanBirthday } = require("./shared/bookingTimes");
+const { birthdayChoice, birthdayValues } = require("./shared/birthdayTreat");
 const { cleanLoyalty, pointsToNext } = require("./shared/loyalty");
 const { giftCardProblem } = require("./giftCards");
 const { loadStockist } = require("./stockists");
@@ -33,7 +35,7 @@ function openInvoices(orders) {
     .map((o) => ({ id: o.id, orderId: o.orderId || o.id, dueAt: o.invoice.dueAt || "", total: Number(o.total) || 0, expectedAmountMinor: o.expectedAmountMinor ?? null, expectedCurrency: o.expectedCurrency || null }));
 }
 
-function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today }) {
+function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode = async () => false, today, sign = () => "$" }) {
   const signedIn = async (req) => {
     const who = await orderRequestIdentity(req);
     const email = who?.email_verified === true ? normEmail(who.email) : "";
@@ -86,11 +88,17 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
     return [...new Set(reviews.filter((r) => r.exists).map((r) => r.data().bookId).filter(Boolean))];
   }
 
+  /** Their birthday and what it gets them, or null while the shop gives no birthday treat. */
+  async function birthday(lists, french) {
+    const treat = birthdayChoice((await db.collection("settings").doc("notifications").get()).data()?.birthday_treat);
+    return treat.enabled ? { day: cleanBirthday(lists?.birthday), offer: birthdayValues(treat, "", "", sign(), french).offer } : null;
+  }
+
   // A part that can't be read is left out of the page; it never takes the rest down with it.
   const part = (name, work, empty) => work.catch((err) => { console.warn(`account ${name} failed:`, err?.message || err); return empty; });
 
   // Action "accountHome": everything the account shows beside the orders.
-  const handleAccountHome = action(async ({ uid, email }) => {
+  const handleAccountHome = action(async ({ uid, email }, body) => {
     const [lists, profile, cards, testMode, loyal, dealer, done, coming] = await Promise.all([
       db.collection(LISTS).doc(uid).get(), db.collection("customers").doc(uid).get(),
       part("gift cards", db.collection("giftCards").where("recipientEmail", "==", email).limit(100).get().then((s) => s.docs.map((d) => d.data())), []),
@@ -98,7 +106,8 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
       part("points", points(email), null), part("trade", trade(email), null), part("reviews", reviewed(email), []),
       part("deliveries", db.collection("repeats").where("customer.email", "==", email).limit(20).get().then((s) => s.docs.some((d) => d.data().state !== "ended")), false),
     ]);
-    return { saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done, deliveries: coming };
+    const born = await part("birthday", birthday(lists.data(), body.language === "fr"), null);
+    return { ...(born ? { birthday: born } : {}), saved: cleanSaved(lists.data()?.saved), addresses: addressesOf(lists.data(), profile.data()), giftCards: ownCards(cards, { testMode }), points: loyal, trade: dealer, reviewed: done, deliveries: coming };
   });
 
   // Action "accountSaved": { add, remove } → the whole list. One device's changes, so two devices never undo each other.
@@ -130,7 +139,15 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
     return { addresses };
   });
 
-  return { handleAccountHome, handleAccountSaved, handleAccountAddresses };
+  // Action "accountBirthday": { birthday: "MM-DD" or "" } → as kept. Never a year.
+  const handleAccountBirthday = action(async ({ uid, email }, body) => {
+    const day = cleanBirthday(body.birthday);
+    if (!day && body.birthday !== "") return { error: "invalid" };
+    await db.collection(LISTS).doc(uid).set({ email, birthday: day, updatedAt: new Date().toISOString() }, { merge: true });
+    return { birthday: day };
+  });
+
+  return { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday };
 }
 
 module.exports = { customerAccountActions, ownCards, openInvoices, LISTS };

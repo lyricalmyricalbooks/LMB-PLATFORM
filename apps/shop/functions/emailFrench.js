@@ -10,6 +10,7 @@
 const { sellsBooks } = require("./shared/shopSells");
 const { CART_REMINDER_WORDS_FR } = require("./shared/cartReminders");
 const { WELCOME_OFFER_WORDS_FR } = require("./shared/welcomeOffer");
+const { BIRTHDAY_WORDS_FR } = require("./shared/birthdayTreat");
 
 /** "fr" when the shop is written in French (settings/website design.language), else "en". Never throws. */
 async function shopLanguage(db) {
@@ -179,6 +180,7 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     buttonText: "Revoir",
     signoff: "L'équipe {{shop_name}}",
   },
+  birthday_treat: BIRTHDAY_WORDS_FR,
   missed_you: {
     subject: "Ça fait un moment, {{customer_name}}",
     body: "Nous aimerions vous revoir. Voici ce qu'il y a de plus nouveau dans la boutique.\n\n{{items_table}}",

@@ -317,7 +317,7 @@ function privacyActions({
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
-      accountSaved: data.accountLists?.exists ? { productIds: data.accountLists.data().saved || [], addresses: data.accountLists.data().addresses || [], updatedAt: data.accountLists.data().updatedAt || null } : null,
+      accountSaved: data.accountLists?.exists ? { productIds: data.accountLists.data().saved || [], addresses: data.accountLists.data().addresses || [], birthday: data.accountLists.data().birthday || null, updatedAt: data.accountLists.data().updatedAt || null } : null,
       welcomeOffer: data.welcomeOffer?.exists ? { sentAt: data.welcomeOffer.data().sentAt || null, usedAt: data.welcomeOffer.data().boughtAt || null } : null,
       personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
       ...(data.tradeAccount?.exists ? { tradeAccount: data.tradeAccount.data() } : {}),

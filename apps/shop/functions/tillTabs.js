@@ -54,7 +54,7 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
     const row = ({ id, card, leftMinor }) => ({ id, last4: String(card.last4 || ""), leftMinor });
     return {
       credit: usable.filter(({ card }) => isCredit(card, email)).map(row), cards: usable.filter(({ card }) => !isCredit(card, email) && isTheirs(card, email)).map(row),
-      rewards: codes.docs.filter((d) => !rewardProblem(d.data(), email, today())).map((d) => ({ id: d.id, minor: Math.round(Number(d.data().value) * 100), until: String(d.data().expiryDate || ""), birthday: d.data().birthdayTreat === true }))
+      rewards: codes.docs.filter((d) => !rewardProblem(d.data(), email, today())).map((d) => ({ id: d.id, minor: Math.round(Number(d.data().value) * 100), until: String(d.data().expiryDate || ""), birthday: d.data().madeFor === "birthday" }))
         .filter((r) => r.minor > 0).sort((a, b) => a.until.localeCompare(b.until)),
       points,
     };

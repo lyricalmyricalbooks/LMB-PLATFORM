@@ -114,6 +114,8 @@ const cartReminderWords = require("./shared/cartReminders");
 const { noteCartBought } = require("./cartReminderJobs");
 const { sendWelcome, noteWelcomeUsed, welcomeOfferActions } = require("./welcomeOfferJobs");
 const { WELCOME_OFFER_WORDS, bodyWithoutLastDay } = require("./shared/welcomeOffer");
+const { runBirthdayTreats } = require("./birthdayTreatJobs");
+const { BIRTHDAY_WORDS } = require("./shared/birthdayTreat");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -2338,7 +2340,8 @@ const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
 });
 
 // A signed-in customer's saved products, addresses, gift cards, points and trade account, on every device they use.
-const { handleAccountHome, handleAccountSaved, handleAccountAddresses } = customerAccountActions({
+const { handleAccountHome, handleAccountSaved, handleAccountAddresses, handleAccountBirthday } = customerAccountActions({
+  sign: () => shopSign(),
   db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
 });
 
@@ -2869,6 +2872,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   accountHome: handleAccountHome,
   accountSaved: handleAccountSaved,
   accountAddresses: handleAccountAddresses,
+  accountBirthday: handleAccountBirthday,
   orderReceipt: handleOrderReceipt,
   returnLabel: handleReturnLabel,
   stockistPricing: handleStockistPricing,
@@ -4030,6 +4034,8 @@ const DEFAULT_NOTIFICATIONS = {
   abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
   // Newsletter › Welcome offer, off by default (functions/welcomeOfferJobs.js).
   welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
+  // Points › A birthday treat, off by default (functions/birthdayTreatJobs.js).
+  birthday_treat: { ...BIRTHDAY_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -6396,6 +6402,20 @@ exports.unpaidPaymentSweep = onSchedule(
         if (result.sent || result.skipped) console.log("unpaidPaymentSweep: bring people back", result);
       }
     } catch (err) { console.error("unpaidPaymentSweep: bring people back emails failed:", err.message); }
+
+    // The birthday treat, once a day from nine in the shop's morning, when switched on (own try/catch).
+    try {
+      const notificationSettings = await loadNotificationSettings();
+      if (notificationSettings.birthday_treat?.enabled === true) {
+        const result = await runBirthdayTreats({
+          db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId, footerAddress,
+          sign: shopSign, language: emailFrench.shopLanguage, unsubscribeUrl: await newsletterUnsubscribeLink(),
+          shopDay: ms => yearlyShopDay(ms, shopTimeZone()), shopHour: ms => Number(new Intl.DateTimeFormat("en-GB", { timeZone: shopTimeZone(), hour: "2-digit", hourCycle: "h23" }).format(ms)),
+          sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
+        });
+        if (result.sent || result.skipped) console.log("unpaidPaymentSweep: birthday treats", result);
+      }
+    } catch (err) { console.error("unpaidPaymentSweep: birthday treats failed:", err.message); }
 
     // Payment link reminders two days before a link closes (plan 21.5; own try/catch).
     try {

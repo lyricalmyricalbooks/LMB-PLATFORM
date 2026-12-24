@@ -110,6 +110,7 @@ const REQUIRED_PLACEHOLDERS = {
   gift_card: { code: "Your gift card code: {{code}}" },
   abandoned_cart_step3: { code: "Your code: {{code}}" },
   welcome_offer: { code: "Your code: {{code}}" },
+  birthday_treat: { code: "Your code: {{code}}" },
 };
 
 // The same lines in French, for an email sent in French (emailFrench.js).
@@ -117,6 +118,7 @@ const REQUIRED_PLACEHOLDERS_FR = {
   gift_card: { code: "Votre code de carte-cadeau : {{code}}" },
   abandoned_cart_step3: { code: "Votre code : {{code}}" },
   welcome_offer: { code: "Votre code : {{code}}" },
+  birthday_treat: { code: "Votre code : {{code}}" },
 };
 
 function withRequiredPlaceholders(templateId, body, language = "en") {
