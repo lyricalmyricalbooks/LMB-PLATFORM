@@ -116,7 +116,7 @@ export const SECTIONS_FR = Object.freeze([
       "Dans la mesure permise par la loi, une réclamation doit être présentée dans l'année qui suit le jour où elle est née.",
       `Ces conditions sont régies par les lois de ${GOVERNING_LAW_FR}.`,
       "Ces conditions forment toute l'entente entre vous et nous au sujet de Colophon. Si une partie ne peut pas être appliquée, le reste s'applique quand même.",
-      "Si les mots français et anglais diffèrent, les mots français comptent pour une entreprise du Québec qui les a acceptés, et les mots anglais comptent pour toutes les autres.",
+      "Si les mots français et anglais diffèrent, une entreprise du Québec peut s'appuyer sur les uns ou les autres. Les mots anglais comptent pour toutes les autres.",
       "Nous pouvons céder ces conditions à une entreprise qui reprend Colophon ou que nous créons pour l'exploiter. Nous vous écrivons d'abord, et rien d'autre n'y change.",
       "Certaines parties durent après la fin de votre forfait : ce que vous devez, qui couvre quoi, les limites de notre responsabilité et la façon de régler nos désaccords.",
     ],

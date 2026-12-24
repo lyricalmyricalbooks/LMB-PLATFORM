@@ -172,7 +172,7 @@ export const SECTIONS = Object.freeze([
       "As far as the law allows, a claim must be started within one year of the day it arose.",
       `These terms follow the law of ${GOVERNING_LAW}.`,
       "These terms are the whole agreement between you and us about Colophon. If one part can't be enforced, the rest still applies.",
-      "If the French and English words ever differ, the French words count for a business in Quebec that agreed to them, and the English words count for everyone else.",
+      "If the French and English words ever differ, a business in Quebec may rely on either. The English words count for everyone else.",
       "We may hand these terms over to a company that takes over Colophon or that we set up to run it. We email you first, and nothing else in them changes.",
       "Some parts last after your plan ends: what you owe, who covers what, the limits on our responsibility, and how we settle disagreements.",
     ],

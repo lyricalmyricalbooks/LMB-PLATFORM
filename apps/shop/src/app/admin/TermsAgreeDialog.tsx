@@ -76,6 +76,7 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
           <a className="rp-link" href={link} target="_blank" rel="noreferrer">Read the full terms</a>
+          <a className="rp-link" href={`${link}?lang=fr`} hrefLang="fr" lang="fr" target="_blank" rel="noreferrer">Lire en français</a>
           <p className="rp-hint" style={{ margin: 0 }}>Click Agree to accept them.</p>
           {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
         </div>

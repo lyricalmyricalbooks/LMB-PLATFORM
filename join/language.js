@@ -171,5 +171,13 @@ export function localizeJoin(doc, url, preferred) {
     if (Object.hasOwn(frenchWords, key)) node.setAttribute(name, frenchWords[key]);
   }
   for (const link of doc.querySelectorAll('a[href="/"]')) link.href = "/fr/";
+  // Quebec: the French words come first, with the English a step away.
+  const terms = doc.querySelector("#terms-link"), other = doc.querySelector("#terms-other");
+  if (terms && other) {
+    terms.setAttribute("href", "../terms/?lang=fr");
+    other.setAttribute("href", "../terms/");
+    other.textContent = "In English";
+    other.lang = other.hreflang = "en";
+  }
   return true;
 }
