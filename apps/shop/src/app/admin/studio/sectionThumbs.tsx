@@ -22,6 +22,8 @@ const KIND: Record<string, string> = {
 export const thumbKind = (type: string) => KIND[type] || "text";
 
 /** The shop's own look for the pictures: page colours, accent, heading font and sample photos (starters and Studio rethink, step 6). */
+import { OWN_SCHEME_ID, ownScheme } from "../../features/site/colorSchemes";
+
 export type ThumbLook = { bg?: string; fg?: string; accent?: string; font?: string; photos?: string[] };
 /** How a design changes its picture: where the words sit, which side the photo is on, a dark or bright band. */
 export type ThumbDesign = { align: "left" | "center" | "right"; photoRight: boolean; photoTop: boolean; band: "page" | "dark" | "bright"; across: number; tag?: "new" | "sale" | "add" };
@@ -191,8 +193,9 @@ export function SectionThumb({ type, settings, look }: { type: string; settings?
   let next = 0;
   const accent = look?.accent || "currentColor";
   const page = { bg: look?.bg, fg: look?.fg };
-  const colours = d.band === "dark" ? { bg: page.fg, fg: page.bg } : d.band === "bright" ? { bg: look?.accent, fg: page.bg } : page;
-  const o: Draw = { s: s.slides?.[0] && type === "SlideshowSection" ? { ...s, ...s.slides[0] } : s, type, lit: photos.length > 0, page: page.bg, d, accent: d.band === "bright" ? (page.fg || accent) : accent, font: look?.font, photo: () => photos.length ? photos[next++ % photos.length] : undefined };
+  const ownBand = s.colorSchemeId === OWN_SCHEME_ID ? ownScheme(s.ownColours) : null;
+  const colours = ownBand ? { bg: ownBand.background, fg: ownBand.text } : d.band === "dark" ? { bg: page.fg, fg: page.bg } : d.band === "bright" ? { bg: look?.accent, fg: page.bg } : page;
+  const o: Draw = { s: s.slides?.[0] && type === "SlideshowSection" ? { ...s, ...s.slides[0] } : s, type, lit: photos.length > 0, page: page.bg, d, accent: ownBand ? ownBand.buttonBg : d.band === "bright" ? (page.fg || accent) : accent, font: look?.font, photo: () => photos.length ? photos[next++ % photos.length] : undefined };
   return (
     <svg className="studio-section-thumb" viewBox="0 0 120 72" aria-hidden="true" focusable="false" data-thumb={thumbKind(type)} data-thumb-band={d.band}
       style={colours.bg || colours.fg ? { background: colours.bg, color: colours.fg } : undefined}>

@@ -240,7 +240,7 @@
 .fm-po-body { max-width: 455px; margin-bottom: 40px; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.5; }
 .fm-po-link, .fm-orbit-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 40px; width: min(100%, 310px); padding: 17px 0; border-bottom: 1px solid currentColor; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 .fm-po-btns { display: flex; flex-wrap: wrap; gap: 12px; }
-.fm-po-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: var(--btn-radius, 0px); background: var(--photo-ink, #fff); color: rgb(var(--photo-shade-rgb, 0, 0, 0)); font-size: 16px; font-weight: 600; transition: opacity .2s; }
+.fm-po-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: var(--btn-radius, 0px); background: var(--own-btn-bg, var(--photo-ink, #fff)); color: var(--own-btn-text, rgb(var(--photo-shade-rgb, 0, 0, 0))); font-size: 16px; font-weight: 600; transition: opacity .2s; }
 .fm-po-btn:hover { opacity: .88; }
 .fm-po-btn-ghost { background: rgba(var(--photo-shade-rgb, 0, 0, 0), .35); color: var(--photo-ink, #fff); box-shadow: inset 0 0 0 1.5px currentColor; }
 .fm-po-solid .fm-po-eyebrow { font-size: 15px; letter-spacing: 0; text-transform: none; }

@@ -82,6 +82,7 @@ describe("link picker", () => {
     expect(describeLink("/page/about", options)).toEqual({ label: "About", group: "Custom pages" });
     expect(describeLink("https://example.com/x", options)?.group).toMatch(/Web address/);
     expect(describeLink("/somewhere", options)?.group).toMatch(/not matched/);
+    expect(describeLink("/collections/warm-things", options)).toEqual({ label: "Warm things", group: "Category (not in your shop yet)" });
     expect(describeLink("mailto:hi@example.com", options)).toEqual({ label: "hi@example.com", group: "Email link" });
     expect(describeLink("", options)).toBeNull();
   });

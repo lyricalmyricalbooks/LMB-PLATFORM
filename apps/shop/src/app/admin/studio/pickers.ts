@@ -91,6 +91,9 @@ export function linkOptions(data: { books?: any[]; pages?: any[]; categories?: a
   ];
 }
 
+/** A link to a category the shop doesn't have: a starter's own, or one that was renamed. */
+export const NO_CATEGORY_YET = "Category (not in your shop yet)";
+
 /** Plain-English summary of a saved link ("Custom page · About", "Web address", …). */
 export function describeLink(href: string | undefined | null, options: PickOption[]): { label: string; group: string } | null {
   const value = String(href || "").trim();
@@ -101,6 +104,11 @@ export function describeLink(href: string | undefined | null, options: PickOptio
   if (/^mailto:/i.test(value)) return { label: value.slice(7), group: "Email link" };
   if (/^tel:/i.test(value)) return { label: value.slice(4), group: "Phone link" };
   if (value.startsWith("#")) return { label: value, group: "Spot on this page" };
+  const category = value.match(/^\/collections\/([^/?#]+)$/)?.[1];
+  if (category) {
+    const words = category.replace(/%20|[-_+]+/g, " ").trim();
+    return { label: words.charAt(0).toUpperCase() + words.slice(1), group: NO_CATEGORY_YET };
+  }
   if (value.startsWith("/")) return { label: value, group: "Link inside the shop (not matched to a page)" };
   return { label: value, group: "Custom link" };
 }

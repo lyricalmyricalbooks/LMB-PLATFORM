@@ -13,6 +13,7 @@ import RichTextEditor from "../components/RichTextEditor";
 import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
 import { IMAGE_FILTER_PRESETS } from "../components/sectionStyleHelpers";
+import { ColourPicker } from "./studio/StudioColour";
 import { isPickerKind, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
 
 function normalizeHexForColorInput(hex: string): string {
@@ -54,17 +55,12 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
 }) {
   const text = typeof value === "string" ? value : "";
   const unset = !text.trim();
+  const [open, setOpen] = useState(false);
   return (
+    <div>
     <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-unset={unset ? "true" : undefined}>
-      <div className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`}
-        style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text}>
-        <input aria-label={label}
-          type="color"
-          value={normalizeHexForColorInput(unset ? "#000000" : text)}
-          onChange={(e) => onChange(e.target.value)}
-          className="absolute inset-0 opacity-0 cursor-pointer scale-150"
-        />
-      </div>
+      <button type="button" className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`} aria-label={`Choose ${label}`} aria-expanded={open} data-colour-open
+        onClick={() => setOpen(o => !o)} style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text} />
       <input aria-label={label}
         value={text}
         placeholder="Not set (uses the default)"
@@ -77,6 +73,8 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
         } : undefined}
         className="flex-1 min-w-0 bg-transparent outline-none text-[11px] font-bold uppercase placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400"
       />
+    </div>
+    {open && <ColourPicker label={label} value={text} onChange={onChange} />}
     </div>
   );
 }
@@ -1055,7 +1053,7 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
       { value: "image", label: "Image" }, { value: "button", label: "Button" },
     ] },
     { key: "title", label: "Heading", kind: "text" },
-    { key: "body", label: "Body", kind: "textarea", rows: 4 },
+    { key: "body", label: "Text", kind: "textarea", rows: 4 },
     { key: "imageUrl", label: "Image", kind: "image" },
     { key: "alt", label: "Image description", kind: "text" },
     { key: "text", label: "Button label", kind: "text" },
@@ -1081,18 +1079,18 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "imageUrl", label: "Image", kind: "image" },
     { key: "imageAlt", label: "Image description", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
-    { key: "body", label: "Body", kind: "textarea", rows: 3 },
+    { key: "body", label: "Text", kind: "textarea", rows: 3 },
     { key: "eyebrow", label: "Small label above the title (split cards)", kind: "text" },
     { key: "linkText", label: "Link label", kind: "text" },
     { key: "linkUrl", label: "Link", kind: "link" },
     { key: "links", label: "Links", kind: "list", itemLabel: "Link", itemFields: [{ key: "text", label: "Label" }, { key: "url", label: "Link", kind: "link" }] },
   ],
   SlideshowSection: [
-    { key: "eyebrow", label: "Eyebrow", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaUrl", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to", kind: "link" },
     { key: "imageUrl", label: "Background image", kind: "image" },
     { key: "overlayOpacity", label: "Overlay (0–1)", kind: "number", min: 0, max: 1, step: 0.05 },
     { key: "accentColor", label: "Accent", kind: "color" },
@@ -1162,8 +1160,8 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "period", label: "Period", kind: "text" },
     { key: "description", label: "Description", kind: "text" },
     { key: "features", label: "Features", kind: "list", itemLabel: "Feature" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaLink", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaLink", label: "Button goes to", kind: "link" },
     { key: "isHighlighted", label: "Highlight this plan", kind: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }] },
   ],
   StaffNotesTableSection: [
@@ -1804,12 +1802,7 @@ export function BlockFieldEditor({
           <img src={value} className="w-full h-full object-cover" alt="" />
         </div>
       )}
-      <input aria-label={field.label}
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="https://… or upload"
-        className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5"
-      />
+      <PhotoAddress label={field.label} value={value} onChange={onChange} />
       <input aria-label={field.label}
         ref={fileInputRef}
         type="file"
@@ -1934,7 +1927,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "gridGap", label: "Grid gap", kind: "range", min: 0, max: 80, step: 2, suffix: "px" },
   ],
   HeroSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
     { key: "titleItalic", label: "Italic headline", kind: "toggle" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
@@ -1942,10 +1935,10 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "sideImageUrl", label: "Floating cover card (optional)", kind: "image" },
     { key: "overlayOpacity", label: "Overlay darkness", kind: "range", min: 0, max: 1, step: 0.05 },
     { key: "accentColor", label: "Accent color", kind: "color" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaUrl", label: "CTA link (optional)", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to (optional)", kind: "link" },
     { key: "secondaryCtaText", label: "Secondary CTA", kind: "text" },
-    { key: "secondaryCtaUrl", label: "Secondary CTA link (shoppers see the button only once it has a link)", kind: "link" },
+    { key: "secondaryCtaUrl", label: "Second button goes to (shoppers see the button only once it has a link)", kind: "link" },
     { key: "metaText", label: "Meta text next to CTA (e.g. format · pages)", kind: "text" },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     // The hero always read a height; it had no control until the theme check (plan 1.24) found the Punk home layout setting one.
@@ -1957,9 +1950,9 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   ImageBannerSection: [
     { key: "wordsOnCard", label: "Words on a rounded card (phones: photo first, words under it)", kind: "toggle" },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
-    { key: "body", label: "Body", kind: "textarea", rows: 3 },
+    { key: "body", label: "Text", kind: "textarea", rows: 3 },
     { key: "imageUrl", label: "Desktop image", kind: "image" },
     { key: "mobileImageUrl", label: "Mobile image (optional)", kind: "image" },
     { key: "imageAlt", label: "Image alt text", kind: "text" },
@@ -1986,10 +1979,10 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
       { value: "", label: "Even over the photo" },
       { value: "fade", label: "Behind the words only" },
     ] },
-    { key: "ctaText", label: "Primary CTA label", kind: "text" },
-    { key: "ctaUrl", label: "Primary CTA link", kind: "link" },
-    { key: "secondaryCtaText", label: "Secondary CTA label", kind: "text" },
-    { key: "secondaryCtaUrl", label: "Secondary CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to", kind: "link" },
+    { key: "secondaryCtaText", label: "Second button words", kind: "text" },
+    { key: "secondaryCtaUrl", label: "Second button goes to", kind: "link" },
     { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   FeatureGridSection: [
@@ -2037,7 +2030,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
   ],
   TextContentSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
     { key: "content", label: "Content", kind: "richtext" },
@@ -2145,9 +2138,9 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   ImageWithTextSection: [
     { key: "imageAlt", label: "Image description (alt text)", kind: "text" },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
-    { key: "body", label: "Body", kind: "textarea", rows: 4 },
+    { key: "body", label: "Text", kind: "textarea", rows: 4 },
     { key: "imageUrl", label: "Image", kind: "image" },
     {
       key: "layout",
@@ -2158,8 +2151,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
         { value: "text-left", label: "Photo on the right" },
       ],
     },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaUrl", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to", kind: "link" },
     { key: "accentColor", label: "Accent", kind: "color" },
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "band", label: "Edge to edge: half photo, half your accent colour (line breaks kept)" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }, { value: "quote", label: "Rounded photo beside a large quote (the small label says who)" }, { value: "cta", label: "A rounded box in your accent colour with the button, no photo" }] },
     { key: "phoneHidePhoto", label: "Hide the photo on phones (accent panel only)", kind: "toggle", defaultValue: false },
@@ -2208,7 +2201,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "autoplaySpeed", label: "Autoplay speed (ms)", kind: "number", min: 2000, max: 15000, step: 250 },
   ],
   VideoSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "videoUrl", label: "Video (YouTube, Vimeo, MP4)", kind: "video" },
@@ -2234,9 +2227,9 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "countLabel", label: "Count beside each name, not for names over the photo ({count} = products in that category; “{count} style|{count} styles” for one and for more; empty = none)", kind: "text" },
   ],
   FeaturedProductSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the first book in the shop" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
+    { key: "ctaText", label: "Button words", kind: "text" },
     { key: "accentColor", label: "Accent", kind: "color" },
   ],
   ProductGridHeaderSection: [
@@ -2245,8 +2238,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "cartLabel", label: "Cart label", kind: "text" },
     { key: "cartTotalText", label: "Cart total text", kind: "text" },
     ...bookSourceFields("Which books"),
-    { key: "productLimit", label: "Product limit", kind: "range", min: 1, max: 24, step: 1 },
-    { key: "columnsDesktop", label: "Desktop columns", kind: "range", min: 2, max: 6, step: 1 },
+    { key: "productLimit", label: "How many products", kind: "range", min: 1, max: 24, step: 1 },
+    { key: "columnsDesktop", label: "Side by side on computers", kind: "range", min: 2, max: 6, step: 1 },
     { key: "columnsMobile", label: "Mobile columns", kind: "range", min: 1, max: 3, step: 1 },
     { key: "gridGap", label: "Column gap", kind: "range", min: 8, max: 72, step: 2, suffix: "px" },
     { key: "rowGap", label: "Row gap", kind: "range", min: 24, max: 120, step: 2, suffix: "px" },
@@ -2287,25 +2280,25 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "allTagsText", label: "First tag button (all posts)", kind: "text" },
     { key: "tagNavLabel", label: "Tag buttons' name for screen readers", kind: "text" },
     { key: "emptyText", label: "Words when there are no posts yet", kind: "text" },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 1, max: 4, step: 1 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     { key: "showDates", label: "Show dates", kind: "toggle", defaultValue: true },
     { key: "showExcerpts", label: "Show excerpts", kind: "toggle", defaultValue: true },
-    { key: "ctaText", label: "CTA label", kind: "text" },
+    { key: "ctaText", label: "Button words", kind: "text" },
     { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   CountdownSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
     { key: "countTo", label: "Counts down to", kind: "select", options: [{ value: "", label: "The date below" }, { value: "launch", label: "A book's launch time" }] },
     { key: "targetDate", label: "Ends at (your shop's time)", kind: "date" },
     { key: "productSlug", label: "Launching product (set its launch time in Products › edit › Coming soon)", kind: "book", empty: "Blank = the next book to launch" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaUrl", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to", kind: "link" },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     { key: "accentColor", label: "Accent", kind: "color" },
     { key: "labelDays", label: "Label: days", kind: "text" },
@@ -2314,7 +2307,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "labelSeconds", label: "Label: seconds", kind: "text" },
   ],
   ContactFormSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
     { key: "buttonLabel", label: "Button label", kind: "text" },
@@ -2343,7 +2336,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Accent", kind: "color" },
   ],
   FormSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "formName", label: "Form name in your Messages (the title when blank)", kind: "text" },
@@ -2362,7 +2355,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   BookTimeSection: [
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Cards with a frame (default)" }, { value: "photos", label: "Large photos, the words under them" }] },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "buttonLabel", label: "Button label", kind: "text" },
@@ -2383,7 +2376,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     ] },
     { key: "imageUrl", label: "Photo beside the list (Tabs design, computers)", kind: "image" },
     { key: "imageAlt", label: "Photo description", kind: "text" },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "buttonLabel", label: "Button label", kind: "text" },
@@ -2395,7 +2388,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   BookingTeamSection: [
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Cards with a small round photo (default)" }, { value: "portraits", label: "Large portraits, the words under them" }] },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "buttonLabel", label: "Button label ({name} is the person)", kind: "text" },
@@ -2404,7 +2397,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Button colour", kind: "color" },
   ],
   BookCallSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "buttonLabel", label: "Button label", kind: "text" },
@@ -2414,7 +2407,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   BookingHoursSection: [
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "With frames (default)" }, { value: "plain", label: "Plain: larger words, no frames" }] },
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "address", label: "Address", kind: "text" },
@@ -2426,7 +2419,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "align", label: "Heading alignment", kind: "select", options: ALIGN_OPTIONS },
   ],
   ClientReviewsSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
     { key: "maxReviews", label: "How many reviews", kind: "range", min: 1, max: 12 },
@@ -2499,8 +2492,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "overlayOpacity", label: "Overlay opacity", kind: "range", min: 0, max: 90, step: 5, suffix: "%" },
     { key: "headline", label: "Headline", kind: "text" },
     { key: "subheadline", label: "Subheadline", kind: "text" },
-    { key: "ctaText", label: "CTA label", kind: "text" },
-    { key: "ctaLink", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words", kind: "text" },
+    { key: "ctaLink", label: "Button goes to", kind: "link" },
     {
       key: "textAlign",
       label: "Text alignment",
@@ -2553,18 +2546,18 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
       { value: "full", label: "Full screen" },
       { value: "medium", label: "70vh" },
     ] },
-    { key: "ctaText", label: "CTA label (optional)", kind: "text" },
-    { key: "ctaUrl", label: "CTA link", kind: "link" },
+    { key: "ctaText", label: "Button words (optional)", kind: "text" },
+    { key: "ctaUrl", label: "Button goes to", kind: "link" },
   ],
   ProductShowcaseGridSection: [
-    { key: "eyebrow", label: "Eyebrow label", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     ...bookSourceFields("Which books"),
     { key: "linkText", label: "Link beside the heading (empty = no link)", kind: "text" },
     { key: "linkUrl", label: "Link beside the heading goes to", kind: "link" },
-    { key: "productLimit", label: "Product limit", kind: "range", min: 1, max: 24, step: 1 },
+    { key: "productLimit", label: "How many products", kind: "range", min: 1, max: 24, step: 1 },
     { key: "productLimitMobile", label: "Products on phones (0 = the same as computers)", kind: "range", min: 0, max: 24, step: 1 },
-    { key: "columnsDesktop", label: "Desktop columns", kind: "range", min: 1, max: 6, step: 1 },
+    { key: "columnsDesktop", label: "Side by side on computers", kind: "range", min: 1, max: 6, step: 1 },
     { key: "columnsMobile", label: "Mobile columns", kind: "range", min: 1, max: 2, step: 1 },
     { key: "stagger", label: "Hang the first two staggered on computers (one wide, one narrower and lower)", kind: "toggle", defaultValue: false },
     { key: "cardNumbers", label: "Number each card (01, 02…)", kind: "toggle", defaultValue: false },
@@ -2758,6 +2751,14 @@ export function getSectionFields(type: string): SectionFieldSchema[] {
   return SECTION_FIELDS[type] || [];
 }
 
+/** A photo's web address, only for a photo that lives somewhere else: closed until asked for. */
+function PhotoAddress({ label, value, onChange }: { label: string; value: any; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" className="studio-link-button studio-photo-address" onClick={() => setOpen(true)}>Use a web address</button>;
+  return <input aria-label={label} value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder="https://…" autoFocus
+    className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5" />;
+}
+
 export function SectionFieldEditor({
   field,
   value,
@@ -2935,12 +2936,7 @@ export function SectionFieldEditor({
               <img src={value} className="w-full h-full object-cover" alt="" />
             </div>
           )}
-          <input aria-label={field.label}
-            value={value || ""}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="https://… or upload"
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5"
-          />
+          <PhotoAddress label={field.label} value={value} onChange={onChange} />
           <input aria-label={field.label}
             ref={fileInputRef}
             type="file"

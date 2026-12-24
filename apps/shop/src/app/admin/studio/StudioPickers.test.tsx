@@ -16,7 +16,7 @@ const Simulate = {
 };
 
 const { SectionFieldEditor, BlockFieldEditor, BlockListFieldEditor, getSectionFields, getBlockFields } = await import("../ThemeEditorExtensions");
-const { StudioPickerProvider } = await import("./StudioPickers");
+const { LinkPicker, StudioPickerProvider } = await import("./StudioPickers");
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const host = document.createElement("div");
@@ -45,7 +45,7 @@ describe("Studio pickers in the section editor", () => {
     let value = "";
     const draw = () => h(SectionFieldEditor, { field: field("ImageWithTextSection", "ctaUrl"), value, onChange: (v: string) => { value = v; } });
     mount(draw);
-    act(() => button("Choose link: CTA link").click());
+    act(() => button("Choose link: Button goes to").click());
     const search = host.querySelector<HTMLInputElement>("[role=combobox]")!;
     expect(search.getAttribute("aria-label")).toBe("Find a page, category or book");
     act(() => Simulate.change(search, { target: { value: "about" } } as any));
@@ -53,14 +53,22 @@ describe("Studio pickers in the section editor", () => {
     expect(value).toBe("/page/about");
     act(() => root.render(h(StudioPickerProvider, { value: DATA }, draw())));
     expect(host.textContent).toContain("About");
-    expect(host.querySelector<HTMLInputElement>("input[aria-label='CTA link (address)']")!.value).toBe("/page/about");
+    // The page's name says it: its address isn't repeated until you choose again.
+    expect(host.querySelector("input[aria-label='Button goes to (address)']")).toBeNull();
+    act(() => button("Choose link: Button goes to").click());
+    expect(host.querySelector<HTMLInputElement>("input[aria-label='Button goes to (address)']")!.value).toBe("/page/about");
+  });
+
+  it("your own new link asks for its address straight away", () => {
+    mount(() => h(LinkPicker, { label: "Where it goes", value: "", onChange: () => {}, ownLink: true }));
+    expect(host.querySelector("input[aria-label='Where it goes (address)']")).not.toBeNull();
   });
 
   it("a typed address still works and shows where it goes", () => {
     let value = "https://example.com/zine";
     mount(() => h(SectionFieldEditor, { field: field("HeroSection", "ctaUrl"), value, onChange: (v: string) => { value = v; } }));
     expect(host.textContent).toContain("Web address");
-    act(() => Simulate.change(host.querySelector<HTMLInputElement>("input[aria-label='CTA link (optional) (address)']")!, { target: { value: "/collections/zines" } } as any));
+    act(() => Simulate.change(host.querySelector<HTMLInputElement>("input[aria-label='Button goes to (optional) (address)']")!, { target: { value: "/collections/zines" } } as any));
     expect(value).toBe("/collections/zines");
   });
 

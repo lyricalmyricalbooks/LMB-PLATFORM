@@ -5,6 +5,7 @@ import {
   bookOptions, categoryOptions, describeLink, describeVideo, filterPickOptions, fontOptions, linkOptions, pageOptions,
   type PickOption,
   tidyAddress,
+  NO_CATEGORY_YET,
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
 import type { AppBlock } from "../../features/site/appBlocks";
@@ -102,8 +103,9 @@ function SinglePicker({ label, value, options, emptyText, chooseText, searchLabe
   );
 }
 
-/** Link: pick a store page, custom page, shop category or book — or type any address. */
-export function LinkPicker({ label, value, onChange }: { label: string; value: any; onChange: (v: string) => void }) {
+/** Link: pick a store page, custom page, shop category or book — or type any address. `ownLink`: a link the owner is
+ * adding themselves, so an empty one asks for its address straight away. */
+export function LinkPicker({ label, value, onChange, ownLink = false }: { label: string; value: any; onChange: (v: string) => void; ownLink?: boolean }) {
   const data = useStudioPickerData();
   const w = useShopWords();
   const options = useMemo(() => linkOptions(data).map(o => (o.value === "/?catalog=true" ? { ...o, label: w(o.label) } : o)), [data, w]);
@@ -111,9 +113,14 @@ export function LinkPicker({ label, value, onChange }: { label: string; value: a
   const inputId = useId();
   const href = typeof value === "string" ? value : "";
   const where = describeLink(href, options);
+  // A page picked from the list is named above, so its address isn't repeated. The box shows while choosing, while it is
+  // being typed in, and for an address that isn't one of the shop's pages.
+  const [typing, setTyping] = useState(false);
+  const named = !!where && (where.group === NO_CATEGORY_YET || options.some(o => o.value === href.trim()));
+  const showAddress = open || typing || (href ? !named : ownLink);
   return (
     <div className="studio-field-picker" data-picker-kind="link">
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <FieldLabel htmlFor={showAddress ? inputId : undefined}>{label}</FieldLabel>
       <div className="studio-field-picker-current">
         <span className="studio-field-picker-summary">
           {where ? <><small>{w(where.group)}</small>{where.label}</> : <em>No link yet</em>}
@@ -124,8 +131,8 @@ export function LinkPicker({ label, value, onChange }: { label: string; value: a
       </div>
       {open && <OptionSearch options={options} label={w("Find a page, category or book")} placeholder={w("Find a page, category or book…")}
         selected={href} onPick={(o) => { onChange(o.value); setOpen(false); }} onClose={() => setOpen(false)} />}
-      <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address, such as instagram.com/yourshop"
-        onChange={(e) => onChange(e.target.value)} onBlur={() => { const tidy = tidyAddress(href); if (tidy !== href) onChange(tidy); }} className="studio-field-picker-input" />
+      {showAddress && <input id={inputId} onFocus={() => setTyping(true)} aria-label={`${label} (address)`} value={href} placeholder="Or type an address, such as instagram.com/yourshop"
+        onChange={(e) => onChange(e.target.value)} onBlur={() => { setTyping(false); const tidy = tidyAddress(href); if (tidy !== href) onChange(tidy); }} className="studio-field-picker-input" />}
     </div>
   );
 }
@@ -144,7 +151,7 @@ export function CategoryPicker({ label, value, onChange, emptyText = "No categor
   const options = useMemo(() => categoryOptions(categories), [categories]);
   return <SinglePicker label={label} value={typeof value === "string" ? value : ""} options={options} onChange={onChange}
     emptyText={emptyText} chooseText="Choose category" searchLabel="Find a shop category" placeholder="Find a category…"
-    missingText={(v) => `“${v}” — no shop category has this name now`} />;
+    missingText={(v) => `“${v}” isn’t one of your categories`} />;
 }
 
 /** An app's website block (Settings › Apps, plan phase 4.5); saves the app's id. */

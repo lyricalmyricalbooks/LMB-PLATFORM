@@ -27,6 +27,13 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     if(!range){range=document.createRange();range.selectNodeContents(field);range.collapse(false);}else range.collapse(true);
     return range;
   }
+  /** How the button around these words looks now, or null when they aren't a button of their own. */
+  function pieceOf(target,field){return {sectionId:target.sectionId,blockId:target.blockId,key:target.key,button:buttonLook(field),styled:field.hasAttribute('data-theme-field'),color:getComputedStyle(field).color};}
+  function buttonLook(field){var b=closest(field,'a,button');if(!b||(b.textContent||'').replace(/\s+/g,' ').trim().length>(field.textContent||'').trim().length+3)return null;
+    // The pointer is on it: a copy beside it, for a moment, says how it looks at rest.
+    var rest=b.cloneNode(true);rest.style.pointerEvents='none';rest.style.position='absolute';rest.style.visibility='hidden';rest.style.transition='none';b.after(rest);var s=getComputedStyle(rest),c={backgroundColor:s.backgroundColor,color:s.color,borderRadius:s.borderRadius,borderTopWidth:s.borderTopWidth,borderTopColor:s.borderTopColor,boxShadow:s.boxShadow};rest.remove();
+    var bg=c.backgroundColor,clear=/, 0\)$/.test(bg)||/\/ 0\)$/.test(bg)||bg==='transparent',part=/rgba\(.*0?\.\d+\)$/.test(bg),line=parseFloat(c.borderTopWidth)>0&&!/, 0\)$/.test(c.borderTopColor)||c.boxShadow!=='none';
+    return {look:clear||part&&line?line?'outline':'link':'filled',bg:bg,color:c.color,radius:c.borderRadius,around:getComputedStyle(b.parentElement||b).color};}
   /** Size, bold, italic and colour: only for words that carry their own marker, which the page's CSS can point at. */
   function addWordStyle(bar,target,field){
     if(target.kind!=='section'||!field.hasAttribute('data-theme-field'))return;
@@ -40,6 +47,9 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     var dots=WORD_COLOR.map(function(x){var b=toolButton(x[1],function(){set({color:now.color===x[0]?null:x[0]});},false,'plus',''),dot=document.createElement('span'),probe=document.createElement('span');
       probe.style.cssText='display:none;color:'+x[2];(closest(field,SEC)||field).appendChild(probe);var shade=getComputedStyle(probe).color;probe.remove();
       dot.style.cssText='width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(31,30,27,.22);background:'+shade;b.textContent='';b.appendChild(dot);b.style.padding='0 5px';b.style.minWidth='28px';bar.appendChild(b);return [x[0],b,dot];});
+    var own=toolButton('Your own colour',function(){var piece=pieceOf(target,field);if(editing)editing();send(Object.assign({type:'PIECE_PANEL'},piece));},false,'plus',''),ownDot=document.createElement('span');
+    ownDot.style.cssText='width:18px;height:18px;border-radius:50%;background:'+(/^#/.test(now.color||'')?now.color:'conic-gradient(#e5484d,#f5d90a,#30a46c,#3e9bff,#8e4ec6,#e5484d)')+';box-shadow:'+(/^#/.test(now.color||'')?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');
+    own.textContent='';own.appendChild(ownDot);own.style.padding='0 5px';own.style.minWidth='28px';bar.appendChild(own);
     function paint(){sizes.forEach(function(s){isOn(s[1],(now.size||'M')===s[0]);});isOn(bold,now.bold==null?heavy:now.bold);isOn(italic,now.italic==null?slanted:now.italic);
       dots.forEach(function(d){var on=now.color===d[0];d[1].setAttribute('aria-pressed',on?'true':'false');d[2].style.boxShadow=(on?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');});requestAnimationFrame(placeTextBar);}
     paint();
@@ -85,7 +95,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     if(toolbar.childElementCount)toolbar.appendChild(divider());
     toolbar.appendChild(primary(toolButton('Done',function(){finish(false);})));toolbar.lastChild.style.border='0';
     place(hover,null,'');editingNode=field;editing=function(cancel){finish(cancel===true);};
-    send({type:'TEXT_EDIT_START',label:target.label||'Text',session:session});place(hover,null);draw();
+    send(Object.assign({type:'TEXT_EDIT_START',label:target.label||'Text',session:session},target.kind==='section'?pieceOf(target,field):{}));place(hover,null);draw();
     if(target.format!=='html'&&field.textContent!==originalValue)field.textContent=originalValue;else if(!held)field.innerHTML=originalHtml;
     field.setAttribute('contenteditable',target.format==='html'?'true':'plaintext-only');field.focus({preventScroll:true});
     var range;if(at)range=caretAt(field,at);else{range=document.createRange();range.selectNodeContents(field);}
