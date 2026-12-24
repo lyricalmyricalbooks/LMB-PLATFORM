@@ -5,4 +5,5 @@ export default {
   date: "2026-12-24",
   title: "Nobody loses what they paid for when the card company is slow",
   summary: "If the card company couldn't be reached just after a customer paid for a booking, ticket, rental, donation, visit pack or membership, the shop could treat it as unpaid and let it go. It now keeps it and looks again for up to a day. Your rentals list also shows every coming rental, however many unfinished ones there are, and an email that fails because of a fault on our side is tried again.",
+  links: [{ label: "Open Orders", tab: "orders" }],
 } satisfies AppUpdate;
