@@ -11,17 +11,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--rp-space-3);
-  padding: var(--rp-space-4);
+  padding: 20px;
   border-radius: var(--rp-radius-lg);
-  border: 1px solid var(--rp-border);
   background: var(--rp-surface);
-  transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.15s ease;
-}
-
-.rp-fold-row:hover {
-  border-color: var(--rp-border-strong);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .rp-fold-text {
@@ -33,15 +26,17 @@
 
 .rp-fold-title {
   margin: 0;
-  font-size: var(--rp-text-sm);
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--rp-text);
   text-wrap: balance;
 }
 
 .rp-fold-summary {
   margin: 0;
-  font-size: var(--rp-text-xs);
+  font-size: 13px;
   line-height: 1.45;
   color: var(--rp-text-muted);
   text-wrap: pretty;
@@ -58,6 +53,18 @@
   align-items: center;
   gap: 6px;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On a white card the button needs its own ground, like every other row button. */
+.rp:not(.studio-editor) .rp-fold-row .rp-fold-toggle {
+  min-height: 36px;
+  background: var(--rp-surface-2);
+}
+
+@media (pointer: coarse) {
+  .rp:not(.studio-editor) .rp-fold-row .rp-fold-toggle {
+    min-height: 44px;
+  }
 }
 
 .rp-fold-toggle:active {

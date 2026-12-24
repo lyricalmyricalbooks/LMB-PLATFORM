@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { useHandOver } from "./helper/handOver";
 import { Download, History, Minus, PackagePlus, Plus } from "lucide-react";
 import { adminApi } from "./api";
-import { useShopWords } from "./shopWords";
+import { copyWord, useShopWords } from "./shopWords";
 import { getOrdersCached } from "./ordersCache";
 import { inventoryApi, type InventoryLogEntry } from "./inventoryApi";
 import { CountStock, type CountItem } from "./CountStock";
@@ -332,7 +332,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <IconButton label={`Decrease stock of ${rowName(r)}`} disabled={busy || r.stock <= 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(r, -1)}><Minus size={14} aria-hidden /></IconButton>
-        <input className="rp-input rp-mono" style={{ width: 72, textAlign: "right" }} inputMode="numeric" aria-label={`Stock for ${rowName(r)}`}
+        <input className="rp-input" style={{ width: 72, textAlign: "right" }} inputMode="numeric" aria-label={`Stock for ${rowName(r)}`}
           value={drafts[r.id] ?? String(r.stock)} disabled={busy}
           onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}
           onBlur={() => commit(r)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") clearDraft(r.id); }} />
@@ -492,10 +492,10 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
         )}
         <label htmlFor="inv-low-stock-line">Low stock at</label>
-        <input id="inv-low-stock-line" className="rp-input rp-mono" type="number" min={0} inputMode="numeric" style={{ width: 64, textAlign: "right" }}
+        <input id="inv-low-stock-line" className="rp-input" type="number" min={0} inputMode="numeric" style={{ width: 64, textAlign: "right" }}
           value={thresholdDraft} aria-describedby="inv-low-stock-help"
           onChange={(e) => setThresholdDraft(e.target.value)} onBlur={saveThreshold} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
-        <span id="inv-low-stock-help">copies, for the whole shop.</span>
+        <span id="inv-low-stock-help">{copyWord(w, Number(thresholdDraft))}, for the whole shop.</span>
         <Checkbox label={`Show drafts & archived (${hiddenCount})`} checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
       </div>
       </div>

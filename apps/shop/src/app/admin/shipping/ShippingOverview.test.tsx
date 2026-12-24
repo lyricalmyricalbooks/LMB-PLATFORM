@@ -15,7 +15,7 @@ describe("shipping overview", () => {
     const issue = { id: "i1", severity: "block", label: "No price for the US", detail: "Add a zone.", profileId: "general-profile" } as any;
     const el = await render(h(ShippingOverview, { profiles, books: [{ id: "b" }], issues: [issue], liveRates: false, onFix, onOpenProfile: vi.fn(), onNewProfile: vi.fn(), onOpenProfiles: vi.fn(), onOpenCarrier: vi.fn() }));
     expect(el.textContent).toContain("1 thing stops customers buying");
-    expect(el.textContent).toContain("from $8.00");
+    expect(el.textContent).toContain("from CA$8.00");
     await act(async () => (el.querySelector('[aria-label="Fix: No price for the US"]') as HTMLElement).click());
     expect(onFix).toHaveBeenCalledWith(issue);
     expect(fromPrice({ zones: [] })).toBeNull();

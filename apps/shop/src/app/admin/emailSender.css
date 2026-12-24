@@ -48,7 +48,7 @@
 .rp .es-lead { overflow: hidden; }
 .rp .es-lead .rp-btile-media { margin: 0 0 -22px; }
 .rp .es-lead-mail { position: relative; flex: 1; overflow: hidden; min-height: 200px; border-radius: 16px 16px 0 0; background: var(--rp-surface); }
-.rp .es-lead-mail iframe { position: absolute; top: 0; left: 0; width: 200%; height: 520px; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; }
+.rp .es-lead-mail iframe { position: absolute; top: 0; left: 0; width: 200%; height: 800px; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; }
 .rp .es-moment ul { margin: 6px 0 0; padding: 0; list-style: none; }
 .rp .es-moment li { position: relative; display: flex; align-items: center; gap: 14px; }
 .rp .es-moment li + li { border-top: 1px solid var(--rp-divider); }

@@ -217,9 +217,12 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 .rp-initialstack { display: flex; }
 .rp-btile[data-tone="apricot"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-apricot); }
 .rp-btile[data-tone="mint"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-mint); }
+.rp-btile[data-tone="sky"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-sky); }
+.rp-btile[data-tone="lilac"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-lilac); }
 .rp-btile:not([data-tone]) .rp-initials[data-tone="plain"] { background: var(--rp-surface-inset); }
 .rp-btile:not([data-tone]) .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-surface); }
-.rp-initialstack .rp-initials + .rp-initials { margin-left: -10px; }
+/* Overlap no further than this: the next circle must not cut into two wide initials. */
+.rp-initialstack .rp-initials + .rp-initials { margin-left: -5px; }
 .rp-rowbar { display: block; width: 100%; height: 10px; }
 .rp-rowbar i { display: block; height: 100%; border-radius: 5px; background: var(--rp-chart); }
 
