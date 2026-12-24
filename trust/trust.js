@@ -17,8 +17,8 @@ export const PROMISES = Object.freeze([
   },
   {
     id: "canada",
-    title: "Your shop is stored in Canada",
-    words: "Each shop's records and photos are kept in Montréal. Some companies that help us, such as those that send email or run the AI, work in the United States or other countries. They get only what their job needs.",
+    title: "Your shop is stored mostly in Canada",
+    words: "Each shop's orders, customers and photos are kept in Montréal. Sign-in details and some stockroom records are kept in the United States. Some companies that help us, such as those that send email or run the AI, work in the United States or other countries. They get only what their job needs.",
     proof: { file: "setup/steps.js", pattern: 'REGION = "northamerica-northeast1"' },
   },
   {
@@ -104,7 +104,7 @@ export const RUNNING = Object.freeze([
 
 /** Everyone who handles press data for Colophon, and exactly what they handle. */
 export const COMPANIES = Object.freeze([
-  { name: "Google", handles: "Your shop's website, records and photos, and the sign-in you use. Hosted in Montréal." },
+  { name: "Google", handles: "Your shop's website, records and photos, kept in Montréal. Sign-in details and some stockroom records, kept in the United States." },
   { name: "Stripe", handles: "Your customers' card payments, into your own Stripe account. Colophon does not hold your money." },
   { name: "Google's AI service (only while AI is on for your shop)", handles: "Your question to the Helper and what the job needs, such as a product, a photo, a receipt or a message to answer. Never used to train AI." },
   { name: "Our email sender", handles: "Order and account emails sent in your shop's name: the recipient's address and the message." },

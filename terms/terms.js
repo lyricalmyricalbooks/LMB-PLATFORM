@@ -54,7 +54,7 @@ export const CHANGE_NOTICE_DAYS = 30;
  * CHANGE_NOTICE_DAYS ahead.
  */
 export const HELPERS = Object.freeze([
-  "Google Cloud and Google Workspace: keep each shop online, store its information, handle sign-in and send your shop's emails and ours. Work from Canada (Montréal), with some services, including email, in the United States.",
+  "Google Cloud and Google Workspace: keep each shop online, store its information, handle sign-in and send your shop's emails and ours. Work from Canada (Montréal). Sign-in, some stockroom records, email and some other services are in the United States.",
   "Google's AI service: runs the Helper and the writing tools, only while AI is on for your shop. It sees the question and what the job needs. Works from Google's data centres around the world.",
   "Stripe: takes card payments for your shop and for your Colophon plan. Works from the United States and Canada.",
   "Twilio: sends booking reminders by text, only for shops and clients who turn them on. It sees the mobile number and the message. Works from the United States.",
@@ -214,7 +214,7 @@ export const SECTIONS = Object.freeze([
       "We use your details because we need them to give you the service you signed up for, because the law makes us keep some records, and to protect Colophon from fraud.",
       "We email you about your account, your plan and your shop. Anything else, such as news about Colophon, only if you ask for it, and each of those emails has a way to stop them.",
       "We never sell your details, and we never show you or your shoppers advertising. Colophon's own pages use no advertising or tracking cookies. We count visits to our website by day and by where they came from, with no cookie, name or address.",
-      "Every shop runs on one shared Colophon system, stored in Canada. Each shop's information sits behind its own wall that no other shop can get through. To work out each shop's running cost, we count its use (pages served, files stored, jobs and emails) from our cloud provider's records, and nothing more. Some of the companies listed below work in the United States or other countries, where the laws may let officials see it.",
+      "Every shop runs on one shared Colophon system, stored mostly in Canada. Sign-in details and some stockroom records are kept in the United States. Each shop's information sits behind its own wall that no other shop can get through. To work out each shop's running cost, we count its use (pages served, files stored, jobs and emails) from our cloud provider's records, and nothing more. Some of the companies listed below work in the United States or other countries, where the laws may let officials see it.",
       `Each backup is kept for ${BACKUP_KEEP_DAYS} days, then deleted. If your shop is deleted, its backups are kept ${BACKUP_KEEP_DAYS} days more and then they are gone too.`,
       "Records of what happened in your shop are deleted after two years. Invoices and tax records are kept at least six years, as tax law asks.",
       "You can ask us for a copy of what we hold about you, or ask us to correct it or delete it. Write to us from your account page, and we answer within 30 days. These rights are yours wherever you live, in Canada or the United States, and asking never changes how we treat you.",

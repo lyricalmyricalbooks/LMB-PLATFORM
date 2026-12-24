@@ -326,7 +326,7 @@ and a shop not on the platform's Stripe, and one shop's trouble doesn't stop the
 ## Breach register (`breaches.js`, plan 8.6)
 
 Every privacy breach, whether or not it had to be reported: the day found, what happened, the shops and people
-affected, reported to the Privacy Commissioner yes/no, people told yes/no. Kept at least two years (`keepUntil`); there
+affected, reported to the Privacy Commissioner yes/no, people told yes/no. Kept at least five years, as Quebec asks (`keepUntil`); there
 is no way to delete an entry from here or its store (`breaches/<id>`). Marks and notes only add to its history. Each
 affected shop's history and audit log name the entry, not its details. Calls: `POST /api/control/breaches`,
 `/breaches/record`, `/breaches/update`.

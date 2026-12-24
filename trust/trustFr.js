@@ -18,7 +18,7 @@ export const PAGE_FR = Object.freeze({
 
 export const PROMISES_FR = Object.freeze({
   "own-copy": ["Votre boutique est séparée de toutes les autres", "Les produits, les commandes et les clients de chaque boutique sont dans un espace bien à part. Ils ne sont jamais mêlés à ceux d'une autre boutique, et personne d'une autre boutique ne peut y accéder."],
-  canada: ["Votre boutique est conservée au Canada", "Les dossiers et les photos de chaque boutique sont gardés à Montréal. Certaines entreprises qui nous aident, comme celles qui envoient les courriels ou font fonctionner l'IA, travaillent aux États-Unis ou dans d'autres pays. Elles reçoivent seulement ce que leur tâche demande."],
+  canada: ["Votre boutique est conservée surtout au Canada", "Les commandes, les clients et les photos de chaque boutique sont gardés à Montréal. Les renseignements de connexion et certains dossiers d'inventaire sont gardés aux États-Unis. Certaines entreprises qui nous aident, comme celles qui envoient les courriels ou font fonctionner l'IA, travaillent aux États-Unis ou dans d'autres pays. Elles reçoivent seulement ce que leur tâche demande."],
   cards: ["Nous ne voyons jamais les numéros de carte de vos clients", "Les données de carte vont directement à l'entreprise de paiement. Colophon ne les reçoit pas et ne les garde pas."],
   backups: ["Votre boutique est sauvegardée chaque nuit", `Une copie de votre boutique est enregistrée chaque nuit et gardée ${BACKUP_KEEP_DAYS} jours. Une fois par mois, nous en restaurons une dans une copie d'essai pour prouver que ça marche, puis nous l'effaçons.`],
   "keep-times": ["Nous ne gardons pas les dossiers plus longtemps qu'il le faut", "Les vieux journaux et demandes sont effacés selon un calendrier. Les commandes et les factures sont gardées au moins six ans, parce que l'impôt peut les demander."],
@@ -37,7 +37,7 @@ export const RUNNING_FR = Object.freeze({
 });
 
 export const COMPANIES_FR = Object.freeze({
-  Google: ["Google", "Le site, les dossiers et les photos de votre boutique, et la connexion que vous utilisez. Hébergés à Montréal."],
+  Google: ["Google", "Le site, les dossiers et les photos de votre boutique, gardés à Montréal. Les renseignements de connexion et certains dossiers d'inventaire, gardés aux États-Unis."],
   "Stripe": ["Stripe", "Les paiements par carte de vos clients, dans votre propre compte Stripe. Colophon ne détient pas votre argent."],
   "Google's AI service (only while AI is on for your shop)": ["Le service d'IA de Google (seulement quand l'IA est activée pour votre boutique)", "Votre question à l'Assistant et ce que la tâche demande, comme un produit, une photo, un reçu ou un message à répondre. Jamais utilisés pour entraîner une IA."],
   "Our email sender": ["Notre service de courriel", "Les courriels de commande et de compte envoyés au nom de votre boutique : l'adresse du destinataire et le message."],

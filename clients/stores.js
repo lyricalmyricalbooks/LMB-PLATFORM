@@ -287,7 +287,7 @@ export function firestoreRepairs(firestore) {
   };
 }
 
-/** breaches/<id>: the breach register (control-room/breaches.js). Never deleted from here; kept at least two years. */
+/** breaches/<id>: the breach register (control-room/breaches.js). Never deleted from here; kept at least five years. */
 export function firestoreBreaches(firestore) {
   return {
     get: (id) => firestore.get(`breaches/${id}`),

@@ -45,6 +45,6 @@ test("the French page says every promise and company the English one does", () =
   assert.deepEqual(Object.keys(RUNNING_FR), RUNNING.map((p) => p.id));
   assert.deepEqual(Object.keys(COMPANIES_FR), COMPANIES.map((c) => c.name));
   assert.equal(pageLanguage("?lang=fr"), "fr");
-  assert.match(renderTrust("fr"), /Votre boutique est conservée au Canada/);
+  assert.match(renderTrust("fr"), /Votre boutique est conservée surtout au Canada/);
   assert.doesNotMatch(renderTrust("fr"), /undefined/);
 });
