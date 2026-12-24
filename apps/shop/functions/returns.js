@@ -8,6 +8,17 @@ function checkReturnReview(order, current, revision, resolving = false) {
   if (resolving && (order.returnProgress?.state !== "inspected" || current?.state !== "inspected" ||
       !inspectedSummary(physicalLines(order), current.inspection))) fail("Reload and check the inspection before resolving the return.");
 }
+/**
+ * The return label the shop uploaded for this order (ReturnWorkbench): only a PDF or picture in this order's own private
+ * folder, `return-labels/{orderId}/`. The customer gets it through the server (orderPapers.js), never a link to the file.
+ */
+const LABEL_TYPES = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg" };
+function returnLabelFile(orderId, raw) {
+  if (!raw || typeof raw !== "object" || !orderId) return null;
+  const type = Object.hasOwn(LABEL_TYPES, String(raw.type)) ? String(raw.type) : "";
+  const folder = `return-labels/${orderId}/`, path = String(raw.path || "");
+  return type && path.startsWith(folder) && /^[A-Za-z0-9_-]{1,80}\.(pdf|png|jpe?g)$/.test(path.slice(folder.length)) ? { path, type } : null;
+}
 function returnTransition(order, current, action, input, now, actor) {
   if (action === "dismiss") {
     if (order.customerRequest?.type !== "return" || order.customerRequest.status !== "open" ||
@@ -15,6 +26,15 @@ function returnTransition(order, current, action, input, now, actor) {
       fail("Reload the order before closing this request.");
     }
     return { state: "closed", closedFrom: "requested", closedAt: now, updatedAt: now, actor };
+  }
+  // A label added, swapped or taken away while the parcel is still to come. `label: null` takes it away.
+  if (action === "label") {
+    if (current?.state !== "approved" || order.customerRequest?.type !== "return" || order.customerRequest.status !== "open") fail("A return label can only be added while you wait for the parcel. Refresh the order.");
+    const { label: _old, ...rest } = current;
+    if (input.label === null) return { ...rest, updatedAt: now, actor };
+    const label = returnLabelFile(input.orderId, input.label);
+    if (!label) fail("That label can't be used. Upload a PDF or a picture.");
+    return { ...rest, label: { ...label, addedAt: now }, updatedAt: now, actor };
   }
   if (!["approved", "rejected", "received", "inspected", "closed"].includes(action)) fail("Invalid return action.");
   if (order.customerRequest?.type !== "return") fail("This order has no return request.");
@@ -35,7 +55,9 @@ function returnTransition(order, current, action, input, now, actor) {
     if (!physicalLines(order).length) fail("This order has no physical books to return. Use the refund workflow instead.");
     const instructions = String(input.instructions || "").trim();
     if (!instructions || instructions.length > 3000) fail("Enter return instructions (up to 3000 characters).");
-    return { ...next, instructions, approvedAt: now };
+    const label = input.label ? returnLabelFile(input.orderId, input.label) : null;
+    if (input.label && !label) fail("That label can't be used. Upload a PDF or a picture.");
+    return { ...next, instructions, ...(label ? { label: { ...label, addedAt: now } } : {}), approvedAt: now };
   }
   if (action === "rejected" && state === "requested") {
     const instructions = String(input.instructions || "").trim();
@@ -62,7 +84,9 @@ function returnTransition(order, current, action, input, now, actor) {
   fail("The return changed or this step is out of order. Refresh the order.");
 }
 function publicReturn(current) {
-  return Object.fromEntries(["state", "instructions", "approvedAt", "rejectedAt", "closedAt", "receivedAt", "inspectedAt", "updatedAt"].filter(key => current?.[key] !== undefined).map(key => [key, current[key]]));
+  return Object.fromEntries(["state", "instructions", "approvedAt", "rejectedAt", "closedAt", "receivedAt", "inspectedAt", "updatedAt"].filter(key => current?.[key] !== undefined).map(key => [key, current[key]])
+    // Only that there is one, and since when: where the file lives stays with the shop.
+    .concat(current?.label ? [["label", { addedAt: current.label.addedAt || current.updatedAt || "" }]] : []));
 }
 const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "completed", "picked_up", "collected"];
 const dispatched = order => DISPATCHED.includes(String(order.fulfillmentStatus || "").toLowerCase()) || DISPATCHED.includes(String(order.status || "").toLowerCase());
@@ -95,4 +119,4 @@ function returnRestockItems(order, returnCase) {
     return { id: row.id, variantId: row.variantId, quantity: row.restockQuantity ?? (row.condition === "resellable" ? row.quantity : 0), ...components };
   }).filter(row => row.quantity > 0);
 }
-module.exports = { checkReturnReview, physicalLines, returnTransition, publicReturn, returnRestockItems, unsentItems };
+module.exports = { LABEL_TYPES, returnLabelFile, checkReturnReview, physicalLines, returnTransition, publicReturn, returnRestockItems, unsentItems };

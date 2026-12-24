@@ -39,7 +39,7 @@ test("with returns on, a paid, shipped order may ask within the window after del
 });
 
 test("records trim and cap what the shopper typed", () => {
-  expect(orderRequestRecord("cancel", " x".repeat(800), "t").message.length).toBe(1000);
+  expect(orderRequestRecord("cancel", " x".repeat(800), null, "t").message.length).toBe(1000);
   expect(privacyRequestRecord("A@B.CO", "delete", "", "t")).toEqual({ email: "a@b.co", type: "delete", message: "", status: "open", createdAt: "t" });
   expect(privacyRequestRecord("nope", "delete")).toBeNull();
   expect(privacyRequestRecord("a@b.co", "wipe")).toBeNull();

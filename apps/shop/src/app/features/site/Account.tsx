@@ -577,7 +577,8 @@ function AccountContent() {
           )}
 
           {view === "order" && (shownOrder ? (
-            <OrderView key={shownOrder.id} order={shownOrder} design={design} books={books} formatPrice={formatPrice} returns={settings?.returns}
+            <OrderView key={shownOrder.id} order={shownOrder} design={design} books={books} formatPrice={formatPrice} settings={settings}
+              onUpdated={next => { setOrders(list => list.map(o => (o.id === next.id ? next : o))); setOneOrder(one => (one?.id === next.id ? { id: next.id, order: next } : one)); }}
               downloads={digitalItems[shownOrder.id] || []} onDownload={handleDownloadDigitalAsset} onBuyAgain={buyAgain} />
           ) : loadingData || oneOrder?.id !== orderId ? waiting : ordersError ? failed : (
             <div className="fm-acct-sec fm-acct-empty">

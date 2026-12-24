@@ -6,6 +6,10 @@
 
 const { isPaymentId, isCheckoutId } = require("./payments/ids");
 const { providerName } = require("./payments");
+const { REASON_WORDS, WANT_WORDS } = require("./shared/orderChanges");
+
+// "Arrived damaged. Would like: money back", for the owner's email and the order's history.
+const wishWords = (record) => [REASON_WORDS[record?.reason]?.[0], WANT_WORDS[record?.wants] ? `Would like: ${WANT_WORDS[record.wants][0].toLowerCase()}` : ""].filter(Boolean).join(". ");
 
 function orderRequestActions({
   db, admin, crypto, ADMIN_TO, orderAdminUrl, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
@@ -265,7 +269,7 @@ function orderRequestActions({
         }
         problem = orderRequestProblem(order, type, { returns });
         if (problem) return;
-        const record = orderRequestRecord(type, message);
+        const record = orderRequestRecord(type, message, req.body);
         if (type === "return" && req.body.returnItems !== undefined) {
           const items = require("./shared/returnRequests").requestedItems(order, req.body.returnItems);
           if (!items) { problem = "invalid_items"; return; }
@@ -274,7 +278,7 @@ function orderRequestActions({
         tx.update(orderRef, {
           customerRequest: record,
           updatedAt: record.createdAt,
-          activity: [...(order.activity || []), { type: "event", message: `Customer asked to ${type === "cancel" ? "cancel this order" : "return this order"}${record.message ? `: "${record.message}"` : "."}`, createdAt: record.createdAt }],
+          activity: [...(order.activity || []), { type: "event", message: `Customer asked to ${type === "cancel" ? "cancel this order" : "return this order"}${wishWords(record) ? ` (${wishWords(record)})` : ""}${record.message ? `: "${record.message}"` : "."}`, createdAt: record.createdAt }],
         });
         order = { ...order, customerRequest: record };
       });
@@ -289,7 +293,7 @@ function orderRequestActions({
         secret: RESEND_API_KEY.value(),
         to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO),
         subject: `${request.type === "cancel" ? "Cancellation" : "Return"} request · order ${orderId}`,
-        html: `<p>${escapeHtml(order.customer?.name || order.customer?.email || "A customer")} asked to <strong>${request.type === "cancel" ? "cancel" : "return"}</strong> order <strong>${escapeHtml(orderId)}</strong>.</p>${request.message ? `<blockquote>${escapeHtml(request.message)}</blockquote>` : ""}<p><a href="${escapeHtml(orderAdminUrl(orderId))}">Open the order</a> to answer it. Refunds and cancellations are done from the order as usual; mark the request handled when you have replied.</p>`,
+        html: `<p>${escapeHtml(order.customer?.name || order.customer?.email || "A customer")} asked to <strong>${request.type === "cancel" ? "cancel" : "return"}</strong> order <strong>${escapeHtml(orderId)}</strong>.</p>${wishWords(request) ? `<p>${escapeHtml(wishWords(request))}.</p>` : ""}${request.message ? `<blockquote>${escapeHtml(request.message)}</blockquote>` : ""}<p><a href="${escapeHtml(orderAdminUrl(orderId))}">Open the order</a> to answer it. Refunds and cancellations are done from the order as usual; mark the request handled when you have replied.</p>`,
       }).catch(err => console.warn("order request email failed:", err.message));
       res.status(200).json({ order: publicOrderView(orderId, order) });
     } catch (err) {

@@ -136,6 +136,8 @@ const { shopEmails } = require("./shopEmails");
 const { digitalDownloadEndpoint } = require("./digitalDownloadEndpoint");
 const { privacyActions } = require("./privacyRequests");
 const { orderRequestActions } = require("./orderRequests");
+const { orderChangeActions } = require("./orderAddress");
+const { orderPaperActions } = require("./orderPapers");
 const { shippingLabelEndpoints } = require("./shippingLabels");
 const { publicErrorMessage } = require("./publicErrors");
 const { reserveStock, releaseStock, StockHoldError, holdOwner, holdLimitsFrom } = require("./stockHolds");
@@ -2273,6 +2275,14 @@ const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTr
   releaseGiftCards, releaseStock, requireAdmin, sendEmail: lateSendEmail, siteLink, stripePaymentTaken,
 });
 
+// A shopper changes the address on their own order until it is packed, and fetches its receipt and return label.
+const { handleOrderAddress } = orderChangeActions({ db, admin, hitLimit, LIMITS, ADMIN_TO: () => ADMIN_TO(), claimEmailSend, sendEmail: lateSendEmail, secret: () => RESEND_API_KEY.value(), escapeHtml, orderRequestIdentity, publicOrderView,
+  orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`) });
+const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
+  db, hitLimit, LIMITS, canViewOrder, orderRequestKey, orderRequestIdentity, shopName: () => shopConfig.senderName, zone: () => shopTimeZone(),
+  bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`),
+});
+
 const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey });
 // Send by email (gap list item 12): read at call time, since sendEmail is reassigned by the handler tests.
 const paymentLinkEmailDeps = async () => ({
@@ -2725,6 +2735,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   cancelOrder: handleCancelOrder,
   resolvePaymentMismatch: handleResolveMismatch,
   orderRequest: handleOrderRequest,
+  orderAddress: handleOrderAddress,
+  orderReceipt: handleOrderReceipt,
+  returnLabel: handleReturnLabel,
   stockistPricing: handleStockistPricing,
   membershipPricing: handleMembershipPricing,
   stockistStatus: handleStockistStatus,
@@ -3572,7 +3585,7 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
   if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
   const user = await requireAdmin(req, res);
   if (!user) return;
-  const { orderId, action, instructions, inspection, swaps } = req.body || {};
+  const { orderId, action, instructions, inspection, swaps, label } = req.body || {};
   if (typeof orderId !== "string" || !orderId || orderId.length > 64 || orderId.includes("/")) return res.status(400).json({ error: "Invalid order ID." });
   try {
     const progress = await db.runTransaction(async tx => {
@@ -3606,10 +3619,10 @@ exports.manageReturn = onBrowserRequest({}, async (req, res) => {
         });
         return progress;
       }
-      const next = returnTransition(order, ops.returnCase, action, { instructions, inspection }, now, user.email || user.uid);
+      const next = returnTransition(order, ops.returnCase, action, { orderId, instructions, inspection, label }, now, user.email || user.uid);
       if (next === ops.returnCase) return publicReturn(next);
       const progress = publicReturn(next);
-      tx.set(opsRef, { ...ops, returnCase: next, updatedAt: now, activity: [...(ops.activity || []), { type: "event", message: `Return ${action}.`, createdAt: now, actor: user.email || user.uid }] });
+      tx.set(opsRef, { ...ops, returnCase: next, updatedAt: now, activity: [...(ops.activity || []), { type: "event", message: action === "label" ? `Return label ${label ? "added" : "taken away"}.` : `Return ${action}.`, createdAt: now, actor: user.email || user.uid }] });
       tx.update(orderRef, { returnProgress: progress, customerRequest: { ...order.customerRequest, status: ["rejected", "closed"].includes(next.state) ? "handled" : "open" }, updatedAt: now });
       return progress;
     });
@@ -3896,6 +3909,14 @@ const DEFAULT_NOTIFICATIONS = {
   request_received: {
     subject: "We got your request for order {{order_id}}",
     body: "Hi {{customer_name}},\n\nThanks for letting us know. We received your request to {{request}} order {{order_id}}, and we'll reply by email soon with the next steps.",
+    buttonText: "View your order",
+    signoff: "Best,\nThe {{shop_name}} team",
+    enabled: true
+  },
+  // Better customer accounts, stage 3: the shop agreed to a return or said no, or added the label for the parcel.
+  return_answer: {
+    subject: "About your return, order {{order_id}}",
+    body: "Hi {{customer_name}},\n\nWe've looked at your request to return something from order {{order_id}}.\n\n{{answer}}",
     buttonText: "View your order",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true
@@ -4772,6 +4793,29 @@ async function handleOrderUpdated(event) {
         });
       } catch (err) {
         console.error("Request received email failed", err);
+      }
+    }
+
+    // 2b2b. The shop answered a return, or added the label for the parcel: the shopper reads the shop's own words and
+    // finds the label on their order page. One email per answer (and one for a label added afterwards).
+    const answered = after.returnProgress, was = before.returnProgress;
+    const newAnswer = ["approved", "rejected"].includes(answered?.state) && was?.state !== answered.state;
+    const newLabel = answered?.state === "approved" && answered.label?.addedAt && answered.label.addedAt !== was?.label?.addedAt;
+    if ((newAnswer || newLabel) && after.customer?.email && notificationSettings.return_answer?.enabled !== false) {
+      const language = emailFrench.emailLanguage(after);
+      const labelLine = !answered.label ? "" : language === "fr" ? "Votre étiquette de retour est prête à imprimer sur la page de votre commande." : "Your return label is ready to print on your order page.";
+      const compiled = compileEmailTemplate("return_answer", notificationSettings, {
+        customer_name: after.customer?.name || "there",
+        order_id: after.orderId || orderId,
+        answer: [newAnswer ? answered.instructions : "", labelLine].filter(Boolean).join("\n\n"),
+        button_url: await trackUrl(),
+      }, "", { language });
+      try {
+        await sendOrderEmailOnce(orderId, newAnswer ? `return_${answered.state}_${answered.approvedAt || answered.rejectedAt || ""}` : `return_label_${answered.label.addedAt}`, {
+          to: after.customer.email, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value(),
+        });
+      } catch (err) {
+        console.error("Return answer email failed", err);
       }
     }
 

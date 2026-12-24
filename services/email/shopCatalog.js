@@ -121,6 +121,11 @@ export const DEFAULT_WORDS = Object.freeze({
     "body": "Hi {{customer_name}},\n\nThanks for letting us know. We received your request to {{request}} order {{order_id}}, and we'll reply by email soon with the next steps.",
     "buttonText": "View your order"
   },
+  "return_answer": {
+    "subject": "About your return, order {{order_id}}",
+    "body": "Hi {{customer_name}},\n\nWe've looked at your request to return something from order {{order_id}}.\n\n{{answer}}",
+    "buttonText": "View your order"
+  },
   "payment_failed": {
     "subject": "Your payment for order {{order_id}} didn't go through",
     "body": "Hi {{customer_name}},\n\nYour bank let us know that the {{total_price}} payment for order {{order_id}} didn't go through, so the order isn't paid yet.\n\nIf you'd still like it, reply to this email and we'll help you pay another way.",
@@ -151,6 +156,7 @@ const ROWS = [
   ["cancelled", "Order cancelled", "orders", "The shop cancels an order", "shopper", { template: "order_cancelled", kinds: ["cancelled"] }],
   ["refunded", "Refund", "orders", "The shop refunds an order", "shopper", { template: "order_refunded", kinds: ["refunded", "partialRefund_", "latePaymentRefund_"] }],
   ["request-received", "Return or cancel request received", "orders", "A shopper asks to return or cancel", "shopper", { template: "request_received", kinds: ["request-received", "request_"] }],
+  ["return-answer", "Answer to a return", "orders", "The shop agrees to a return, says no or adds the label", "shopper", { template: "return_answer", kinds: ["return-answer", "return_"] }],
   ["order-link", "Secure link to an order", "orders", "A shopper asks for a link to follow their order", "shopper", { kinds: ["order-link"] }],
   ["review-request", "Asking for a review", "orders", "Some days after shipping, once the shop turns it on", "shopper", { template: "review_request", kinds: ["review-request"] }],
   ["till-receipt", "Receipt from the Till", "orders", "The shop emails a buyer a receipt after a sale in person", "shopper", { kinds: ["tillReceipt"] }],

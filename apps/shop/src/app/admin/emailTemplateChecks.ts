@@ -10,7 +10,7 @@ import { BANK_TRANSFER_FULL, HOME_CARRIER, MONEY_SIGN, SAMPLE_CARRIER_SERVICE } 
 export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
-  | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "payment_failed"
+  | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "return_answer" | "payment_failed"
   | "order_picked_up" | "still_thinking" | "price_drop" | "first_hello" | "missed_you";
 
 export type TemplateFields = {
@@ -33,6 +33,7 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   delivery_update: ["customer_name", "order_id", "status", "tracking_carrier", "tracking_number", "tracking_url", "shop_name"],
   carrier_delivery_update: ["customer_name", "order_id", "status", "tracking_carrier", "tracking_number", "tracking_url", "shop_name"],
   request_received: ["customer_name", "order_id", "request", "shop_name"],
+  return_answer: ["customer_name", "order_id", "answer", "shop_name"],
   payment_failed: ["customer_name", "order_id", "total_price", "shop_name"],
   order_picked_up: ["customer_name", "order_id", "shop_name"],
   contact_reply: ["customer_name", "email", "shop_name"],
@@ -59,6 +60,7 @@ const requiredLines = (templateId: TemplateId, language: EmailLanguage) =>
 const SAMPLE: Record<string, string> = {
   items_list: "1 × Canvas tote bag",
   request: "return",
+  answer: "That's fine. Pack it well, print the label and drop it at any post office by the end of next week.",
   item_title: "Canvas tote bag", item_price: `${MONEY_SIGN}35.00`, price_off: `${MONEY_SIGN}9`,
   book_titles: "Canvas tote bag", customer_name: "Maya Chen", order_id: "A1042", tracking_carrier: HOME_CARRIER, tracking_number: "123456789012",
   total_price: `${MONEY_SIGN}45.00`, payment_method: BANK_TRANSFER_FULL, email: "maya@example.com", status: "out for delivery",

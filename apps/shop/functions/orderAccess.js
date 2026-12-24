@@ -49,6 +49,7 @@ function publicOrderView(id, order) {
     if (out.partShipments.length) out.outstandingParcel = outstandingParcel(order, out.partShipments);
   }
   if (order.returnProgress) out.returnProgress = pick(order.returnProgress, ["state", "instructions", "approvedAt", "receivedAt", "inspectedAt", "rejectedAt", "closedAt", "updatedAt"]);
+  if (order.returnProgress?.label) out.returnProgress.label = pick(order.returnProgress.label, ["addedAt"]);
   // An exchange completes the return without a refund. Never forward staff identity or inventory data.
   if (out.returnProgress?.state === "completed" && Array.isArray(order.exchanges) && order.exchanges.length) {
     const exchange = order.exchanges.at(-1);

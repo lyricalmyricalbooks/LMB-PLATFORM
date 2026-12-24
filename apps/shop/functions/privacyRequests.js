@@ -348,6 +348,11 @@ function privacyActions({
       const photoPaths = data.visits.flatMap(d => (d.data()?.photos || []).map(p => p?.path)).filter(p => typeof p === "string" && /^client-photos\/[0-9a-f]{64}\/[A-Za-z0-9._-]{1,120}$/.test(p));
       // And the files kept with them on the client card (only paths inside the client-files folder).
       const filePaths = (data.clientFiles || []).map(d => d.data()?.path).filter(p => typeof p === "string" && /^client-files\/[0-9a-f]{64}\/[A-Za-z0-9._-]{1,120}$/.test(p));
+      // And the return labels on their orders, which carry their address (only paths inside the return-labels folder).
+      for (const d of data.operations) {
+        const path = d.data()?.returnCase?.label?.path;
+        if (typeof path === "string" && path.startsWith(`return-labels/${d.id}/`) && /^return-labels\/[^/]{1,64}\/[A-Za-z0-9_-]{1,80}\.(pdf|png|jpe?g)$/.test(path)) filePaths.push(path);
+      }
       for (const d of [...data.alerts, ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows, ...data.waiting, ...data.forms, ...data.visits, ...(data.clientFiles || []), ...(data.customerNotes || []), ...(data.helperNotes || [])]) ops.push(b => b.delete(d.ref));
       // A pack never paid for is just a card page that was opened: it goes. A paid one is a payment record, kept like a
       // card-paid booking (its name and email; it holds nothing else about the person).

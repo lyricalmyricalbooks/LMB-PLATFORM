@@ -640,6 +640,25 @@ describe("notification fixes from the email review", () => {
     expect(toReader(on)[0].html).toContain("T1");
   });
 
+  test("the shop's answer to a return goes out once, in its own words, and a label added later once more", async () => {
+    const asked = order({ paymentStatus: "paid", customerRequest: { type: "return", status: "open", createdAt: "2026-12-24T10:00:00.000Z" } });
+    const yes = { ...asked, returnProgress: { state: "approved", instructions: "Pack it well <b>please</b>", approvedAt: "t1" } };
+    const app = harness({ gmailFails: false });
+    await app.exports.onOrderUpdated(updated(asked, yes));
+    await app.exports.onOrderUpdated(updated(asked, yes));
+    expect(toReader(app)).toHaveLength(1);
+    expect(toReader(app)[0].html).toContain("Pack it well &lt;b&gt;please");
+    expect(toReader(app)[0].html).not.toContain("label is ready");
+    const labelled = { ...yes, returnProgress: { ...yes.returnProgress, label: { addedAt: "t2" } } };
+    await app.exports.onOrderUpdated(updated(yes, labelled));
+    await app.exports.onOrderUpdated(updated(labelled, { ...labelled, returnProgress: { ...labelled.returnProgress, state: "received" } }));
+    expect(toReader(app)).toHaveLength(2);
+    expect(toReader(app)[1].html).toContain("label is ready to print");
+    const quiet = harness({ gmailFails: false, docs: notif({ return_answer: { enabled: false } }) });
+    await quiet.exports.onOrderUpdated(updated(asked, yes));
+    expect(toReader(quiet)).toHaveLength(0);
+  });
+
   test("a shopper's return or cancel request is acknowledged once, and turning it off stops it (25.7)", async () => {
     const paid = order({ paymentStatus: "paid" });
     const request = { type: "return", message: "Wrong size", status: "open", createdAt: "2026-11-04T10:00:00.000Z" };

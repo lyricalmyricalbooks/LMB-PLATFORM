@@ -1402,6 +1402,8 @@ const order = (n: number, status: string, name: string) => ({
 });
 const ORDERS = [order(1, "paid", "Ada Example"), { ...order(2, "paid", "Ben Example"), locale: "fr-CA" } as any, order(3, "shipped", "Cleo Example")];
 
+// Read once here: opening a page rewrites the address.
+const RETURN_SAMPLE = new URLSearchParams(location.search).get("return");
 // One open order with its address reviewed, two lines and a parcel already sent ahead (Send part now, plan 24.5).
 function orderDetail(id: string) {
   const base: any = ORDERS.find((o) => o.id === id);
@@ -1412,6 +1414,17 @@ function orderDetail(id: string) {
     ...(id === "o2" ? { partShipments: [{ id: "p1", lines: [{ line: 0, title: "Salt Hours", quantity: 1 }], trackingCarrier: "Canada Post", trackingNumber: "7023 1100 0045", trackingUrl: "", shippedAt: new Date(Date.now() - 86_400_000).toISOString() }] } : {}),
   };
   o.operations = { addressReviewed: addressKey(o) };
+  // `?return=asked` (or `approved`) opens the shipped order with a return on it: what went wrong, the wish and the label row.
+  const asked = RETURN_SAMPLE;
+  if (id === "o3" && asked) {
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    o.customerRequest = { type: "return", status: asked === "asked" ? "open" : "handled", createdAt: at, items: [{ index: 0, quantity: 2 }], reason: "damaged", wants: "gift_card", message: "The corner was bent when I opened the box." };
+    if (asked !== "asked") {
+      const label = { path: "return-labels/o3/label-sample.pdf", type: "application/pdf" };
+      o.returnProgress = { state: "approved", approvedAt: at, updatedAt: at, instructions: "Wrap it well and use the label.", label: { addedAt: at } };
+      o.operations.returnCase = { state: "approved", instructions: o.returnProgress.instructions, label };
+    }
+  }
   return o;
 }
 

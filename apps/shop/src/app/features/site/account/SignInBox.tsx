@@ -89,7 +89,7 @@ export function SignInBox({ design, email: known = "", page = false, close, onSi
   return (
     <div className="fm-signin">
       {sent ? <>
-        <div className="fm-signin-top"><Heading id="fm-signin-title">{copy("accountCodeTitle")}</Heading>{close}</div>
+        <div className="fm-side-top"><Heading id="fm-signin-title">{copy("accountCodeTitle")}</Heading>{close}</div>
         <p role="status">{before}<strong data-clarity-mask="true">{sent.email}</strong>{after}</p>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (code.length === 6) void check(code); else field.current?.focus(); }}>
           <div className="fm-signin-code" data-wrong={problem ? "" : undefined}>
@@ -106,7 +106,7 @@ export function SignInBox({ design, email: known = "", page = false, close, onSi
         </div>
       </> : <>
         <div {...(page ? regionProps("accountIntro") : {})}>
-          <div className="fm-signin-top"><Heading id="fm-signin-title">{copy("accountSignInTitle")}</Heading>{close}</div>
+          <div className="fm-side-top"><Heading id="fm-signin-title">{copy("accountSignInTitle")}</Heading>{close}</div>
           <p className="fm-acct-soft">{copy("accountSubtitle")}</p>
         </div>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (email.trim()) void send(email.trim()); }}>

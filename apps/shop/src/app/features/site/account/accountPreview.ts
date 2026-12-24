@@ -34,7 +34,7 @@ export function sampleOrders(books: any[], now = Date.now()): any[] {
   };
   return [
     order("SMPL-104218", 4, [[0, 1], [1, 2]], { status: "completed", fulfillmentStatus: "shipped", shippedAt: at(2), trackingCarrier: "Canada Post", trackingNumber: "7316004822914", shippingEstimate: { days: "3-5" } }),
-    order("SMPL-103977", 58, [[2, 1], [3, 1]], { status: "completed", fulfillmentStatus: "delivered", shippedAt: at(56), deliveredAt: at(52) }),
+    order("SMPL-103977", 16, [[2, 1], [3, 1]], { status: "completed", fulfillmentStatus: "delivered", shippedAt: at(14), deliveredAt: at(9) }),
     order("SMPL-102640", 131, [[4, 1]], { status: "completed", fulfillmentStatus: "delivered", shippedAt: at(130), deliveredAt: at(126) }),
     order("SMPL-101905", 214, [[5, 2]], { status: "completed", fulfillmentStatus: "delivered", shippedAt: at(212), deliveredAt: at(208) }),
   ];

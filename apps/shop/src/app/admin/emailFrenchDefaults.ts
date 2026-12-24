@@ -76,6 +76,12 @@ export const FRENCH_DEFAULTS: Record<string, FrenchFields> = {
     "buttonText": "Voir votre commande",
     "signoff": "Bonne journée,\nL'équipe {{shop_name}}"
   },
+  "return_answer": {
+    "subject": "Au sujet de votre retour, commande {{order_id}}",
+    "body": "Bonjour {{customer_name}},\n\nNous avons étudié votre demande de retour pour la commande {{order_id}}.\n\n{{answer}}",
+    "buttonText": "Voir votre commande",
+    "signoff": "Bonne journée,\nL'équipe {{shop_name}}"
+  },
   "payment_failed": {
     "subject": "Le paiement de votre commande {{order_id}} n'est pas passé",
     "body": "Bonjour {{customer_name}},\n\nVotre banque nous a indiqué que le paiement de {{total_price}} pour la commande {{order_id}} n'est pas passé : la commande n'est donc pas encore payée.\n\nSi vous la voulez toujours, répondez à ce courriel et nous vous aiderons à payer autrement.",

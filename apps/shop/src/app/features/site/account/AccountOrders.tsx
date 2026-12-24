@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { Download } from "lucide-react";
 import { getTrackingUrl } from "../../../lib/tracking";
 import type { DigitalEntry } from "../digitalLine";
 import { orderLineNotes } from "../orderLineNotes";
 import { orderChargedTotal, orderGiftCardRows, orderMoney } from "../orderMoney";
-import { accountRequestLine, cancellationUpdate, REQUESTS_ANCHOR, returnTime } from "../OrderRequests";
+import { accountRequestLine, cancellationUpdate, requestTimeline, returnTime } from "../orderRequestRules";
 import { orderStage, orderStep, statusCopyKey, trackLink } from "../orderStatus";
 import { getCopy } from "../storeCopy";
 import { regionProps } from "../storefrontRegions";
+import { accountChoices, addressChangeProblem } from "../../../../shared/orderChanges";
 import { AccountPhoto } from "./AccountPhoto";
+import { OrderPanel, type OrderPanelKind } from "./OrderPanels";
+import { hasReceipt, hasReturnLabel, PaperButton } from "./PaperButton";
 import { type Copy, expectedDay, orderDayLine, orderPath, orderTitle, showsProgress, stepKey, stepKeys } from "./accountRules";
 
 type Shared = { design: any; books: any[]; formatPrice: (n: number) => string };
@@ -88,8 +91,8 @@ export function OrderCards({ orders, design, books, formatPrice, first, onBuyAga
 }
 
 /** One order: what was bought, what it cost, where it went, and what can still be done about it. */
-export function OrderView({ order, design, books, formatPrice, returns, downloads, onDownload, onBuyAgain }: Shared & {
-  order: any; returns: any; downloads: DigitalEntry[]; onDownload: (order: any, itemId: string, variantId: string, file: number) => void; onBuyAgain: (order: any) => void;
+export function OrderView({ order, design, books, formatPrice, settings, downloads, onDownload, onBuyAgain, onUpdated }: Shared & {
+  order: any; settings: any; onUpdated: (order: any) => void; downloads: DigitalEntry[]; onDownload: (order: any, itemId: string, variantId: string, file: number) => void; onBuyAgain: (order: any) => void;
 }) {
   const copy: Copy = (key, vars) => getCopy(design, key, vars);
   const o = order;
@@ -99,6 +102,10 @@ export function OrderView({ order, design, books, formatPrice, returns, download
   const delivered = orderStage(o) === "active" && orderStep(o) === 3;
   const moving = orderStage(o) === "active" && showsProgress(o);
   const row = (label: string, value: string, key?: string): ReactNode => <div key={key || label}><dt>{label}</dt><dd translate="no">{value}</dd></div>;
+  const [panel, setPanel] = useState<OrderPanelKind | null>(null);
+  const ask = accountRequestLine(o, settings?.returns);
+  const canReturn = ask?.kind === "ask" && ask.return;
+  const canMove = addressChangeProblem(o, { allowed: accountChoices(settings?.accountChoices).changeAddress }) === null;
   const digital = o.paymentStatus === "paid" ? downloads : [];
   return (
     <>
@@ -129,10 +136,12 @@ export function OrderView({ order, design, books, formatPrice, returns, download
           <div className="fm-acct-under">
             <div className="fm-acct-acts">
               {moving && <Link {...regionProps("accountTrackOrder")} to={trackLink(o)} className="fm-track-btn">{copy("accountTrackOrder")}</Link>}
-              {orderStage(o) !== "awaiting_payment" && (o.items?.length || 0) > 1 && <button type="button" {...regionProps("accountBuyAgain")} className="fm-track-btn fm-track-btn-ghost" onClick={() => onBuyAgain(o)}>{copy("accountBuyAgainAll")}</button>}
-              {!moving && <Link {...regionProps("accountTrackOrder")} to={trackLink(o)} className="fm-acct-u">{copy("accountOrderPage")}</Link>}
+              {canReturn && <button type="button" {...regionProps("accountRequests")} className={moving ? "fm-track-btn fm-track-btn-ghost" : "fm-track-btn"} onClick={() => setPanel("return")}>{copy("trackReqReturn")}</button>}
+              {hasReceipt(o) && <PaperButton design={design} order={o} paper="orderReceipt" />}
+              {!moving && !delivered && <Link {...regionProps("accountTrackOrder")} to={trackLink(o)} className="fm-track-btn fm-track-btn-ghost">{copy("accountOrderPage")}</Link>}
             </div>
-            <OrderAsks order={o} copy={copy} returns={returns} />
+            <OrderAsks order={o} design={design} copy={copy} returns={settings?.returns} onCancel={() => setPanel("cancel")}
+              onBuyAgain={orderStage(o) !== "awaiting_payment" && (o.items?.length || 0) > 1 ? () => onBuyAgain(o) : undefined} />
           </div>
           {digital.length > 0 && (
             <section {...regionProps("accountDownloads")} className="fm-acct-sec fm-acct-part">
@@ -157,13 +166,15 @@ export function OrderView({ order, design, books, formatPrice, returns, download
             {row(copy("accountLogisticsFee"), money(o.shipping))}
             {o.discount > 0 && row(copy("summaryDiscount"), `-${money(o.discount)}`)}
             {o.tax > 0 && row(copy("summaryTax"), money(o.tax))}
+            {o.tip > 0 && row(copy("coTipRow"), money(o.tip))}
             {orderGiftCardRows(o).map((card, n) => row(getCopy(design, "coGiftCardSummary", { last4: card.last4 }), `-${money(card.cad)}`, `gc-${n}`))}
             <div className="fm-acct-total"><dt>{copy("summaryTotal")}</dt><dd translate="no">{orderChargedTotal(o, formatPrice)}</dd></div>
           </dl>
           {address?.street && (
             <div className="fm-acct-side">
               <h2>{copy("accountShipTo")}</h2>
-              <p className="fm-acct-soft" translate="no">{o.customer?.name}<br />{address.street}<br />{[address.city, [address.state, address.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")}<br />{address.country}</p>
+              <p className="fm-acct-soft" translate="no">{o.customer?.name}<br />{[address.street, address.unit].filter(Boolean).join(", ")}<br />{[address.city, [address.state, address.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")}<br />{address.country}</p>
+              {canMove && <button type="button" {...regionProps("accountChangeAddress")} className="fm-acct-u" onClick={() => setPanel("address")}>{copy("accountFixAddress")}</button>}
             </div>
           )}
           {o.trackingNumber && (
@@ -175,28 +186,36 @@ export function OrderView({ order, design, books, formatPrice, returns, download
           )}
         </div>
       </div>
+      {panel && <OrderPanel kind={panel} design={design} order={o} books={books} returns={settings?.returns} formatPrice={formatPrice} onUpdated={onUpdated} onClose={() => setPanel(null)} />}
     </>
   );
 }
 
-/** Self-serve returns: how a return is going, or the way to the order page's request box. */
-function OrderAsks({ order, copy, returns }: { order: any; copy: Copy; returns: any }) {
+/** Under the buttons: how a return is going, that a request arrived, or the smaller things still possible. */
+function OrderAsks({ order, design, copy, returns, onCancel, onBuyAgain }: { order: any; design: any; copy: Copy; returns: any; onCancel: () => void; onBuyAgain?: () => void }) {
   const line = accountRequestLine(order, returns);
-  if (!line) return order.partShipments?.length ? <Link to={trackLink(order)} className="fm-acct-u">{copy("trackPartsTitle")} ({order.partShipments.length})</Link> : null;
-  const to = `${trackLink(order)}#${REQUESTS_ANCHOR}`;
   const reviewed = cancellationUpdate(order);
+  const cancel = line?.kind === "ask" && line.cancel;
+  const parts = order.partShipments?.length > 0;
+  const progress = order.returnProgress;
   return (
-    <div {...regionProps("accountRequests")}>
-      {line.kind === "ask" ? (
-        <>
-          {reviewed && <p>{copy(reviewed)}</p>}
-          <div className="fm-acct-acts" style={{ columnGap: 28 }}>
-            {line.return && <Link to={to} className="fm-acct-u">{copy("trackReqReturn")}</Link>}
-            {line.cancel && <Link to={to} className="fm-acct-u">{copy("trackReqCancel")}</Link>}
-          </div>
-          {line.deadline && <p className="fm-acct-soft">{copy("trackReqReturnUntil").replace("{date}", returnTime(line.deadline))}</p>}
-        </>
-      ) : <p role="status">{copy(line.key)} <Link to={to} className="fm-acct-u">{copy("accountTrackOrder")}</Link></p>}
-    </div>
+    <>
+      {line && line.kind !== "ask" && (
+        <section {...regionProps("accountRequests")} className="fm-acct-return" tabIndex={-1} data-asked="">
+          {progress && <h2 className="fm-acct-h2">{copy("trackReturnHeading")}</h2>}
+          <p role="status">{copy(line.key)}</p>
+          {progress?.instructions && <p style={{ whiteSpace: "pre-wrap" }}>{progress.instructions}</p>}
+          {hasReturnLabel(order) && <PaperButton design={design} order={order} paper="returnLabel" className="fm-track-btn" />}
+          <ul className="fm-acct-soft">{requestTimeline(order).map((event) => <li key={event.key}>{copy(event.key)}, {returnTime(event.time, true)}</li>)}</ul>
+        </section>
+      )}
+      {line?.kind === "ask" && reviewed && <p>{copy(reviewed)}</p>}
+      {line?.kind === "ask" && line.deadline && <p className="fm-acct-soft">{copy("trackReqReturnUntil", { date: returnTime(line.deadline, true) })}</p>}
+      {(cancel || parts || onBuyAgain) && <div className="fm-acct-acts" style={{ columnGap: 28, rowGap: 0 }}>
+        {onBuyAgain && <button type="button" {...regionProps("accountBuyAgain")} className="fm-acct-u" onClick={onBuyAgain}>{copy("accountBuyAgainAll")}</button>}
+        {cancel && <button type="button" {...regionProps("accountRequests")} className="fm-acct-u" onClick={onCancel}>{copy("trackReqCancel")}</button>}
+        {parts && <Link to={trackLink(order)} className="fm-acct-u">{copy("trackPartsTitle")} ({order.partShipments.length})</Link>}
+      </div>}
+    </>
   );
 }

@@ -621,6 +621,10 @@ ul.fw-problems {
 .rt-inspection legend, .rt-line summary { font-weight: 650; }
 .rt-line { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--rp-divider); border-radius: 16px; overflow-wrap: anywhere; }
 .rt-line summary { cursor: pointer; padding-block: 6px; }
+.rt-asked { display: grid; gap: 14px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.rt-label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; }
+.rt-label p { margin: 2px 0 0; }
+@media (max-width: 640px) { .rt-label { grid-template-columns: auto minmax(0, 1fr); } .rt-label .rt-actions { grid-column: 1 / -1; } }
 .rt-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rt-metrics, .rt-fields { display: grid; gap: 12px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
 .rt-metrics > div { border-radius: 14px; padding: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
@@ -633,7 +637,8 @@ ul.fw-problems {
 @media (max-width: 540px) {
   .rt-workbench .rt-actions > button { width: 100%; }
   .rt-workbench .fw-return-steps { flex-wrap: wrap; }
-  .rt-workbench .rt-line { padding: 12px; }
+  .rt-workbench .rt-label .rt-actions > button { width: auto; flex: 1 1 auto; }
+  .rt-workbench .rt-line { padding: 14px; }
 }
 .rt-manual { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 
