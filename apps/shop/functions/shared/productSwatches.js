@@ -3,6 +3,7 @@
 // Pure product swatch helpers (used by product cards, product pages, quick view, and filter chips).
 // Resolves colour, finish, wood, and glaze option names to swatch colours without hardcoding UI theme colours.
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.GROUP_DOTS = void 0;
 exports.isSwatchOptionName = isSwatchOptionName;
 exports.swatchColorFor = swatchColorFor;
 exports.swatchOptionOf = swatchOptionOf;
@@ -67,6 +68,11 @@ const SWATCH_HEX = {
     brown: "#6e4c36",
     plum: "#5d3754",
     lavender: "#b2a4c7",
+};
+/** The dot of each colour group in the shop's filters (features/site/colourGroups.ts); "multi" is drawn from the others. */
+exports.GROUP_DOTS = {
+    black: "#17181a", white: "#ffffff", grey: "#9a9a98", beige: "#d9c6a5", brown: "#6b4630", red: "#c22236", pink: "#e79ab0", orange: "#d8662c",
+    yellow: "#e8c944", green: "#4c7a3f", blue: "#2b5798", purple: "#74508f", gold: "#d4af37", silver: "#c4c7cc",
 };
 /** True when the option name represents a visual colour, finish, wood, or glaze choice. */
 function isSwatchOptionName(name) {

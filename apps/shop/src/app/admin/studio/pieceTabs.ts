@@ -17,7 +17,7 @@ const SHORT: Record<string, string> = {
   showPdpSizeGuide: "Size guide", showPdpPolicyTab: "Shipping and returns", relatedHeadingStyle: "Heading style", relatedByArtist: "More by the same maker first",
   recentlyViewedCount: "How many to show",
   catalogHeading: "Title", catalogIntro: "A line under it", showCatalogCount: "Say how many products there are", showCollectionBreadcrumbs: "Path above a category's name",
-  showCategoryChips: "A row of buttons", showShopFilterBar: "Buttons beside the title", catalogFilterLayout: "Filters", soldOutLast: "Sold-out products go last",
+  showCategoryChips: "A row of buttons", showShopFilterBar: "Buttons beside the title", catalogFilterLayout: "Where filters open", soldOutLast: "Sold-out products go last",
   showCardHoverPhoto: "Second photo on hover", showQuickAdd: "Quick add button", showCardWishlist: "Heart to save it", showCardRating: "Star rating",
   catalogPageSize: "Products before the button", catalogAutoLoad: "Load more while scrolling",
   announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",

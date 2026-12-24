@@ -6,6 +6,7 @@ import { runPool } from "./aiWriter";
 import { rememberRun, runRecord, type ImportRun } from "./importUndo";
 import { friendlyError } from "./settingsLayout";
 import { importRedirects } from "./shopMove";
+import { placeDetails } from "./movedDetails";
 import type { ImportRow } from "./catalogImport";
 
 /** How many books are saved at once: quick for a big catalog, gentle on a slow connection. */
@@ -41,7 +42,7 @@ export async function saveImport({ work, books, fileName, oldPaths, linkOnly = [
   await runPool(work, SAVE_AT_ONCE, async (row) => {
     try {
       if (row.action === "create") {
-        const saved = await adminApi.createBook(row.patch, { quiet: true });
+        const saved = await adminApi.createBook(await placeDetails(row.patch), { quiet: true });
         made.push({ line: row.line, id: saved.id, title: row.title, book: saved });
         link(row, saved.id);
       } else {

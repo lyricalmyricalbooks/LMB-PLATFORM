@@ -298,7 +298,7 @@ function cookieCss(): string {
   ].join("\n");
 }
 
-/** The shop's filter drawer (CatalogControls.tsx, Filters › "Filter button that opens a side drawer"; Figma Larder "Filter"). */
+/** The shop's filter drawer (CatalogControls.tsx, Filters › "Slides over the page"; Figma Larder "Filter"). */
 function filterDrawerCss(): string {
   const F = `${X} [data-filter-drawer]`;
   return [
@@ -307,13 +307,12 @@ function filterDrawerCss(): string {
     `${F} > div:first-child{border-bottom:0;padding-top:24px;}`,
     `${F} > div:first-child h2{${heading}font-size:28px;line-height:1.1;}`,
     `${F} > div:first-child button{width:40px;height:40px;border-radius:${R(999)};background:var(--surface);}`,
-    `${F} [role=group]{gap:8px;padding-bottom:20px;border-bottom:1px solid ${hair};}`,
-    `${F} [role=group] > span[aria-hidden]{${small}font-size:14px;font-weight:600;color:rgb(var(--fg-rgb));margin-bottom:4px;}`,
-    `${F} button[aria-pressed]{${outline}min-height:40px;padding:0 16px;font-size:14px;font-weight:500;}`,
+    `${F} .fm-filter-groups,${F} [data-option-filter]{border-color:${hair};}`,
+    `${F} button[aria-pressed]{${outline}min-height:40px;padding:0 16px;font-size:14px;font-weight:500;letter-spacing:0;}`,
     `${F} button[aria-pressed=true]{background:var(--accent);color:var(--on-accent, #fff);border-color:var(--accent);}`,
-    `${F} input{${field}min-height:44px;}`,
-    `${F} input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
-    `${F} [role=group] input{width:auto;flex:1 1 0;min-width:0;padding:0 18px;}`,
+    `${F} input:not([type=range]){${field}min-height:44px;}`,
+    `${F} input:not([type=range]):focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
+    `${F} [role=group] input:not([type=range]){width:auto;flex:1 1 0;min-width:0;padding:0 18px;}`,
     `${F} > div:last-child{border-top:0;gap:10px;padding-bottom:24px;}`,
     `${F} > div:last-child button{${outline}flex:0 0 auto;}`,
     `${F} > div:last-child button:last-child{${berry}flex:1 1 auto;}`,

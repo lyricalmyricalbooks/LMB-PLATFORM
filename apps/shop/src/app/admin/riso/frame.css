@@ -272,8 +272,15 @@
 .rp-fg-title .rp-card-mark { width: 36px; height: 36px; border-radius: 12px; }
 .rp-fg-fields { display: grid; gap: 16px; }
 .rp-fg-fields > * { min-width: 0; }
-.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when) > legend { float: left; width: 100%; margin: 0 0 14px; padding: 0; font: 600 18px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; color: var(--rp-text); }
-.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when) > legend + * { clear: both; }
+.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when, .mbr-box, .bkg-times) > legend { float: left; width: 100%; margin: 0 0 14px; padding: 0; font: 600 18px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; color: var(--rp-text); }
+.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when, .mbr-box, .bkg-times) > legend + * { clear: both; }
+/* These two are grids or rows already, whose own gap follows the title. */
+.rp .rp-dialog :is(.mbr-box, .bkg-times) > legend { margin-bottom: 0; }
+.rp .rp-dialog .bkg-times > legend { margin-bottom: 6px; }
+/* Pasted costs use the window's whole width, with room above the button. */
+.rp-dialog .rp-money-form { max-width: none; }
+.rp-dialog .rp-money-form + .rp-money-actions { margin-top: 18px; }
+.rp-dialog .fw-problems { border-radius: 16px; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-dialog :is(.rp-fg, .evt-tickets, .bkg-questions, .bkg-meet, .mbr-box, .mbr-gift-on) :is(.rp-input, .rp-select, .rp-textarea, textarea, select, input:not([type="checkbox"], [type="radio"])) { background-color: var(--rp-surface); }
 @media (max-width: 480px) { .rp-fg, .rp .rp-dialog .evt-tickets, .rp .rp-dialog .gvg-amounts, .rp .rp-dialog .bkg-questions, .rp .rp-dialog .bkg-form > .bkg-meet, .rp .rp-dialog .mbr-box, .rp .rp-dialog .mbr-gift-on { padding: 14px; border-radius: 18px; } }
 

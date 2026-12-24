@@ -83,7 +83,7 @@ async function policy(ctx, request) {
 const PLACES = {
   overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
   repeats: ["Repeat deliveries", "what people get again and again, what to pack this week, refused cards, skipping, pausing or stopping one"],
-  customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
+  customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], filters: ["Filters", "which filters shoppers get, their names, order and colour groups"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
   discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
