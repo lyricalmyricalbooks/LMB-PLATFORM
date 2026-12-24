@@ -383,7 +383,7 @@ emailed (`backup-access-used`). Platform admins see the same run book under thei
 with `routes: platformRoutes(controls)`. Platform admins only.
 
 - **Platform settings**: sign-up open or waitlist only, new shops a day, the three plan prices, trial days
-  and pay as you sell (share of each website sale). Saved as
+  and pay as you sell (a switch, off by default, and its share of each website sale). Saved as
   `platformState/settings` `{ values: { path: value }, updatedAt, updatedBy }`; `services/settings.js` `liveSettings`
   puts them on top of the environment, so sign-up and billing read them with no release. Only real changes are kept: a
   value equal to the environment's is dropped. A new price is a new Stripe price (billing's lookup keys), so presses

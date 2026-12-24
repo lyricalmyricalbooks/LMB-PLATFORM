@@ -67,7 +67,7 @@ behind `/api` in the platform project:
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/plans` | anyone | the plans, prices, trial length and product name; `signupOpen`, pay as you sell under the shop and both plans (only when `payAsYouSell.basisPoints` is over 0, capped at the plan's price) and the terms version |
+| `GET /api/plans` | anyone | the plans, prices, trial length and product name; `signupOpen`, pay as you sell under the shop and both plans (only while the control room has it on, capped at the plan's price) and the terms version |
 | `POST /api/signup/address` | signed in | `{ pressName? , address? }`: the web address preview, free or not, with plain words |
 | `POST /api/signin-link` | anyone | emails a sign-in link; the same answer for any address; five an hour per address |
 | `POST /api/signup` | signed in, confirmed email | starts the trial (services/billing) and queues the shop |

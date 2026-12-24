@@ -39,7 +39,7 @@ async function world() {
     mode: "test", settings, ...fakeBillingStores(), registry, auditLog, email, now: () => NOW,
   };
   const real = createBilling(deps);
-  const paymentWay = createPaymentWay({ ...deps, billing: real, feeLedger: fakeFeeLedgerStore(), live: async () => ({ payAsYouSell: { basisPoints: 200 } }) });
+  const paymentWay = createPaymentWay({ ...deps, billing: real, feeLedger: fakeFeeLedgerStore(), live: async () => ({ payAsYouSell: { on: true, basisPoints: 200 } }) });
   await real.startTrial({ account: { accountId: OWNER.uid, email: OWNER.email }, shopId: SHOP, pressName: "Moth Press", plan: "both" });
 
   // Counts each call that reaches the billing service.

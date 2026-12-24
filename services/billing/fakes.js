@@ -398,4 +398,4 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
  * settings. Tests of plan-change mechanics (proration, a cheaper plan, pay as you sell) need plans with different
  * prices, which the $5 default no longer gives: they read `platformSettings(TIERED_PRICES_ENV)`.
  */
-export const TIERED_PRICES_ENV = Object.freeze({ PLAN_PRICE_SHOP: "2900", PLAN_PRICE_STOCKROOM: "1900", PLAN_PRICE_BOTH: "3900", PAY_AS_YOU_SELL_BASIS_POINTS: "200" });
+export const TIERED_PRICES_ENV = Object.freeze({ PLAN_PRICE_SHOP: "2900", PLAN_PRICE_STOCKROOM: "1900", PLAN_PRICE_BOTH: "3900", PAY_AS_YOU_SELL: "true", PAY_AS_YOU_SELL_BASIS_POINTS: "200" });

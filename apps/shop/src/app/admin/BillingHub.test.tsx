@@ -26,7 +26,7 @@ function status(over: Record<string, unknown> = {}) {
   };
 }
 
-type World = { status: any; calls: Array<[string, any]>; refuse?: Record<string, any>; cards: any[]; costs?: any };
+type World = { status: any; way?: any; calls: Array<[string, any]>; refuse?: Record<string, any>; cards: any[]; costs?: any };
 let world: World;
 function platform() {
   return vi.fn(async (url: string, init: RequestInit) => {
@@ -37,7 +37,7 @@ function platform() {
     if (world.refuse?.[call]) return send(403, { ok: false, ...world.refuse[call] });
     switch (call) {
       case "status": return send(200, { ok: true, billing: world.status, accountPage: PLAN.link, changesNeedTwoStep: !!world.refuse });
-      case "payment-way": return send(200, { ok: true, view: { way: "monthly", title: "How you pay", lines: ["$39 a month."], button: { label: "Switch to pay as you sell", to: "payAsYouSell" }, note: "" } });
+      case "payment-way": return send(200, { ok: true, view: world.way ?? { way: "monthly", title: "How you pay", lines: ["$39 a month."], button: { label: "Switch to pay as you sell", to: "payAsYouSell" }, note: "" } });
       case "change-plan":
         if (body.preview) return send(200, { ok: true, preview: { plan: body.plan, planName: "Shop", price: "$29.00", from: "both", adds: [], closes: ["stockroom"], immediate: true, closesAt: "2026-11-03T12:00:00Z", downloadUntil: "2027-02-01T12:00:00Z", prorate: false, prorated: null } });
         world.status = { ...world.status, plan: body.plan, planName: "Shop", price: "$29.00" };
@@ -99,6 +99,13 @@ describe("Settings › Plan", () => {
     expect(text()).toContain("14 days left");
     expect(text()).toContain("Visa ending 4242");
     expect(text()).toContain("Switch to pay as you sell");
+  });
+
+  it("hides How you pay when paying monthly is the only way", async () => {
+    world.way = { way: "monthly", title: "How you pay", lines: ["You pay $39 a month."], button: null, note: "" };
+    await mount(PlanPage);
+    expect(text()).toContain("What's included");
+    expect(text()).not.toContain("How you pay");
   });
 
   it("shows what every shop gets, with no plan to pick", async () => {

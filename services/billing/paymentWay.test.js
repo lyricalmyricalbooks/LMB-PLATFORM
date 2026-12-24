@@ -19,7 +19,7 @@ const DAY = 86400_000;
 const ACCOUNT = { accountId: "acct-owner-1", email: "owner@example.com", name: "Ada" };
 const SHOP = "moth-press";
 
-async function make({ plan = "shop", live = { payAsYouSell: { basisPoints: 200 } } } = {}) {
+async function make({ plan = "shop", live = { payAsYouSell: { on: true, basisPoints: 200 } } } = {}) {
   let clock = NOW;
   const stripe = fakeBillingStripe({ clock: () => Math.floor(clock / 1000) });
   const stores = fakeBillingStores();
@@ -47,11 +47,11 @@ const charged = (w) => w.stripe.requests.filter((r) => /\/v1\/invoices\/.+\/pay$
 test("the terms: 2% and the plan's price as the cap; the stockroom alone is refused", async () => {
   const settings = platformSettings(TIERED_PRICES_ENV);
   const live = await liveSettings({ env: TIERED_PRICES_ENV });
-  assert.deepEqual(live.payAsYouSell, { basisPoints: 200 });
+  assert.deepEqual(live.payAsYouSell, { on: true, basisPoints: 200 });
   assert.deepEqual(payAsYouSellTerms({ plan: "shop", settings, live }), { basisPoints: 200, capMinor: 2900, currency: "CAD" });
   assert.deepEqual(payAsYouSellTerms({ plan: "both", settings, live }), { basisPoints: 200, capMinor: 3900, currency: "CAD" });
   assert.throws(() => payAsYouSellTerms({ plan: "stockroom", settings, live }), /stockroom on its own is paid monthly/);
-  assert.throws(() => payAsYouSellTerms({ plan: "shop", settings, live: { payAsYouSell: { basisPoints: 0 } } }), /isn't open to new choices/);
+  assert.throws(() => payAsYouSellTerms({ plan: "shop", settings, live: { payAsYouSell: { on: false, basisPoints: 200 } } }), /pays monthly/);
 });
 
 test("stockroom-only is refused in plain words and nothing changes", async () => {
@@ -135,7 +135,8 @@ test("from pay as you sell to monthly: a new plan starts with the next billing m
   assert.equal(next.params["trial_settings[end_behavior][missing_payment_method]"], "pause");
   assert.equal(next.headers["Idempotency-Key"], "subscription-moth-press-2");
   assert.equal(w.registry.shops.get(SHOP).payAsYouSell.until, "2026-12-11T12:00:00.000Z");
-  assert.deepEqual(paymentWayView(switched, w.settings).lines, [`You pay 2% of your website sales, never more than $29 a month until ${dateText("2026-12-11T12:00:00.000Z")}.`, "From then you pay $29 a month. We'll ask for a card then."]);
+  assert.deepEqual(paymentWayView(switched, w.settings).lines, [`You pay 2% of your website sales, never more than $29 a month until ${dateText("2026-12-11T12:00:00.000Z")}.`, "From then you pay $29 a month."]);
+  assert.equal(paymentWayView(switched, w.settings).note, "We'll ask for a card then.");
   assert.equal((await w.ways.switchPaymentWay({ shopId: SHOP, to: "monthly" })).changed, false, "asking twice makes one plan");
   assert.equal(w.stripe.world.subscriptions.size, 2);
   assert.deepEqual(charged(w), []);
@@ -159,9 +160,29 @@ test("a plan paused for want of a card ends, and the shop opens on pay as you se
 });
 
 test("a new choice is refused when the option is off", async () => {
-  const off = await make({ live: { payAsYouSell: { basisPoints: 0 } } });
-  await assert.rejects(off.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" }), /isn't open to new choices/);
-  assert.equal(paymentWayView(await off.ways.status(SHOP), off.settings).button, null);
+  const off = await make({ live: { payAsYouSell: { on: false, basisPoints: 200 } } });
+  await assert.rejects(off.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" }), (err) => err.status === 409 && /pays monthly/.test(err.message));
+  const view = paymentWayView(await off.ways.status(SHOP), off.settings);
+  assert.deepEqual([view.lines, view.button, view.note], [["You pay $29 a month."], null, ""]);
+  assert.equal(await off.ways.share(), 0);
+});
+
+test("turned off while a shop pays this way: it keeps its terms, can leave, and can't come back", async () => {
+  const live = { payAsYouSell: { on: true, basisPoints: 200 } };
+  const w = await make({ live });
+  await w.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" });
+  const terms = w.registry.shops.get(SHOP).payAsYouSell;
+  live.payAsYouSell.on = false;
+  assert.equal((await w.ways.status(SHOP)).paymentWay, "payAsYouSell");
+  assert.deepEqual(w.registry.shops.get(SHOP).payAsYouSell, terms);
+  assert.equal(paymentWayView(await w.ways.status(SHOP), w.settings).button.to, "monthly");
+  // Past the trial, so leaving waits for the end of the billing month: no way back is offered or taken meanwhile.
+  w.tick(20 * DAY);
+  w.stripe.world.subscriptions.get(w.subId()).status = "canceled";
+  await w.event("customer.subscription.deleted", w.stripe.subscription(w.subId()));
+  const leaving = await w.ways.switchPaymentWay({ shopId: SHOP, to: "monthly" });
+  assert.equal(paymentWayView(leaving, w.settings).button, null);
+  await assert.rejects(w.ways.switchPaymentWay({ shopId: SHOP, to: "payAsYouSell" }), { status: 409 });
 });
 
 test("the page's two calls check the owner and answer the section's words", async () => {

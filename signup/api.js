@@ -21,7 +21,7 @@
 import { PLAN, planList } from "../services/billing/plans.js";
 import { BILLING_CURRENCIES, feeIn, moneyWords } from "../services/billing/currencies.js";
 import { DEFAULT_ALERT_CENTS, examples } from "../services/billing/runningCost.js";
-import { priceText } from "../services/settings.js";
+import { payAsYouSellShare, priceText } from "../services/settings.js";
 import { currentTermsVersion } from "../terms/terms.js";
 import { SignupError } from "./signup.js";
 import { LIVE_DEFAULTS, liveSettings } from "./live.js";
@@ -103,7 +103,7 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
       // The live settings decide what the waitlist page shows (plan 6.1). If they can't be read, sign-up reads as
       // closed and the page stays the waitlist.
       const now = await Promise.resolve().then(live).catch(() => LIVE_DEFAULTS);
-      const basisPoints = now.payAsYouSell?.basisPoints ?? 0;
+      const basisPoints = payAsYouSellShare(now);
       // The fee as the control room last set it (Settings > Platform fee), the same one billing charges.
       const priced = { ...settings, prices: { ...settings.prices, ...(now.prices ?? {}) }, usdPrices: { ...settings.usdPrices, ...(now.usdPrices ?? {}) } };
       return {

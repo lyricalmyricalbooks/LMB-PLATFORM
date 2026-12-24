@@ -256,7 +256,7 @@ export function billingRoutes({ billing, paymentWay = null, bankFeed = null, met
       const row = await registry.getShop(shopId);
       // One of the platform's own test shops with no real plan: behaves like a regular new shop without touching Stripe.
       if (row?.testShop === true && !(await billing.status(shopId))) {
-        const sample = await handleSampleBillingCall({ call, body: asked, row, settings, now: now(), email: person.email, returnUrl: billingPage(settings, shopId), registry, shopData, stockroomData });
+        const sample = await handleSampleBillingCall({ call, body: asked, row, settings, now: now(), email: person.email, returnUrl: billingPage(settings, shopId), registry, shopData, stockroomData, share: (await paymentWay?.share()) ?? 0 });
         if (sample !== undefined) {
           await log(shopId, call, person.email, "sample");
           return sample;
