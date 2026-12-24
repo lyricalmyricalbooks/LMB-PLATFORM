@@ -4,6 +4,7 @@ import { StudioCopyField } from "./StudioCopyField";
 import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
 import type { ElementRef, ElementTabs, PickedField } from "./elementCatalog";
 import { topicsFor } from "./settingTopics";
+import { SampleNote, samplesOf } from "./settingSamples";
 import { fieldName } from "./fieldName";
 import { useShopWords } from "../shopWords";
 import { TARGET_LABELS } from "./targetLabels";
@@ -91,6 +92,7 @@ export function StudioElementInspector(p: Props) {
     ...(p.moreGroups || []),
   ];
   const more = groups.length > 0 && (asked || !basics), open = more ? groups.find(g => g.id === group) : undefined;
+  const samples = samplesOf(p.tabs.topicsId, open?.id);
   const name = p.element.label || "Page part", many = topics.reduce((n, t) => n + t.fields.length, 0) > 8;
 
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector"
@@ -104,6 +106,7 @@ export function StudioElementInspector(p: Props) {
     {basics && groups.length > 0 && !open && <PanelPages label={name} open={more} onOpen={on => { setMore(on); setGroup(null); setSearch(""); }} />}
     {p.tabs.required && !open && p.lead === undefined && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     <div className="studio-inspector-body">
+      {samples && <SampleNote key={samples[0].says} choices={samples} />}
       {!more && p.lead}
       {!basics && !groups.length && <p className="studio-hint">This part is edited elsewhere. Use the links below.</p>}
       {!more && wordsFirst && <>

@@ -8,7 +8,7 @@ export type ShortcutAction = "find" | "save" | "undo" | "redo" | "delete" | "dup
 export const GO_KEYS = [
   { key: "l", tab: "sections", label: "Page" },
   { key: "t", tab: "style", label: "Style" },
-  { key: "e", tab: "essentials", label: "Basics" },
+  { key: "e", tab: "essentials", label: "First steps" },
   { key: "p", tab: "pages", label: "Pages" },
   { key: "n", tab: "menus", label: "Menus" },
   { key: "x", tab: "text", label: "Text & labels" },
