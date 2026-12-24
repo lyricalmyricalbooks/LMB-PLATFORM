@@ -1,26 +1,11 @@
 name: Shop helper test
 
 # The 50-task test for "Ask for something" (apps/shop/scripts/askTasks.mjs), against the real model, five runs each.
-# Runs when what the model is told changes on main, or from the Actions tab. It asks through the platform's throwaway
-# test project (lmb-test-shop), never a shop's, with the deploy account's short-lived sign-in.
+# It asks through the platform's throwaway test project (lmb-test-shop), never a shop's, with the deploy account's
+# short-lived sign-in.
+# Costs real money (about US$5 for a full run, about 1 cent for each ask named in `only`), so it never starts by itself:
+# Actions tab only, after the owner's yes to that run (AGENTS.md, Rules).
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/shop/functions/shopAsk.js
-      - apps/shop/functions/shopDo/**
-      - apps/shop/functions/shopBookings.js
-      - apps/shop/functions/shopLookups.js
-      - apps/shop/functions/shopActions.js
-      - apps/shop/functions/shopJobs.js
-      - apps/shop/functions/shopGoals.js
-      - apps/shop/functions/shopResults.js
-      - apps/shop/functions/shopRules.js
-      - apps/shop/scripts/askTasks.mjs
-      - apps/shop/scripts/ask-test.mjs
-      - services/helper/config.js
-      - services/helper/models.js
-      - .github/workflows/shop-helper-test.yml
   workflow_dispatch:
     inputs:
       model:
