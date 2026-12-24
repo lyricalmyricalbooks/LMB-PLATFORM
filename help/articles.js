@@ -466,7 +466,7 @@ export const ARTICLES = Object.freeze([
     question: "How do I set my shipping prices?",
     answer: [
       "Open Settings › Shipping. Add the places you send to, such as Canada, the United States and everywhere else, and a price for each.",
-      "Shoppers see the price of delivery before they pay. The Overview tells you if a place or a book has no shipping price yet.",
+      "Shoppers see the price of delivery before they pay. Home tells you if a place or a book has no shipping price yet.",
     ],
     where: ["Settings › Shipping"],
     plans: ["shop"],

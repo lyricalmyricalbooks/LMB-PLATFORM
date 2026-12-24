@@ -1,0 +1,50 @@
+/* A guide on screen (GuideRunner.tsx). Tokens only. The page underneath stays usable. */
+.rp.gd-root { position: fixed; inset: 0; z-index: 450; min-height: 0; background: transparent; pointer-events: none; }
+.gd-ring { position: fixed; border-radius: 18px; box-shadow: 0 0 0 3px var(--rp-primary), 0 0 0 9px color-mix(in srgb, var(--rp-primary) 16%, transparent), 0 0 0 9999px color-mix(in srgb, var(--rp-overlay) 45%, transparent); transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
+.gd-card { position: fixed; pointer-events: auto; display: grid; gap: 14px; width: min(320px, calc(100vw - 24px)); padding: 16px 18px 18px; box-sizing: border-box; border-radius: 22px; background: var(--gd-tone); color: var(--rp-on-tile); box-shadow: var(--rp-shadow-float); transition: left .2s ease, top .2s ease; --gd-tone: var(--rp-tile-mint); }
+.gd-card[data-tone="sky"] { --gd-tone: var(--rp-tile-sky); }
+.gd-card[data-tone="lilac"] { --gd-tone: var(--rp-tile-lilac); }
+.gd-card[data-tone="apricot"] { --gd-tone: var(--rp-tile-apricot); }
+.gd-point { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: var(--gd-tone); transform: translate(-50%, -50%) rotate(45deg); }
+.gd-point[data-side="top"] { top: 1px; }
+.gd-point[data-side="bottom"] { top: calc(100% - 1px); }
+.gd-point[data-side="left"] { left: 1px; }
+.gd-point[data-side="right"] { left: calc(100% - 1px); }
+.gd-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.gd-dots { display: flex; gap: 5px; }
+.gd-dots i { width: 22px; height: 6px; border-radius: 99px; background: currentColor; opacity: .18; }
+.gd-dots i[data-on] { opacity: 1; }
+.gd-x { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 99px; background: none; color: inherit; cursor: pointer; }
+.rp.gd-root .gd-card h2 { margin: 0; font: 600 22px/1.15 var(--rp-font-body); letter-spacing: -.025em; text-transform: none; color: inherit; }
+.gd-card p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
+.gd-foot { display: flex; align-items: center; gap: 8px; }
+.gd-foot > :is(.rp-btn-primary, .gd-skip) { margin-left: auto; }
+.gd-card .rp-btn-ghost, .gd-skip { min-height: 40px; padding: 0 4px; border: 0; background: none; color: inherit; font: 600 14px/1 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gd-card .rp-btn-primary { background: var(--rp-on-tile); color: var(--gd-tone); }
+.gd-card button:focus-visible { outline: 3px solid var(--rp-on-tile); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .gd-ring, .gd-card { transition: none; } }
+
+/* The first visit (GuideWelcome.tsx). */
+.rp.gd-welcome { position: fixed; inset: 0; z-index: 450; display: grid; place-items: center; min-height: 0; padding: 16px; overflow-y: auto; background: var(--rp-overlay); }
+.gd-welcome > div { position: relative; display: grid; gap: 8px; width: min(760px, 100%); box-sizing: border-box; padding: 36px; border-radius: 32px; background: var(--rp-surface); color: var(--rp-text); }
+.gd-welcome .gd-x { position: absolute; top: 22px; right: 22px; margin: 0; }
+.rp.gd-welcome h2 { max-width: calc(100% - 48px); margin: 0; font: 600 clamp(28px, 4vw, 40px)/1.06 var(--rp-font-body); letter-spacing: -.04em; text-transform: none; color: inherit; }
+.gd-welcome p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--rp-text-muted); }
+.gd-welcome ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 12px; padding: 0; list-style: none; }
+.gd-welcome li { display: grid; }
+.gd-welcome li button { display: grid; grid-template-rows: 1fr auto auto; justify-items: start; gap: 4px; min-height: 216px; padding: 20px; border: 0; border-radius: 22px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: inherit; text-align: left; cursor: pointer; }
+.gd-welcome [data-tone="sky"] { background: var(--rp-tile-sky); }
+.gd-welcome [data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.gd-welcome [data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.gd-welcome .rp-tileart { align-self: start; width: 128px; height: 92px; margin: 0; padding: 0; }
+.gd-welcome b { font-size: 20px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; }
+.gd-welcome small { font-size: 14px; }
+.gd-later { justify-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--rp-text); font: 600 15px/1 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gd-welcome button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+@media (max-width: 600px) {
+  .gd-welcome > div { padding: 24px 18px 14px; border-radius: 26px; }
+  .gd-welcome ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .gd-welcome li button { grid-template: 1fr 1fr / minmax(0, 1fr) auto; min-height: 104px; padding: 16px 18px; }
+  .gd-welcome .rp-tileart { grid-area: 1 / 2 / 3 / 3; align-self: center; width: 92px; height: 66px; }
+  .gd-welcome b { align-self: end; }
+}

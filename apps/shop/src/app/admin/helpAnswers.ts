@@ -227,7 +227,9 @@ export function wherePage(path: string, { combined }: { combined: boolean }): st
 /** The answers about one admin page (`orders`, `settings/shipping`…): the "Help with this page" list. */
 export function answersForPage(list: readonly HelpEntry[], page: string | null | undefined, { combined }: { combined: boolean }): HelpEntry[] {
   if (!page || page === "help") return [];
-  return list.filter((a) => (a.where || []).some((p) => wherePage(p, { combined }) === page));
+  // An answer that names only this page is about it; one that names many just passes through.
+  return list.filter((a) => (a.where || []).some((p) => wherePage(p, { combined }) === page))
+    .sort((a, b) => (a.where || []).length - (b.where || []).length);
 }
 
 /** Answers on the same topic as `entry`, nearest first by shared words in the question. */

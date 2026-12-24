@@ -1,0 +1,122 @@
+// A guide on screen (guides.ts): the page stays usable, one thing is ringed, and a small card beside it says what to do.
+// The owner presses the real button and the guide follows. It never presses, types or saves anything itself.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { GhostButton, PrimaryButton } from "../riso/components";
+import { useShopWords } from "../shopWords";
+import type { Guide, GuideStop } from "./guides";
+import "./guides.css";
+
+type Rect = { left: number; top: number; right: number; bottom: number };
+const PAD = 6;
+const GAP = 18;
+
+function visible(el: Element): boolean {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && !el.closest("[hidden], [inert], .gd-root");
+}
+/** The thing a stop points at, or null when it isn't on screen. */
+export function findStop(stop: GuideStop): HTMLElement | null {
+  if (stop.find) return stop.find();
+  for (const at of stop.at ?? []) {
+    const all = at.startsWith("=")
+      ? [...document.querySelectorAll<HTMLElement>("main button, main a, [role=dialog] button, .rp-page button")].filter((b) => (b.textContent || "").trim().startsWith(at.slice(1)))
+      : [...document.querySelectorAll<HTMLElement>(at)];
+    const el = all.find(visible);
+    if (el) return (stop.around && el.parentElement?.closest<HTMLElement>(stop.around)) || el;
+  }
+  return null;
+}
+
+/** Beside the thing: right, left, below or above, whichever has room, and never over it. */
+export function placeBeside(spot: Rect | null, card: { width: number; height: number }, view: { width: number; height: number }): { left: number; top: number; side: "left" | "right" | "top" | "bottom" | null } {
+  const m = 12;
+  const x = (v: number) => Math.max(m, Math.min(v, view.width - card.width - m));
+  const y = (v: number) => Math.max(m, Math.min(v, view.height - card.height - m));
+  if (!spot) return { left: x((view.width - card.width) / 2), top: y(view.height - card.height - 32), side: null };
+  const mid = (spot.left + spot.right) / 2;
+  // Something tall is something to fill in: the card goes beside it, so it never covers the rest of it.
+  const tall = spot.bottom - spot.top > view.height * 0.35;
+  const cy = y((spot.top + spot.bottom) / 2 - card.height / 2);
+  if (tall && spot.right + GAP + card.width + m <= view.width) return { left: spot.right + GAP, top: cy, side: "left" };
+  if (spot.bottom + GAP + card.height + m <= view.height) return { left: x(mid - card.width / 2), top: spot.bottom + GAP, side: "top" };
+  if (spot.top - GAP - card.height >= m) return { left: x(mid - card.width / 2), top: spot.top - GAP - card.height, side: "bottom" };
+  if (spot.right + GAP + card.width + m <= view.width) return { left: spot.right + GAP, top: cy, side: "left" };
+  if (spot.left - GAP - card.width >= m) return { left: spot.left - GAP - card.width, top: cy, side: "right" };
+  return { left: x(view.width), top: y(view.height), side: null };
+}
+
+export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
+  guide: Guide; appearance?: "light" | "dark"; onGo: (page: string) => void; onDone: () => void; onClose: () => void;
+}) {
+  const w = useShopWords();
+  const [at, setAt] = useState(0);
+  const [spot, setSpot] = useState<Rect | null>(null);
+  const [place, setPlace] = useState<ReturnType<typeof placeBeside> | null>(null);
+  // Pages load after they open, so a stop waits a moment for its button before it says it can't see it.
+  const [lost, setLost] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  const stop = guide.stops[at];
+  const last = at === guide.stops.length - 1;
+  const next = () => { if (last) onDone(); else setAt(at + 1); };
+
+  useEffect(() => { if (guide.page) onGo(guide.page); }, [guide.id]);
+  useEffect(() => {
+    setLost(false); const wait = setTimeout(() => setLost(true), 6000);
+    let frame = 0; let el: HTMLElement | null = null; let was = ""; let seen = false;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = () => {
+      if (!el?.isConnected || !visible(el)) {
+        el = findStop(stop);
+        // Something taller than half the screen shows its top, below the top bar; the rest goes in the middle.
+        const tall = !!el && el.offsetHeight > innerHeight / 2;
+        if (el && tall) el.style.scrollMarginTop = "96px";
+        el?.scrollIntoView({ block: tall ? "start" : "center", behavior: calm ? "auto" : "smooth" });
+      }
+      // The owner got there another way (picked a type and the window closed): follow them.
+      if (!el && seen && !last && findStop(guide.stops[at + 1])) { setAt(at + 1); return; }
+      if (el) seen = true;
+      const r = el?.getBoundingClientRect();
+      const rect = r ? { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: Math.min(r.bottom, r.top + Math.max(120, innerHeight * 0.42)) + PAD } : null;
+      const key = JSON.stringify(rect);
+      if (key !== was) { was = key; setSpot(rect); }
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    const pressed = (e: Event) => { if (stop.press && el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0); };
+    const keys = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) onClose(); };
+    document.addEventListener("click", pressed, true); document.addEventListener("keydown", keys);
+    return () => { clearTimeout(wait); cancelAnimationFrame(frame); document.removeEventListener("click", pressed, true); document.removeEventListener("keydown", keys); };
+  }, [at, guide.id]);
+  useLayoutEffect(() => {
+    if (card.current) setPlace(placeBeside(spot, { width: card.current.offsetWidth, height: card.current.offsetHeight }, { width: innerWidth, height: innerHeight }));
+  }, [spot, at]);
+
+  const point = place?.side && spot && card.current
+    ? place.side === "top" || place.side === "bottom"
+      ? { left: Math.max(24, Math.min((spot.left + spot.right) / 2 - place.left, card.current.offsetWidth - 24)) }
+      : { top: Math.max(24, Math.min((spot.top + spot.bottom) / 2 - place.top, card.current.offsetHeight - 24)) }
+    : undefined;
+  return (
+    <div className="rp gd-root" data-rp-appearance={appearance}>
+      {spot && <div className="gd-ring" aria-hidden="true" style={{ left: spot.left, top: spot.top, width: spot.right - spot.left, height: spot.bottom - spot.top }} />}
+      <div ref={card} className="gd-card" data-tone={guide.tone} role="region" aria-label={w(guide.name)} style={place && (spot || lost) ? { left: place.left, top: place.top } : { visibility: "hidden" }}>
+        {place?.side && <i className="gd-point" data-side={place.side} style={point} aria-hidden="true" />}
+        <div className="gd-top">
+          <span className="gd-dots" role="img" aria-label={`Step ${at + 1} of ${guide.stops.length}`}>{guide.stops.map((s, i) => <i key={s.title} data-on={i <= at || undefined} />)}</span>
+          <button type="button" className="gd-x" aria-label="Stop the guide" onClick={onClose}><X size={18} aria-hidden /></button>
+        </div>
+        <div aria-live="polite">
+          <h2>{w(stop.title)}</h2>
+          <p>{!spot && lost ? "This isn't on the page you're on. Start again and we'll take you there." : w(stop.text)}</p>
+        </div>
+        <div className="gd-foot">
+          {at > 0 && !guide.stops[at - 1].press && <GhostButton onClick={() => setAt(at - 1)}>Back</GhostButton>}
+          {!spot && lost && <PrimaryButton onClick={() => { setAt(0); setLost(false); if (guide.page) onGo(guide.page); }}>Start again</PrimaryButton>}
+          {spot && !stop.press && <PrimaryButton onClick={next}>{last ? "Done" : "Next"}</PrimaryButton>}
+          {stop.press && spot && last && <PrimaryButton onClick={onDone}>Done</PrimaryButton>}
+        </div>
+      </div>
+    </div>
+  );
+}

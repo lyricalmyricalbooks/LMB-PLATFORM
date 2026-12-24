@@ -1,7 +1,7 @@
 // Each part of the admin has its colour and each page its picture (admin redesign, 23 December 2026): the mark beside a
 // page's title, its menu item and its tab all come from here, so a page looks the same wherever it is named.
 import {
-  ArrowUpDown, Bell, BookOpen, BookOpenCheck, Boxes, Calculator, ClipboardList, FileSpreadsheet, FileText, HardDriveDownload, History, Landmark, Lightbulb, ListChecks,
+  ArrowUpDown, Bell, BookOpen, BookOpenCheck, Boxes, Calculator, ClipboardList, FileSpreadsheet, FileText, HardDriveDownload, History, Landmark, LifeBuoy, Lightbulb, ListChecks,
   NotebookPen, Palette, PenLine, QrCode, ReceiptText, Repeat, ShoppingBag, Store, Truck, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_ITEM_PREFIX } from "../combined";
@@ -29,7 +29,7 @@ const STOCKROOM: Record<string, [LucideIcon, AreaTone]> = {
   taxcenter: [Calculator, "sky"], books: [BookOpenCheck, "mint"], receipts: [ReceiptText, "apricot"], artists: [UsersRound, "lilac"], bkreports: [FileSpreadsheet, "sky"],
   intel: [Lightbulb, "mint"], customers: [UsersRound, "lilac"], sheets: [FileSpreadsheet, "mint"], backups: [HardDriveDownload, "sky"],
 };
-const OWN: Record<string, LucideIcon> = { [REORDER_TAB]: ClipboardList, [SALES_TAB]: ReceiptText, inventory: Boxes, designer: Palette, alerts: Bell };
+const OWN: Record<string, LucideIcon> = { [REORDER_TAB]: ClipboardList, [SALES_TAB]: ReceiptText, inventory: Boxes, designer: Palette, alerts: Bell, help: LifeBuoy };
 
 /** A book only where the page is called Books; every other shop's products get a shopping bag. */
 export const productsIcon = <T,>(icon: T, label: string): T | LucideIcon => ((icon as unknown) === BookOpen && !/\bbooks?\b/i.test(label) ? ShoppingBag : icon);

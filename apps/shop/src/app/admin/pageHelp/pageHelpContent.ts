@@ -64,9 +64,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   orders: {
     intro: "Every order from your website. Open one to check the payment, pack it, print a label and mark it shipped.",
     parts: [
-      { title: "The order list", text: "Oldest first, so nothing waits too long. Tick several to pack them together.", at: ["$.od-list", TABLE] },
+      { title: "The order list", text: "Newest first. The bar shows how far each order has got. Tick several to pack them together.", at: ["$.od-list", TABLE] },
       { title: "Create order", text: "Take an order by phone or email and send the customer a payment link.", at: ["Create order"] },
-      { title: "Export CSV", text: "Download your orders as a spreadsheet.", at: ["Export CSV"] },
+      { title: "Export CSV", text: "Under More. Download your orders as a spreadsheet.", at: ["Export CSV", "More"] },
     ],
   },
   sales: {
