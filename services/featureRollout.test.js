@@ -106,3 +106,16 @@ test("Set ring reaches the release: pinned shops are held back, canary shops go 
   assert.match(plan.skipped.find((s) => s.shopId === "quill").reason, /pinned in the control room/);
   assert.deepEqual(planRings(rows).rings[1].map((r) => r.shopId), ["alpha", "moth", "quill"], "no rings: by shop id, as before");
 });
+
+test("the AI switch stays off until its record can be read, so a hiccup never spends money", async () => {
+  let broken = true;
+  const live = createRollout({ platformState: { get: async (id) => { if (broken) throw new Error("no answer"); return id === FLAG_RECORD ? { killSwitches: {} } : null; } } });
+  assert.equal(await live.paused("shop-helper-calls"), true);
+  assert.equal(await live.paused("bulk-email"), false);
+  broken = false;
+  assert.equal(await live.paused("shop-helper-calls"), false);
+  // Once read, a later hiccup keeps the last answer.
+  broken = true;
+  live.forget();
+  assert.equal(await live.paused("bulk-email"), false);
+});

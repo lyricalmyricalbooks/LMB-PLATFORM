@@ -244,7 +244,7 @@ export const scopeSaid = { off: "no shop", test: "the test shops only", canary: 
 export function renderFlags({ el, data, onScope, onPause }) {
   const paused = data.killSwitches.filter((k) => k.paused);
   return [
-    paused.length ? el("section", { className: "cr-tile cr-board-tile", dataset: { tint: "alert" }, role: "status" }, el("h2", { textContent: `${namesLine(paused.map((k) => k.label))} ${paused.length === 1 ? "is" : "are"} paused for every shop` })) : null,
+    paused.length ? el("section", { className: "cr-tile cr-board-tile", dataset: { tint: "alert" }, role: "status" }, el("h2", { textContent: `${namesLine(paused.map((k) => (k.onOff ? "AI" : k.label)))} ${paused.length === 1 ? "is" : "are"} paused for every shop` })) : null,
     board({ el }, { title: "Who gets it", lead: "A change works straight away. A shop that has one on keeps its work when it goes off." },
       el("ul", { className: "cr-rows cr-who" }, ...data.flags.map((flag) => el("li", {}, el("div", { className: "cr-row-line" }, mark({ el }, ...flagMark(flag.id)),
         el("div", { className: "cr-row-words" }, el("h3", { textContent: flag.label }), el("p", { textContent: flag.summary }),
@@ -256,9 +256,9 @@ export function renderFlags({ el, data, onScope, onPause }) {
         }))))))),
     board({ el }, { title: "Pause for everybody", lead: "Stops one thing in every shop at once, until you start it again." },
       rows({ el }, data.killSwitches.map((k) => {
-        const b = el("button", { type: "button", className: `rp-btn ${k.paused ? "rp-btn-primary" : "cr-outline"} cr-row-btn`, textContent: k.paused ? "Start again" : "Pause", ariaLabel: `${k.paused ? "Start" : "Pause"} ${k.label}${k.paused ? " again" : ""}` });
+        const b = el("button", { type: "button", className: `rp-btn ${k.paused ? "rp-btn-primary" : "cr-outline"} cr-row-btn`, textContent: k.onOff ? (k.paused ? "Turn on" : "Turn off") : k.paused ? "Start again" : "Pause", ariaLabel: k.onOff ? `Turn ${k.paused ? "on" : "off"} ${k.label}` : `${k.paused ? "Start" : "Pause"} ${k.label}${k.paused ? " again" : ""}` });
         b.addEventListener("click", () => onPause(k, !k.paused));
-        return { mark: flagMark(k.id)[0], tint: flagMark(k.id)[1], title: k.label, sub: k.summary, level: k.paused ? "bad" : "good", words: k.paused ? "Paused" : "Running", action: b };
+        return { mark: flagMark(k.id)[0], tint: flagMark(k.id)[1], title: k.label, sub: k.summary, level: k.paused ? "bad" : "good", words: k.onOff ? (k.paused ? "Off" : "On") : k.paused ? "Paused" : "Running", action: b };
       }), { label: "Pause for everybody" })),
   ];
 }

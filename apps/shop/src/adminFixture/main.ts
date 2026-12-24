@@ -2451,7 +2451,7 @@ let helperShown = false;
   }
 }
 
-// Settings › Billing › Shop helper with a sample (&helper=off, on, full, trial or unpaid). Nothing leaves the page.
+// Settings › Billing › Shop helper with a sample (&helper=off, on, full, trial, unpaid or everyone-off). Nothing leaves the page.
 {
   const sample = new URLSearchParams(location.search).get("helper");
   if (sample) {
@@ -2459,7 +2459,7 @@ let helperShown = false;
     const { shopProfile } = await import("../lib/shopProfile");
     shopProfile.payments = { ...shopProfile.payments, provider: "stripe", mode: "platform" };
     const { shopHelperApi } = await import("../app/admin/shopHelper");
-    let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
+    let helper: any = { ...(sample === "everyone-off" ? { offForAll: true } : {}), available: sample !== "everyone-off", on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
     const { ownAiApi } = await import("../app/admin/shopHelper");
     let ownAis = { address: "https://colophon.example/api/ai/mcp", links: sample === "own" ? [{ id: "ai-1", name: "Claude", by: "owner@example.com", createdAt: "2026-12-20T14:00:00Z", lastUsedAt: "2026-12-22T14:00:00Z" }] : [] };

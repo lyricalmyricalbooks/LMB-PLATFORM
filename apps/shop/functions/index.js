@@ -2090,7 +2090,12 @@ const searchLook = require("./searchLook").createSearchLook({
 });
 const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list(), writers: { "search-look": searchLook.words } });
 const shopApprovals = require("./shopApprovals").createShopApprovals({ db });
-const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
+/** "" while the helper is on; otherwise why not, in plain words. */
+const helperClosed = async () => {
+  const status = shopHelper && await shopHelper.status();
+  if (status?.offForAll) return "The Helper is off for every shop on Colophon right now. Nothing was changed.";
+  return status?.available && status.on ? "" : "The Helper is off. Turn it on in the Helper tab first.";
+};
 async function handleShopActions(req, res) {
   const user = await requireAdmin(req, res);
   if (!user) return;
@@ -2129,7 +2134,8 @@ async function handleShopActions(req, res) {
     if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
     if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
     if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
-    if (!await helperOn()) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    const shut = await helperClosed();
+    if (shut) return void res.status(409).json({ error: shut });
     // What the helper notices (shopNotices.js): rules only, so no AI is asked.
     if (op === "notices" || op === "skip") {
       const shopNotices = require("./shopNotices").createShopNotices({ db });

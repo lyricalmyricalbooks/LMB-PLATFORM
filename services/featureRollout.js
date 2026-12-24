@@ -30,7 +30,7 @@ export const DEFAULT_FLAGS = Object.freeze([
 
 export const DEFAULT_KILL_SWITCHES = Object.freeze([
   { id: "plaid-sync", label: "Bank updates", summary: "Stops every shop's bank feed from fetching new bank lines. Connected banks stay connected.", defaultPaused: false },
-  { id: "shop-helper-calls", label: "Shop helper", summary: "Stops every shop's helper from asking the AI. Nothing else in a shop changes.", defaultPaused: false },
+  { id: "shop-helper-calls", label: "AI for every shop", summary: "One switch for all AI: every shop's Helper, website chat and background reading, and your own Ask page. Off means nothing is asked and nothing is spent.", defaultPaused: false, onOff: true },
   { id: "bulk-email", label: "Bulk emails", summary: "Holds newsletters, campaigns, back-in-stock, review requests and bag reminders sent through Colophon. Receipts and order emails keep going.", defaultPaused: false },
   { id: "shop-provisioning", label: "Making new shops", summary: "New sign-ups wait in line instead of having their shop made. They carry on by themselves once resumed.", defaultPaused: false },
 ]);
@@ -71,6 +71,7 @@ export function inScope(scope, row, rings = {}) {
 /**
  * The live reader. `platformState` is the platform's records (clients/stores.js firestorePlatformState). A record
  * that can't be read counts as "nothing chosen": defaults, never a crash, and it is tried again on the next call.
+ * The one exception is the AI switch (`onOff`), which counts as off until it can be read.
  */
 export function createRollout({ platformState = null, maxAgeMs = 60_000, now = () => Date.now() } = {}) {
   let snap = null;
@@ -86,7 +87,7 @@ export function createRollout({ platformState = null, maxAgeMs = 60_000, now = (
         readAt = now();
       } catch (error) {
         console.error(`feature rollout: the control room's choices couldn't be read, so defaults apply: ${error?.message ?? error}`);
-        snap = snap ?? { saved: {}, rings: {} };
+        snap = snap ?? { saved: {}, rings: {}, unread: true };
       } finally {
         pending = null;
       }
@@ -101,7 +102,11 @@ export function createRollout({ platformState = null, maxAgeMs = 60_000, now = (
       const { saved, rings } = await current();
       return inScope(scopeOf(saved, id), row, rings);
     },
-    async paused(id) { return pausedIn((await current()).saved, id); },
+    async paused(id) {
+      const { saved, unread } = await current();
+      // The AI switch spends money when it is wrong: until its record has been read once, AI stays off.
+      return unread && switchOf(id)?.onOff ? true : pausedIn(saved, id);
+    },
     /** After the control room saves a change, so the next read sees it at once. */
     forget() { snap = null; readAt = -Infinity; },
   };

@@ -74,6 +74,7 @@ export const PLACES = Object.freeze([
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },
+  { words: "Turn AI on or off for every shop", go: "costs", group: "Money", keywords: "ai helper switch stop all off kill spending chat" },
   { words: "What shops cost", go: "costs", group: "Money", keywords: "costs google bill usage budget credits helper ceiling limit expensive" },
   { words: "Tax", go: "tax", group: "Money", keywords: "canada united states states quebec" },
   { words: "When to register for tax", go: "tax-watch", group: "Money", keywords: "tax lines hst gst vat threshold registration" },

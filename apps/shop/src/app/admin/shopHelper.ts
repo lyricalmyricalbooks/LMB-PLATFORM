@@ -12,6 +12,7 @@ import type { SiteAnswer } from "./studio/helperEdits";
 export type ShopHelperStatus = {
   available: boolean; on: boolean; limitCents: number; usedCents: number; currency: "CAD" | "USD";
   trial: boolean; trialLimitCents?: number; stopped: "" | "paused" | "unpaid";
+  /** Colophon switched AI off for every shop (`available` is false then). */ offForAll?: boolean;
   /** Earlier months with any use, newest first. */ history?: { month: string; billedCents: number; freeCents: number }[];
 };
 
@@ -116,8 +117,10 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 export function noteShopHelper(status: ShopHelperStatus) {
   readAt = Date.now();
   const next = status.available && status.on && !status.stopped;
-  if (next === writes && status.available === offered) return;
-  writes = next; offered = status.available;
+  // Off for every shop still shows the tab, which says so: a Helper that vanished would look broken.
+  const shown = status.available || !!status.offForAll;
+  if (next === writes && shown === offered) return;
+  writes = next; offered = shown;
   listeners.forEach((listener) => listener());
 }
 

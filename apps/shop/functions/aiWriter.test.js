@@ -258,12 +258,15 @@ describe("AI writing assistant on a Colophon shop (the platform's helper)", () =
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("a shop that saved its own key keeps using it", async () => {
-    const helper = { ask: vi.fn() };
-    const fetchImpl = vi.fn(async () => answer({ metaTitle: "Salt, a book about salt and the sea", metaDescription: "A book about salt." }));
-    await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ fetchImpl, helper }));
-    expect(String(fetchImpl.mock.calls[0][0])).toMatch(/generativelanguage\.googleapis\.com/);
-    expect(helper.ask).not.toHaveBeenCalled();
+  it("never falls back to a key saved before the shop moved in, whether the helper is on or off", async () => {
+    const saved = async () => ({ apiKey: "AIza" + "x".repeat(35), openrouterKey: "sk-or-v1-" + "a".repeat(64), provider: "gemini" });
+    for (const answer of [{ ok: false, code: "off", message: "The shop helper is switched off." }, { ok: false, code: "off-for-all", message: "Off for every shop." }, { ok: false, code: "busy", message: "Busy." }]) {
+      const fetchImpl = vi.fn();
+      const out = await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ readSettings: saved, fetchImpl, helper: { ask: async () => answer } }));
+      expect(out.status).not.toBe(200);
+      expect(out.body.error).toBe(answer.message);
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
   });
 
   it("passes the helper's plain refusal on: switched off, or the month's limit used up", async () => {

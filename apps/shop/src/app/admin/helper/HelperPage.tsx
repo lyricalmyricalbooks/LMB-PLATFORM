@@ -7,10 +7,11 @@ import type { HelperHelp } from "./HelpAnswer";
 import { Activity } from "./activity";
 import { WhoCanSayYes } from "./approvals";
 import { UseYourOwnAi } from "./ownAi";
-import { Dialog } from "../riso/components";
+import { Dialog, PageActions, Toggle } from "../riso/components";
 import { ShopHelperCard } from "../ShopHelperCard";
 import { Remembered } from "./rules";
 import { WhileAway } from "./routines";
+import { HelperOff } from "./HelperOff";
 
 const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 
@@ -43,10 +44,30 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
     return () => { current = false; };
   }, [activity]);
   const count = waiting > 0 && <span className="ha-count">{waiting}<span className="rp-sr-only"> waiting for a yes</span></span>;
-  // Switched off, or waiting on a bill: the tab is where to see why and turn it on.
-  const off = !!status?.available && (!status.on || !!status.stopped);
-  if (off) return <div className="hp-off"><ShopHelperCard onChange={setStatus} /></div>;
+  // The owner's switch, on the page itself. The server keeps it (services/helper): off, no question reaches an AI.
+  const [switching, setSwitching] = useState(false);
+  const [problem, setProblem] = useState("");
+  const turn = async (on: boolean) => {
+    setSwitching(true); setProblem("");
+    try {
+      const next = await shopHelperApi.call({ op: "set", on });
+      setStatus((was) => ({ ...next, history: next.history ?? was?.history })); noteShopHelper(next);
+    } catch (failure) { setProblem(failure instanceof Error ? failure.message : "That didn't save. Try again in a minute."); }
+    finally { setSwitching(false); }
+  };
+  const said = problem && <p role="alert" className="hp-error hp-switch-error">{problem}</p>;
+  if (status?.offForAll || (status?.available && !status.on)) return (
+    <>
+      <HelperOff status={status} busy={switching} onTurnOn={() => void turn(true)} onActivity={() => setActivity(true)}>{said}</HelperOff>
+      <Activity open={activity} onClose={() => setActivity(false)} />
+    </>
+  );
+  // Waiting on a bill or a paused shop: the card says which.
+  if (status?.available && status.stopped) return <div className="hp-off"><ShopHelperCard onChange={setStatus} /></div>;
   return (
+    <>
+    {status?.available && <PageActions><Toggle label="Helper on" checked disabled={switching} onChange={(on) => void turn(on)} /></PageActions>}
+    {said}
     <div className="hp-page">
       <div className="hp-phone-links">
         <button type="button" className="rp-link" onClick={() => setActivity(true)}>Activity{count}</button>
@@ -68,14 +89,15 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
             <strong>{amount(status.usedCents, status.currency)} of {amount(status.limitCents, status.currency)}</strong>
             <span>used this month</span>
             <progress value={status.usedCents} max={status.limitCents} aria-label="Helper use this month" />
-            <em>Turn off, change the limit, see spending</em>
+            <em>Change the limit, see spending</em>
           </button>
         )}
       </aside>
       <Activity open={activity} onClose={() => setActivity(false)} />
-      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><div className="ha-card"><ShopHelperCard /></div><WhoCanSayYes /><UseYourOwnAi /></Dialog>
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><div className="ha-card"><ShopHelperCard noSwitch /></div><WhoCanSayYes /><UseYourOwnAi /></Dialog>
       <Remembered open={remembered} onClose={() => setRemembered(false)} />
       <WhileAway open={away} onClose={() => setAway(false)} />
     </div>
+    </>
   );
 }
