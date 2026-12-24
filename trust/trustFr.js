@@ -18,12 +18,12 @@ export const PAGE_FR = Object.freeze({
 
 export const PROMISES_FR = Object.freeze({
   "own-copy": ["Votre boutique est séparée de toutes les autres", "Les produits, les commandes et les clients de chaque boutique sont dans un espace bien à part. Ils ne sont jamais mêlés à ceux d'une autre boutique, et personne d'une autre boutique ne peut y accéder."],
-  canada: ["Vos données restent au Canada", "Les dossiers et les photos de chaque boutique sont gardés à Montréal."],
+  canada: ["Votre boutique est conservée au Canada", "Les dossiers et les photos de chaque boutique sont gardés à Montréal. Certaines entreprises qui nous aident, comme celles qui envoient les courriels ou font fonctionner l'IA, travaillent aux États-Unis ou dans d'autres pays. Elles reçoivent seulement ce que leur tâche demande."],
   cards: ["Nous ne voyons jamais les numéros de carte de vos clients", "Les données de carte vont directement à l'entreprise de paiement. Colophon ne les reçoit pas et ne les garde pas."],
   backups: ["Votre boutique est sauvegardée chaque nuit", `Une copie de votre boutique est enregistrée chaque nuit et gardée ${BACKUP_KEEP_DAYS} jours. Une fois par mois, nous en restaurons une dans une copie d'essai pour prouver que ça marche, puis nous l'effaçons.`],
   "keep-times": ["Nous ne gardons pas les dossiers plus longtemps qu'il le faut", "Les vieux journaux et demandes sont effacés selon un calendrier. Les commandes et les factures sont gardées au moins six ans, parce que l'impôt peut les demander."],
   "sales-count": ["Nous comptons vos commandes, jamais vos clients", "Nous voyons le nombre de commandes de votre boutique, le montant de chaque paiement par carte et deux totaux pour la journée, pour pouvoir offrir notre aide quand une boutique ralentit. Qui a acheté et quoi n'en fait jamais partie."],
-  "staff-sign-in": ["Seule notre équipe peut regarder dans une boutique", "Seules les personnes de notre courte liste y entrent, avec leur compte Google, et elles se reconnectent toutes les 12 heures. Chaque visite est inscrite au journal de la boutique."],
+  "staff-sign-in": ["Seule notre équipe peut regarder dans une boutique", "Elle regarde pour vous aider, régler un problème, ou vérifier qu'une boutique est sûre et respecte les règles. Elle se reconnecte avec Google toutes les 12 heures, et changer quoi que ce soit demande d'abord votre accord. Chaque visite est inscrite au journal de votre boutique."],
   closing: ["Si Colophon ferme un jour, vous avez une porte de sortie", `Vous recevez au moins ${SHUTDOWN_NOTICE_DAYS} jours de préavis, votre boutique continue de fonctionner entre-temps, vous pouvez télécharger tous vos produits, commandes et clients, et vous pouvez prendre en main votre propre copie de la boutique.`],
 });
 
@@ -39,6 +39,7 @@ export const RUNNING_FR = Object.freeze({
 export const COMPANIES_FR = Object.freeze({
   Google: ["Google", "Le site, les dossiers et les photos de votre boutique, et la connexion que vous utilisez. Hébergés à Montréal."],
   "Stripe": ["Stripe", "Les paiements par carte de vos clients, dans votre propre compte Stripe. Colophon ne détient pas votre argent."],
+  "Google's AI service (only while AI is on for your shop)": ["Le service d'IA de Google (seulement quand l'IA est activée pour votre boutique)", "Votre question à l'Assistant et ce que la tâche demande, comme un produit, une photo, un reçu ou un message à répondre. Jamais utilisés pour entraîner une IA."],
   "Our email sender": ["Notre service de courriel", "Les courriels de commande et de compte envoyés au nom de votre boutique : l'adresse du destinataire et le message."],
   "Twilio (only if you turn on text reminders)": ["Twilio (seulement si vous activez les rappels par texto)", "Le numéro de cellulaire du client et le texte du rappel."],
   "Shippo (only if you turn on shipping labels)": ["Shippo (seulement si vous activez les étiquettes d'envoi)", "L'adresse de livraison de la commande expédiée."],

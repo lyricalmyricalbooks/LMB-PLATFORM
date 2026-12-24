@@ -152,6 +152,18 @@ describe("Studio theme store", () => {
     expect(store.get("savedThemes/t1").name).toBe("Spring");
   });
 
+  it("publishing a design never opens a closed shop, and never closes an open one", async () => {
+    const ws = await openWorkspace(clone(store.get("settings/website")));
+    await adminApi.setUnderConstruction(true);
+    const rev = store.get("themes/workspace").rev;
+    await publishDesign(ws, { ...draft, primaryColor: "pink", showUnderConstruction: false }, rev);
+    expect(store.get("settings/website").design).toMatchObject({ primaryColor: "pink", showUnderConstruction: true });
+    expect(store.get("themes/workspace").draft.showUnderConstruction).toBe(true);
+    await adminApi.setUnderConstruction(false);
+    await publishDesign(ws, { ...draft, primaryColor: "teal", showUnderConstruction: false }, store.get("themes/workspace").rev);
+    expect(store.get("settings/website").design).toMatchObject({ primaryColor: "teal", showUnderConstruction: false });
+  });
+
   it("other admin tools update the private draft and move its revision on, so an open Studio sees them", async () => {
     await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);

@@ -17,7 +17,7 @@ test("every word on the sign-up page, and every one its script says, has French"
   const said = [...app.matchAll(/word\((?:[^()"]*\? )?"((?:[^"\\]|\\.)*)"(?: : "((?:[^"\\]|\\.)*)")?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
   const titles = [...app.match(/#making-title"\)\.textContent = (.*)/)[1].matchAll(/ "([A-Z][^"]+)"/g)].map((m) => m[1]);
   assert.ok(said.length > 40 && titles.length >= 5);
-  const shared = new Set(["Colophon", "Français", "Step 1 of 3", "."]);
+  const shared = new Set(["Colophon", "Français", "En français", "Step 1 of 3", "."]);
   for (const key of [...copy, ...boxes, ...said, ...titles, ...KINDS.map((k) => k.label), ...MAKING_ROWS.map((r) => r.label), ...Object.values(ROW_WORDS),
     TOO_MANY_SENT, TOO_MANY_WRONG, NO_MATCH, MARKETPLACE, NOTHING_FOUND, NOT_AN_ADDRESS, UNREACHABLE]) {
     assert.ok(shared.has(key) || frenchWords[key]?.trim(), key);

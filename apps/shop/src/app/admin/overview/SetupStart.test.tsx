@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   getPublicSettings: vi.fn(async () => null), getShippingProfiles: vi.fn(async () => [] as any[]), createShippingProfile: vi.fn(async (_p: any) => {}),
   customDomains: vi.fn(async (_step: string, _name?: string): Promise<any> => ({ domains: [], max: 3 })), getBooks: vi.fn(async () => [] as any[]),
 }));
-const checks = vi.hoisted(() => ({ blockersBeforeOpening: vi.fn(async () => [] as any[] | null) }));
+const checks = vi.hoisted(() => ({ UNCHECKED_MESSAGE: "Your shop couldn't be checked. Look at your connection and try again.", blockersBeforeOpening: vi.fn(async () => [] as any[] | null) }));
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
 vi.mock("../api", () => ({ adminApi: api }));
 vi.mock("../launchCheck", () => checks);

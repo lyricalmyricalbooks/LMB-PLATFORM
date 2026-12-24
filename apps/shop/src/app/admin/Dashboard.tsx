@@ -39,7 +39,7 @@ import {
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
-import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort } from "./launchCheck";
+import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort, UNCHECKED_MESSAGE } from "./launchCheck";
 import { TermsAgreeDialog } from "./TermsAgreeDialog";
 import { AGREE_TERMS_TAB, TERMS_AGREED_EVENT } from "./termsAgreement";
 import { WhatsNew } from "./WhatsNew";
@@ -665,7 +665,8 @@ export function Dashboard() {
       setUcSaving(true);
       const blockers = await blockersBeforeOpening();
       setUcSaving(false);
-      if (blockers && blockers.length) {
+      if (!blockers) { toast.error(UNCHECKED_MESSAGE); return false; }
+      if (blockers.length) {
         const look = await confirm({ title: "Your shop isn't ready to sell yet", message: blockedMessage(blockers), confirmLabel: "Show me what's missing" });
         if (look) void goTo("overview");
         return false;

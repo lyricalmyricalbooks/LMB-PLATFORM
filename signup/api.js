@@ -25,6 +25,7 @@ import { priceText } from "../services/settings.js";
 import { currentTermsVersion } from "../terms/terms.js";
 import { SignupError } from "./signup.js";
 import { LIVE_DEFAULTS, liveSettings } from "./live.js";
+import { networkOf } from "./limits.js";
 import { randomBytes } from "node:crypto";
 
 /** The plans that have a website, so can be paid for as a share of its sales. */
@@ -135,13 +136,15 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
     },
     "POST /api/signup/address": async (request) => signup.checkWebAddress(await claimsOf(request), request.body ?? {}),
     "POST /api/signin-link": async (request) => signup.sendSignInLink({ email: request.body?.email, page: request.body?.page }),
-    "POST /api/signup": async (request) => signup.start(await claimsOf(request), request.body ?? {}),
+    "POST /api/signup": async (request) => signup.start(await claimsOf(request), request.body ?? {}, { network: request.network }),
     "GET /api/signup": async (request) => ({ shops: await signup.mine(await claimsOf(request)) }),
     ...Object.fromEntries(Object.entries(routes).map(([route, run]) => [route, async (request) => run(await claimsOf(request), request)])),
     ...publicRoutes,
   };
 
   return async function handle(request) {
+    // Kept with an agreement to the terms, as proof of where it was given. Set here only, never by the caller.
+    request = { ...request, network: limits?.networkOf ? limits.networkOf(request) : networkOf(request) };
     const route = table[routeOf(request)];
     if (!route) return { status: 404, body: { ok: false, message: "There's nothing here.", ...errorHelp(404) } };
     try {

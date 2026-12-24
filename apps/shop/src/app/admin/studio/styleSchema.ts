@@ -1057,8 +1057,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "showRecentlyViewed", label: "“Recently viewed” row (shop page)", kind: "toggle" },
       { key: "showCollectionBreadcrumbs", label: "Breadcrumbs above a shop category (Home / Category)", kind: "toggle", defaultValue: false },
-      { key: "showCookieBanner", label: "Cookie banner (keep on where law requires it)", kind: "toggle" },
-      { key: "showUnderConstruction", label: "Under construction wall (hides the whole shop from visitors)", kind: "toggle" },
+      { key: "showCookieBanner", label: "Cookie banner (when off, nobody is asked, so visits, ads and cart reminders aren't tracked)", kind: "toggle" },
+      // Opening and closing the shop isn't here: it's the one switch at the top of the admin, which checks the shop is
+      // ready and that the owner has agreed to Colophon's terms (Dashboard toggleUnderConstruction).
       { key: "showUnderConstructionAdmin", label: "“Admin” button on the under construction wall", kind: "toggle" },
       { key: "underConstructionLook", label: "Coming-soon page look", kind: "select", options: [{ value: "", label: "Poster (bold, printed look)" }, { value: "shop", label: "Your shop's look (calm, with your logo)" }] },
       { key: "underConstructionSignup", label: "“Tell me when you open” email box on the coming-soon page", kind: "toggle", defaultValue: false },

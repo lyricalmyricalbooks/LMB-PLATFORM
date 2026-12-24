@@ -11,7 +11,7 @@ import { readBookingSetup } from "./bookingsApi";
 import { servicesOnly, type BookingsFacts } from "./servicesSetup";
 import { appsSetUp, backupApiFor, firebaseTwoStep } from "./adminTwoStep";
 import { readPlatformPlanOnce } from "./platformPlanApi";
-import { readTermsStanding, type TermsStanding } from "./termsAgreement";
+import { readTermsStanding, TERMS_CHECK, type TermsStanding } from "./termsAgreement";
 
 /**
  * The owner's agreement to Colophon's terms: undefined when the shop isn't on a plan (nothing to agree to here), null
@@ -71,12 +71,19 @@ export function blockedMessage(blockers: ReadinessItem[]): string {
   return `Shoppers couldn't buy yet. Still to do: ${shown.join("; ")}${more}. Home's Ready to sell list takes you to each one.`;
 }
 
+/** What the owner reads when the checks couldn't be read, so the shop stays as it is. */
+export const UNCHECKED_MESSAGE = "Your shop couldn't be checked. Look at your connection and try again.";
+
 /**
  * Whether the shop may open now: the blockers when it may not (empty when it may), or null when the checks couldn't be
- * read (offline, say), in which case the caller asks as before rather than lock the press out.
+ * read (offline, say). Nothing opens a shop on null: an agreement to Colophon's terms that can't be seen isn't one, so
+ * a terms check that couldn't be read stops the opening too (24 December 2026). A shop already open never closes for it.
  */
 export async function blockersBeforeOpening(read: () => Promise<ReadinessItem[]> = readLaunchReadiness): Promise<ReadinessItem[] | null> {
-  try { return openBlockers(await read()); } catch { return null; }
+  try {
+    const items = await read();
+    return openBlockers(items.map(i => (i.id === TERMS_CHECK && i.status === "warn" ? { ...i, status: "block" as const } : i)));
+  } catch { return null; }
 }
 
 /**
