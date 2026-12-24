@@ -13,7 +13,7 @@ import "./setupBoard.css";
 export function FirstOrderCard({ order, onDone, onOpen }: {
   order: Order;
   onDone: () => Promise<void>;
-  /** Opens an admin page (Sales channels, for a post about it). */
+  /** Opens an admin page (Channels, for a post about it). */
   onOpen?: (tab: string) => void;
 }) {
   const w = useShopWords();

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { accountsSummary, aiVisits, alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, filtersSummary, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { CHANNEL_PLACES, accountsSummary, aiVisits, alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, filtersSummary, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -243,13 +243,26 @@ test("marketing tools across shops: admins only, by the shops' own settings, wit
   await w.shopData.set(SHOP, "settings/notifications", { abandoned_cart: { enabled: true }, abandoned_cart_step3: { enabled: true }, welcome_offer: { enabled: true } });
   await w.shopData.set(SHOP, "newsletterIssues/g1", { subject: "A first look", to: "group", group: { name: "Best customers" }, status: "sent" });
   await w.shopData.set(SHOP, "campaignLinks/winter-market", { name: "Winter market poster", path: "/" });
+  await w.shopData.set(SHOP, "settings/website", { channelPlaces: { google: "2026-12-24T10:00:00Z", reddit: "2026-12-24T10:00:00Z" }, analytics: { redditPixelId: "t2_secretcode" } });
   const view = await w.desk.marketingFeatures(ADMIN);
+  assert.deepEqual(view.channels.filter((c) => c.added.length || c.ads).map((c) => [c.name, c.added.length, c.ads]), [["Google", 1, 0], ["Reddit", 1, 1]]);
+  assert.doesNotMatch(JSON.stringify(view), /secretcode/);
+  assert.deepEqual((await w.desk.forShop(ADMIN, { shopId: SHOP })).features.channels, { added: ["Google", "Reddit"], ads: ["Reddit"] });
   assert.equal(view.shops, 1);
   assert.deepEqual(Object.values(view.tools).map((names) => names.length), [1, 1, 1, 1]);
   assert.doesNotMatch(JSON.stringify(view), /Best customers|Winter market/);
   await assert.rejects(w.desk.marketingFeatures(PRESS));
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/marketing-features"/);
   assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="marketing-features"/);
+});
+
+test("the places to sell are the shop's own, in its order, each with its own ad code", () => {
+  const shop = (path) => readFileSync(new URL(`../apps/shop/src/app/${path}`, import.meta.url), "utf8");
+  assert.deepEqual(CHANNEL_PLACES.map(([id]) => id), [...shop("admin/channels/placeIds.ts").matchAll(/"([a-z]+)"/g)].map((m) => m[1]));
+  for (const [id, name, field] of CHANNEL_PLACES) {
+    assert.ok(shop("admin/channels/places.ts").includes(`name: "${name}"`), name);
+    assert.ok(shop("lib/adPixels.ts").includes(`${id}: "${field}"`), field);
+  }
 });
 
 test("visits from AI tools are counted from the shop's daily counters", () => {

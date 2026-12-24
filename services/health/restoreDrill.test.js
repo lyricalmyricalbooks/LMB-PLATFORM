@@ -88,9 +88,18 @@ test("it runs once a calendar month in Toronto, even when the month is shorter t
 test("it runs once a month: not again the same month, then the shop drilled longest ago goes next", async () => {
   const w = await setup();
   assert.equal((await w.run()).shopId, "press-a");
-  assert.deepEqual(await w.run(), { ran: false, reason: "the last drill was less than a month ago" });
+  assert.deepEqual(await w.run(), { ran: false, reason: "a backup already passed this month" });
   const later = await w.run({ now: () => new Date("2026-12-02T12:00:00Z") });
   assert.equal(later.shopId, "press-b");
+});
+
+test("a failed drill can be tried again the same month, on the same shop first", async () => {
+  const w = await setup({ failRestore: true });
+  assert.deepEqual([(await w.run()).shopId, (await w.registry.getShop("press-a")).restoreDrill.ok], ["press-a", false]);
+  const again = await w.run({ backups: { ...w.backups, restoreScratch: async () => ({ database: "drill-2026-11-03" }) } });
+  assert.deepEqual([again.shopId, again.ok], ["press-a", true]);
+  assert.equal((await w.registry.getShop("press-a")).health.checks.drill.ok, true, "the alert clears");
+  assert.equal((await w.run()).ran, false, "one pass is enough for the month");
 });
 
 test("a shop with no backup is skipped, and with none at all nothing runs", async () => {
