@@ -186,6 +186,8 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
     // Coloured blocks (a card on a photo, tiles, the category names band): their own colour, or the accent.
     `--block: ${block};`,
     `--block-words: ${wordsOn(design, block)};`,
+    // A solid button on a block as dark (or light) as the button itself swaps its colours, so it never disappears.
+    ...((contrastRatio(fg, block) ?? 21) < 1.6 ? [`--block-btn: ${wordsOn(design, block)};`, `--block-btn-words: ${block};`] : []),
   ].join("\n      ");
 }
 

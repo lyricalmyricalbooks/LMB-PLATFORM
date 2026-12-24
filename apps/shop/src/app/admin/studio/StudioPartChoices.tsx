@@ -133,13 +133,13 @@ export function PlaceChoice({ type, settings, onPatch }: { type: string; setting
   const now = placeOf(type, settings);
   if (!now) return null;
   return <>
-    <section className="studio-choice" data-studio-place>
+    {settings?.layout !== "drawing" && <section className="studio-choice" data-studio-place>
       <h3>Where the words sit</h3>
       <div className="studio-place-grid" role="group" aria-label="Where the words sit">
         {PLACES.map(p => <button key={p.id} type="button" aria-label={p.name} title={p.name} aria-pressed={now.place === p.id} data-place={p.id}
           onClick={() => { if (now.place !== p.id) onPatch(now.set.place(p.id), { label: `Words: ${p.name.toLowerCase()}` }); }} />)}
       </div>
-    </section>
+    </section>}
     {settings?.layout !== "words" && <section className="studio-choice" data-studio-height>
       <h3>Height</h3>
       <div className="studio-segments" role="group" aria-label="Height">

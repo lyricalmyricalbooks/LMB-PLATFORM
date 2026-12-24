@@ -83,6 +83,7 @@ function opening(o: Draw) {
   if (o.type === "PhotoOpeningSection" || s.wordsLook === "photo") {
     const [v, h] = String(s.wordsAt || "").split("-");
     if (s.layout === "words") return [words(o, [7, 6, 106, 60], { size: 22, lines: 2, at: v || "center", align: h || "left", more: false })];
+    if (s.layout === "drawing") return [<circle key="mark" cx="60" cy="29" r="15" fill="none" stroke="currentColor" strokeWidth="1.6" />, <path key="mark2" d="M52 33 Q60 18 68 33" fill="none" stroke="currentColor" strokeWidth="1.6" />, words(o, [20, 50, 80, 14], { size: 8, lines: 1, at: "top", align: "center", more: false })];
     if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
     const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
     if (s.layout === "clear") return [full(tall), Number(s.shadeOpacity) > 0 ? <rect key="wash" x="52" y="0" width="68" height={tall} fill={s.bgColor || o.page} fillOpacity={s.shadeOpacity} /> : null, words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];

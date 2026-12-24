@@ -104,13 +104,14 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     const all = block ? getBlockFields(section.type) as any[] : getSectionFields(section.type) as any[];
     // A block has only a few settings, so all of them show.
     return block ? { common: all, rest: [] as any[] } : splitCommon(all.filter(f => appliesNow(f, all, section.settings)));
-  }, [section.type, !!block, section.settings.productSource]);
+  }, [section.type, !!block, section.settings.productSource, section.settings.layout, section.settings.wordsLook]);
   // Words, photos and links are changed on the page, so their boxes wait under More choices. What a part is about (which
   // products, which address, which form) can't be pointed at, so it stays in sight. A part without layouts to try has
   // little else, so it shows everything.
   const pictured = !block && Boolean(onDesign && designs && designs.length > 1);
   // A photo that isn't there yet can't be clicked either, so its box shows (and stays while this part is picked).
-  const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl", ...(section.settings.layout === "pair" ? ["secondImageUrl"] : [])].filter(k => !section.settings[k])), [section.id, section.type, section.settings.layout]);
+  const noPhotoLayout = section.type === "PhotoOpeningSection" && (section.settings.layout === "words" || section.settings.layout === "drawing");
+  const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl", ...(section.settings.layout === "pair" ? ["secondImageUrl"] : [])].filter(k => !section.settings[k] && !noPhotoLayout).concat(section.settings.layout === "drawing" ? ["drawingUrl", "drawingSize"] : [])), [section.id, section.type, section.settings.layout]);
   const inSight = (f: { key: string; kind?: string }) => (WHICH_KEYS.has(f.key) && f.kind !== "richtext") || noPhoto.has(f.key);
   const top = pictured ? common.filter(inSight) : common;
   // Under More choices the boxes are sorted by what you want to change: what it says and shows, then how it is set out.

@@ -125,7 +125,7 @@
 .fm-split.fm-split-flip .fm-split-copy { order: 2; }
 .fm-split-copy { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(54px, 8vw, 120px) 6vw 45px; }
 .fm-split-eyebrow { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-.fm-split-title { margin: 24px 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 500); font-size: var(--fm-split-title, clamp(74px, 9vw, 142px)); line-height: .82; letter-spacing: -.06em; text-transform: none; }
+.fm-split-title { margin: 24px 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 500); font-size: var(--fm-split-title, min(clamp(74px, 9vw, 142px), calc(34vw / (var(--fit-chars, 6) * .5)))); line-height: .82; letter-spacing: -.06em; text-transform: none; }
 .fm-split-accent { color: var(--fm-split-accent); font-style: italic; font-weight: inherit; }
 .fm-split-foot { margin-top: auto; width: min(390px, 95%); }
 .fm-split-body { margin-bottom: 36px; font-size: 13px; line-height: 1.65; color: rgba(var(--fg-rgb), .78); }
@@ -142,7 +142,7 @@
   .fm-split, .fm-split.fm-split-flip { grid-template-columns: 1fr; min-height: 0; }
   .fm-split.fm-split-flip .fm-split-copy { order: 0; }
   .fm-split-copy { min-height: 480px; padding: 60px 28px 36px; }
-  .fm-split-title { font-size: var(--fm-split-title-phone, 74px); }
+  .fm-split-title { font-size: var(--fm-split-title-phone, min(74px, calc((100vw - 56px) / (var(--fit-chars, 6) * .5)))); }
   .fm-split-photo { height: 490px; }
   /* "Photo first on phones" (the section's own switch): the photo opens the page, the words follow under it. */
   .fm-split.fm-split-photo-first .fm-split-photo { order: -1; height: min(490px, 58svh); }
@@ -292,6 +292,7 @@
 .fm-po-solid .fm-po-eyebrow { font-size: 15px; letter-spacing: 0; text-transform: none; }
 .fm-po-caption { position: absolute; z-index: 2; left: 6vw; right: 6vw; bottom: 24px; display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
 .fm-po-cue { position: absolute; z-index: 3; right: 3vw; bottom: 58px; width: 54px; height: 54px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; opacity: .8; }
+.fm-features { grid-template-columns: repeat(var(--feature-cols, 3), minmax(0, 1fr)); }
 .fm-bi-in { display: grid; grid-template-columns: 1fr 3fr; padding: 120px 6vw 105px; }
 .fm-bi-row { display: grid; grid-template-columns: 1.6fr minmax(14rem, 1fr); gap: 8vw; align-items: end; }
 .fm-bi-title { font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); font-size: clamp(74px, 10vw, 150px); line-height: .8; letter-spacing: -.075em; text-transform: uppercase; overflow-wrap: break-word; }
@@ -751,7 +752,7 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* Words on a solid card in the photo's lower corner. */
 .fm-po-card { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: clamp(520px, calc(100svh - 150px), 900px); padding: 16px; }
 .fm-po-card .fm-po-copy { width: auto; max-width: min(620px, 46vw); margin: 0; padding: clamp(24px, 2.6vw, 40px); background: var(--block); color: var(--block-words); }
-.fm-po-card .fm-po-btn { background: rgb(var(--fg-rgb)); color: var(--bg-color); }
+.fm-po-card .fm-po-btn { background: var(--block-btn, rgb(var(--fg-rgb))); color: var(--block-btn-words, var(--bg-color)); }
 .fm-po-card .fm-po-btn-ghost { background: transparent; color: inherit; }
 .fm-po-card .fm-po-title { margin: 0 0 14px; font-size: clamp(34px, 3.9vw, 62px); line-height: 1.02; letter-spacing: -.025em; }
 .fm-po-card .fm-po-body { margin: 0 0 24px; max-width: 42ch; font-size: 17px; line-height: 1.5; }
@@ -769,6 +770,18 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fm-po-words .fm-po-title { margin: 0 0 28px; font-size: clamp(56px, 12vw, 220px); line-height: .9; letter-spacing: -.03em; text-transform: none; }
 .fm-po-words .fm-po-btn { background: rgb(var(--fg-rgb)); color: var(--bg-color); }
 .fm-po-words .fm-po-btn-ghost { background: transparent; color: inherit; }
+/* Only your drawing: the shop's drawing, logo or name on the part's own colour, the words small underneath. */
+.fm-po-drawing { display: flex; align-items: center; justify-content: center; min-height: clamp(460px, calc(100svh - 180px), 900px); background: var(--bg-color); color: rgb(var(--fg-rgb)); text-align: center; }
+.fm-po-drawing.fm-po-h-short { min-height: clamp(300px, 46svh, 460px); } .fm-po-drawing.fm-po-h-medium { min-height: clamp(400px, 66svh, 680px); }
+.fm-po-drawing-in { width: 100%; padding: clamp(40px, 6vw, 96px) clamp(16px, 4vw, 64px); }
+.fm-po-drawing-pic { display: block; width: fit-content; max-width: min(100%, var(--drawing-w, 560px)); margin: 0 auto; }
+.fm-po-drawing-pic img { display: block; width: auto; height: auto; max-width: 100%; max-height: var(--drawing-h, 46svh); }
+.fm-po-drawing-small { --drawing-w: 320px; --drawing-h: 28svh; } .fm-po-drawing-large { --drawing-w: 1100px; --drawing-h: 68svh; }
+.fm-po-drawing-name { margin: 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); font-size: clamp(44px, 9vw, 150px); line-height: .95; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+.fm-po-drawing-title { margin: clamp(24px, 3vw, 44px) auto 0; max-width: 30ch; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); font-size: clamp(20px, 1.9vw, 30px); line-height: 1.2; text-wrap: balance; }
+.fm-po-drawing-body { margin: 10px auto 0; max-width: 48ch; line-height: 1.55; }
+.fm-po-drawing-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; margin: 14px 0 0; }
+.fm-po-drawing-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 /* A slideshow's arrows and count, in the corner the words leave free. */
 .fm-po-nav { position: absolute; z-index: 3; right: clamp(12px, 2vw, 32px); bottom: 20px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .fm-po-nav button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }

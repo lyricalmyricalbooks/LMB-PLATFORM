@@ -15,14 +15,15 @@ import { applyPairing, applyPalette, currentPairing, currentPalette, hasOwnSchem
 import type { StarterStyle } from "./starterStyles";
 import { applyPhotoShape, inWords, matchTheRest, partsOnTheirOwn } from "./siteStyle";
 import { partName, partSays } from "./partNames";
+import { applySpace, currentSpace, SPACES } from "./pageSpace";
 import { writeDesignValue } from "../../features/site/designModel";
 import { SITE_CORNERS } from "../../features/site/designTokens";
 import { aspectRatioValue } from "../../features/site/imageAspect";
 import { PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 
 type Change = (fn: (d: any) => any, meta: { label: string }) => void;
-type View = "looks" | "logo" | "colours" | "fonts" | "buttons" | "shapes" | "own";
-const TITLES: Record<View, string> = { looks: "Look", logo: "Colours from your logo", colours: "Colours one by one", fonts: "Fonts one by one", buttons: "Buttons", shapes: "Corners and photos", own: "Parts with their own look" };
+type View = "looks" | "logo" | "colours" | "fonts" | "buttons" | "shapes" | "space" | "own";
+const TITLES: Record<View, string> = { looks: "Look", logo: "Colours from your logo", colours: "Colours one by one", fonts: "Fonts one by one", buttons: "Buttons", shapes: "Corners and photos", space: "Space", own: "Parts with their own look" };
 const SHAPES = [["Square", "1:1"], ["Book", "4:5"], ["Portrait", "3:4"], ["Tall", "2:3"], ["Landscape", "4:3"], ["Wide", "3:2"]] as const;
 type Picture = (design: any, wanted: () => boolean) => Promise<Snap | null>;
 
@@ -100,6 +101,7 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
   const fonts = [...new Set((view === "fonts" ? SITE_FONTS.map(f => f.heading) : looks.map(l => l.font)).filter(Boolean))];
   const title = TITLES[view], radius = Number(design?.buttonRadius ?? 999);
   const own = useMemo(() => partsOnTheirOwn(design), [design]);
+  const space = currentSpace(design);
   const corner = design?.siteCorners || "", shape = design?.imageAspectRatio || "";
   const back = view !== "looks" ? () => setView("looks") : onClose;
 
@@ -120,6 +122,7 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
         <button type="button" data-look-row="fonts" onClick={() => setView("fonts")}>Fonts one by one <ChevronRight size={16} aria-hidden /></button>
         <button type="button" data-look-row="buttons" onClick={() => setView("buttons")}>Buttons <ChevronRight size={16} aria-hidden /></button>
         <button type="button" data-look-row="shapes" onClick={() => setView("shapes")}>Corners and photos <ChevronRight size={16} aria-hidden /></button>
+        <button type="button" data-look-row="space" onClick={() => setView("space")}>Space <ChevronRight size={16} aria-hidden /></button>
         {own.length > 0 && <button type="button" data-look-row="own" onClick={() => setView("own")}>{own.length === 1 ? "1 part has its own look" : `${own.length} parts have their own look`} <ChevronRight size={16} aria-hidden /></button>}
         <button type="button" data-look-row="every" onClick={onEverySetting}>Every setting <ChevronRight size={16} aria-hidden /></button>
       </nav>
@@ -188,6 +191,18 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
       <div className="studio-look-fields">{([["photoOutline", "Cut the photos to"], ["cardShadowDepth", "Shadow under cards"]] as const).map(([k, label]) => <div key={k}>{field(k, label)}</div>)}</div>
     </>}
 
+    {view === "space" && <>
+      <div className="studio-look-spaces" role="radiogroup" aria-label="Space">
+        {[{ id: "", name: "Off", says: "Each part keeps its own.", values: null }, ...SPACES].map(s => <button key={s.id} type="button" role="radio" aria-checked={space === s.id} data-page-space={s.id || "off"}
+          onClick={() => change(d => applySpace(d, s.id), { label: s.id ? `Space: ${s.name.toLowerCase()}` : "Space: each part its own" })}>
+          <SpacePicture values={s.values} design={design} /><strong>{s.name}</strong><small>{s.says}</small>
+        </button>)}
+      </div>
+      {space && <div className="studio-look-fields" data-space-fields>{([["pageGridSide", "At the sides of the page"], ["pageGridGap", "Between products side by side"], ["pageGridRow", "Between rows of products"], ["pageGridSpace", "Between the parts of a page"]] as const)
+        .map(([k, label]) => <div key={k}>{field(k, label)}</div>)}</div>}
+      <p className="studio-look-note">{space === "own" ? "These four are your own. Phones get smaller spaces worked out from them." : space ? "Phones get smaller spaces worked out from these. A part with its own space keeps it." : "The other three line up every page on the same edges."}</p>
+    </>}
+
     {view === "own" && <>
       {own.length > 0 ? <ul className="studio-look-own">{own.map(p => <li key={`${p.surface}:${p.id}`} data-own-part={p.id}>
         <button type="button" className="studio-look-own-name" onClick={() => onPart?.(p.id)}><strong>{partSays(p.settings) || partName(p.type)}</strong><small>{pageName?.(p.surface) || p.surface} · own {inWords(p.own)}</small></button>
@@ -197,6 +212,18 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
       <p className="studio-look-note">Words, photos and layouts stay as they are.</p>
     </>}
   </div>;
+}
+
+/** A page in small: a header line, two rows of products and the start of the next part, with the choice's own spaces. */
+function SpacePicture({ values, design }: { values: { side: number; gap: number; row: number; space: number } | null; design: any }) {
+  const v = values || { side: 44, gap: 14, row: 30, space: 70 }, k = 120 / 900;
+  const side = v.side * k, gap = Math.max(1, v.gap * k), wide = (120 - side * 2 - gap * 2) / 3, tall = wide * 0.86, top = 12;
+  const second = top + tall + Math.max(3, v.row * k), next = second + tall + v.space * k * 0.7;
+  return <svg viewBox="0 0 120 80" aria-hidden style={{ background: design?.backgroundColor || undefined, color: design?.textColor || undefined }} data-own={values ? undefined : ""}>
+    <rect x={side} y="5" width="16" height="2.4" fill="currentColor" /><rect x={120 - side - 9} y="5" width="9" height="2.4" fill="currentColor" fillOpacity=".5" />
+    {[top, second].flatMap(y => [0, 1, 2].map(i => <rect key={`${y}-${i}`} x={side + i * (wide + gap)} y={y} width={wide} height={tall} fill="currentColor" fillOpacity=".2" />))}
+    <rect x={side} y={next} width="46" height="4" fill="currentColor" fillOpacity=".7" />
+  </svg>;
 }
 
 function buttonFace(d: any) {

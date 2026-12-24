@@ -47,6 +47,7 @@ import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
+import { ShopDrawing, shopDrawingUrl } from "../features/site/shopDrawing";
 import { placeholderImage } from "../features/site/constants";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
 import { roomForBar } from "../features/site/roomForBar";
@@ -649,7 +650,7 @@ export function FeatureGridSection({ settings, enableAnimations }: any) {
             )}
           </div>
         </AnimationContainer>
-        <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        <div className="fm-features grid gap-6" style={{ "--feature-cols": cols } as CSSProperties}>
           {sampleInPreview(items, [{ title: "Feature One", description: "Describe your value." }]).map((item: any, idx: number) => (
             <AnimationContainer key={idx} enabled={enableAnimations} delay={idx * 0.1}>
               <div {...blockEditAttrs(item, idx)} className="p-6 bg-white/[0.03] border border-white/10 rounded-2xl">
@@ -891,7 +892,7 @@ export function TextContentSection({ settings, enableAnimations }: any) {
   const hasHtml = settings.content && /<[a-z][\s\S]*>/i.test(settings.content);
   return (
     <section style={bgStyle(settings)}>
-      <div className={`py-24 px-6 mx-auto ${mw(settings, "max-w-4xl")} ${textAlign}`} data-studio-spacing="" style={spacingStyle(settings)}>
+      <div className={`fm-words-col py-24 px-6 mx-auto ${mw(settings, "max-w-4xl")} ${textAlign}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           <div className="space-y-5">
             {settings.eyebrow && (
@@ -1128,7 +1129,7 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
         {top && caption}
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-split-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
-          <h1 className="fm-split-title" style={hStyle(settings)}>
+          <h1 className="fm-split-title" style={{ ...fitChars(`${settings.title ?? fb("SplitOpeningSection.title")} ${settings.accentWord || ""}`), ...hStyle(settings) }}>
             <span data-theme-field="title">{settings.title ?? fb("SplitOpeningSection.title")}</span>
             {settings.accentWord && <><br /><i className="fm-split-accent" data-theme-field="accentWord">{settings.accentWord}</i></>}
           </h1>
@@ -1215,6 +1216,35 @@ function LitOpening({ settings, media, shade, animate, words, names, edit, child
   );
 }
 
+/**
+ * "Only your drawing" (24 December 2026): the shop's drawing, else its logo, else its name, alone on the part's colour, with
+ * the words small underneath. CSS `.fm-po-drawing*`.
+ */
+function DrawingOpening({ settings, enableAnimations }: any) {
+  const design = useSectionDesign();
+  const own = String(settings.drawingUrl || "").trim(), drawn = own || shopDrawingUrl(design), logo = String(design?.logoUrl || "").trim();
+  const words = typeof settings.title === "string" ? settings.title.trim() : "", name = useShopName();
+  const place = placeClasses({ height: settings.height });
+  return (
+    <section className={`fm-po-drawing${settings.drawingSize ? ` fm-po-drawing-${settings.drawingSize}` : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+      <div className="fm-po-drawing-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {own ? <span className="fm-po-drawing-pic"><img src={own} alt="" loading="eager" decoding="async" fetchPriority="high" data-theme-field="drawingUrl" /></span>
+            : drawn ? <ShopDrawing design={design} eager className="fm-po-drawing-pic" />
+            : logo ? <span className="fm-po-drawing-pic"><img src={logo} alt="" loading="eager" decoding="async" fetchPriority="high" /></span>
+            : <p className="fm-po-drawing-name" aria-hidden={words ? undefined : true}>{name}</p>}
+          <h1 className={words ? "fm-po-drawing-title" : "sr-only"} style={words ? hStyle(settings) : undefined} data-theme-field="title">{words ? lines(settings.title) : name}</h1>
+          {settings.body && <p className="fm-po-drawing-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+          {(settings.ctaText || settings.secondaryCtaText) && <p className="fm-po-drawing-links">
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+          </p>}
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
 export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const shade = settings.shadeOpacity ?? 0.65;
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
@@ -1255,6 +1285,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       </section>
     );
   }
+  if (settings.layout === "drawing") return <DrawingOpening settings={settings} enableAnimations={enableAnimations} />;
   // "Big words, no photo" (24 December 2026): the headline fills the screen on the part's own colours. The photo stays saved.
   const words = settings.layout === "words";
   // Where the words sit and how tall it is (24 December 2026): unset draws as before. CSS `.fm-po-at-*`, `.fm-po-h-*`.

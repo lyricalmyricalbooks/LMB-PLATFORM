@@ -1809,7 +1809,7 @@ await check("Every opening layout keeps the photo and headline, readable on a co
       });
       if (!/Hoodies/.test(at.text)) wrong.push(`${id} on a ${device}: headline reads "${at.text}"`);
       if (!at.inside || !at.wide) wrong.push(`${id} on a ${device}: the headline runs out of the part`);
-      if (!id.endsWith("~words") && at.photo < 0.2) wrong.push(`${id} on a ${device}: the photo is missing or tiny (${at.photo.toFixed(2)})`);
+      if (!/~(words|drawing)$/.test(id) && at.photo < 0.2) wrong.push(`${id} on a ${device}: the photo is missing or tiny (${at.photo.toFixed(2)})`);
       const shot = (await title.screenshot({ animations: "disabled" })).toString("base64");
       const contrast = await page.evaluate(async ([png, color]) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
@@ -3545,6 +3545,19 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await shapes.locator('[data-photo-shape="1:1"][aria-pressed="true"]').waitFor({ timeout: 5000 });
   await inPage(doc => { const photo = doc.querySelector(".fm-card .fm-photo-frame, .fm-card img, .fm-card [style*='aspect-ratio']"); const box = photo?.closest("[style*='aspect-ratio']")?.getBoundingClientRect(); return !!box && Math.abs(box.width - box.height) < 2; }, null, "the product photos on the page aren't square");
   await shot(page, "corners-and-photos");
+  await page.keyboard.press("Escape");
+
+  // Space: one press lines the whole page up on the same edges, and Off gives each part its own space back.
+  await page.locator("[data-look-row=space]").click();
+  const spaces = page.locator("[data-studio-look=space]");
+  const side = doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim();
+  await spaces.locator('[data-page-space="calm"]').click();
+  await spaces.locator('[data-page-space="calm"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  await inPage(side, null, "the calm spaces didn't reach the page");
+  await inPage(doc => { const row = doc.querySelector("[data-fm-header] :is(.fm-hdr-row, .fm-hdr-in)"); return !!row && doc.defaultView.getComputedStyle(row).paddingLeft === doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim(); }, null, "the header doesn't start at the page's side");
+  await shot(page, "space-calm");
+  await spaces.locator('[data-page-space="off"]').click();
+  await inPage(doc => !doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim(), null, "Off left the shared spaces on the page");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 

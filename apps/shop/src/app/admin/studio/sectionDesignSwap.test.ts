@@ -103,7 +103,7 @@ describe("Every layout of an opening", () => {
   it("offers a few layouts that differ, never the same part in another colour", () => {
     for (const m of reg) {
       const list = designsToTry(section(m.type), reg);
-      expect(list.length, m.type).toBeLessThanOrEqual(11);
+      expect(list.length, m.type).toBeLessThanOrEqual(12);
       expect(list.some(d => d.settings.colorSchemeId), m.type).toBe(false);
     }
   });

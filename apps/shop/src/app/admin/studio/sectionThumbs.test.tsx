@@ -44,7 +44,7 @@ describe("Add section pictures", () => {
       return renderToStaticMarkup(<SectionThumb type={as.type} settings={as.settings} look={look} />);
     });
     for (const html of drawn) expect(html).toContain("Mugs from our kiln");
-    expect(drawn.filter(html => html.includes("/mine.webp"))).toHaveLength(drawn.length - 1); // all but the one without a photo
+    expect(drawn.filter(html => html.includes("/mine.webp"))).toHaveLength(drawn.length - 2); // all but the two without a photo (big words, only your drawing)
     expect(new Set(drawn).size).toBe(drawn.length);
   });
 });
