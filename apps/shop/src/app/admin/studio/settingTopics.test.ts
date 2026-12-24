@@ -1,6 +1,7 @@
 // Settings by thing (24 December 2026): nothing is lost, and each part's everyday settings sit in a topic with a plain name.
 import { describe, expect, it } from "vitest";
 import { TOPICS, topicsFor } from "./settingTopics";
+import { TOPIC_SAMPLES } from "./settingSamples";
 import { PIECE_SETTINGS } from "./productPieces";
 import { pieceTabs } from "./pieceTabs";
 import { sectionStyleFields } from "./sectionStyleSchema";
@@ -53,5 +54,8 @@ describe("settings by thing", () => {
     expect(choiceName("Quiet line: name on the left, a softer price on the right")).toEqual({ name: "Quiet line", note: "Name on the left, a softer price on the right" });
     expect(choiceName("Medium (default)")).toEqual({ name: "Medium", note: "" });
     expect(choiceName("700").name).toBe("Bold");
+  });
+  it("shows examples on the page only for topics a part has", () => {
+    for (const [id, topics] of Object.entries(TOPIC_SAMPLES)) for (const topic of Object.keys(topics)) if (topic !== "*") expect(TOPICS[id].map(t => t.id), id).toContain(topic);
   });
 });

@@ -6,7 +6,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-order-limit",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpSaleCountdownWithin", after: "showPdpTaxNote",
+    group: "productPage", after: "showPdpTaxNote",
     fields: [
       { key: "showPdpOrderLimit", label: "Limit per order note (“Limit 2 per order” under the price of a product with a limit; set it in Products › edit › Stock; words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
     ],

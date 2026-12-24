@@ -2864,7 +2864,7 @@ export function SectionFieldEditor({
       return (
         <div className="studio-row">
           {labelEl}
-          <input aria-label={field.label}
+          <input aria-label={field.label} placeholder={(field as { placeholder?: string }).placeholder}
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"

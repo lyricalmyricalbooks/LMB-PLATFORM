@@ -5,7 +5,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-ship-by",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showPdpFreeShipping", after: "showPdpInBag",
+    group: "productPage", after: "showPdpInBag",
     fields: [
       { key: "showPdpShipBy", label: "Ships-by line under the buy buttons (“Order now — ships by Monday, Oct 26”, printed books in stock only; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
       { key: "pdpShipByDays", label: "Ships-by line: working days you need to send an order (0 = the same day)", kind: "number", min: 0, max: 30, step: 1, defaultValue: 2 },

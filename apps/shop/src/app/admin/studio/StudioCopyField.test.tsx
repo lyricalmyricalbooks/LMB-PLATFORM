@@ -42,7 +42,7 @@ describe("Studio public element controls", () => {
       design = applyGlobalStyle(design, "copy.wishlistTitle", value, ["wishlistPage"]); render();
     } }));
     root = createRoot(host); act(render);
-    const input = host.querySelector("input")!;
+    const input = host.querySelector("textarea")!;
     expect(input.value).toBe(getCopy({}, "wishlistTitle"));
     expect(host.querySelector("label")?.htmlFor).toBe(input.id);
     act(() => Simulate.change(input, { target: { value: "" } } as any));
@@ -62,7 +62,7 @@ describe("Studio public element controls", () => {
     act(() => root.render(h(StudioRegionBrowser, { groupId: "wishlistLayout", fields: STYLE_GROUPS.find(g => g.id === "wishlistLayout")!.fields,
       values: { wishlistTitleTabletVisible: false }, device: "tablet", onPick })));
     const button = [...host.querySelectorAll("button")].find(el => el.textContent?.includes("Wishlist title"))!;
-    expect(button.textContent).toContain("Hidden at this size");
+    expect(button.textContent).toContain("Hidden on this screen");
     expect(host.querySelectorAll("input")).toHaveLength(0);
     act(() => button.click());
     expect(onPick).toHaveBeenCalledWith("wishlistLayout", "Wishlist title");
@@ -84,7 +84,7 @@ it("edits raw text templates so site-name and year tokens stay dynamic", () => {
   const onChange = vi.fn();
   root = createRoot(host);
   act(() => root.render(h(StudioCopyField, { field, design: {}, onChange })));
-  const input = host.querySelector("input")!;
+  const input = host.querySelector("textarea")!;
   expect(input.value).toContain("{name}");
   act(() => Simulate.change(input, { target: { value: input.value + " · Books" } } as any));
   expect(onChange).toHaveBeenCalledWith(field.default + " · Books");

@@ -12,7 +12,11 @@ export type Place = {
   /** Rail workspace: sections (Page), style (Style), text, menus, pages, media, themes. */
   leftTab: string;
   styleCategory: string | null;
+  /** Style: the thing open inside the category or element ("price" of Product cards). */
+  styleList: string | null;
   textCategory: string | null;
+  /** Text & labels: the thing whose words are open ("Gift cards" of Product page). */
+  textList: string | null;
   /** Style › "Editing: <part>" card. */
   styleFocus: { id: string; label: string } | null;
   templateId: string;
@@ -36,7 +40,9 @@ export function normalizePlace(p: Place): Place {
   return {
     leftTab: p.leftTab,
     styleCategory: style ? p.styleCategory || null : null,
+    styleList: style && (p.styleCategory || p.styleFocus) ? p.styleList || null : null,
     textCategory: text ? p.textCategory || null : null,
+    textList: text && p.textCategory ? p.textList || null : null,
     styleFocus: style ? p.styleFocus || null : null,
     templateId: p.templateId,
     showGlobal: !!p.showGlobal,
@@ -49,7 +55,7 @@ export function normalizePlace(p: Place): Place {
 
 export function placeKey(place: Place): string {
   const p = normalizePlace(place);
-  return [p.leftTab, p.styleCategory || "", p.textCategory || "", p.styleFocus?.id || "", p.showGlobal ? `g:${p.globalGroup}` : `t:${p.templateId}`,
+  return [p.leftTab, p.styleCategory || "", p.styleList || "", p.textCategory || "", p.textList || "", p.styleFocus?.id || "", p.showGlobal ? `g:${p.globalGroup}` : `t:${p.templateId}`,
     p.selectedId || "", p.blockId || "", p.element?.key || ""].join("|");
 }
 
@@ -101,14 +107,16 @@ export const peekBack = (h: PlaceHistory): Place | null => h.back[h.back.length 
 
 // ── Breadcrumb ────────────────────────────────────────────────────────────────────────────────
 
-export type CrumbLevel = "workspace" | "category" | "focus" | "page" | "section" | "block" | "element";
+export type CrumbLevel = "workspace" | "category" | "focus" | "list" | "page" | "section" | "block" | "element";
 export type PlaceCrumb = { level: CrumbLevel; label: string };
 
 /** Names for a place; the editor supplies them from its own data. */
 export type PlaceLabels = {
   workspace: (tab: string) => string;
   styleCategory: (id: string) => string;
+  styleList: (p: Place) => string | null;
   textCategory: (id: string) => string;
+  textList: (title: string) => string;
   page: (p: Place) => string;
   section: (p: Place) => string | null;
   block: (p: Place) => string | null;
@@ -122,7 +130,10 @@ export function placeCrumbs(p: Place, labels: PlaceLabels): PlaceCrumb[] {
   const crumbs: PlaceCrumb[] = [{ level: "workspace", label: labels.workspace(p.leftTab) }];
   if (p.leftTab === "style" && p.styleCategory) crumbs.push({ level: "category", label: labels.styleCategory(p.styleCategory) });
   if (p.leftTab === "style" && p.styleFocus) crumbs.push({ level: "focus", label: p.styleFocus.label });
+  const styleList = p.leftTab === "style" && p.styleList ? labels.styleList(p) : null;
+  if (styleList) crumbs.push({ level: "list", label: styleList });
   if (p.leftTab === "text" && p.textCategory) crumbs.push({ level: "category", label: labels.textCategory(p.textCategory) });
+  if (p.leftTab === "text" && p.textCategory && p.textList) crumbs.push({ level: "list", label: labels.textList(p.textList) });
   if (p.leftTab === "sections") crumbs.push({ level: "page", label: labels.page(p) });
   const section = p.selectedId ? labels.section(p) : null;
   if (section) {
