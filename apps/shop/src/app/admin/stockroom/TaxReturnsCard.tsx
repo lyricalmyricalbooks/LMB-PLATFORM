@@ -105,7 +105,7 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
         empty={<EmptyState inline title={orders === "loading" ? "Counting…" : orders === "failed" ? "Couldn't load your orders" : "No returns yet"} />}
         columns={[
           { key: "o", header: "Tax office", lead: true, render: (r) => <>{r.office.name}<span className="rp-tax-sub">{r.office.tax} · {r.period.label}</span></> },
-          { key: "d", header: "Due", render: (r) => shopDayLabel(r.period.due) },
+          { key: "d", header: "Due", phone: "label", render: (r) => shopDayLabel(r.period.due) },
           { key: "a", header: "Amount", numeric: true, render: (r) => <strong>{r.netCents < 0 ? `${money(-r.netCents)} back` : money(r.netCents)}</strong> },
           { key: "s", header: "State", render: (r) => <>{<StatusBadge tone={STATE[r.state].tone}>{STATE[r.state].words(r)}</StatusBadge>}{r.changedCents ? <span className="rp-tax-sub">Changed since you filed</span> : null}{nextInstalment(r) ? <span className="rp-tax-sub">Instalment due {shopDayLabel(nextInstalment(r)!.due)}</span> : null}</> },
         ]} />

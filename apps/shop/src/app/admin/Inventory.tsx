@@ -480,7 +480,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
         <SearchField label={w("Search titles")} placeholder={w("Title, item code or shelf")} value={q} onChange={(e) => setQ(e.target.value)} />
       </>}>
         {receiving && <p className="rp-hint inv-receive-help">+12 adds, -3 removes, =40 sets. Then Save all.</p>}
-        {phone && !receiving ? phoneSheet : <DataTable caption="Inventory" columns={columns} rows={pageRows} rowKey={(r) => r.id} empty={emptyList} />}
+        {phone && !receiving ? phoneSheet : <DataTable caption="Inventory" stackOnPhone="fields" columns={columns} rows={pageRows} rowKey={(r) => r.id} empty={emptyList} />}
         {!receiving && rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
       </ListCard>
       <div className="rp-hint inv-threshold">

@@ -43,7 +43,7 @@ import { qrPicture } from "./stockroom/qrCodesStore";
 import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
-import { Bars, FilterTabs, Initials, InitialsStack, Meter } from "./riso/board";
+import { Bars, FilterTabs, Initials, InitialsStack, Meter, PicName } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { FormGroup } from "./riso/FormKit";
 import { DayBar, HoursTop, PacksTop, PayTop, ServiceArt, ServicesTop, ServiceTime, SetupPart, TeamTop, TileTitle, WeekDots } from "./BookingSetupTops";
@@ -1491,9 +1491,9 @@ function ChannelRoiPanel() {
                 { key: "label", header: "Channel", render: (r) => <strong>{r.label}</strong> },
                 { key: "visits", header: "Visits", render: (r) => r.visits },
                 { key: "bookings", header: "Bookings", render: (r) => r.bookings },
-                { key: "conv", header: "Conversion", render: (r) => `${r.conversionPercent}%` },
-                { key: "rev", header: "Revenue", render: (r) => moneyText(r.revenueMinor, SHOP_CURRENCY) },
-                { key: "avg", header: "Avg ticket", render: (r) => moneyText(r.avgTicketMinor, SHOP_CURRENCY) },
+                { key: "conv", header: "Conversion", phone: "label" as const, render: (r) => `${r.conversionPercent}%` },
+                { key: "rev", header: "Revenue", phone: "end" as const, render: (r) => moneyText(r.revenueMinor, SHOP_CURRENCY) },
+                { key: "avg", header: "Avg ticket", phone: "label" as const, render: (r) => moneyText(r.avgTicketMinor, SHOP_CURRENCY) },
               ]}
               rows={rows}
               rowKey={(r) => r.channel}
@@ -1555,10 +1555,10 @@ function NoShowsPanel() {
   const topDay = Math.max(1, ...(report?.weekdays.map((w) => w.count) || [1]));
   const columns = [
     { key: "name", header: "Client", lead: true, render: (c: NoShowClient) => <span className="bkg-noshow-who"><strong>{c.name || c.email}</strong>{c.email && c.name ? <small>{c.email}</small> : null}</span> },
-    { key: "count", header: "No-shows", numeric: true, render: (c: NoShowClient) => (c.count >= 2 ? <StatusBadge tone="danger" glyph={false}>{c.count}</StatusBadge> : c.count) },
-    { key: "last", header: "Last one", render: (c: NoShowClient) => dayText(c.lastDay, "long") },
-    { key: "kept", header: "Kept", numeric: true, render: (c: NoShowClient) => (c.keptMinor ? money(c.keptMinor) : "—") },
-    { key: "card", header: "Card required", render: (c: NoShowClient) => c.email ? (
+    { key: "count", header: "No-shows", phone: "label" as const, numeric: true, render: (c: NoShowClient) => (c.count >= 2 ? <StatusBadge tone="danger" glyph={false}>{c.count}</StatusBadge> : c.count) },
+    { key: "last", header: "Last one", phone: "label" as const, render: (c: NoShowClient) => dayText(c.lastDay, "long") },
+    { key: "kept", header: "Kept", phone: "label" as const, numeric: true, render: (c: NoShowClient) => (c.keptMinor ? money(c.keptMinor) : "—") },
+    { key: "card", header: "Card required", phone: "act" as const, render: (c: NoShowClient) => c.email ? (
       <Toggle label="Always ask for a card" checked={!!rulesByEmail[c.email.toLowerCase()]} disabled={savingRule === c.email.toLowerCase()}
         onChange={(v) => void toggleRequireCard(c.email, v)} />
     ) : "—" },
@@ -1632,7 +1632,7 @@ function TeamPerformancePanel({ staff }: { staff: StaffMember[] }) {
   const columns = [
     { key: "name", header: "Person", lead: true, render: (l: PerformanceLine) => <span className={l.id ? undefined : "bkg-pay-nobody"}>{l.name}</span> },
     { key: "visits", header: "Visits", numeric: true, render: (l: PerformanceLine) => l.visits },
-    { key: "taken", header: "Taken before tax", numeric: true, render: (l: PerformanceLine) => money(l.takenMinor) },
+    { key: "taken", header: "Taken before tax", phone: "end" as const, numeric: true, render: (l: PerformanceLine) => money(l.takenMinor) },
     { key: "avg", header: "Per visit", numeric: true, render: (l: PerformanceLine) => (l.visits ? money(l.perVisitMinor) : "—") },
     { key: "hours", header: "Hours booked", numeric: true, render: (l: PerformanceLine) => hoursText(l.minutes) },
     { key: "clients", header: "Clients", numeric: true, render: (l: PerformanceLine) => l.clients },
@@ -2036,7 +2036,7 @@ function PayPanel({ staff, services, onEditTeam }: { staff: StaffMember[]; servi
   const noPercent = staff.filter((p) => p.active && !p.commissionPercent && !p.hourlyMinor).length;
   const money = (minor: number) => moneyText(minor, SHOP_CURRENCY);
   const columns = [
-    { key: "name", header: "Person", lead: true, render: (l: PayLine) => <span className={l.id ? "bkg-pay-who" : "bkg-pay-nobody"}>{l.id ? <Initials name={l.name} size={34} /> : null}{l.name}</span> },
+    { key: "name", header: "Person", lead: true, render: (l: PayLine) => l.id ? <PicName pic={<Initials name={l.name} size={38} />}>{l.name}</PicName> : <span className="bkg-pay-nobody">{l.name}</span> },
     { key: "visits", header: "Visits", numeric: true, render: (l: PayLine) => l.visits },
     { key: "taken", header: "Taken before tax", numeric: true, render: (l: PayLine) => money(l.takenMinor) },
     ...(used ? [{ key: "used", header: "Product used", numeric: true, render: (l: PayLine) => (l.costMinor ? `−${money(l.costMinor)}` : "") }] : []),

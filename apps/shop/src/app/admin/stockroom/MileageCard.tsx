@@ -95,7 +95,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           { key: "d", header: "Date", render: (d) => fmtD(d.date) },
           { key: "r", header: "Route", lead: true, render: (d) => <>{d.from ? `${d.from} to ${d.to}` : d.to}{d.roundTrip && <span className="rp-money-sub"> and back</span>}</> },
           { key: "w", header: "Why", render: (d) => [d.purpose, d.trip, d.stockist].filter(Boolean).join(" · ") || "-" },
-          { key: "k", header: "Distance", numeric: true, render: (d) => distanceText(d.total, d.unit) },
+          { key: "k", header: "Distance", phone: "sub", numeric: true, render: (d) => distanceText(d.total, d.unit) },
           { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : "No rate") },
           ...(onSaved ? [{ key: "a", header: "", render: (d: PricedDrive) => <GhostButton size="sm" onClick={() => setEditing({ id: String(d.id), form: driveToForm(taxCenter, String(d.id), todayText()) })}>Edit</GhostButton> }] : []),
         ]} />
