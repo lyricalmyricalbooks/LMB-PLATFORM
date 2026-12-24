@@ -37,6 +37,18 @@ function fitWords(text, max) {
   return (space > max * 0.6 ? cut.slice(0, space) : clean.slice(0, max)).replace(/[\s,;:–—-]+$/, "");
 }
 
+/** At most `max` characters, ending where a phrase ends, so a long photo description never stops half way ("above a green"). */
+function fitPhrase(text, max) {
+  const clean = oneLine(text), least = max * 0.4;
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max + 1);
+  const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(", "), cut.lastIndexOf("; "));
+  if (stop >= least) return cut.slice(0, stop);
+  const whole = fitWords(clean, max);
+  const joint = whole.replace(/\s(?:and|with|on|in|above|below|beside|against|next to|under|over|from|of|at|by|showing|shown)\s(?:(?!\s(?:and|with|on|in|above|below|beside|against|next to|under|over|from|of|at|by|showing|shown)\s).)*$/i, "");
+  return joint.length >= least ? joint : whole;
+}
+
 /** A key worth sending to Google. AI Studio keys start "AIza"; newer formats are allowed if they look like a token. */
 function aiKeyProblem(value) {
   const v = String(value || "").trim();
@@ -276,21 +288,21 @@ ${factLines(bookFacts(f))}`,
     needs: f => Boolean(f.title),
     prompt: (f, ctx) => ctx.input?.place ? `Write the alt text for this photo on a shop's website${ctx.siteName ? ` (the shop is called ${ctx.siteName})` : ""}.
 It is shown here: ${plainText(ctx.input.place, 200)}.${ctx.input.words ? `\nThe words beside it: ${plainText(ctx.input.words, 400)}` : ""}
-- alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows.
+- alt: 50 to 110 characters, one plain sentence or phrase describing what the photo actually shows.
 - The words beside it only help you understand the photo: never repeat them, and don't say what you can't see.
 - Don't guess a person's age, background or name, or where it was taken. Don't start with "Image of" or "Photo of".` : isProduct(f) ? `Write the alt text for this photo of the product below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the product)` : ""}.
-- alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows: the product, its colour and shape, and how it is shown (worn, held, on a table, close up).
+- alt: 50 to 110 characters, one plain sentence or phrase describing what the photo actually shows: the product, its colour and shape, and how it is shown (worn, held, on a table, close up).
 - Name the product once.
 - Describe only what you can see; if you can't tell what something is, leave it out. Don't guess a person's age, background or name. Don't start with "Image of" or "Photo of".
 
 ${factLines(bookFacts(f))}` : `Write the alt text for this photo of the book below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the book)` : ""}.
-- alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows (the cover, a spread, a page, the book held or on a table) and what is visible in the pictures printed in it.
+- alt: 50 to 110 characters, one plain sentence or phrase describing what the photo actually shows (the cover, a spread, a page, the book held or on a table) and what is visible in the pictures printed in it.
 - Name the book title once. Name the author only if it fits naturally.
 - Describe only what you can see; if you can't tell what something is, leave it out. Don't start with "Image of" or "Photo of".
 
 ${factLines(bookFacts(f))}`,
     schema: { type: "OBJECT", properties: { alt: { type: "STRING" } }, required: ["alt"] },
-    clean: out => ({ alt: fitWords(String(out.alt || "").replace(/\*\*|__|`/g, "").replace(/^["“]|["”]$/g, ""), 140) }),
+    clean: out => ({ alt: fitPhrase(String(out.alt || "").replace(/\*\*|__|`/g, "").replace(/^["“]|["”]$/g, ""), 125) }),
     ok: out => Boolean(out.alt),
   },
   // Helper › a product from photos: the pictures come inline from the owner's browser (productImages checks them).
