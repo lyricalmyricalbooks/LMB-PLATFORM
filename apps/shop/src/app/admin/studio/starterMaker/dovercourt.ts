@@ -18,7 +18,7 @@ export const DOVERCOURT: Recipe = {
   fonts: { heading: "Archivo", headingWeight: 600, body: "Archivo" },
   frame: { header: ["rail"], product: ["quiet", "open"], card: ["caption", ""], shop: [""], footer: ["card", "line", "centred"], bag: ["left", "right", "full"] },
   shape: { corners: 0, photo: "3:4", columns: 4 },
-  notice: "Free delivery in Canada over $150", shopHeading: "All clothing", shopIntro: "",
+  notice: "Free delivery over $150", shopHeading: "All clothing", shopIntro: "",
   products: [
     p("Oversized blazer, mint", "mint-blazer", "Tailoring", 345, "Mint", SIZES, "Oversized", "Single-breasted, one button, with a dropped shoulder and flap pockets. Marta is 178 cm and wears a small.", "68% viscose, 28% linen, 4% elastane. Lined."),
     p("Flared trousers, mint", "mint-trousers", "Tailoring", 210, "Mint", SIZES, "Regular", "Flat front, side pockets and a slight flare from the knee. The hem comes unfinished at 86 cm so it can be taken up.", "68% viscose, 28% linen, 4% elastane"),
@@ -46,13 +46,13 @@ export const DOVERCOURT: Recipe = {
       plainRow("Activewear", "All activewear", "/collections/activewear", { productSource: "category", productCategory: "Activewear", productLimit: 4, columnsDesktop: 4 }),
       { type: "FAQSection", settings: { layout: "ruled", title: "Sizing, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "What size are the models wearing?", answer: "Both are 178 cm and wear a small in everything. The blazers are cut two sizes wide, so take your usual size." },
-        { question: "How long does delivery take?", answer: "Two to four working days in Canada, five to eight in the United States. It's free in Canada over $150 and $12 below that." },
+        { question: "How long does delivery take?", answer: "Two to four working days, or five to eight to another country. It's free over $150 and $12 below that." },
         { question: "How do returns work?", answer: "You have 30 days. Print the label from your order email and drop the parcel at any post office. We refund you within three days of getting it back." },
         { question: "Can the knits go in the machine?", answer: "Yes, at 30 degrees in a net bag. Dry them flat or they'll grow." } ] } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Seamless activewear", subtitle: "Knitted in Granby, Quebec", linkUrl: "/collections/activewear", imageUrl: at("seamless") }, { title: "Cotton knits", subtitle: "Knitted in Porto, Portugal", linkUrl: "/collections/knitwear", imageUrl: at("knits-back") }] } },
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Seamless activewear", subtitle: "Knitted by a family mill", linkUrl: "/collections/activewear", imageUrl: at("seamless") }, { title: "Cotton knits", subtitle: "Knitted in Porto, Portugal", linkUrl: "/collections/knitwear", imageUrl: at("knits-back") }] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],

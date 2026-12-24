@@ -18,7 +18,7 @@ export const NORTHLINE: Recipe = {
   fonts: { heading: "Big Shoulders Display", headingWeight: 800, body: "Inter" },
   frame: { header: ["shelf"], product: ["open", "quiet", "split"], card: ["", "caption", "centred"], shop: [""], footer: ["wordmark", "line", "card", "contact", ""], bag: ["left", "right", "full"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Free delivery in Canada over $100", shopHeading: "All clothing", shopIntro: "",
+  notice: "Free delivery over $100", shopHeading: "All clothing", shopIntro: "",
   sizeGuide: "Chest, measured flat across the hoodie: XS 54 cm, S 57 cm, M 60 cm, L 63 cm, XL 66 cm, XXL 69 cm.\nWaist, for the bottoms: XS 68 cm, S 74 cm, M 80 cm, L 86 cm, XL 93 cm, XXL 100 cm.\nThe hoodies are cut wide. If you like them close, go down a size.",
   products: [
     p("Heavy hoodie", "stone-hoodie", "Sweats", 96, ["Stone", "Black", "Cream"], SIZES, "Relaxed", "Brushed inside, with a double hood that stands up by itself. Theo is 188 cm and wears a large.", "80% cotton, 20% recycled polyester, 460 g", { morePhotos: [at("stone-hoodie-2"), at("black-hoodie-2"), at("cream-hoodie-2")], choicePhotos: { Stone: [at("stone-hoodie"), at("stone-hoodie-2")], Black: [at("black-hoodie-2")], Cream: [at("cream-hoodie-2")] }, notMade: ["Cream / XXL"] }),
@@ -49,7 +49,7 @@ export const NORTHLINE: Recipe = {
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Everything for a hot day", subtitle: "Tees, vests and shorts, from $32", linkUrl: "/collections/all", imageUrl: at("summer") }] } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 38, title: "Sizes, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Which size should I get?", answer: "Your usual one. The hoodies are cut wide already, so go down a size if you want them close." },
-        { question: "How fast do you ship?", answer: "Orders placed before 2 pm on a weekday leave the same day. Most of Canada gets them in two to four days." },
+        { question: "How fast do you ship?", answer: "Orders placed before 2 pm on a weekday leave the same day. Most people get them in two to four days." },
         { question: "How do returns work?", answer: "There's a prepaid label in the box. You have 60 days, as long as you haven't trained in it." },
         { question: "Will it shrink?", answer: "Not if you wash it at 30 degrees and hang it up. In a hot dryer the sweats lose about half a size." } ] } },
     ],

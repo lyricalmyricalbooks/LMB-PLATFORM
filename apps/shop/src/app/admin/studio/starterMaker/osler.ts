@@ -16,7 +16,7 @@ export const OSLER: Recipe = {
   fonts: { heading: "EB Garamond", headingWeight: 400, body: "Work Sans" },
   frame: { header: ["quiet"], product: ["quiet"], card: ["centred"], shop: [""], footer: ["line"], bag: ["full"] },
   shape: { corners: 0, photo: "1:1", columns: 3 },
-  notice: "Printed in Toronto, usually within five days", shopHeading: "All prints", shopIntro: "",
+  notice: "Printed by us, usually within five days", shopHeading: "All prints", shopIntro: "",
   products: [
     p("Kirkjufell in August", "kirkjufell", "Mountains", 60, true, "Ten in the evening, with the sun still up. The shutter was open for four seconds, which is what the water is doing."),
     p("Black church", "church", "Places", 60, false, "It has been painted with tar so many times that the boards have gone round at the edges."),

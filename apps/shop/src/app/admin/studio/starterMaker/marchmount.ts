@@ -36,11 +36,11 @@ export const MARCHMOUNT: Recipe = {
     p("Kombucha, 1 litre", "kombucha", "Pantry", 12, ANY, "Brewed in the back for twelve days. Bring the bottle back and the next one is $10.", "Black tea, cane sugar, culture", "1 litre", ["Flavour", ["Unflavoured", "Ginger"]]),
     p("Cold black tea, 1 litre", "tea", "Pantry", 9, ANY, "Steeped overnight in cold water, so it's never bitter. No sugar in it.", "Assam tea, water", "1 litre"),
     p("Proving basket, oval", "basket", "Pantry", 28, ANY, "Cane, with a cotton cover. Dust it with rice flour or the dough will never leave.", "Cane, cotton", "25 cm long", ["Shape", ["Oval", "Round"]]),
-    p("Bread flour, 2 kg", "flour", "Pantry", 11, ANY, "The same flour we use, milled an hour away in Flesherton. Use it within three months.", "Ontario hard wheat", "2 kg"),
+    p("Bread flour, 2 kg", "flour", "Pantry", 11, ANY, "The same flour we use, milled an hour away. Use it within three months.", "Hard wheat", "2 kg"),
   ],
   pages: {
     heroPage: [
-      { type: "CollectionListSection", settings: { design: "names", title: "A bakery on Marchmount Road, Toronto. Order today, collect tomorrow.", subtitle: "", align: "left", items: [
+      { type: "CollectionListSection", settings: { design: "names", title: "A small bakery. Order today, collect tomorrow.", subtitle: "", align: "left", items: [
         { title: "Bread", linkUrl: "/collections/bread", imageUrl: at("country") }, { title: "Buns", linkUrl: "/collections/buns-and-pastries", imageUrl: at("knots") }, { title: "Tarts", linkUrl: "/collections/tarts-and-cakes", imageUrl: at("meringue") }, { title: "Pantry", linkUrl: "/collections/pantry", imageUrl: at("kombucha") } ] } },
       plainRow("Bread", "All bread", "/collections/bread", { headingSize: 34, productSource: "category", productCategory: "Bread", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "How ordering works", subtitle: "Pay by noon. Your bag is on the shelf by the door from 8 the next morning, with your name on it.", linkUrl: "/page/shipping-returns", imageUrl: at("loaves") }] } },
@@ -52,10 +52,10 @@ export const MARCHMOUNT: Recipe = {
         { title: "Saturday", body: "Everything on this website. Come before ten." } ] } },
       plainRow("Tarts and cakes", "All tarts and cakes", "/collections/tarts-and-cakes", { headingSize: 34, productSource: "category", productCategory: "Tarts and cakes", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Before you order", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
-        { question: "Do you deliver?", answer: "On Fridays and Saturdays, between Dufferin and Spadina, for $6. We come by bicycle, so tarts are at your own risk." },
+        { question: "Do you deliver?", answer: "On Fridays and Saturdays, within 5 km of the bakery, for $6. We come by bicycle, so tarts are at your own risk." },
         { question: "Is anything free of gluten or nuts?", answer: "No. There's wheat and almond in the air here, so please don't buy from us if either makes you ill." },
         { question: "Can I freeze the bread?", answer: "Yes. Slice it first and it goes from the freezer to the toaster. It keeps for three months." },
-        { question: "I forgot to collect my order.", answer: "It's yours until we close at 3. After that it goes to the community fridge on Shaw Street." } ] } },
+        { question: "I forgot to collect my order.", answer: "It's yours until we close at 3. After that it goes to the community fridge down the street." } ] } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
