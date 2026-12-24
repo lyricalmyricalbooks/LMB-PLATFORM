@@ -380,9 +380,10 @@ export function salesTaxNeeds(returns: OfficeReturn[], watch: NexusLine[], money
     out.push({ id: `return:${id}`, title, detail, amount: net ? -net / 100 : null });
   }
   for (const r of returns) {
-    const owed = r.netCents - r.paidCents;
+    // What was sent, not what today's records add up to, so this row and the Tax centre always name the same sum.
+    const owed = (r.saved?.netCents ?? r.netCents) - r.paidCents;
     if (r.state === "filed" && owed > 0) out.push({ id: `return:${r.key}`, title: `Pay the ${r.office.name} return, ${r.period.label}`,
-      detail: `Filed · ${money(owed)} still to pay`, amount: -owed / 100 });
+      detail: "Filed · not paid yet", amount: -owed / 100 });
   }
   for (const l of watch.filter((x) => x.over)) out.push({ id: `permit:${l.code}`, title: `${l.name}: you may need a sales tax permit`,
     detail: `${nexusAmount(l, money)} shipped there in a year`, amount: null });

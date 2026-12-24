@@ -15,6 +15,7 @@ import { baseCurrencyOf } from "../stockroom/taxExpense";
 import { yearFigures } from "../stockroom/yearReport";
 import { returnsNow, salesTaxNow } from "./finishMoney";
 import { dayText, matches, n, type Rec, type Row, showing, stop, today } from "./stockroomFind";
+import { sentOrNow } from "../stockroom/salesTaxFigures";
 
 const MOST = 8;
 /** The first few, and how many are left. */
@@ -84,7 +85,7 @@ const VIEWS: Record<string, (args: Rec) => Promise<Row[]>> = {
     if (!now) return stop("You don't collect sales tax yet. Set it up under Settings, Sales tax.");
     const WORDS: Record<string, string> = { upcoming: "still open", due: "ready to file", overdue: "late", filed: "filed, not paid", paid: "filed and paid", refund: "filed", nothing: "filed, nothing to pay" };
     const list = [...now.all].sort((a, b) => b.period.end.localeCompare(a.period.end));
-    return list.length ? named(few(list.map((r): Row => [`${r.office.tax}, ${r.period.label}`, `${r.netCents < 0 ? "Comes back to you: " : ""}${fmt(Math.abs(r.netCents) / 100, now.currency)}, ${WORDS[r.state]}${["upcoming", "due", "overdue"].includes(r.state) ? `, due ${dayText(r.period.due)}` : ""}`]))) : [["Returns", "None yet"]];
+    return list.length ? named(few(list.map((r): Row => [`${r.office.tax}, ${r.period.label}`, `${sentOrNow(r) < 0 ? "Comes back to you: " : ""}${fmt(Math.abs(sentOrNow(r)) / 100, now.currency)}, ${WORDS[r.state]}${["upcoming", "due", "overdue"].includes(r.state) ? `, due ${dayText(r.period.due)}` : ""}`]))) : [["Returns", "None yet"]];
   },
   async shares() {
     const { records } = await read(), rows = artistRows(records), owing = rows.filter((r) => r.owed > 0 && r.direction !== "settled"), yours = owing.filter((r) => r.direction === "to-artist");
