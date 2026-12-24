@@ -120,6 +120,15 @@ describe("AI writing assistant (Gemini)", () => {
     expect(out).toEqual({ status: 200, body: { ok: true, result: { metaTitle: "Salt by Ana — Your Press", metaDescription: "A risograph-printed book of sea poems.", model: "gemini-2.5-flash", provider: "gemini" } } });
   });
 
+  it("ends a long photo description where a phrase ends, inside the length shown in the admin", () => {
+    const alt = (text) => parseResponse("photoAlt", { candidates: [{ content: { parts: [{ text: JSON.stringify({ alt: text }) }] } }] }).alt;
+    expect(alt("White speckled ceramic Test Mug with a round handle, shown upright on a plain cream background, printed with an orange circle above a green half circle"))
+      .toBe("White speckled ceramic Test Mug with a round handle, shown upright on a plain cream background");
+    expect(alt("Folded Test Logo T-shirt in natural cream shown from above with a small orange circle and dark green semicircle logo on the left of the chest"))
+      .toBe("Folded Test Logo T-shirt in natural cream shown from above with a small orange circle and dark green semicircle logo");
+    expect(alt("A short one, kept as it is.")).toBe("A short one, kept as it is.");
+  });
+
   it("describes a book photo from the shop's own Storage bucket only", async () => {
     const BUCKET = "shop.firebasestorage.app";
     const own = "https://firebasestorage.googleapis.com/v0/b/shop.firebasestorage.app/o/products%2F1-01-960w.webp?alt=media&token=t";

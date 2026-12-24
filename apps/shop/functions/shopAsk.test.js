@@ -236,7 +236,21 @@ describe("telling shoppers the checkout is paused", () => {
   const read = (words) => readAnswer(answer({ kind: "job", name: "Moving", steps }), new Date("2026-12-22T17:00:00Z"), words);
   it("is the paused message alone, unless the owner asks for the announcement bar", () => {
     expect(read("Pause the checkout and tell people we're moving")).toMatchObject({ open: { action: "shop.doors", to: "paused" }, finish: [] });
+    const back = { kind: "do", action: "shop.doors", date: "2026-12-28", args: [{ name: "to", value: "open" }] };
+    expect(readAnswer(answer({ kind: "job", name: "Moving", steps: [...steps, back, { ...steps[1], date: "2026-12-28" }] }), new Date("2026-12-22T17:00:00Z"), "Pause the checkout, we're back on Monday")).toMatchObject({ open: { to: "paused" }, finish: [] });
     expect(read("Pause the checkout and put it in the announcement bar").job.steps[0].request.action).toBe("site.announcement");
+  });
+});
+
+describe("a deposit and a pack, said about a service", () => {
+  const read = (words, action, args) => readAnswer(answer({ kind: "do", action, args: Object.entries(args).map(([name, value]) => ({ name, value })) }), new Date("2026-12-22T17:00:00Z"), words).request;
+  it("never turns a deposit into the price", () => {
+    expect(read("Take a $20 deposit for colours", "product.detail", { products: "colour", detail: "price", value: "20" })).toEqual({ action: "booking.service_change", service: "colour", deposit: "20" });
+    expect(read("The mug is $20 now", "product.detail", { products: "mug", detail: "price", value: "20" }).action).toBe("product.detail");
+  });
+  it("keeps what a pack holds and what it costs beside the offer", () => {
+    expect(read("Sell a pack of 5 cuts for the price of 4", "offer.create", { title: "Pack", type: "buy_get", products: "cut" }).pack).toBe("5 for 4");
+    expect(read("Buy 4 get 1 free", "offer.create", { title: "Pack", type: "buy_get", products: "cut" }).pack).toBeUndefined();
   });
 });
 

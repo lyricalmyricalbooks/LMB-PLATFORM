@@ -30,7 +30,7 @@ export function CardFeesCard({ orders, year, taxCenter, onSaved }: { orders: Row
       <DataTable caption="Card fees" rows={lines} rowKey={(l) => l.currency} columns={[
         { key: "cur", header: "Currency", render: (l) => l.currency },
         { key: "orders", header: "Orders", render: (l) => l.orders },
-        { key: "fee", header: "Fees", render: (l) => fmt(l.feeMinor / 100, l.currency) },
+        { key: "fee", header: "Fees", phone: "end", render: (l) => fmt(l.feeMinor / 100, l.currency) },
         { key: "act", header: "", render: (l) => {
           const logged = cardFeesLoggedMinor(taxCenter, year, l.currency);
           if (logged === l.feeMinor) return <StatusBadge tone="success">Logged</StatusBadge>;

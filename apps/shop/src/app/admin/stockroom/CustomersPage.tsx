@@ -61,7 +61,7 @@ export function CustomersList({ records }: { records: StockroomRecords }) {
     { key: "name", header: "Name", lead: true, render: (c) => <button type="button" className="rp-sr-open" onClick={() => setOpen(c)}>{c.name || c.email}</button> },
     { key: "orders", header: "Sales", numeric: true, render: (c) => c.orders },
     { key: "spent", header: "Spent", numeric: true, render: (c) => spendLine(c.spend) },
-    { key: "last", header: "Last seen", render: (c) => fmtD(c.last) },
+    { key: "last", header: "Last seen", phone: "label", render: (c) => fmtD(c.last) },
   ];
   const clear = () => { setFilter(NO_CUSTOMER_FILTER); setLimit(PAGE); };
   const download = () => {

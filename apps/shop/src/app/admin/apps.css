@@ -171,5 +171,5 @@
 .ap-now[data-tone="fix"] { background: var(--rp-tile-apricot); }
 .ap-now-big { margin: 0 0 6px; font: 600 26px/1.15 var(--rp-font-body); letter-spacing: -.025em; }
 .ap-now .ap-line { color: inherit; }
-.ap-who { display: inline-flex; align-items: center; gap: 12px; }
+
 @media (max-width: 700px) { .ap-now { padding: 20px; } .ap-now-big { font-size: 22px; } }

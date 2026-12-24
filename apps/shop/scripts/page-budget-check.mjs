@@ -60,6 +60,8 @@ export function measureTop() {
   // Rows of controls between the title and the list (tab rows, tiles, pills, the toolbar), grouped by the line they sit on.
   const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric, .rp-board")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, table, [role=table], [role=grid]"))
+    // The bookings on a calendar are the page's list. How many there are, and when, moves with the day the check runs.
+    .filter((e) => !e.closest(".bkg-tday-block, .bkg-blocked"))
     // A board of tiles (riso/board.tsx) is one row, whatever its tiles hold.
     .filter((e) => !e.parentElement?.closest(".rp-board"))
     // A side column of section links (Settings) sits beside the form, not above it.

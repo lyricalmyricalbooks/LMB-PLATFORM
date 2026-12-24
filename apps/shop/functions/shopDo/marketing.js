@@ -5,6 +5,7 @@ const { discountRecord } = require("../shared/discountRecord");
 const { check } = require("../shared/edge");
 const { shopDate } = require("../shared/preorder");
 const { referralProgram, FRIEND_REWARDS, SHARER_REWARD_CENTS } = require("../shared/referrals");
+const { serviceChange } = require("./bookings");
 const { refuse, text, same, given, listed, plural, money, count, day, period, yes, several, dayWords, lineAt, whenAt, whenWords } = require("./common");
 
 /** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
@@ -25,7 +26,17 @@ const offWords = (type, value) => (type === "percentage" ? `${value}% off` : typ
 const dayOr = (value, none) => (value ? dayWords(value) : none);
 
 const TYPES = { percentage: "percentage", percent: "percentage", fixed: "fixed", amount: "fixed", free_shipping: "freeship", buy_get: "bogo", bogo: "bogo" };
+/** "A pack of 5 cuts for the price of 4": where the cut is a service, the pack goes on it. An offer is for products. */
+async function packOf(ctx, request) {
+  const [, visits, pays] = /^(\d+) for (\d+)$/.exec(request.pack || "") || [], id = text([request.products].flat()[0], 128);
+  if (!visits || !/^[\w-]+$/.test(id)) return null;
+  const { exists, data } = await ctx.read(`bookingServices/${id}`);
+  return exists && data.priceMinor > 0 ? serviceChange(ctx, { service: id, pack_visits: visits, pack_price: (data.priceMinor * Number(pays)) / 100 }) : null;
+}
+
 async function offer(ctx, request) {
+  const pack = await packOf(ctx, request);
+  if (pack) return pack;
   const code = text(request.code, 32).toUpperCase().replace(/\s+/g, ""), automatic = !code;
   const title = automatic ? text(request.title, 60) : code;
   if (!title) refuse("Give the offer a name shoppers will see, or a code to type.");
@@ -182,7 +193,7 @@ async function facts(ctx) {
 
 module.exports = {
   actions: {
-    "offer.create": { kind: "code", log: "campaigns", ai: "(not for members of a membership: that is membership.change; not a pack of visits to a service: that is booking.service_change) title (what shoppers see) or code (what they type), type (percentage, fixed, free_shipping or buy_get), value? (percent or amount), buy? and get? (how many, for buy_get), spend? (smallest order), items? (fewest items), most? (the most taken off), once? (yes: once per customer), uses?, products? (ids) or tags?, from?, to?: an automatic discount with no code to type, or a code that needs more than a percent or an amount off everything. For a plain code use \"code\" instead", plan: offer, summary: (p) => (p.code ? `Make the code ${p.code}` : `Start the offer “${p.title}”`) },
+    "offer.create": { kind: "code", log: "campaigns", ai: "(not for members of a membership: that is membership.change; not a pack of visits to a service: that is booking.service_change) title (what shoppers see) or code (what they type), type (percentage, fixed, free_shipping or buy_get), value? (percent or amount), buy? and get? (how many, for buy_get), spend? (smallest order), items? (fewest items), most? (the most taken off), once? (yes: once per customer), uses?, products? (ids) or tags?, from?, to?: an automatic discount with no code to type, or a code that needs more than a percent or an amount off everything. For a plain code use \"code\" instead", plan: offer, summary: (p) => (!p.make ? `Change the service “${p.name}”` : p.code ? `Make the code ${p.code}` : `Start the offer “${p.title}”`) },
     "friend.program": { kind: "setting", ai: "on? (yes or no), friend? (5, 10 or 15 percent, or free shipping), reward? (3, 5 or 10 dollars for the one who shared): the Tell a friend program", plan: friends, summary: () => "Change Tell a friend" },
     "bringback.set": { kind: "setting", ai: "email (hello: after a first order; missed: after a long while without one), on? (yes or no), after? (days: 1, 2 or 7 for hello; 60, 90 or 180 for missed): the emails that bring customers back", plan: bringBack, summary: (p) => `Change the email “${p.name}”` },
     "marketing.switch": { kind: "setting", ai: "what (review_photos: shoppers may add photos to reviews; ai_tools: AI tools like ChatGPT may read the shop), on (yes or no)", plan: marketingSwitch, summary: (p) => `Turn ${p.on ? "on" : "off"}: ${p.label}` },
