@@ -35,6 +35,17 @@ export function PanelPages({ open, onOpen, label }: { open: boolean; onOpen: (op
   </div>;
 }
 
+/** One topic in a list: its picture, its name, what is in it. */
+export function TopicRow({ group: g, onClick, ...rest }: { group: Omit<MoreGroup, "render">; onClick: () => void } & Record<`data-${string}`, string>) {
+  const Icon = ICONS[g.icon || "list"];
+  return <button type="button" className="studio-topic-row" aria-expanded={false} onClick={onClick} {...rest}>
+    <span className="studio-topic-icon"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span>
+    <span className="studio-topic-name"><strong>{g.title}</strong>{g.hint && <small>{g.hint}</small>}</span>
+    {g.changed ? <span className="studio-topic-changed" title={`${g.changed} changed by you`}>{g.changed}<span className="sr-only"> changed by you</span></span> : null}
+    <ChevronRight size={16} aria-hidden="true" />
+  </button>;
+}
+
 /** The list of topics, or the one that is open. */
 export function MoreChoices({ groups, group, onGroup, label, top, results, foot }: {
   groups: MoreGroup[];
@@ -55,15 +66,7 @@ export function MoreChoices({ groups, group, onGroup, label, top, results, foot 
   return <div className="studio-more" role="group" aria-label={`More choices for ${label}`}>
     {top}
     {results || <div className="studio-topics">{groups.map(g => {
-      const Icon = ICONS[g.icon || "list"];
-      return <section key={g.id} data-studio-more-group={g.id}>
-        <button type="button" className="studio-topic-row" aria-expanded={false} onClick={() => onGroup(g.id)}>
-          <span className="studio-topic-icon"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span>
-          <span className="studio-topic-name"><strong>{g.title}</strong>{g.hint && <small>{g.hint}</small>}</span>
-          {g.changed ? <span className="studio-topic-changed" title={`${g.changed} changed by you`}>{g.changed}<span className="sr-only"> changed by you</span></span> : null}
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-      </section>;
+      return <section key={g.id} data-studio-more-group={g.id}><TopicRow group={g} onClick={() => onGroup(g.id)} /></section>;
     })}</div>}
     {foot}
   </div>;

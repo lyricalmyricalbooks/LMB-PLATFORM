@@ -2674,7 +2674,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   </div>;
   // Inside a category its own title leads: the workspace's title, tabs and search wait at its front page.
   const insideCategory = leftTab === "style" ? Boolean(styleCategory || styleFocus) && !styleSearch.trim() : leftTab === "text" && Boolean(textCategory) && !copyFilter.trim();
-  const insideOf = (fields: { key: string; label: string }[]) => shopWords(fields.slice(0, 3).map(f => fieldName(f.label, f.key).name).join(", ") + (fields.length > 3 ? "…" : ""));
+  // Whole names only: as many as fit on the line, never cut off.
+  const insideOf = (fields: { key: string; label: string }[]) => fields.map(f => shopWords(fieldName(f.label, f.key).name)).reduce((said, name, i) => !i ? name : i < 3 && `${said}, ${name}`.length <= 38 ? `${said}, ${name}` : said, "");
   const scopePill = <ScopePill scope={styleScope} pageLabel={template.label} pageOnly={parseAltSurface(template.id)?.base !== "collectionPage"} onScope={setStyleScope} />;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
@@ -2707,7 +2708,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
             {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change} picture={lookPicture}
               starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds} pageName={surfaceLabel} onPart={id => { setLookOn(false); openSectionAnywhere(id); }}
-              field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }, hit.field.kind === "color" ? (path, value) => change(d => changeLookColour(d, path, value), { label: `Change ${label}`, coalesce: `look:${path}` }) : undefined) : null; }}
+              field={(key, label, short) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label, short }, hit.field.kind === "color" ? (path, value) => change(d => changeLookColour(d, path, value), { label: `Change ${label}`, coalesce: `look:${path}` }) : undefined) : null; }}
               onEverySetting={() => { setLookOn(false); setLeftTab("style"); }}
               onOwnSchemes={() => { setLookOn(false); openTarget("style:schemes", "Colour schemes"); }} />}
             <div hidden={brandKit || makeIt || lookOpen}>

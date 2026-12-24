@@ -117,6 +117,12 @@ const holdAutosave = page => page.addInitScript(() => {
 // Look and the rest wait in the ⋯ menu; a phone has the same, with the three at the bottom. Checks name them by their old names.
 const isPhone = page => page.viewportSize().width < 768;
 const barButton = (page, name) => page.locator("[data-studio-nav]").getByRole("button", { name, exact: true });
+/** Look › More choices › one of its rows. */
+const lookRow = async (page, id) => {
+  const more = page.locator("[data-studio-look=looks] [data-studio-more-toggle]");
+  if (await more.getAttribute("aria-pressed") !== "true") await more.click();
+  await page.locator(`[data-look-row=${id}]`).click();
+};
 const rail = (page, name) => {
   const inBar = { Page: "Parts", Style: "Look" }[name];
   // Pressing the open one closes the panel, so a check that wants a place open presses it only when it isn't.
@@ -125,7 +131,7 @@ const rail = (page, name) => {
     return { getAttribute: pressed, click: async () => {
       if (await pressed() !== "true") await button.click();
       // Look opens on the ready looks; the settings these checks want are behind its last row.
-      if (name === "Style" && await page.locator("[data-look-row=every]").count()) await page.locator("[data-look-row=every]").click();
+      if (name === "Style" && await page.locator("[data-studio-look]").count()) await lookRow(page, "every");
     } };
   }
   return {
@@ -210,7 +216,7 @@ const openAdd = async page => {
   await everything(page);
 };
 
-await check("the page fills the screen until something is picked; Look holds Basics: name, logo, colours and fonts first", desktop, async page => {
+await check("the page fills the screen until something is picked; Look holds the first steps: name, logo, colours and fonts first", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const panel0 = page.locator("#studio-left"), width = () => page.locator("#studio-canvas").evaluate(el => el.getBoundingClientRect().width);
   if (await panel0.count()) throw new Error("a panel is open before the owner clicked anything");
@@ -222,7 +228,7 @@ await check("the page fills the screen until something is picked; Look holds Bas
   await panel0.getByRole("button", { name: "Close", exact: true }).click();
   await panel0.waitFor({ state: "detached", timeout: 5000 });
   if (await width() !== whole) throw new Error("the page did not get its room back");
-  await openView(page, "Style", "Basics");
+  await openView(page, "Style", "First steps");
   const panel = page.locator('[data-studio-panel="essentials"]');
   await panel.waitFor({ timeout: 10000 });
   // The shop's name here is the same word as Text & labels › Site name.
@@ -2706,7 +2712,7 @@ await check("⋯ › Share a preview link creates a private link of the draft an
 await check("Look: See your schemes opens the schemes themselves, ready to change", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   await page.getByRole("button", { name: "See your schemes" }).click();
   const schemes = page.locator("[data-studio-schemes]");
   await schemes.locator("[data-scheme-id] .studio-scheme-head").first().click({ timeout: 5000 });
@@ -2721,9 +2727,10 @@ await check("Look shows the starter's own colour versions, a hidden one isn't of
   await colours.waitFor();
   const ids = await colours.locator("[data-look]").evaluateAll(els => els.map(e => e.getAttribute("data-look")));
   if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Pink is hidden)`);
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
-  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByRole("region", { name: "Colours" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.locator("[data-studio-look=looks] [data-studio-basics]").click();
   await colours.locator("[data-look='night']").click();
   await colours.locator("[data-look='night'][aria-checked=true]").waitFor({ timeout: 5000 });
   await page.locator("[data-studio-status]:not([data-studio-status=\"live\"])").waitFor({ timeout: 5000 });
@@ -3735,23 +3742,24 @@ await check("Look: one click puts colours and fonts on the whole shop, one by on
     return !!doc && [...doc.querySelectorAll("body .min-h-screen")].some(el => getComputedStyle(el).backgroundColor === c) && (!f || doc.documentElement.outerHTML.includes(f));
   }, [color, font], { timeout: 10000 });
   await worn("rgb(244, 241, 234)", "Playfair Display").catch(() => { throw new Error("the page did not take the Newsprint look"); });
-  await page.locator("[data-look-row=fonts]").click();
+  await lookRow(page, "fonts");
   await page.locator('[data-site-fonts="clean"]').click();
   await page.locator('[data-site-fonts="clean"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.keyboard.press(`${mod}+z`);
   await page.locator('[data-site-fonts="bookish"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await page.keyboard.press(`${mod}+z`);
+  await page.locator("[data-studio-look=looks] [data-studio-basics]").click();
   await page.locator('[data-look="yours"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   await page.locator('[data-site-palette="sage"]').click();
   await page.locator('[data-site-palette="sage"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
-  await page.locator("[data-look-row=buttons]").click();
+  await page.getByRole("region", { name: "Colours" }).getByRole("button", { name: "Look", exact: true }).click();
+  await lookRow(page, "buttons");
   await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true }).click();
   await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true, pressed: true }).waitFor({ timeout: 5000 });
   await page.getByRole("region", { name: "Buttons" }).getByRole("button", { name: "Look", exact: true }).click();
-  await page.locator("[data-look-row=every]").click();
+  await lookRow(page, "every");
   await page.getByRole("textbox", { name: "Search style settings" }).waitFor({ timeout: 5000 });
   await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: "Looks", exact: true }).click();
   await look("yours").waitFor({ timeout: 5000 });
@@ -3768,7 +3776,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
     return !!doc && new Function("doc", "arg", `return (${code})(doc, arg)`)(doc, a);
   }, [fn.toString(), arg], { timeout: 10000 }).catch(() => { throw new Error(why); });
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=fonts]").click();
+  await lookRow(page, "fonts");
   const own = page.locator(".studio-own-fonts");
   await own.locator("input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await own.getByRole("alert").filter({ hasText: "isn't a font file" }).waitFor({ timeout: 5000 });
@@ -3784,9 +3792,9 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await card.getByRole("button", { name: `Remove ${name}` }).click();
   await card.waitFor({ state: "detached", timeout: 5000 });
   await inPage((doc, n) => ![...doc.body.querySelectorAll("*")].some(h => doc.defaultView.getComputedStyle(h).fontFamily.includes(n)), name, "a removed font is still on the page");
-  await page.getByRole("region", { name: "Fonts one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByRole("region", { name: "Fonts" }).getByRole("button", { name: "Look", exact: true }).click();
 
-  await page.locator("[data-look-row=shapes]").click();
+  await lookRow(page, "shapes");
   const shapes = page.locator("[data-studio-look=shapes]");
   await shapes.getByRole("button", { name: "Round", exact: true }).click();
   await inPage(doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--rp-card-radius").trim() === "20px", null, "the corners didn't reach the page");
@@ -3797,7 +3805,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await page.keyboard.press("Escape");
 
   // Space: one press lines the whole page up on the same edges, and Off gives each part its own space back.
-  await page.locator("[data-look-row=space]").click();
+  await lookRow(page, "space");
   const spaces = page.locator("[data-studio-look=space]");
   const side = doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim();
   await spaces.locator('[data-page-space="calm"]').click();
@@ -3817,7 +3825,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await page.locator("[data-match-rest]").waitFor({ timeout: 5000 });
   await shot(page, "match-the-rest");
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=own]").click();
+  await lookRow(page, "own");
   await page.locator("[data-own-part]").first().waitFor({ timeout: 5000 });
   await shot(page, "own-look-list");
   await page.locator("[data-own-part]").first().getByRole("button", { name: /^Match the rest/ }).click();
@@ -4100,8 +4108,8 @@ await check("a shop that doesn't sell books reads its own words in Text & labels
   await noBookWords(page, "Text & labels");
 }, "?sells=clothing#designer?tab=text");
 
-await check("a shop that doesn't sell books reads its own words in Basics and Menus", desktop, async page => {
-  await noBookWords(page, "Basics");
+await check("a shop that doesn't sell books reads its own words in First steps and Menus", desktop, async page => {
+  await noBookWords(page, "First steps");
   await openView(page, "Pages", "Menus");
   await expectText(page, "directly assigned products");
   await noBookWords(page, "Menus");
