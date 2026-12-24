@@ -834,6 +834,17 @@ export const ARTICLES = Object.freeze([
     where: ["Settings › Checkout questions"],
   },
   {
+    id: "shop-rules",
+    topic: "Selling",
+    question: "Can my shop do small jobs by itself?",
+    answer: [
+      "Yes. Open Settings › Rules. There are six ready-made rules, and each stays off until you turn it on. They can mark big orders and email you, remind you to add a card to a first order, or put regulars in a group. They can also hide a product while it's sold out, tell you when an order waits too long, or hold an order going abroad.",
+      "Press Change to set your own amount, days or words. The rule shows who it would have caught this month, so you can judge it first.",
+      "Rules never write to your customers.",
+    ],
+    where: ["Settings › Rules"],
+  },
+  {
     id: "trade-accounts",
     topic: "Selling",
     question: "Can I sell to other shops at lower prices?",

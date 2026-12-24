@@ -57,7 +57,7 @@ function ruleDesk({ db, remove, home, today, countryName, emailBigOrder, now = (
       if (ops.rulesRun) return [];
       const next = { ...ops, rulesRun: at, updatedAt: at }, said = [];
       if (hits.includes("big")) { next.marks = [...new Set([...(ops.marks || []), mine.big.mark])]; said.push(`A rule marked this order ${mine.big.mark}.`); }
-      if (hits.includes("first")) { next.todo = { text: mine.first.todo }; said.push(`A rule left a reminder: ${mine.first.todo}. It's their first order.`); }
+      if (hits.includes("first")) { const text = mine.first.todo[0].toUpperCase() + mine.first.todo.slice(1); next.todo = { text }; said.push(`A rule left a reminder: ${text}. It's their first order.`); }
       if (hits.includes("abroad") && !ops.hold) { next.hold = `Going to ${countryName(order.customer.address.country)}. Check it before it leaves.`; said.push("A rule is holding this order for you to check, because it leaves the country."); }
       if (person) {
         const was = person.data() || {}, tags = Array.isArray(was.tags) ? was.tags : [];

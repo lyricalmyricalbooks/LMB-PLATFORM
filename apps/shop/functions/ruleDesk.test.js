@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { ruleDesk } = require("./ruleDesk");
 const { buildOrderDigest } = require("./orderDigest");
 
-const ON = { big: { on: true, amount: 100 }, first: { on: true, todo: "Add a card" }, regular: { on: true, times: 2, group: "Regulars" }, abroad: { on: true }, soldOut: { on: true } };
+const ON = { big: { on: true, amount: 100 }, first: { on: true, todo: "add a card" }, regular: { on: true, times: 2, group: "Regulars" }, abroad: { on: true }, soldOut: { on: true } };
 const order = (extra = {}) => ({ orderId: "1158", paymentStatus: "paid", total: 240, items: [{ title: "Mug" }], customer: { name: "Ana", email: "Ana@example.com", address: { country: "France" } }, ...extra });
 function desk(seed, over = {}) {
   const db = makeDb(seed), mail = [];

@@ -417,7 +417,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, repeats: 0, questions: 0, trade: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, repeats: 0, questions: 0, trade: 0, rules: 0, banks: 0 };
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
@@ -433,6 +433,9 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           if (Array.isArray(website?.checkoutQuestions) && website.checkoutQuestions.length) totals.questions += 1;
           // Trade accounts (apps/shop/functions/tradeDesk.js): somebody resells what this shop makes.
           if ((await shopData.find(row.shopId, "stockists", { where: [["status", "==", "approved"]], limit: 1, select: ["status"] })).length) totals.trade += 1;
+          // Rules (apps/shop/functions/ruleDesk.js) with at least one on, and a customer's bank answered from an order (disputes.js).
+          if (Object.values((await shopData.get(row.shopId, "ruleBook/main")) ?? {}).some((rule) => rule?.on === true)) totals.rules += 1;
+          if ((await shopData.find(row.shopId, "orders", { where: [["disputeAnswer.sentAt", ">", ""]], limit: 1, select: ["disputeStatus"] })).length) totals.banks += 1;
           if (!s) return;
           totals.products += s.products;
           totals.withKind += s.withKind;

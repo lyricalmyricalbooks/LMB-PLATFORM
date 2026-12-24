@@ -17,7 +17,7 @@ const DETAILS = {
 };
 const POLICIES = { shipping: "Shipping policy", returns: "Returns policy", privacy: "Privacy policy", terms: "Terms of service" };
 const PAGES = {
-  payments: "Payments", taxes: "Sales tax", accounts: "Customer accounts", questions: "Checkout questions", team: "Team", security: "Security", plan: "Plan and billing", refer: "Refer a shop", shipping: "Shipping", notifications: "Emails",
+  payments: "Payments", taxes: "Sales tax", accounts: "Customer accounts", questions: "Checkout questions", rules: "Rules", team: "Team", security: "Security", plan: "Plan and billing", refer: "Refer a shop", shipping: "Shipping", notifications: "Emails",
   google: "Google", apps: "Apps", data: "Your data", move: "Move your shop", close: "Close shop",
 };
 

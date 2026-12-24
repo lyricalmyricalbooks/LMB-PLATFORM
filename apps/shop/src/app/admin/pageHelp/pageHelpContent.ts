@@ -434,6 +434,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "At your checkout", text: "How it reads to a shopper. Answers show on the order, its packing slip and the emails.", at: ["At your checkout"] },
     ],
   },
+  "settings/rules": {
+    intro: "Small jobs your shop can do by itself. Every rule is off until you turn it on, and none of them write to a customer.",
+    parts: [
+      { title: "Each rule", text: "The sentence says what it does. The switch turns it on, and the line below says how often it has run, or would have.", at: ["When an order is over"] },
+      { title: "Change", text: "Opens the rule so you can change the underlined parts and see who it would have caught this month.", at: ["When an order is over"] },
+    ],
+  },
   "settings/refer": {
     intro: "Invite another shop with your own link. Once they pay their first bill, you both get a free month.",
     parts: [

@@ -17,7 +17,7 @@ const promotions_1 = require("./promotions");
 exports.RULE_IDS = ["big", "first", "regular", "soldOut", "late", "abroad"];
 exports.NO_RULES = {
     big: { on: false, amount: 200, mark: "Big order", email: true },
-    first: { on: false, todo: "Add a card" },
+    first: { on: false, todo: "add a card" },
     regular: { on: false, times: 3, group: "Regulars" },
     soldOut: { on: false }, late: { on: false, days: 3 }, abroad: { on: false },
 };

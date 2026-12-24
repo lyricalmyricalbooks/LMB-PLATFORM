@@ -8,6 +8,7 @@ import { plainError } from "./plainError";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
 import { FulfillmentWorkbench } from "./FulfillmentWorkbench";
+import { RuleReminder } from "./rules/RuleReminder";
 import { OrderAnswers } from "./questions/OrderAnswers";
 import { LabelBuyer } from "./LabelBuyer";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
@@ -850,6 +851,7 @@ export function OrderDetail({
             {order.isTest && (
               <StatusBadge tone="danger">Test order</StatusBadge>
             )}
+            {(order.operations?.marks || []).map((mark: string) => <span key={mark} title="Marked by your rule in Settings, Rules"><StatusBadge tone="warning" glyph={false}>{mark}</StatusBadge></span>)}
             {orderInFrench(order) && (
               <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>Shopped in French</StatusBadge></span>
             )}
@@ -982,6 +984,7 @@ export function OrderDetail({
         <div className="rp-stack fw-main">
         {disputeOpen(order) && <BankCard order={order} onChanged={loadOrder} onRefund={() => setShowRefund(true)} />}
         <OrderAnswers order={order} />
+        <RuleReminder order={order} onChanged={loadOrder} />
         {/* A parcel on its way still has its steps: marking it delivered is proof for the bank. */}
         {disputeOpen(order) && queueOf(order) !== "In transit" && order.fulfillmentStatus !== "out_for_delivery" ? <Bought order={order} books={books} /> : <FulfillmentWorkbench
           order={order}

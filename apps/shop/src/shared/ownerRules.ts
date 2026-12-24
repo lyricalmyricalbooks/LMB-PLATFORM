@@ -18,7 +18,7 @@ export interface OwnerRules {
 export const RULE_IDS: RuleId[] = ["big", "first", "regular", "soldOut", "late", "abroad"];
 export const NO_RULES: OwnerRules = {
   big: { on: false, amount: 200, mark: "Big order", email: true },
-  first: { on: false, todo: "Add a card" },
+  first: { on: false, todo: "add a card" },
   regular: { on: false, times: 3, group: "Regulars" },
   soldOut: { on: false }, late: { on: false, days: 3 }, abroad: { on: false },
 };

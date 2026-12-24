@@ -35,7 +35,7 @@ export const PAGES = [
   "stockroom/invoices", "stockroom/quotes", "stockroom/bills", "stockroom/recurring", "stockroom/taxcenter",
   "stockroom/books", "stockroom/expenses", "stockroom/receipts", "stockroom/reconcile", "stockroom/bkreports",
   "stockroom/pos", "stockroom/backups", "stockroom/artists", "stockroom/shipping", "stockroom/qrcodes", "stockroom/sheets",
-  "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/accounts", "settings/questions", "settings/notifications", "settings/google",
+  "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/accounts", "settings/questions", "settings/rules", "settings/notifications", "settings/google",
   "settings/apps", "settings/data", "settings/team", "settings/security", "settings/plan", "settings/refer",
 ];
 const SIZES = { laptop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };

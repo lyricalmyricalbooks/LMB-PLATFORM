@@ -111,6 +111,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "questions" },
   },
   {
+    id: "topic-rules",
+    label: "Settings · Rules",
+    group: "Settings",
+    keywords: ["rules", "automation", "automatic", "when this happens", "big order", "first order", "hide sold out", "remind me", "workflow"],
+    target: { kind: "settings", tab: "rules" },
+  },
+  {
     id: "topic-refer",
     label: "Settings · Refer a shop",
     group: "Settings",

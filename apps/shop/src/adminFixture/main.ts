@@ -2933,6 +2933,12 @@ if (new URLSearchParams(location.search).get("busy")) {
   const { disputeApi } = await import("../app/admin/dispute/disputeApi");
   const { sampleDispute } = await import("./sampleDispute");
   Object.assign(disputeApi, sampleDispute(new URLSearchParams(location.search).get("bank") || "", orders));
+  // Settings › Rules (`&rules=none|all|error`), with the mark and reminder a rule leaves on an order.
+  if (new URLSearchParams(location.search).has("rules")) {
+    const { rulesApi } = await import("../app/admin/rules/rulesApi");
+    const { sampleRules } = await import("./sampleRules");
+    Object.assign(rulesApi, sampleRules(new URLSearchParams(location.search).get("rules") || "", orders, products));
+  }
   // Checkout questions, and the newest order to pack with its answers.
   const settingsNow = api.getSettings;
   api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });

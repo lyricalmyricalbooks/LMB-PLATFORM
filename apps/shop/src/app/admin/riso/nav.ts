@@ -1,7 +1,7 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift, UserRoundCheck, UserRoundPlus, Newspaper,
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
-  CircleUserRound, MessageCircleQuestion, Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
+  CircleUserRound, MessageCircleQuestion, Workflow, Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
   Shapes, Layers,
   Database,
@@ -68,6 +68,7 @@ export const NAV: NavEntry[] = [
     // What customers can do and see in their account, and whether they can have one (CustomerAccounts.tsx).
     { id: "accounts", label: "Customer accounts", icon: CircleUserRound },
     { id: "questions", label: "Checkout questions", icon: MessageCircleQuestion },
+    { id: "rules", label: "Rules", icon: Workflow },
     { id: "designer", label: "Designer", icon: Palette },
     // One email page: templates, shop alerts, Gmail sending, sender details and recent deliveries.
     { id: "notifications", label: "Emails", icon: Mail },
@@ -190,7 +191,7 @@ export const FAIR_MENU: Menu = [
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
   { label: "Shop", pages: ["general", "move", "notifications", "team", "plan", "refer"] },
-  { label: "Selling", pages: ["shipping", "payments", "taxes", "accounts", "questions"] },
+  { label: "Selling", pages: ["shipping", "payments", "taxes", "accounts", "questions", "rules"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
 ].map((g) => ({ ...g, pages: g.pages.flatMap((id) => id === "google" ? [SETTINGS_ITEM_PREFIX + id, S("sheets")] : [SETTINGS_ITEM_PREFIX + id]) }));
@@ -434,6 +435,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   notifications: { title: "Emails", description: "The emails your shop sends, and who they come from." },
   security: { title: "Security", description: "Two-step sign-in for whoever is signed in." },
   general: { title: "Your shop", description: "Your name, address, web address, policies and whether the shop is open." },
+  rules: { title: "Rules", description: "When this happens, do that. Turn on the ones you want." },
   questions: { title: "Checkout questions", description: "What you ask while someone pays, like a delivery day." },
   accounts: { title: "Customer accounts", description: "What customers can do and see once they sign in." },
   taxes: { title: "Sales tax", description: "Turn tax on and get the right rates." },
