@@ -87,7 +87,7 @@ const PLACES = {
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
   events: ["Events", "tickets, guest list"], classes: ["Classes", "timetable, check-in"], giving: ["Donations"], memberships: ["Members"], rentals: ["Rentals"],
-  channels: ["Sales channels", "Google, Facebook, Instagram, Pinterest, TikTok"], socialPosts: ["Social posts"], searchCheck: ["Search", "how ready the shop is for Google"], design: ["Online store", "website look, starters, Studio, menus, pages"],
+  channels: ["Sales channels", "Google, Facebook, Instagram, Pinterest, TikTok"], socialPosts: ["Social posts"], searchCheck: ["Search", "how ready the shop is for Google"], design: ["Online store", "website look, starters, the designer, menus, pages"],
   reorder: ["Reorder"], sales: ["All sales", "every sale in one list"], alerts: ["Alerts"], help: ["Help"],
   "settings/general": ["Your shop", "opening the shop, pausing it, languages, units, web address"],
   "stockroom/todo": ["To-do"], "stockroom/dashboard": ["Stock and sales", "each product's copies and where they are"], "stockroom/history": ["Sales history", "change or void a sale made in person"],

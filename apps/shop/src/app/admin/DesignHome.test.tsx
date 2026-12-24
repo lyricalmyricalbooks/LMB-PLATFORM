@@ -48,11 +48,11 @@ const button = (label: string, within: ParentNode = document) => [...within.quer
 const click = async (el: Element) => { await act(async () => { (el as HTMLElement).click(); }); await flush(); };
 
 describe("Online store", () => {
-  it("shows the live website by name and colour, with Edit, and no draft when everything is live", async () => {
+  it("shows the live website by name and colour, with a way into the designer, and no draft when everything is live", async () => {
     const { onOpenStudio } = await mount();
     expect(part("your-website")!.textContent).toContain("LiveGallery in Grey");
     expect(part("your-draft")).toBeNull();
-    await click(button("Edit"));
+    await click(button("Open designer"));
     expect(onOpenStudio).toHaveBeenCalled();
     // Its own website isn't offered again.
     expect(document.querySelector("[data-starter-card='starter-gallery']")).toBeNull();
@@ -95,6 +95,21 @@ describe("Online store", () => {
     await click(button("Publish", document.querySelector("[role='dialog']")!));
     expect(store.published.length).toBe(1);
     expect(part("your-draft")).toBeNull();
+  });
+
+  // Julian couldn't get into the designer (24 December 2026): the button left the page as soon as a draft was waiting.
+  it.each([
+    ["nothing waiting", {}, gallery("stone"), false],
+    ["a draft waiting", {}, gallery("night"), false],
+    ["a shop not open yet, with a draft", { showUnderConstruction: true }, gallery("night"), false],
+    ["a draft that can't be read", {}, null, true],
+  ])("Open designer is the one main button with %s", async (_state, extra, draft, fail) => {
+    store.draft = draft; store.fail = fail;
+    const { onOpenStudio } = await mount({ ...gallery("stone"), ...extra });
+    const main = [...document.querySelectorAll(".rp-btn-primary")].filter((b) => !b.closest("[data-testid='redirects-stub'], .rp-site-mix"));
+    expect(main.map((b) => b.textContent)).toEqual(["Open designer"]);
+    await click(main[0]);
+    expect(onOpenStudio).toHaveBeenCalledTimes(1);
   });
 
   it("another colour of the live website waits as a draft", async () => {

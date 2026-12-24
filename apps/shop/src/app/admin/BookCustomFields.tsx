@@ -112,7 +112,7 @@ export function BookCustomFields({ form, set, onDefinitionsDirty }: { form: any;
 
   return (
     <>
-      <SectionCard title="More details" description={w("Your own details for this book. Ticked ones show in the Details tab; Studio's Book detail block can show any of them.")}>
+      <SectionCard title="More details" description={w("Your own details for this book. Ticked ones show in the Details tab; the designer's Book detail block can show any of them.")}>
         {!fields.length && <p className="be-note">{w("No book fields yet. Add one below — for example Series, Translator or Awards.")}</p>}
         {fields.length > 0 && !shown.length && <p className="be-note">{w("None of your book fields are for this kind of book. Change which kinds a field is for below.")}</p>}
         <div className="be-custom-fields">

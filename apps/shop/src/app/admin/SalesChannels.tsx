@@ -147,7 +147,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
             media={photos.length ? photos.slice(0, 4).map((p) => <Photo key={p.id} src={p.src} name={p.name} />) : undefined}>
             <p className="rp-btile-big" data-size="name">{live.length ? `${live.length} ${w(live.length === 1 ? "book" : "books")} on sale` : "Your website"}</p>
             <p className="rp-btile-line">Every other place here sends shoppers to it.</p>
-            <div className="rp-btile-foot"><PrimaryButton onClick={() => onOpen("designer")}>Edit design</PrimaryButton></div>
+            <div className="rp-btile-foot"><PrimaryButton onClick={() => onOpen("designer")}>Open designer</PrimaryButton></div>
           </BoardTile>
         </li>
 

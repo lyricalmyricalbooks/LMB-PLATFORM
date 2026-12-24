@@ -5,7 +5,7 @@ import { openWorkspace, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
 import { normalizeDesign } from "./studio/studioModel";
 import { liveLookName, pageRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
-import { PrimaryButton, SecondaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
+import { PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
 import { NotesLine } from "./riso/calm";
 import { RedirectsCard } from "./RedirectsCard";
 import { WebsitePicker } from "./WebsitePicker";
@@ -46,8 +46,9 @@ const actions = () => import("./chooseLook");
 
 /**
  * Online store (plan "Choose a website, the way a theme store does it", approved 23 December 2026): the live website with
- * real pictures of the owner's own shop; under it the draft, when there is one, with Edit and Publish; then every website
- * to choose from (WebsitePicker.tsx) and the shop's pages. Editing happens in Studio.
+ * real pictures of the owner's own shop; under it the draft, when there is one, with Publish; then every website to choose
+ * from (WebsitePicker.tsx) and the shop's pages. "Open designer" sits beside the page title in every state (it used to move
+ * into the draft as a small "Edit", and Julian couldn't find it, 24 December 2026). Owners read "the designer", never Studio.
  */
 export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const [ws, setWs] = useState<Workspace | null>(null);
@@ -145,7 +146,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       setShowDiffs(false);
       toast?.(newSite && !newColours ? "Your new website is live!" : "Your changes are live!", { tone: "ok" });
     } catch {
-      toast?.("Couldn't publish just now. Open Edit and publish from there.", { tone: "err" });
+      toast?.("Couldn't publish just now. Open the designer and publish from there.", { tone: "err" });
     } finally { setBusy(""); }
   };
 
@@ -161,6 +162,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       {confirmNode}
       {/* A website's own page takes the whole of this one while it is open. */}
       {!looking && <>
+        <PageActions><PrimaryButton onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
         <section className="rp-site-live" aria-label="Your website" data-testid="your-website">
           <div className="rp-site-stage">
             <ShopPicture className="rp-site-desk" width={1280} state={liveState} name="Your shop" onDrawn={() => setLiveDrawn(true)} />
@@ -172,7 +174,6 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
             <p>{closed ? "Shoppers see it when you open your shop." : published || "This is what shoppers see."}</p>
             {liveSite.id && !draftRow && <ColourDots id={liveSite.id} value={liveSite.style} onPick={(style) => void recolour(liveSite.id!, style)} choice={choice} name={liveSite.name} disabled={!!busy} />}
             <div className="rp-site-acts">
-              {!draftRow && <PrimaryButton onClick={() => onOpenStudio()}>Edit</PrimaryButton>}
               <SecondaryButton onClick={onViewSite}>View shop</SecondaryButton>
             </div>
           </div>
@@ -189,8 +190,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
               {draftSite.id && <ColourDots id={draftSite.id} value={draftSite.style} onPick={(style) => void recolour(draftSite.id!, style)} choice={choice} name={draftSite.name} disabled={!!busy} />}
             </div>
             <div className="rp-site-acts">
-              <SecondaryButton onClick={() => onOpenStudio()}>Edit</SecondaryButton>
-              <PrimaryButton onClick={handlePublish} disabled={!!busy}>{busy === "publish" ? "Publishing…" : "Publish"}</PrimaryButton>
+              <SecondaryButton onClick={handlePublish} disabled={!!busy}>{busy === "publish" ? "Publishing…" : "Publish"}</SecondaryButton>
             </div>
           </section>
         )}
@@ -211,7 +211,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
               </li>
             ))}
             {waiting.length > 12 && (
-              <li className="rp-hint" style={{ paddingTop: 6 }}>…and {waiting.length - 12} more in Studio</li>
+              <li className="rp-hint" style={{ paddingTop: 6 }}>…and {waiting.length - 12} more in the designer</li>
             )}
           </ul>
         </section>
@@ -231,7 +231,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
         <ul className="rp-listcard">
           {pages.map((p) => (
             <li key={p.id}>
-              <button type="button" className="rp-listcard-main" onClick={() => onOpenStudio({ templateId: p.studio })} aria-label={`Open ${p.name} in Studio`}>
+              <button type="button" className="rp-listcard-main" onClick={() => onOpenStudio({ templateId: p.studio })} aria-label={`Open ${p.name} in the designer`}>
                 <span className="rp-page-row"><span className="rp-page-mark" data-live={p.live || undefined} aria-hidden="true"><PageIcon page={p} /></span><span className="rp-listcard-name">{p.name}</span></span>
               </button>
               <StatusBadge tone={p.live ? "success" : "warning"} glyph={false}>{p.live ? "Live" : "Draft"}</StatusBadge>

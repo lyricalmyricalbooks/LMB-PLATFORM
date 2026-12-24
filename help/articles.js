@@ -406,7 +406,7 @@ export const ARTICLES = Object.freeze([
       "Yes, for your books. When you bring books over from your old shop's export, each book's old address is saved as a redirect to the same book here.",
       "The redirects start working once your web address leads to this shop. Redirects you made yourself are never replaced. You can see or remove them in Online store › URL redirects.",
       "For your other pages, such as About or a collection, use Check your old links under URL redirects before you move your web address. It reads your old shop's list of pages, tries each one here and suggests a new home for any that would show page not found. Add them one by one or all at once.",
-      "Bring your own pages over brings pages such as About, FAQ or Contact here as drafts, with their words, headings, lists and links, and a redirect from each old address. Photos on those pages stay behind, so open Settings › Design, go to Pages, add them again, read each page through and publish it.",
+      "Bring your own pages over brings pages such as About, FAQ or Contact here as drafts, with their words, headings, lists and links, and a redirect from each old address. Photos on those pages stay behind, so go to Online store, open each page under Pages, add them again, read each page through and publish it.",
     ],
     where: ["Settings › Your shop"],
   },
@@ -557,7 +557,7 @@ export const ARTICLES = Object.freeze([
     question: "How do I change how my shop looks?",
     answer: [
       "Open Online store. The website shoppers see is at the top, and the dots change its colours. To start from another website, click one under Choose a website: you can walk around its sample shop there, on a computer or a phone, before you decide.",
-      "Use this website puts it in your draft, with your own products. Press Edit to change words, photos and sections, then Publish. Shoppers see nothing until you publish, and you can switch back to your old website for 30 days.",
+      "Use this website puts it in your draft, with your own products. Press Open designer, at the top, to change words, photos and sections, then Publish. Shoppers see nothing until you publish, and you can switch back to your old website for 30 days.",
     ],
     where: ["Online store"],
     plans: ["shop"],
@@ -567,10 +567,10 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I change the words on my shop?",
     answer: [
-      "Open Settings › Design and go to Text & labels. Every button, message and heading shoppers see is there, and you can write your own.",
+      "Open Online store, press Open designer, then choose Text & labels in the ⋯ menu. Every button, message and heading shoppers see is there, and you can write your own.",
       "Like every design change, new words go live when you publish.",
     ],
-    where: ["Settings › Design"],
+    where: ["Online store"],
     plans: ["shop"],
   },
   {

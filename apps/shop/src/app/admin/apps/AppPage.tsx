@@ -259,7 +259,7 @@ export function OtherAppPage({ app, installed, addAddress, onRemove, onBack }: {
           <section className="ap-tile-card">
             <h2>{installed ? "It's working" : "Add it to your shop"}</h2>
             {store?.description && <p className="ap-description">{store.description}</p>}
-            {store?.blockName && <p className="ap-line" data-app-offers-block="">It adds a block to your website, “{store.blockName}”. Place it in Studio, under Add section, then Apps.</p>}
+            {store?.blockName && <p className="ap-line" data-app-offers-block="">It adds a block to your website, “{store.blockName}”. Place it in the designer, under Add section, then Apps.</p>}
             {error && <p role="alert" className="ap-problem">{error}</p>}
             <div className="ap-actions">
               {installed ? <SecondaryButton busy={busy === "off"} onClick={() => void run("off", onRemove)}>Remove</SecondaryButton>

@@ -272,10 +272,10 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   design: {
     intro: "Your website: choose it, pick its colours, change to another one, and edit its pages.",
     parts: [
-      { title: "Your website", text: "The one shoppers see now. The dots change its colours, and Edit opens it in Studio.", at: ['$[data-testid="your-website"]'] },
+      { title: "Your website", text: "The one shoppers see now. Open designer, at the top, changes its words, photos and pages.", at: ['$[data-testid="your-website"]'] },
       { title: "Your draft", text: "What you've changed but not published. Only you see it. Publish makes it live.", at: ['$[data-testid="your-draft"]'] },
       { title: "Choose a website", text: "Click one to walk around its sample shop. You can switch back to your old one for 30 days.", at: ["Choose a website"] },
-      { title: "Pages", text: "Your website's pages. Click one to edit it in Studio.", at: ["Pages"] },
+      { title: "Pages", text: "Your website's pages. Click one to edit it in the designer.", at: ["Pages"] },
       { title: "URL redirects", text: "Send old addresses to new pages, so old links never break.", at: ["URL redirects"] },
     ],
   },
