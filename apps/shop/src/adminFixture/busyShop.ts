@@ -91,6 +91,17 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
   return o;
 });
 
+/** Settings › Checkout questions, and one order's answers to them (a delivery day four days from now). */
+export const BUSY_QUESTIONS = [
+  { id: "when", kind: "date", label: "When should it arrive?", required: true, notice: 2, ahead: 60, weekdays: [1, 2, 3, 4, 5] },
+  { id: "engrave", kind: "text", label: "Name for the engraving?", only: ["candle", "mug"], max: 20 },
+  { id: "wrap", kind: "pick", label: "How should we wrap it?", required: true, choices: [{ id: "plain", label: "Plain" }, { id: "brown", label: "Brown paper" }, { id: "ribbon", label: "Ribbon" }] },
+];
+export const busyAnswers = () => [
+  { id: "when", kind: "date", label: "When should it arrive?", value: day(-4) }, { id: "engrave", kind: "text", label: "Name for the engraving?", value: "Elin" },
+  { id: "wrap", kind: "pick", label: "How should we wrap it?", value: "Brown paper" },
+];
+
 export function busyRecords(records: any): any {
   const code = "CAD";
   const books = PRODUCTS.map(([id, title, price, , , , made]) => ({ id: `item-${id}`, title, author: "", maxPrint: made, threshold: 5, listPrice: price, currency: code }));

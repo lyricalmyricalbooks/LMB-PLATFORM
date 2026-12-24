@@ -1436,6 +1436,7 @@ const known: Record<string, (...a: any[]) => any> = {
   // Settings › Customer accounts and Customers: every second customer has an account, and two who haven't bought yet.
   getAccountEmails: async () => new Set<string>([...new Set<string>((await (adminApi as any).getOrders()).map((o: any) => String(o.customer?.email || "").toLowerCase()).filter(Boolean))].filter((_, i) => i % 2 === 0).concat("new1@example.com", "new2@example.com")),
   saveCustomerAccounts: async () => undefined,
+  saveCheckoutQuestions: async (questions: any[]) => questions,
   // Analytics: the shop's own visit counter for every day asked, with a steady made-up pattern (no Google here).
   getDailyAnalyticsBetween: async (from: string, to: string) => {
     const rows: any[] = [];
@@ -2914,6 +2915,11 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
+  // Checkout questions, and the newest order to pack with its answers.
+  const settingsNow = api.getSettings;
+  api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });
+  const answered = orders.find((o: any) => o.paymentStatus === "paid" && o.status === "paid");
+  if (answered) answered.answers = busy.busyAnswers();
   api.getBooks = years ? async (count = 50) => products.slice(0, count) : async () => products;
   api.getAllBooks = async () => products;
   api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;

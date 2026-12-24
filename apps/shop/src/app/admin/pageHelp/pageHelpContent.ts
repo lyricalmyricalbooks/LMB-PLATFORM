@@ -417,6 +417,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "In their account, show", text: "The extra parts of the page. Turn one off and it's gone for everyone.", at: ["In their account, show"] },
     ],
   },
+  "settings/questions": {
+    intro: "Ask for what you need while someone pays: the day it should arrive, a name to engrave, how to wrap it.",
+    parts: [
+      { title: "You ask", text: "Your questions, in the order they're asked. Press one to change it, or More to move or delete it.", at: ["You ask"] },
+      { title: "Ask something new", text: "Pick the kind of answer you need. Every question can be asked for all orders or only for some products.", at: ["Ask something new"] },
+      { title: "At your checkout", text: "How it reads to a shopper. Answers show on the order, its packing slip and the emails.", at: ["At your checkout"] },
+    ],
+  },
   "settings/refer": {
     intro: "Invite another shop with your own link. Once they pay their first bill, you both get a free month.",
     parts: [

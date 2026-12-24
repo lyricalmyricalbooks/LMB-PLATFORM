@@ -187,6 +187,13 @@ describe("Studio theme store", () => {
     expect(store.get("settings/website").accountChoices.addItems).toBe(false);
   });
 
+  it("Checkout questions are cleaned as they save, and a settings form that was open meanwhile leaves them alone", async () => {
+    await adminApi.saveCheckoutQuestions([{ id: "gift", kind: "yes", label: "  Is it a gift? " }, { id: "bad", kind: "file", label: "Upload" }] as any);
+    expect(store.get("settings/website").checkoutQuestions).toMatchObject([{ id: "gift", label: "Is it a gift?" }]);
+    await adminApi.updateSettings({ info: { name: "Moth" }, checkoutQuestions: [] });
+    expect(store.get("settings/website").checkoutQuestions).toHaveLength(1);
+  });
+
   it("a Studio opened before a field update can't save or publish its older copy over it", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);
