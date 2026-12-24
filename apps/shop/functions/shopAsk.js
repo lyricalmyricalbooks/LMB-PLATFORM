@@ -244,7 +244,7 @@ async function shopForAsk(db, words, now = new Date()) {
   }
   return {
     remembered: remembered.map((r) => r.text),
-    products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
+    products, codes: codes.docs.filter((d) => !d.data().madeFor).map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
     more, has,
     ...(bookings ? { bookings } : {}), ...(goals.length ? { goals } : {}),

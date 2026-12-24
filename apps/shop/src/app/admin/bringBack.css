@@ -25,10 +25,51 @@
 .rp .bb-card-foot .rp-btn { padding-inline: 18px; background: var(--rp-surface-2); }
 .rp .bb-figure { margin: 0 0 0 auto; font: 600 14px/1.4 var(--rp-font-body); color: var(--rp-text); }
 
+/* Left in the cart (CartReminders.tsx): the reminders on their line, and the picked one beside it. */
+.rp .bb-cart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+.rp .bb-cart .bb-card { grid-template-rows: auto auto; }
+.rp .bb-steps { padding: 26px 26px 24px; border-radius: 26px; background: var(--rp-surface); }
+.rp .bb-steps header { position: relative; display: grid; gap: 3px; padding: 0 0 22px 40px; }
+.rp .bb-steps header b { font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp .bb-steps header span { font-size: 14px; color: var(--rp-text-muted); }
+.rp .bb-steps :is(header, li)::before { content: ""; position: absolute; left: 8px; top: 10px; bottom: -14px; width: 3px; background: var(--rp-border-strong); }
+.rp .bb-steps :is(header, li)::after { content: ""; position: absolute; left: 0; top: 2px; width: 19px; height: 19px; box-sizing: border-box; border: 4px solid var(--rp-text); border-radius: 50%; background: var(--rp-surface); }
+.rp .bb-steps ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rp .bb-steps li { position: relative; display: flex; align-items: center; gap: 14px; margin-left: 32px; padding: 16px 18px; border-radius: 18px; transition: background-color 0.15s ease; }
+.rp .bb-steps li > div { flex: 1; min-width: 0; }
+.rp .bb-steps li[data-shown] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp .bb-steps li::before { left: -24px; top: 0; bottom: -10px; }
+.rp .bb-steps li:last-child::before { bottom: auto; height: 20px; }
+.rp .bb-steps li::after { left: -32px; top: 18px; border-color: var(--rp-border-strong); }
+.rp .bb-steps li[data-on]::after { border-color: var(--rp-text); background: var(--rp-text); }
+.rp .bb-open { padding: 0; border: 0; background: none; color: inherit; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.01em; cursor: pointer; }
+/* The whole row opens its email; the picks and the switch sit above that. */
+.rp .bb-open::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+.rp .bb-open:focus-visible { outline: none; }
+.rp .bb-open:focus-visible::before { box-shadow: var(--rp-focus-ring); }
+.rp .bb-steps li :is(.es-pick, .es-switch) { position: relative; z-index: 1; }
+.rp .bb-steps li p { margin: 8px 0; font-size: 14px; line-height: 2.4; }
+.rp .bb-steps .es-pick { min-height: 30px; padding-block: 0; padding-left: 10px; border-radius: 8px; font-size: 14px; }
+.rp .bb-steps select.es-pick { padding-right: 28px; }
+.rp .bb-steps input.es-pick { width: 58px; }
+.rp .bb-steps li[data-shown] .es-pick { background-color: var(--rp-surface); color: var(--rp-text); }
+.rp .bb-steps li em { font: 600 14px/1.4 var(--rp-font-body); }
+.rp .bb-steps footer { margin: 18px 0 0 50px; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); }
+.rp .bb-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp .bb-card-top h2 { flex: 1 1 auto; margin: 0; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.rp .bb-card-top .rp-btn { background: var(--rp-surface-2); }
+
 @container es (max-width: 860px) {
+  .rp .bb-cart { grid-template-columns: minmax(0, 1fr); }
   .rp .bb-two { grid-template-columns: minmax(0, 1fr); }
 }
 @container es (max-width: 620px) {
+  .rp .bb-steps { padding: 20px 14px 20px 16px; }
+  .rp .bb-steps li { margin-left: 28px; padding: 14px; }
+  .rp .bb-steps li::before { left: -20px; }
+  .rp .bb-steps li::after { left: -28px; }
+  .rp .bb-steps footer { margin-left: 28px; }
+  .rp .bb-card-top h2 { flex-basis: 100%; }
   .rp .bb-line { grid-template-columns: minmax(0, 1fr); }
   .rp .bb-line li { min-height: 58px; padding: 0 0 14px 34px; }
   .rp .bb-line li::before, .rp .bb-line li:last-child::before { top: 6px; bottom: -6px; left: 8px; right: auto; width: 3px; height: auto; }
@@ -38,4 +79,4 @@
   .rp .bb-card-head { padding: 0 4px; }
   .rp .bb-figure { flex-basis: 100%; margin: 4px 4px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rp .bb-mail { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rp :is(.bb-mail, .bb-steps li) { transition: none; } }
