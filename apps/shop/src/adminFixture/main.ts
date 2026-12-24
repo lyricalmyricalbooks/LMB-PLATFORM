@@ -2241,6 +2241,18 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
     api.getNotificationSettings = async () => ({ price_drop: { enabled: true } });
   }
 }
+// Newsletter › Welcome offer: on with some results (`?welcome=off`: never switched on, `?welcome=address`: on, but no postal
+// address, `?welcome=error`: the settings can't be read).
+if (new URLSearchParams(location.search).get("page")?.startsWith("newsletter")) {
+  const welcome = new URLSearchParams(location.search).get("welcome");
+  const api = adminApi as any;
+  let notes: any = welcome === "off" ? {} : { welcome_offer: { enabled: true, offer: { type: "percentage", value: 10 }, days: 14 } };
+  const readSettings = api.getSettings;
+  api.getSettings = async () => ({ ...(await readSettings()), ...(welcome === "address" ? { location: {} } : { location: { street: "12 Harbour Street", city: "Halifax", country: "CA" } }) });
+  api.getNotificationSettings = async () => { if (welcome === "error") throw new Error("offline"); return notes; };
+  api.setWelcomeOffer = async (choice: any) => { notes = { ...notes, welcome_offer: { ...notes.welcome_offer, ...choice } }; return choice; };
+  api.getWelcomeFigures = async () => (welcome === "off" ? { sent: 0, orders: 0, sold: 0, saved: 0 } : { sent: 64, orders: 19, sold: 114000, saved: 11400 });
+}
 // Marketing › Bring people back: both on with some results (`?back=off`: nothing switched on, `?back=address`: on, but no
 // postal address, `?back=error`: the settings can't be read).
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
@@ -2951,6 +2963,14 @@ if (new URLSearchParams(location.search).get("busy")) {
     const bank = bankFeedApi.status;
     bankFeedApi.status = async () => { const v = await bank(); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...years.YEARS_BANK_LINES] }; };
   }
+}
+
+// Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
+// `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
+if (new URLSearchParams(location.search).get("page") === "launches") {
+  const { launchesApi } = await import("../app/admin/launches/launchesApi");
+  const { sampleLaunches } = await import("./sampleLaunches");
+  Object.assign(launchesApi, sampleLaunches(new URLSearchParams(location.search).get("launches") || ""));
 }
 
 // ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).

@@ -22,6 +22,8 @@ import { deleteRefusal } from "./orderListHelpers";
 import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
+import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
+import { MONEY_SIGN } from "./moneySign";
 import { splitWebsiteSecrets, splitNotificationSecrets, resendKeyProblem, type SecretPatch } from "./privateKeys";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
@@ -167,6 +169,15 @@ async function askPriceDrop(body: Record<string, unknown>): Promise<any> {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "The emails couldn't be started.");
   return data;
+}
+
+/** What the sign-up box may promise (`settings/website` › welcomeOffer): the offer while it is on, else null. */
+async function tellWebsiteOfWelcome(saved?: WelcomeOfferSettings | null) {
+  const welcomeOffer = welcomeOnWebsite(saved);
+  const website = await getDoc(doc(db, "settings", "website"));
+  // Every change to settings/website makes shoppers' pages load afresh, so an unchanged offer isn't written again.
+  if (sameValue((website.exists() ? website.data() : {}).welcomeOffer ?? null, welcomeOffer)) return;
+  await setDoc(doc(db, "settings", "website"), { welcomeOffer }, { mergeFields: ["welcomeOffer"] });
 }
 
 export const adminApi = {
@@ -847,7 +858,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    const { welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -910,6 +921,25 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "notifications"), { abandoned_cart, abandoned_cart_step2, abandoned_cart_step3, first_hello, missed_you }, { merge: true });
     await adminApi.recordAuditLog("settings", `Bring people back: cart reminders ${[abandoned_cart, abandoned_cart_step2, abandoned_cart_step3].filter((c) => c.enabled).length} of 3 on, hello ${first_hello.enabled ? "on" : "off"}, missed you ${missed_you.enabled ? "on" : "off"}`)
       .catch(error => console.warn("Bring people back saved; audit log unavailable", error));
+  },
+  /** Newsletter › Welcome offer: what it gives and whether it goes; the words stay with Settings › Emails (functions/welcomeOfferJobs.js). */
+  setWelcomeOffer: async (choice: WelcomeChoice) => {
+    await setDoc(doc(db, "settings", "notifications"), { welcome_offer: { enabled: choice.enabled, offer: choice.offer, days: choice.days } }, { merge: true });
+    await tellWebsiteOfWelcome(choice);
+    await adminApi.recordAuditLog("settings", choice.enabled ? `Welcome offer is on: ${welcomeWords(choice.offer, MONEY_SIGN)}` : "Welcome offer is off")
+      .catch(error => console.warn("Welcome offer saved; audit log unavailable", error));
+    return choice;
+  },
+  /** The last 30 days: how many got a code, how many bought with it, what they paid and what it took off (in cents). */
+  getWelcomeFigures: async () => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to see the figures.");
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ action: "welcomeOffer" }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The figures couldn't be loaded.");
+    return data as { sent: number; orders: number; sold: number; saved: number };
   },
   /** How many of each went out, who bought again, and who "We've missed you" reaches this month. */
   getBringBackFigures: async () => {
@@ -2030,6 +2060,8 @@ export const adminApi = {
     const { publicData, secrets } = splitNotificationSecrets(data);
     await adminApi.writePrivateKeys(secrets);
     await setDoc(doc(db, "settings", "notifications"), publicData);
+    // Settings › Emails can switch the welcome offer on or off too, so the website hears of it.
+    await tellWebsiteOfWelcome(publicData.welcome_offer);
     return publicData;
   },
 

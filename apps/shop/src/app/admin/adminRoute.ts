@@ -9,7 +9,7 @@ import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combined
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 // QuickBooks moved into Settings › Apps (12 November 2026): its old address opens Apps with QuickBooks open.
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications", bookkeeping: "apps", billing: "plan" };
@@ -25,6 +25,8 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   notifications: [["templates", "email-templates"], ["alerts", "email-alerts"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
+  // Newsletter › Welcome offer (`#newsletter/welcome`).
+  newsletter: [["issues", "nl-issues"], ["welcome", "nl-welcome"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
   google: [["", "google"], ["near", "google-near"]],
   // Settings › Apps: its other two tabs, then a page for each app (`#settings/apps/klaviyo`).

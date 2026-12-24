@@ -36,6 +36,22 @@ export const RADIUS_SCALES: Record<string, { label: string; s: number; m: number
 };
 
 
+/** One corner for the whole website (Look › Shapes): product cards, boxes and the photos in every part. Off = each part's own. */
+export const SITE_CORNERS: Record<string, { label: string; px: number }> = {
+  square: { label: "Square", px: 0 },
+  slight: { label: "Slight", px: 6 },
+  round: { label: "Round", px: 20 },
+};
+/** That corner in pixels, or null while it is off. */
+export const siteCorner = (design: any): number | null => SITE_CORNERS[design?.siteCorners]?.px ?? null;
+/** The rounded boxes and photos inside parts. Buttons and fields keep the corners of their own settings; circles and pills stay. */
+function siteCornersCss(design: any): string {
+  const px = siteCorner(design);
+  if (px === null) return "";
+  const vars = ["--rp-card-radius", "--fm-mc-radius", "--fm-banner-radius", "--fm-split-tile-radius", "--fm-faq-radius"].map(v => `${v}:${px}px`).join(";");
+  return `${S}{${vars};}${SS} [data-fm-section] :is(.rounded,.rounded-sm,.rounded-md,.rounded-lg,.rounded-xl,.rounded-2xl,.rounded-3xl):not(button,input,select,textarea,.fm-btn){border-radius:${px}px;}`;
+}
+
 const PHONE_W = 390, DESKTOP_W = 1200;
 const num = (v: unknown, fallback: number, min: number, max: number) => {
   const n = Number(v);
@@ -104,6 +120,7 @@ export function designTokensCss(design: any): string {
   if (radius) vars.push(`--fm-radius-s:${radius.s}px`, `--fm-radius-m:${radius.m}px`, `--fm-radius-l:${radius.l}px`, `--rp-card-radius:${radius.m}px`);
 
   let css = `${S}{${vars.join(";")};}`;
+  css += siteCornersCss(d);
   if (phoneScale !== 1) css += `@media${UP_TO.mobile}{${S}{--fm-space-scale:${phoneScale};}}`;
   // Layout & spacing › Space between sections: every section after the first in a stack.
   const gap = num(d.sectionGap, 0, 0, 160);

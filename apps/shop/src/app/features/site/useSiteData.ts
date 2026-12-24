@@ -1,6 +1,7 @@
 import { setBookingsLead, setBookingsLive } from "./bookingsLive";
 import { shareSitePages } from "./sitePages";
 import { shareAppBlocks } from "./appBlocks";
+import { shareWelcomeOffer } from "./welcomeOffer";
 import { setEventsLive } from "./eventsLive";
 import { setClassesLive } from "./classesLive";
 import { setGivingLive } from "./supportLive";
@@ -122,6 +123,8 @@ export function useSiteData() {
   useEffect(() => { shareSitePages(pages); }, [pages]);
   // App blocks (plan phase 4.5) read the shop's list of blocks from here (appBlocks.ts).
   useEffect(() => { shareAppBlocks((settings as any)?.appBlocks); }, [settings]);
+  // The newsletter boxes say what joining gives from here (welcomeOffer.ts).
+  useEffect(() => { shareWelcomeOffer(settings as any); }, [settings]);
   const [loading, setLoading] = useState(!cached && !snap);
   // True once this mount's own load has finished (cached content may be shown before that).
   const [fresh, setFresh] = useState(false);

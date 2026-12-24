@@ -219,7 +219,7 @@ test('a Coming soon book emails its signups only when it comes out', async () =>
   const out = load({ db: makeDb({ ...SETTINGS, 'stockAlerts/fan': alertDoc('fan@example.com') }) });
   await out.exports.onBookRestocked(bookEvent({ comingSoon: true, stockLevel: 50, trackInventory: true }, { comingSoon: false, stockLevel: 50, trackInventory: true }));
   expect(out.sent.map(m => m.to)).toEqual(['fan@example.com']);
-  expect(out.sent[0].subject).toMatch(/^Out now: Poems/);
+  expect(out.sent[0].subject).toMatch(/^On sale now: Poems/);
 
   // Sold in editions: a book-wide signup hears when any edition can be bought.
   const editions = load({ db: makeDb({ ...SETTINGS, 'stockAlerts/fan': alertDoc('fan@example.com') }) });

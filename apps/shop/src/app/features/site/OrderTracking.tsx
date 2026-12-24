@@ -97,7 +97,7 @@ function OrderTrackingContent() {
   // The "Unsubscribe" link in reminder and newsletter emails lands here: ?unsubscribe=1&e=…&t=…
   // The newsletter confirmation link does too: ?newsletter_confirm=1&e=…&t=…
   const [unsubscribe, setUnsubscribe] = useState<"" | "working" | "done" | "failed">("");
-  const [newsConfirm, setNewsConfirm] = useState<"" | "working" | "done" | "failed">("");
+  const [newsConfirm, setNewsConfirm] = useState<"" | "working" | "done" | "welcome" | "failed">("");
   // A stockroom invoice's card pay link lands here: ?invoicePay=<link> (functions/invoicePay.js).
   // A maker's private page lives here too: ?maker=<link> (functions/makerPages.js).
   const [maker] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("maker") || "").trim()));
@@ -106,14 +106,14 @@ function OrderTrackingContent() {
   const [invoicePay] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("invoicePay") || "").trim()));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const run = (action: "confirm" | "unsubscribe", set: (v: "working" | "done" | "failed") => void) => {
+    const run = (action: "confirm" | "unsubscribe", set: (v: "working" | "done" | "failed") => void, welcomed?: () => void) => {
       set("working");
       newsletterLinkAction(action, params.get("e") || "", params.get("t") || "")
-        .then(ok => set(ok ? "done" : "failed"))
+        .then(answer => (answer === "welcome" && welcomed ? welcomed() : set(answer ? "done" : "failed")))
         .catch(() => set("failed"));
     };
     if (params.get("unsubscribe") === "1") run("unsubscribe", setUnsubscribe);
-    if (params.get("newsletter_confirm") === "1") run("confirm", setNewsConfirm);
+    if (params.get("newsletter_confirm") === "1") run("confirm", setNewsConfirm, () => setNewsConfirm("welcome"));
   }, []);
 
   // Email links carry ?orderId=…&key=…: a matching key opens the order straight away;
@@ -332,7 +332,7 @@ function OrderTrackingContent() {
               {newsConfirm && (
                 <div className="fm-track-notice mb-6" data-tone={newsConfirm === "failed" ? "danger" : undefined} role="status"
                   data-studio-target="copy:Order tracking" data-studio-label="Newsletter confirmation message">
-                  <p>{getCopy(settings?.design, newsConfirm === "working" ? "trackNewsConfirmWorking" : newsConfirm === "done" ? "trackNewsConfirmDone" : "trackNewsConfirmFailed")}</p>
+                  <p>{getCopy(settings?.design, newsConfirm === "working" ? "trackNewsConfirmWorking" : newsConfirm === "done" ? "trackNewsConfirmDone" : newsConfirm === "welcome" ? "trackNewsConfirmWelcome" : "trackNewsConfirmFailed")}</p>
                 </div>
               )}
               <form onSubmit={handleTrack} className="fm-track-card p-6 sm:p-8 space-y-5">

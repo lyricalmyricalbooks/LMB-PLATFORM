@@ -82,7 +82,7 @@ async function policy(ctx, request) {
 // areas.test.js fails when a page is added to the admin and not here, so the helper always knows them all.
 const PLACES = {
   overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
-  customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"],
+  customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
   discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],

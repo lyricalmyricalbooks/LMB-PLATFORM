@@ -8,6 +8,7 @@ const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
 const { readerHistory } = require("./newsletterResults");
 const { referralCodeFor } = require("./shared/referrals");
+const { welcomeKey } = require("./welcomeOfferJobs");
 const { deleteReviewPhotos } = require("./reviewPhotos");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
@@ -17,6 +18,7 @@ function privacyActions({
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
   purposeToken, purposeTokenMatches, readAdminSecret, redactedOperationsFields, redactedOrderFields,
   requireAdmin, reviewErasure, sendEmail, siteLink, unsubscribeToken,
+  sendWelcome = async () => false,
 }) {
   // ──────────────────────────────────────────────────────────────
   // Newsletter double opt-in. Signup stores a PENDING record (+ consent text and time) and mails a signed
@@ -75,8 +77,10 @@ function privacyActions({
       if (!snap.exists) return res.status(410).json({ error: "expired" });
       const next = confirmedRecord(snap.data(), new Date().toISOString());
       if (next !== snap.data()) await ref.set(next);
+      const { unsubscribeUrl } = await newsletterLinks(email);
+      const welcome = await sendWelcome({ email, record: next, unsubscribeUrl });
       // The browser that opened the link has proven the address, so product pages may name it (stillThinking.js).
-      return res.status(200).json({ confirmed: true, reader: purposeToken(email, key, "still-thinking") });
+      return res.status(200).json({ confirmed: true, reader: purposeToken(email, key, "still-thinking"), ...(welcome ? { welcome: true } : {}) });
     } catch (err) {
       console.error("Newsletter confirm failed:", err);
       return res.status(500).json({ error: "failed" });
@@ -129,7 +133,7 @@ function privacyActions({
   // shopper's own copy) uses indexed lookups only, so a signed-in visitor can never make the shop read whole collections.
   async function personalDataFor(email, { scan = true } = {}) {
     const find = (collection, field, options = {}) => findByEmailData(db, collection, field, email, { ...options, scan });
-    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals, pledges] = await Promise.all([
+    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, giftsBought, giftsReceived, rentals, launchLists, pledges] = await Promise.all([
       find("orders", "customer.email"), find("stockAlerts", "email"),
       find("abandoned-carts", "email"), find("reviewContacts", "email"),
       find("contactMessages", "email"), db.collection("newsletter").doc(email).get(),
@@ -164,6 +168,8 @@ function privacyActions({
       find("membershipGifts", "to.email"),
       // Things they rented (rentals.js).
       find("rentals", "customer.email"),
+      // Launches they joined the list for (launches.js).
+      find("launchPeople", "email"),
       // Gifts they give every month (giving.js): the arrangement itself; each month's gift is among `gifts`.
       find("givingPledges", "customer.email"),
     ]);
@@ -183,6 +189,8 @@ function privacyActions({
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
     // The hello and "we've missed you" emails they had (bringBack.js).
     const returnEmails = await db.collection("returnEmails").doc(optOutId(email)).get();
+    // The welcome code they were sent for joining the newsletter (welcomeOfferJobs.js).
+    const welcomeOffer = await db.collection("welcomeOffers").doc(welcomeKey(email)).get();
     // Codes an email made for them alone (cartReminderJobs.js).
     const personalCodes = (await db.collection("discounts").where("allowedCustomerEmails", "==", email).get()).docs.filter(d => d.data()?.madeFor);
     // What they saved, for the "It's cheaper now" email (priceDrop.js).
@@ -192,18 +200,23 @@ function privacyActions({
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
     let user = null;
-    try { user = await admin.auth().getUserByEmail(email); } catch { user = null; }
+    try { user = await admin.auth().getUserByEmail(email); } catch (err) {
+      // Only "no such account" means there is none: any other answer must stop here, or an erase would say it finished
+      // with the account still there.
+      if (err?.code && !["auth/user-not-found", "auth/invalid-email"].includes(err.code)) throw err;
+    }
     const profile = user ? await db.collection("customers").doc(user.uid).get() : null;
     // What they keep in their account: saved products and addresses (customerAccount.js).
     const accountLists = user ? await db.collection("customerLists").doc(user.uid).get() : null;
     const reviews = contacts.length
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
-    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["givingPledges", pledges], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
+    const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals], ["launchPeople", launchLists], ["givingPledges", pledges], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
     // One to a line, so two features adding their own don't clash.
     return {
       orders,
       alerts,
+      launchLists,
       carts,
       contacts,
       messages,
@@ -235,6 +248,7 @@ function privacyActions({
       operations,
       look,
       returnEmails,
+      welcomeOffer,
       personalCodes,
       savedList,
       accountLists,
@@ -256,6 +270,7 @@ function privacyActions({
       orders: rows(data.orders).map(strip),
       orderNotesAndHistory: rows(data.operations),
       backInStockAlerts: rows(data.alerts),
+      launchLists: rows(data.launchLists || []),
       savedCarts: rows(data.carts),
       reviews: data.reviews.map(r => ({ id: r.id, ...r.data() })),
       contactMessages: rows(data.messages),
@@ -287,6 +302,7 @@ function privacyActions({
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
       accountSaved: data.accountLists?.exists ? { productIds: data.accountLists.data().saved || [], addresses: data.accountLists.data().addresses || [], updatedAt: data.accountLists.data().updatedAt || null } : null,
+      welcomeOffer: data.welcomeOffer?.exists ? { sentAt: data.welcomeOffer.data().sentAt || null, usedAt: data.welcomeOffer.data().boughtAt || null } : null,
       personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
@@ -383,7 +399,7 @@ function privacyActions({
         const path = d.data()?.returnCase?.label?.path;
         if (typeof path === "string" && path.startsWith(`return-labels/${d.id}/`) && /^return-labels\/[^/]{1,64}\/[A-Za-z0-9_-]{1,80}\.(pdf|png|jpe?g)$/.test(path)) filePaths.push(path);
       }
-      for (const d of [...data.alerts, ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows, ...data.waiting, ...data.forms, ...data.visits, ...(data.clientFiles || []), ...(data.customerNotes || []), ...(data.helperNotes || [])]) ops.push(b => b.delete(d.ref));
+      for (const d of [...data.alerts, ...(data.launchLists || []), ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows, ...data.waiting, ...data.forms, ...data.visits, ...(data.clientFiles || []), ...(data.customerNotes || []), ...(data.helperNotes || [])]) ops.push(b => b.delete(d.ref));
       // A pack never paid for is just a card page that was opened: it goes. A paid one is a payment record, kept like a
       // card-paid booking (its name and email; it holds nothing else about the person).
       const unpaidPacks = data.packs.filter(d => d.data()?.status === "held");
@@ -394,6 +410,7 @@ function privacyActions({
       if (data.look?.exists) ops.push(b => b.delete(data.look.ref));
       if (data.savedList?.exists) ops.push(b => b.delete(data.savedList.ref));
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
+      if (data.welcomeOffer?.exists) ops.push(b => b.delete(data.welcomeOffer.ref));
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
       if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
       if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));
@@ -485,7 +502,7 @@ function privacyActions({
       if (data.user) await admin.auth().deleteUser(data.user.uid);
       await db.collection("marketing-optout").doc(optOutId(email)).set({ at: now, source: "privacy-erase" }).catch(() => {});
       const summary = {
-        deleted: { backInStockAlerts: data.alerts.length, savedCarts: data.carts.length, reviewContacts: data.contacts.length, contactMessages: data.messages.length, queuedEmails: data.queuedEmails.length, emailLogRows: data.emailRows.length, waitingList: data.waiting.length, bookingForms: data.forms.length, clientVisits: data.visits.length, customerNotes: (data.customerNotes || []).length, clientPhotos: photoPaths.length - photosLeft.length, clientFiles: (data.clientFiles || []).length, clientFileUploads: filePaths.length - filesLeft.length, unpaidPacks: unpaidPacks.length, newsletter: data.newsletter.exists ? 1 : 0, account: data.user ? 1 : 0 },
+        deleted: { backInStockAlerts: data.alerts.length, launchLists: (data.launchLists || []).length, savedCarts: data.carts.length, reviewContacts: data.contacts.length, contactMessages: data.messages.length, queuedEmails: data.queuedEmails.length, emailLogRows: data.emailRows.length, waitingList: data.waiting.length, bookingForms: data.forms.length, clientVisits: data.visits.length, customerNotes: (data.customerNotes || []).length, clientPhotos: photoPaths.length - photosLeft.length, clientFiles: (data.clientFiles || []).length, clientFileUploads: filePaths.length - filesLeft.length, unpaidPacks: unpaidPacks.length, newsletter: data.newsletter.exists ? 1 : 0, account: data.user ? 1 : 0 },
         anonymizedReviews: data.reviews.length,
         reviewAction: reviewMode,
         redactedUnpaidOrders: redactedOrders.map(d => d.id),

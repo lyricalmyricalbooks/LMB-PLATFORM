@@ -6,7 +6,7 @@ import { STOREFRONT_FEATURES } from "./extras/registry";
 export type Region = { id: string; label: string; required?: boolean; grid?: boolean; image?: boolean; copy?: string };
 export type RegionGroup = { id: string; title: string; copy: string; files: string[]; regions: Region[] };
 export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
-  { id: "catalogElements", title: "Catalog & shared content · layout", copy: "Search & filters", files: ["features/site/CatalogControls.tsx", "features/site/RecentlyViewedRow.tsx", "components/MainSite.tsx", "features/site/NewsletterBox.tsx", "features/site/StoreFooter.tsx"], regions: [
+  { id: "catalogElements", title: "Catalog & shared content · layout", copy: "Search & filters", files: ["features/site/CatalogControls.tsx", "features/site/RecentlyViewedRow.tsx", "components/MainSite.tsx", "features/site/NewsletterBox.tsx", "features/site/WelcomeLine.tsx", "features/site/StoreFooter.tsx"], regions: [
     { id: "catalogSearch", label: "Catalog search field" }, { id: "catalogSort", label: "Catalog sort selector" },
     { id: "catalogStock", label: "In-stock filter" }, { id: "catalogSale", label: "On-sale filter" }, { id: "catalogResults", label: "Filter result count" },
     { id: "catalogFormat", label: "Format filter" }, { id: "catalogPrice", label: "Price filter" },
@@ -23,7 +23,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "recentGrid", label: "Recently viewed grid", grid: true, copy: "Collection & wishlist pages" },
     { id: "recentPhoto", label: "Recently viewed book photo", image: true, copy: "Collection & wishlist pages" },
     { id: "newsletterPanel", label: "Newsletter box", copy: "Newsletter" },
-    { id: "newsletterHeading", label: "Newsletter heading", copy: "Newsletter" }, { id: "newsletterText", label: "Newsletter description", copy: "Newsletter" },
+    { id: "newsletterHeading", label: "Newsletter heading", copy: "Newsletter" }, { id: "newsletterOffer", label: "Newsletter welcome offer", copy: "Newsletter" }, { id: "newsletterText", label: "Newsletter description", copy: "Newsletter" },
     { id: "newsletterForm", label: "Newsletter form", copy: "Newsletter" }, { id: "newsletterButton", label: "Newsletter button", copy: "Newsletter", required: true },
     { id: "newsletterStatus", label: "Newsletter success & error", copy: "Newsletter" },
     { id: "footerPanel", label: "Footer layout", required: true, copy: "Footer" },
