@@ -6,7 +6,8 @@ import { getOrdersCached } from "./ordersCache";
 import { adminApi } from "./api";
 
 export type LastVisit = { serviceId: string; serviceName: string; staffId: string; staffName: string; start: string; extras: string[]; lengthId: string };
-export type Person = { key: string; name: string; email: string; phone: string; orders: number; bookings: number; /** When they last ordered or came, in ms. */ lastAt: number; last?: LastVisit };
+export type PostalPlace = { street: string; unit: string; city: string; state: string; zip: string; country: string };
+export type Person = { key: string; name: string; email: string; phone: string; orders: number; bookings: number; /** When they last ordered or came, in ms. */ lastAt: number; last?: LastVisit; /** Where their last parcel went. */ address?: PostalPlace };
 
 const DAY = 86_400_000;
 const KEEP_MS = 10 * 60_000;
@@ -21,6 +22,12 @@ const lastVisit = (list: readonly Booking[], now: number): LastVisit | undefined
     extras: (b.extras || []).map((x) => x.id).filter(Boolean), lengthId: b.lengthId || "" };
 };
 
+const lastPlace = (orders: readonly any[]): PostalPlace | undefined => {
+  const a = [...orders].sort((x, z) => String(z?.createdAt || "").localeCompare(String(x?.createdAt || ""))).map((o) => o?.customer?.address).find((x) => x?.street && x?.city);
+  const say = (v: unknown) => String(v || "").trim();
+  return a && { street: say(a.street), unit: say(a.unit), city: say(a.city), state: say(a.state), zip: say(a.zip), country: say(a.country) };
+};
+
 /** The list from what was read: one entry per email, then one per phone number for people with no email. */
 export function peopleFrom(rows: readonly CustomerRow[], bookings: readonly Booking[], notes: readonly { email?: string; phone?: string }[], now: number): Person[] {
   const phones = new Map(notes.filter((n) => n.email && n.phone).map((n) => [String(n.email).trim().toLowerCase(), String(n.phone)]));
@@ -30,7 +37,7 @@ export function peopleFrom(rows: readonly CustomerRow[], bookings: readonly Book
     return {
       key: c.key, name: c.name.trim(), email: c.email, orders: c.orderCount, bookings: theirs.filter((b) => b.status !== "cancelled").length,
       phone: phones.get(c.key) || newest.find((b) => b.customer.phone)?.customer.phone || c.orders.map((o) => o?.customer?.phone || o?.shippingAddress?.phone).find(Boolean) || "",
-      lastAt: Math.max(c.lastOrderAt || 0, ...theirs.map((b) => Math.min(now, Date.parse(b.start) || 0))), last: lastVisit(theirs, now),
+      lastAt: Math.max(c.lastOrderAt || 0, ...theirs.map((b) => Math.min(now, Date.parse(b.start) || 0))), last: lastVisit(theirs, now), address: lastPlace(c.orders),
     };
   });
   const byPhone = new Map<string, Booking[]>();

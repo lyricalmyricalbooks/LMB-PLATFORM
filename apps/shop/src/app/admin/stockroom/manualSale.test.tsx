@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-// Record a sale: the products sold lately to tap, and the price that follows the product (never the last one's).
+// Record a sale: the products sold lately to tap, each with its own price, and a second tap for one more.
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../ordersStore", () => ({ loadOrderBooks: async () => [] }));
-import { ManualSale, quickPicks } from "./ManualPage";
+import { ManualSale } from "./ManualPage";
+import { quickPicks } from "./SaleBasket";
 import type { StockroomRecords } from "./stockroomData";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,19 +20,19 @@ describe("Record a sale", () => {
     expect(quickPicks(records).map((p) => p.id)).toEqual(["print", "mug", "tea"]);
   });
 
-  it("moves the price to the tapped product, and keeps a price typed by hand", async () => {
+  it("adds each tapped product at its own price, one more on a second tap, and keeps a price typed by hand", async () => {
     const el = document.createElement("div"); document.body.append(el);
     const root = createRoot(el);
     await act(async () => root.render(<ManualSale records={records} />));
-    const tap = async (name: string) => act(async () => { [...el.querySelectorAll<HTMLButtonElement>(".sb-picks button")].find((b) => b.textContent?.includes(name))!.click(); });
-    const price = () => el.querySelectorAll<HTMLInputElement>('input[type="number"]')[1];
+    const tap = async (name: string) => act(async () => { [...el.querySelectorAll<HTMLButtonElement>(".rp-pop-picks button")].find((b) => b.textContent?.includes(name))!.click(); });
+    const box = (label: string) => el.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
     await tap("Mug");
-    expect(Number(price().value)).toBe(28);
     await tap("Print");
-    expect(Number(price().value)).toBe(24);
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(price(), "20"); price().dispatchEvent(new Event("input", { bubbles: true })); });
+    expect([box("Price each, Mug").value, box("Price each, Print").value]).toEqual(["28", "24"]);
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box("Price each, Mug"), "20"); box("Price each, Mug").dispatchEvent(new Event("input", { bubbles: true })); });
     await tap("Mug");
-    expect(price().value).toBe("20");
+    expect([box("How many Mug").value, box("Price each, Mug").value, box("How many Print").value]).toEqual(["2", "20", "1"]);
+    expect(el.textContent).toContain("64.00");
     await act(async () => root.unmount());
   });
 });

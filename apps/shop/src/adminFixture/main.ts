@@ -2957,6 +2957,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  api.giftCardAdmin = async (op: string, body: any) => (op === "issue" ? { id: "gc-new", code: "ABCD-EFGH-JKMN-PQRS", last4: "PQRS" } : op === "adjust" ? { ok: true, balanceMinor: 2500, appliedMinor: body.deltaMinor } : { ok: true });
   const social = api.social;
   api.social = async (step: string, ...rest: any[]) => (step === "posts" ? { posts: busy.BUSY_POSTS } : social(step, ...rest));
   const cols = api.getCollections;

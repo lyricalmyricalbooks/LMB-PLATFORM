@@ -21,6 +21,7 @@ export const GIFT_CARD_BODIES = {
     note: text(500),
     expiresOn: text(32),
     sendEmail: optional(boolean()),
+    /** Email the code on this day instead of now (functions/giftCardSend.js). */ sendOn: text(32),
   }),
   setEnabled: object({ id, enabled: boolean() }),
   adjust: object({ id, deltaMinor: number(), reason: string({ max: 300 }) }),

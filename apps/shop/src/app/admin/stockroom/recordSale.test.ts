@@ -3,7 +3,7 @@ import { assembleParts, stitchState } from "@stockroom/merge-state.js";
 import { recomputeAfters } from "@stockroom/recompute-afters.js";
 
 import type { BookState } from "./planSave";
-import { addSale, blankSale, checkSale, newSaleId, SaleRefusal, voidBlock, voidSale, type SaleForm } from "./recordSale";
+import { addSale, blankAbout, blankSale, checkBasket, checkSale, newSaleId, saleNote, SaleRefusal, voidBlock, voidSale, type SaleForm } from "./recordSale";
 import { MemoryStockroom } from "./stockroomMemory";
 import { createStockroomWriter, describeResult, type BookSaved } from "./stockroomWrite";
 
@@ -159,5 +159,30 @@ describe("voiding a sale", () => {
     const mem = shop();
     await expect(createStockroomWriter(mem.device()).saveBookState("b1", voidSale(old(9)))).rejects.toBeInstanceOf(SaleRefusal);
     expect(mem.log).toEqual([]);
+  });
+});
+
+describe("one sale of several products", () => {
+  const lines = [{ id: "evt-abc-123def4", bookId: "b1", qty: "2", price: "20" }, { id: "evt-abd-223def4", bookId: "b2", qty: "1", price: "15" }];
+  const about = { ...blankAbout("2026-11-01"), how: "Cash", notes: "signed", customer: " Ivy ", email: "ivy@example.com" };
+  it("checks each product, and gives them one number, the way they paid and who bought them", () => {
+    const c = checkBasket(lines, about, books);
+    if (!c.ok) throw new Error(JSON.stringify(c));
+    expect(c.sales.map((x) => x.id)).toEqual(lines.map((l) => l.id));
+    expect(c.sales[0].sale).toMatchObject({ bookId: "b1", qty: 2, notes: "Cash · signed", customer: "Ivy", email: "ivy@example.com" });
+    expect(c.sales[0].sale.num).toMatch(/^SALE-/);
+    expect(c.sales[1].sale.num).toBe(c.sales[0].sale.num);
+  });
+  it("leaves a sale of one product without a number, and says which product is wrong", () => {
+    const one = checkBasket([lines[0]], about, books);
+    expect(one.ok && one.sales[0].sale.num).toBe("");
+    const bad = checkBasket(lines, about, books, undefined, (id) => (id === "b2" ? 0 : null));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) { expect(Object.keys(bad.lines)).toEqual([lines[1].id]); expect(bad.none).toBe(false); }
+    expect(checkBasket([], about, books)).toMatchObject({ ok: false, none: true });
+  });
+  it("keeps the owner's own word for how they paid", () => {
+    expect(saleNote({ how: "other", howText: "Cheque", notes: "" })).toBe("Cheque");
+    expect(saleNote({ how: "", howText: "", notes: "fair" })).toBe("fair");
   });
 });

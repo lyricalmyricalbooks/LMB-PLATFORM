@@ -38,6 +38,16 @@ describe("gift card admin helpers", () => {
   });
 });
 
+describe("a gift card for another day", () => {
+  // `sendEmail` means now; `sendOn` waits for its day.
+  it("goes out on a later day, before it expires", () => {
+    const to = { ...form, recipientEmail: "sam@example.com", sendEmail: true };
+    expect(issuePayload({ ...to, sendOn: "2026-10-12" }, "2026-10-09")).toMatchObject({ ok: true, payload: { sendOn: "2026-10-12", sendEmail: false } });
+    expect(issuePayload({ ...to, sendOn: "2026-10-09" }, "2026-10-09").ok).toBe(false);
+    expect(issuePayload({ ...to, sendOn: "2026-10-12", expiresOn: "2026-10-11" }, "2026-10-09").ok).toBe(false);
+  });
+});
+
 describe("history amounts and code search", () => {
   it("shows a minus for removed money and for redemptions", async () => {
     const { historyAmount } = await import("./giftCardsAdmin");
