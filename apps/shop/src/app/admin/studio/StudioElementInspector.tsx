@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { StudioCopyField } from "./StudioCopyField";
-import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
-import { visibleTabs, type ElementRef, type ElementTabId, type ElementTabs, type PickedField } from "./elementCatalog";
+import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
+import type { ElementRef, ElementTabs, PickedField } from "./elementCatalog";
+import { topicsFor } from "./settingTopics";
+import { fieldName } from "./fieldName";
+import { useShopWords } from "../shopWords";
 import { TARGET_LABELS } from "./targetLabels";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
@@ -43,25 +46,17 @@ type Props = {
   everyPage?: boolean;
 };
 
-/** The groups under More choices, in plain words. */
-const GROUP_WORDS: Record<ElementTabId, { title: string; hint: string }> = {
-  words: { title: "Words", hint: "What this part says" },
-  style: { title: "Colours and type", hint: "Colours, lettering, borders" },
-  layout: { title: "Spacing and size", hint: "Room around it, height, width" },
-  visibility: { title: "Show or hide", hint: "On computers, tablets and phones" },
-};
-
 /**
- * One inspector for a built-in part of the page: its words first, then its style, layout and visibility under More choices,
- * using the same controls as Style and Text & labels (so changes, resets and undo match).
+ * One inspector for a built-in part of the page: its words or its everyday controls first ("Basics"), then every
+ * other setting under More choices, in topics named after what is on the page. The same controls as Style and Text & labels, so changes, resets and undo match.
  */
 export function StudioElementInspector(p: Props) {
-  const available = visibleTabs(p.tabs);
-  // The part's own words show straight away. A part with no words shows its first group instead.
-  const first = p.lead !== undefined ? null : available[0] || null;
-  const rest = available.filter(id => id !== first);
+  const w = useShopWords(), now = useContext(SettingValues);
+  const topics = useMemo(() => topicsFor(p.tabs.topicsId || p.element.label, [...p.tabs.style, ...p.tabs.layout, ...p.tabs.visibility].filter(x => !p.leadKeys?.includes(x.field.key))), [p.tabs, p.element.label, p.leadKeys]);
+  // A part's own words are its basics. A part with neither opens on its topics.
+  const wordsFirst = p.lead === undefined && p.tabs.words.length > 0, basics = p.lead !== undefined || wordsFirst;
   const [group, setGroup] = useState<string | null>(null);
-  const [more, setMore] = useState(false);
+  const [asked, setMore] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => { setGroup(null); setMore(false); setSearch(""); }, [p.element.key]);
   const ref = useRef<HTMLElement>(null);
@@ -69,51 +64,58 @@ export function StudioElementInspector(p: Props) {
   useEffect(() => {
     const box = ref.current;
     for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
-  }, [p.element.key]);
+  }, [p.element.key, group, asked]);
 
   const q = search.trim().toLowerCase();
-  const count = first === "words" ? p.tabs.words.length : first ? p.tabs[first].length : 0;
+  const say = (x: PickedField) => w(x.field.short || fieldName(x.field.label, x.field.key).name);
   const words = p.tabs.words.filter(f => !q || `${f.label} ${f.default} ${f.key}`.toLowerCase().includes(q));
-  const settings = (id: Exclude<ElementTabId, "words">, find = "") => p.tabs[id].filter(x => !p.leadKeys?.includes(x.field.key)).filter(x => !find || `${x.field.label} ${x.field.key}`.toLowerCase().includes(find));
-  const body = (id: ElementTabId, find = "") => id === "words" ? <>
+  const wordsBody = () => <>
     <p className="studio-hint">{p.tabs.wordsNarrowed ? "The words shown in this part." : `All words for ${p.tabs.copyGroups.join(" and ")}.`} Changes apply to every page.</p>
     {words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
-  </> : <>
-    {id === "layout" && <p className="studio-hint">Sizes and spacing for the {p.deviceLabel.toLowerCase()} preview. Blank values follow the larger size.</p>}
-    {settings(id, find).map(x => p.renderField(x))}
   </>;
-  const none = Boolean(q) && first !== null && (first === "words" ? !words.length : !settings(first, q).length);
+  const found = q ? topics.flatMap(t => t.fields).filter(x => `${x.field.label} ${x.field.short || ""} ${x.field.key}`.toLowerCase().includes(q)) : [];
   const links = p.element.target.split("|").filter(t => /^(menus:|pages)/.test(t));
   // Words are the same on every page; the look can be for all pages or only this one, so the choice sits with the look.
-  const scope = <div className="studio-edit-context">
+  const scope = topics.length > 0 && !p.everyPage ? <div className="studio-edit-context">
     <span>Changes are for</span>
     <select className="studio-scope-pill" data-scope={p.scope} aria-label="Changes apply to" value={p.scope} onChange={e => p.onScope(e.target.value as "all" | "page")}>
       <option value="all">All pages</option>
       <option value="page">Only this page: {p.pageLabel}</option>
     </select>
-  </div>;
+  </div> : undefined;
+  const sized = p.deviceLabel !== "Desktop" ? <p className="studio-hint" data-sized>You are looking at the {p.deviceLabel.toLowerCase()} size. Sizes left blank follow the larger one.</p> : undefined;
+  const groups: MoreGroup[] = [
+    ...(p.tabs.words.length && !wordsFirst ? [{ id: "words", title: "Words", hint: "What this part says", icon: "words" as const, render: wordsBody }] : []),
+    ...topics.map((t): MoreGroup => ({ id: t.id, title: t.title, icon: t.icon, hint: topicHint(t, say), changed: now ? t.fields.filter(x => now.changed(x.field)).length : 0,
+      render: () => <TopicSettings topic={t} renderField={p.renderField} note={sized} /> })),
+    ...(p.moreGroups || []),
+  ];
+  const more = groups.length > 0 && (asked || !basics), open = more ? groups.find(g => g.id === group) : undefined;
+  const name = p.element.label || "Page part", many = topics.reduce((n, t) => n + t.fields.length, 0) > 8;
 
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector"
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     <div className="studio-inspector-top">
-      {p.onBack && p.inside && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
+      {open ? <BackPill label={name} onClick={() => setGroup(null)} /> : p.onBack && p.inside && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
     </div>
     <header className="studio-inspector-head">
-      <h2>{p.element.label || "Page part"}</h2>
+      <h2>{open ? open.title : name}</h2>
     </header>
-    {first && first !== "words" && scope}
-    {p.tabs.required && p.lead === undefined && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
+    {basics && groups.length > 0 && !open && <PanelPages label={name} open={more} onOpen={on => { setMore(on); setGroup(null); setSearch(""); }} />}
+    {p.tabs.required && !open && p.lead === undefined && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     <div className="studio-inspector-body">
-      {p.lead}
-      {!available.length && p.lead === undefined && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
-      {count > 8 && <input className="studio-search" aria-label={`Search ${first} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
-      {first && <div className="studio-element-first" data-element-group={first}>{body(first, q)}</div>}
-      {none && <p className="studio-empty">No settings match “{search}”.</p>}
-      <MoreChoices label={p.element.label || "this part"} groups={[
-        ...rest.filter(id => id === "words" || settings(id).length > 0).map(id => ({ id, ...GROUP_WORDS[id], render: () => body(id) })), ...(p.moreGroups || [])]}
-        top={first === "words" || !p.everyPage && p.lead !== undefined && rest.some(id => id !== "words") ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
-      {p.foot}
-      {p.lead === undefined && <div className="studio-element-links">
+      {!more && p.lead}
+      {!basics && !groups.length && <p className="studio-hint">This part is edited elsewhere. Use the links below.</p>}
+      {!more && wordsFirst && <>
+        {p.tabs.words.length > 8 && <input className="studio-search" aria-label="Search words settings" placeholder="Find words…" value={search} onChange={e => setSearch(e.target.value)} />}
+        <div className="studio-element-first" data-element-group="words">{wordsBody()}</div>
+        {q && !words.length && <p className="studio-empty">No words match “{search}”.</p>}
+      </>}
+      {more && <MoreChoices label={name} groups={groups} group={open ? open.id : null} onGroup={setGroup} foot={scope}
+        top={many && <input className="studio-search" aria-label="Search this part's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+        results={q ? <div className="studio-topic">{found.map(x => p.renderField(x.field.short ? { ...x, field: { ...x.field, short: undefined } } : x))}{!found.length && <p className="studio-empty">No settings match “{search}”.</p>}</div> : undefined} />}
+      {!open && p.foot}
+      {!open && p.lead === undefined && <div className="studio-element-links">
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region
           ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>Open {styleGroupTitle(g)} in Style</button>)

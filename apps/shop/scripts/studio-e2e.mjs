@@ -170,14 +170,22 @@ const settingsBack = page => {
     click: async () => { await open.first().waitFor({ timeout: 8000 }); return await pill(page).count() ? pill(page).first().click() : barButton(page, "Parts").click(); },
   };
 };
-// The settings of a picked part show the common ones; the rest are in groups under More choices.
-const openMore = async (page, group) => {
-  const settings = page.locator(".studio-inspector").first();
+// A picked part has two pages: Basics, and More choices with its topics. A topic opens on its own page, with one way back.
+const openMore = async (page, topic) => {
+  const settings = page.locator(".studio-inspector").first(), row = settings.locator(`[data-studio-more-group="${topic}"]`);
+  await settings.locator("[data-studio-more-toggle], [data-studio-more-group]").first().waitFor({ timeout: 8000 });
+  if (await settings.locator(`.studio-topic[data-studio-more-group="${topic}"]`).count()) return;
+  if (await settings.locator(".studio-topic[data-studio-more-group]").count()) await settings.locator("[data-studio-settings-back]").click();
   const toggle = settings.locator("[data-studio-more-toggle]");
-  await toggle.waitFor({ timeout: 8000 });
-  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
-  const head = settings.locator(`[data-studio-more-group="${group}"] > button`);
-  if (await head.getAttribute("aria-expanded", { timeout: 5000 }) !== "true") await head.click();
+  if (await toggle.count() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  await row.locator("> .studio-topic-row").click({ timeout: 5000 });
+  await settings.locator(`.studio-topic[data-studio-more-group="${topic}"]`).waitFor({ timeout: 5000 });
+};
+// Every setting of a part can be found by its name.
+const findSetting = async (page, words) => {
+  const settings = page.locator(".studio-inspector").first(), toggle = settings.locator("[data-studio-more-toggle]");
+  if (await toggle.count() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  await settings.getByRole("textbox", { name: "Search this part's settings" }).fill(words);
 };
 // The size menus wait behind ⋯ › Screen width and zoom.
 const showSizeTools = async page => {
@@ -367,7 +375,7 @@ await check("clicking words on the page opens that part's own box for them, and 
   // Another part is open first, on its Colours and type: its panel used to stay up when words elsewhere were clicked.
   const other = frame.locator(`[data-fm-section]:not([data-fm-section="${owner}"])`).filter({ has: page.locator("[data-theme-field=title]") }).first();
   await other.click({ position: { x: 6, y: 6 }, timeout: 15000 });
-  await openMore(page, "style");
+  await openMore(page, "letters");
   await title.scrollIntoViewIfNeeded();
   await title.click();
   const box = page.locator('[data-section-field="title"]').first();
@@ -577,7 +585,8 @@ await check("a page part opens in the inspector with its words, and an edit show
   const inspector = page.locator("[data-studio-element-inspector]");
   await inspector.locator("[data-copy-key=footerCopyright]").waitFor({ timeout: 5000 });
   await settingsBack(page).click();
-  await openMore(page, "style");
+  await openMore(page, "colours");
+  await settingsBack(page).click(); // from the topic to the footer, then to the list
   await settingsBack(page).click();
   await page.locator("[data-studio-header-open]").click();
   await page.locator("[data-piece-row=search] .studio-tree-label").click();
@@ -606,7 +615,7 @@ await check("More choices holds a section's look, spacing and phone settings, an
   await openMore(page, "layout");
   await openMore(page, "phones");
   await page.getByRole("switch", { name: "Hide on tablets", exact: true }).waitFor({ timeout: 5000 });
-  await openMore(page, "style");
+  await openMore(page, "background");
   await page.locator("[data-section-style-key=bgColor] input:not([type=color])").fill("#112233");
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -1075,11 +1084,11 @@ await check("Media explains a library whose rules aren't deployed", desktop, asy
   await expectText(page, "The media library isn't switched on yet");
 }, "?media=denied");
 
-await check("Motion: blocks set to appear as you scroll get the motion CSS, and Play this section's motion replays it", desktop, async page => {
+await check("Motion: blocks set to appear as you scroll get the motion CSS, and Play it on the page replays it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
-  await openMore(page, "style");
+  await openMore(page, "move");
   await page.locator("[data-section-style-key=revealBlocks] select").selectOption("fade-up");
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
   if (!frame) throw new Error("no preview frame");
@@ -1088,7 +1097,7 @@ await check("Motion: blocks set to appear as you scroll get the motion CSS, and 
   if (!sectionId) throw new Error("the section has no motion watcher");
   // Replay: the section is armed (blocks hidden) and then shown again.
   await frame.evaluate(id => { window.__motionSeen = []; const el = document.querySelector(`[data-fm-section="${id}"]`); new MutationObserver(() => window.__motionSeen.push(el.getAttribute("data-motion"))).observe(el, { attributes: true, attributeFilter: ["data-motion"] }); }, sectionId);
-  await page.locator("[data-studio-panel='motion-preview']").getByRole("button", { name: "Play this section's motion" }).click();
+  await page.locator("[data-studio-panel='motion-preview']").getByRole("button", { name: "Play it on the page" }).click();
   await frame.waitForFunction(() => (window.__motionSeen || []).includes("armed") && window.__motionSeen.at(-1) === "shown", null, { timeout: 5000 });
   await frame.waitForFunction(id => getComputedStyle(document.querySelector(`[data-fm-section="${id}"] [data-fm-block]`)).opacity === "1", sectionId, { timeout: 5000 });
 });
@@ -1540,7 +1549,7 @@ await check("a new colour scheme reaches a section in the preview, and deleting 
   await openAdd(page);
   // (Page also lists the built-in "Newsletter …" parts, so pick from the Add section dialog.)
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
-  await openMore(page, "style");
+  await openMore(page, "background");
   await page.locator("[data-section-style-key=colorSchemeId] select").selectOption({ label: "Zine pink" });
   const preview = () => page.frames().find(f => /preview=true/.test(f.url()));
   const frame = preview();
@@ -1940,7 +1949,7 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
   await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
   await expectText(page, "Your words and photos came along", 10000);
-  await openMore(page, "style");
+  await openMore(page, "background");
   await page.locator("[data-section-style-key=colorSchemeId] select").selectOption({ label: "Paper (light)" });
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -3082,6 +3091,15 @@ const openStyleCategory = async (page, title) => {
   await page.getByRole("button", { name: new RegExp("^" + title.replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")) }).first().click();
 };
 const styleControl = (page, key, tag) => page.locator(`[data-style-key="${key}"] ${tag}`).first();
+// A setting with a few choices: a drop-down, or the choices side by side or as pictures.
+const choice = (page, key) => {
+  const list = page.locator(`[data-style-key="${key}"] select`), tile = v => page.locator(`[data-style-key="${key}"] button[data-value="${v}"]`).first();
+  const ready = () => page.locator(`[data-style-key="${key}"] :is(select, button[data-value])`).first().waitFor({ timeout: 8000 });
+  return {
+    value: async () => { await ready(); return await list.count() ? list.first().inputValue() : (await page.locator(`[data-style-key="${key}"] button[data-value][aria-pressed=true]`).first().getAttribute("data-value")); },
+    pick: async v => { await ready(); return await list.count() ? list.first().selectOption(v) : tile(v).click(); },
+  };
+};
 // Search Style for a control by its label and wait for its field.
 const findStyleField = async (page, label, key) => {
   await rail(page, "Style").click();
@@ -3109,7 +3127,7 @@ await check("a coming-soon page: Pop-ups opens it over a private or an open shop
   await panel.locator(".studio-structure-row", { hasText: "Coming-soon page" }).getByRole("button", { name: "Open in preview" }).click();
   await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
   await findStyleField(page, "Coming-soon page look", "underConstructionLook");
-  await styleControl(page, "underConstructionLook", "select").selectOption("shop");
+  await choice(page, "underConstructionLook").pick("shop");
   await findStyleField(page, "Tell me when you open", "underConstructionSignup");
   await page.locator('[data-style-key="underConstructionSignup"] [role=switch]').first().click();
   await findStyleField(page, "Opening date on the coming-soon page", "underConstructionDate");
@@ -3137,7 +3155,7 @@ await check("full width and the shop filter bar: off until switched on, then the
   await findStyleField(page, "Heading (leave empty", "catalogHeading");
   await styleControl(page, "catalogHeading", "input").fill("Publications");
   await findStyleField(page, "Heading case", "catalogHeadingCase");
-  await styleControl(page, "catalogHeadingCase", "select").selectOption("none");
+  await choice(page, "catalogHeadingCase").pick("none");
   const bar = frame.locator(".fm-filter-bar");
   await bar.waitFor({ timeout: 10000 });
   const words = (await bar.locator("button").allInnerTexts()).join(" ");
@@ -3145,6 +3163,30 @@ await check("full width and the shop filter bar: off until switched on, then the
   if (!/in stock/i.test(words)) throw new Error(`no In stock button: ${words}`);
   await preview().waitForFunction(() => { const h = document.querySelector(".fm-catalog-heading"); return !!h && getComputedStyle(h).textTransform === "none"; }, null, { timeout: 10000 });
 });
+
+// Settings by thing (24 December 2026): what is about "Sold out" is in one place, and a picture is a choice.
+await check("Product cards: More choices lists what an owner sees, a topic holds all of it, and its pictures change the design", desktop, async page => {
+  await openProducts(page);
+  await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  await openMore(page, "soldOut");
+  const topic = page.locator(".studio-topic[data-studio-more-group=soldOut]");
+  for (const name of ["Style", "Corner", "Badge colour", "Grey out the photo"]) await topic.getByText(name, { exact: true }).first().waitFor({ timeout: 4000 });
+  await choice(page, "soldOutBadgeStyle").pick("band");
+  await savedByItself(page);
+  if ((await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.soldOutBadgeStyle !== "band") throw new Error("the picked picture was not saved");
+  // Off: only the switch is left, and what it opens waits.
+  await topic.getByRole("switch").first().click();
+  await topic.locator("[data-choice=soldOutBadgeStyle]").waitFor({ state: "detached", timeout: 4000 });
+  await settingsBack(page).click();
+  await page.locator("[data-studio-more-group=soldOut] .studio-topic-changed").waitFor({ timeout: 4000 });
+  // Nothing is cut off in any topic.
+  const topics = await page.locator("[data-studio-more-group]").evaluateAll(all => all.map(e => e.dataset.studioMoreGroup));
+  for (const id of topics) {
+    await openMore(page, id);
+    const cut = await page.locator(".studio-inspector").first().evaluate(el => [...el.querySelectorAll("label,strong,h2,h3,button,.studio-choice-list-box > span")].filter(x => x.offsetParent && x.clientWidth > 4 && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== "visible").map(x => x.textContent));
+    if (cut.length) throw new Error(`cut off in ${id}: ${cut.join(", ")}`);
+  }
+}, "#designer?t=storefront");
 
 await check("the default shop header follows the link colour, sticker pills and the category limit", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -3157,7 +3199,7 @@ await check("the default shop header follows the link colour, sticker pills and 
   const before = await bar.locator(":scope > button, :scope > a").count();
   await openStyleCategory(page, "Shop page masthead & covers");
   await openStyleField(page, "catalogLayoutStyle");
-  if (await styleControl(page, "catalogLayoutStyle", "select").inputValue() !== "reference") throw new Error("Layout control does not show the Reference layout the shop uses");
+  if (await choice(page, "catalogLayoutStyle").value() !== "reference") throw new Error("Layout control does not show the Reference layout the shop uses");
   await openStyleField(page, "referenceCategoryLimit");
   await styleControl(page, "referenceCategoryLimit", "input[type=range]").fill("4");
   await bar.locator(":scope > button, :scope > a").nth(before).waitFor({ timeout: 10000 });
@@ -3169,7 +3211,7 @@ await check("the default shop header follows the link colour, sticker pills and 
     return b && getComputedStyle(b).color === "rgb(255, 0, 0)";
   }, undefined, { timeout: 10000 });
   await findStyleField(page, "Nav link style", "navStyle");
-  await styleControl(page, "navStyle", "select").selectOption("stickers");
+  await choice(page, "navStyle").pick("stickers");
   await bar.locator(".fm-sticker-pill").first().waitFor({ timeout: 10000 });
 });
 
@@ -3181,20 +3223,20 @@ await check("Header layout picks the shop header on its own, and empty follows t
   await frame.locator("header").first().waitFor({ timeout: 15000 });
   const startsClassic = await classic.count() > 0;
   await findStyleField(page, "Header layout on the shop pages", "headerLayout");
-  const control = styleControl(page, "headerLayout", "select");
-  if (await control.inputValue() !== "") throw new Error("Header layout doesn't start empty (following the shop page layout)");
-  await control.selectOption("modern");
+  const control = choice(page, "headerLayout");
+  if (await control.value() !== "") throw new Error("Header layout doesn't start empty (following the shop page layout)");
+  await control.pick("modern");
   await modern.waitFor({ timeout: 10000 });
   if (await classic.count()) throw new Error("Modern still draws the classic masthead");
-  await control.selectOption("classic");
+  await control.pick("classic");
   await classic.waitFor({ timeout: 10000 });
   if (await modern.count()) throw new Error("Classic still draws the modern bar");
   // Back to empty: the header the shop drew before.
-  await control.selectOption("");
+  await control.pick("");
   await (startsClassic ? classic : modern).waitFor({ timeout: 10000 });
   // The shop page layout itself never moved.
   await findStyleField(page, "Layout (the shop page grid", "catalogLayoutStyle");
-  if (await styleControl(page, "catalogLayoutStyle", "select").inputValue() !== (startsClassic ? "reference" : "modern")) throw new Error("Header layout changed the shop page layout");
+  if (await choice(page, "catalogLayoutStyle").value() !== (startsClassic ? "reference" : "modern")) throw new Error("Header layout changed the shop page layout");
 });
 
 await check("Style switches start in the state the shop shows", desktop, async page => {
@@ -3241,7 +3283,7 @@ await check("the bag's own background wins over the checkout background", deskto
   // Show on page opens the bag's own panel once the preview lists it (StudioEditor showOnPage), which can land after
   // the bag is drawn: wait for that panel, then use its Style tab, so the panel never switches under the check.
   await settingsBack(page).waitFor({ timeout: 10000 });
-  await openMore(page, "style");
+  await findSetting(page, "cartDrawerBg");
   await openStyleField(page, "cartDrawerBg");
   await styleControl(page, "cartDrawerBg", "input:not([type=color])").fill("#ff0000");
   await frame.waitForFunction(() => getComputedStyle(document.querySelector(".fm-bag")).backgroundColor === "rgb(255, 0, 0)", undefined, { timeout: 10000 });
@@ -3517,10 +3559,10 @@ async function checkPieceButtons(page, part, parts) {
     await landed(name, name);
     const inside = page.locator('[data-studio-more-group="inside"]');
     if (!await inside.count()) continue;
-    await inside.locator(".studio-more-head").click();
+    await openMore(page, "inside");
     const smaller = (await inside.locator(".studio-piece-link").allInnerTexts()).map(t => t.trim());
     for (let j = 0; j < smaller.length; j++) {
-      if (j) { await openPiece(i); await more(); if (!await inside.locator(".studio-piece-link").count()) await inside.locator(".studio-more-head").click(); }
+      if (j) { await openPiece(i); await more(); if (!await inside.locator(".studio-piece-link").count()) await openMore(page, "inside"); }
       await inside.locator(".studio-piece-link").nth(j).click();
       await landed(`${name} › ${smaller[j]}`, smaller[j]);
     }
