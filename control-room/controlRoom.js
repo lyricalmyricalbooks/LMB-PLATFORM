@@ -67,6 +67,7 @@ import { buildTestShopEmailPreviews } from "../services/test-shops/emailPreviews
 import { diagnoseShopOpening } from "../setup/openingDoctor.js";
 import { createOpeningRescue } from "./openingRescue.js";
 import { diagnoseDomainSetup } from "../services/domains/diagnostics.js";
+import { DRILL_REQUEST } from "../services/health/drillRequest.js";
 import { deadlineAt, isNotificationOverdue } from "./breaches.js";
 import { computeShopHealthScore } from "./healthScore.js";
 import { createIncident, markTold, readIncidents, updateIncident } from "./incidents.js";
@@ -1397,7 +1398,8 @@ export function createControlRoom({
     /** Nightly backup freshness and monthly restore-drill radar (P2). */
     async backups(claims) {
       adminOf(claims, admins, now().getTime());
-      return summarizeBackupRadar({ rows: await registry.listShops(), now: now() });
+      const [rows, drillRequest] = await Promise.all([registry.listShops(), platformState?.get(DRILL_REQUEST) ?? null]);
+      return summarizeBackupRadar({ rows, drillRequest, now: now() });
     },
 
     /** 7-day email deliverability and newsletter reputation desk (P3). */
