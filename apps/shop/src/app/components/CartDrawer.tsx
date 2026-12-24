@@ -22,6 +22,7 @@ import { getCopy } from "../features/site/storeCopy";
 import { linePreorderNote } from "../features/site/preorder";
 import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
+import { bagIsPage } from "../features/site/bagMode";
 import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -55,13 +56,22 @@ function breakableTitle(title: unknown) {
   return parts.map((part, i) => <span key={i}>{part}{i < parts.length - 1 && <wbr />}</span>);
 }
 
-export function CartDrawer() {
+/** `page`: the bag on its own page (/cart), for shops whose bag opens as a page (Style › Bag › Slides in from). */
+export function CartDrawer({ page = false }: { page?: boolean }) {
   const shopper = useCart();
-  const { isCartOpen, setIsCartOpen } = shopper;
+  const { setIsCartOpen } = shopper;
   const [shippingEstimate, setShippingEstimate] = useState<number | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { books, settings, fresh } = useSiteData();
+  // The bag as a page: opening it anywhere goes to /cart, where BagPage draws this same bag between the header and footer.
+  const asPage = bagIsPage(settings?.design);
+  const isCartOpen = page || (shopper.isCartOpen && !asPage);
+  useEffect(() => {
+    if (page || !asPage || !shopper.isCartOpen) return;
+    shopper.setIsCartOpen(false);
+    if (location.pathname !== "/cart") navigate("/cart");
+  }, [page, asPage, shopper.isCartOpen, location.pathname]);
   // Studio preview only: an empty bag borrows one display-only line (like checkout), so the bag's
   // line, total and suggestion controls can be seen while editing them. Removing it shows the empty
   // bag. Nothing is ever written to the shopper's bag: every change below is a no-op for the sample.
@@ -153,7 +163,7 @@ export function CartDrawer() {
   };
   const drawerRef = useRef<HTMLDivElement>(null);
   // Dialog behaviour: focus moves in, Tab is contained, Escape closes, focus returns to the opener.
-  useFocusTrap(drawerRef, isCartOpen, () => setIsCartOpen(false));
+  useFocusTrap(drawerRef, isCartOpen && !page, () => setIsCartOpen(false));
 
   // ⚡ Bolt: Cache books by ID for O(1) lookups during cart iteration
   const booksMap = useMemo(() => new Map((books || []).map(b => [b.id, b])), [books]);
@@ -297,37 +307,12 @@ export function CartDrawer() {
     return () => { document.removeEventListener("visibilitychange", onVisibility); restore(); };
   }, [reminderActive, reminderWords, location.pathname]);
 
-  return (
-    <>
-    {noticeMode && !isCartOpen && (
-      <AddedToBagNotice design={design} added={shopper.lastAdded} count={shopper.cartCount}
-        onDismiss={() => shopper.dismissAdded?.()} onViewBag={() => setIsCartOpen(true)} formatPrice={formatPrice} />
-    )}
-    <AnimatePresence>
-      {isCartOpen && (
-        <>
-          <m.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={() => setIsCartOpen(false)}
-            aria-hidden="true"
-            className={`fixed inset-0 z-[60] ${backdropBlur ? "backdrop-blur-sm" : ""}`}
-            style={{ backgroundColor: design.cartDrawerBackdropColor || "rgba(0, 0, 0, 0.55)" }}
-          />
-          <m.div
-            ref={drawerRef}
-            role="dialog"
-            data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Cart drawer"
-            aria-modal="true"
-            aria-label={getCopy(design, "cartTitle")}
-            tabIndex={-1}
-            data-fm-store
-            data-fm-checkout
-            data-bag-full={fullBag ? "" : undefined}
-            initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 220 }}
-            className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
-            style={{ maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
-          >
+  // On its own page the bag has room for four suggestions, as ordinary cards.
+  const pagePicks = page ? [recommendedBook, ...cartUpsellPicks(cart, candidateBooks, {}, 0, 5), ...candidateBooks]
+    .filter((b, i, all) => b && all.findIndex((x) => x?.id === b.id) === i).slice(0, 4) : [];
+
+  const inside = (
+          <>
             <StorefrontThemeStyle design={design} />
             <style>{cartDrawerCss(design)}</style>
             {cartDrawerFontNames(design).map((n) => <link key={n} rel="stylesheet" href={googleFontHref(n)} />)}
@@ -335,16 +320,16 @@ export function CartDrawer() {
             {/* Header: title, count, close */}
             <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag heading" className="fm-bag-pad fm-bag-head fm-bag-rule border-b pt-8 pb-5 flex justify-between items-start gap-4">
               <div className="min-w-0">
-                <h2 className="fm-bag-title">{getCopy(design, "cartTitle")}</h2>
+                {page ? <h1 className="fm-bag-title">{getCopy(design, "cartTitle")}</h1> : <h2 className="fm-bag-title">{getCopy(design, "cartTitle")}</h2>}
                 {showCount && cart.length > 0 && <p className="fm-bag-meta mt-2">{getCopy(design, "cartCountLabel", { count: itemCount })}</p>}
               </div>
-              <button
+              {!page && <button
                 onClick={() => setIsCartOpen(false)}
                 aria-label={getCopy(design, "cartCloseAria")}
                 className="fm-bag-close shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
               >
                 <X size={18} />
-              </button>
+              </button>}
             </div>
 
             {/* Free shipping meter */}
@@ -360,7 +345,7 @@ export function CartDrawer() {
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto scrollbar-hide">
+            <div className={page ? "fm-bag-lines" : "flex-1 overflow-y-auto scrollbar-hide"}>
               {/* Line items */}
               {cart.length > 0 && (
                 <ul data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag line items" className="fm-bag-pad">
@@ -484,7 +469,7 @@ export function CartDrawer() {
               {cart.length > 0 && design.cartDrawerShowOrderNote === true && <CartOrderNote design={design} />}
 
               {/* Complete your collection */}
-              {cart.length > 0 && showUpsell && recommendedBook && (
+              {!page && cart.length > 0 && showUpsell && recommendedBook && (
                 <div data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestion" className="fm-bag-pad fm-bag-rule border-t pt-6 pb-8">
                   <p className="fm-bag-meta mb-4">{getCopy(design, "cartUpsellHeading")}</p>
                   <div className="fm-bag-upsell flex flex-wrap md:flex-nowrap gap-4 p-4 items-center">
@@ -584,6 +569,58 @@ export function CartDrawer() {
                 </>}
               </div>
             )}
+            {page && showUpsell && pagePicks.length > 0 && (
+              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks">
+                <h2 className="fm-names-head">{getCopy(design, "cartPagePicksHeading")}</h2>
+                <ul>
+                  {pagePicks.map((book: any) => (
+                    <li key={book.id}><Link to={productHref(bookSlug(book) ?? "")}>
+                      {book.photos?.[0]?.url && <img loading="lazy" decoding="async" src={smallPhotoUrl(book.photos[0], 640)} alt="" />}
+                      <span className="fm-bag-pick-line"><span>{book.title}</span><span translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</span></span>
+                    </Link></li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+  );
+  if (page) return (
+    <div ref={drawerRef} data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag page" data-fm-checkout className="fm-bag fm-bag-page" data-empty={cart.length ? undefined : ""}>
+      {inside}
+    </div>
+  );
+  return (
+    <>
+    {noticeMode && !isCartOpen && (
+      <AddedToBagNotice design={design} added={shopper.lastAdded} count={shopper.cartCount}
+        onDismiss={() => shopper.dismissAdded?.()} onViewBag={() => setIsCartOpen(true)} formatPrice={formatPrice} />
+    )}
+    <AnimatePresence>
+      {isCartOpen && (
+        <>
+          <m.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => setIsCartOpen(false)}
+            aria-hidden="true"
+            className={`fixed inset-0 z-[60] ${backdropBlur ? "backdrop-blur-sm" : ""}`}
+            style={{ backgroundColor: design.cartDrawerBackdropColor || "rgba(0, 0, 0, 0.55)" }}
+          />
+          <m.div
+            ref={drawerRef}
+            role="dialog"
+            data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Cart drawer"
+            aria-modal="true"
+            aria-label={getCopy(design, "cartTitle")}
+            tabIndex={-1}
+            data-fm-store
+            data-fm-checkout
+            data-bag-full={fullBag ? "" : undefined}
+            initial={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }} animate={fullBag ? { y: 0 } : { x: 0 }} exit={fullBag ? { y: "100%" } : { x: fromLeft ? "-100%" : "100%" }}
+            transition={{ type: "spring", damping: 28, stiffness: 220 }}
+            className={`fm-bag fixed top-0 h-[100dvh] w-full z-[70] flex flex-col ${fromLeft || fullBag ? "left-0" : "right-0"}`}
+            style={{ maxWidth: fullBag ? "none" : cartDrawerWidth(design) }}
+          >
+            {inside}
           </m.div>
         </>
       )}

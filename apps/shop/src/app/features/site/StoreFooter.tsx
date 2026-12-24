@@ -14,7 +14,7 @@ import { sellerWithPlace, soldByWords } from "./sellerLine";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle, wordmarkTyped } from "../../components/LogoMark";
-import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
+import { footerDesign, footerDesignCss, footerDrawingCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
 import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
 import { elementScheme } from "./colorSchemes";
@@ -22,6 +22,7 @@ import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { NewsletterBox } from "./NewsletterBox";
+import { drawingIn, footerDrawingSize, ShopDrawing } from "./shopDrawing";
 
 // ──────────────────────────────
 // The one storefront footer (Studio 2.0 · 2.1): home, catalog, collections, product, custom pages,
@@ -81,15 +82,19 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const socialHere = socialInBrand && socialIcons.length > 0;
   const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
+  const drawing = drawingIn(d, "footerDrawing");
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
       data-studio-target="style:footer|style:catalogElements|copy:Footer" data-studio-label="Footer"
       data-footer-design={design}
       data-footer-signup={signupHere && design !== "card" ? "" : undefined}
+      data-footer-drawing={drawing ? "" : undefined}
       className="border-t-2 border-white/30 bg-black/40"
       style={elementScheme(d, "footer") ? { backgroundColor: "var(--bg-color)", color: "var(--text-color)" } : d?.footerBg ? { backgroundColor: d.footerBg } : undefined}
     >
-      <style>{footerStyleCss(d) + footerDesignCss(d)}</style>
+      <style>{footerStyleCss(d) + footerDesignCss(d) + (drawing ? footerDrawingCss(footerDrawingSize(d)) : "")}</style>
+      {/* Look › Your drawing › In the footer (features/site/shopDrawing.tsx). */}
+      {drawing && <ShopDrawing design={d} className="fm-footer-drawing" style={d.footerTextColor && !elementScheme(d, "footer") ? { color: d.footerTextColor } : undefined} />}
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
       <div style={{ maxWidth: contentMaxWidth(d) }} className="mx-auto px-6">

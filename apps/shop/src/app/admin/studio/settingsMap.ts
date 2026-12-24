@@ -46,7 +46,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
   { id: "popups", title: "Pop-ups & notices", blurb: "Windows and little messages that appear on top of the page.",
     groups: ["popup", "toasts"] },
   { id: "system", band: "Whole-site look", title: "", blurb: "Presets, colours, fonts, buttons and spacing used on every page. One change restyles the whole shop.",
-    groups: ["colors", "schemes", "type", "buttons", "layout", "effects", "riso", "tokens", "smallPrint"] },
+    groups: ["colors", "schemes", "type", "buttons", "layout", "drawing", "effects", "riso", "tokens", "smallPrint"] },
   { id: "elements", band: "Advanced", title: "Fine-tune one element at a time", advanced: true,
     blurb: "Spacing, size, borders and visibility for a single element, per screen size. Quicker: click the element in the preview.",
     groups: REGION_IDS },
@@ -108,6 +108,7 @@ export const GROUP_BLURBS: Record<string, string> = {
   bookingsPage: "The Book a time page: a calm menu of your services, or a bold card for each.",
   customPages: "One look for every page you create (About, Journal…): title, text, width and the line under the title.",
   layout: "How wide your content is and the space around it.",
+  drawing: "A picture of your own that can sit in the footer, on the missing page and in the phone menu.",
   tokens: "Shop-wide scales for text size, spacing, rounded corners and the keyboard focus ring.",
   smallPrint: "The tiny labels and captions across the shop, all at once.",
   elements: "Switch whole parts on or off: Recently viewed, breadcrumbs, the cookie banner and the under-construction page.",
@@ -153,7 +154,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Text wordmark", keys: ["logoText", "wordmarkStyle", "wordmarkPrimary", "wordmarkSecondary", "wordmarkSecondaryMuted", "wordmarkSecondaryColor", "wordmarkSize", "wordmarkWeight"] },
   ],
   header: [
-    { title: "Header layout", keys: ["headerLayout", "headerStyle", "logoPosition", "navAroundLogo", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "navStyle", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "phoneMenuFullScreen", "phoneMenuFoldSubs", "navShopLink", "mobileNavTabSize", "showSocialInMobileMenu", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
+    { title: "Header layout", keys: ["headerLayout", "headerStyle", "logoPosition", "navAroundLogo", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "navStyle", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "phoneMenuFullScreen", "phoneMenuWord", "phoneMenuFooterColours", "phoneMenuLinkSize", "phoneMenuFoldSubs", "navShopLink", "mobileNavTabSize", "showSocialInMobileMenu", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
     { title: "Header colours", keys: ["headerBg", "headerColor"] },
     { title: "Announcement bar", keys: ["showAnnouncement", "announcementText", "announcementBg", "announcementColor", "announcementScrolling", "announcementFontSize", "announcementWeight", "announcementTracking", "announcementCase", "announcementSpeed", "announcementRotateSeconds", "announcementCountdown", "announcementCountdownWithin", "announcementDismissible"] },
     { title: "Icons & buttons in the header", keys: ["headerActionsAsWords", "phoneHeaderBagOnly", "phoneLogoFirstWord", "hideMenuLinks", "headerSearch", "showHeaderButton", "headerButtonLink", "showSocialInHeader", "hideHeaderSearch", "hideHeaderWishlist", "hideHeaderBookings", "hideHeaderEvents", "hideHeaderClasses", "hideHeaderSupport", "hideHeaderAccount", "hideCurrencySelector", "hideThemeToggle", "hideAdminLink", "hideCartButton"] },
@@ -174,6 +175,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Social media icons", keys: ["showSocialInFooter", "footerSocialPlace", "footerSocialIconSize", "footerSocialBoxes", "footerSocialHoverColor"] },
   ],
   products: [
+    { title: "A photo among the products", keys: ["shopPhotoUrl", "shopPhotoAlt", "shopPhotoLink"] },
     { title: "Grid & columns", keys: ["shopPageLayout", "cardDesign", "productCardStyle", "productColumnsDesktop", "productColumnsMobile", "catalogGridGap", "productHoverEffect", "showCardHoverPhoto", "showCardSwatches", "showCardCreator", "showCardRating", "showCardFormats"] },
     { title: "Book photos", keys: ["imageAspectRatio", "photoOutline", "placeholderImageUrl"] },
     { title: "Title & price", keys: ["productTitleColor", "cardTitleSize", "cardTitleSizeMobile", "cardTitlePhoneMin", "cardTitleWeight", "cardTitleFont", "cardTitleTracking", "productPriceColor", "cardPriceSize", "cardPriceSizeMobile", "cardPriceLayout", "cardPriceStackPhone", "cardPriceWeight", "cardPriceFont", "cardPriceTagBg", "cardPriceOldColor", "catalogPriceStyle", "catalogCardRuleWidth", "showPriceOnHover", "showQuickAdd", "quickAddStyle", "showQuickView", "showCardWishlist", "showWishlistShare"] },
@@ -183,7 +185,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Card button & product-page extras", keys: ["productCTA", "showQtyStepper", "productDescriptionStyle", "productBorderRadius"] },
   ],
   productPage: [
-    { title: "Page layout", keys: ["pdpLayout", "productImageLayout", "productContentPosition", "productAlignment", "productDetailsLayout", "productDetailsLayoutPhone", "pdpDetailLines"] },
+    { title: "Page layout", keys: ["pdpLayout", "productImageLayout", "productContentPosition", "productAlignment", "productDetailsLayout", "productDetailsLayoutPhone", "pdpDetailLines", "pdpDescriptionFirst", "pdpGalleryWide"] },
     { title: "Photos", keys: ["productImageMaxWidth", "productImageAspect", "productImageFrameMode", "productImageAspectLandscape", "productPhotoOutline", "productImageFit", "productImageShadow", "productImageHoverScale", "showZoom", "showPdpMagnifier", "pdpMagnifierLevel", "showPhotoLightbox", "showProductVideos", "showAmbientGlow", "glowIntensity", "productImageGlowColor"] },
     { title: "Title & add-to-bag button", keys: ["productTitleSize", "productSubtitleWeight", "addToBagLabel", "productCtaWidth", "productCtaSize", "productCtaAnimation"] },
     { title: "Extras on the page", keys: ["showSpecs", "pdpShowDetailIcons", "showPdpEditionDetails", "showPdpFacts", "showPdpArtistLinks", "showSocialShare", "showPdpWishlist", "showBackInStock", "showComingSoonSignup", "pdpDescriptionFold", "pdpDescriptionFoldLines", "showPdpPickup", "showPdpArtistBio", "showPdpSizeGuide", "showPdpPolicyTab", "pdpTabOrder1", "pdpTabOrder2", "pdpTabOrder3", "pdpTabOrder4", "pdpTabOrder5", "showBundleWidget", "productBundleLayout", "relatedHeadingStyle", "relatedByArtist", "recentlyViewedCount", "lowStockProductThreshold"] },
@@ -226,7 +228,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Card payment form", keys: ["stripeFormBg", "stripeFormPadding"] },
   ],
   customPages: [
-    { title: "What custom pages show", keys: ["showPageFooter", "showNotFoundMessage", "showNotFoundBack", "pageShowEyebrow"] },
+    { title: "What custom pages show", keys: ["showPageFooter", "notFoundDesign", "showNotFoundMessage", "showNotFoundBack", "pageShowEyebrow"] },
     { title: "Page title", keys: ["pageTitleSize", "pageTitleUppercase", "pageTitleColor", "pageTitleFont", "pageTitleSizePx", "pageTitleSizePxMobile", "pageTitleWeight", "pageTopSpacing"] },
     { title: "Text & column", keys: ["pageChromeStyle", "pageBodySize", "pageTextColor", "pageAlign", "pageWidth", "pageTextMeasure", "pageTextWidthPx"] },
     { title: "Line under the title", keys: ["pageShowRule", "pageRuleColor", "pageRuleWidth", "pageRuleSpacing"] },

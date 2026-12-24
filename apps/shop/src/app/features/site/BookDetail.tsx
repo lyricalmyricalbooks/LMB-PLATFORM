@@ -1147,6 +1147,21 @@ export default function BookDetail() {
   // ── page ───────────────────────────────────────────────────────────────────
   // Blocks the owner added in Studio (Page › Photos and buying). Their words can be connected to this book's
   // details (2.7); with Hide when empty a block whose connected detail is missing is left out.
+  // Product page › Description above the choices (`pdpDescriptionFirst`, the Sections layout): the words come right after
+  // the price and the details keep only the facts.
+  const descriptionFirst = productDetailsLayout === "sections" && tokenSource.pdpDescriptionFirst === true;
+  const descriptionPart = () => bk.description && regionVisible(regionDesign, "productDescription") && (
+                      productDescriptionStyle === "designed" ? (
+                        <div {...regionProps("productDescription")} className="w-full">
+                          <p className="fm-pdp-meta mb-3" style={{ color: "var(--accent, #e8402a)" }}>
+                            {getCopy(settings?.design, "productDescriptionLabel")}
+                          </p>
+                          <div className={`fm-pdp-desc-text${ruledCls} text-[15px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>
+                        </div>
+                      ) : (
+                        <div {...regionProps("productDescription")} className={`fm-pdp-desc-text${ruledCls} text-white/50 text-[14px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>
+                      )
+                    );
   const renderCustomBlock = (block: ProductBlock): React.ReactNode => {
     const resolved = resolveDynamicSettings(block.settings || {}, { book }, { preview: inPreview });
     if (resolved.hidden) return null;
@@ -1294,6 +1309,7 @@ export default function BookDetail() {
                         price={selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)} />
                     )}
                   </div>
+                  {descriptionFirst && descriptionPart()}
         </Fragment>;
       }
       case "formats": {
@@ -1613,24 +1629,46 @@ export default function BookDetail() {
       case "details": {
         if (!(productDetailsLayout === "sections" && ((bk.description && regionVisible(regionDesign, "productDescription")) || hasSpecs))) return null;
         return <Fragment key={block.id}>
-                    {bk.description && regionVisible(regionDesign, "productDescription") && (
-                      productDescriptionStyle === "designed" ? (
-                        <div {...regionProps("productDescription")} className="w-full">
-                          <p className="fm-pdp-meta mb-3" style={{ color: "var(--accent, #e8402a)" }}>
-                            {getCopy(settings?.design, "productDescriptionLabel")}
-                          </p>
-                          <div className={`fm-pdp-desc-text${ruledCls} text-[15px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>
-                        </div>
-                      ) : (
-                        <div {...regionProps("productDescription")} className={`fm-pdp-desc-text${ruledCls} text-white/50 text-[14px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>
-                      )
-                    )}
+                    {!descriptionFirst && descriptionPart()}
                     {hasSpecs && <div {...regionProps("productSpecs")}>{renderSpecs()}</div>}
         </Fragment>;
       }
       default: return renderCustomBlock(block);
     }
   };
+
+  // The "gallery" design: a big photo with two under it beside the words; with five or more photos the rest go under both
+  // columns, two across the whole page.
+  const galleryLayout = productPageLayout(tokenSource) === "gallery" && !onTop;
+  const galleryUnder = galleryLayout && productImageLayout === "grid" && photos.length >= 5 && tokenSource.pdpGalleryWide !== false ? 3 : photos.length;
+  /** One photo when they are all laid out (one below the other, or in a grid). */
+  const laidOutPhoto = (photo: any, i: number) => (
+                    <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
+                      {isVideoItem(photo)
+                        ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
+                        : <img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} />}
+                      <PhotoToneDefs photo={photo} />
+                      {/* The same switch as the slider's: Studio › Style › Product page › Click photo to enlarge */}
+                      {storefrontDesign.showPhotoLightbox !== false && !isVideoItem(photo) && (
+                        <button
+                          type="button"
+                          onClick={() => { setLightboxAt(i); setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }}
+                          aria-label={`${getCopy(settings?.design, "ariaEnlargePhoto")}${i ? ` ${i + 1}` : ""}`}
+                          aria-haspopup="dialog"
+                          data-fm-enlarge
+                          className="fm-lightbox-btn absolute top-3 right-3 z-10 w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border border-white/10 text-white hover:bg-black/80 hover:border-white/20 transition-all"
+                        >
+                          <Maximize2 size={15} />
+                        </button>
+                      )}
+                      {i === 0 && isOutOfStock && !isExample && (
+                        <>
+                          <SoldOutVeil design={settings?.design} />
+                          <SoldOutBadge design={settings?.design} label={getCopy(settings?.design, "soldOutLabel")} scale={1.5} />
+                        </>
+                      )}
+                    </div>
+  );
 
   // The full-screen viewer, the same whether the photos slide or are all laid out.
   const photoViewer = lightboxOpen && (
@@ -1693,7 +1731,7 @@ export default function BookDetail() {
       <main className="relative z-10">
         <SectionPageContext.Provider value={sectionPage}>
         <ProductPartsContext.Provider value={{ ProductMainSection: (
-        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" style={{ maxWidth: pageMaxWidth }}>
+        <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" data-pdp-page={productPageLayout(tokenSource) || undefined} style={{ maxWidth: galleryLayout ? undefined : pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
             <button
@@ -1979,33 +2017,7 @@ export default function BookDetail() {
               ) : (
                 // One below the other on a computer; a phone swipes through them, so the price stays close.
                 <div data-photos={productImageLayout} className={productImageLayout === "grid" ? "grid grid-cols-2 gap-4" : "flex gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory lg:block lg:space-y-4 lg:overflow-visible"}>
-                  {photos.map((photo: any, i: number) => (
-                    <div key={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
-                      {isVideoItem(photo)
-                        ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
-                        : <img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} />}
-                      <PhotoToneDefs photo={photo} />
-                      {/* The same switch as the slider's: Studio › Style › Product page › Click photo to enlarge */}
-                      {storefrontDesign.showPhotoLightbox !== false && !isVideoItem(photo) && (
-                        <button
-                          type="button"
-                          onClick={() => { setLightboxAt(i); setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }}
-                          aria-label={`${getCopy(settings?.design, "ariaEnlargePhoto")}${i ? ` ${i + 1}` : ""}`}
-                          aria-haspopup="dialog"
-                          data-fm-enlarge
-                          className="fm-lightbox-btn absolute top-3 right-3 z-10 w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border border-white/10 text-white hover:bg-black/80 hover:border-white/20 transition-all"
-                        >
-                          <Maximize2 size={15} />
-                        </button>
-                      )}
-                      {i === 0 && isOutOfStock && !isExample && (
-                        <>
-                          <SoldOutVeil design={settings?.design} />
-                          <SoldOutBadge design={settings?.design} label={getCopy(settings?.design, "soldOutLabel")} scale={1.5} />
-                        </>
-                      )}
-                    </div>
-                  ))}
+                  {(galleryLayout ? photos.slice(0, galleryUnder) : photos).map(laidOutPhoto)}
                   {photoViewer}
                 </div>
               )}
@@ -2076,6 +2088,11 @@ export default function BookDetail() {
             </div>
           </div>
 
+          {galleryUnder < photos.length && (
+            <div className="fm-pdp-wide" data-section="products" data-studio-target="style:productCard" data-studio-label="Product photos">
+              {photos.slice(galleryUnder).map((photo: any, i: number) => laidOutPhoto(photo, galleryUnder + i))}
+            </div>
+          )}
           {pdpDetailsBelow && detailsBlock && <div className="mt-12 lg:mt-16">{piece("details", detailsBlock)}</div>}
         </div>
         ),

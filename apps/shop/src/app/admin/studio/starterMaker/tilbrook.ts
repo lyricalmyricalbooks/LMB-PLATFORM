@@ -5,7 +5,7 @@ import { plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/tilbrook/${n}.jpg`;
 const CUPS = "Cups", BOWLS = "Bowls and plates", VASES = "Vases", SERVING = "Serving";
 const p = (title: string, file: string, category: string, price: number, description: string, dimensions: string, holds: string, material: string, more: Record<string, unknown> = {}) => ({
-  title, category, price, photo: at(file), morePhotos: [], description, dimensions, material, details: { ...(holds ? { Holds: holds } : {}), Care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry" }, ...more,
+  title, category, price, photo: at(file), morePhotos: [], description, dimensions, material, details: { ...(holds ? { Holds: holds } : {}), Delivery: "Leaves within two working days", Care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry" }, ...more,
 });
 
 export const TILBROOK: Recipe = {
@@ -14,7 +14,7 @@ export const TILBROOK: Recipe = {
   bestFor: ["Homeware and tableware", "Small ranges", "Shops with good photos"],
   colours: { paper: "#ffffff", ink: "#1f1613", soft: "#ebe7e1", muted: "#6b5f59", line: "#ddd6cf", accent: "#4d1812", onAccent: "#ffffff", footer: "#4d1812", onFooter: "#f3ece6", footerMuted: "#dcc9c0" },
   fonts: { heading: "Albert Sans", headingWeight: 400, body: "Albert Sans" },
-  frame: { header: ["modern"], product: ["open"], card: [""], shop: [""], footer: ["line"], bag: ["right"] },
+  frame: { header: ["modern"], product: ["gallery"], card: ["line"], shop: [""], footer: ["signup"], bag: ["page"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "", shopHeading: "Shop", shopIntro: "",
   products: [
@@ -35,17 +35,17 @@ export const TILBROOK: Recipe = {
     heroPage: [
       { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "buttons", title: "Cups, bowls and vases we use ourselves", body: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A vase of dark red leaves on a walnut sideboard" } },
       plainRow("New in", "See everything", "/collections/all", { headingSize: 40, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, items: [
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, items: [
         { title: "Vases", imageUrl: at("dark"), alt: "A vase of leaves in a shaft of light", linkUrl: "/collections/vases", tileTextColor: "#ffffff" },
         { title: "Cups", imageUrl: at("stacks"), alt: "Three pairs of stacked cups on a shelf", linkUrl: "/collections/cups" } ] } },
       { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", headingSize: 40, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "Cups, bowls and a jug on three walnut shelves", leadLinkUrl: "/collections/all", productSource: "all", productLimit: 8 } },
-      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, items: [{ title: "", imageUrl: at("flatlay"), alt: "Bowls, cups and round boards seen from above", linkUrl: "" }] } },
-      { type: "MulticolumnSection", settings: { cardStyle: "plain", title: "", subtitle: "", columns: 3, align: "left", items: [
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [{ title: "", imageUrl: at("flatlay"), alt: "Bowls, cups and round boards seen from above", linkUrl: "" }] } },
+      { type: "MulticolumnSection", settings: { cardStyle: "notes", title: "", subtitle: "", columns: 3, align: "left", items: [
         { title: "Delivery", body: "Orders leave within two working days, wrapped in paper and card." },
         { title: "Returns", body: "You have 30 days to change your mind. Send it back unused and we refund you." },
         { title: "Breakages", body: "If something arrives broken, send us a photo and we post another one." } ] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, showAnnouncement: false, hideNewsletter: true, showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, pageTitleSizePx: 88, pageTitleSizePxMobile: 48, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
+  extra: { pageTitleUppercase: false, showAnnouncement: false, pageGrid: true, productImageLayout: "grid", productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpSwatchStyle: "photos", shopDrawingUrl: "/starters/tilbrook/branch.svg", shopDrawingOneColour: true, footerDrawing: true, footerDrawingSize: 760, notFoundDrawing: true, notFoundDesign: "large", mobileNavStyle: "icon", phoneMenuFullScreen: true, phoneMenuWord: true, phoneMenuFooterColours: true, phoneMenuLinkSize: 52, headerActionsAsWords: true, phoneMenuDrawing: true, shopPhotoUrl: at("table"), shopPhotoAlt: "A table laid with bowls and cups", showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, pageTitleSizePx: 88, pageTitleSizePxMobile: 48, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
 };

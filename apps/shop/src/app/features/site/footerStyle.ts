@@ -28,8 +28,10 @@ export function footerLinksAlign(d: any): FooterLinksAlign {
  *   - "contact":  a large band first with the shop's email and where to find it, then the links.
  *   - "card":     a rounded card set in from the page edges, with the newsletter sign-up where the name and about words
  *                 sit (Larder's Berry Market design, 30 November 2026). The separate newsletter box above it goes away.
+ *   - "signup":   a large sign-up line first, the links in columns under it and the small print last, with room for the
+ *                 shop's own drawing in the corner (24 December 2026).
  */
-export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card"] as const;
+export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card", "signup"] as const;
 export type FooterDesign = (typeof FOOTER_DESIGNS)[number];
 export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "", label: "Columns: name and about on the left, link groups beside (default)" },
@@ -38,6 +40,7 @@ export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "centred", label: "Centred: everything stacked down the middle" },
   { value: "contact", label: "Contact first: your email and address large, then the links" },
   { value: "card", label: "Card: a rounded card with the newsletter sign-up beside the links" },
+  { value: "signup", label: "Sign-up first: a large newsletter line, your links under it" },
 ];
 export function footerDesign(d: any): FooterDesign {
   return (FOOTER_DESIGNS as readonly string[]).includes(d?.footerDesign) ? d.footerDesign : "";
@@ -55,12 +58,12 @@ export function giantNameSize(name: string, scale: unknown = 100): string {
 /** Whether the footer carries the newsletter sign-up where the name and about words sit: the Card design always does,
  *  any other design when Style › Footer › "Newsletter sign-up in the footer" is on; never while the newsletter is hidden. */
 export function footerSignup(d: any = {}): boolean {
-  return !d?.hideNewsletter && (footerDesign(d) === "card" || d?.footerSignup === true);
+  return !d?.hideNewsletter && (footerDesign(d) === "card" || footerDesign(d) === "signup" || d?.footerSignup === true);
 }
 
 /** The sign-up in a footer that isn't the Card: a big heading, an outlined box and the button in the accent colour. */
 function footerSignupCss(d: any): string {
-  if (!footerSignup(d) || footerDesign(d) === "card") return "";
+  if (!footerSignup(d) || footerDesign(d) === "card" || footerDesign(d) === "signup") return "";
   // Repeated attributes outrank the footer design and newsletter rules with no forced rules.
   const s = `${FOOTER_SCOPE}[data-footer-signup][data-footer-signup]:not(#fm-x)`;
   // On a footer in the accent colour itself, the button takes the footer's own two colours the other way round.
@@ -125,9 +128,44 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${s} .fm-footer-signup input::placeholder{color:rgba(var(--fg-rgb, 34, 34, 34), .55);opacity:1;}`
         + `${s} .fm-footer-signup .fm-newsletter-btn{background:var(--accent-2, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;}`;
     }
+    case "signup": {
+      const t = `${FOOTER_SCOPE}[data-footer-design="signup"][data-footer-design][data-footer-design]:not(#fm-x)`;
+      const size = num(d.footerSignupSize, 64, 20, 140);
+      const text = ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? ownColour(d.footerTextColor) : "inherit";
+      const px = num(d.footerTextSize, 12, 10, 18);
+      const phone = `@media${DEVICE_MEDIA.mobile}`;
+      return `${t}{position:relative;overflow:hidden;border-top-width:0;}`
+        + `${t} > .px-6{position:relative;z-index:1;}`
+        + `${t} .fm-footer-main{display:block;padding-bottom:0;}`
+        + `${t} .fm-footer-brand{display:block;width:auto;max-width:none;border:0;padding:0;margin:0;text-align:left;}`
+        + `${t} .fm-footer-signup{border:0;padding:0;margin:0;}`
+        + `${t} .fm-footer-signup h3{margin:0;max-width:11ch;font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:${size}px;line-height:1;letter-spacing:-.035em;text-wrap:balance;color:${text};}`
+        + `${t} .fm-footer-signup p{max-width:44ch;font-size:${px}px;letter-spacing:0;text-transform:none;color:${text};}${t} .fm-footer-signup p[data-empty]{display:none;}`
+        + `${t} .fm-footer-signup form{gap:0;max-width:480px;margin-top:40px;border-bottom:1px solid ${text === "inherit" ? "currentColor" : text};}`
+        + `${t} .fm-footer-signup input{height:56px;padding:0;border:0;border-radius:0;background:none;font-size:${px}px;color:${text};}`
+        + `${t} .fm-footer-signup input::placeholder{color:${text};opacity:.82;}`
+        + `${t} .fm-footer-signup .fm-newsletter-btn{min-height:56px;padding:0 0 0 20px;border:0;background:none;box-shadow:none;font-size:${px}px;font-weight:500;letter-spacing:0;text-transform:none;color:${text};}`
+        + `${t} .fm-footer-signup .fm-newsletter-btn:hover{text-decoration:underline;text-underline-offset:5px;transform:none;}${t} .fm-footer-signup .fm-newsletter-btn svg{display:none;}`
+        + `${t} .fm-footer-groups{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:40px ${num(d.footerColumnGap, 64, 16, 200)}px;margin-top:${num(d.footerLinksSpace, 120, 24, 300)}px;}`
+        + `${t} .fm-footer-groups nav{min-width:0;}`
+        + `${t} .fm-footer-rule{border:0;}`
+        + `${t} .fm-footer-bar{padding:64px 0 40px;}${t} .fm-footer-legal.fm-footer-bar{padding:32px 0 0;}`
+        + `${t} .fm-footer-copy{font-size:15px;letter-spacing:0;text-transform:none;opacity:.86;}`
+        + `${phone}{${t} .fm-footer-signup h3{font-size:${Math.round(size * .6875)}px;}${t} .fm-footer-groups{margin-top:64px;}${t} .fm-footer-bar{padding-bottom:32px;}}`;
+    }
     default:
       return "";
   }
+}
+
+/** The shop's own drawing in the footer's bottom right corner, a little past both edges, behind the words. */
+export function footerDrawingCss(size: number): string {
+  const s = `${FOOTER_SCOPE}[data-footer-drawing]`;
+  return `${s}{position:relative;overflow:hidden;}${s} > .px-6{position:relative;z-index:1;}`
+    + `${s} .fm-footer-drawing{position:absolute;right:-20px;bottom:-52px;width:min(${size}px, 56vw);z-index:0;}`
+    + `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-drawing{right:-6px;bottom:-26px;width:min(${Math.max(200, Math.round(size * .46))}px, 90vw);}`
+    // Phones: the drawing sits under the links, and the small print over its foot.
+    + `${s} > .px-6{padding-top:0;}${s} .fm-footer-bar:last-child{margin-top:min(${Math.round(size * .37)}px, 72vw);}}`;
 }
 
 export type FooterBrandAlign = "center" | "start";

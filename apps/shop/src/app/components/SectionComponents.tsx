@@ -1498,6 +1498,25 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
       </section>
     );
   }
+  // Short notes (24 December 2026): words only, side by side, one under another on phones. CSS `.fm-notes*`.
+  if (settings.cardStyle === "notes") {
+    return (
+      <section style={bgStyle(settings)}>
+        <div className="fm-notes" data-studio-spacing="" style={spacingStyle(settings)}>
+          {settings.title && <h2 className={`fm-notes-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          <ul className="fm-notes-list" style={{ "--fm-mc-cols": cols } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)}>
+                <h3 className="fm-notes-title">{item.title || fb("MulticolumnSection.item.title")}</h3>
+                {item.body && <p className="fm-notes-body" style={bStyle(settings)}>{item.body}</p>}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-names-more">{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
   // Photos on top, no boxes (Commission, 23 December 2026). CSS `.fm-mc-plain*`.
   if (settings.cardStyle === "plain") {
     return (
@@ -2379,6 +2398,33 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const openBook = (book: any) => onProductClick?.(book);
 
   if (!items.length && !lead) return <EmptyProductRow settings={settings} />;
+  // "Names" (24 December 2026): the products as a list of large names and prices, beside one photo. CSS `.fm-names*`.
+  if (settings.gridStyle === "names") {
+    const photo = settings.leadImageUrl
+      ? <StyledImage src={settings.leadImageUrl} settings={settings} fieldKey="leadImageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 45vw, 100vw" alt={settings.leadImageAlt || ""} />
+      : null;
+    return (
+      <section style={bgStyle(settings)}>
+        <div className="fm-names-in" data-studio-spacing="" data-photo={photo ? "" : undefined} data-side={settings.leadSide === "right" ? "right" : undefined} style={spacingStyle(settings)}>
+          {photo && (settings.leadLinkUrl ? <a href={siteHref(settings.leadLinkUrl)} className="fm-names-photo">{photo}</a> : <div className="fm-names-photo">{photo}</div>)}
+          <div className="min-w-0">
+            {settings.title && <h2 className="fm-names-head" style={hStyle(settings)} data-theme-field={settings.__standIn ? undefined : "title"}>{settings.title}</h2>}
+            <ul className="fm-names-list">
+              {items.map((book: any, idx: number) => (
+                <li key={book.id || idx} {...blockEditAttrs({ id: book.id || productSlug(book) }, idx)}>
+                  <a href={productCardHref(book)} onClick={(e) => followInPage(e, () => openBook(book))} className="fm-names-row">
+                    <span className="fm-names-name">{book.title}</span>
+                    {settings.showPrices !== false && <span className="fm-names-price">{formatBookPrice(book)}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {settings.linkText && <a href={siteHref(settings.linkUrl || "/collections/all")} className="fm-names-more"><span data-theme-field={settings.__standIn ? undefined : "linkText"}>{settings.linkText}</span></a>}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={plain ? "fm-showcase-plain" : undefined} style={bgStyle(settings)}>
       <style>{`
@@ -2962,6 +3008,7 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
     }
   };
   if (settings.layout === "card") return <ContactCard settings={settings} enableAnimations={enableAnimations} form={form} set={set} status={status} submit={submit} />;
+  if (settings.layout === "photo") return <ContactBesidePhoto settings={settings} form={form} set={set} status={status} submit={submit} />;
   // "On the left": the form starts where the page's own words do (PageContentSection's column).
   const left = settings.layout === "left";
   const column = pageStyle?.headerWidth === "full" ? "100%" : pageStyle?.headerWidth || 1200;
@@ -3030,24 +3077,11 @@ export function visitHourRows(text: unknown): { days: string; times: string }[] 
   });
 }
 
-/** Contact form as a card with labels over the fields, and a Visit card beside it (Larder's Berry Market contact page). */
-function ContactCard({ settings, enableAnimations, form, set, status, submit }: any) {
+/** The form with labels over its fields, shared by the card and the beside-a-photo layouts. */
+function ContactFields({ settings, form, set, status, submit, note = true }: any) {
   const label = (k: string) => settings[k] ?? fb(`ContactFormSection.${k}`);
   const choices = settings.showSubject ? contactChoices(settings.subjectChoices, label("otherChoice")) : [];
-  const hours = visitHourRows(settings.visitHours);
-  const visit = Boolean(settings.visitTitle || settings.visitAddress || hours.length);
   return (
-    <section style={bgStyle(settings)}>
-      <div className={`py-10 md:py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
-        <AnimationContainer enabled={enableAnimations}>
-          <div className={`grid gap-6 items-start ${visit ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "max-w-3xl"}`}>
-            <div className="fm-contact-card">
-              {settings.eyebrow && <p className="fm-contact-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
-              <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ContactFormSection.title")}</h2>
-              {settings.subtitle && <p className="fm-contact-muted mt-2" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
-              {status === "sent" ? (
-                <div className="fm-contact-done" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
-              ) : (
                 <form className="mt-6 grid gap-5" onSubmit={submit}>
                   <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={form.website} onChange={set("website")} />
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -3078,9 +3112,48 @@ function ContactCard({ settings, enableAnimations, form, set, status, submit }: 
                     <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={{ ...(settings.accentColor ? { backgroundColor: settings.accentColor } : {}), ...btnS(settings) }}>
                       <span data-theme-field="buttonLabel">{status === "sending" ? (settings.sendingLabel ?? fb("ContactFormSection.sendingLabel")) : (settings.buttonLabel ?? fb("ContactFormSection.buttonLabel"))}</span>
                     </button>
-                    {settings.note && <p className="fm-contact-muted text-[13px]" data-theme-field="note">{settings.note}</p>}
+                    {note && settings.note && <p className="fm-contact-muted text-[13px]" data-theme-field="note">{settings.note}</p>}
                   </div>
                 </form>
+  );
+}
+
+/** "photo" (24 December 2026): the page's title, words and form on one half of the screen, a photo filling the other. */
+function ContactBesidePhoto({ settings, form, set, status, submit }: any) {
+  const Title = settings.pageTop === false ? "h2" : "h1";
+  return (
+    <section className="fm-half" data-side={settings.photoSide === "left" ? "left" : undefined} style={bgStyle(settings)}>
+      <div className="fm-half-words" data-studio-spacing="" style={spacingStyle(settings)}>
+        {settings.eyebrow && <p style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+        <Title className="fm-half-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ContactFormSection.title")}</Title>
+        {settings.subtitle && <p className="fm-half-lead" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        {status === "sent"
+          ? <div className="fm-half-lead" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
+          : <ContactFields settings={settings} form={form} set={set} status={status} submit={submit} note={false} />}
+        {settings.note && <p className="fm-half-foot" data-theme-field="note">{settings.note}</p>}
+      </div>
+      {settings.imageUrl && <div className="fm-half-photo"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} /></div>}
+    </section>
+  );
+}
+
+/** Contact form as a card with labels over the fields, and a Visit card beside it (Larder's Berry Market contact page). */
+function ContactCard({ settings, enableAnimations, form, set, status, submit }: any) {
+  const hours = visitHourRows(settings.visitHours);
+  const visit = Boolean(settings.visitTitle || settings.visitAddress || hours.length);
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-10 md:py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          <div className={`grid gap-6 items-start ${visit ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "max-w-3xl"}`}>
+            <div className="fm-contact-card">
+              {settings.eyebrow && <p className="fm-contact-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ContactFormSection.title")}</h2>
+              {settings.subtitle && <p className="fm-contact-muted mt-2" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+              {status === "sent" ? (
+                <div className="fm-contact-done" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
+              ) : (
+                <ContactFields settings={settings} form={form} set={set} status={status} submit={submit} />
               )}
             </div>
             {visit && (
@@ -4174,6 +4247,34 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   const body = settings.bodyOverride
     ? settings.bodyOverride.split(/\n{2,}/).map((p: string) => `<p>${p.replace(/[<>&]/g, (c: string) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" } as any)[c]).replace(/\n/g, "<br/>")}</p>`).join("")
     : sampleHtml(page?.body, "<p>Your page text appears here. Write it in the designer › Pages.</p>");
+  // "half" and "story" (24 December 2026): the page's words large beside one photo, either half the screen each or in
+  // columns with space around them. CSS `.fm-half*` and `.fm-story*` (styles/page-parts.css).
+  if (settings.design === "half" || settings.design === "story") {
+    const half = settings.design === "half";
+    const photo = settings.imageUrl
+      ? <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" decoding="async" loading={half ? undefined : "lazy"} sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} />
+      : null;
+    const words = (
+      <>
+        {settings.showTitle !== false && <h1 className={half ? "fm-half-title" : "fm-half-title fm-story-title"} style={hStyle(settings)}>{title}</h1>}
+        {settings.showBody !== false && body && <div className="fm-half-body prose-links" data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />}
+        {settings.linkText && <p className="fm-half-foot"><a href={siteHref(settings.linkUrl)} className="fm-names-more"><span data-theme-field="linkText">{settings.linkText}</span></a></p>}
+      </>
+    );
+    return half ? (
+      <section className="fm-half" data-side={settings.photoSide === "left" ? "left" : undefined} style={bgStyle(settings)}>
+        <div className="fm-half-words" data-studio-spacing="" style={spacingStyle(settings)}>{words}</div>
+        {photo && <div className="fm-half-photo">{photo}</div>}
+      </section>
+    ) : (
+      <section style={bgStyle(settings)}>
+        <div className="fm-story-in" data-studio-spacing="" data-side={settings.photoSide === "left" ? "left" : undefined} style={spacingStyle(settings)}>
+          <div className="fm-story-words">{words}</div>
+          {photo && <div className="fm-story-photo">{photo}</div>}
+        </div>
+      </section>
+    );
+  }
   // Option D "Ruled" pieces — each value comes from Style › Custom pages or the section's own fields.
   const lineUp = settings.maxWidth === "header";
   // "full", a side-margin width (`min(…)` from contentMaxWidth) or a px Content width (up to 2560, like the header).
@@ -4786,6 +4887,31 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
               ? <a key={item.id || idx} {...blockEditAttrs(item, idx)} href={siteHref(item.linkUrl)} className={cls}>{inside}</a>
               : <div key={item.id || idx} {...blockEditAttrs(item, idx)} className={cls}>{inside}</div>;
           })}
+        </div>
+      </section>
+    );
+  }
+  // "Joined" (24 December 2026): photos that touch, from edge to edge, each with a large word on it and the whole photo a
+  // link. One photo fills the width. CSS `.fm-joined*` (styles/page-parts.css).
+  if (layout === "joined") {
+    const size = (value: unknown, fallback: number, min: number, max: number) => `${Math.max(min, Math.min(max, Number(value) || fallback))}px`;
+    return (
+      <section style={bgStyle(settings)}>
+        <div data-studio-spacing="" className="fm-joined-wrap" style={spacingStyle(settings)}>
+          {settings.title && <h2 className="fm-joined-head" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          <div className={`fm-joined${settings.wordsAt === "bottom" ? " fm-joined-low" : ""}`} style={{ gap, "--fm-joined-cols": Math.min(items.length, 4), "--fm-joined-h": size(settings.photoHeight, 760, 240, 1200), "--fm-joined-h-phone": size(settings.photoHeightPhone, 520, 200, 900), "--fm-joined-word": size(settings.wordSize, 64, 16, 160) } as any}>
+            {items.map((item: any, idx: number) => {
+              const inside = (
+                <>
+                  {item.imageUrl && <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes={`(min-width: 768px) ${Math.round(100 / Math.min(items.length, 4))}vw, 100vw`} loading="lazy" decoding="async" />}
+                  {item.title && <span className="fm-joined-name" style={item.tileTextColor ? { color: item.tileTextColor } : undefined} data-theme-field="title">{lines(item.title)}</span>}
+                </>
+              );
+              return item.linkUrl
+                ? <a key={item.id || idx} {...blockEditAttrs(item, idx)} href={siteHref(item.linkUrl)} aria-label={item.title ? undefined : item.alt || undefined} className="fm-joined-photo">{inside}</a>
+                : <div key={item.id || idx} {...blockEditAttrs(item, idx)} className="fm-joined-photo">{inside}</div>;
+            })}
+          </div>
         </div>
       </section>
     );

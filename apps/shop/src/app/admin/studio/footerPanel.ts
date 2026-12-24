@@ -23,6 +23,7 @@ export const footerLook = headerLook;
 export const FOOTER_TILES: { id: FooterDesign; art: string; label: string }[] = [
   { id: "", art: "columns", label: "Columns" }, { id: "wordmark", art: "wordmark", label: "Big name" }, { id: "line", art: "line", label: "One line" },
   { id: "centred", art: "centred", label: "Centred" }, { id: "contact", art: "contact", label: "Contact first" }, { id: "card", art: "card", label: "Card" },
+  { id: "signup", art: "signup", label: "Sign-up first" },
 ];
 export const footerTile = (design: any): FooterDesign => footerDesign(footerLook(design));
 

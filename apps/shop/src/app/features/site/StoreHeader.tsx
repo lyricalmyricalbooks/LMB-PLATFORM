@@ -14,7 +14,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth, navLineProps, navLinkStyle as b
 import { PHONE_MAX } from "./breakpoints";
 import { isLiveBook } from "./liveBook";
 import { SmartLink } from "./SmartLink";
-import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, SocialIconRow } from "./MobileStorefrontNav";
+import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, phoneMenuWord, SocialIconRow } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { headerButtonTo, headerSearchLook, SEARCH_BOX_CSS, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
 import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
@@ -822,7 +822,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
           <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
               {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere />}
-              {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
+              {phoneMenu && !phoneMenuWord(sf) && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
               {logoPosition === "left" && logo}
               {around ? barOf(around.left, navRef) : !navBelow && !minimal && !linksMiddle && navBar}
             </div>
@@ -878,6 +878,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                   </button>
                 )}
               />
+              {phoneMenu && phoneMenuWord(sf) && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
             </div>
           </div>
         )}
