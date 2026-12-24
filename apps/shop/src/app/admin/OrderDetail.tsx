@@ -1092,6 +1092,7 @@ export function OrderDetail({
               {customerMailto(order) ? <a href={customerMailto(order)}>{order.customer?.email}</a> : order.customer?.email}
               <br />
               {telHref(order.customer?.phone) ? <a href={telHref(order.customer?.phone)}>{order.customer?.phone}</a> : order.customer?.phone || ""}
+              {order.stockistId && <><br />Trade account{order.poNumber ? <>, their order number <strong>{order.poNumber}</strong></> : ""}</>}
             </p>
             {order.gift === true && (
               <div className="fw-notice" style={{ marginTop: 16 }}>

@@ -75,7 +75,8 @@ const { productKind } = require("./shared/productOptions");
 const { catalogUnitPrice } = require("./catalogPrice");
 const { chosenUnitPrice } = require("./shared/payWhatYouWant");
 const { amountLine, formatAmount } = require("./shared/soldByAmount");
-const { loadStockist, wholesaleUnitPrice, privateWholesale, stockistActions } = require("./stockists");
+const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
+const { tradePricer, tradeActions } = require("./tradeDesk");
 const { paymentLinkFor, addOnParentClosed, linkProblem, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount, emailDomainAllowed } = require("./shared/discountMath");
@@ -1426,6 +1427,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   // is read again on every pricing, so a stockist who is paused after claiming pays the shop's price.
   const stockist = link ? null : await loadStockist(db, order.stockistId);
   const wholesaleCache = new Map();
+  // The shop-wide trade saving, the quantity steps and the smallest order (tradeDesk.js, shared/tradeRules).
+  const trade = stockist ? await tradePricer(db, stockist, order, orderId, id => privateWholesale(db, id, wholesaleCache)) : null;
   // An order claimed by a member (Memberships M2a, handleMembershipPricing) pays the plan's member price on each product
   // at the shop's price. The membership and its plan are read again here every time, so it counts only while it lasts.
   const member = link || !order.memberId ? null : await membershipDesk.priceFor(order.memberId, await shopTestMode());
@@ -1501,7 +1504,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     let wholesaleLine = false;
     let memberLine = false;
     if (stockist && !giftCard) {
-      const wholesale = wholesaleUnitPrice({ book, variant, wholesale: await privateWholesale(db, requested.id, wholesaleCache), basePrice });
+      const wholesale = await trade.price({ id: requested.id, book, variant, basePrice });
       if (wholesale != null) { unitBase = wholesale; wholesaleLine = wholesale < basePrice; }
     }
     // The lower of the trade and member price wins; a price the shopper chose (pay what you want) stays theirs.
@@ -1568,6 +1571,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     });
   }
   if (!items.length) throw new PricingError("Order has no items.");
+  const tradeShortfall = trade ? await trade.minimum(items.reduce((sum, i) => sum + (i.giftCard === true ? 0 : i.price * i.quantity), 0)) : null;
+  if (tradeShortfall) throw new PricingError(`Trade orders start at ${shopSign()}${tradeShortfall.minimum.toFixed(2)}. Add ${shopSign()}${tradeShortfall.short.toFixed(2)} more to order.`, "trade_minimum");
   if (link && (items.some(item => item.giftCard === true) || !applyLinkPrices(items, link))) throw new PricingError(LINK_MESSAGES.changed, "payment_link_closed");
 
   // The plan is paused or closed (plan 6.7): every checkout path is priced here, so this stops them all, practice
@@ -2331,7 +2336,12 @@ const { handleAccountHome, handleAccountSaved, handleAccountAddresses } = custom
   db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
 });
 
-const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey });
+const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey, priceOrder: (...args) => priceOrder(...args) });
+// The trade order page: a shop's own prices, asking to join, and the email that says it is approved (tradeDesk.js).
+const { handleTradeSheet, handleTradeAsk, handleTradeWelcome } = tradeActions({
+  db, LIMITS, hitLimit, requireAdmin, orderRequestIdentity, siteLink, shopName: () => shopConfig.senderName, sendEmail: message => sendEmail(message),
+  claimEmailSend, ownerEmail: () => ADMIN_TO(), emailBrand: (...args) => givingEmailLayout(...args), escapeHtml, risoLayout, risoButton,
+});
 // Send by email (gap list item 12): read at call time, since sendEmail is reassigned by the handler tests.
 const paymentLinkEmailDeps = async () => ({
   settings: await loadNotificationSettings(), compileEmailTemplate, orderTrackUrl, formatTotal: chargedTotalFmt,
@@ -2830,6 +2840,10 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   stockistPricing: handleStockistPricing,
   membershipPricing: handleMembershipPricing,
   stockistStatus: handleStockistStatus,
+  // The trade order page (tradeDesk.js).
+  tradeSheet: handleTradeSheet,
+  tradeAsk: handleTradeAsk,
+  tradeWelcome: handleTradeWelcome,
   paymentLink: handlePaymentLink,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),

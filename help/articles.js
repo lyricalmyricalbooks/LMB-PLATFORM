@@ -834,6 +834,18 @@ export const ARTICLES = Object.freeze([
     where: ["Settings › Checkout questions"],
   },
   {
+    id: "trade-accounts",
+    topic: "Selling",
+    question: "Can I sell to other shops at lower prices?",
+    answer: [
+      "Yes. Open Customers › Trade accounts and set your trade prices: a percent off for any amount, then more off from 12 or 36 of one product, or whatever numbers suit you. A product with its own wholesale price keeps that one.",
+      "You can also set a smallest order, one amount for the first time and another after that. It counts products only, before shipping and tax.",
+      "Add a shop with its email address, or say yes to one that asked from your website. We email them where to order. They sign in, see their own prices and order many products on one page, with their own order number if they use one.",
+      "Shops pay by card, or later if you choose a number of days. Unpaid invoices show under Owes you. Everyone else keeps seeing your normal prices.",
+    ],
+    where: ["Customers › Trade accounts"],
+  },
+  {
     id: "refer-a-shop",
     topic: "Your account",
     question: "How do I refer another shop?",

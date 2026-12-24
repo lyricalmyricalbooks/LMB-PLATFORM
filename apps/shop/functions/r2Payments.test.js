@@ -891,3 +891,52 @@ test('limit per order: lines of one product add up, and a size keeps its own lim
   const ok = await app.priceOrder(order([{ id: 'tee', variantId: 's', quantity: 1 }, { id: 'tee', variantId: 'm', quantity: 2 }]));
   expect(ok.items.length).toBe(2);
 });
+
+// ── Wholesale rules (shared/tradeRules.ts): the shop-wide saving, quantity steps and the smallest order ──────────────────
+const tradeDocs = (rules, extra = {}) => stockistDocs({ tradeRules: { main: { percentOff: 40, steps: [{ minQty: 12, percentOff: 50 }], ...rules } }, ...extra });
+const asShop = (items, extra = {}) => stockistOrder({ stockistId: 'shop@boutique.example', items, ...extra });
+
+test('wholesale: every size counts towards the step, and a product with its own trade price keeps it', async () => {
+  const app = harness({ docs: tradeDocs({}) });
+  expect(unitPrices(await app.priceOrder(asShop([{ id: 'mug', quantity: 11 }, { id: 'tee', quantity: 40 }])))).toEqual([12, 20]);
+  expect(unitPrices(await app.priceOrder(asShop([{ id: 'mug', quantity: 6 }, { id: 'mug', quantity: 6 }])))).toEqual([10, 10]);
+  // Nobody else gets it, whatever the page sends.
+  expect(unitPrices(await app.priceOrder(stockistOrder({ items: [{ id: 'mug', quantity: 12 }] })))).toEqual([20]);
+});
+
+test('wholesale: a small trade order is refused, more the first time than after, and an ordinary shopper never is', async () => {
+  const docs = tradeDocs({ minFirst: 250, minNext: 100 });
+  const first = harness({ docs });
+  await expect(first.priceOrder(asShop([{ id: 'mug', quantity: 12 }]))).rejects.toMatchObject({ code: 'trade_minimum' });
+  expect((await first.priceOrder(asShop([{ id: 'mug', quantity: 25 }]))).subtotal).toBe(250);
+  const again = harness({ docs: { ...docs, orders: { old: { stockistId: 'shop@boutique.example', paymentStatus: 'paid' } } } });
+  expect((await again.priceOrder(asShop([{ id: 'mug', quantity: 12 }]))).subtotal).toBe(120);
+  expect((await first.priceOrder(stockistOrder({ items: [{ id: 'mug', quantity: 1 }] }))).subtotal).toBe(20);
+});
+
+test('wholesale: a small bag at the ordinary checkout stays at the shop price; on an invoice it is refused with the reason', async () => {
+  const docs = tradeDocs({ minFirst: 100, minNext: 100 }, { stockists: { 'shop@boutique.example': { status: 'approved', name: 'Boutique', terms: 30 } } });
+  docs.orders = { o1: { ...stockistOrder({ items: [{ id: 'mug', quantity: 1 }] }), paymentStatus: 'unpaid', status: 'pending_payment', trackingKey: 'a'.repeat(64) } };
+  const app = harness({ docs, identity: boutique });
+  expect((await app.call('createStripeCheckoutSession', { action: 'stockistPricing', orderId: 'o1' })).value).toEqual({ wholesale: false, code: 'trade_minimum' });
+  expect(app.docs.orders.o1.stockistId).toBeUndefined();
+  const refused = await app.call('createStripeCheckoutSession', invoiceBody({ orderDraft: manualDraft([{ id: 'mug', quantity: 1 }]) }));
+  expect(refused.code).toBe(400);
+  expect(refused.value.code).toBe('trade_minimum');
+  const placed = await app.call('createStripeCheckoutSession', invoiceBody({ orderDraft: { ...manualDraft([{ id: 'mug', quantity: 12 }]), poNumber: ' HG-2041 ' } }));
+  expect(placed.code).toBe(200);
+  expect(app.docs.orders[placed.value.orderId]).toMatchObject({ poNumber: 'HG-2041', stockistId: 'shop@boutique.example' });
+});
+
+test('wholesale: paying by e-transfer keeps the trade prices but is not an invoice, and a stranger is refused', async () => {
+  const docs = tradeDocs({});
+  docs.settings.website.payments = { ...docs.settings.website.payments, manualMethods: [{ id: 'etransfer', name: 'E-transfer', enabled: true }] };
+  const body = { action: 'createManualLocalOrder', manualMethodId: 'etransfer', tradePrices: true, currency: 'cad', orderDraft: manualDraft([{ id: 'mug', quantity: 2 }]) };
+  const app = harness({ docs, identity: boutique });
+  const placed = await app.call('createStripeCheckoutSession', body);
+  expect(placed.code).toBe(200);
+  expect(app.docs.orders[placed.value.orderId]).toMatchObject({ paymentStatus: 'pending', paymentMethod: 'E-transfer', stockistId: 'shop@boutique.example' });
+  expect(app.docs.orders[placed.value.orderId].invoice).toBeUndefined();
+  expect(app.docs.orders[placed.value.orderId].items[0].price).toBe(12);
+  expect((await harness({ docs: tradeDocs({}, { settings: docs.settings }) }).call('createStripeCheckoutSession', body)).code).toBe(400);
+});

@@ -354,6 +354,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Discount codes", match: /^co(HaveCode|Discount|Apply)/ },
     { title: "Tip at checkout", match: /^coTip/ },
     { title: "Checkout questions", match: /^coAsk/ },
+    { title: "Trade account", match: /^coTrade/ },
     { title: "Repeat deliveries", match: /^coRepeat/ },
     { title: "Gift cards, automatic offers & free gifts", match: /^co(GiftCard|Auto|FreeGift|Line|MemberPrice)/ },
     { title: "After the order", match: /^co(Thanks|Account|Offer|Pending|Continue|OrderPlaced|OrderConfirmed|Finalizing|CheckEmail|OrderNumber|ConfirmationSent|Confirming|Success|TrackOrder)/ },

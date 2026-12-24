@@ -106,6 +106,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your customer list with you.", at: ["Bring customers over"] },
     ],
   },
+  trade: {
+    intro: "Shops that resell what you make. They sign in on your website, see your trade prices and order many things at once.",
+    parts: [
+      { title: "Your trade prices", text: "How much comes off your normal price, and what more they save when they buy a lot of one thing.", at: ["Your trade prices"] },
+      { title: "Smallest order", text: "What the first order must come to, and every one after.", at: ["Smallest order"] },
+      { title: "Asked to join", text: "Shops can ask from your website. Say yes and we email them where to order.", at: ["Asked to join", "$.ta-rows"] },
+      { title: "Each shop", text: "More lets you change how they pay, pause them or take them off.", at: ["$.ta-rows"] },
+    ],
+  },
   inventory: {
     intro: "How many of each book you have, what's running low, and quick fixes to a count.",
     books: "How many copies of each title you have, what's running low, and quick fixes to a count.",

@@ -225,8 +225,9 @@ test("product features across shops (products round two, step 18): admins only, 
   await w.shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 1 product in the table.", createdAt: ago(1) });
   await w.shopData.set(SHOP, "launches/b1", { title: "Print", launchedAt: ago(4), waited: 12, early: { openedAt: ago(5) } });
   await w.shopData.set(SHOP, "repeats/r1", { state: "active" });
+  await w.shopData.set(SHOP, "stockists/buyer@example.com", { name: "Harbour Goods", status: "approved" });
   const { totals, unread } = await w.desk.productFeatures(ADMIN);
-  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1 });
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1, trade: 1 });
   assert.equal(unread.length, 0);
   await assert.rejects(w.desk.productFeatures(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");

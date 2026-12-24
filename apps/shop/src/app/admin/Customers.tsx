@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
-import { StockistsCard } from "./StockistsCard";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { useShopWords } from "./shopWords";
@@ -18,6 +17,7 @@ import {
 } from "./riso/components";
 import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, Photo, RowBar } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
+import { usePhone } from "./usePhone";
 import { bestCustomers, dayWords, lastBought, namesInLine, quietCustomers } from "./customerBoard";
 import { channelWords } from "./channelWords";
 import { usePhotoFinder } from "./productPhotos";
@@ -78,6 +78,7 @@ function inPersonLine(p: InPersonBuying): string {
 
 /** `withAccount`: opened from Settings › Customer accounts (`#customers?has=account`), on the people who have one. */
 export function Customers({ initialQuery, withAccount: startWithAccount = false }: { initialQuery?: string; withAccount?: boolean } = {}) {
+  const phone = usePhone();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -330,7 +331,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
             { id: "vip", label: "Best", count: counts.vip },
             { id: "at-risk", label: "Drifting away", count: counts["at-risk"] + counts["vip-lapsed"] },
           ]} />
-        <SearchField label="Search customers" placeholder="Name, email or city" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SearchField label="Search customers" placeholder={phone ? "Search" : "Name, email or city"} value={q} onChange={(e) => setQ(e.target.value)} />
         <ActionMenu label="Filter customers" text={extraFilters ? `Filter · ${extraFilters}` : "Filter"} pressed={extraFilters > 0} actions={[
           ...(counts["vip-lapsed"] ? [{ label: `Best customers drifting away (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
           ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
@@ -348,7 +349,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
           ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
           ...(filtered ? [{ label: "Clear filters", onSelect: clearFilters }] : []),
         ]} />
-        <ActionMenu label="Sort customers" text={SORTS[sort]} actions={(Object.keys(SORTS) as Sort[]).map((id) => ({ label: SORTS[id], checked: sort === id, onSelect: () => setSort(id) }))} />
+        <ActionMenu label="Sort customers" text={phone ? "Sort" : SORTS[sort]} actions={(Object.keys(SORTS) as Sort[]).map((id) => ({ label: SORTS[id], checked: sort === id, onSelect: () => setSort(id) }))} />
       </>}>
         {pageRows.length ? (
           <table className="rp-listtable rp-cust-table">
@@ -408,7 +409,6 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
             packs={packs} services={servicesShop} onBookAgain={(again) => { void startBookAgain(again); }} />
         </Dialog>
       )}
-      <StockistsCard />
       {confirmNode}
     </div>
   );

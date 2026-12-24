@@ -193,6 +193,8 @@ const ROWS = [
   ["order-link", "Secure link to an order", "orders", "A shopper asks for a link to follow their order", "shopper", { kinds: ["order-link"] }],
   ["review-request", "Asking for a review", "orders", "Some days after shipping, once the shop turns it on", "shopper", { template: "review_request", kinds: ["review-request"] }],
   ["till-receipt", "Receipt from the Till", "orders", "The shop emails a buyer a receipt after a sale in person", "shopper", { kinds: ["tillReceipt"] }],
+  ["trade-ask", "A shop asked for a trade account", "orders", "A shop asks for trade prices on the website", "team", { kinds: ["trade-ask"] }],
+  ["trade-welcome", "Trade account ready", "orders", "The owner approves a shop for trade prices", "stockist", { kinds: ["trade-welcome"] }],
   ["stockist-receipt", "Stockist receipt", "orders", "A stockist's order is recorded", "stockist", { kinds: ["stockist-receipt"] }],
 
   ["payment-link", "Payment link", "payments", "The shop sends an order to pay by email", "shopper", { template: "payment_link", kinds: ["payment-link"] }],

@@ -2968,6 +2968,13 @@ if (new URLSearchParams(location.search).get("page") === "repeats") {
   Object.assign(repeatsApi, sampleRepeats(new URLSearchParams(location.search).get("repeats") || ""));
 }
 
+// Customers › Trade accounts: a busy list (`&trade=none`: not set up, `first`: nobody yet, `asked`: two waiting, `error`).
+if (new URLSearchParams(location.search).get("page") === "trade") {
+  const { tradeApi } = await import("../app/admin/trade/tradeApi");
+  const { sampleTrade } = await import("./sampleTrade");
+  Object.assign(tradeApi, sampleTrade(new URLSearchParams(location.search).get("trade") || ""));
+}
+
 // Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
 // `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
 if (new URLSearchParams(location.search).get("page") === "launches") {

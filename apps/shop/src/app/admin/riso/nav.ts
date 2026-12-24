@@ -6,7 +6,7 @@ import {
   Shapes, Layers,
   Database,
   DoorClosed,
-  ArrowDownToLine, QrCode, Repeat,
+  ArrowDownToLine, QrCode, Repeat, Handshake,
 } from "lucide-react";
 import { HelperIcon } from "../helper/HelperIcon";
 import type { NavEntry } from "./components";
@@ -21,6 +21,8 @@ export const NAV: NavEntry[] = [
   // What shoppers get again and again (repeats/RepeatDeliveries.tsx): turned on in a product, sent as ordinary orders.
   { id: "repeats", label: "Repeat deliveries", icon: Repeat },
   { id: "customers", label: "Customers", icon: Users },
+  // Shops that resell your products (trade/TradeAccounts.tsx): their prices, their smallest order and who they are.
+  { id: "trade", label: "Trade accounts", icon: Handshake },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
   // Collections (products round two, step 9): extra groups beside the categories, each with its own page.
@@ -112,7 +114,7 @@ export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
@@ -136,7 +138,7 @@ export const WEBSITE_SIDE: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
-  { label: "Customers", icon: Users, pages: ["customers"] },
+  { label: "Customers", icon: Users, pages: ["customers", "trade"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
@@ -267,7 +269,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
-  { label: "Clients", icon: Users, pages: ["customers"] },
+  { label: "Clients", icon: Users, pages: ["customers", "trade"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
@@ -284,7 +286,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
-  { label: "Customers", icon: Users, pages: ["customers"] },
+  { label: "Customers", icon: Users, pages: ["customers", "trade"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -292,7 +294,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
@@ -406,6 +408,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   memberships: { title: "Members", description: "Your membership plans, who is a member, and their next payment." },
   rentals: { title: "Rentals", description: "What you rent out, each unit's week, and who is picking up or bringing back." },
   customers: { title: "Customers", description: "Who buys from you, what they have spent, and who to win back." },
+  trade: { title: "Trade accounts", description: "Shops that resell your products, what they pay, and what they owe." },
   inventory: { title: "Inventory", description: "What you have on the shelf, what is running low, and quick count fixes." },
   catalog: { title: "Books", description: "Add and edit your books, their prices and their stock." },
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },
