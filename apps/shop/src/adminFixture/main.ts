@@ -26,7 +26,8 @@ import { customerGroupsStore } from "../app/admin/customerGroupsStore";
 import { nightlyBackupApi } from "../app/admin/BackupsExportCard";
 import { copiesIO, readManifest, snapshotOf } from "../app/admin/stockroom/stockroomCopies";
 import { receiptInboxApi, type InboxView, type WaitingReceipt } from "../app/admin/stockroom/receiptInboxApi";
-import { bankFeedApi, type BankLine, type BankView } from "../app/admin/stockroom/bankFeedApi";
+import { bankFeedApi } from "../app/admin/stockroom/bankFeedApi";
+import { installBank } from "./bank";
 import { bookingsData, type Booking, type PackRow } from "../app/admin/bookingsApi";
 import { teamDeskData, type DeskClock } from "../app/admin/teamDeskApi";
 import { cleanRotaShift, cleanTimeOff, type RotaShift, type TimeOff } from "../shared/teamRota";
@@ -1035,45 +1036,8 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
   messagesData.ordersFor = async () => ({ docs: [], full: false });
 }
 
-// ── Bookkeeping › Transactions › Bank feed (beta, a paid add-on): `?bank=soon|off|connect|signin|empty` (default: one
-// bank, seven lines to review). In memory; Connect your bank answers at once, with no bank window. ──
-{
-  const mode = new URLSearchParams(window.location.search).get("bank") || "on";
-  const bank = { id: "bank-1", name: "Example Bank", accounts: ["Chequing ••4417", "Savings ••9020"], connectedAt: "2026-11-10T14:00:00.000Z", needsSignIn: mode === "signin" };
-  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toLocaleDateString("en-CA");
-  const line = (id: string, ago: number, cents: number, name: string, extra: Partial<BankLine> = {}): BankLine => ({ id, bankId: "bank-1", date: day(ago), cents, currency: "CAD", name, account: "Chequing ••4417", ...extra });
-  // The sample payouts' own amounts, a day after each was sent, so they match; then costs: one already logged with its
-  // receipt, one a sorting rule knows, one new, and one the bank hasn't settled.
-  const sample = async (): Promise<BankLine[]> => {
-    const { reconcileModel } = await import("../app/admin/stockroom/reconcileModel");
-    const { getOrdersCached } = await import("../app/admin/ordersCache");
-    const payouts = reconcileModel(await getOrdersCached().catch(() => [])).payouts.filter((p) => p.date).slice(0, 2);
-    return [
-      line("t7", 0, -1820, "EXAMPLE POST #4471 TORONTO", { pending: true }),
-      line("t6", 1, -1695, "CANVA* 02913-88112"),
-      line("t5", 2, 11250, "E-TRANSFER FROM A. EXAMPLE"),
-      line("t4", 2, -41250, "EXAMPLE PRINT CO"),
-      line("t3", 3, -6400, "PAPER SUPPLY EXAMPLE"),
-      ...payouts.map((p, i) => ({ ...line(`p${i}`, 0, p.netCents, "STRIPE PAYOUT"), date: new Date(Date.parse(`${p.date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10) })),
-    ];
-  };
-  let waiting: BankLine[] = [];
-  let view: BankView = {
-    available: mode !== "soon", addOn: { on: mode !== "soon" && mode !== "off", price: "CA$4", extraPrice: "CA$1.50", included: 2 },
-    banks: mode === "on" || mode === "signin" || mode === "empty" ? [bank] : [], checkedAt: new Date(Date.now() - 6 * 60000).toISOString(),
-    waiting: [], matches: [],
-  };
-  let filled = false;
-  const set = (patch: Partial<BankView>) => (view = { ...view, ...patch });
-  bankFeedApi.status = async () => {
-    if (!filled) { filled = true; waiting = await sample(); if (mode === "on" || mode === "signin") set({ waiting }); }
-    return view;
-  };
-  bankFeedApi.check = async () => set({ checkedAt: new Date().toISOString() });
-  bankFeedApi.connect = async (bankId) => (bankId ? set({ banks: view.banks.map((b) => ({ ...b, needsSignIn: false })) }) : set({ banks: [...view.banks, view.banks.length ? { ...bank, id: `bank-${view.banks.length + 1}`, name: "Example Credit Union", accounts: ["Business ••1203"], needsSignIn: false } : bank], waiting: view.banks.length ? view.waiting : waiting }));
-  bankFeedApi.disconnect = async (bankId) => set({ banks: view.banks.filter((b) => b.id !== bankId), waiting: view.waiting.filter((l) => l.bankId !== bankId) });
-  bankFeedApi.decide = async (matches) => set({ waiting: view.waiting.filter((l) => !matches.some((m) => m.lineId === l.id)), matches: [...view.matches, ...matches] });
-}
+// Tax & Bookkeeping › Money in and out: the bank's lines (`?bank=…`, see bank.ts).
+installBank();
 
 // --- Stockroom money pages (Tax centre, Expenses, Ask about your sales): sample records, only for those pages ---
 if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|artists)/.test(window.location.search) && !EMPTY_STOCKROOM) {
@@ -2917,7 +2881,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   stockroomApi.load = async () => (years ? years.yearsRecords : busy.busyRecords)(await base());
   if (years) {
     const bank = bankFeedApi.status;
-    bankFeedApi.status = async () => { const v = await bank(); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...years.YEARS_BANK_LINES] }; };
+    bankFeedApi.status = async () => { const v = await bank(); const own = years.YEARS_BANK_LINES.map((l) => ({ ...l, accountId: "acc-chequing", state: "waiting" })); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...own], lines: [...v.lines.filter((l) => !l.id.startsWith("y-line-")), ...own] }; };
   }
 }
 

@@ -79,6 +79,8 @@ export const HELP_FR = Object.freeze({
     "Ouvrez les paramètres des taxes de vente. Vérifiez les régions, les inscriptions et les catégories de produits. Faites valider votre configuration avant de l’utiliser pour des ventes réelles."],
   "file-sales-tax": ["Où trouver les chiffres pour une déclaration de taxes?",
     "Dans le centre fiscal, ouvrez les déclarations. Sélectionnez la période et l’administration fiscale, puis comparez les montants aux ventes et aux remboursements enregistrés."],
+  "check-against-bank": ["Comment comparer mes livres avec ma banque?",
+    "Téléchargez la liste des opérations depuis le site de votre banque, sous forme de fichier de tableur. Dans l’argent reçu et dépensé, ajoutez ce fichier et vérifiez les lignes affichées. Indiquez ensuite à quoi correspond chaque ligne. Les lignes déjà présentes ne sont pas ajoutées deux fois."],
   "close-a-month": ["Comment fermer un mois dans mes livres?",
     "Dans la vue d’ensemble des taxes et de la tenue de livres, choisissez un mois et vérifiez ce qu’il manque. Fermez-le ensuite pour éviter les changements par erreur. Vous pouvez le rouvrir en tout temps pour corriger une ligne."],
   "sales-tax-states": ["Comment examiner mes ventes dans un autre État américain?",
