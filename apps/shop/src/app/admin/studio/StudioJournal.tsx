@@ -160,10 +160,17 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
       await adminApi.deletePost(post.id);
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
       if (editing?.id === post.id) setEditing(null);
-      say("ok", "Post deleted.");
+      say("ok", "Post deleted.", { label: "Undo", run: () => void putBack(post) });
     } catch (err: any) {
       say("err", friendlyError(err, "delete the post"));
     }
+  };
+
+  /** Undo of a deleted post: the same post under the same id and address. */
+  const putBack = async (post: JournalPost) => {
+    const { id, ...rest } = post;
+    try { const back = await adminApi.createPost(rest, { id }); setPosts((prev) => [back, ...prev.filter((p) => p.id !== id)]); say("ok", `“${post.title}” is back.`); }
+    catch (err: any) { say("err", friendlyError(err, "put the post back"), { label: "Try again", run: () => void putBack(post) }); }
   };
 
   const handleAiDraft = async () => {

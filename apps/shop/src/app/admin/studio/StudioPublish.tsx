@@ -1,15 +1,17 @@
 // Publish (designer step 4, 23 December 2026): what shoppers see now beside what they will see, the changes in a few
 // words, and whatever is still the starter's sample. The pictures are the shop's own page, drawn by pageCamera.ts.
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { PagePicture } from "./PagePicture";
 import type { Snap } from "./pageCamera";
 import { changeChips, whereChanged } from "./publishWords";
 import type { DiffItem } from "./designDiff";
+import type { NewProblem } from "./publishCheck";
 
 type Shot = { live: Snap | null; draft: Snap | null };
 
-export function StudioPublish({ items, firstTime, picture, sample, onFixSample, warning, health, busy, trying, onSchedule, onTry, onPublish, onClose }: {
+export function StudioPublish({ items, firstTime, picture, sample, onFixSample, warning, check, onFix, busy, trying, onSchedule, onTry, onPublish, onClose }: {
   items: DiffItem[];
   /** Nothing was ever published, so shoppers see none of this yet. */
   firstTime: boolean;
@@ -17,14 +19,16 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
   /** What is still the starter's ("headline and story"), or "". */
   sample: string; onFixSample: () => void;
   warning?: string | null;
-  /** What Studio Health found on this page, or null when there is nothing to look at. */
-  health: { text: string; onReview: () => void } | null;
+  /** Checks the pages the changes touch, on a computer and a phone, and says what is new (publishCheck.ts). */
+  check: (wanted: () => boolean) => Promise<NewProblem[]>;
+  onFix: (problem: NewProblem) => void;
   busy: boolean;
   /** Half the shoppers are trying a look now (Plan changes › Try it first); publishing ends that. */
   trying: boolean;
   onSchedule: () => void; onTry: () => void; onPublish: () => void; onClose: () => void;
 }) {
   const [shot, setShot] = useState<Partial<Shot>>({});
+  const [found, setFound] = useState<NewProblem[] | "looking" | "failed">("looking");
   const nothing = items.length === 0;
   useEffect(() => {
     if (nothing) return;
@@ -36,7 +40,9 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
       const live = await picture("live", () => open);
       if (open) setShot(s => ({ ...s, live }));
     };
-    void take();
+    // After the two pictures: the page that takes them draws one thing at a time.
+    const look = () => check(() => open).then(list => { if (open) setFound(list); }, () => { if (open) setFound("failed"); });
+    void take().then(look);
     return () => { open = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const frame = (side: "live" | "draft") => <div className="studio-publish-shot" data-publish-shot={side} data-waiting={shot[side] === undefined || undefined}>
@@ -56,6 +62,15 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
               ? <div className="studio-publish-shot" data-publish-shot="none"><p>Nothing of this yet. This is the first time you publish.</p></div> : frame("live")}</figure>
             <figure><figcaption>After you publish</figcaption>{frame("draft")}</figure>
           </div>
+          {/* Never in the way of Publish: it says what it sees, and the owner decides. */}
+          <div className="studio-publish-check" role="status" data-publish-check={Array.isArray(found) ? found.length : found}>
+            {found === "looking" ? <p>Checking the pages you changed, on a computer and a phone…</p>
+              : found === "failed" ? <p>These pages couldn’t be checked just now. You can still publish.</p>
+              : !found.length ? <p><Check size={16} aria-hidden="true" />Your changes are easy to read and don’t slow your website down.</p>
+              : <><p><strong>{found.length === 1 ? "One thing to look at" : `${found.length} things to look at`}</strong></p>
+                <ul>{found.slice(0, 4).map(p => <li key={p.finding.id}><span>{p.text}</span><SecondaryButton size="sm" onClick={() => onFix(p)}>Show me</SecondaryButton></li>)}</ul>
+                {found.length > 4 && <p>And {found.length - 4} more. Fix these first, then press Publish again.</p>}</>}
+          </div>
           <ul className="studio-publish-changes" aria-label="What changes" data-publish-count={items.length}>{changeChips(items).map(text => <li key={text}>{text}</li>)}</ul>
           {warning && <p className="studio-dialog-warn" role="status" data-publish-live-check-failed>{warning}</p>}
           {trying && <p className="studio-dialog-warn" role="status" data-publish-trying>Half your shoppers are trying another look. Publishing ends that. <button type="button" className="studio-link-button" onClick={onTry}>See how it’s going</button></p>}
@@ -63,7 +78,6 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
             <p>Still the sample: {sample}.</p>
             <SecondaryButton onClick={onFixSample}>Fix these first</SecondaryButton>
           </div>}
-          {health && <p className="studio-publish-health" data-publish-health>{health.text} <button type="button" className="studio-link-button" onClick={health.onReview}>Take a look</button></p>}
         </>}
       </div>
     </Dialog>

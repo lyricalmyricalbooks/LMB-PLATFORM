@@ -401,6 +401,82 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  # Every page of every website before and after the change, on a computer and a phone (apps/shop/scripts/pages-before-after.mjs):
+  # fails when one got worse for shoppers (hard to read, slower, wider than the screen, photos or words gone). A page that only
+  # looks different is listed in the run's summary, with its two pictures side by side to download.
+  websites-before-after:
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' websites ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/shop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge with main, and main itself (its first parent) to compare with.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/shop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm exec playwright install chromium
+          if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
+            timeout 600 pnpm exec playwright install-deps chromium
+          fi
+      - run: node scripts/pages-before-after.mjs
+        env:
+          PAGES_BASE: HEAD^1
+          PAGES_OUT: ${{ runner.temp }}/pages
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: websites-before-after
+          path: ${{ runner.temp }}/pages
+          if-no-files-found: ignore
+          retention-days: 5
+
+  # Every setting in the designer still changes the page (apps/shop/scripts/studio-control-audit.mjs), four Studios at once on
+  # one machine; then how fast the designer opens, clicks and types (studio-speed-check.mjs), alone so nothing slows it.
+  designer-settings:
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' settings ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/shop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/shop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm exec playwright install chromium
+          if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
+            timeout 600 pnpm exec playwright install-deps chromium
+          fi
+      - run: node scripts/studio-speed-check.mjs
+        env:
+          SPEED_CHECK: 1
+      - run: pnpm run test:studio-controls
+
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.
   stockroom-phone:
@@ -639,7 +715,7 @@ jobs:
   ready:
     name: ready to merge
     if: always() && github.event_name == 'pull_request'
-    needs: [workflow-security, changes, test, release-check-browser, walkthrough-browser, shop, shop-accessibility, shop-studio, shop-admin-phone, shop-speed, starter-screens, starter-pictures, stockroom-phone, stockroom, windows, shop-rules, stockroom-rules, waitlist-rules, demo-keeps-stockroom]
+    needs: [workflow-security, changes, test, release-check-browser, walkthrough-browser, shop, shop-accessibility, shop-studio, shop-admin-phone, shop-speed, starter-screens, starter-pictures, websites-before-after, designer-settings, stockroom-phone, stockroom, windows, shop-rules, stockroom-rules, waitlist-rules, demo-keeps-stockroom]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

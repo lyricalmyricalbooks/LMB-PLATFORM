@@ -38,7 +38,7 @@ const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
 const toSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/page/${slug || ""}`;
 
-type Say = (kind: "ok" | "err", text: string) => void;
+type Say = (kind: "ok" | "err", text: string, action?: { label: string; run: () => void }) => void;
 
 const asIs = (title: string) => title;
 
@@ -189,9 +189,15 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
 
   async function remove(p: Partial<Page>) {
     if (locked.current || !p.id) return;
-    if (!(await askConfirm({ title: "Delete page?", message: `“${p.title}” will be removed from your website and its menu. This can't be undone.`, confirmLabel: "Delete page" }))) return;
-    try { await adminApi.deletePage(p.id); setPages((prev) => prev.filter((x) => x.id !== p.id)); setEditing(null); say("ok", "Page deleted."); }
+    if (!(await askConfirm({ title: "Delete page?", message: `“${p.title}” will be removed from your website and its menu.`, confirmLabel: "Delete page" }))) return;
+    try { await adminApi.deletePage(p.id); setPages((prev) => prev.filter((x) => x.id !== p.id)); setEditing(null); say("ok", "Page deleted.", { label: "Undo", run: () => void putBack(p) }); }
     catch { say("err", "Could not delete the page."); }
+  }
+
+  /** Undo of a deleted page: the same page under the same address and id, so its design and its menu links find it again. */
+  async function putBack({ id, ...page }: Partial<Page>) {
+    try { const back = await adminApi.createPage(page, { id }); setPages((prev) => [...prev.filter((x) => x.id !== id), back]); say("ok", `“${page.title}” is back.`); }
+    catch (e) { say("err", friendlyError(e, "put the page back"), { label: "Try again", run: () => void putBack({ id, ...page }) }); }
   }
 
   // Pages whose search title or description is blank and could be written from the page itself.

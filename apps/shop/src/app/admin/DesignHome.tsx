@@ -83,6 +83,14 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
     return () => { on = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const known = !!books && !!pageList;
+  // The designer is large: its files are fetched while the owner looks at this page, so the button opens it at once.
+  useEffect(() => {
+    if (!known || (navigator as any).connection?.saveData) return;
+    const timer = setTimeout(() => { void import("./studio/StudioWorkspace").catch(() => { /* fetched again when it is opened */ }); }, 1500);
+    return () => clearTimeout(timer);
+  }, [known]);
+
   const pages = useMemo(() => pageRows(pageList || []), [pageList]);
   const published = publishedLine(live.at);
   // A starter is named as the picker names it; an older look keeps the name it was saved with.
@@ -99,7 +107,6 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const update = ws?.draft ? starterUpdate(ws.draft) : null;
 
   const shopIn = (design: any) => buildPreviewState(now, { ...normalizeDesign(design || {}, defaults), showUnderConstruction: false }, pageList || [], books || []);
-  const known = !!books && !!pageList;
   const liveState = useMemo(() => (known ? shopIn(live.design) : null), [known, live]); // eslint-disable-line react-hooks/exhaustive-deps
   const draftState = useMemo(() => (known && draftRow ? shopIn(ws!.draft) : null), [known, draftRow, ws]); // eslint-disable-line react-hooks/exhaustive-deps
 

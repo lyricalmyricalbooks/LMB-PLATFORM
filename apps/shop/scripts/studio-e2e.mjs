@@ -602,6 +602,38 @@ await check("your own colours: two clicks on any part, they show on the page as 
   if (!saved.args[0].design.heroPage.sections.some(s => s.settings?.colorSchemeId === "scheme-yours" && s.settings.ownColours?.background === "#24423a")) throw new Error("the colours weren't saved");
 }, "?starter=starter-gallery&starterPages=1");
 
+await check("before you publish: words made hard to read are said, Show me goes there, and once fixed it says all is well", desktop, async page => {
+  await previewReady(page);
+  const part = page.frameLocator("iframe").first().locator("[data-fm-section]").filter({ has: page.locator("[data-theme-field=title]") }).nth(1);
+  await part.scrollIntoViewIfNeeded();
+  await part.click({ position: { x: 6, y: 6 } });
+  await page.locator("[data-scheme-tile=yours]").click();
+  const code = page.locator(".studio-colour-code input"), result = page.locator("[data-publish-check]:not([data-publish-check=looking])");
+  const words = async colour => { await page.locator(".studio-colour-row", { hasText: "Words" }).locator(".studio-colour-line").click(); await code.fill(colour); await code.press("Enter"); };
+  await code.fill("#24423a"); await code.press("Enter");
+  await words("#2b4a42");
+  await savedByItself(page);
+  const publish = page.getByRole("button", { name: "Publish", exact: true });
+  await publish.click();
+  await page.locator("[data-publish-check=looking]").waitFor({ timeout: 5000 });
+  await result.waitFor({ timeout: 60000 });
+  if (shots) await page.screenshot({ path: `${shots}/publish-check.png` });
+  const said = await result.textContent();
+  if (!/hard to read on your home page\./.test(said)) throw new Error(`it said "${said}"`);
+  await result.getByRole("button", { name: "Show me" }).first().click();
+  await page.locator("[data-publish-check]").waitFor({ state: "detached", timeout: 5000 });
+  await page.locator(".studio-colour-row, .studio-inspector, [data-studio-element-inspector]").first().waitFor({ timeout: 5000 });
+  if (shots) await page.screenshot({ path: `${shots}/publish-check-shown.png` });
+  await part.click({ position: { x: 6, y: 6 } });
+  await page.locator("[data-scheme-tile=yours]").click();
+  await words("#f3ead7");
+  await savedByItself(page);
+  await publish.click();
+  await result.waitFor({ timeout: 60000 });
+  if (shots) await page.screenshot({ path: `${shots}/publish-check-ok.png` });
+  if (/hard to read/.test(await result.textContent())) throw new Error(`after the fix it still says "${await result.textContent()}"`);
+}, "?starter=starter-gallery&starterPages=1");
+
 await check("click a thing, change that thing: a button and a photo open their own short panel, with More choices under it", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first();
@@ -2242,15 +2274,14 @@ await check("The website check looks at the previewed page, shows a finding and 
   await dialog.locator('[data-health-id^="noname:"]').first().getByRole("button", { name: "Edit this part" }).click();
   await page.locator("[data-studio-element-inspector], [data-studio-panel='section-inspector'], .studio-inspector").first().waitFor({ timeout: 5000 });
   if (await page.locator(".studio-sidebar .studio-panel-context").isVisible()) throw new Error("Edit this part opened nothing");
-  // Publish says how the page checks out.
+  // Publish checks the pages that changed, and says nothing of what the live website already had.
   await page.keyboard.press("Escape");
   await showList(page);
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  const line = page.locator("[data-publish-health]");
-  await line.waitFor({ timeout: 5000 });
-  if (!/could work better for shoppers/.test(await line.textContent())) throw new Error(`publish line reads "${await line.textContent()}"`);
+  await page.locator("[data-publish-check='looking']").waitFor({ timeout: 5000 });
+  await page.locator("[data-publish-check]:not([data-publish-check='looking'])").waitFor({ timeout: 40000 });
 });
 
 await check("Check every page: audits each kind of page in a hidden preview, Stop works, Open this page switches the canvas", desktop, async page => {
@@ -2705,6 +2736,21 @@ await check("Pages shows the page being edited in the canvas, with unsaved words
   await page.locator(".studio-page-body .ql-editor").click();
   await page.keyboard.type(" Unsaved canvas words");
   await page.frameLocator("iframe").first().getByText("Unsaved canvas words").first().waitFor({ timeout: 10000 });
+});
+
+await check("Pages: a deleted page comes back whole with Undo, under the same id", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await rail(page, "Pages").click();
+  const before = await page.evaluate(() => JSON.parse(JSON.stringify(window.__studioFixture.pages.find(p => p.slug === "about"))));
+  await page.getByRole("button", { name: "Delete About" }).click();
+  await page.getByRole("button", { name: "Delete page", exact: true }).click();
+  const toast = page.locator("[data-studio-toast]", { hasText: "Page deleted" });
+  await toast.waitFor({ timeout: 5000 });
+  if (await page.evaluate(() => window.__studioFixture.pages.some(p => p.slug === "about"))) throw new Error("the page wasn't deleted");
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Edit About" }).waitFor({ timeout: 5000 });
+  const back = await page.evaluate(() => window.__studioFixture.pages.find(p => p.slug === "about"));
+  for (const key of ["id", "title", "body", "status"]) if (JSON.stringify(back[key]) !== JSON.stringify(before[key])) throw new Error(`${key} came back as ${JSON.stringify(back[key])}`);
 });
 
 await check("a page that loads after the draft changed still shows the unsaved draft", desktop, async page => {

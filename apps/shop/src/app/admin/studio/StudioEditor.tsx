@@ -120,8 +120,9 @@ import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCru
 import { StudioPlan, type PlanTab, type ScheduleApi } from "./StudioPlan";
 import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
 import { shopLanguageOf } from "../../features/site/shopLanguage";
-import { auditDocument, summarise, type HealthFinding } from "./healthAudit";
+import { auditDocument, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
+import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageCheck } from "./publishCheck";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaPickerContext } from "./mediaPicker";
 import { collectStrings, pickPatch, type UsagePlace } from "./mediaLibrary";
@@ -158,7 +159,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 // Connected text (a $dyn value or {{tokens}}) opens the inspector instead of being typed over in the preview.
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
-import { createPageCamera, PART_WIDTH, type PageCamera, type Snap } from "./pageCamera";
+import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import { previewPath } from "./previewPaths";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
 import type { WholePart } from "./StudioWholeSite";
@@ -1317,15 +1318,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setPublishedNow(true);
     if (workbench.open && workbench.tab === "health") setHealthRun(n => n + 1);
   }, [published]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The Publish confirmation says how the page in the preview checks out.
-  // null = not checked yet ("Checking the page…"); "failed" = the preview couldn't be checked.
-  const [publishHealthState, setPublishHealthState] = useState<ReturnType<typeof summarise> | "failed" | null>(null);
-  const publishHealth = publishHealthState === "failed" ? null : publishHealthState;
-  useEffect(() => {
-    if (confirmAction !== "publish") { setPublishHealthState(null); return; }
-    const found = runHealth();
-    setPublishHealthState(found ? summarise(found) : previewStatus === "loading" ? null : "failed");
-  }, [confirmAction, previewStatus]); // eslint-disable-line react-hooks/exhaustive-deps
   const openStructureItem = (item: StructureItem) =>
     openElement({ key: item.key, label: item.label, target: item.target, region: item.region || undefined }, true);
   const closeElement = () => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setMobilePanel("preview"); };
@@ -2880,6 +2872,31 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const shown = differingPage(published, design);
     return camera().page(previewPath(shown, { productSlug, collectionSlug, sharedPageSlug, pages }), pictureState.current(side === "live" ? published : designRef.current), wanted);
   };
+  /** What the changes make worse on the pages they touch, on a computer and a phone (publishCheck.ts). */
+  const checkChanges = async (wanted: () => boolean): Promise<NewProblem[]> => {
+    const live = everPublished ? normalizeForDiff(published) : null, draft = normalizeForDiff(designRef.current), options = { base: import.meta.env.BASE_URL, known: healthKnown() };
+    const differs = (key: string) => !live || !sameDesign(live[key], draft[key]);
+    const everywhere = [...new Set([...Object.keys(draft), ...Object.keys(live || {})])].some(key => differs(key) && !templates.some(t => t.id === key));
+    const checks: PageCheck[] = [];
+    for (const t of pagesToCheck(templates, t => differs(t.id), everywhere)) {
+      const path = previewPath(t, { productSlug, collectionSlug, sharedPageSlug, pages }), name = t.id === "heroPage" ? "home page" : t.id === "productPage" ? "product page" : /page$/i.test(t.label) ? t.label : `${t.label} page`;
+      for (const on of ["computer", "phone"] as const) {
+        const seen = (d: any) => camera().look(path, pictureState.current(d), on === "phone" ? 390 : PICTURE_WIDTH, (doc, win) => publishFindings(doc, win, { ...options, device: on === "phone" ? "mobile" : "desktop" }), wanted);
+        const found = await seen(designRef.current);
+        if (!wanted()) return [];
+        if (!found) throw new Error("page not drawn");
+        // The live page is only asked when the draft's has something: most changes break nothing.
+        checks.push({ page: { id: t.id, label: name }, on, draft: found, live: found.length && live ? await seen(published) || [] : [] });
+      }
+    }
+    return newProblems(checks);
+  };
+  const showNewProblem = (p: NewProblem) => {
+    setConfirmAction(null);
+    if (p.on.length === 1) setDevice(p.on[0] === "phone" ? "mobile" : "desktop");
+    const t = templates.find(x => x.id === p.page.id) || template, path = previewPath(t, { productSlug, collectionSlug, sharedPageSlug, pages });
+    if (p.finding.owner) fixSiteFinding(p.finding, { id: t.id, label: t.label, group: "Other", path }); else openSurface(t.id);
+  };
   // ── Workbench (3.0 phase 1) ──
   const changeRows = useMemo((): ChangeRow[] => {
     const past = hist.pastLabels ?? hist.past.map(() => "Edit");
@@ -3278,7 +3295,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {confirmAction === "publish" && <StudioPublish items={publishItems} firstTime={!everPublished} picture={publishPicture}
         sample={sample.text} onFixSample={() => { setConfirmAction(null); const next = yours.find(i => !i.done && i.id !== "look"); if (next) goYours(next); else if (sample.partId) openSectionAnywhere(sample.partId); }}
         warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version the designer saw, so they may miss changes made elsewhere." : null}
-        health={publishHealth?.issues ? { text: `${publishHealth.issues === 1 ? "One thing" : `${publishHealth.issues} things`} on this page could work better for shoppers.`, onReview: () => { setConfirmAction(null); openHealth(); } } : null}
+        check={checkChanges} onFix={showNewProblem}
         busy={busy !== null && busy !== "draft"} onSchedule={() => { setConfirmAction(null); openPlan("calendar", ""); }} onTry={() => { setConfirmAction(null); openPlan("try"); }} trying={trying}
         onPublish={() => { setConfirmAction(null); void publish(); }} onClose={() => setConfirmAction(null)} />}
       <Dialog open={confirmAction === "discard"} onClose={() => setConfirmAction(null)} title="Discard this draft?">

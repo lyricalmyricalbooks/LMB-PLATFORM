@@ -15,6 +15,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { createGzip } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { build, loadConfigFromFile } from "vite";
@@ -24,20 +25,24 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".wasm": "application/wasm" };
 
 /** The admin fixture as a minified build; only its development sign-in door stays open. */
-export async function buildFixture(out, pages = ["admin-fixture.html"]) {
-  const { config } = await loadConfigFromFile({ command: "build", mode: "production" }, path.join(root, "vite.config.ts"), root);
+export async function buildFixture(out, pages = ["admin-fixture.html"], from = root) {
+  const { config } = await loadConfigFromFile({ command: "build", mode: "production" }, path.join(from, "vite.config.ts"), from);
   const plugins = config.plugins.flat(Infinity).filter((p) => p && !["spa-fallback-base", "canonical-host", "preload-shop-chrome"].includes(p.name));
-  await build({ ...config, root, plugins, configFile: false, logLevel: "error", define: { "import.meta.env.DEV": "true" },
-    build: { outDir: out, emptyOutDir: true, minify: process.env.SPEED_NAMES ? false : undefined, rolldownOptions: { input: pages.map((p) => path.join(root, p)) } } });
+  await build({ ...config, root: from, plugins, configFile: false, logLevel: "error", define: { "import.meta.env.DEV": "true" },
+    build: { outDir: out, emptyOutDir: true, minify: process.env.SPEED_NAMES ? false : undefined, rolldownOptions: { input: pages.map((p) => path.join(from, p)) } } });
   return out;
 }
 
-export async function serve(dir) {
+/** `app`: the page any address without its own file opens, as the live website does. */
+export async function serve(dir, app) {
   const server = http.createServer((req, res) => {
-    const file = path.join(dir, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)));
+    let file = path.join(dir, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)));
+    if (app && file.startsWith(dir) && !path.extname(file)) file = path.join(dir, app);
     if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
-    fs.createReadStream(file).pipe(res);
+    // Compressed, as Firebase Hosting sends it.
+    const zip = app && /\.(html|js|css|svg|json)$/.test(file);
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", ...(zip ? { "content-encoding": "gzip" } : {}), ...(app && file.includes("/assets/") ? { "cache-control": "max-age=31536000" } : {}) });
+    if (zip) fs.createReadStream(file).pipe(createGzip()).pipe(res); else fs.createReadStream(file).pipe(res);
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   return { base: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
