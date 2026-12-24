@@ -59,6 +59,8 @@ export const NETWORK_ROUTES = Object.freeze({
   "GET /api/plans": "plans",
   // Who sent an invite link (Refer a shop): a shop's public name, read on every visit through one.
   "GET /api/invite": "plans",
+  // One count for each visit to the public website (visits.js).
+  "POST /api/visit": "plans",
   "POST /api/signin-link": "signinLink",
   "POST /api/code/send": "signinLink",
   "POST /api/code/check": "codeCheck",

@@ -218,11 +218,22 @@
                 <div><h1 class="rp-page-title" id="h-today">Today</h1><p id="today-line" aria-live="polite">Loading…</p></div>
                 <div class="cr-hello-side"><button type="button" class="rp-btn rp-btn-secondary" id="samples-on" hidden>See it with sample shops</button><a class="rp-btn rp-btn-secondary" id="street-all" href="#shops" hidden>All shops</a></div>
               </div>
+              <div class="rp-page-header" hidden></div>
               <div id="street"></div>
               <div class="cr-now">
                 <div class="cr-tile cr-todo-tile"><h2 id="todo-title">To do</h2><div id="needs"></div></div>
                 <div id="today-side"></div>
               </div>
+            </section>
+
+            <section data-page="live" class="cr-live" aria-labelledby="h-live" hidden>
+              <div class="cr-live-top"><h1 id="h-live" tabindex="-1">colophon</h1><span class="cr-day-live"><i aria-hidden="true"></i>Live</span><time id="live-time"></time><a class="cr-live-close" href="#today" id="live-close">Close</a></div>
+              <div class="cr-live-body" id="live-body"></div>
+            </section>
+
+            <section data-page="growth" aria-labelledby="h-growth" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-growth">Today</h1><p class="rp-page-desc" id="growth-line">From a first look at the website to a first sale.</p></div></div>
+              <div id="growth"></div>
             </section>
 
             <section data-page="test-lab" aria-labelledby="h-test-lab" hidden>
