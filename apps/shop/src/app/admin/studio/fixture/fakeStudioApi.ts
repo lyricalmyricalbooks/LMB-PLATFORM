@@ -21,6 +21,8 @@ export type StudioFixture = {
   saveError?: any;
   /** Scheduled publishes and campaigns (themeSchedule) and the scheduler's last run. */
   schedule?: any[]; schedulerLastRunAt?: string | null;
+  /** "Try it first" tests, newest first; `design` is the new look. */
+  tryouts?: any[];
   remoteSave?: (draft: any, options?: { publish?: boolean }) => void;
 };
 
@@ -103,6 +105,22 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
     },
     cancelThemeSchedule: async (id: string) => { record("cancelThemeSchedule", id); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, status: "cancelled" } : e)); },
     endCampaignNow: async (id: string) => { record("endCampaignNow", id); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, endAt: new Date().toISOString() } : e)); },
+    changeThemeSchedule: async (id: string, to: any) => { record("changeThemeSchedule", id, to); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, ...clone(to) } : e)); },
+    scheduledDesign: async (id: string) => { const e = (fixture.schedule || []).find(x => x.id === id); return { design: clone(e?.design), back: clone(e?.revertDesign) }; },
+    tryouts: {
+      list: async () => (fixture.tryouts || []).map(({ design: _d, ...rest }) => clone(rest)),
+      design: async () => clone((fixture.tryouts || []).find(t => t.state === "running")?.design),
+      start: async ({ name, design }: any) => {
+        record("tryouts.start", name);
+        fixture.tryouts = [{ id: `try${(fixture.tryouts || []).length + 1}`, name, design: clone(design), state: "running", startedAt: new Date().toISOString(), seenA: 0, seenB: 0, boughtA: 0, boughtB: 0 }, ...(fixture.tryouts || [])];
+      },
+      finish: async (id: string, keep: string) => {
+        record("tryouts.finish", id, keep);
+        const test = (fixture.tryouts || []).find(t => t.id === id);
+        if (keep === "new" && test) fixture.settings.design = clone(test.design);
+        fixture.tryouts = (fixture.tryouts || []).map(t => (t.id === id ? { ...t, state: keep === "new" ? "kept-new" : "kept-old", endedAt: new Date().toISOString() } : t));
+      },
+    } as any,
     getSchedulerStatus: async () => (fixture.schedulerLastRunAt ? { lastRunAt: fixture.schedulerLastRunAt } : null),
     revokePreviewLink: async (token: string) => { record("revokePreviewLink", token); fixture.previewLinks = (fixture.previewLinks || []).filter(l => l.token !== token); },
     saveThemeVersion: async (kind: string, label: string, design: any) => {

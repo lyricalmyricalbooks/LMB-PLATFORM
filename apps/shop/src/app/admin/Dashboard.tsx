@@ -67,7 +67,7 @@ import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation"
 import { useAdminAppManifest } from "./adminApp";
 import { shopNameFromSettings, wordmarkWords } from "../features/site/shopIdentity";
 import { adminWordsFor, currentSells } from "./sells";
-import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
+import { SELLS_CHANGED_EVENT, SELLS_MAKERS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
@@ -364,20 +364,24 @@ export function Dashboard() {
   const [sellsAnswer, setSellsAnswer] = useState<string | null>(null);
   useEffect(() => {
     if (!user) return;
-    Promise.resolve().then(() => adminApi.getFirstWeek()).then((doc) => { setSellsAnswer(currentSells(doc)); setSellsProducts(doc?.sellsProducts === true); setLeadSide(leadSideOf(doc)); }).catch(() => {});
+    Promise.resolve().then(() => adminApi.getFirstWeek()).then((doc) => { setSellsAnswer(currentSells(doc)); setSellsProducts(doc?.sellsProducts === true); setSellsMakers(doc?.sellsMakers === true); setLeadSide(leadSideOf(doc)); }).catch(() => {});
   }, [user]);
   // A services shop that also sells a few products (Settings › What you sell) keeps the full menu.
   const [sellsProducts, setSellsProducts] = useState(false);
+  // A shop selling other people's work for a share keeps the Shares tab, whatever it sells.
+  const [sellsMakers, setSellsMakers] = useState(false);
   // A shop doing both leads its menu with what most customers come for (shop types plan, part 2).
   const [leadSide, setLeadSide] = useState<LeadSide>("services");
   useEffect(() => {
     const on = (e: Event) => setSellsAnswer(String((e as CustomEvent).detail || "") || null);
     const onProducts = (e: Event) => setSellsProducts((e as CustomEvent).detail === true);
+    const onMakers = (e: Event) => setSellsMakers((e as CustomEvent).detail === true);
     const onLead = (e: Event) => setLeadSide((e as CustomEvent).detail === "products" ? "products" : "services");
     window.addEventListener(SELLS_CHANGED_EVENT, on);
     window.addEventListener(SELLS_PRODUCTS_CHANGED_EVENT, onProducts);
+    window.addEventListener(SELLS_MAKERS_CHANGED_EVENT, onMakers);
     window.addEventListener(LEAD_SIDE_CHANGED_EVENT, onLead);
-    return () => { window.removeEventListener(SELLS_CHANGED_EVENT, on); window.removeEventListener(SELLS_PRODUCTS_CHANGED_EVENT, onProducts); window.removeEventListener(LEAD_SIDE_CHANGED_EVENT, onLead); };
+    return () => { window.removeEventListener(SELLS_CHANGED_EVENT, on); window.removeEventListener(SELLS_PRODUCTS_CHANGED_EVENT, onProducts); window.removeEventListener(SELLS_MAKERS_CHANGED_EVENT, onMakers); window.removeEventListener(LEAD_SIDE_CHANGED_EVENT, onLead); };
   }, []);
   // A services shop (a salon, a studio, a tutor) gets the calendar-and-clients menu (riso/nav.ts SERVICES_WEBSITE_SIDE);
   // one that sells products too gets both, led by what most customers come for.
@@ -386,7 +390,6 @@ export function Dashboard() {
   const ADMIN_MENU = adminMenu(COMBINED, menuKind, leadSide);
   // Bookings (beta): shown only once the platform's control room turned it on for this shop (platform/features).
   const bookingsOn = useBookingsOn(!!user);
-  // Bookkeeping › Artist payouts is a book shop's (or a mixed one's); other shops never see the tab.
   // Ways to sell (beta): a page shows once the platform turned its way on and the owner switched it on in Settings.
   const waysOn = useWaysOn(!!user);
   // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
@@ -403,7 +406,8 @@ export function Dashboard() {
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
   const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
-    ...(hasPublisherTools(sellsAnswer) ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
+    // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
+    ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
     ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
   // Product addresses follow the same answer: /products/<slug> in a shop that doesn't sell books (lib/productHref.ts).

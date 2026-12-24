@@ -51,6 +51,12 @@ describe("tax date reminders", () => {
     expect((await run({ setup: ca, now: "2027-01-25T13:00:00Z", taxCenter: { salesTaxReturns: { [id.replace("sales:", "")]: { filedAt: "2027-01-10" } } } })).n).toBe(0);
   });
 
+  it("writes about year-end slips once a maker is paid a royalty or for their work, not for goods", async () => {
+    const paid = (kind) => ({ makers: { "ana ruiz": { kind } } });
+    expect((await run({ now: "2027-02-22T13:00:00Z", taxCenter: paid("royalty") })).sent[0].subject).toContain("Year-end slips for the people you paid in 2026");
+    expect((await run({ now: "2027-02-22T13:00:00Z", taxCenter: paid("goods") })).n).toBe(0);
+  });
+
   it("never writes about income tax before the owner said what they run, and keeps no mark when the email failed", async () => {
     expect((await run({ now: "2027-04-24T13:00:00Z", taxCenter: {} })).n).toBe(0);
     const me = { incomeTax: { runs: "me", since: "2026-12-24" } };

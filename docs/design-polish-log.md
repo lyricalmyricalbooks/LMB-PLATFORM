@@ -453,3 +453,34 @@ Look and wording only; no button moved.
 - Stockists: three of four shops get the same mint circle.
 - Apps: its tabs are 36px where a page's tabs are 31px; other Settings pages' tabs are the same, so it needs one decision.
 - To-do: "Show all" is a bare word beside pill buttons.
+
+## 24 December 2026 (desktop only, Marketing, stock, invoices and Settings)
+
+**Screens reviewed** (shop admin fixture with busy data, desktop 1440; Marketing at 1280 and 1600 too, phone glanced at): Home, Campaign
+links, Discounts, Gift cards, Newsletter, Launches, Products, Collections, Messages, Customers, Count, Stock and sales, Invoices, Quotes,
+Repeating, and Settings › Your shop, Move your shop, Emails, Team, Plan & billing, Refer a shop, Shipping, Payments,
+Sales tax, Google, Your data, Close shop. Tax & Bookkeeping, order pages and Studio left to the threads working on them.
+
+**Fixed** (one PR)
+- Marketing: Campaign links made it nine tabs, and Sales channels dropped to a second line on every Marketing page. A row of nine
+  goes without its pictures below 1600 wide, and sits closer below 1400, so it stays on one line from 1280 up.
+- Circles of initials (Invoices, Quotes, Repeating, Customers, Team): the next circle cut into the letters; they overlap
+  less, and lilac and sky tiles have the same ring as the others.
+- Count: the colour key was black and grey under a blue bar; it matches. Counts were in typewriter type with slashed
+  zeros. "copies" in a shop that sells no books reads "items". Low stock at lines up with the box beside it.
+- Products: "2 left" sat short of the edge where "21 left" reached it; they line up on the right.
+- Settings › Shipping: prices read "$8.00"; they show the shop's currency ("CA$8.00"), in profiles, zones and rates too.
+- Emails: the order email's picture ended in a blank white strip; it fills its tile.
+- Your shop: the clock read "America/Toronto"; it reads "Eastern Time, Toronto" (from the shop's own zone). "Required"
+  was in typewriter type; the designer link now looks like a link.
+- Google and Your data: folded cards had small type and a thin outline; they match the cards beside them. Recent handled
+  requests had the browser's own triangle.
+- Payments and messages about email said "Email sender"; the page is called Emails. The test sale's tick boxes are rounded.
+- Newsletter: "Stop it from going" lines up with the buttons above it.
+
+**Noticed, left for later**
+- Payments still says "Stripe publishable key is invalid", "test secret key" and "Check webhook": needs plain words.
+- Shipping: "from CA$8.00" floats in the middle of the wide tile, beside the drawing.
+- Emails: the sample email is headed "Your Press" in a shop with another name (in the preview pages).
+- Invoices and Quotes: "not a stockist" repeats on most rows. Count's three shares can add up to 101%.
+- Your shop: YouTube and Mastodon each sit alone on a row.

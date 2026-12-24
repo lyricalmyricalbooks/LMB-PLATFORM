@@ -251,13 +251,28 @@ export function formsSummary(website, messages) {
 }
 
 /**
+ * Products › Launches (24 December 2026): how many launches still ahead let people buy early, how many products have
+ * launched, how many of those had early access, and the most people who waited for one. Counts only, never a name or an
+ * email. `records` are the shop's `launches/{product}` lines (apps/shop/functions/launches.js).
+ */
+export function launchHistory(products, records) {
+  const done = (records ?? []).filter((r) => r?.launchedAt);
+  return {
+    earlyAhead: (products ?? []).filter((p) => p?.comingSoon === true && p.launchAt && p.early?.round && Number(p.early.minutes) > 0).length,
+    launched: done.length,
+    launchedEarly: done.filter((r) => r.early?.openedAt).length,
+    mostWaited: done.reduce((most, r) => Math.max(most, Number(r.waited) || 0), 0),
+  };
+}
+
+/**
  * Products, round two (plan https://claude.ai/artifact/RY6a8Hz6V1qy5XpqrEQU8d, step 18): how many products have a
  * product kind (and how many the owner picked rather than the editor's suggestion), the shop's collections (hand-picked
  * or self-filling, shown or hidden), tags, hand-picked "Goes well with", launches still ahead, limits per order, own
  * running-low points, and saves made in the product table or the list's quick changes (History lines `table_edit`,
  * `quick_edit`). So "my collection is empty" or "the launch didn't happen" reads at once. Null with no products.
  */
-export function productsRound2Summary(products, website, history, now) {
+export function productsRound2Summary(products, website, history, now, records = []) {
   const list = (products ?? []).filter(Boolean);
   const collections = Array.isArray(website?.collections) ? website.collections.filter((c) => c && typeof c.id === "string") : [];
   if (!list.length && !collections.length) return null;
@@ -281,6 +296,7 @@ export function productsRound2Summary(products, website, history, now) {
     launchesAhead: ahead.length,
     nextLaunch: ahead[0] ?? null,
     launchesPassed: launches.length - ahead.length,
+    ...launchHistory(list, records),
     limited: list.filter((p) => has(p.maxPerOrder) || (Array.isArray(p.variants) && p.variants.some((v) => v && has(v.maxPerOrder)))).length,
     ownLowPoint: list.filter((p) => has(p.lowStockAt)).length,
     tableSaves: saves("table_edit").length,
@@ -337,6 +353,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         for (const type of ["table_edit", "quick_edit"]) history.push(...(await shopData.find(shopId, "audit-log", { where: [["type", "==", type]], limit: MAX_HISTORY })).map((d) => d.data));
         const sinceCodes = new Date(nowMs - CODE_DAYS * DAY).toISOString();
         const codes = (await shopData.find(shopId, "emailLog", { where: [["at", ">=", sinceCodes]], limit: MAX_LOG, select: ["at", "kind", "status"] })).map((d) => d.data).filter((d) => d?.kind === "signInCode");
+        const launches = (await shopData.find(shopId, "launches", { limit: MAX_PRODUCTS })).map((d) => d.data);
         const counters = (await shopData.find(shopId, "analytics", { where: [["date", ">=", dayKey(new Date(nowMs - AI_DAYS * DAY))]], limit: AI_DAYS + 1 })).map((d) => d.data);
         return {
           shopId,
@@ -360,7 +377,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             // Coming-soon page (plan phase 5): whether the wall is up, its look, and the opening date and email box.
             comingSoon: comingSoonSummary(website),
             // Products, round two (step 18): kinds, collections, tags, launches, limits and table saves.
-            productsRound2: productsRound2Summary(products, website, history, new Date(nowMs)),
+            productsRound2: productsRound2Summary(products, website, history, new Date(nowMs), launches),
             accounts: accountsSummary(website, await shopData.find(shopId, "customers", { limit: MAX_ACCOUNTS, select: ["uid"] }), codes),
           },
         };
@@ -393,21 +410,22 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
 
     /**
      * Products, round two across every live shop with a website (step 18): how many products have a kind, and how many
-     * shops use collections, launches, limits and the product table. A shop that can't be read is named, not fatal.
+     * shops use collections, launches, early access, limits and the product table. A shop that can't be read is named, not fatal.
      */
     async productFeatures(claims) {
       const nowMs = now().getTime();
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, limits: 0, table: 0, tags: 0, accounts: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0 };
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
           const products = (await shopData.find(row.shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
           const website = await shopData.get(row.shopId, "settings/website");
           const history = (await shopData.find(row.shopId, "audit-log", { where: [["type", "==", "table_edit"]], limit: 1 })).map((d) => d.data);
-          const s = productsRound2Summary(products, website, history, new Date(nowMs));
+          const launches = (await shopData.find(row.shopId, "launches", { limit: MAX_PRODUCTS })).map((d) => d.data);
+          const s = productsRound2Summary(products, website, history, new Date(nowMs), launches);
           totals.shops += 1;
           if ((await shopData.find(row.shopId, "customers", { limit: 1, select: ["uid"] })).length) totals.accounts += 1;
           if (!s) return;
@@ -415,6 +433,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           totals.withKind += s.withKind;
           if (s.collections) totals.collections += 1;
           if (s.launchesAhead) totals.launches += 1;
+          if (s.earlyAhead || s.launchedEarly) totals.early += 1;
           if (s.limited) totals.limits += 1;
           if (s.tableSaves) totals.table += 1;
           if (s.tags) totals.tags += 1;

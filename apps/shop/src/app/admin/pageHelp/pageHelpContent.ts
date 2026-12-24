@@ -581,10 +581,12 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/artists": {
-    intro: BOOKKEEPING_INTRO + " Artist payouts is what you owe each artist from their books' sales.",
+    intro: BOOKKEEPING_INTRO + " Shares is what you owe the people whose work you sell.",
     parts: [
-      { title: "Owed to artists", text: "The total you owe right now.", at: ["Owed to artists"], booksOnly: true },
-      { title: "Each artist", text: "Copies sold, their share and what's owed. Click one to settle.", at: ["Artist", TABLE], booksOnly: true },
+      { title: "Owed to makers", text: "The total you owe right now, and who it goes to. Pay everyone at once here.", at: ["Owed to makers"] },
+      { title: "Year-end slips", text: "Who needs a tax slip, which box the amount goes in, and what is missing.", at: ["Year-end slips"] },
+      { title: "Everyone", text: "What each person earned and was paid. Click a name for their payments, products and details.", at: ["Everyone"] },
+      { title: "Send statements", text: "Email each person what sold, their share and what is owed.", at: ["Send statements"] },
     ],
   },
   "stockroom/bills": {
@@ -596,12 +598,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/bkreports": {
-    intro: BOOKKEEPING_INTRO + " Reports gives you the big picture and the year-end pack.",
+    intro: BOOKKEEPING_INTRO + " Reports lays your records out to read, print or download.",
     parts: [
-      { title: "Balance sheet", text: "What you own and owe on any day.", at: ["Balance sheet"] },
-      { title: "Cash flow, next 90 days", text: "What's coming in and going out, week by week.", at: ["Cash flow, next 90 days"] },
-      { title: "Coming up", text: "Invoices, bills and tax due soon.", at: ["Coming up"] },
-      { title: "Tax pack", text: "Every record and receipt for the year, ready for your accountant.", at: ["Tax pack", "Download tax pack"] },
+      { title: "Pick a report", text: "Profit, what you own and owe, tax and your records. It opens beside the list.", at: ["The year", "For tax"] },
+      { title: "Spreadsheet or Print", text: "Take the report on the page with you. Pick another year at the top.", at: ["Spreadsheet", "Print"] },
+      { title: "Tax pack", text: "Every report, record and receipt for the year in one file.", at: ["Get the tax pack"] },
     ],
   },
   "stockroom/intel": {

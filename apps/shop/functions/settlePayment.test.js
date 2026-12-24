@@ -128,3 +128,15 @@ test('a missing order is reported, not created', async () => {
   expect(await app.settlePayment('nope', { provider: 'Stripe', message: 'paid' })).toEqual({ paid: false, reason: 'missing' });
   expect(app.docs.orders.nope).toBeUndefined();
 });
+
+test('a paid order is counted once for the look its shopper saw (Try it first), and never decides the payment', async () => {
+  const seen = { acquisition: { source: 'direct', tryout: 'abcdefgh12:B' } };
+  const app = shop(order(seen), { designTests: { abcdefgh12: { status: 'running', boughtB: 0 } } });
+  await app.settlePayment('o1', { provider: 'Stripe', message: 'paid' });
+  await app.settlePayment('o1', { provider: 'Stripe', message: 'paid' });
+  expect(app.docs.designTests.abcdefgh12.boughtB).toEqual({ inc: 1 });
+  // The test is gone: the order is paid all the same.
+  const gone = shop(order(seen));
+  expect(await gone.settlePayment('o1', { provider: 'Stripe', message: 'paid' })).toMatchObject({ paid: true });
+  expect(gone.docs.designTests).toBeUndefined();
+});

@@ -4,7 +4,7 @@ import { peopleCsv } from "./launchesApi";
 
 const NOW = Date.parse("2026-12-24T18:00:00Z");
 it("says a launch's day and how far off it is", () => {
-  expect(`${dayWords("2027-01-15T15:00:00Z", NOW)}, ${clockWords("2027-01-15T15:00:00Z")}`).toBe("Friday, January 15, 10 am");
+  expect(`${dayWords("2027-01-15T15:00:00Z", NOW)}, ${clockWords("2027-01-15T15:00:00Z")}`).toBe("Friday, January 15, 10\u00a0am");
   expect(untilWords("2027-01-15T15:00:00Z", NOW)).toBe("in 22 days");
   // The shop's calendar decides, not 24 hours: late tonight is today, early tomorrow is tomorrow.
   expect(untilWords("2026-12-25T04:59:00Z", NOW)).toBe("today");

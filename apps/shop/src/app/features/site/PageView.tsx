@@ -10,6 +10,7 @@ import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { TemplateSections, GlobalSections, SectionList } from "../../components/sectionRender";
 import { isPost, postCover, postDate, postExcerpt, postScheduled, postTags } from "./blogPosts";
 import { SectionPageContext } from "../../components/sectionCopy";
+import { showsPageWords } from "./pageWords";
 import { CurrentPageContext, PageContentSection } from "../../components/SectionComponents";
 import { policyPageFor } from "./policyPages";
 import { getCopy } from "./storeCopy";
@@ -142,7 +143,7 @@ export function PageView() {
   const surfaceId = perPageSurface?.sections?.length ? `page:${slug}` : "page";
   // Once a "Page content" section is in the stack, it renders the title/text
   // (so it can be moved and styled in Studio) and the fixed body is skipped.
-  const hasContentSection = (rawDesign?.[surfaceId]?.sections || []).some((s: any) => s?.type === "PageContentSection");
+  const hasContentSection = (rawDesign?.[surfaceId]?.sections || []).some(showsPageWords);
   const hidePageBody = !!perPageSurface?.hidePageBody || hasContentSection;
   // "theme" chrome renders the page in the storefront's colors/wordmark;
   // default "classic" keeps the original white editorial page.

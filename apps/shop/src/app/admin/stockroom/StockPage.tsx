@@ -217,7 +217,7 @@ export function StockPage({ bookId, load = stockroomApi.load, onOpen, isPage }: 
       {publisher && <BreakEvenCard item={item} book={book} />}
       <PlacesCard bookId={item.id} book={book} state={state} onSaved={read} />
       {(publisher || item.authorHeld > 0) && <AuthorCopiesCard bookId={item.id} book={book} state={state} onSaved={read} />}
-      {(publisher || ((state as Record<string, any>).artistPayouts || []).length > 0) && <AuthorMoneyCard bookId={item.id} book={book} state={state} onSaved={read} />}
+      {(publisher || (book?.profitTiers || []).length > 0 || ((state as Record<string, any>).artistPayouts || []).length > 0) && <AuthorMoneyCard bookId={item.id} book={book} state={state} onSaved={read} />}
     </>} />;
   }
   const currency = String((records.books[0] as Record<string, any> | undefined)?.currency || SHOP_CURRENCY);

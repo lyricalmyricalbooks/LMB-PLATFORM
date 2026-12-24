@@ -138,7 +138,7 @@ export function PrivacyRequestsCard({ beside }: { /** The tile beside the reques
         </SelectField>
       </div>
       {done.length > 0 && (
-        <details style={{ marginTop: 12 }}>
+        <details className="rp-howto" style={{ marginTop: 12 }}>
           <summary>Recent handled requests</summary>
           <ul className="st-rows">{done.map(row)}</ul>
         </details>

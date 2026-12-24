@@ -22,6 +22,7 @@ import { ChevronLeft, Tag, X, AlertCircle, CreditCard, Package, CheckCircle2, Lo
 import { m } from "motion/react";
 import { adminApi } from "./admin/api";
 import { publicApi } from "./lib/publicApi";
+import { withTryout } from "./features/site/tryout";
 import { abandonedCartApi, funnelApi } from "./lib/commerce";
 import { ga4Items, ga4Once } from "./lib/ga4";
 import { friendCode } from "./lib/friendLink";
@@ -344,11 +345,11 @@ export function Checkout() {
         const file = await currentStorefrontData(fetchStorefrontDataFile, publicApi.getCatalogVersion, { fresh: true });
         const [profiles, siteSettings, bookList] = file ? await Promise.all([
           shippingProfilesFrom(file) || adminApi.getShippingProfiles(),
-          publicApi.publicSettingsFrom(file.settings as any),
+          withTryout(publicApi.publicSettingsFrom(file.settings as any)),
           file.books as any[],
         ]) : await Promise.all([
           adminApi.getShippingProfiles(),
-          adminApi.getPublicSettings() as Promise<any>,
+          (adminApi.getPublicSettings() as Promise<any>).then(s => withTryout(s)),
           // Same ID-ordered reader as the shop, so books saved without createdAt are not missing here.
           loadCatalog((size, cursor) => adminApi.getStorefrontBooks(size, cursor))
         ]);

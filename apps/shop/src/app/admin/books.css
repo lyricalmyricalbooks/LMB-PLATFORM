@@ -115,7 +115,7 @@
 .bk-card .bk-quick:not(:hover, :focus-visible) { border-color: transparent; text-decoration-color: transparent; }
 .bk-card-by { grid-column: 1 / -1; overflow: hidden; margin-bottom: 3px; font-size: var(--rp-text-sm); line-height: 1.35; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .bk-card-price { font-size: 14.5px; font-variant-numeric: tabular-nums; }
-.bk-card-left { padding-right: 8px; font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.bk-card-left { justify-self: end; padding-right: 8px; font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
 .bk-card-why { grid-column: 1 / -1; padding: 4px 8px 4px 0; font-size: var(--rp-text-sm); line-height: 1.35; color: var(--rp-text-muted); }
 @media (max-width: 1180px) {
   .bk-bar { flex-wrap: wrap; border-radius: var(--rp-radius-lg); }

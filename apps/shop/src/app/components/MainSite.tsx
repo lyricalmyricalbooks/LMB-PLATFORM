@@ -31,9 +31,11 @@ import { storefrontCategories } from "../features/site/headerPieces";
 import { collectionForSlug } from "../features/site/categoryMembership.mjs";
 import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES, siteCorner } from "../features/site/designTokens";
+import { pageGridOn } from "../features/site/pageGrid";
+import { SHOP_PHOTO_AFTER, ShopGridPhoto, shopGridPhotoOn } from "../features/site/ShopGridPhoto";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
-import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
+import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, shopFilterBarWords, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
 import { schemeButtonColors } from "../features/site/colorSchemes";
@@ -543,6 +545,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     () => filteredItems.slice(0, visibleCount(filteredItems.length, pageSize, shownCount)),
     [filteredItems, pageSize, shownCount],
   );
+  // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
+  const gridPhoto = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
+    ? <ShopGridPhoto design={storefrontDesign} /> : null;
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
   const showMoreRef = useRef<HTMLDivElement>(null);
@@ -690,8 +695,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
   // So does the page's heading: a category page is named by its category (Category Header below), never "All gear" above it.
   const namedCategory = onCollectionRoute && !!activeCategory && activeCategory !== "ALL";
-  const catalogTitle = namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
-  const catalogIntro = !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
+  // "Plain words" filters stand on the heading's line everywhere, so there a category page's own name takes that line.
+  const categoryOnLine = namedCategory && onCollectionRoute && shopFilterBarWords(storefrontDesign) && !(activeCategory as any)?.imageUrl;
+  const catalogTitle = categoryOnLine ? catNameForSEO(activeCategory) : namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
+  const catalogIntro = categoryOnLine ? String(collectionIntro(activeDesign, collectionSlug, activeCategory) || "").trim() : !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
   const filterBarCounts = shopFilterBarCounts(storefrontDesign);
   const filterBarInStock = shopFilterBarInStock(storefrontDesign);
   // Parts with nothing to show stay out (plan "Starters on a real shop", idea 3): with no category to pick, an "All" chip
@@ -812,7 +819,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       // Heading + count, with the filter bar beside them when the buttons follow the title.
       const headingBar = buttonsWithTitle ? filterBar : null;
       const heading = (catalogTitle || storefrontDesign?.showCatalogCount || headingBar || catalogIntro) ? (
-      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
+      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" data-collection-page={categoryOnLine && activeCategory.collection?.id || undefined} className={`fm-catalog-top flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
         {(catalogTitle || storefrontDesign?.showCatalogCount) && (
           <div className="flex items-baseline flex-wrap gap-4">
             {catalogTitle && <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{catalogTitle}</h1>}
@@ -899,7 +906,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 {collectionSlug === "all" && !catalogTitle && !namedCategory && <h1 className="sr-only">{getCopy(activeDesign, "navShopLabel")}</h1>}
                 {piece(p.id, heading, "heading")}
                 {buttonsWithTitle && piece("categories", chips, "chips")}
-                {piece(p.id, categoryHeader, "category")}
+                {!categoryOnLine && piece(p.id, categoryHeader, "category")}
               </Fragment>
             );
           case "categories":
@@ -931,7 +938,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 </p>
               )}
 
-              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={`fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
+              <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" data-shop-layout={shopPageLayout(storefrontDesign) || undefined} className={`fm-shop-grid grid ${mobileColsClass} ${desktopColsClass}`} style={shopPageLayout(storefrontDesign) === "ruled" ? { gap: 0 } : pageGridOn(storefrontDesign) ? undefined : { gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
                 {shownItems.map((item: any, index: number) => {
                   const slug = getBookSlug(item);
                   const stock = item.stockLevel ?? 999;
@@ -950,8 +957,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   })();
                   const wished = isWished(item.id);
                   return (
+                    <Fragment key={item.id || index}>
+                    {gridPhoto && index === SHOP_PHOTO_AFTER && gridPhoto}
                     <m.article
-                      key={item.id || index}
                       initial={skipEntrance ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={(storefrontDesign?.enableAnimations ?? true)
@@ -1204,6 +1212,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                         </button>
                       )}
                     </m.article>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -1286,7 +1295,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             />
           </main>
         ) : (
-        <main className="mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main className="fm-shop-main mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* The shop page's own sections with the products among them (Studio › Shop page) */}
           <ProductPartsContext.Provider value={{ ShopMainSection: drawShopProducts() }}>
           <SectionPageContext.Provider value={categoryContext}>

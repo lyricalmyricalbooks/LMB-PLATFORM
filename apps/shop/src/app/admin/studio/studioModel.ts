@@ -8,6 +8,7 @@ import { SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/se
 import { designEqual } from "../../features/site/designEqual";
 import { upgradeDesign } from "../../features/site/designFormat";
 import { designWithParts } from "../../features/site/pageParts";
+import { showsPageWords } from "../../features/site/pageWords";
 export { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock, type StudioBlock };
 
 /** `label` is the owner's own name for a section in Studio; shoppers never see it. */
@@ -175,7 +176,7 @@ export const isPageTemplateId = (id: string) => id === "page" || id.startsWith("
  * section at the same place (the end), so the page looks the same and the text can then be reordered.
  */
 export function withPageText(list: Section[], templateId: string, defaults: Record<string, any> = {}): Section[] {
-  if (!isPageTemplateId(templateId) || list.some(s => s.type === "PageContentSection")) return list;
+  if (!isPageTemplateId(templateId) || list.some(showsPageWords)) return list;
   return [...list, makeSection("PageContentSection", defaults)];
 }
 

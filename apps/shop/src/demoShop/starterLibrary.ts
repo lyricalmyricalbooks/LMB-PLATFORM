@@ -25,6 +25,7 @@ export const STARTER_INFO: Record<string, { kinds: StarterKind[]; bestFor: strin
   "starter-expedition": { kinds: ["products"], bestFor: ["Outdoor and camping", "Sports equipment", "A wide range"], sells: "clothing" },
   "starter-ritual": { kinds: ["products"], bestFor: ["Make-up", "Beauty and skincare", "Colourful products"], sells: "home" },
   "starter-residence": { kinds: ["products"], bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"], sells: "home" },
+  "starter-homeware": { kinds: ["products"], bestFor: ["Homeware and tableware", "Small ranges", "Shops with good photos"], sells: "home" },
   "starter-wardrobe": { kinds: ["products"], bestFor: ["Clothing labels", "Small collections", "Seasonal drops"], sells: "clothing" },
   "starter-toolroom": { kinds: ["products"], bestFor: ["Garden and hardware", "Tools and supplies", "Many small things"], sells: "home" },
   "starter-commission": { kinds: ["products", "services"], bestFor: ["Furniture makers", "Work made to order", "Quotes before you make"], sells: "home" },

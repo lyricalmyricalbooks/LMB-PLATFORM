@@ -19,6 +19,7 @@ import { TaxDateDialog, TaxDatesCard, type ShownDate } from "./TaxDatesCard";
 import { shortDay } from "./taxDateWords";
 import { nextInstalment, ReturnDialog, SalesTaxReturnsCard } from "./TaxReturnsCard";
 import type { TaxSeasonInput } from "./taxSeason";
+import { slipsComing } from "./yearSlips";
 import "./taxTop.css";
 import "./moneyInOut.css";
 import "./expenses.css";
@@ -60,9 +61,10 @@ export function TaxCentreView({ settings, orders, ledgerRows, input, year, curre
 
   const country = SHOP_COUNTRY as TaxCountry;
   const income = incomeTaxSetupOf(tc);
+  const slips = useMemo(() => slipsComing({ books: input.books as Row[], states, taxCenter: tc }, country, Number(thisYear)), [input.books, states, tc, country, thisYear]);
   const dates = useMemo<ShownDate[]>(() => {
     const byKey = new Map(returns.map((r) => [r.key, r]));
-    const list: Array<ShownDate & { due: string }> = taxDates({ country, taxCenter: tc, salesTax: setup, now }).map((d) => {
+    const list: Array<ShownDate & { due: string }> = taxDates({ country, taxCenter: tc, salesTax: setup, slips, now }).map((d) => {
       const r = d.returnKey ? byKey.get(d.returnKey) : undefined;
       return { key: d.id, due: d.due, now: d.late, day: d.late ? "Now" : shortDay(d.due, thisYear), text: `${r ? d.title.replace("Send ", `Send ${place(r)}`) : d.title}${r && r.netCents > 0 ? `, ${money(r.netCents)}` : ""}`,
         onOpen: d.returnKey ? (r ? () => setOpenKey(r.key) : undefined) : () => setOpenDate(d) };
@@ -74,7 +76,7 @@ export function TaxCentreView({ settings, orders, ledgerRows, input, year, curre
       if (next) list.push({ key: `part:${r.key}`, due: next.due, now: next.due < today, day: next.due < today ? "Now" : shortDay(next.due, thisYear), text: `Pay part of your ${place(r)}${r.period.label} ${taxName(r.office.tax)}, ${money(next.cents)}`, onOpen: () => setOpenKey(r.key) });
     }
     return list.sort((a, b) => Number(b.now) - Number(a.now) || a.due.localeCompare(b.due));
-  }, [returns, country, tc, setup, now, today, thisYear, currency]);
+  }, [returns, country, tc, setup, slips, now, today, thisYear, currency]);
 
   const makersWord = w("Authors’ shares");
   return (

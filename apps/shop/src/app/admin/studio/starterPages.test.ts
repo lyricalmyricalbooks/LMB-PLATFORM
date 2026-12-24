@@ -16,7 +16,8 @@ describe("each starter's own pages", () => {
     it("writes every starter page it brings in its own words: no prompts, no email address, no reviews", () => {
       for (const pageId of look.content.starterPages) {
         const words = set.words[pageId as "about"];
-        expect(words, `${id} ${pageId}`).toMatch(/<h2>/);
+        // Homeware's approved pages (24 December 2026) are four short paragraphs under one large title; the others need headings.
+        expect(words, `${id} ${pageId}`).toMatch(id === "starter-homeware" ? /<p>/ : /<h2>/);
         expect(words).not.toMatch(/\[|\]|@|review|★|Example/i);
       }
     });
@@ -36,7 +37,7 @@ describe("each starter's own pages", () => {
       else expect(about).toEqual(["PageContentSection", "ImageWithTextSection"]);
       expect(sections["page:contact"].map((s) => s.type)).toContain("ContactFormSection");
       expect(existsSync(`public${set.about.photo}`), set.about.photo).toBe(true);
-      expect(starterPageSections(id)["page:about"][1].settings?.ctaText).toMatch(/\S/);
+      if (!look.content.sections?.["page:about"] && !set.sections?.["page:about"]) expect(starterPageSections(id)["page:about"][1].settings?.ctaText).toMatch(/\S/);
     });
   });
 

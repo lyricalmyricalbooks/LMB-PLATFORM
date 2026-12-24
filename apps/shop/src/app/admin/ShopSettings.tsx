@@ -1,4 +1,5 @@
 import { shopTimeZone } from "../../shared/shopTimeZone";
+import { timeZoneWords } from "../features/site/shopTime";
 import { paymentIcon } from "../features/site/paymentIcons";
 import { lazy, Suspense, useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
@@ -298,7 +299,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         <SectionCard title="Country & currency" description="Selling currency is fixed to protect past sales.">
           <dl className="st-facts">
             <div><dt>Currency</dt><dd>{SHOP_CURRENCY} ({MONEY_SIGN})<small>{US_SHOP ? "United States" : "Canada"}</small></dd></div>
-            <div><dt>Clock</dt><dd>{shopTimeZone()}</dd></div>
+            <div><dt>Clock</dt><dd>{timeZoneWords()}<small>{shopTimeZone().split("/").pop()!.replace(/_/g, " ")}</small></dd></div>
             <div><dt>Sizes and carrier</dt><dd>{US_SHOP ? "Ounces and inches" : "Grams and centimetres"}<small>{HOME_CARRIER}</small></dd></div>
           </dl>
         </SectionCard>
@@ -611,7 +612,7 @@ function TestSaleWalkthrough({ payments, onOpenOrders, onOpenNotifications, onOp
             <span className="rp-todo-mark" data-done={st.done || undefined} aria-label={st.done ? "Done" : "To do"} role="img">{st.done ? "✓" : ""}</span>
             <span style={{ flex: "1 1 220px", minWidth: 0 }}><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
             {/* The practice step's button sits above the list. */}
-            {!st.done && st.link !== "practice" && <button type="button" className="rp-wb-a" onClick={() => go(st.link, st.id)}>{st.link === "orders" ? "Open Orders" : st.link === "notifications" ? "Open Email sender" : st.link === "storefront" ? "Open shop ↗" : "Show me"}</button>}
+            {!st.done && st.link !== "practice" && <button type="button" className="rp-wb-a" onClick={() => go(st.link, st.id)}>{st.link === "orders" ? "Open Orders" : st.link === "notifications" ? "Open Emails" : st.link === "storefront" ? "Open shop ↗" : "Show me"}</button>}
           </li>
         ))}
       </ol>

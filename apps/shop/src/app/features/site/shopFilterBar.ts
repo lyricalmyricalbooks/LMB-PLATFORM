@@ -17,6 +17,9 @@ export const shopFilterBarCounts = (d: any): boolean => d?.shopFilterBarCounts =
 /** …› Include an "In stock" button (on by default). */
 export const shopFilterBarInStock = (d: any): boolean => d?.shopFilterBarInStock !== false;
 
+/** …› Buttons: plain words on the heading's own line, also beside a category's name (24 December 2026). */
+export const shopFilterBarWords = (d: any): boolean => showShopFilterBar(d) && d?.shopFilterBarLook === "words";
+
 /**
  * The categories the bar offers: every visible shop category that has no visible sub-categories.
  * A parent such as PUBLICATIONS (whose Books and Zines sit under it) is left out, because "All"
@@ -51,6 +54,13 @@ export function shopFilterBarCss(design: any): string {
   // …› Category chips, Filter, sort and count words: "plain" sets them as quiet sentence-case words (Gallery, 2 December 2026).
   if (d.shopControlsStyle === "plain") css += shopControlsPlainCss;
   if (!showShopFilterBar(d)) return css;
+  if (shopFilterBarWords(d)) return css
+    + `${S} .fm-catalog-top{align-items:flex-end;gap:20px 40px;margin:0;padding:64px 0 72px;}${S} .fm-catalog-top .fm-catalog-heading{letter-spacing:-.035em;text-wrap:balance;}`
+    + `${S} .fm-filter-bar{display:flex;flex-wrap:wrap;gap:0 28px;}`
+    + `${S} .fm-filter-bar button{min-height:44px;padding:0;border:0;background:none;${d.shopFilterBarFont ? `font-family:${font(d.shopFilterBarFont)};` : ""}font-size:1em;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text-muted, rgba(var(--fg-rgb), .7));}`
+    + `${S} .fm-filter-bar button:hover{color:rgb(var(--fg-rgb));}`
+    + `${S} .fm-filter-bar button[aria-pressed="true"]{color:${d.shopFilterBarActiveColor ? clean(d.shopFilterBarActiveColor) : "rgb(var(--fg-rgb))"};text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}`
+    + `@media (max-width:767px){${S} .fm-catalog-top{padding:36px 0;}${S} .fm-filter-bar{gap:0 14px;}}`;
   const border = d.shopFilterBarBorderColor ? clean(d.shopFilterBarBorderColor) : "rgba(var(--border-rgb, 255, 255, 255), 0.22)";
   const active = d.shopFilterBarActiveColor ? clean(d.shopFilterBarActiveColor) : "rgb(var(--fg-rgb, 237, 237, 237))";
   const barFont = d.shopFilterBarFont ? font(d.shopFilterBarFont) : "'DM Mono', ui-monospace, monospace";
@@ -63,4 +73,4 @@ export function shopFilterBarCss(design: any): string {
 
 /** Google Fonts the heading / bar controls may ask for. */
 export const shopFilterBarFontNames = (d: any): string[] =>
-  [d?.catalogHeadingFont, showShopFilterBar(d) ? (d?.shopFilterBarFont || "DM Mono") : ""].filter(Boolean).map(String);
+  [d?.catalogHeadingFont, showShopFilterBar(d) ? (d?.shopFilterBarFont || (shopFilterBarWords(d) ? "" : "DM Mono")) : ""].filter(Boolean).map(String);

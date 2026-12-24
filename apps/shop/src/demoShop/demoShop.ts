@@ -28,7 +28,7 @@ export type DemoChoice = { starter: string; style: string; sells: DemoKind; kind
 const SERVICE_DEMOS = new Set<DemoKind>(["studio", "beauty"]);
 
 /** Starters made for appointments or classes open as that kind of shop unless the address asks for another. */
-const MADE_FOR: Record<string, DemoKind> = { "starter-salon": "beauty", "starter-workshop": "studio" };
+const MADE_FOR: Record<string, DemoKind> = { "starter-salon": "beauty", "starter-workshop": "studio", "starter-homeware": "home" };
 
 /**
  * `kind` shows the starter as a products, services or both shop (Preview's "Show as"); `lead` says which half of a Both
@@ -82,7 +82,7 @@ export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME, fr
   const applied = applyStarter(defaultSettings().design, shop, getSectionMeta, wordsFor(sells), starterPhotos(sells, base), { sample: true });
   const books = reading ? demoEditions(french ? 1 : 0) : demoProducts(choice, sells);
   // A finished shop has its shelves in Studio › Menus › Shop categories: the demo lists the sample products' shelves.
-  const shelves = starterShelves(books);
+  const shelves = starterShelves(books, reading ? [] : theme?.content?.sampleShelves);
   // The footer's line is the sample brand's own (its shop-page sentence), as a finished shop's would be; a real shop keeps
   // the words of its kind until the owner writes them.
   // The footer's line is the shop page's intro, unless the starter brings its own footer words.

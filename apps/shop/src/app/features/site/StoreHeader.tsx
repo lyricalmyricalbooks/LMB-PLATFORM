@@ -15,7 +15,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth, navLineProps, navLinkStyle as b
 import { PHONE_MAX } from "./breakpoints";
 import { isLiveBook } from "./liveBook";
 import { SmartLink } from "./SmartLink";
-import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, SocialIconRow } from "./MobileStorefrontNav";
+import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, phoneMenuWord, SocialIconRow } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { headerButtonTo, headerSearchLook, SEARCH_BOX_CSS, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
 import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
@@ -664,10 +664,16 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const revealOnScrollUp = sticky && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
+  // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
+  // Height). Anything else keeps its place under the header.
+  const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
+  const overPhoto = !!sf?.transparentHeader && /^\/(en|fr)?\/?$/.test(location.pathname) && !isReferenceCatalog && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
+  const overHeight = useHeight(headerRef, overPhoto);
+
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
-  // (a transparent header stays see-through until the page scrolls).
+  // (a transparent header stays see-through until the page scrolls). Over the opening photo it takes that photo's words' colour.
   const headerScheme = elementScheme(sf, "header");
-  const headerTextColor = headerScheme ? "var(--text-color)" : isHeaderTransparent ? storefrontText : (sf?.headerColor || storefrontText);
+  const headerTextColor = headerScheme ? "var(--text-color)" : isHeaderTransparent ? ((overPhoto && opening.settings.textColor) || storefrontText) : (sf?.headerColor || storefrontText);
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
   const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   // A category is current when it is picked in place, or when its page is on screen.
@@ -715,7 +721,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const linksMiddle = sf?.navCentred === true && logoPosition === "left" && !minimal;
   const logo = (
     <Link to="/" state={HOME_LINK_STATE} style={{ color: headerTextColor }} data-hdr-fixed className="min-w-0 md:shrink-0 text-xs tracking-[0.3em] font-semibold hover:opacity-80 transition-opacity flex items-center">
-      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={headerScheme ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
+      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={headerScheme || (isHeaderTransparent && overPhoto && opening.settings.textColor) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
     </Link>
   );
   const bookButton = (
@@ -798,9 +804,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         data-studio-target="style:header|menus:header-order|copy:Header" data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
-        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
+        data-hdr-over={overPhoto ? "" : undefined}
+        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
         data-hdr-floating={floatingHeader ? "" : undefined}
-        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
+        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -896,7 +903,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
           <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
               {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere />}
-              {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
+              {phoneMenu && !phoneMenuWord(sf) && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
               {logoPosition === "left" && logo}
               {around ? barOf(around.left, navRef) : !navBelow && !minimal && !linksMiddle && navBar}
             </div>
@@ -923,6 +930,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 bookButton={bookButton}
                 cartButton={bagButton}
               />
+              {phoneMenu && phoneMenuWord(sf) && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
             </div>
           </div>
         )}

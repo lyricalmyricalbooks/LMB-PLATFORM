@@ -200,6 +200,7 @@ export function photoViewerCss(d: any): string {
   if (has(d.pdpViewerButtonIcon)) css += `${B}{color:${clean(d.pdpViewerButtonIcon)};}`;
   if (has(d.pdpViewerButtonBorderColor)) css += `${B}{border-color:${clean(d.pdpViewerButtonBorderColor)};}`;
   if (d.pdpViewerButtonShape === "square") css += `${B}{border-radius:0 !important;}`;
+  if (d.pdpViewerButtonShape === "photo") css += `[data-fm-store] [data-fm-enlarge][data-fm-enlarge][data-fm-enlarge]{inset:0;width:100%;height:100%;border:0;border-radius:0;background:none;backdrop-filter:none;box-shadow:none;cursor:zoom-in;}[data-fm-store] [data-fm-enlarge]:focus-visible{outline:3px solid currentColor;outline-offset:-6px;}[data-fm-store] [data-fm-enlarge] svg{display:none;}`;
   if (d.pdpViewerButtonShape === "soft") css += `${B}{border-radius:8px !important;}`;
   if (has(d.pdpViewerCountColor)) css += `${S} .fm-lightbox-count.fm-lightbox-count{color:${clean(d.pdpViewerCountColor)};}`;
   return css;
@@ -394,6 +395,8 @@ export function productPageCss(design: any): string {
     + `${S} .fm-pdp-cta[data-icons="2"]{grid-template-columns:minmax(0,1fr) 52px 52px;}`
     + `${S} .fm-pdp-cta>*{min-width:0;}`
     + `${S} .fm-pdp-cta>.fm-pdp-qty{grid-column:1/-1;justify-self:start;}`
+    // Style › Product page › "Quantity beside the button on phones" (24 December 2026).
+    + (d?.pdpQtyBesideCta === true ? `${S} .fm-pdp-cta:not([data-icons="1"],[data-icons="2"]):has(>.fm-pdp-qty){grid-template-columns:auto minmax(0,1fr);gap:12px;}${S} .fm-pdp-cta:not([data-icons="1"],[data-icons="2"])>.fm-pdp-qty{grid-column:auto;}` : "")
     + `}`;
   // Thumbnails that fill the strip edge to edge (pdpThumbFill, on by default): ThumbStrip measures the strip
   // and sets data-fill, --thumb-cols and --thumb-h (thumbStrip.ts). Each thumbnail takes an equal share of
@@ -464,7 +467,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -474,6 +477,7 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "split", label: "Half and half: photo on one side, details on a tinted panel" },
   { value: "market", label: "Market: rounded photos, soft labels, plain ruled details" },
   { value: "quiet", label: "Quiet: a big photo, a slim column of plain small words, a calm price and ruled details" },
+  { value: "gallery", label: "Gallery: photos from the edge of the screen, a slim column beside them (looks best with Photo grid)" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -568,6 +572,43 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-panel > div{padding-left:0;padding-right:0;}`
         + `${Q} .fm-pdp-tab{text-transform:none;letter-spacing:0;}`
         + beside(`@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`);
+    }
+    case "gallery": {
+      // 24 December 2026: photos from the screen's edge right under the header, a big square then two upright ones, with a
+      // slim plain column beside them that stays in view. Nothing in capitals, no boxes.
+      const Q = `${S} [data-pdp-layout="gallery"][data-pdp-layout]`;
+      const W = `${S} [data-pdp-page="gallery"][data-pdp-page]`;
+      const gap = "var(--page-gap, 16px)";
+      const side = "var(--page-side, 24px)";
+      const line = "1px solid rgba(var(--border-rgb), 1)";
+      const wide = `@media ${PDP_WIDE}`;
+      const plain = "text-transform:none;letter-spacing:0;";
+      return open
+        + `${W}{padding:0 0 ${side};}${W} > .fm-pdp-crumb,${W} > button{margin-inline:${side};}`
+        + `${W} [data-photos="grid"],${W} .fm-pdp-wide{gap:${gap};}`
+        + `${W} .fm-pdp-frame{border:0;border-radius:0;}`
+        + `${Q} .fm-pdp-frame{aspect-ratio:4/5;}${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:1;}`
+        + `${W} .fm-pdp-wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:${gap};}`
+        + `${W} .fm-pdp-wide .fm-pdp-frame{aspect-ratio:auto;height:clamp(420px, 68vw, 1100px);}`
+        + `${W} .fm-pdp-wide .fm-pdp-frame:last-child:nth-child(odd){grid-column:1/-1;}`
+        + `${W} .fm-pdp-wide img,${Q} .fm-pdp-frame img{object-fit:cover;}`
+        + `${Q} .fm-pdp-card-section,${Q} .fm-pdp-card-section:first-child{border-top:0;padding:0;gap:32px;align-items:stretch;}${Q} .fm-pdp-card{display:flex;flex-direction:column;gap:32px;}${Q} .fm-pdp-card > .fm-pdp-card-section:first-child:has(.fm-pdp-title):not(:has(.fm-pdp-price)){margin-bottom:-18px;}`
+        + `${Q} .fm-pdp-photos{max-width:var(--pdp-photo-max, none);}`
+        + `${Q} .fm-pdp-title{line-height:.98;letter-spacing:-.035em;}`
+        + `${Q} .fm-pdp-price{font-family:var(--body-font, inherit);font-size:var(--pdp-price-size, 24px);line-height:1.3;}`
+        + `${Q} .fm-pdp-desc-text{font-size:inherit;line-height:1.5;color:inherit;}`
+        + `${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note,.fm-pdp-detail),${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note) *{${plain}font-family:inherit;}`
+        + `${Q} .fm-pdp-tag{padding:0;border:0;background:none;color:inherit;font-weight:400;font-size:15px;${plain}}${Q} .fm-pdp-tag svg{display:none;}`
+        + `${Q} .fm-pdp-chip{${plain}font-weight:400;}`
+        + `${Q} .fm-pdp-cta .fm-pdp-qty{height:56px;border:${line};}${Q} .fm-pdp-qty output{border-inline:0;font-family:inherit;font-size:inherit;}`
+        + `${Q} .custom-btn,${Q} .custom-btn *{${plain}font-size:1em;font-weight:500;}${Q} .custom-btn{min-height:56px;}`
+        + `${Q} .fm-pdp-record{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0;border:0;}`
+        + `${Q} .fm-pdp-record :is(dt,dd){margin:0;padding:12px 0;border:0;border-top:${line};background:none;font:inherit;font-size:1em;line-height:1.5;text-align:left;${plain}}`
+        + `${Q} .fm-pdp-record dt{color:var(--text-muted, rgba(var(--fg-rgb), .7));}${Q} .fm-pdp-record dd{color:inherit;}`
+        + `${Q} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}${Q} .fm-pdp-panel > button{padding-inline:0;font-size:1em;font-weight:500;${plain}}`
+        + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;top:var(--fm-header-offset, 0px);}}`
+        + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:28px;}${Q} .fm-pdp-info{padding:0 ${side};}}`
+        + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;grid-template-columns:minmax(0,1fr);}}`;
     }
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`

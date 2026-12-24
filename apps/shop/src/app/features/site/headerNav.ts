@@ -59,7 +59,7 @@ export function ownNavLinkStyle(design: any, active: boolean): CSSProperties {
  * every storefront column (header, shop grid, book pages, custom pages, footer) stops capping its
  * width and runs to the screen edges, keeping only the usual side padding.
  */
-export const isFullWidth = (design: any): boolean => design?.fullWidth === true;
+export const isFullWidth = (design: any): boolean => design?.fullWidth === true || design?.pageGrid === true;
 
 /**
  * Width of the storefront content column — Studio › Style › Layout › "Content width"

@@ -69,6 +69,7 @@ const EXTRA: Extra[] = [
   { type: "ImageBannerSection", key: "strip", label: "Photo strip", description: "A slim photo band with a line of words.", settings: { height: "small", contentPosition: "center-center", textAlign: "center" } },
   { type: "ProductShowcaseGridSection", key: "four", label: "Four across", description: "A tight grid, four on computers and two on phones.", settings: { columnsDesktop: 4, columnsMobile: 2, imageAspectRatio: "3:4" } },
   { type: "ProductShowcaseGridSection", key: "two", label: "Two large", description: "Big photos, two at a time.", settings: { columnsDesktop: 2, columnsMobile: 1, imageAspectRatio: "4:5", productLimit: 4 } },
+  { type: "ProductShowcaseGridSection", key: "names", label: "Names beside a photo", description: "A list of large product names and prices, with one tall photo.", settings: { gridStyle: "names" } },
   { type: "ProductShowcaseGridSection", key: "newest", label: "New arrivals", description: "Your newest products, eight of them.", settings: { productSource: "newest", productLimit: 8 } },
   { type: "ProductShowcaseGridSection", key: "sale", label: "On sale", description: "Only products with a sale price.", settings: { productSource: "onSale" } },
   { type: "ImageWithTextSection", key: "left", label: "Picture on the left", description: "A picture with your words beside it.", settings: { layout: "image-left" } },
@@ -99,6 +100,7 @@ const EXTRA: Extra[] = [
   { type: "TextContentSection", key: "narrow", label: "Short note", description: "A few centred lines in a narrow column.", settings: { align: "center", maxWidth: "narrow" } },
   { type: "RichTextSection", key: "statement", label: "Big statement", description: "One large sentence that sets the tone.", settings: { align: "left", headingSize: 64 } },
   { type: "MulticolumnSection", key: "four", label: "Four columns", description: "Four short blocks side by side.", settings: { columns: 4, align: "center" } },
+  { type: "MulticolumnSection", key: "notes", label: "Short notes", description: "A few short notes side by side, words only.", settings: { cardStyle: "notes", align: "left" } },
   { type: "FAQSection", key: "plain", label: "Simple questions", description: "Questions and answers without a search box.", settings: { showSearch: false } },
   { type: "BlogPostsSection", key: "two", label: "Two big stories", description: "Your news as two wide cards.", settings: { columns: 2 } },
   { type: "ImageCollageSection", key: "stagger", label: "Staggered photos", description: "Photos set at different heights.", settings: { layout: "stagger" } },
@@ -106,13 +108,14 @@ const EXTRA: Extra[] = [
   { type: "PhotoOpeningSection", key: "pair", label: "Two photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
   { type: "PhotoOpeningSection", key: "bottom", label: "Words on the photo", description: "One wide photo with large words on it. You choose where they sit.", settings: { layout: "bottom" } },
   { type: "PhotoOpeningSection", key: "card", label: "Words on a card", description: "One wide photo with your headline and buttons on a solid block in the corner.", settings: { layout: "card", linkStyle: "buttons" } },
-  { type: "PhotoOpeningSection", key: "clear", label: "Words on a plain photo", description: "A photo that is plain on the right, with your headline straight on it.", settings: { layout: "clear", linkStyle: "buttons" } },
+  { type: "PhotoOpeningSection", key: "clear", label: "Words on a plain photo", description: "A photo that is plain on the right, with your headline straight on it.", settings: { layout: "clear", linkStyle: "buttons", shadeOpacity: 0.9 } },
   { type: "PhotoOpeningSection", key: "words", label: "Big words, no photo", description: "Your headline as large as the screen allows, on your page colour.", settings: { layout: "words", linkStyle: "buttons" } },
   { type: "CollectionListSection", key: "names", label: "Very large names", description: "Your categories as big words, with a photo that changes as shoppers point at them.", settings: { design: "names", align: "left" } },
   { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },
   { type: "FAQSection", key: "ruled", label: "Questions beside a heading", description: "The heading on the left, questions between thin lines on the right.", settings: { layout: "ruled", showSearch: false } },
   { type: "ImageCollageSection", key: "tiles", label: "Photo and colour tiles", description: "A wall of photos and solid colour tiles, each with a link.", settings: { layout: "tiles", gap: 0 } },
   { type: "ImageCollageSection", key: "strip", label: "Photos edge to edge", description: "A row of photos with no gaps between them.", settings: { layout: "strip", gap: 0 } },
+  { type: "ImageCollageSection", key: "joined", label: "Large photos that touch", description: "One to three large photos side by side with no gap, a big word on each if you like.", settings: { layout: "joined", gap: 0 } },
   { type: "GallerySection", key: "two", label: "Two large photos", description: "Big photos, two to a row.", settings: { columns: 2 } },
   { type: "PraiseQuotesSection", key: "big", label: "One big quote", description: "A single quote in large letters.", settings: { quoteSize: "lg", align: "center" } },
   { type: "TestimonialsSection", key: "dark", label: "Quotes on dark", description: "Reviews on a dark band.", settings: { colorSchemeId: "scheme-inverse" } },
@@ -127,6 +130,9 @@ const EXTRA: Extra[] = [
   { type: "NewsletterSection", key: "dark", label: "Dark sign-up band", description: "The sign-up box on a dark band.", settings: { align: "center", colorSchemeId: "scheme-inverse" } },
   { type: "FollowUsSection", key: "names", label: "Icons with names", description: "Bigger icons with each account's name.", settings: { showNames: true, iconSize: 32 } },
   { type: "ContactFormSection", key: "full", label: "Full contact form", description: "Asks for a phone number and a subject too.", settings: { showPhone: true, showSubject: true } },
+  { type: "ContactFormSection", key: "photo", label: "Form beside a photo", description: "Your form on one half of the page, a photo filling the other.", settings: { layout: "photo" } },
+  { type: "PageContentSection", key: "half", label: "Page words beside a photo", description: "This page's words on one half, a photo filling the other.", settings: { design: "half" } },
+  { type: "PageContentSection", key: "story", label: "Page words as a story", description: "This page's words in large letters, with a photo beside them.", settings: { design: "story" } },
   { type: "FormSection", key: "order", label: "Custom order request", description: "What they'd like, how many, by when, and a budget.", settings: { title: "Ask for a custom order", subtitle: "Tell us what you have in mind and we'll reply with a price.", formName: "Custom order", items: [
     { id: "q-what", label: "What would you like?", kind: "long", required: "yes", options: "", hint: "Size, colours, words: anything that helps." },
     { id: "q-many", label: "How many?", kind: "number", required: "yes", options: "", hint: "" },
@@ -219,13 +225,13 @@ const filled = (v: unknown) => v !== undefined && v !== null && !(typeof v === "
  * switches between its own designs. A part already in an older layout keeps it, and it shows first.
  */
 const LAYOUTS: string[][] = [
-  ["PhotoOpeningSection~bottom", "SplitOpeningSection~right", "SplitOpeningSection~top", "PhotoOpeningSection~card", "PhotoOpeningSection~pair", "PhotoOpeningSection~words",
+  ["PhotoOpeningSection~bottom", "SplitOpeningSection~right", "SplitOpeningSection~top", "PhotoOpeningSection~card", "PhotoOpeningSection~clear", "PhotoOpeningSection~pair", "PhotoOpeningSection~words",
     "SplitOpeningSection~left", "SlideshowSection~photo", "VideoHeroSection~photo"],
-  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four"],
+  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "ProductShowcaseGridSection~names"],
   ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
   ["ImageWithTextSection~left", "ImageWithTextSection~right", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
-  ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "FeatureGridSection"],
-  ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip"],
+  ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "MulticolumnSection~notes", "FeatureGridSection"],
+  ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip", "ImageCollageSection~joined"],
   ["TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
   ["FAQSection", "FAQSection~ruled", "CollapsibleSection"],
   ["LaunchSection", "LaunchSection~right"],
@@ -236,7 +242,7 @@ const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~newest", "ProductShowc
   "ImageWithTextSection~dark", "ImageWithTextSection~colour", "TestimonialsSection~dark", "StatsCounterSection~colour", "MarqueeSection~ticker", "CountdownSection~colour",
   "NewsletterSection~bright", "NewsletterSection~dark", "SlideshowSection~dark", "FAQSection~plain", "ClientReviewsSection~three"]);
 /** The settings that decide which grid a grid is; its photo shape and how many products are the owner's own. */
-const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["columnsDesktop"], ImageCollageSection: ["layout"] };
+const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["columnsDesktop", "gridStyle"],  ImageCollageSection: ["layout"] };
 
 /** The design a section is now: the extra design whose settings it still has, else its type's plain design. */
 export function currentDesignId(section: AnySection): string {
@@ -248,7 +254,7 @@ export function currentDesignId(section: AnySection): string {
 
 /** The layouts a section can switch to, the one it has among them. */
 export function designsToTry(section: AnySection, registry: Meta[]): SectionDesign[] {
-  if (!registry.some(m => m.type === section.type) || kindOf(section.type) === "build" || section.type === "PageContentSection") return [];
+  if (!registry.some(m => m.type === section.type) || kindOf(section.type) === "build") return [];
   const all = sectionDesigns(registry), own = currentDesignId(section);
   const family = LAYOUTS.find(ids => ids.some(id => id.split("~")[0] === section.type)) || (section.type === "HeroSection" || section.type === "ImageBannerSection" ? LAYOUTS[0] : undefined);
   // A plain design that is the same as one of its named layouts is left out, so no picture shows twice.
@@ -321,6 +327,10 @@ const NOT_LAYOUT = new Set(["productSource", "productCategory", "manualSlugs", "
   "colorSchemeId", "linkStyle", "showQuickAdd", "showCategoryTag"]);
 /** The owner's own choices a grid keeps when only its columns change. */
 const OWN_IF_SET = ["productLimit", "imageAspectRatio"];
+/** A card look or form layout the owner chose that is no layout of its own here ("Ruled", "On the left") stays when the layout changes. */
+const LOOK_KEPT = ["gridStyle", "cardStyle", "layout"];
+const isOwnLook = (type: string, key: string, value: unknown) => filled(value) && EXTRA.some(e => e.type === type && key in e.settings) && LOOK_KEPT.includes(key)
+  && !EXTRA.some(e => e.type === type && e.settings[key] === value) && type !== "RowSection";
 const SLIDES = "SlideshowSection";
 /** Layouts whose cards are nothing without a photo. */
 const ONLY_PHOTOS = new Set(["GallerySection"]);
@@ -346,6 +356,7 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
     const again = kept.from[`=${designId}`] || {};
     delete kept.from[`=${designId}`];
     const ownKept = Object.fromEntries(OWN_IF_SET.filter(k => filled(section.settings?.[k])).map(k => [k, section.settings[k]]));
+    for (const k of LOOK_KEPT) if (!(k in settings) && isOwnLook(type, k, section.settings?.[k])) ownKept[k] = section.settings[k];
     return { ...rest, settings: { ...section.settings, ...plainReset, ...settings, ...again, ...ownKept }, kept };
   }
   const from = registry.find(m => m.type === section.type);

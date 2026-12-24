@@ -175,7 +175,7 @@ export function taxCenterFromCopy(copy: unknown): Record<string, unknown> | null
   const rates = c.rates && typeof c.rates === "object" ? c.rates : {};
   return {
     settings: { baseCurrency: homeCurrency(c.baseCurrency), rates },
-    ...Object.fromEntries([...FIGURE_KEYS, "drives", "closedMonths"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
+    ...Object.fromEntries([...FIGURE_KEYS, "drives", "closedMonths", "makers"].filter((k) => c[k] && typeof c[k] === "object").map((k) => [k, c[k]])),
     businessExpenses: Array.isArray(c.businessExpenses) ? c.businessExpenses : [],
     bookkeeperQuestions: Array.isArray(c.questions) ? c.questions : [],
   };
@@ -209,7 +209,7 @@ export async function loadStockroomSetting(key: string, reads: StockroomReads = 
 }
 
 /** What the pages call, so the admin fixture (adminFixture/main.ts) can answer with sample records. */
-export const stockroomApi = { load: () => loadStockroom(), loadForBookkeeper: () => loadForBookkeeper(), setting: (key: string) => loadStockroomSetting(key) };
+export const stockroomApi = { load: () => loadStockroom(), loadForBookkeeper: () => loadForBookkeeper(), bookkeeperSetting: (key: string) => loadBookkeeperSetting(key), setting: (key: string) => loadStockroomSetting(key) };
 
 /** Everything a stockroom copy holds (stockroomCopies.ts): the catalogue as stored, every item's records (test items
  * too) and the settings the stockroom keeps in the cloud. Read the same way as the pages read. */

@@ -7,7 +7,7 @@ const north = { id: "z2", name: "Far north", regions: ["CA-YT"], rates: [{ type:
 describe("tryIt", () => {
   it("uses the province zone over the country, and adds extra items", () => {
     const p = { zones: [canada, north] };
-    expect(tryIt(p, "CA-ON", 2, 24)).toMatchObject({ ok: true, zone: "Canada", price: 10, line: "$8.00 first + $2.00 × 1 extra" });
+    expect(tryIt(p, "CA-ON", 2, 24)).toMatchObject({ ok: true, zone: "Canada", price: 10, line: "CA$8.00 first + CA$2.00 × 1 extra" });
     expect(tryIt(p, "CA-YT", 1, 24)).toMatchObject({ ok: true, zone: "Far north", price: 20 });
     expect(tryIt(p, "BR", 1, 24)).toEqual({ ok: false });
   });

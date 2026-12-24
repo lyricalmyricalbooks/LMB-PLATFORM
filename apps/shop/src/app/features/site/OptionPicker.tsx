@@ -3,6 +3,8 @@
 // › Option style: "buttons" (text buttons), "swatches" (colour options as dots: the owner's own colour or fabric photo,
 // else a colour guessed from the name; other options stay buttons) or "dropdown" (one list per option).
 import { getCopy } from "./storeCopy";
+import { photoChoice, photoOption } from "../../../shared/productOptions";
+import { smallPhotoUrl } from "./photoSources";
 import { isSwatchOptionName, swatchFor } from "./colorSwatches";
 import { productOptions, valueAvailable, valueMade, type OptionPicks } from "../../../shared/productOptions";
 
@@ -29,6 +31,10 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
           ? option.values.map((v) => ({ value: v, dot: swatchFor(product, option.name, v) }))
           : null;
         const asSwatches = !!swatchColors && swatchColors.every((s) => s.dot !== null);
+        // "photos": each choice of the option the photos belong to is its own small photo with the name under it.
+        const choicePhotos = design?.pdpSwatchStyle === "photos" && photoOption(product)?.name === option.name
+          ? option.values.map((v) => { const own = (product.photos || []).find((ph: any) => photoChoice(ph) === v); return own ? smallPhotoUrl(own, 240) : ""; }) : null;
+        const asPhotos = !!choicePhotos && choicePhotos.every(Boolean);
         if (useDropdown) {
           const selectId = `pdp-option-${i}-select`;
           return (
@@ -47,7 +53,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
         }
         return (
           <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
-            <span id={labelId} className="fm-pdp-meta">
+            <span id={labelId} className={asPhotos ? "sr-only" : "fm-pdp-meta"}>
               {option.name}{picks[option.name] ? `: ${picks[option.name]}` : ""}
             </span>
             <div role="group" aria-labelledby={labelId} className={`flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}`}>
@@ -87,6 +93,12 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                     </button>
                   );
                 }
+                if (asPhotos) return (
+                  <button key={value} type="button" onClick={() => onPick(option.name, value)} aria-pressed={selected} data-soldout={!open}
+                    aria-label={open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`} className="fm-pdp-choice-photo">
+                    <img src={choicePhotos![idx]} alt="" loading="lazy" decoding="async" /><span>{value}</span>
+                  </button>
+                );
                 return (
                   <button
                     key={value}

@@ -150,6 +150,15 @@
 .rp:not(.studio-editor) .rp-workspace .rp-page-desc { margin: 7px 0 0; font-size: 15px; }
 .rp-page-tab-name { display: inline-flex; align-items: center; gap: 8px; }
 .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { min-height: 42px; padding: 0 16px 0 13px; font-size: 14px; }
+/* Nine tabs or more (Marketing) stay on one line on a laptop: they go without their pictures, then sit closer. */
+@media (min-width: 1024px) and (max-width: 1599.98px) {
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(9)) .rp-page-tab { padding: 0 16px; }
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(9)) .rp-page-tab-icon { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(9)) { gap: 4px; }
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(9)) .rp-page-tab { padding: 0 11px; font-size: 13px; }
+}
 
 /* ── The menu: a picture before every item, on its colour when it is open ── */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item { gap: 11px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 14px; font-size: 14.5px; }

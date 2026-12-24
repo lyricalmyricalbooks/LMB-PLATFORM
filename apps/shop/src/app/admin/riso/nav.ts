@@ -149,10 +149,9 @@ export const WEBSITE_SIDE: Menu = [
  * The stockroom side (v3 mockups). The Till, QR codes and the fair shortcuts live in Fair mode (FAIR_MENU), not here.
  * The stockroom's To-do lives on Home and still opens from its links, so it is kept in STOCKROOM_PAGES.
  */
-/** Tax & Bookkeeping's tabs (plan, 5 December 2026). Shares and royalties shows only where the shop sells books. */
+/** Tax & Bookkeeping's tabs (plan, 5 December 2026). Shares hides (Dashboard's hiddenPages) unless the shop has book tools or sells other people's work. */
 const TAX_AND_BOOKS_LABELS = { [S("books")]: "Overview", [S("reconcile")]: "Money in and out", [S("expenses")]: "Expenses and receipts", [S("taxcenter")]: "Tax centre", [S("artists")]: "Shares and royalties", [S("bkreports")]: "Reports" };
 const TAX_AND_BOOKS = { label: "Tax & Bookkeeping", icon: PiggyBank, pages: [S("books"), S("reconcile"), S("expenses"), S("taxcenter"), S("artists"), S("bkreports")], labels: TAX_AND_BOOKS_LABELS };
-const TAX_AND_BOOKS_NO_SHARES = { ...TAX_AND_BOOKS, pages: TAX_AND_BOOKS.pages.filter((p) => p !== S("artists")) };
 export const STOCKROOM_SIDE: Menu = [
   { label: "Inventory", icon: Boxes, pages: [S("dashboard"), "inventory", REORDER_TAB], labels: { [S("dashboard")]: "Stock and sales", inventory: "Count" } },
   // Calmer admin (4 December 2026): plain tabs, like every other page (the Record / After the sale side menu is gone).
@@ -238,7 +237,7 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
 export const SERVICES_MONEY_SIDE: Menu = [
   { label: "Invoices", icon: FileText, pages: [S("invoices"), S("quotes"), S("recurring")],
     labels: { [S("invoices")]: "Invoices", [S("quotes")]: "Quotes", [S("recurring")]: "Repeating" } },
-  TAX_AND_BOOKS_NO_SHARES,
+  TAX_AND_BOOKS,
   { label: "Backups", icon: SlidersHorizontal, pages: [S("backups")] },
 ];
 /** The shop-only admin (no stockroom) for a services shop: the same idea in five items. */

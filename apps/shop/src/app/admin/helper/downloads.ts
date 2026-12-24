@@ -30,7 +30,7 @@ import { downloadTaxPack, fileStart } from "../stockroom/taxPack";
 import { yearReportCsv } from "../stockroom/yearReport";
 import type { Finisher } from "./finish";
 import { helperData } from "./data";
-import { returnsNow } from "./finishMoney";
+import { returnsNow, salesTaxNow } from "./finishMoney";
 import { card, n, type Rec, type Row, stop, today } from "./stockroomFind";
 
 type Made = { name: string; text: string; /** What a line is, for the card. */ rows: Row[] };
@@ -46,7 +46,7 @@ const inPeriod = (day: string, period: string) => !period || (/-\d\d$/.test(peri
 const tag = (period: string) => (period ? `-${period.toLowerCase()}` : "");
 
 const books = async () => { const records = await loadMoneyRecords(), sources = sourcesOf(records); return { records, sources, input: { books: records.books as Rec[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache, serviceSales: sources.serviceSales } }; };
-const statement = async () => { const { records, sources } = await books(); return { records, sources, orders: (await getOrdersCached()) as never, today: today() }; };
+const statement = async () => { const { records, sources } = await books(); return { records, sources, orders: (await getOrdersCached()) as never, today: today(), salesTax: await salesTaxNow() }; };
 
 const FILES: Record<string, (period: string) => Promise<Made>> = {
   async orders(period) {
@@ -117,7 +117,7 @@ export const downloadFile: Finisher = card({
   async run({ what, period }) {
     if (what === "tax_pack") {
       const orders = await getOrdersCached().then((o) => o as Rec[], () => null);
-      return (await downloadTaxPack({ records: await loadMoneyRecords(), orders, year: period, today: today(), pressName: shop() })).text;
+      return (await downloadTaxPack({ records: await loadMoneyRecords(), orders, year: period, today: today(), pressName: shop(), salesTax: await salesTaxNow() })).text;
     }
     const { name, text } = await FILES[what](period);
     downloadCsv(text, name);

@@ -19,7 +19,7 @@ describe("profit for the year", () => {
   });
   it("writes the old file's rows and the COGS summary", () => {
     const { text, waiting } = yearReportCsv(input, "2026");
-    expect(text.split("\n")[0]).toBe("Date,Type,Book/Source,Category,Description,Receipt URL,Revenue,COGS,Expense,Artist Payout,Net");
+    expect(text.split("\n")[0]).toBe("Date,Type,Book/Source,Category,Description,Receipt URL,Revenue,COGS,Expense,Maker Payout,Net");
     expect(text).toContain('"2026-02-01","Order","Salt Hours","Sale","Fair Order #7","","60.00","0","0","0","60.00"');
     expect(text).toContain("COGS Summary");
     expect(text).toContain("still waiting for an exchange rate");

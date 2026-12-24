@@ -3,7 +3,7 @@
 import { fmt } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
 import { getOrdersCached } from "../ordersCache";
-import { artistRows } from "../stockroom/ArtistPayouts";
+import { artistRows } from "../stockroom/makers";
 import { distanceText, pricedDrives } from "../stockroom/mileage";
 import { openBills, openInvoices, type MoneyDueRow } from "../stockroom/moneyDue";
 import { inMoneyPeriod } from "../stockroom/moneyPeriod";
@@ -13,8 +13,9 @@ import { balanceSheet, cashForecast } from "../stockroom/moneyStatements";
 import { stockValue } from "../stockroom/stockValue";
 import { baseCurrencyOf } from "../stockroom/taxExpense";
 import { yearFigures } from "../stockroom/yearReport";
-import { returnsNow } from "./finishMoney";
-import { dayText, matches, n, publishersOnly, type Rec, type Row, showing, stop, today } from "./stockroomFind";
+import { returnsNow, salesTaxNow } from "./finishMoney";
+import { dayText, matches, n, type Rec, type Row, showing, stop, today } from "./stockroomFind";
+import { sentOrNow } from "../stockroom/salesTaxFigures";
 
 const MOST = 8;
 /** The first few, and how many are left. */
@@ -37,7 +38,7 @@ const VIEWS: Record<string, (args: Rec) => Promise<Row[]>> = {
   async year({ period }) {
     const { records, sources, base } = await read();
     const f = yearFigures({ books: records.books as Rec[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache, serviceSales: sources.serviceSales } as never, period), left = (v: number) => fmt(v, base);
-    return [["Sales", left(f.revenue)], ...(f.services ? [["From bookings", left(f.services)] as Row] : []), ["What those items cost you", left(f.cogs)], ["Running costs", left(f.opex)], ...(f.shares ? [["Authors' shares", left(f.shares)] as Row] : []), [f.profit < 0 ? "Loss" : "Profit", left(Math.abs(f.profit))],
+    return [["Sales", left(f.revenue)], ...(f.services ? [["From bookings", left(f.services)] as Row] : []), ["What those items cost you", left(f.cogs)], ["Running costs", left(f.opex)], ...(f.shares ? [["Makers' shares", left(f.shares)] as Row] : []), [f.profit < 0 ? "Loss" : "Profit", left(Math.abs(f.profit))],
       ...(f.missingReceiptsCount ? [["No receipt yet", n(f.missingReceiptsCount, "cost")] as Row] : []), ...(f.fxWaitingCount ? [["Not counted yet", `${n(f.fxWaitingCount, "cost")} waiting for an exchange rate`] as Row] : [])];
   },
   async costs({ period, words, cat }) {
@@ -52,11 +53,11 @@ const VIEWS: Record<string, (args: Rec) => Promise<Row[]>> = {
     return [...head, ...few([...by].sort((a, b) => b[1] - a[1]).map(([name, v]): Row => [name, fmt(v, base)]))];
   },
   async worth() {
-    const { records, sources } = await read(), s = balanceSheet({ records, sources, orders: (await orders()) as never, today: today() }, today()), say = (v: number) => fmt(v, s.currency);
+    const { records, sources } = await read(), s = balanceSheet({ records, sources, orders: (await orders()) as never, today: today(), salesTax: await salesTaxNow() }, today()), say = (v: number) => fmt(v, s.currency);
     return named([...s.assets.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You own in all", say(s.totalAssets)], ...s.liabilities.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You owe in all", say(s.totalLiabilities)], ["Left over, yours", say(s.equity)], ["How cash is counted", "From your records, not read from your bank"]]);
   },
   async ahead() {
-    const { records, sources } = await read(), f = cashForecast({ records, sources, orders: (await orders()) as never, today: today() }), say = (v: number) => fmt(v, f.currency), soon = f.items.filter((i) => i.source !== "sales");
+    const { records, sources } = await read(), f = cashForecast({ records, sources, orders: (await orders()) as never, today: today(), salesTax: await salesTaxNow() }), say = (v: number) => fmt(v, f.currency), soon = f.items.filter((i) => i.source !== "sales");
     return named([["Today", say(f.startCash)], ["Lowest", `${say(f.lowest.balance)}, week of ${dayText(f.lowest.week)}`], ["In 90 days", say(f.endCash)], ["Usual sales", `${say(f.weeklySales)} a week`],
       ...few(soon.map((i): Row => [i.label, `${i.kind === "in" ? "In" : "Out"} ${say(i.amount)}, ${i.late ? "late" : dayText(i.date)}`])), ["How cash is counted", "From your records, not read from your bank"]]);
   },
@@ -84,10 +85,9 @@ const VIEWS: Record<string, (args: Rec) => Promise<Row[]>> = {
     if (!now) return stop("You don't collect sales tax yet. Set it up under Settings, Sales tax.");
     const WORDS: Record<string, string> = { upcoming: "still open", due: "ready to file", overdue: "late", filed: "filed, not paid", paid: "filed and paid", refund: "filed", nothing: "filed, nothing to pay" };
     const list = [...now.all].sort((a, b) => b.period.end.localeCompare(a.period.end));
-    return list.length ? named(few(list.map((r): Row => [`${r.office.tax}, ${r.period.label}`, `${r.netCents < 0 ? "Comes back to you: " : ""}${fmt(Math.abs(r.netCents) / 100, now.currency)}, ${WORDS[r.state]}${["upcoming", "due", "overdue"].includes(r.state) ? `, due ${dayText(r.period.due)}` : ""}`]))) : [["Returns", "None yet"]];
+    return list.length ? named(few(list.map((r): Row => [`${r.office.tax}, ${r.period.label}`, `${sentOrNow(r) < 0 ? "Comes back to you: " : ""}${fmt(Math.abs(sentOrNow(r)) / 100, now.currency)}, ${WORDS[r.state]}${["upcoming", "due", "overdue"].includes(r.state) ? `, due ${dayText(r.period.due)}` : ""}`]))) : [["Returns", "None yet"]];
   },
   async shares() {
-    await publishersOnly();
     const { records } = await read(), rows = artistRows(records), owing = rows.filter((r) => r.owed > 0 && r.direction !== "settled"), yours = owing.filter((r) => r.direction === "to-artist");
     if (!rows.length) return [["Shares", "None of your titles has one"]];
     return named([["You owe in all", yours.length ? totals(yours.map((r) => ({ amount: r.owed, code: r.currency }))) : "Nothing"], ...few(owing.map((r): Row => [`${r.artist || "The author"}, ${r.title}`, `${fmt(r.owed, r.currency)}${r.direction === "to-publisher" ? ", they owe you" : ""}`]))]);
