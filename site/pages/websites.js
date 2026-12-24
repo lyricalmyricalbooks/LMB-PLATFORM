@@ -7,10 +7,10 @@ const ownShop = ({ t, fr }) => `<section class="t own-shop"><div><h2>${t("See yo
 <p class="error" id="see-error" role="alert" hidden></p><a class="lk" href="/see-your-shop/${fr ? "?lang=fr" : ""}#new">${t("I don’t have a website yet", "Je n’ai pas encore de site")}</a></div></section>`;
 
 export function websitesPage(tools) {
-  const { t, demo } = tools;
-  const around = (id, name) => (demo ? `<a class="lk" href="/demo/starters/${id}" aria-label="${t(`Look around ${name}`, `Visiter ${name}`)}">${t("Look around", "Visiter")}</a>` : "");
+  const { t, fr, demo } = tools;
+  const around = (id, name) => (demo ? `<a class="lk" href="/demo/starters/${id}${fr ? "?lang=fr" : ""}" aria-label="${t(`Look around ${name}`, `Visiter ${name}`)}">${t("Look around", "Visiter")}</a>` : "");
   const body = `<div class="stack first"><section class="t sky sites"><h1>${t("Pick a website", "Choisissez un site")}</h1><p>${t("Fourteen designs, each shown as a sample shop. Change any word, colour or photo, and switch whenever you like.", "Quatorze modèles, chacun présenté avec une boutique fictive. Changez les mots, les couleurs et les photos, et changez de modèle quand vous voulez.")}</p>${phones(tools, true)}</section></div>
-<div class="cat">${WEBSITES.map(([id, name, en, fr]) => `<figure>${picture(`website-${id}`, t(`A sample shop in the ${name} website`, `Une boutique fictive avec le site ${name}`), 1500, 1055)}<figcaption><span><b>${name}</b>${t(en, fr)}</span>${around(id, name)}</figcaption></figure>`).join("")}</div>
+<div class="cat">${WEBSITES.map(([id, name, suits, convient]) => `<figure>${picture(`website-${id}`, t(`A sample shop in the ${name} website`, `Une boutique fictive avec le site ${name}`), 1500, 1055)}<figcaption><span><b>${name}</b>${t(suits, convient)}</span>${around(id, name)}</figcaption></figure>`).join("")}</div>
 <div class="stack"><section class="t lil mix"><h2>${t("Made with your own products", "Avec vos propres produits")}</h2><p>${t("Pick a feel and some colours in your admin. You get three websites made with your own products, and choose one.", "Choisissez un style et des couleurs dans votre admin. Vous obtenez trois sites avec vos propres produits et vous en choisissez un.")}</p><div class="shot">${picture("admin-designs", t("The website chooser in the shop admin", "Le choix du site dans l’admin de la boutique"), 1896, 586, { cls: "big" })}${picture("admin-designs-phone", t("The website chooser in the shop admin", "Le choix du site dans l’admin de la boutique"), 780, 881, { cls: "phone" })}</div></section>
 ${ownShop(tools)}</div>`;
   return layout(tools, {

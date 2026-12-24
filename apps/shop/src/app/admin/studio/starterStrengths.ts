@@ -1,6 +1,6 @@
 // What each starter is good at (26 November 2026, plan "Starters vs Shopify and Squarespace", step 6). Theme stores tell
 // a shop owner how big a catalogue a design suits and what it does well; ours did not. One list feeds both places that
-// show starters: the public starter pages (/demo/starters/, demoShop/libraryPage.ts) and Choose your website in the
+// show starters: the public starter pages (/demo/starters/<id>, demoShop/libraryPage.ts) and Choose your website in the
 // admin (StarterCards.tsx). Plain words only, three short lines per starter (`starterStrengths.test.ts`).
 
 export type CatalogueSize = "few" | "range" | "either" | "services";
