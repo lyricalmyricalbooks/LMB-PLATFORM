@@ -740,7 +740,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         ref={headerRef}
         data-fm-header=""
         data-hdr-over={overPhoto ? "" : undefined}
-        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
+        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : sf?.hideHeaderLine === true ? "backdrop-blur-xl" : "backdrop-blur-xl border-b"}`}
         data-hdr-floating={floatingHeader ? "" : undefined}
         style={{ ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >

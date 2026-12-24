@@ -590,7 +590,7 @@ export function productPageLayoutCss(d: any): string {
         + `${W} .fm-pdp-wide .fm-pdp-frame{aspect-ratio:auto;height:clamp(420px, 68vw, 1100px);}`
         + `${W} .fm-pdp-wide .fm-pdp-frame:last-child:nth-child(odd){grid-column:1/-1;}`
         + `${W} .fm-pdp-wide img,${Q} .fm-pdp-frame img{object-fit:cover;}`
-        + `${Q} .fm-pdp-card-section,${Q} .fm-pdp-card-section:first-child{border-top:0;padding:0;gap:28px;align-items:stretch;}${Q} .fm-pdp-card{display:flex;flex-direction:column;gap:32px;}`
+        + `${Q} .fm-pdp-card-section,${Q} .fm-pdp-card-section:first-child{border-top:0;padding:0;gap:32px;align-items:stretch;}${Q} .fm-pdp-card{display:flex;flex-direction:column;gap:32px;}${Q} .fm-pdp-card > .fm-pdp-card-section:first-child:has(.fm-pdp-title):not(:has(.fm-pdp-price)){margin-bottom:-18px;}`
         + `${Q} .fm-pdp-photos{max-width:var(--pdp-photo-max, none);}`
         + `${Q} .fm-pdp-title{line-height:.98;letter-spacing:-.035em;}`
         + `${Q} .fm-pdp-price{font-family:var(--body-font, inherit);font-size:var(--pdp-price-size, 24px);line-height:1.3;}`
@@ -604,7 +604,7 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-record :is(dt,dd){margin:0;padding:12px 0;border:0;border-top:${line};background:none;font:inherit;font-size:1em;line-height:1.5;text-align:left;${plain}}`
         + `${Q} .fm-pdp-record dt{color:var(--text-muted, rgba(var(--fg-rgb), .7));}${Q} .fm-pdp-record dd{color:inherit;}`
         + `${Q} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}${Q} .fm-pdp-panel > button{padding-inline:0;font-size:1em;font-weight:500;${plain}}`
-        + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;}}`
+        + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;top:var(--fm-header-offset, 0px);}}`
         + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:28px;}${Q} .fm-pdp-info{padding:0 ${side};}}`
         + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;}}`;
     }

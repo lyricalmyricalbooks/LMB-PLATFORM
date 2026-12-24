@@ -184,7 +184,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
         { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, paddingTop: 0, items: [{ title: "", imageUrl: "/starters/tilbrook/shelfwide.jpg", alt: "Shelves of cups and bowls beside a white panelled wall" }] } },
         { type: "PageContentSection", settings: { design: "story", showTitle: false, showBody: true, imageUrl: "/starters/tilbrook/armchair.jpg", imageAlt: "Coffee on a tray, on the seat of an armchair" } },
         { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, photoHeightPhone: 520, items: [{ title: "", imageUrl: "/starters/tilbrook/room.jpg", alt: "A walnut sideboard and a woven chair" }, { title: "", imageUrl: "/starters/tilbrook/light.jpg", alt: "Afternoon light on a white wall" }] } },
-        plainRow("From the shop", "Shop all", "/collections/all", { headingSize: 40, productSource: "manual", manualSlugs: "dipped-mug, walnut-bowl, pleated-vase, speckled-tumbler", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+        plainRow("From the shop", "Shop all", "/collections/all", { headingSize: 40, productSource: "manual", productSort: "picked", manualSlugs: "dipped-mug, walnut-bowl, pleated-vase, speckled-tumbler", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       ],
       "page:contact": [
         { type: "ContactFormSection", settings: { layout: "photo", title: "Contact", subtitle: "Ask about an order or a product. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@tilbrook.example", imageUrl: "/starters/tilbrook/chair.jpg", imageAlt: "A vase of leaves on a sideboard beside a chair" } },
@@ -193,7 +193,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
         { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, linkText: "Ask us something else", linkUrl: "/page/contact", imageUrl: "/starters/tilbrook/cup-books.jpg", imageAlt: "A clay tumbler on a pile of books" } },
       ],
     },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}" },
   },
   "starter-residence": {
     words: {

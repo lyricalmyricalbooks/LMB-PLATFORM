@@ -11,8 +11,9 @@ export function starterSamplePages(shop: any): any[] {
 }
 
 /** The sample products' shelves as menu categories (a finished shop has them in Studio › Menus › Shop categories). */
-export function starterShelves(books: any[]): any[] {
-  const names = [...new Set(books.flatMap((b: any) => b.categories || []).filter((c: string) => c && c !== "Featured"))];
+export function starterShelves(books: any[], order: string[] = []): any[] {
+  const found = [...new Set(books.flatMap((b: any) => b.categories || []).filter((c: string) => c && c !== "Featured"))];
+  const names = [...order.filter((n) => found.includes(n)), ...found.filter((n) => !order.includes(n))];
   return names.map((name, i) => ({ id: `demo-cat-${i + 1}`, name, description: "", showInNav: true }));
 }
 

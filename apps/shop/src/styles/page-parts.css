@@ -51,7 +51,7 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 @media (max-width: 767px) { .fm-notes-list { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 
 /* Product page › sizes and colours picked by photo (features/site/OptionPicker.tsx). */
-.fm-pdp-choice-photo { width: 96px; padding: 5px; background: none; border: 0; color: inherit; text-align: left; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.fm-pdp-choice-photo { width: 96px; padding: 5px; background: none; border: 0; color: inherit; text-align: left; font-size: 1em; font-weight: 400; line-height: 1.4; cursor: pointer; }
 .fm-pdp-choice-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 8px; }
 .fm-pdp-choice-photo[aria-pressed="true"] img { outline: 2px solid rgb(var(--fg-rgb)); outline-offset: 3px; }
 .fm-pdp-choice-photo[data-soldout="true"] span { text-decoration: line-through; }
@@ -78,6 +78,8 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 .fm-half-photo { height: 440px; background: var(--surface); }
 .fm-half-photo img { width: 100%; height: 100%; object-fit: cover; }
 .fm-half form { margin: 0; max-width: 520px; }
+.fm-half form > .grid { grid-template-columns: minmax(0, 1fr); }
+.fm-half form, .fm-half form > .grid { gap: 24px; }
 .fm-half .fm-contact-field { display: block; border-bottom: 1px solid rgba(var(--fg-rgb), .4); margin: 0; }
 .fm-half .fm-contact-field > span { display: block; font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted, rgba(var(--fg-rgb), .7)); }
 .fm-half .fm-contact-field .fm-contact-input { height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 20px; color: inherit; }

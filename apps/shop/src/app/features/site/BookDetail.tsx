@@ -909,9 +909,16 @@ export default function BookDetail() {
     : shown.href
     ? <a href={shown.href} target="_blank" rel="noopener" {...(shown.download ? { "data-field-file": "" } : {})} className="underline underline-offset-2">{shown.text}</a>
     : shown.text;
-  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (specRows.length > 0 || fieldRows.length > 0 || artistLinks.length > 0 || isLowStock);
+  const deliveryLine = tokenSource.pdpDeliveryLine === true;
+  const hasSpecs = showSpecs !== false && regionVisible(regionDesign, "productSpecs") && (deliveryLine || specRows.length > 0 || fieldRows.length > 0 || artistLinks.length > 0 || isLowStock);
   const artistLink = (l: { name: string; url: string }) => <a href={l.url} target="_blank" rel="noopener" className="underline underline-offset-2">{l.name}</a>;
 
+  const deliveryWords = () => {
+    const words = getCopy(settings?.design, "specDeliveryText").trim();
+    const to = String(tokenSource.pdpDeliveryLink || "").trim() || `/page/${policySlug("shipping")}`;
+    const link = { className: "underline underline-offset-4", children: <span data-studio-copy="specDeliveryLink">{getCopy(settings?.design, "specDeliveryLink")}</span> };
+    return <>{words && <><span data-studio-copy="specDeliveryText">{words}</span>{" "}</>}{to.startsWith("/") ? <Link to={to} {...link} /> : <a href={to} {...link} />}</>;
+  };
   const renderSpecs = () => pdpSpecsRecord ? (
     <dl className="fm-pdp-record w-full text-left">
       {specRows.map((r) => (
@@ -923,6 +930,9 @@ export default function BookDetail() {
       {artistLinks.map((l, i) => (
         <Fragment key={`artist-${i}`}><dt>{getCopy(settings?.design, "specArtistLinks")}</dt><dd>{artistLink(l)}</dd></Fragment>
       ))}
+      {deliveryLine && (
+        <><dt data-studio-copy="specDelivery">{getCopy(settings?.design, "specDelivery")}</dt><dd>{deliveryWords()}</dd></>
+      )}
       {isLowStock && (
         <><dt>{getCopy(settings?.design, "specAvailability")}</dt><dd style={{ color: lowInventoryColor }}>{getCopy(settings?.design, "specRemaining", { count: stockLevel })}</dd></>
       )}
@@ -930,6 +940,7 @@ export default function BookDetail() {
   ) : (
     <div className="grid grid-cols-2 gap-3 w-full text-left">
       {specRows.map((r) => <SpecItem key={r.key} icon={r.icon} label={r.label} value={r.value} />)}
+      {deliveryLine && <p className="col-span-2 text-[14px]">{deliveryWords()}</p>}
       {fieldRows.map((r) => <SpecItem key={r.key} icon={<Package size={11} />} label={r.label} value={<span data-detail-field={r.key}>{fieldValue(r.shown, r.label)}</span>} />)}
       {artistLinks.map((l, i) => <SpecItem key={`artist-${i}`} icon={<Globe size={11} />} label={getCopy(settings?.design, "specArtistLinks")} value={artistLink(l)} />)}
       {isLowStock && (
@@ -1459,7 +1470,7 @@ export default function BookDetail() {
                         productCtaSize === "medium" ? "min-h-[44px]" : "min-h-[52px]"
                       } flex items-center justify-center gap-3 ${
                         productCtaSize === "medium" ? "py-3" : "py-4"
-                      } text-[10px] font-black tracking-[0.3em] transition-colors duration-300 ${
+                      } ${galleryLayout ? "" : "text-[10px]"} font-black tracking-[0.3em] transition-colors duration-300 ${
                         isOutOfStock
                           ? "bg-white/[0.06] text-white/25 cursor-not-allowed border border-white/[0.06]"
                           : added

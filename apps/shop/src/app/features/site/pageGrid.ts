@@ -49,7 +49,10 @@ export function pageGridCss(d: any): string {
   // Sections in the page itself; the strips in the header, above the footer and in pop-ups keep their own spacing.
   const P = `${S} [data-section-id][data-section-id]:not([data-page-part]):not([data-section="headerSections"]):not([data-section="overlaySections"])`;
   const coloured = `:is([style*="background"],:has(> section[style*="background"]),:has(> div > section[style*="background"]))`;
-  return `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars(pageGridPhone(v))}}}`
+  // Every page reads at the shop's own text size, not only the home and shop pages.
+  const base = num(d?.baseFontSize, 0, 22);
+  return (base ? `${S}{font-size:${base}px;}@media${UP_TO.mobile}{${S}{font-size:${Math.max(16, base - 1)}px;}}` : "")
+    + `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars(pageGridPhone(v))}}}`
     + `${S} .fm-hdr-row.fm-hdr-row.fm-hdr-row{padding-inline:var(--page-side);}`
     + `${S} [data-fm-footer] > .px-6{padding-inline:var(--page-side);}`
     + `${P} [data-studio-spacing]${COLUMN}{max-width:none;padding-inline:var(--page-side);}`

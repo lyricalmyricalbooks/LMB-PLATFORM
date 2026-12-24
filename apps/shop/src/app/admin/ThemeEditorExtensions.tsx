@@ -1900,7 +1900,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   PageContentSection: [
     { key: "ownStyle", label: "Style this page on its own (off = match every page via Style › Custom pages)", kind: "toggle" },
     { key: "design", label: "Layout", kind: "select", options: [{ value: "", label: "Title over the words" }, { value: "half", label: "Words on one half, a photo filling the other" }, { value: "story", label: "Large words in a column with a photo beside them" }] },
-    { key: "imageUrl", label: "Photo (the layouts with a photo)", kind: "image" },
+    { key: "imageUrl", label: "Photo (the layouts with a photo; empty = no photo)", kind: "image" },
     { key: "imageAlt", label: "What the photo shows (for people who can't see it)", kind: "text" },
     { key: "photoSide", label: "Photo on (the layouts with a photo)", kind: "select", options: [{ value: "", label: "Right" }, { value: "left", label: "Left" }] },
     { key: "linkText", label: "Link under the words (the layouts with a photo)", kind: "text" },

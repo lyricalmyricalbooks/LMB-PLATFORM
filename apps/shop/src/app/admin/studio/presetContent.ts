@@ -39,6 +39,8 @@ export type PresetContent = {
   shopWords?: Record<string, string>;
   /** Menu settings of the sample shop only (header links, footer groups): a real shop's menus follow its own pages. */
   sampleMenus?: Record<string, unknown>;
+  /** The order of the sample shop's categories, when it isn't the order its products come in. */
+  sampleShelves?: string[];
 };
 
 export type StarterSampleProduct = {

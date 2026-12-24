@@ -137,8 +137,8 @@ export function cardDesignCss(d: any): string {
         + `@media ${DEVICE_MEDIA.mobile}{${meta}{flex-direction:column;align-items:flex-start;gap:4px;}${S} .fm-card .fm-card-price-wrap{align-items:flex-start;}}`;
     case "line":
       // Phones stack them, so a long name keeps the card's full width.
-      return `${meta}{display:flex;justify-content:space-between;flex-wrap:nowrap;align-items:baseline;gap:16px;padding-top:14px;margin-top:0;}`
-        + `${S} .fm-card .fm-card-title{font-family:var(--body-font, inherit);font-size:1em;font-weight:500;line-height:1.35;letter-spacing:-.005em;text-transform:none;}`
+      return `${S} .fm-card .fm-photo-frame{margin-bottom:0;}${meta}{display:flex;justify-content:space-between;flex-wrap:nowrap;align-items:baseline;gap:16px;padding-top:14px;margin-top:0;}`
+        + `${S} .fm-card .fm-card-title{font-family:var(--body-font, inherit);font-size:1em;font-weight:500;line-height:1.35;letter-spacing:-.005em;text-transform:none;color:rgb(var(--fg-rgb));margin-bottom:0;}`
         + `${S} .fm-card .fm-card-price-wrap .fm-card-price{font-family:var(--body-font, inherit);font-size:1em;font-weight:400;color:var(--text-muted, rgba(var(--fg-rgb), .7));opacity:1;}`
         + `@media ${DEVICE_MEDIA.mobile}{${meta}{flex-direction:column;align-items:flex-start;gap:0;padding-top:10px;}${S} .fm-card .fm-card-price-wrap{align-items:flex-start;}}`;
     default:

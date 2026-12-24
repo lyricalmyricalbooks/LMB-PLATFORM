@@ -3117,7 +3117,9 @@ export function visitHourRows(text: unknown): { days: string; times: string }[] 
 }
 
 /** The form with labels over its fields, shared by the card and the beside-a-photo layouts. */
-function ContactFields({ settings, form, set, status, submit, note = true }: any) {
+function ContactFields({ settings, form, set, status, submit, note = true, plain = false }: any) {
+  // The photo layout's lines carry their label above them, so grey words inside would say it twice (the owner's own still show).
+  const hint = (k: string) => settings[k] ?? (plain ? "" : fb(`ContactFormSection.${k}`));
   const label = (k: string) => settings[k] ?? fb(`ContactFormSection.${k}`);
   const choices = settings.showSubject ? contactChoices(settings.subjectChoices, label("otherChoice")) : [];
   return (
@@ -3125,13 +3127,13 @@ function ContactFields({ settings, form, set, status, submit, note = true }: any
                   <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={form.website} onChange={set("website")} />
                   <div className="grid gap-5 sm:grid-cols-2">
                     <label className="fm-contact-field"><span data-theme-field="nameLabel">{label("nameLabel")}</span>
-                      <input type="text" required maxLength={120} autoComplete="name" placeholder={settings.namePlaceholder ?? fb("ContactFormSection.namePlaceholder")} value={form.name} onChange={set("name")} className="fm-contact-input" /></label>
+                      <input type="text" required maxLength={120} autoComplete="name" placeholder={hint("namePlaceholder")} value={form.name} onChange={set("name")} className="fm-contact-input" /></label>
                     <label className="fm-contact-field"><span data-theme-field="emailLabel">{label("emailLabel")}</span>
-                      <input type="email" required maxLength={254} autoComplete="email" placeholder={settings.emailPlaceholder ?? fb("ContactFormSection.emailPlaceholder")} value={form.email} onChange={set("email")} className="fm-contact-input" /></label>
+                      <input type="email" required maxLength={254} autoComplete="email" placeholder={hint("emailPlaceholder")} value={form.email} onChange={set("email")} className="fm-contact-input" /></label>
                   </div>
                   {settings.showPhone && (
                     <label className="fm-contact-field"><span data-theme-field="phoneLabel">{label("phoneLabel")}</span>
-                      <input type="tel" maxLength={40} autoComplete="tel" placeholder={settings.phonePlaceholder ?? fb("ContactFormSection.phonePlaceholder")} value={form.phone} onChange={set("phone")} className="fm-contact-input" /></label>
+                      <input type="tel" maxLength={40} autoComplete="tel" placeholder={hint("phonePlaceholder")} value={form.phone} onChange={set("phone")} className="fm-contact-input" /></label>
                   )}
                   {settings.showSubject && (
                     <label className="fm-contact-field"><span data-theme-field="subjectLabel">{label("subjectLabel")}</span>
@@ -3140,12 +3142,12 @@ function ContactFields({ settings, form, set, status, submit, note = true }: any
                           {choices.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       ) : (
-                        <input type="text" maxLength={200} placeholder={settings.subjectPlaceholder ?? fb("ContactFormSection.subjectPlaceholder")} value={form.subject} onChange={set("subject")} className="fm-contact-input" />
+                        <input type="text" maxLength={200} placeholder={hint("subjectPlaceholder")} value={form.subject} onChange={set("subject")} className="fm-contact-input" />
                       )}
                     </label>
                   )}
                   <label className="fm-contact-field"><span data-theme-field="messageLabel">{label("messageLabel")}</span>
-                    <textarea required maxLength={5000} rows={5} placeholder={settings.messagePlaceholder ?? fb("ContactFormSection.messagePlaceholder")} value={form.message} onChange={set("message")} className="fm-contact-input resize-none" /></label>
+                    <textarea required maxLength={5000} rows={5} placeholder={hint("messagePlaceholder")} value={form.message} onChange={set("message")} className="fm-contact-input resize-none" /></label>
                   {status === "error" && <p className="fm-contact-error" role="alert" data-theme-field="errorMessage">{settings.errorMessage ?? fb("ContactFormSection.errorMessage")}</p>}
                   <div className="flex flex-wrap items-center gap-4">
                     <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={{ ...(settings.accentColor ? { backgroundColor: settings.accentColor } : {}), ...btnS(settings) }}>
@@ -3168,7 +3170,7 @@ function ContactBesidePhoto({ settings, form, set, status, submit }: any) {
         {settings.subtitle && <p className="fm-half-lead" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
         {status === "sent"
           ? <div className="fm-half-lead" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
-          : <ContactFields settings={settings} form={form} set={set} status={status} submit={submit} note={false} />}
+          : <ContactFields settings={settings} form={form} set={set} status={status} submit={submit} note={false} plain />}
         {settings.note && <p className="fm-half-foot" data-theme-field="note">{settings.note}</p>}
       </div>
       {settings.imageUrl && <div className="fm-half-photo"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" decoding="async" sizes="(min-width: 768px) 50vw, 100vw" alt={settings.imageAlt || ""} /></div>}

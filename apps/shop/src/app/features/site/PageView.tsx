@@ -142,7 +142,7 @@ export function PageView() {
   const surfaceId = perPageSurface?.sections?.length ? `page:${slug}` : "page";
   // Once a "Page content" section is in the stack, it renders the title/text
   // (so it can be moved and styled in Studio) and the fixed body is skipped.
-  const hasContentSection = (rawDesign?.[surfaceId]?.sections || []).some((s: any) => s?.type === "PageContentSection");
+  const hasContentSection = (rawDesign?.[surfaceId]?.sections || []).some((s: any) => s?.type === "PageContentSection" || (s?.type === "ContactFormSection" && s.settings?.layout === "photo" && s.settings?.pageTop !== false));
   const hidePageBody = !!perPageSurface?.hidePageBody || hasContentSection;
   // "theme" chrome renders the page in the storefront's colors/wordmark;
   // default "classic" keeps the original white editorial page.
