@@ -10,7 +10,7 @@ import { inAccountPreview } from "./accountPreview";
 export type OwnCard = { code: string; last4: string; balanceMinor: number; expiresOn: string; from: string };
 export type OwnPoints = { balance: number; toNext: number; rewardMinor: number; rewards: { code: string; minor: number; until: string }[] };
 export type OwnInvoice = { id: string; orderId: string; dueAt: string; total: number; expectedAmountMinor?: number | null; expectedCurrency?: string | null };
-export type AccountHome = { saved: string[]; addresses: SavedAddress[]; giftCards: OwnCard[]; points: OwnPoints | null; trade: { name: string; terms: number; invoices: OwnInvoice[] } | null; reviewed: string[] };
+export type AccountHome = { saved: string[]; addresses: SavedAddress[]; giftCards: OwnCard[]; points: OwnPoints | null; trade: { name: string; terms: number; invoices: OwnInvoice[] } | null; reviewed: string[]; deliveries?: boolean };
 
 export const loadAccountHome = async (): Promise<AccountHome | null> => {
   const home = await customerAsk({ action: "accountHome" });

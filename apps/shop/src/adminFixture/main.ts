@@ -63,7 +63,9 @@ import { reviewsApi } from "../app/lib/reviews";
 
 // Stockroom › To-do: two titles, one nearly sold out and one with nothing waiting (`?stock=empty`: nothing at all).
 // Read at load: the fixture puts the address back to the page it opens, so later reads would miss it.
-const SAMPLE_ALERTS = new URLSearchParams(window.location.search).get("alerts") === "1";
+const SAMPLE_ALERTS = new URLSearchParams(window.location.search).has("alerts");
+/** `&alerts=many`: test mode on and a dispute as well. */
+const MANY_ALERTS = new URLSearchParams(window.location.search).get("alerts") === "many";
 const EMPTY_STOCKROOM = new URLSearchParams(window.location.search).get("stock") === "empty";
 stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { books: [], states: {}, taxCenter: null } : {
   books: [{ id: "salt-hours", title: "Salt Hours", author: "Ada Example", maxPrint: 200, threshold: 10, listPrice: 20 }, { id: "night-songs", title: "Night Songs", author: "Ben Example", maxPrint: 150, threshold: 10, listPrice: 18 }],
@@ -1436,6 +1438,7 @@ const known: Record<string, (...a: any[]) => any> = {
   // Settings › Customer accounts and Customers: every second customer has an account, and two who haven't bought yet.
   getAccountEmails: async () => new Set<string>([...new Set<string>((await (adminApi as any).getOrders()).map((o: any) => String(o.customer?.email || "").toLowerCase()).filter(Boolean))].filter((_, i) => i % 2 === 0).concat("new1@example.com", "new2@example.com")),
   saveCustomerAccounts: async () => undefined,
+  saveCheckoutQuestions: async (questions: any[]) => questions,
   // Analytics: the shop's own visit counter for every day asked, with a steady made-up pattern (no Google here).
   getDailyAnalyticsBetween: async (from: string, to: string) => {
     const rows: any[] = [];
@@ -2914,6 +2917,11 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
+  // Checkout questions, and the newest order to pack with its answers.
+  const settingsNow = api.getSettings;
+  api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });
+  const answered = orders.find((o: any) => o.paymentStatus === "paid" && o.status === "paid");
+  if (answered) answered.answers = busy.busyAnswers();
   api.getBooks = years ? async (count = 50) => products.slice(0, count) : async () => products;
   api.getAllBooks = async () => products;
   api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
@@ -2953,6 +2961,13 @@ if (new URLSearchParams(location.search).get("busy")) {
     const bank = bankFeedApi.status;
     bankFeedApi.status = async () => { const v = await bank(); const own = years.YEARS_BANK_LINES.map((l) => ({ ...l, accountId: "acc-chequing", state: "waiting" })); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...own], lines: [...v.lines.filter((l) => !l.id.startsWith("y-line-")), ...own] }; };
   }
+}
+
+// Orders › Repeat deliveries: a busy list (`&repeats=none`: nobody yet, `&repeats=few`: a first one, `&repeats=error`).
+if (new URLSearchParams(location.search).get("page") === "repeats") {
+  const { repeatsApi } = await import("../app/admin/repeats/repeatsApi");
+  const { sampleRepeats } = await import("./sampleRepeats");
+  Object.assign(repeatsApi, sampleRepeats(new URLSearchParams(location.search).get("repeats") || ""));
 }
 
 // Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
@@ -3020,4 +3035,9 @@ if (!helperShown) {
     { id: "g4", name: "Wholesale", seg: "all", q: "", consent: "all", tag: "wholesale", country: "", sort: "recent" }];
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
+}
+if (MANY_ALERTS) {
+  const api = adminApi as any, orders = api.getFulfillmentOrders, settings = api.getSettings;
+  api.getFulfillmentOrders = async () => (await orders()).map((o: any, i: number) => (i === 1 ? { ...o, disputeStatus: "needs_response" } : o));
+  api.getSettings = async () => { const s = await settings(); return { ...s, payments: { ...s.payments, testMode: true } }; };
 }

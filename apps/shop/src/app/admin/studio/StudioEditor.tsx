@@ -166,6 +166,9 @@ import { allPages, type PageCard } from "./allPages";
 import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import { previewPath } from "./previewPaths";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
+import { StudioAddPage } from "./StudioAddPage";
+import { finishedPage, finishedPagesFor, type FinishedPage } from "./finishedPages";
+import { sellsBooks } from "../../../shared/shopSells";
 import type { WholePart } from "./StudioWholeSite";
 import { indexFor } from "./wholeSite";
 import { deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock } from "./sectionLibrary";
@@ -925,6 +928,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** All pages, as pictures over the page (computers). */
   const [pagesOpen, setPagesOpen] = useState(false);
   const [newPageRequest, setNewPageRequest] = useState(0);
+  // Add a page: the finished pages as pictures, over All pages. Closing All pages closes it too.
+  const [addingPage, setAddingPage] = useState(false);
+  useEffect(() => { if (!pagesOpen) setAddingPage(false); }, [pagesOpen]);
+  const openAddPage = () => { setPagesOpen(true); setAddingPage(true); };
   const pickPage = (o: PickerOption) => {
     setPagesOpen(false);
     setSelectedId(null); setBlockId(null);
@@ -964,8 +971,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => () => { cameraRef.current?.dispose(); cameraRef.current = null; }, []);
   const camera = () => (cameraRef.current ??= createPageCamera());
-  const pictureState = useRef<(d: any, at?: number) => ReturnType<typeof buildPreviewState>>(null!);
-  pictureState.current = (d, at) => buildPreviewState(bookFields.length ? { ...(settings || {}), bookFields } : settings, scheduledPreview(d, at), withDraftPage(pages, draftPage), books);
+  const pictureState = useRef<(d: any, at?: number, page?: any) => ReturnType<typeof buildPreviewState>>(null!);
+  pictureState.current = (d, at, page) => buildPreviewState(bookFields.length ? { ...(settings || {}), bookFields } : settings, scheduledPreview(d, at), withDraftPage(withDraftPage(pages, draftPage), page), books);
   /** Each part drawn by the shop, alone on the home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
     const shown = parts.map((part, i) => ({ ...part, id: `studio-picture-${i}`, hidden: false }));
@@ -1921,12 +1928,45 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
   // ── section actions ──
   /** The part a design adds: the shop's own look, photos and categories, and words that say what to write. */
-  const ready = useCallback((designId: string) => {
+  const readyShop = useCallback(() => {
     const d = designRef.current;
-    return readyPart(designId, { samples: starterPhotos(shopSells), photos: websitePhotos(getSections(d, { kind: "template", id: "heroPage" })),
+    return { samples: starterPhotos(shopSells), photos: websitePhotos(getSections(d, { kind: "template", id: "heroPage" })),
       categories: normalizeCategories(Array.isArray(d.categories) ? d.categories : [...CATEGORIES]).map((c: any) => String(c?.name || "")).filter(Boolean),
-      look: { bg: d.backgroundColor, fg: d.textColor } });
+      look: { bg: d.backgroundColor, fg: d.textColor } };
   }, [shopSells]);
+  const ready = useCallback((designId: string) => readyPart(designId, readyShop()), [readyShop]);
+
+  // ── Add a page (finishedPages.ts) ──
+  const finishedChoices = useMemo(() => finishedPagesFor({ books: sellsBooks(shopSells), pages }), [shopSells, pages]);
+  const withParts = (d: any, slug: string, parts: Section[]) => writeSections(d, `page:${slug}`, parts.map(part => inSiteStyle(d, part)));
+  /** The page as it would arrive, drawn by the shop in the draft's look. */
+  const finishedPicture = async (choice: FinishedPage, wanted: () => boolean) => {
+    const { page, parts } = finishedPage(choice, readyShop(), pages);
+    const state = pictureState.current(withParts(designRef.current, page.slug, parts), undefined, page);
+    return camera().page(`/page/${page.slug}`, state, wanted);
+  };
+  const addFinishedPage = async (choice: FinishedPage) => {
+    const { page, parts } = finishedPage(choice, readyShop(), pages);
+    let made: any;
+    try { made = await adminApi.createPage(page); }
+    catch { say("err", "The page couldn't be added. Check your connection and try again."); return; }
+    setPages(prev => [...prev, made]);
+    change(d => withParts(d, made.slug, parts), { label: `Add the ${choice.label} page` });
+    setPagesOpen(false); closePanel();
+    showPageInPreview(made.slug);
+    say("ok", `Your ${choice.label} page is ready. Click any words to make them yours.`);
+  };
+  /** The page on screen while shoppers can't see it. */
+  const hiddenPage = !showGlobal && template.pageSlug ? pages.find((x: any) => x.slug === template.pageSlug && x.status === "draft" && x.kind !== "post") : undefined;
+  const putPageOnline = async (page: any) => {
+    const ok = await askConfirm({ title: `Put “${page.title}” online?`, confirmLabel: "Put it online",
+      message: `${page.sample ? "Read it through first: some of its words are samples that say what to write. " : ""}Shoppers can open the page straight away.${beforeShop ? "" : " Its design goes online when you publish."}` });
+    if (!ok) return;
+    try { await adminApi.updatePage(page.id, { title: page.title, slug: page.slug, status: "published" }); }
+    catch { say("err", "The page couldn't be put online. Check your connection and try again."); return; }
+    setPages(prev => prev.map((x: any) => x.id === page.id ? { ...x, status: "published" } : x));
+    say("ok", `“${page.title}” is online.`, beforeShop ? undefined : { label: "Publish its design", run: () => setConfirmAction("publish") });
+  };
   /** Add section: a design id (sectionDesigns.ts; a plain design's id is its type) becomes an ordinary section. */
   const addSection = (designId: string) => {
     const s = ready(designId), meta = getSectionMeta(s.type);
@@ -2910,7 +2950,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioPages pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
-                formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest} newPageRequest={newPageRequest}
+                formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest} newPageRequest={newPageRequest} onNewPage={openAddPage}
                 onAddressChange={async (from, to, wasPublished) => {
                   const notes: string[] = [];
                   const links = menuLinksTo(designRef.current.menus, from);
@@ -3330,6 +3370,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <SecondaryButton size="sm" onClick={() => resolveIncoming("later")}>Later</SecondaryButton>
       </div>}
       {draftPage && leftTab !== "pages" && <div className="studio-recovery" role="status"><span>{pageBusy ? "Saving" : "Unsaved edits to"} page “{draftPage.title || draftPage.slug || "Untitled"}”. {pageBusy ? "Wait for the save to finish." : "Return to Pages to review and save it."}</span>{!pageBusy && <SecondaryButton onClick={() => setLeftTab("pages")}>Return to Pages</SecondaryButton>}</div>}
+      {hiddenPage && !draftPage && !pagesOpen && !plan && mode === "edit" && <div className="studio-page-offline" role="status" data-page-offline><EyeOff size={16} aria-hidden="true" /><span>Shoppers can't see this page yet.</span><button type="button" onClick={() => afterTyping(() => void putPageOnline(hiddenPage))}>Put it online</button></div>}
       {toast && (
         <div role={toast.kind === "err" ? "alert" : "status"} data-studio-toast={toast.kind}
           // A message that is being read stays up: it waits while the pointer or keyboard focus is on it.
@@ -3348,12 +3389,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
-        {pagesOpen && <StudioAllPages options={pickerList} current={pickerCurrent} beforeShop={beforeShop} picture={pageOf}
+        {pagesOpen && addingPage && <StudioAddPage pages={finishedChoices} picture={finishedPicture} onPick={addFinishedPage} onBack={() => setAddingPage(false)}
+          onBlank={() => { setPagesOpen(false); selectRail("pages"); setMobilePanel("outline"); setNewPageRequest(n => n + 1); }} />}
+        {pagesOpen && !addingPage && <StudioAllPages options={pickerList} current={pickerCurrent} beforeShop={beforeShop} picture={pageOf}
           groups={allPages({ templates, options: pickerList, pages, draft: design, live: published, productSlug, collectionSlug })}
           onPick={pickPage} onClose={() => setPagesOpen(false)}
           whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look", onLook: openLook,
             partsOf: wholeParts, takes: takesParts, onOpen: openFromWhole, onMove: moveOnWhole, onEdge: (card, edge) => { pickPage(card.option); if (edge === "header") openHeader("main", true); else openFooter("main", true); } }}
-          onAddPage={() => { setPagesOpen(false); selectRail("pages"); setMobilePanel("outline"); setNewPageRequest(n => n + 1); }} />}
+          onAddPage={() => setAddingPage(true)} />}
         {plan && <StudioPlan tab={plan.tab} onTab={tab => setPlan({ ...plan, tab })} startWith={plan.startWith} firstDay={plan.day} onClose={() => setPlan(null)}
           draft={design} live={published} everPublished={everPublished} savedThemes={savedThemes} picture={designPicture} placeOf={surfaceLabel}
           api={planApi} tryouts={adminApi.tryouts}

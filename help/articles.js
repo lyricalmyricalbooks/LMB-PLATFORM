@@ -993,6 +993,20 @@ export const ARTICLES = Object.freeze([
     where: ["Settings › Customer accounts", "Customers"],
   },
   {
+    id: "checkout-questions",
+    topic: "Selling",
+    question: "Can I ask for a delivery date or a name to engrave?",
+    answer: ["Yes. You can ask for a date, a few words, a choice, or yes or no, on every order or only for some products."],
+    steps: [
+      "Open Settings › Checkout questions.",
+      "Pick the kind of answer you need.",
+      "Type your question. For a date, choose the weekdays you deliver and the days of notice you need.",
+      "Press Add question.",
+      "Find the answers at the top of each order, on its packing slip and in the emails you both get.",
+    ],
+    where: ["Settings › Checkout questions"],
+  },
+  {
     id: "refer-a-shop",
     topic: "Your account",
     question: "How do I refer another shop?",

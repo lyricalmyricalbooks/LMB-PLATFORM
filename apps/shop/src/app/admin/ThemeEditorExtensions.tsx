@@ -976,6 +976,16 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     blockLabel: "Place",
   },
   {
+    type: "TableSection",
+    label: "Table",
+    description: "Sizes, prices or opening times in rows and columns.",
+    category: "Layout",
+    defaults: { title: "", columns: 3, h1: "", h2: "", h3: "", look: "lines", boldFirst: true, note: "", align: "left", items: [] },
+    blockType: "row",
+    blockDefaults: { c1: "New row", c2: "", c3: "" },
+    blockLabel: "Row",
+  },
+  {
     type: "ImageCollageSection",
     label: "Image collage",
     description: "Three to five pictures arranged as a mosaic, a staggered row or a strip, with optional captions.",
@@ -1246,6 +1256,7 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "required", label: "Must be answered", kind: "select", options: [{ value: "no", label: "No" }, { value: "yes", label: "Yes" }] },
     { key: "hint", label: "Help line under the question (optional)", kind: "text" },
   ],
+  TableSection: ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"].map((name, i) => ({ key: `c${i + 1}`, label: `${name} column`, kind: "text" as const })),
   StockistsSection: [
     { key: "name", label: "Name of the place", kind: "text" },
     { key: "region", label: "Region (optional, places are grouped by it)", kind: "text" },
@@ -2705,6 +2716,16 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "showPhotos", label: "Show photos", kind: "toggle", defaultValue: true },
     { key: "photoShape", label: "Photo shape", kind: "select", options: [{ value: "tall", label: "Tall" }, { value: "round", label: "Round" }] },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  TableSection: [
+    { key: "title", label: "Title", kind: "text" },
+    { key: "columns", label: "Columns", kind: "range", min: 2, max: 6, step: 1 },
+    ...["First", "Second", "Third", "Fourth", "Fifth", "Sixth"].map((name, i) => ({ key: `h${i + 1}`, label: `${name} heading`, kind: "text" as const })),
+    { key: "look", label: "Look", kind: "select", options: [{ value: "lines", label: "Lines between rows" }, { value: "rows", label: "Every other row tinted" }, { value: "box", label: "A box around every cell" }] },
+    { key: "layout", label: "Title", kind: "select", options: [{ value: "", label: "Above the table" }, { value: "beside", label: "Beside the table" }] },
+    { key: "boldFirst", label: "First column in bold", kind: "toggle", defaultValue: true },
+    { key: "note", label: "Note under the table", kind: "textarea", rows: 2 },
+    { key: "align", label: "Title alignment", kind: "select", options: ALIGN_OPTIONS },
   ],
   StockistsSection: [
     { key: "eyebrow", label: "Small label above the title", kind: "text" },

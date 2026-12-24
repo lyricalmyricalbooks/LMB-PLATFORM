@@ -45,7 +45,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -59,6 +59,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   openSlug?: { slug: string; nonce: number } | null;
   /** All pages › Add a page: opens the list of pages to start from. */
   newPageRequest?: number;
+  /** Opens the finished pages (StudioAddPage.tsx). */
+  onNewPage?: () => void;
   active?: boolean;
   onBusy?: (busy: boolean) => void;
   loadError?: boolean;
@@ -85,7 +87,6 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const [aiBusy, setAiBusy] = useState(false);
   const aiOn = useAiWriter();
   // New page › the starter gallery (Block library 3.0).
-  const [starters, setStarters] = useState(false);
   const dirty = !!editing && JSON.stringify(editing) !== original;
   useEffect(() => { onDraft?.(dirty ? editing : null); }, [dirty, editing, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
@@ -112,11 +113,15 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const openCount = useRef(0);
   const open = (p: Partial<Page>, fresh: boolean) => { openCount.current += 1; setEditing(p); setOriginal(JSON.stringify(p)); setIsNew(fresh); setSlugEdited(!fresh); setError(""); if (!fresh && p.slug) onShow?.(p.slug); };
   const openStarter = (starter: PageStarter) => {
-    setStarters(false);
     open(pageFromStarter(starter, pages), true);
     if (starter.id !== "blank") say("ok", `${starter.label} page started as a draft. Replace the words in [brackets], then tick Published and Save.`);
   };
-  useEffect(() => { if (newPageRequest) setStarters(true); }, [newPageRequest]);
+  // Blank page, picked under Add a page. Words that aren't saved yet are never replaced.
+  useEffect(() => {
+    if (!newPageRequest) return;
+    if (dirty) say("err", "Save or close this page first, then add another.");
+    else openStarter(PAGE_STARTERS.find((x) => x.id === "blank")!);
+  }, [newPageRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   // Requests already handled, so a page list refresh doesn't reopen the page; an unmatched request waits for the pages to load.
   const handledOpen = useRef<number | null>(null);
   useEffect(() => {
@@ -467,30 +472,13 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         <p className="text-xs text-neutral-500">About, Shipping or Journal pages. Changes go live as soon as you save, without Publish.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button className={btnPrimary} onClick={() => setStarters(v => !v)} disabled={filling} aria-expanded={starters} aria-controls="studio-page-starters"><Plus size={14} /> New page</button>
+        <button className={btnPrimary} onClick={() => onNewPage?.()} disabled={filling} data-new-page><Plus size={14} /> New page</button>
         {needsSeo.length > 0 && (
           <button className={btn} onClick={fillAllSeo} disabled={filling}>
             <Sparkles size={13} aria-hidden /> {filling ? "Filling in…" : `Fill in missing search listings (${needsSeo.length})`}
           </button>
         )}
       </div>
-      {starters && (
-        <section id="studio-page-starters" data-studio-page-starters aria-label="Start a page from" className="border border-neutral-200 rounded-lg p-3 bg-white space-y-2"
-          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setStarters(false); } }}>
-          <p className="text-xs font-bold">Start from</p>
-          <p className="text-[11px] text-neutral-500">Each one opens with headings and [prompts] to replace, as a draft shoppers can't see. Nothing is saved until you press Save.</p>
-          <div className="grid grid-cols-2 gap-2">
-            {PAGE_STARTERS.filter((starter) => !starter.starterOnly).map((starter, i) => (
-              <button key={starter.id} type="button" autoFocus={i === 0} data-page-starter={starter.id} onClick={() => openStarter(starter)}
-                className="text-left border border-neutral-300 rounded-md p-2 hover:border-neutral-900 focus-visible:border-neutral-900 space-y-1">
-                <span className="block text-xs font-bold">{starter.label}</span>
-                <span className="block text-[11px] text-neutral-500">{starter.summary}</span>
-                {starter.outline.length > 0 && <span className="block text-[10px] font-mono text-neutral-500">{starter.outline.join(" · ")}</span>}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
       {ordered.length === 0 && <p className="text-xs text-neutral-500 border border-dashed border-neutral-300 rounded-lg p-4">No pages yet. Create one and it can appear in your website's menu.</p>}
       {ordered.map((p, i) => (
         <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white space-y-1">
