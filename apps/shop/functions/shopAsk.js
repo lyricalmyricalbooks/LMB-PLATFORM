@@ -343,6 +343,13 @@ function oneMonth(out, today, words) {
   return { ...out, args: [...args.filter((a) => a?.name !== "period"), { name: "period", value: month }] };
 }
 
+/** Two asks about a service that read like ones about a product: a deposit, and "a pack of 5 for the price of 4". */
+function forService(request, words) {
+  if (request?.action === "product.detail" && ["price", "deposit"].includes(request.detail) && /\bdeposit\b/i.test(words)) return { action: "booking.service_change", service: [request.products].flat()[0], deposit: request.value };
+  const pack = request?.action === "offer.create" && /\bpack of (\d{1,2})\b.*\bprice of (\d{1,2})\b/i.exec(words);
+  return pack ? { ...request, pack: `${pack[1]} for ${pack[2]}` } : request;
+}
+
 /** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember), `{ open }` (a page to finish something on) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
 function readAnswer(data, now = new Date(), words = "", before = []) {
   let out = null;
@@ -369,8 +376,9 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
       return step.kind === "sale_start" && again(step) ? { ...step, date: later(step), startDate: "" } : { ...step, date: "", startDate: later(step) };
     };
     // A paused checkout says its own message to every shopper: the same news in the announcement bar as well is a change nobody asked for.
-    const pausing = given.length === 2 && given.some((s) => s?.action === "shop.doors" && s.args?.some((a) => a?.name === "message" && a.value)) && !/\b(announce|announcement|banner|bar|top|set everything)\b/i.test(words);
-    const all = given.filter((s) => !(pausing && s?.action === "site.announcement")).map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    // Opening again is a press on the day: nothing opens a shop by itself, so a second card for it now would only invite it early.
+    const pausing = given.every((s) => ["shop.doors", "site.announcement"].includes(s?.action)) && given.some((s) => s?.action === "shop.doors" && s.args?.some((a) => a?.name === "message" && a.value)) && !/\b(announce|announcement|banner|bar|top|set everything)\b/i.test(words);
+    const all = given.filter((s) => !(pausing && (s?.action === "site.announcement" || String(s?.date || "") > shopDate(now)))).map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
     // What a person has to finish is no step of the job: it comes under it, filled in and ready to open.
     const mine = ({ request }) => !!request && Object.hasOwn(shopDo.opens, request.action);
     // Only what moves sales belongs in a goal: a change to the website's draft that nobody asked for would sit there unseen.
@@ -394,7 +402,7 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
       : ids.map((productId) => ({ kind: out.rule, productId, ...(out.rule === "keep_stock" ? { keep: String(out.stock || "").trim() } : {}) }));
     return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
-  const request = requestFrom(out);
+  const request = forService(requestFrom(out), words);
   if (request && Object.hasOwn(shopDo.opens, request.action)) return { open: request, say: "" };
   return request ? { request, say: "" } : { say: text(out.say, 1500) || UNCLEAR };
 }

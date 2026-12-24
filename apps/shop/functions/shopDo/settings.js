@@ -93,7 +93,7 @@ const PLACES = {
   "stockroom/todo": ["To-do"], "stockroom/dashboard": ["Stock and sales", "each product's copies and where they are"], "stockroom/history": ["Sales history", "change or void a sale made in person"],
   "stockroom/manual": ["Record a sale", "a sale made somewhere else"], "stockroom/pos": ["Till", "sell at a fair or counter, end of day"], "stockroom/shipping": ["Parcels"],
   "stockroom/consignment": ["Stockists", "send copies, returns, what a shop owes"], "stockroom/invoices": ["Invoices", "make, send, chase, mark paid"], "stockroom/quotes": ["Quotes"], "stockroom/recurring": ["Repeating invoices"],
-  "stockroom/qrcodes": ["QR codes"], "stockroom/reconcile": ["Money in and out", "bank lines, card payouts, matching"], "stockroom/payouts": ["Payments", "payouts to the bank"], "stockroom/expenses": ["Expenses and receipts", "receipts, suppliers' bills, trips, repeating costs"],
+  "stockroom/qrcodes": ["QR codes", "make a QR code for any link, page or product"], "stockroom/reconcile": ["Money in and out", "bank lines, card payouts, matching"], "stockroom/payouts": ["Payments", "payouts to the bank"], "stockroom/expenses": ["Expenses and receipts", "receipts, suppliers' bills, trips, repeating costs"],
   "stockroom/taxcenter": ["Tax centre", "sales tax to file, past returns"], "stockroom/books": ["Tax & Bookkeeping", "how the year is going"], "stockroom/artists": ["Shares and royalties", "what an author or partner is owed"], "stockroom/bkreports": ["Reports", "every download and spreadsheet"],
   "stockroom/intel": ["Insights"], "stockroom/sheets": ["Sales spreadsheet"], "stockroom/backups": ["Backups"],
 };

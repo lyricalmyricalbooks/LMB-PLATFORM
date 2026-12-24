@@ -227,6 +227,7 @@ async function facts(ctx) {
 
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
+  serviceChange,
   actions: {
     "booking.service_add": booking({ ai: "name, minutes, price (0 when free), pay? (\"now\" to pay when booking, \"visit\" to pay at the visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own), pack_days?, first_price? (what a first visit costs), description?, places? (more than 1 makes it a class), class_times? (like \"Tuesday 18:00, Thursday 18:00\"): add a service or a class people can book", plan: serviceAdd, summary: (p) => (p.make ? `Add the service “${p.name}”` : `Change the service “${p.name}”`) }),
     "booking.service_change": booking({ ai: "service (its id), and any of name?, minutes?, price?, description?, shown? (\"yes\" or \"no\"), pay? (now: all of it when booking, or visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own; 0 visits stops it), pack_days?, first_price? (what a first visit costs), places?, class_times?, gap_after? (minutes kept free), group?, location?, approval? (yes: each booking waits for the owner's yes): change one service; bookings already made keep their price and length", plan: serviceChange, summary: (p) => `Change the service “${p.name}”` }),
