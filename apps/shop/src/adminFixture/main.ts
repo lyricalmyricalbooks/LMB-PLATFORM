@@ -63,7 +63,9 @@ import { reviewsApi } from "../app/lib/reviews";
 
 // Stockroom › To-do: two titles, one nearly sold out and one with nothing waiting (`?stock=empty`: nothing at all).
 // Read at load: the fixture puts the address back to the page it opens, so later reads would miss it.
-const SAMPLE_ALERTS = new URLSearchParams(window.location.search).get("alerts") === "1";
+const SAMPLE_ALERTS = new URLSearchParams(window.location.search).has("alerts");
+/** `&alerts=many`: test mode on and a dispute as well. */
+const MANY_ALERTS = new URLSearchParams(window.location.search).get("alerts") === "many";
 const EMPTY_STOCKROOM = new URLSearchParams(window.location.search).get("stock") === "empty";
 stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { books: [], states: {}, taxCenter: null } : {
   books: [{ id: "salt-hours", title: "Salt Hours", author: "Ada Example", maxPrint: 200, threshold: 10, listPrice: 20 }, { id: "night-songs", title: "Night Songs", author: "Ben Example", maxPrint: 150, threshold: 10, listPrice: 18 }],
@@ -3005,4 +3007,9 @@ if (!helperShown) {
     { id: "g4", name: "Wholesale", seg: "all", q: "", consent: "all", tag: "wholesale", country: "", sort: "recent" }];
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
+}
+if (MANY_ALERTS) {
+  const api = adminApi as any, orders = api.getFulfillmentOrders, settings = api.getSettings;
+  api.getFulfillmentOrders = async () => (await orders()).map((o: any, i: number) => (i === 1 ? { ...o, disputeStatus: "needs_response" } : o));
+  api.getSettings = async () => { const s = await settings(); return { ...s, payments: { ...s.payments, testMode: true } }; };
 }

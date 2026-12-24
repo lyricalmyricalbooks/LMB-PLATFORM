@@ -81,7 +81,13 @@ describe("Card payments through Colophon", () => {
     expect(alertRoute(alert)).toEqual({ tab: "settings", settingsTab: "payments", subTab: "pay-methods" });
     // Hiding it lasts until what's missing changes.
     expect(cardAccountAlert({ ...late, needs: [{ words: "a photo of your ID", pastDue: true }] })!.key).not.toBe(alert.key);
-    expect(cardAccountAlert({ ...late, pastDue: false })).toBeNull();
+    // Before the deadline: a warning with the date, once the account takes cards; nothing while it is still being set up.
+    const soon = { ...late, pastDue: false, chargesEnabled: true, needs: [{ words: "your bank details", pastDue: false }], deadline: "2026-12-30T12:00:00Z" };
+    expect(cardAccountAlert(soon)).toMatchObject({ id: "card-account-needs", tone: "warning", title: "Stripe needs details by 30 December", action: "cardAccount" });
+    expect(cardAccountAlert(soon)!.detail).toContain("your bank details");
+    expect(cardAccountAlert({ ...soon, deadline: null })!.title).toBe("Stripe needs a few details");
+    expect(cardAccountAlert({ ...soon, chargesEnabled: false })).toBeNull();
+    expect(cardAccountAlert({ ...soon, needs: [] })).toBeNull();
     expect(cardAccountAlert(null)).toBeNull();
     expect(cardAccountAlert({ provider: "square", connected: true, pastDue: true })).toBeNull();
   });

@@ -151,7 +151,7 @@ export function JobLead({ job, about }: { job: HomeJob; about: AboutCard[] }) {
         {job.detail && <p>{job.detail}</p>}
         <div className="rp-ht-foot">
           <PrimaryButton onClick={job.onOpen}>{job.action}</PrimaryButton>
-          {job.onHide && <TileLink onClick={job.onHide}>Hide for now</TileLink>}
+          {job.onHide && <TileLink onClick={job.onHide}>{job.hideWords || "Hide for now"}</TileLink>}
         </div>
       </div>
       {about.length > 0 ? <About cards={about} label="Who it is about" /> : <TileArt name="parcel" />}
@@ -312,7 +312,7 @@ export function owedTile(owed: MoneyDueRow[], today: string, onOpen: () => void)
 export const JOBS_SHOWN = 4;
 export const jobRow = (j: HomeJob, onDone: (j: HomeJob) => void) => (
   <HomeRow key={j.key} pic={<JobPic kind={j.kind} />} title={j.title} note={j.detail} onOpen={j.onOpen} data-danger={j.danger ? "" : undefined}
-    menu={{ label: `More for ${j.title}`, actions: [j.onHide ? { label: "Hide for now", onSelect: j.onHide } : { label: "Mark done", onSelect: () => onDone(j) }] }} />
+    menu={{ label: `More for ${j.title}`, actions: [j.onHide ? { label: j.hideWords || "Hide for now", onSelect: j.onHide } : { label: "Mark done", onSelect: () => onDone(j) }] }} />
 );
 /** Every other job, one line each. */
 export function jobsTile(jobs: HomeJob[], title: string, onDone: (j: HomeJob) => void, onAll: () => void): SmallTile {
