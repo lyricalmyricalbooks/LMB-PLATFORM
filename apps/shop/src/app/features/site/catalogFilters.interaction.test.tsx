@@ -21,7 +21,7 @@ function Shop() {
   const items = applyCatalogControls(books, query, sort, inStockOnly, applied.priceRange, applied.formats);
   return <>
     <CatalogControls query={query} setQuery={setQuery} sort={sort} setSort={setSort} inStockOnly={inStockOnly} setInStockOnly={setInStockOnly}
-      resultCount={items.length} design={{}} filters={filters} setFilters={setFilters} availableFormats={view.availableFormats} showPrice={view.showPrice} />
+      resultCount={items.length} design={{ catalogFilterLayout: "open" }} filters={filters} setFilters={setFilters} availableFormats={view.availableFormats} showPrice={view.showPrice} />
     <ul>{items.map(b => <li key={b.id}>{b.title}</li>)}</ul>
   </>;
 }
@@ -39,7 +39,7 @@ it("format chips, price boxes and Clear filters narrow and restore the shop grid
   await act(async () => { chips[2].click(); });
   expect(chips[2].getAttribute("aria-pressed")).toBe("true");
   expect(titles()).toEqual(["Poems"]);
-  expect(container.textContent).toContain("1 results");
+  expect(container.textContent).toContain("1 result");
 
   await act(async () => { chips[2].click(); });
   const max = container.querySelectorAll<HTMLInputElement>('[data-store-region="catalogPrice"] input')[1];

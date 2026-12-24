@@ -39,7 +39,7 @@ import {
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
-import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort } from "./launchCheck";
+import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort, UNCHECKED_MESSAGE } from "./launchCheck";
 import { TermsAgreeDialog } from "./TermsAgreeDialog";
 import { AGREE_TERMS_TAB, TERMS_AGREED_EVENT } from "./termsAgreement";
 import { WhatsNew } from "./WhatsNew";
@@ -139,6 +139,7 @@ const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: 
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
+const Filters = lazy(() => import("./FiltersPage"));
 const Launches = lazy(() => import("./launches/Launches").then((m) => ({ default: m.Launches })));
 const Messages = lazy(() => import("./Messages"));
 const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
@@ -678,7 +679,8 @@ export function Dashboard() {
       setUcSaving(true);
       const blockers = await blockersBeforeOpening();
       setUcSaving(false);
-      if (blockers && blockers.length) {
+      if (!blockers) { toast.error(UNCHECKED_MESSAGE); return false; }
+      if (blockers.length) {
         const look = await confirm({ title: "Your shop isn't ready to sell yet", message: blockedMessage(blockers), confirmLabel: "Show me what's missing" });
         if (look) void goTo("overview");
         return false;
@@ -1144,6 +1146,7 @@ export function Dashboard() {
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }} /> : <LoadingState label="Loading…" />;
       case "reviews": return <ReviewsModeration />;
       case "collections": return <Collections />;
+      case "filters": return <Filters onOpenProducts={() => void goTo("catalog")} />;
       case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
       case "repeats": return !repeatsOn ? <EmptyState title="Repeat deliveries is switched off" description="Switch it on to let customers get the same thing again by itself." action={extrasButton} /> : <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;

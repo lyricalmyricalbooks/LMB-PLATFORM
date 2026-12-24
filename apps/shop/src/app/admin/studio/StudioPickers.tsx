@@ -90,7 +90,7 @@ function SinglePicker({ label, value, options, emptyText, chooseText, searchLabe
   const found = options.find((o) => o.value === value);
   return (
     <div className="studio-field-picker" data-picker-value={value || undefined}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel>{w(label)}</FieldLabel>
       <div className="studio-field-picker-current">
         <span className="studio-field-picker-summary" data-missing={value && !found ? true : undefined}>
           {found ? <><small>{w(found.group)}</small>{found.label}</> : value ? w(missingText(value)) : <em>{w(emptyText)}</em>}

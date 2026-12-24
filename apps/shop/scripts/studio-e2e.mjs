@@ -779,6 +779,62 @@ await check("Finishing touches: an edge, a photo shape, a photo that hangs over 
   await until(() => style("[data-photo-frame]", "borderRadius"), v => v === was, "Undo didn't bring the photo's own shape back");
 }, "?starter=starter-gallery&starterPages=1");
 
+await check("built by hand, a salon: Add starts with bookings, its own services show, a photo place in the page asks for a photo, and the header lies on the opening photo", desktop, async page => {
+  await previewReady(page);
+  const shot = n => process.env.STUDIO_SHOTS && page.screenshot({ path: `${process.env.STUDIO_SHOTS}/by-hand-${n}.png` });
+  const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
+  const frame = page.frameLocator("iframe").first(), left = page.locator("#studio-left");
+  await openAdd(page);
+  await until(() => page.locator("[data-library-kind]").first().getAttribute("data-library-kind"), v => v === "bookings", "a shop that takes bookings isn't offered its bookings first");
+  await page.locator("[data-library-type=ServiceMenuSection] .studio-library-card").first().click();
+  await frame.locator(".fm-bk").first().waitFor({ timeout: 10000 });
+  if (await frame.getByText("Studio visit").count()) throw new Error("a salon is shown a studio visit instead of its own trade");
+  // The home page's opening photo: first a header on it, then a layout that wants a second photo.
+  const opening = frame.locator("[data-section=homepage]").first();
+  const paper = () => frame.locator("[data-fm-header]").first().getAttribute("data-hdr-ink");
+  await showList(page);
+  await openHeaderPanel(page);
+  const over = page.getByRole("group", { name: "On your opening photo" });
+  if (await over.count()) {
+    await over.getByRole("button", { name: "On it, light", exact: true }).click();
+    await until(paper, v => v === "light", "the header didn't lie on the opening photo");
+    await shot("header");
+    await over.getByRole("button", { name: "Above it", exact: true }).click();
+    await until(paper, v => !v, "the header stayed on the opening photo");
+  } else throw new Error("no choice to put the header on the opening photo");
+  await opening.locator("h1, h2").first().click();
+  await left.getByRole("button", { name: "Opening", exact: true }).click();
+  await left.getByRole("button", { name: /^Show all/ }).first().click();
+  await left.locator('[data-design="PhotoOpeningSection~pair"]').click();
+  await frame.locator("[data-photo-slot]").first().click();
+  await left.getByText("Drop a photo here").waitFor({ timeout: 8000 });
+  await shot("slot");
+  await left.locator("button:has(img)").nth(1).click();
+  await until(() => frame.locator("[data-photo-slot]").count(), n => n === 0, "the chosen photo didn't fill its place");
+}, "?starter=mix-your-own/calm&sells=hair&starterPages=1&goods=starter-salon&bookings=1");
+
+await check("built by hand, a clothing shop: a dot on a photo is dragged to its place, and Undo puts it back", desktop, async page => {
+  await previewReady(page);
+  const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
+  const frame = page.frameLocator("iframe").first();
+  await openAdd(page);
+  await page.getByRole("textbox", { name: "Find a part" }).fill("photo and its products");
+  await page.getByRole("dialog").getByText("Photo and its products", { exact: true }).click();
+  const dot = frame.locator("[data-dot]").first();
+  await dot.waitFor({ timeout: 10000 });
+  await dot.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const at = () => dot.evaluate(el => `${el.style.left} ${el.style.top}`), was = await at();
+  const b = await dot.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 30, { steps: 4 }); await page.mouse.move(x + 90, y + 60, { steps: 4 }); await page.mouse.up();
+  await until(at, v => v !== was, "the dot didn't move");
+  const now = await at();
+  await page.waitForTimeout(800);
+  if (await at() !== now) throw new Error("the dot jumped back after it was dropped");
+  await page.getByRole("button", { name: /^Undo/ }).first().click();
+  await until(at, v => v === was, "Undo didn't put the dot back");
+}, "?starter=mix-your-own/crisp&sells=clothing&starterPages=1&goods=starter-wardrobe");
+
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
   await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();
@@ -3045,11 +3101,12 @@ const openListWith = async (page, field) => {
   await page.locator(field).first().waitFor({ timeout: 5000 });
 };
 
-await check("a coming-soon page: Style switches the wall on in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
+await check("a coming-soon page: Pop-ups opens it over a private or an open shop, in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
-  await findStyleField(page, "Under construction wall", "showUnderConstruction");
-  await page.locator('[data-style-key="showUnderConstruction"] [role=switch]').first().click();
+  const panel = page.locator(".studio-structure");
+  await panel.locator("summary", { hasText: "Pop-ups" }).click();
+  await panel.locator(".studio-structure-row", { hasText: "Coming-soon page" }).getByRole("button", { name: "Open in preview" }).click();
   await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
   await findStyleField(page, "Coming-soon page look", "underConstructionLook");
   await styleControl(page, "underConstructionLook", "select").selectOption("shop");
@@ -3878,7 +3935,7 @@ await check("Five jobs: Add on a product page leads to a shipping note beside th
 
 await check("Shoppable photo: dots open a product card with Add to bag", desktop, async page => {
   await openAdd(page);
-  await page.locator("[data-library-type=ShoppablePhotoSection] .studio-library-card").first().click();
+  await page.getByRole("dialog").getByText("Photo and its products", { exact: true }).click();
   await expectText(page, "Home · 1 section");
   const frame = page.frameLocator("iframe").first();
   const dot = frame.locator("[data-shop-dot]").first();

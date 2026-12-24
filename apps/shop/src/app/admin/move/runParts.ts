@@ -1,5 +1,6 @@
 // The work of a move, a part at a time (runMove.ts calls these in order). Every part can be run again: it writes down
 // what it is about to make before making it, skips what is already there, and never changes what the shop already had.
+import { placeDetails } from "../movedDetails";
 import { SHOP_CURRENCY } from "../moneySign";
 import { adminApi } from "../api";
 import { runPool } from "../aiWriter";
@@ -139,7 +140,7 @@ async function products({ move, progress, save, note }: PartRun) {
   const { failed } = await runPool(waiting, AT_ONCE, async (item) => {
     const id = idOf(item.key), row = shelfRow(item, move.each);
     try {
-      await adminApi.createBook({ ...row.patch, status: item.needs || item.noPhoto || item.hidden || move.open ? "draft" : "published" }, { quiet: true, id });
+      await adminApi.createBook({ ...(await placeDetails(row.patch)), status: item.needs || item.noPhoto || item.hidden || move.open ? "draft" : "published" }, { quiet: true, id });
       delete made.get(id)!.failed;
       progress(++done, items.length);
     } catch (err) { made.get(id)!.failed = true; throw err; }

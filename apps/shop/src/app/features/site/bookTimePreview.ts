@@ -34,6 +34,12 @@ const SERVICES: BookingServiceView[] = [
 function previewState(): any {
   return typeof window === "undefined" ? null : (window as any).__studioPreviewState || null;
 }
+/** What the designer sends along (admin/studio/designerBookings.ts): the shop's own services, or samples from its trade. */
+export type PreviewBookings = Pick<BookingInfo, "services" | "staff" | "hours" | "reviews" | "cancelHours">;
+export function previewBookings(state: any = previewState()): PreviewBookings | null {
+  const sent = state?.settings?.previewBookings;
+  return sent && typeof sent === "object" ? sent : null;
+}
 export function isShopDemo() {
   return typeof window !== "undefined" && (window as any).__studioPreviewOnly === true
     && ["CAD", "USD"].includes(previewState()?.demoCurrency);
@@ -49,12 +55,12 @@ function movedBooking(booking: BookingView, start: string): BookingView {
 }
 
 function services(): BookingServiceView[] {
-  const own = previewState()?.starterServices;
+  const own = previewState()?.starterServices ?? previewBookings()?.services;
   return Array.isArray(own) && own.length ? own : SERVICES;
 }
 const DEFAULT_STAFF = [{ id: "ana", name: "Ana", bio: "Ten years at the bench. Ask her about paper.", serviceIds: [] as string[], days: [1, 2, 3, 4], rates: [{ serviceId: "sample-session", minutes: 75, priceMinor: 6000 }] }, { id: "ben", name: "Ben", bio: "Runs the Saturday classes.", serviceIds: ["sample-session", "sample-class"], days: [3, 4, 5, 6] }];
 function staff() {
-  const own = previewState()?.starterTeam;
+  const own = previewState()?.starterTeam ?? previewBookings()?.staff;
   return Array.isArray(own) && own.length ? own : DEFAULT_STAFF;
 }
 /** The service a sample booking is for: the one asked for, else the second (a paid one-to-one), else the first. */
@@ -144,7 +150,8 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   if (demo) currency = previewState().demoCurrency;
   const today = dayOf(nowMs, zone);
   if (action === "bookingInfo") {
-    return { on: true, zone, currency, cancelHours: 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: SAMPLE_HOURS, reviews: demo ? [] : SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
+    const sent = previewBookings();
+    return { on: true, zone, currency, cancelHours: sent?.cancelHours ?? 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: sent?.hours ?? SAMPLE_HOURS, reviews: demo ? [] : sent?.reviews ?? SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
   }
   if (action === "bookingMemberBenefit") {
     return { ok: true, member: null };

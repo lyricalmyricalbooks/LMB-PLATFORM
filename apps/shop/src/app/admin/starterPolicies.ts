@@ -1,6 +1,6 @@
 // "Start from our wording" for an empty store policy (Settings › General › Store policies, plan 7.5).
-// Pure: the owner's saved shop details go in, plain policy text comes out. It is a starting point for the owner (and
-// their lawyer) to edit, never legal advice, and it only ever fills a policy that is still empty.
+// Pure: the owner's saved shop details go in, plain policy text comes out. It is a starting point for the owner to
+// edit, never legal advice, and it only ever fills a policy that is still empty.
 import { returnsPromise } from "../../shared/returnRequests";
 import type { PolicyKey } from "../features/site/policyPages";
 import { sellsBooks, goodsWords } from "../../shared/shopSells";
@@ -65,9 +65,13 @@ function bookPolicy(key: PolicyKey, f: StarterFacts): string {
     case "privacy":
       return [
         sentences(`${we} ${f.address ? `(${f.address}) ` : ""}${f.name ? "is" : "are"} responsible for the personal information you share with this shop.`,
-          "We collect only what we need to fulfil your order and, if you opt in, send you our newsletter: your name, email, shipping address and order details."),
+          "When you order, book or open an account, we collect only what we need to serve you: your name, email, address, phone number if you give it, and what you ordered or booked."),
+        "We use it to fill your order or booking, answer you, keep our tax records and prevent fraud. We send news, offers or a reminder about a bag you left only if you said yes, and each of those emails has a link to stop them.",
         `Payments are processed by ${f.cards ?? "Stripe"}; we never see or store your card number. We do not sell your personal information.`,
-        `To see, correct or delete the information we hold about you, ${contact(f)}.`,
+        "Our online shop runs on Colophon, which keeps most of our records in Canada. Sign-in details and some stock and sales records are kept in the United States, so information about you may leave your province or country. We share only what each job needs with the companies that help us: Colophon, our payment company, the carrier that delivers your order, and the services that send our emails and texts. Some of them work in the United States or other countries, where local laws apply.",
+        "Cookies the shop needs, such as the one that remembers your bag, are always on. We count visits or use advertising cookies only if you say yes, and you can change your mind at any time.",
+        "We keep order records for at least six years, because tax offices can ask for them. We keep everything else only as long as we need it.",
+        `To see, correct or delete the information we hold about you, or to take back a yes you gave us, ${contact(f)}. We answer within 30 days. If we can't put it right, you can complain to the privacy office where you live.`,
       ].join("\n\n");
     case "terms":
       return [

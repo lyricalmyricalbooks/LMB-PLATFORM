@@ -23,6 +23,7 @@ import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
 import { changeThemeSchedule, scheduledDesign, tryoutApi } from "./tryoutApi";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
+import { shopFilterSettings, type ShopFilterSettings } from "../features/site/catalogFilters";
 import { campaignLink, campaignSlug, type CampaignLink } from "../../shared/campaignLinks";
 import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
 import { MONEY_SIGN } from "./moneySign";
@@ -182,6 +183,17 @@ async function tellWebsiteOfWelcome(saved?: WelcomeOfferSettings | null) {
   // Every change to settings/website makes shoppers' pages load afresh, so an unchanged offer isn't written again.
   if (sameValue((website.exists() ? website.data() : {}).welcomeOffer ?? null, welcomeOffer)) return;
   await setDoc(doc(db, "settings", "website"), { welcomeOffer }, { mergeFields: ["welcomeOffer"] });
+}
+
+/** One designer switch an admin page can flip: it goes live and into the designer's working copy, wherever the design keeps its value. */
+async function saveDesignSwitch(key: "customerAccounts" | "showCatalogControls", on: boolean, also: Record<string, unknown> = {}) {
+  const docRef = doc(db, "settings", "website");
+  const own = (design: any) => design?.storefront?.[key] !== undefined;
+  const live: any = ((await getDoc(docRef)).data() as any)?.design;
+  await setDoc(docRef, { ...also, design: { [key]: on, ...(own(live) ? { storefront: { [key]: on } } : {}) } },
+    { mergeFields: [...Object.keys(also), `design.${key}`, ...(own(live) ? [`design.storefront.${key}`] : [])] });
+  const storefront = await readDraftField("storefront");
+  await draftFieldUpdate({ [key]: on, ...(own({ storefront }) ? { storefront: { ...storefront, [key]: on } } : {}) });
 }
 
 export const adminApi = {
@@ -861,8 +873,8 @@ export const adminApi = {
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
+    const { extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -895,14 +907,7 @@ export const adminApi = {
     const docRef = doc(db, "settings", "website");
     const accountChoicesSaved = accountChoices(choices);
     if (open === undefined) await setDoc(docRef, { accountChoices: accountChoicesSaved }, { mergeFields: ["accountChoices"] });
-    else {
-      const own = (design: any) => design?.storefront?.customerAccounts !== undefined;
-      const live: any = ((await getDoc(docRef)).data() as any)?.design;
-      await setDoc(docRef, { accountChoices: accountChoicesSaved, design: { customerAccounts: open, ...(own(live) ? { storefront: { customerAccounts: open } } : {}) } },
-        { mergeFields: ["accountChoices", "design.customerAccounts", ...(own(live) ? ["design.storefront.customerAccounts"] : [])] });
-      const storefront = await readDraftField("storefront");
-      await draftFieldUpdate({ customerAccounts: open, ...(own({ storefront }) ? { storefront: { ...storefront, customerAccounts: open } } : {}) });
-    }
+    else await saveDesignSwitch("customerAccounts", open, { accountChoices: accountChoicesSaved });
     await adminApi.recordAuditLog("settings", open === undefined ? "Changed what customers can do in their account" : `Customer accounts are ${open ? "open" : "closed"}`)
       .catch(error => console.warn("Customer accounts saved; audit log unavailable", error));
   },
@@ -1047,6 +1052,19 @@ export const adminApi = {
     });
     await adminApi.recordAuditLog("catalog", note).catch(error => console.warn("Collections saved; audit log unavailable", error));
     return saved;
+  },
+
+  /** Products › Filters: the owner's names, order, switches and colour groups for the shop's filters. Only this writes `shopFilters`. */
+  saveShopFilters: async (filters: ShopFilterSettings): Promise<ShopFilterSettings> => {
+    const shopFilters = shopFilterSettings(filters);
+    await setDoc(doc(db, "settings", "website"), { shopFilters }, { mergeFields: ["shopFilters"] });
+    await adminApi.recordAuditLog("catalog", "Changed the shop's filters").catch(error => console.warn("Filters saved; audit log unavailable", error));
+    return shopFilters;
+  },
+  /** Turns the designer's own "Search, sort & filters" switch on, live and in the designer's working copy. */
+  turnOnShopFilters: async () => {
+    await saveDesignSwitch("showCatalogControls", true);
+    await adminApi.recordAuditLog("settings", "Shoppers can filter the shop").catch(error => console.warn("Filters are on; audit log unavailable", error));
   },
 
   // Categories are catalog structure, not a theme draft. Keep the published

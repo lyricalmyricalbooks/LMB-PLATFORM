@@ -6,6 +6,7 @@
 //              what changed and the date the new words apply), and records it on the sign-up row
 //              (termsNotices[version] = { sentAt, appliesOn }). From that date the row records the new version, as
 //              agreed by notice (termsAgreedBy: "notice"); a press can cancel before then. Safe to repeat.
+import { earlierAgreement, withoutProof } from "./agreeing.js";
 import { CHANGE_NOTICE_DAYS, CHANGES, TERMS_VERSION } from "./terms.js";
 
 const DAY_MS = 86_400_000;
@@ -34,7 +35,7 @@ export function createTermsNotice({ signups, email, settings, now = () => new Da
             await signups.set(row.shopId, { ...row, termsNotices: { ...(row.termsNotices ?? {}), [TERMS_VERSION]: { sentAt: at.toISOString(), appliesOn } } });
             told.push(row.shopId);
           } else if (Date.parse(sent.appliesOn) <= at.getTime()) {
-            await signups.set(row.shopId, { ...row, termsVersion: TERMS_VERSION, termsAcceptedAt: at.toISOString(), termsAgreedBy: "notice", termsEarlier: [...(row.termsEarlier ?? []), { termsVersion: row.termsVersion, termsAcceptedAt: row.termsAcceptedAt }] });
+            await signups.set(row.shopId, { ...withoutProof(row), termsVersion: TERMS_VERSION, termsAcceptedAt: at.toISOString(), termsAgreedBy: "notice", termsEarlier: [...(row.termsEarlier ?? []), earlierAgreement(row)] });
             moved.push(row.shopId);
           }
         } catch (failure) {

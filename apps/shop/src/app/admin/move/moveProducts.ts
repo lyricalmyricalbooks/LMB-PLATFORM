@@ -56,7 +56,7 @@ export function mergeMoves(moves: ProductMove[]): ProductMove | null {
       for (const [k, v] of Object.entries(was.cells)) if (String(v ?? "").trim()) cells[k] = v;
       const editions = was.editions.length > 1 ? was.editions.map((e) => (e.photoUrl ? e : { ...e, photoUrl: b.editions.find((x) => x.name === e.name)?.photoUrl || e.photoUrl })) : b.editions.length > 1 ? b.editions : was.editions;
       books[at] = {
-        ...was, cells, editions, options: was.editions.length > 1 ? was.options : b.editions.length > 1 ? b.options : was.options,
+        ...was, ...(was.details ?? b.details ? { details: was.details ?? b.details } : {}), cells, editions, options: was.editions.length > 1 ? was.options : b.editions.length > 1 ? b.options : was.options,
         oldPaths: [...new Set([...was.oldPaths, ...b.oldPaths])], notes: cells["Image URL"] ? was.notes.filter((n) => !/photo/.test(n)) : was.notes,
       };
     }

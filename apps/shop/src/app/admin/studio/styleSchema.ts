@@ -386,6 +386,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "headerFloating", label: "Float the header as a rounded bar over the page (computers; phones keep a full-width bar)", kind: "toggle", defaultValue: false },
       { key: "stickyHeaderHideOnScroll", label: "Hide the header while shoppers scroll down; it slides back as soon as they scroll up (needs Stick header to top)", kind: "toggle", defaultValue: false },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
+      { key: "headerOnPhoto", label: "On the home page's opening photo", kind: "select", defaultValue: "", options: [{ value: "", label: "The header sits above it" }, { value: "light", label: "The header lies on it, light words" }, { value: "dark", label: "The header lies on it, dark words" }] },
       { key: "hideHeaderLine", label: "Leave out the thin line under the header", kind: "toggle", defaultValue: false },
       { key: "headerRowHeight", label: "Header height (0 = as tall as its words; phones get about three quarters)", kind: "range", defaultValue: 0, min: 0, max: 160, step: 4, suffix: "px" },
       { key: "headerBg", label: "Header background", kind: "color" },
@@ -586,7 +587,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "shopFilterBarBorderColor", label: "Shop filter bar button outline", kind: "color" },
       { key: "shopFilterBarActiveColor", label: "Shop filter bar chosen button (outline and text)", kind: "color" },
       { key: "soldOutLast", label: "Put sold-out books last in the shop grid (they keep their order among themselves; coming soon books stay where they are)", kind: "toggle", defaultValue: false },
-      { key: "catalogStateInUrl", label: "Keep the shopper's search, sort and filters in the page address (Back from a book returns to the same view, and a filtered shop can be bookmarked or shared)", kind: "toggle", defaultValue: false },
+      { key: "catalogStateInUrl", label: "Keep the shopper's search, sort and filters in the page address (Back from a book returns to the same view, and a filtered shop can be bookmarked or shared)", kind: "toggle", defaultValue: true },
       { key: "catalogPageSize", label: "Books shown before a “Show more” button (0 = show every book)", kind: "number", min: 0, max: 96, step: 1, defaultValue: 0 },
       { key: "catalogAutoLoad", label: "Load the next books by themselves when shoppers scroll down (needs a “Show more” number above 0; after 4 loads the button comes back so the footer can be reached)", kind: "toggle", defaultValue: false },
       { key: "showCatalogCount", label: "Show “N titles” count", kind: "toggle" },
@@ -595,7 +596,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "categoryChipsShowPages", label: "Category chips: include your menu pages (About, Contact…)", kind: "toggle", defaultValue: true },
       { key: "showCatalogControls", label: "Show search, sort & in-stock bar", kind: "toggle" },
       { key: "shopControlsStyle", label: "Category chips, Filter, sort and count words", kind: "select", defaultValue: "", options: [{ value: "", label: "Small capitals in rounded buttons" }, { value: "plain", label: "Plain words in sentence case, the chosen one underlined" }] },
-      { key: "catalogFilterLayout", label: "Filters", kind: "select", options: [{ value: "open", label: "All filters showing" }, { value: "button", label: "One Filter button (sort and the count beside it)" }, { value: "drawer", label: "Filter button that opens a side drawer" }], defaultValue: "open" },
+      { key: "catalogFilterLayout", label: "Where filters open (phones slide them up)", kind: "select", options: [{ value: "beside", label: "Beside the products" }, { value: "drawer", label: "Slides over the page" }, { value: "button", label: "Under the Filters button" }, { value: "open", label: "Always showing, in rows" }], defaultValue: "beside" },
       { key: "searchResultLimit", label: "Search pop-up: max results shown", kind: "number", min: 1, max: 24, step: 1 },
       { key: "searchNewInCount", label: "Search pop-up: books under “New in the shop” before typing", kind: "number", min: 1, max: 12, step: 1, defaultValue: 4 },
       { key: "searchArtistLimit", label: "Search pop-up: max artists shown", kind: "number", min: 1, max: 20, step: 1, defaultValue: 6 },
@@ -1057,8 +1058,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "showRecentlyViewed", label: "“Recently viewed” row (shop page)", kind: "toggle" },
       { key: "showCollectionBreadcrumbs", label: "Breadcrumbs above a shop category (Home / Category)", kind: "toggle", defaultValue: false },
-      { key: "showCookieBanner", label: "Cookie banner (keep on where law requires it)", kind: "toggle" },
-      { key: "showUnderConstruction", label: "Under construction wall (hides the whole shop from visitors)", kind: "toggle" },
+      { key: "showCookieBanner", label: "Cookie banner (when off, nobody is asked, so visits, ads and cart reminders aren't tracked)", kind: "toggle" },
+      // Opening and closing the shop isn't here: it's the one switch at the top of the admin, which checks the shop is
+      // ready and that the owner has agreed to Colophon's terms (Dashboard toggleUnderConstruction).
       { key: "showUnderConstructionAdmin", label: "“Admin” button on the under construction wall", kind: "toggle" },
       { key: "underConstructionLook", label: "Coming-soon page look", kind: "select", options: [{ value: "", label: "Poster (bold, printed look)" }, { value: "shop", label: "Your shop's look (calm, with your logo)" }] },
       { key: "underConstructionSignup", label: "“Tell me when you open” email box on the coming-soon page", kind: "toggle", defaultValue: false },

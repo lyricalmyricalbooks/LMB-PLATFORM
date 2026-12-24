@@ -8,7 +8,6 @@
 // Nobody is identified: a browser remembers only which side it saw. A shopper who said no to cookies (or hasn't
 // answered), the owner and automated browsers always see the live design and are never counted.
 import { lite } from "../../../lib/lite";
-import { noteCookieBanner } from "../../lib/consent";
 import { googleTrackingAllowed } from "../../lib/trackingGuard";
 import { withRisoNoirDefault } from "./risoNoir";
 
@@ -40,7 +39,6 @@ export async function withTryout<T extends Record<string, any>>(settings: T, coi
   const id = runningTryout(settings);
   if (!id || typeof window === "undefined") return settings;
   try {
-    noteCookieBanner(settings.design);
     if (!(await googleTrackingAllowed())) return settings;
     const known = read();
     const mine: Mine = known?.id === id ? known : { id, side: coin() < 0.5 ? "A" : "B" };

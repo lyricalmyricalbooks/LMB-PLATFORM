@@ -469,7 +469,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
      * payment problem, the terms, a country that hasn't opened yet) leaves the press in setup with everything it typed.
      * Pressing twice opens one shop: sign-up finds the press's own row by `pressId`.
      */
-    async openShop(claims, body = {}) {
+    async openShop(claims, body = {}, { network = null } = {}) {
       if (!signup) throw new SignupError(503, "Opening a shop isn't switched on yet. Everything you've set up is saved.");
       const record = await ownPress(claims, body.pressId);
       // Already opening: the same shop, whatever the second press of the button says.
@@ -513,7 +513,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
           // The shop whose invite was opened (Refer a shop).
           ...(record.from ? { from: record.from } : {}),
           termsAccepted: body.termsAccepted === true, termsVersion: body.termsVersion,
-        }, { pressId: record.pressId });
+        }, { pressId: record.pressId, network });
       } catch (error) {
         // Nothing was opened: the press can fix what was wrong and press again.
         await release();
@@ -565,5 +565,5 @@ export const frontDoorRoutes = (door) => ({
   "POST /api/press/old-shop": (claims, request) => door.oldShop(claims, request.body ?? {}),
   "POST /api/press/domain": (claims, request) => door.saveDomain(claims, request.body ?? {}),
   "POST /api/press/free-name": (claims, request) => door.checkFreeName(claims, request.body ?? {}),
-  "POST /api/press/open": (claims, request) => door.openShop(claims, request.body ?? {}),
+  "POST /api/press/open": (claims, request) => door.openShop(claims, request.body ?? {}, { network: request.network }),
 });

@@ -5,6 +5,7 @@ import { useLiveDesign } from "../features/site/useSiteData";
 import { getCopy } from "../features/site/storeCopy";
 import { practiceHint } from "../lib/practiceHint";
 import { useState } from "react";
+import { useStudioOverlay } from "../features/site/studioOverlay";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
 
 /**
@@ -14,14 +15,20 @@ import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletter
  * when you open" box that joins the newsletter (double opt-in, the preview never sends). Words: Text & labels › Under
  * construction.
  *
- * Full-screen Riso "under construction" wall. Off by default; switched on in
- * Studio › Style › Storefront elements › "Under construction wall". Never
+ * Full-screen Riso "under construction" wall. Off by default; switched on with
+ * the switch at the top of the admin (Open to shoppers). Never
  * covers /admin, so the owner can always get back in to switch it off.
+ *
+ * Studio's preview shows the website, even while the shop is private, and draws this page only when Studio opens it
+ * (Page › Pop-ups › Coming-soon page).
  */
 export function UnderConstructionWall() {
   const design = useLiveDesign();
   const { pathname } = useLocation();
-  if (design?.showUnderConstruction !== true) return null;
+  const inPreview = typeof window !== "undefined" && window.location.search.includes("preview=true");
+  const [opened, setOpened] = useState(false);
+  useStudioOverlay("soon", setOpened);
+  if (inPreview ? !opened : design?.showUnderConstruction !== true) return null;
   if (pathname.startsWith("/admin")) return null;
   // The owner's practice order (plan 7.6): their own browser sees the shop behind the wall.
   if (practiceHint()) return null;

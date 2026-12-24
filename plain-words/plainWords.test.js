@@ -27,6 +27,8 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 
 // Words used in their plain, non-technical sense. Each phrase is allowed only because of the reason beside it.
 const ALLOWED = [
+  // Google asks every app that reads Google information to name its policy by its full title (terms/terms.js).
+  "Google APIs", "Google API Services User Data Policy",
   // Route tables name web addresses such as "POST /api/signup"; they are the platform's doors, never shown.
   // (Skipped by `isRouteLabel`, not allowed here.)
   // The name of the note inside a press's data download (services/export, 19.16): a file name every computer opens,

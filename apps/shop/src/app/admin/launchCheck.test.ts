@@ -18,7 +18,11 @@ describe("the last check wherever the shop is opened from", () => {
     expect((await blockersBeforeOpening(async () => [item("books", "block"), item("email", "warn")]))!.map(b => b.id)).toEqual(["books"]);
   });
 
-  it("checks that can't be read never lock the press out: the caller asks as before", async () => {
+  it("a terms agreement that couldn't be read stops the opening, since one nobody can see isn't one", async () => {
+    expect((await blockersBeforeOpening(async () => [item("colophon-terms", "warn"), item("email", "warn")]))!.map(b => b.id)).toEqual(["colophon-terms"]);
+  });
+
+  it("checks that can't be read come back as null, and nothing opens a shop on null", async () => {
     expect(await blockersBeforeOpening(async () => { throw new Error("offline"); })).toBeNull();
   });
 

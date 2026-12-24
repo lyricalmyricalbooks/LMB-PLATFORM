@@ -166,13 +166,13 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
     },
 
     /** Starts the press's free trial and queues its shop. Returns { shopId, status, trialEnd }. */
-    async start(claims, input, { pressId = null } = {}) {
+    async start(claims, input, { pressId = null, network = null } = {}) {
       const person = personOf(claims);
       const { ok, details, problems } = checkSignup(input);
       if (!ok) throw new SignupError(400, "Some details need another look.", problems);
       let agreement;
       try {
-        agreement = acceptanceRecord(details.termsVersion, now());
+        agreement = acceptanceRecord(details.termsVersion, now(), { by: person.email, from: network });
       } catch (error) {
         throw new SignupError(409, error.message, { terms: error.message });
       }

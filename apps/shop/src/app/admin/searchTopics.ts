@@ -160,6 +160,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "collections" },
   },
   {
+    id: "topic-filters",
+    label: "Filters · What shoppers can narrow your shop by",
+    group: "Settings",
+    keywords: ["filter", "filters", "colour groups", "color", "size", "brand", "author", "narrow", "facets"],
+    target: { kind: "page", page: "filters" },
+  },
+  {
     id: "topic-launches",
     label: "Launches · Waiting lists for something new",
     group: "Settings",

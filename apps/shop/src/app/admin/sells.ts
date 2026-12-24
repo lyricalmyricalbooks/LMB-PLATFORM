@@ -27,7 +27,7 @@ export function currentSells(doc?: { sells?: string | null; publishes?: string |
 
 /** Text & labels keys that only show for books (book details, e-books, formats), so they keep their book words. */
 export const BOOK_ONLY_COPY = new Set([
-  "specPublished", "specPublisher", "specIsbn", "filterFormat_paperback", "filterFormat_hardcover", "filterFormat_ebook",
+  "specPublished", "specPublisher", "specIsbn", "filterFormat_paperback", "filterFormat_hardcover", "filterFormat_ebook", "filterAuthorLabel",
   "accountEbook", "accountDigitalTitle", "accountDigitalText", "trackDigitalFormat",
 ]);
 

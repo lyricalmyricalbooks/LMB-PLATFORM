@@ -188,7 +188,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   },
   shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, region: "catalogShowMore", words: /^catalogShow(More|ingCount)$/, target: "copy:Catalog & empty states" },
   // The header's pieces (headerPanel.ts, StudioHeaderPart.tsx); what their own buttons write is left out here.
-  hdrMain: { first: [], more: /^(headerStyle|stickyHeader|headerFloating|transparentHeader|headerBg|headerColor|logoPosition|navAroundLogo|phoneCompactHeader|phoneHeaderBagOnly|hideAdminLink|showStoreChromeOnUtilityPages|elementSchemes\.header$|catalogHeader)/, words: /^$/, target: "copy:Header" },
+  hdrMain: { first: [], more: /^(headerStyle|stickyHeader|headerFloating|transparentHeader|headerOnPhoto|headerBg|headerColor|logoPosition|navAroundLogo|phoneCompactHeader|phoneHeaderBagOnly|hideAdminLink|showStoreChromeOnUtilityPages|elementSchemes\.header$|catalogHeader)/, words: /^$/, target: "copy:Header" },
   hdrAnnouncement: { first: ["announcementText"], more: /^announcement/, words: /^announce/, target: "copy:Header" },
   hdrLogo: { first: ["logoUrl", "logoHeight"], more: /^(logo(?!Position)|wordmark|brandTransform|phoneLogoFirstWord|catalogMasthead)/, words: /^$/, target: "copy:Header" },
   hdrLinks: { first: [], more: /^(nav(?!ShopLink|LinkTransform|AroundLogo)|headerMenuPanel|showSecondaryNavigation|showMobileNavigation|mobileNav|phoneMenu|showSocialInMobileMenu|catalogNav)/, words: /^$/, target: "copy:Header" },

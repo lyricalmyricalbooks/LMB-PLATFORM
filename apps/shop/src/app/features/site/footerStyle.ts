@@ -1,5 +1,5 @@
 import { DEVICE_MEDIA } from "./breakpoints";
-import { elementScheme } from "./colorSchemes";
+import { contrastRatio, elementScheme } from "./colorSchemes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
 // Spacing always has a value (the defaults are the footer's own look); colours are emitted only
@@ -54,6 +54,9 @@ export function giantNameSize(name: string, scale: unknown = 100): string {
   return `clamp(${k === 1 ? 44 : Math.round(20 * k)}px, ${(150 * k / letters).toFixed(2)}vw, ${Math.round(260 * k)}px)`;
 }
 
+/** Narrow, heavy letters that run into each other when set as tight as the rest. */
+const TALL_FONTS = /^(Anton|Bebas Neue|Oswald|Archivo Black|Big Shoulders)/;
+
 /** The CSS each footer design adds on top of the footer's own rules. */
 /** Whether the footer carries the newsletter sign-up where the name and about words sit: the Card design always does,
  *  any other design when Style › Footer › "Newsletter sign-up in the footer" is on; never while the newsletter is hidden. */
@@ -91,7 +94,7 @@ function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
   switch (footerDesign(d)) {
     case "wordmark":
-      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:inherit;}`;
+      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.045em"};white-space:nowrap;overflow-x:clip;overflow-y:visible;color:inherit;}`;
     case "line":
       return `${s} .fm-footer-main{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;}`
         + `${s} .fm-footer-brand{max-width:none;border-right:0 !important;padding-right:0 !important;display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:12px 20px;}`
@@ -238,7 +241,9 @@ export function footerStyleCss(d: any = {}): string {
     css += `${s} .fm-footer-pay-icon{opacity:${iconRest / 100} !important;}`
       + `${s} .fm-footer-pay-icon:hover{opacity:${iconHover / 100} !important;}`;
   }
-  const iconColour = colour(d.footerPaymentIconColor);
+  // Left alone, they are the page's ink; on a footer of its own colour where that ink can't be seen, they take the footer's words.
+  const inkLost = Boolean(text && ownColour(d.footerBg)) && (contrastRatio(d.textColor || "#000000", d.footerBg) ?? 21) < 3;
+  const iconColour = colour(d.footerPaymentIconColor) || (inkLost ? text : "");
   if (iconColour) css += `${s} .fm-footer-pay-icons{color:${iconColour} !important;}`;
   if (d.showFooterDividers === false) css += `${s} .fm-footer-rule{border-top-width:0 !important;}`;
   const accent = colour(d.footerAccentColor) || "var(--accent, currentColor)";

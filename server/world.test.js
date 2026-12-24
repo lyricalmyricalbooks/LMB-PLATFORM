@@ -162,7 +162,7 @@ test("LIMIT_PROXY_HOPS is read as a small whole number", () => {
 
 test("making a shop answers plainly that it isn't switched on yet, and the press's place is kept", async () => {
   const { world, outside } = build();
-  await world.platform.set("signups/moth-press", { shopId: "moth-press", accountId: "uid-owner", status: "queued", pressName: "Moth Press", plan: "both" });
+  await world.platform.set("signups/moth-press", { shopId: "moth-press", accountId: "uid-owner", termsAcceptedAt: "2026-10-01T00:00:00.000Z", status: "queued", pressName: "Moth Press", plan: "both" });
   const row = await world.shopMaker.make("moth-press");
   assert.match(row.error ?? "", /isn't switched on yet/);
   assert.deepEqual(outside.other, []);
@@ -174,7 +174,7 @@ test("with the shared project named, making a shop runs the shared shop maker (d
   hostedWorld({ env, fetch: async () => { calls += 1; throw new Error("no network"); }, token: async () => "t", log: () => {} });
   assert.equal(calls, 0, "building it still calls nothing outside");
   const { world, outside } = build(env);
-  await world.platform.set("signups/moth-press", { shopId: "moth-press", accountId: "uid-owner", status: "queued", pressName: "Moth Press", plan: "both", ownerEmail: "owner@example.com" });
+  await world.platform.set("signups/moth-press", { shopId: "moth-press", accountId: "uid-owner", termsAcceptedAt: "2026-10-01T00:00:00.000Z", status: "queued", pressName: "Moth Press", plan: "both", ownerEmail: "owner@example.com" });
   const row = await world.shopMaker.make("moth-press");
   assert.doesNotMatch(row.error ?? "", /isn't switched on yet/);
   // The first thing it asks Google for is the shared project's web app, for the shop's profile.

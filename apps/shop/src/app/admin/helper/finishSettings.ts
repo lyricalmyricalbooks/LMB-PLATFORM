@@ -6,7 +6,7 @@ import { suggestedTaxBookName } from "../../../shared/taxBooks";
 import { applySalesTaxSetup, CA_PROVINCIAL, differingOwnRates, FREQUENCY_WORDS, ratesFromSetup, salesTaxSetupOf, startingSetup, US_STATE_RATES, type SalesTaxSetup, type SetupRate } from "../../../shared/salesTaxSetup";
 import { taxCollectionOn } from "../../features/site/taxRate";
 import { adminApi } from "../api";
-import { blockedMessage, blockersBeforeOpening } from "../launchCheck";
+import { blockedMessage, blockersBeforeOpening, UNCHECKED_MESSAGE } from "../launchCheck";
 import { SHOP_COUNTRY } from "../moneySign";
 import { announceShopOpened } from "../overview/firstStep";
 import { appliesLabel, cleanTaxRate, taxRateProblem, type TaxRate } from "../taxRatesEdit";
@@ -26,7 +26,7 @@ const shopDoors = change<Doors>({
   async plan({ to, message }, now) {
     const next: Doors = to === "private" ? { ...now, wall: true } : to === "open" ? { ...now, wall: false, paused: false } : { ...now, paused: true, message: message || now.message };
     // Shoppers get in the moment the wall comes down, so what the page checks first is checked here too.
-    if (now.wall && !next.wall) { const left = await blockersBeforeOpening(); if (left?.length) stop(blockedMessage(left)); }
+    if (now.wall && !next.wall) { const left = await blockersBeforeOpening(); if (!left) stop(UNCHECKED_MESSAGE); else if (left.length) stop(blockedMessage(left)); }
     const is = doorOf(next);
     return {
       yes: to === "open" ? "Open my shop" : to === "private" ? "Make it private" : "Pause buying", next,

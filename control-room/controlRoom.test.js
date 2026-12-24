@@ -430,7 +430,7 @@ test("emergency payments: every live shop at once; Square isn't a choice; refuse
   await assert.rejects(bare.movePayments(ADMIN, { shopId: ID, to: "own", reason: "the platform's Stripe account is paused" }), { status: 503 });
 });
 
-test("the breach register: admins only, every field required, kept two years with no way to delete, the shops' logs told", async () => {
+test("the breach register: admins only, every field required, kept five years with no way to delete, the shops' logs told", async () => {
   const w = await world();
   const good = { foundOn: "2026-10-27", what: "A support visit showed one press's order list to another press by mistake.", shops: [ID], people: "about 12 shoppers of the test press", reportedToCommissioner: false, peopleTold: false };
   assert.equal((await w.ask(PRESS, "POST", "/api/control/breaches")).status, 403);
@@ -443,7 +443,7 @@ test("the breach register: admins only, every field required, kept two years wit
   const recorded = await w.ask(ADMIN, "POST", "/api/control/breaches/record", good);
   assert.equal(recorded.status, 200);
   const entry = recorded.body.breach;
-  assert.deepEqual([entry.foundOn, entry.shops, entry.reportedToCommissioner, entry.peopleTold, entry.recordedBy, entry.keepUntil], ["2026-10-27", [ID], false, false, ADMIN.email, "2028-10-27"]);
+  assert.deepEqual([entry.foundOn, entry.shops, entry.reportedToCommissioner, entry.peopleTold, entry.recordedBy, entry.keepUntil], ["2026-10-27", [ID], false, false, ADMIN.email, "2031-10-27"]);
   const [logged] = w.events();
   assert.deepEqual([logged.what, logged.breachId, logged.by], ["breach-recorded", entry.id, ADMIN.email]);
   assert.equal(logged.people, undefined, "the shop's log names the entry, not its details");
@@ -461,7 +461,7 @@ test("the breach register: admins only, every field required, kept two years wit
   const list = await w.ask(ADMIN, "POST", "/api/control/breaches");
   assert.deepEqual([list.body.breaches.length, list.body.privacyContact], [1, PRIVACY_CONTACT]);
   assert.ok(!Object.keys(controlRoutes(w.room)).some((route) => /delete|remove/.test(route)), "no route deletes an entry");
-  assert.equal(keepUntil("2028-02-29"), "2030-03-01");
+  assert.equal(keepUntil("2028-02-29"), "2033-03-01");
 });
 
 test("the control room's people: the terms' privacy contact, and nobody as admin address or backup person until set", () => {

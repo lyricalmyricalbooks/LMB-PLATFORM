@@ -203,7 +203,7 @@ const FIRST: Record<string, string> = {
   overview: "overview", home: "overview", orders: "orders", "repeat deliveries": "repeats", customers: "customers", "trade accounts": "trade", books: "catalog", products: "catalog",
   discounts: "discounts", "gift cards": "giftCards", inventory: "inventory", "sales channels": "channels",
   "social posts": "socialPosts", newsletter: "newsletter", "tell a friend": "tellFriend", "bring people back": "bringBack", "campaign links": "campaignLinks", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
-  collections: "collections", launches: "launches", design: "design",
+  collections: "collections", filters: "filters", launches: "launches", design: "design",
 };
 const TAX_AND_BOOKS_TABS: Record<string, string> = { overview: "books", "money in and out": "reconcile", "expenses and receipts": "expenses", "tax centre": "taxcenter", "shares and royalties": "artists", reports: "bkreports" };
 const STOCKROOM: Record<string, string> = { stockroom: "dashboard", "tax centre": "taxcenter", bookkeeping: "books", invoices: "invoices", stockists: "consignment", backups: "backups" };

@@ -84,8 +84,9 @@ export function CreateShopCard({ press, plans, names, email, termsUrl, createSho
           <p style={{ margin: 0 }}><strong>{priceWords(press, plans)}</strong></p>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", minHeight: 44, cursor: "pointer" }}>
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "none" }} />
-            <span>I agree to the <a href={termsUrl} target="_blank" rel="noreferrer">terms of service</a>.</span>
+            <span>I agree to the <a href={termsUrl} target="_blank" rel="noreferrer">terms, privacy policy and data agreement</a>. <a href={`${termsUrl}?lang=fr`} hrefLang="fr" lang="fr" target="_blank" rel="noreferrer">En français</a></span>
           </label>
+          <p className="rp-hint" style={{ margin: 0 }}>In short: you're the seller and look after your own taxes, refunds and shipping. Our responsibility is limited. Disagreements go to one arbitrator or small claims court, not a group action.</p>
           {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
           {/* Asked to wait (its country hasn't opened yet): still in setup, and it can press again later. */}
           {waiting && <p role="status" style={{ margin: 0 }}>{waiting}</p>}

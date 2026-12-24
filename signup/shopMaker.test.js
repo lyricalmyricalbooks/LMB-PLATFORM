@@ -281,8 +281,8 @@ test("the press's own domain from setup is connected once the shop is ready, as 
   });
   await registry.createShop("moth-press", { shopId: "moth-press", plan: "both" });
   await registry.createShop("ink-press", { shopId: "ink-press", plan: "shop" });
-  await stores.signups.set("moth-press", { shopId: "moth-press", pressId: "press-moth", plan: "both", status: "queued" });
-  await stores.signups.set("ink-press", { shopId: "ink-press", pressId: "press-ink", plan: "shop", status: "queued" });
+  await stores.signups.set("moth-press", { shopId: "moth-press", termsAcceptedAt: "2026-10-01T00:00:00.000Z", pressId: "press-moth", plan: "both", status: "queued" });
+  await stores.signups.set("ink-press", { shopId: "ink-press", termsAcceptedAt: "2026-10-01T00:00:00.000Z", pressId: "press-ink", plan: "shop", status: "queued" });
   await maker.sweep();
   assert.deepEqual(asked, [["moth-press", "mothpress.example", { main: true, www: true }]], "only a press that brought a domain");
   let row = stores.signups.rows.get("moth-press");
@@ -313,7 +313,7 @@ test("a step waiting on Google to secure the address: no failure counted, plain 
     ? { ok: false, waiting: true, failedStep: 9, error: "the shop's address moth-press.shops.example is still being secured (securing)" }
     : { ok: true, ran: [] });
   const maker = createShopMaker({ signups: stores.signups, run, registry, repairs: { report: async (r) => void reported.push(r) }, now: () => new Date(clock) });
-  stores.signups.rows.set("moth-press", { shopId: "moth-press", accountId: "uid-ada", status: "queued", pressName: "Moth Press", plan: "both" });
+  stores.signups.rows.set("moth-press", { shopId: "moth-press", termsAcceptedAt: "2026-10-01T00:00:00.000Z", accountId: "uid-ada", status: "queued", pressName: "Moth Press", plan: "both" });
   await registry.createShop("moth-press", { shopId: "moth-press", status: "creating" });
 
   let row = await maker.make("moth-press");
@@ -348,7 +348,7 @@ test("with free addresses off, a ready shop's sweep doesn't look for one", async
     presses: { get: async () => { pressReads += 1; return { pressId: "press-moth", domain: "" }; } }, domains,
   });
   await registry.createShop("moth-press", { shopId: "moth-press", plan: "shop" });
-  await stores.signups.set("moth-press", { shopId: "moth-press", pressId: "press-moth", plan: "shop", status: "queued" });
+  await stores.signups.set("moth-press", { shopId: "moth-press", termsAcceptedAt: "2026-10-01T00:00:00.000Z", pressId: "press-moth", plan: "shop", status: "queued" });
   await maker.sweep();
   const before = pressReads;
   await maker.sweep();
@@ -368,13 +368,14 @@ test("a crashed making run older than 10 minutes is rescued by sweep() and retry
   });
 
   await registry.createShop("ssl-shop", { shopId: "ssl-shop", plan: "both" });
-  await stores.signups.set("ssl-shop", { shopId: "ssl-shop", accountId: "acc-1", plan: "both", status: "queued" });
+  await stores.signups.set("ssl-shop", { shopId: "ssl-shop", termsAcceptedAt: "2026-10-01T00:00:00.000Z", accountId: "acc-1", plan: "both", status: "queued" });
   await maker.sweep();
   assert.equal((await stores.signups.get("ssl-shop")).waitingReason, "securing-address");
   assert.equal((await maker.progress("ssl-shop")).waitingReason, "securing-address");
 
   await registry.createShop("crashed-shop", { shopId: "crashed-shop", plan: "both" });
   await stores.signups.set("crashed-shop", {
+    termsAcceptedAt: "2026-10-01T00:00:00.000Z",
     shopId: "crashed-shop",
     accountId: "acc-1",
     plan: "both",
@@ -414,4 +415,22 @@ test("trouble switching on a rolled-out feature goes to the repair queue, never 
   assert.deepEqual(await maker.sweep(), [{ shopId, status: "ready" }]);
   assert.equal(stores.signups.rows.get(shopId).status, "ready");
   assert.ok(reported.some((r) => r.check === "feature-rollout" && /bookings: records not ready/.test(r.detail)));
+});
+
+test("no shop is made for anyone who hasn't agreed to the terms: it waits for a person and says why", async () => {
+  const stores = fakeSignupStores();
+  const registry = fakeRegistry();
+  const reported = [];
+  let made = 0;
+  const maker = createShopMaker({ signups: stores.signups, registry, repairs: { report: async (r) => void reported.push(r) }, run: async () => { made += 1; return { ok: true }; } });
+  await registry.createShop("quiet-shop", { shopId: "quiet-shop", plan: "both" });
+  await stores.signups.set("quiet-shop", { shopId: "quiet-shop", accountId: "acc-1", plan: "both", status: "queued" });
+  await maker.sweep();
+  const row = stores.signups.rows.get("quiet-shop");
+  assert.equal(made, 0);
+  assert.equal(row.status, "needs-help");
+  assert.match(row.message, /Agree to Colophon's terms first/);
+  assert.equal(reported.length, 1);
+  await maker.sweep();
+  assert.equal(reported.length, 1, "asked about once, not every sweep");
 });
