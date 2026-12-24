@@ -331,7 +331,7 @@ for (const [i, f] of todo.entries()) {
 
 // Per-section fields: the published design may have no sections, so add a few common ones to Home
 // (registry defaults) and change each Style/Layout/Visibility field on each of them.
-if (!keysOnly.length && (!only.length || only.includes("sections"))) {
+if ((!keysOnly.length || sectionFields.some(f => keysOnly.includes(f.key))) && (!only.length || only.includes("sections"))) {
   const TYPES = (process.env.AUDIT_SECTION_TYPES || "ImageWithTextSection,RichTextSection,FeatureGridSection,NewsletterSection").split(",");
   const registry = await page.evaluate(async types => {
     const { SECTION_REGISTRY } = await import("/src/app/admin/ThemeEditorExtensions.tsx");
@@ -342,7 +342,7 @@ if (!keysOnly.length && (!only.length || only.includes("sections"))) {
   // Section fields are dealt out one by one across the shards (all devices together), so no shard gets a whole device.
   let sectionNo = 0;
   for (const dev of ["desktop", "tablet", "mobile"]) {
-    const fields = sectionFields.filter(f => f.kind !== "date" && f.key !== "customClass"
+    const fields = sectionFields.filter(f => f.kind !== "date" && f.key !== "customClass" && (!keysOnly.length || keysOnly.includes(f.key))
       && (/^mobile/.test(f.key) || f.key === "hideOnMobile" ? "mobile" : f.key === "hideOnTablet" ? "tablet" : "desktop") === dev);
     const mine = new Set(sections.flatMap(s => fields.map(f => s.id + "|" + f.key)).filter(() => inShard(sectionNo++)));
     if (!mine.size) continue;

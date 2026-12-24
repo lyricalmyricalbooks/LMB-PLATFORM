@@ -29,7 +29,7 @@ export const LOOKS = Object.freeze({
   "recovery-stopped": ["apricot", "shield"], "recovery-approved": ["mint", "shield"], "recovery-denied": ["apricot", "shield"],
   "recovery-applied": ["mint", "shield"], "support-access-request": ["lilac", "people"],
 
-  "terms-changed": ["sky", "page"], "platform-fee-changing": ["sky", "receipt"], "press-message": ["sky", "mail"], "shop-card": ["apricot", "gift"],
+  "terms-changed": ["sky", "page"], "platform-fee-changing": ["sky", "receipt"], "press-message": ["sky", "mail"], "shop-card": ["apricot", "gift"], "shop-news": ["sky", "mail"], "shop-notice": ["apricot", "mail"],
   "problem-started": ["apricot", "alert"], "problem-fixed": ["mint", "check"], "newsletter-paused": ["apricot", "mail"],
   "payments-moved": ["sky", "card"], "payments-switched": ["mint", "card"], "payout-schedule-changed": ["sky", "clock"],
   "chitchats-waiting": ["apricot", "parcel"],

@@ -1322,6 +1322,7 @@ function ImageStyleControls({
   const overlayColor = record?.[k("overlayColor")] || "";
   const overlayOpacity = record?.[k("overlayOpacity")] ?? 0;
   const hoverZoom = !!record?.[k("hoverZoom")];
+  const zoom = Math.max(100, Number(record?.[k("zoom")]) || 100);
 
   const setFocalFromEvent = (clientX: number, clientY: number) => {
     const el = dragRef.current;
@@ -1440,6 +1441,16 @@ function ImageStyleControls({
               onChange={(e) => onPatch({ [k("overlayOpacity")]: Number(e.target.value) })}
               className="w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer"
             />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[9px] font-black tracking-widest text-neutral-400 uppercase">How close</span>
+              <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg">{zoom}%</span>
+            </div>
+            <input type="range" min={100} max={300} step={5} value={zoom} aria-label="How close"
+              onChange={(e) => onPatch({ [k("zoom")]: Number(e.target.value) > 100 ? Number(e.target.value) : undefined })}
+              className="w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer" />
           </div>
 
           <div className="flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
@@ -2173,7 +2184,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "ctaText", label: "Button words", kind: "text" },
     { key: "ctaUrl", label: "Button goes to", kind: "link" },
     { key: "accentColor", label: "Accent", kind: "color" },
-    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "band", label: "Edge to edge: half photo, half your accent colour (line breaks kept)" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }, { value: "quote", label: "Rounded photo beside a large quote (the small label says who)" }, { value: "cta", label: "A rounded box in your accent colour with the button, no photo" }] },
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photo beside the words" }, { value: "over", label: "Wide photo, the words on a card over its side" }, { value: "edge", label: "Photo to the edge, the words on a soft panel" }, { value: "band", label: "Edge to edge: half photo, half your accent colour (line breaks kept)" }, { value: "panel", label: "Square photo beside a panel in your accent colour" }, { value: "quote", label: "Rounded photo beside a large quote (the small label says who)" }, { value: "cta", label: "A rounded box in your accent colour with the button, no photo" }] },
     { key: "phoneHidePhoto", label: "Hide the photo on phones (accent panel only)", kind: "toggle", defaultValue: false },
     { key: "fact1Title", label: "Fact 1 (photo to the edge only), big words", kind: "text" },
     { key: "fact1Text", label: "Fact 1, small line", kind: "text" },

@@ -723,6 +723,21 @@ a.fm-folio-photo:hover img { transform: scale(1.03); }
 .fm-iwt-q-body { margin: 14px 0 0; max-width: 520px; font-size: 16px; line-height: 1.65; color: rgba(var(--fg-rgb), .75); }
 @media (max-width: 767px) { .fm-iwt-q-in { grid-template-columns: 1fr; gap: 28px; padding: 48px 16px; } .fm-iwt-q-flip .fm-iwt-q-photo { order: 0; } }
 
+/* "Words over the photo" (finishing touches, 24 December 2026): the card lies over the photo's side. */
+.fm-iwt-o { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; padding: 96px 24px; }
+.fm-iwt-o-photo { grid-area: 1 / 1 / 2 / 9; overflow: hidden; aspect-ratio: 3 / 2; background: var(--surface); }
+.fm-iwt-o-card { position: relative; z-index: 2; grid-area: 1 / 7 / 2 / 13; padding: clamp(28px, 4vw, 56px); background: var(--bg-color); color: rgb(var(--fg-rgb)); box-shadow: 0 0 0 1px rgba(var(--fg-rgb), .08); }
+.fm-iwt-o-flip .fm-iwt-o-photo { grid-column: 5 / 13; } .fm-iwt-o-flip .fm-iwt-o-card { grid-column: 1 / 7; }
+.fm-iwt-o-eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
+.fm-iwt-o-title { margin: 0; font-family: var(--heading-font); font-size: clamp(28px, 3.2vw, 44px); line-height: 1.1; }
+.fm-iwt-o-body { margin: 16px 0 0; max-width: 46ch; font-size: 16px; line-height: 1.6; white-space: pre-line; }
+.fm-iwt-o-link { display: inline-block; margin-top: 24px; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 767px) {
+  .fm-iwt-o { display: block; padding: 56px 16px; }
+  .fm-iwt-o-photo { aspect-ratio: 4 / 3; }
+  .fm-iwt-o-card { margin: -40px 12px 0; padding: 24px 20px; }
+}
+
 .fm-iwt-cta-in { padding: 24px 24px 88px; }
 .fm-iwt-cta-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; padding: 56px 64px; border-radius: calc(var(--rp-card-radius, 16px) * 1.5); background: var(--accent); color: var(--btn-text); }
 .fm-iwt-cta-words { flex: 1 1 420px; }

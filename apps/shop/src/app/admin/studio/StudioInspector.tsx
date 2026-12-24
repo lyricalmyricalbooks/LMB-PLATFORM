@@ -9,8 +9,9 @@ import { Plus } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
-import { sectionStyleFields, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
+import { sectionStyleFields, styleFieldFits, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
 import { StudioSectionStyle } from "./StudioSectionStyle";
+import { FinishingTouches } from "./StudioFinishing";
 import { ActionMenu, SelectField, SecondaryButton, usePrompt } from "../riso/components";
 import { findBlock, freshBlockIds, mapBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
@@ -93,7 +94,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
   const byHand = useMemo(() => ownLook(section, design), [section, design]);
-  const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
+  const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => styleFieldFits(f.key, section.type)), [colorSchemes, section.type]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
@@ -356,6 +357,8 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
         <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
         <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
         <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
+        <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}
+          first={positions?.[0]?.id === section.id} last={positions?.[positions.length - 1]?.id === section.id} />
         {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
       </>}
       {top.map(field)}

@@ -335,9 +335,11 @@ function StyledImage({ src, alt = "", settings, fieldKey, className = "", imgCla
   const overlayColor = s[k("overlayColor")];
   const overlayOpacity = s[k("overlayOpacity")] ?? 0;
   const hoverZoom = !!s[k("hoverZoom")];
+  // "How close" (100 = the whole crop): the photo grows from the spot that must stay in view.
+  const close = Number(s[k("zoom")]) > 100 ? Math.min(300, Number(s[k("zoom")])) / 100 : 0;
 
   return (
-    <div className={`relative w-full h-full ${hoverZoom ? "group overflow-hidden" : ""} ${className}`}>
+    <div data-crop="" className={`relative w-full h-full ${hoverZoom ? "group overflow-hidden" : close ? "overflow-hidden" : ""} ${className}`}>
       <ResponsiveImage
         src={src}
         media={s[k("media")]}
@@ -348,7 +350,7 @@ function StyledImage({ src, alt = "", settings, fieldKey, className = "", imgCla
         decoding={decoding}
         fetchPriority={fetchPriority}
         className={`w-full h-full ${hoverZoom ? "transition-transform duration-500 group-hover:scale-110" : ""} ${imgClassName}`}
-        style={{ objectFit: fit, objectPosition, ...(filter ? { filter } : {}) }}
+        style={{ objectFit: fit, objectPosition, ...(filter ? { filter } : {}), ...(close ? { transform: `scale(${close})`, transformOrigin: objectPosition } : {}) }}
       />
       {overlayColor && overlayOpacity > 0 && (
         <div className="absolute inset-0 pointer-events-none" style={{ backgroundColor: overlayColor, opacity: overlayOpacity }} />
@@ -947,7 +949,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
     return (
       <section className={`fm-iwt-q${reverse ? " fm-iwt-q-flip" : ""}`} style={bgStyle(settings)}>
         <div className={`fm-iwt-q-in mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
-          <div className="fm-iwt-q-photo">
+          <div className="fm-iwt-q-photo" data-photo-frame="">
             {settings.imageUrl ? (
               <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 45vw, 100vw" alt={settings.imageAlt || ""} />
             ) : (
@@ -962,6 +964,30 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </blockquote>
           </AnimationContainer>
+        </div>
+      </section>
+    );
+  }
+  // "over" (finishing touches, 24 December 2026): a wide photo with the words on a card laid over its side. CSS `.fm-iwt-o*`.
+  if (settings.design === "over") {
+    return (
+      <section style={bgStyle(settings)}>
+        <div className={`fm-iwt-o${reverse ? " fm-iwt-o-flip" : ""} mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-iwt-o-photo" data-photo-frame="">
+            {settings.imageUrl ? (
+              <StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" sizes="(min-width: 768px) 65vw, 100vw" alt={settings.imageAlt || ""} />
+            ) : (
+              <div className="fm-split-empty">{sc("sectionNoImage")}</div>
+            )}
+          </div>
+          <div className="fm-iwt-o-card">
+            <AnimationContainer enabled={enableAnimations}>
+              {settings.eyebrow && <p className="fm-iwt-o-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
+              <h2 className="fm-iwt-o-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
+              <p className="fm-iwt-o-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-o-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            </AnimationContainer>
+          </div>
         </div>
       </section>
     );
@@ -1050,6 +1076,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
         <AnimationContainer enabled={enableAnimations}>
           <div className={`grid md:grid-cols-2 gap-12 items-center ${reverse ? "md:[&>*:first-child]:order-2" : ""}`}>
             <div
+              data-photo-frame="tall"
               className={`aspect-[4/3] overflow-hidden rounded-2xl bg-white/5 border border-white/10 ${hoverEffectClassName(settings.hoverEffect)}`}
               style={hoverEffectGlowStyle(settings.hoverEffect, settings.accentColor)}
             >
@@ -1519,7 +1546,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
           <ul className="fm-mc-split" style={{ "--fm-mc-cols": Math.min(cols, 3) } as any}>
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-split-card">
-                <div className="fm-mc-split-photo">
+                <div className="fm-mc-split-photo" data-photo-frame="">
                   {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 25vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />}
                 </div>
                 <div className="fm-mc-split-words">
@@ -1594,7 +1621,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)}>
                 {item.imageUrl && (
-                  <div className="fm-mc-plain-photo" style={settings.photoShape ? { aspectRatio: aspectRatioValue(settings.photoShape, "4 / 3") } : undefined}>
+                  <div className="fm-mc-plain-photo" data-photo-frame="" style={settings.photoShape ? { aspectRatio: aspectRatioValue(settings.photoShape, "4 / 3") } : undefined}>
                     <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
                   </div>
                 )}
@@ -4101,6 +4128,7 @@ export function GallerySection({ settings, enableAnimations }: any) {
               key={idx}
               {...blockEditAttrs(item, idx)}
               {...(linked ? { href: siteHref(item.linkUrl), ...(external ? { target: "_blank", rel: "noreferrer" } : {}) } : {})}
+              data-photo-frame=""
               className="block aspect-square overflow-hidden rounded-xl bg-white/5"
             >
               {item.imageUrl && (
@@ -4728,7 +4756,7 @@ export function TeamSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <li key={item.id || idx} {...blockEditAttrs(item, idx)} className={textAlign} data-team-member="">
                 {settings.showPhotos !== false && (
-                  <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgba(var(--fg-rgb), .08)" }}>
+                  <div data-photo-frame="" className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgba(var(--fg-rgb), .08)" }}>
                     {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                 )}
