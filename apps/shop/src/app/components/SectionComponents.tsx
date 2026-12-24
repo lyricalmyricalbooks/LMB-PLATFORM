@@ -2326,6 +2326,19 @@ function cardSizes(book: any): string {
   return size ? size.values.slice(0, 8).join("\u2002") : "";
 }
 
+/** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
+function EmptyProductRow({ settings }: any) {
+  if (!inStudioPreview() || (window as any).__studioPreviewOnly) return null;
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        {settings.title && <h2 className="text-2xl tracking-tight" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        <p className="mt-3 text-sm fm-muted">No products here yet. Shoppers see this row once it has one.</p>
+      </div>
+    </section>
+  );
+}
+
 export function ProductShowcaseGridSection({ settings, books, onProductClick, enableAnimations }: any) {
   const sc = useSectionCopy();
   const design = useSectionDesign() || {};
@@ -2364,6 +2377,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
 
   const openBook = (book: any) => onProductClick?.(book);
 
+  if (!items.length && !lead) return <EmptyProductRow settings={settings} />;
   return (
     <section className={plain ? "fm-showcase-plain" : undefined} style={bgStyle(settings)}>
       <style>{`

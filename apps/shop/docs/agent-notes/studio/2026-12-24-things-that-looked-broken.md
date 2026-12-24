@@ -1,0 +1,12 @@
+# Four things that looked broken, and a colour nobody asked for
+
+- **A product row with no products shows shoppers nothing** (`EmptyProductRow`, SectionComponents.tsx). Test Press US wore the
+  candle website and showed "All candles" over nothing. Studio keeps the heading and says what the row waits for. A row with
+  a big photo beside its products still shows, because the photo is something to see.
+- **The "Under construction" page fits any shop.** Its default words no longer mention printing. Words of ours a design
+  already saved (`RETIRED` in sells.ts) read as today's. Its heading stays inside the panel in wide letters, and
+  outside Riso Press it is drawn in the shop's own colours (nothing set `--accent-color` there, so the sticker was white on white).
+- **The sample shops' bar sits in the corner** (`demoShop/main.ts`). Centred, it covered headlines.
+- **"Open to shoppers" says "Open shop" on tablets** and is as tall as the buttons beside it.
+- **A colour set stands alone** (`undoesTheSet` in helperEdits.ts). The website chat's prompt already said so and the model
+  still sent a bright footer with "calmer", so a separate colour is dropped unless the owner's words name that place.
