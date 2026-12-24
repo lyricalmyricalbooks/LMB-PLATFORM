@@ -1,12 +1,13 @@
 // All pages (designer step 3, 23 December 2026): the whole website as pictures; click one to change it. It lies over the
 // page being designed, which stays loaded underneath. A computer opens it from the page's name in the bar (AllPagesButton);
-// on a phone two pictures fit side by side.
+// on a phone two pictures fit side by side. "Whole website" shows every page whole, side by side (StudioWholeSite.tsx).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, LayoutGrid, PanelsTopLeft, Plus, Search } from "lucide-react";
+import { ChevronDown, LayoutGrid, Palette, PanelsTopLeft, Plus, Search } from "lucide-react";
 import { useShopWords } from "../shopWords";
 import { STATUS_WORDS, type PageCard, type PageGroup } from "./allPages";
 import { PagePicture } from "./PagePicture";
 import type { Snap } from "./pageCamera";
+import { StudioWholeSite, type WholePart } from "./StudioWholeSite";
 import { filterOptions, type PickerOption } from "./templatePicker";
 
 const nameOf = (label?: string) => (!label ? "Choose a page" : label === "Home" ? "Home page" : label === "404" ? "Page not found" : label);
@@ -26,6 +27,12 @@ export function StudioAllPages(p: {
   /** The picture of a page as the draft has it now, or null when it can't be drawn. */
   picture: (card: PageCard, wanted: () => boolean) => Promise<Snap | null>;
   onPick: (option: PickerOption) => void; onAddPage: () => void; onClose: () => void;
+  /** Every page whole, side by side. Left out where there is no room for it (a phone). */
+  whole?: {
+    on: boolean; onChange: (on: boolean) => void; phone: boolean; lookOpen: boolean; onLook: () => void;
+    partsOf: (card: PageCard) => WholePart[]; takes: (card: PageCard) => boolean;
+    onOpen: (card: PageCard, partId?: string) => void; onEdge: (card: PageCard, edge: "header" | "footer") => void; onMove: (partId: string, card: PageCard, before: string | null) => void;
+  };
 }) {
   const w = useShopWords(), listId = useId();
   const [query, setQuery] = useState("");
@@ -38,18 +45,24 @@ export function StudioAllPages(p: {
   useEffect(() => { document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" }); }, [active, listId]);
   useEffect(() => { root.current?.querySelector<HTMLInputElement>("input")?.focus(); }, []);
   // Pictures arrive one by one, in reading order, and stop when the board closes.
-  const { picture } = p, cards = p.groups.flatMap(g => g.cards);
+  const { picture } = p, cards = p.groups.flatMap(g => g.cards), whole = p.whole?.on ? p.whole : null;
   useEffect(() => {
+    if (whole) return;
     let open = true;
     for (const card of cards) void picture(card, () => open).then(snap => { if (open) setPictures(was => ({ ...was, [card.id]: snap })); });
     return () => { open = false; };
-  }, [picture, cards.map(c => c.id).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [picture, !whole, cards.map(c => c.id).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <section ref={root} className="studio-all-pages" aria-label="All pages" data-studio-all-pages onKeyDown={e => {
+  return <section ref={root} className="studio-all-pages" aria-label="All pages" data-studio-all-pages data-whole={whole ? "" : undefined} data-beside-look={whole?.lookOpen || undefined} onKeyDown={e => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (query) setQuery(""); else p.onClose(); }
   }}>
     <header className="studio-all-pages-head">
-      <div><h2>All pages</h2><p>Click one to change it.</p></div>
+      <div className="studio-all-pages-title"><h2>{whole ? "Your whole website" : "All pages"}</h2><p>{whole ? "Click a part to change it. Drag it to another place, or to another page." : "Click one to change it."}</p></div>
+      {p.whole && <div className="studio-segments" role="group" aria-label="How to show your pages">
+        <button type="button" aria-pressed={!whole} onClick={() => p.whole!.onChange(false)}>Pages</button>
+        <button type="button" aria-pressed={!!whole} onClick={() => p.whole!.onChange(true)}>Whole website</button>
+      </div>}
+      {whole && <button type="button" className="studio-whole-look" aria-pressed={whole.lookOpen} onClick={whole.onLook}><Palette size={16} aria-hidden="true" />Colours and fonts</button>}
       <label className="studio-library-search">
         <Search size={16} aria-hidden />
         <input role="combobox" aria-expanded={Boolean(query.trim())} aria-controls={listId} aria-label={w("Find a page, collection or book")} aria-activedescendant={results.length ? `${listId}-${active}` : undefined}
@@ -64,7 +77,8 @@ export function StudioAllPages(p: {
       {results.map((o, i) => <li key={o.id} id={`${listId}-${i}`} role="option" aria-selected={o.id === p.current?.id} data-active={i === active || undefined} className="studio-picker-option"
         onMouseEnter={() => setActive(i)} onClick={() => p.onPick(o)}><span>{o.id === "t:productPage" ? w(o.label) : o.label}</span><small>{w(o.hint || o.group)}</small></li>)}
       {!results.length && <li role="presentation" className="studio-picker-empty">Nothing matches “{query}”.</li>}
-    </ul> : p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
+    </ul> : whole ? <StudioWholeSite groups={p.groups.map(g => ({ ...g, label: w(g.label) }))} currentId={p.current?.templateId} beforeShop={p.beforeShop} phone={whole.phone} picture={picture} nameOf={label => w(nameOf(label))}
+      partsOf={whole.partsOf} takes={whole.takes} onOpen={whole.onOpen} onEdge={whole.onEdge} onMove={whole.onMove} /> : p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
       <h3>{w(group.label)}</h3>
       <div className="studio-all-pages-grid">
         {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>

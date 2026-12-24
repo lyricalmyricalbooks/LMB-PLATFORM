@@ -13,6 +13,8 @@ export type StudioUiState = {
   lookSeen?: boolean;
   /** False once the phone beside the header and footer was hidden. */
   phoneBeside?: boolean;
+  /** All pages opens as the whole website, side by side. */
+  wholeSite?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -38,6 +40,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       phoneSeen: v.phoneSeen === true ? true : undefined,
       lookSeen: v.lookSeen === true ? true : undefined,
       phoneBeside: v.phoneBeside === false ? false : undefined,
+      wholeSite: v.wholeSite === true ? true : undefined,
     };
   } catch { return {}; }
 }

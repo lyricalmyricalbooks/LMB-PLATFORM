@@ -3490,6 +3490,45 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
 });
 
+await check("Whole website: a part is dragged to another page, a look shows on every page, and a click opens the part", desktop, async page => {
+  await previewReady(page);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByRole("button", { name: "Whole website", exact: true }).click();
+  const on = id => page.locator(`[data-whole-page="${id}"]`), home = on("heroPage"), about = on("page:about");
+  await home.locator("[data-whole-part]").nth(1).waitFor({ timeout: 30000 });
+  await about.locator("[data-whole-part]").first().waitFor({ timeout: 30000 });
+  const part = home.locator("[data-whole-part]").nth(1), id = await part.getAttribute("data-whole-part");
+  const from = await part.boundingBox(), to = await about.locator("[data-whole-part]").first().boundingBox();
+  const drag = async () => {
+    await page.mouse.move(from.x + 30, from.y + 20); await page.mouse.down();
+    await page.mouse.move(from.x + 50, from.y + 30, { steps: 4 }); await page.mouse.move(to.x + 60, to.y + 3, { steps: 12 });
+    await about.locator("[data-whole-line]").waitFor({ timeout: 5000 });
+  };
+  await drag(); await page.keyboard.press("Escape"); await page.mouse.up();
+  if (!await home.locator(`[data-whole-part="${id}"]`).count()) throw new Error("Escape didn't call the drag off");
+  await drag(); await page.mouse.up();
+  await about.locator(`[data-whole-part="${id}"]`).waitFor({ timeout: 15000 });
+  await home.locator(`[data-whole-part="${id}"]`).waitFor({ state: "detached", timeout: 15000 });
+  const saved = await savedDraft(page), ids = d => (d?.sections || []).map(s => s.id);
+  if (ids(saved.heroPage).includes(id) || ids(saved["page:about"] || saved.pageSections?.about)[0] !== id) throw new Error("the part wasn't saved at the top of the other page");
+  const paper = () => about.locator("iframe").last().evaluate(f => {
+    // The colour painted behind the page's first part.
+    for (let el = f.contentDocument.querySelector("[data-fm-section]"); el; el = el.parentElement) { const c = f.contentWindow.getComputedStyle(el).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") return c; }
+  });
+  const was = await paper();
+  await page.getByRole("button", { name: "Colours and fonts" }).click();
+  await page.locator("[data-look=night]").click();
+  for (let i = 0; i < 80 && await paper() !== "rgb(19, 19, 19)"; i++) await page.waitForTimeout(150);
+  if (was === "rgb(19, 19, 19)" || await paper() !== "rgb(19, 19, 19)") throw new Error("the look didn't reach the other page");
+  // Home is drawn after the shop page in the same hidden frame, and must still be Home.
+  const first = home.locator("[data-whole-part]").first(), firstId = await first.getAttribute("data-whole-part");
+  if (!ids(saved.heroPage).includes(firstId)) throw new Error("Home's picture shows another page");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/whole-website.png` });
+  await first.click();
+  await page.locator("[data-studio-all-pages]").waitFor({ state: "detached", timeout: 5000 });
+  await page.locator(".studio-inspector").first().waitFor({ timeout: 5000 });
+}, "?starter=starter-gallery&starterPages=1#designer");
+
 // The five jobs from the owners' try-out sheet (23 December 2026): the places where the first try went wrong.
 await check("Five jobs: a headline at the bottom of the first screen shows without scrolling", desktop, async page => {
   await previewReady(page);
