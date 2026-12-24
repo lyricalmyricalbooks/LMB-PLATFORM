@@ -4975,7 +4975,7 @@ function shopFeaturesSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's records…" }));
   api("POST", "/control/shop-features", { shopId: shop.shopId }).then(({ features, words }) => {
     if (!features) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg, productsRound2: pr, accounts: ac } = features;
+    const { newsletters: n, alerts: a, orders: o, blog: b, productFields: pf, appBlocks: ab, forms: fm, passwordPages: pp, comingSoon: cs, choices: ch, google: gg, productsRound2: pr, accounts: ac, channels: chn } = features;
     const lines = [
       ...(n?.paused ?? []).map((p) => (`Newsletter stopped part-way: "${p.subject}" after ${plural(p.sent, "person", "people")}. ${p.lastError ?? ""}`)),
       (n
@@ -4994,6 +4994,7 @@ function shopFeaturesSection(shop) {
       (pr
         ? `Products: ${pr.withKind} of ${plural(pr.products, "product")} with a product kind (${pr.kindPicked} picked by the owner). ${pr.collections ? `${plural(pr.collections, "collection")}${pr.selfFilling ? ` (${pr.selfFilling} self-filling)` : ""}${pr.hiddenCollections ? `, ${pr.hiddenCollections} hidden` : ""}${pr.emptyCollections ? `, ${pr.emptyCollections} empty` : ""}.` : "No collections."} ${pr.tags ? `${plural(pr.tags, "tag")} on ${plural(pr.tagged, "product")}.` : "No tags."} Goes well with picked by hand on ${plural(pr.goesWellWithPicked, "product")}. ${pr.launchesAhead ? `${plural(pr.launchesAhead, "launch", "launches")} ahead, next "${pr.nextLaunch.title}" on ${dateOnly(pr.nextLaunch.at)}` : "No launch ahead"}${pr.launchesPassed ? ` (${pr.launchesPassed} launch time passed, still marked coming soon until the morning check)` : ""}.${pr.earlyAhead ? ` Early access set on ${plural(pr.earlyAhead, "launch", "launches")} ahead.` : ""}${pr.launched ? ` ${plural(pr.launched, "product")} launched so far${pr.launchedEarly ? `, ${pr.launchedEarly} with early access` : ""}${pr.mostWaited ? `; at most ${plural(pr.mostWaited, "person", "people")} waited for one` : ""}.` : ""} ${plural(pr.limited, "product")} with a limit per order, ${pr.ownLowPoint} with their own running-low point. Table saves: ${pr.tableSaves}${pr.lastTableSave ? ` (last ${dateOnly(pr.lastTableSave)})` : ""}, quick changes from the list: ${pr.quickSaves}.`
         : "Products: none yet."),
+      ...(chn ? [`Places to sell: ${chn.added.length || chn.ads.length ? [chn.added.length ? `added ${chn.added.join(", ")}` : null, chn.ads.length ? `counts sales from ads on ${chn.ads.join(", ")}` : null].filter(Boolean).join("; ") : "none added by hand yet"}.`] : []),
       (features.filters.on
         ? `Shop filters: on${features.filters.changed ? `, arranged by the owner (${plural(features.filters.off, "filter")} switched off, ${features.filters.renamed} renamed, ${plural(features.filters.colours, "shade")} moved to another colour)` : ", filled from the products as they come"}.`
         : "Shop filters: off."),

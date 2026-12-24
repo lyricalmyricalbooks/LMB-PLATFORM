@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CONFIG_FILE, FRONT_DOOR, OUT_DIR, PER_SHOP_FILES, buildFirebaseConfig, checkRules, frontDoorHosting, functionsRegion, writeDeployFiles } from "./deployConfig.mjs";
+import { CONFIG_FILE, FRONT_DOOR, OUT_DIR, PER_SHOP_FILES, PRODUCT_PHOTO, buildFirebaseConfig, checkRules, frontDoorHosting, functionsRegion, writeDeployFiles } from "./deployConfig.mjs";
 
 const ROOT = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -53,6 +53,9 @@ describe("firebase.deploy.json", () => {
     for (const path of ["/go/winter-market", "/shop-profile.js", "/stockroom/shop-profile.js", "/sitemap.xml", "/robots.txt", "/", "/books/night-buses", "/collections/new"]) {
       expect(door(path)?.function, path).toEqual({ functionId: FRONT_DOOR, region: "us-central1" });
     }
+    expect(door("/product-list.xml")?.function.functionId).toBe(FRONT_DOOR);
+    expect(door("/product-photo/press-two/1700000000000-Cover-1600w.jpg")?.function).toEqual({ functionId: PRODUCT_PHOTO, region: "us-central1" });
+    expect(door("/product-photo/press-two/a/b.jpg")?.function).toBeUndefined();
     // The app's own pages still go to the blank app, before the front door ever sees them.
     for (const path of ["/admin", "/checkout", "/account/orders", "/stockroom/app"]) expect(door(path)?.function, path).toBeUndefined();
     expect(() => buildFirebaseConfig(template, "press-two-shop", { region: "nowhere" })).toThrow(/region/);
