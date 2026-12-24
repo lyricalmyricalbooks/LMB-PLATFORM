@@ -350,6 +350,11 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   useEffect(() => {
     if (isCatalogPreview && setShowCatalog) setShowCatalog(true);
   }, [isCatalogPreview, setShowCatalog]);
+  // The designer's page pictures visit the shop page and then Home in one hidden frame: Home must open as Home again.
+  useEffect(() => {
+    if (location.pathname === "/" && !isCatalogPreview && window.parent !== window && setShowCatalog
+      && window.frameElement?.hasAttribute("data-studio-camera")) setShowCatalog(false);
+  }, [location.pathname, isCatalogPreview, setShowCatalog]);
   
   // Real-time preview override
   const activeDesign = useThemePreview(settings);
