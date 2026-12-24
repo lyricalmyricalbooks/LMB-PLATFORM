@@ -24,7 +24,7 @@ const usZip = /^\d{5}$/;
 const postalPattern = { test: (value) => caPostal.test(value) || usZip.test(value) };
 // Delivery areas: a Canadian three-character prefix ("M6G") or the first three or four digits of a ZIP code.
 const prefixPattern = /^([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]|\d{3,4})$/;
-// Pickup areas may be a whole postal district: "M" = all of Toronto, "M6G" = one area.
+// Pickup areas may be wider: one to three characters of a postal code ("V", "V6", "V6B"), or one to five ZIP digits.
 const pickupAreaPattern = /^([ABCEGHJ-NPRSTVXY](\d[ABCEGHJ-NPRSTV-Z]?)?|\d{1,5})$/;
 const pickupAreas = (location) => Array.isArray(location?.postalPrefixes) ? location.postalPrefixes.map(exports.normalizePostalCode).filter(Boolean) : [];
 const money = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000 && Math.abs(value * 100 - Math.round(value * 100)) < 0.000001;
@@ -34,6 +34,8 @@ const american = (country) => ['US', 'USA', 'UNITED STATES', 'UNITED STATES OF A
 const servedCountry = (country, postal) => canadian(country) && caPostal.test(postal) ? 'CA' : american(country) && usZip.test(postal) ? 'US' : '';
 const CA_REGION = /^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT|ONTARIO|QUEBEC|BRITISH COLUMBIA|ALBERTA|MANITOBA|SASKATCHEWAN|NOVA SCOTIA|NEW BRUNSWICK|NEWFOUNDLAND AND LABRADOR|PRINCE EDWARD ISLAND|YUKON|NUNAVUT|NORTHWEST TERRITORIES)$/;
 const US_REGION = /^(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR|ALABAMA|ALASKA|ARIZONA|ARKANSAS|CALIFORNIA|COLORADO|CONNECTICUT|DELAWARE|DISTRICT OF COLUMBIA|FLORIDA|GEORGIA|HAWAII|IDAHO|ILLINOIS|INDIANA|IOWA|KANSAS|KENTUCKY|LOUISIANA|MAINE|MARYLAND|MASSACHUSETTS|MICHIGAN|MINNESOTA|MISSISSIPPI|MISSOURI|MONTANA|NEBRASKA|NEVADA|NEW HAMPSHIRE|NEW JERSEY|NEW MEXICO|NEW YORK|NORTH CAROLINA|NORTH DAKOTA|OHIO|OKLAHOMA|OREGON|PENNSYLVANIA|RHODE ISLAND|SOUTH CAROLINA|SOUTH DAKOTA|TENNESSEE|TEXAS|UTAH|VERMONT|VIRGINIA|WASHINGTON|WEST VIRGINIA|WISCONSIN|WYOMING|PUERTO RICO)$/;
+/** "Québec" reads as "QUEBEC". */
+const plainRegion = (state) => state.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 function validPickupAddress(address) {
     // The street and postal code are optional: a shop may share its exact pickup spot after the order.
     // Province or state, and country, are required because they set the tax for pickup orders.
@@ -42,7 +44,7 @@ function validPickupAddress(address) {
     const us = american(address.country);
     if (!us && !canadian(address.country))
         return false;
-    if (!(us ? US_REGION : CA_REGION).test(address.state.trim().toUpperCase()))
+    if (!(us ? US_REGION : CA_REGION).test(plainRegion(address.state)))
         return false;
     const zip = (0, exports.normalizePostalCode)(address.zip || address.postalCode);
     return !zip || (us ? usZip : caPostal).test(zip);
@@ -69,7 +71,7 @@ function validateLocalFulfillment(config) {
             if (kind === 'pickup' && (!record?.address || typeof record.address !== 'object' || Array.isArray(record.address) || !['street', 'city', 'state', 'zip', 'country'].every(key => typeof record.address[key] === 'string')))
                 errors.push('Pickup address fields must be text, even while disabled.');
             if (kind === 'pickup' && record?.postalPrefixes !== undefined && (!Array.isArray(record.postalPrefixes) || record.postalPrefixes.length > 500 || record.postalPrefixes.some((value) => !pickupAreaPattern.test((0, exports.normalizePostalCode)(value)))))
-                errors.push('Pickup areas must be the start of a postal code (one to three characters, such as M for Toronto) or of a ZIP code (one to five digits, such as 100) (maximum 500).');
+                errors.push('Pickup areas must be the start of a postal code (one to three characters, such as V6) or of a ZIP code (one to five digits, such as 972) (maximum 500).');
             if (kind === 'pickup' && record?.enabled && !validPickupAddress(record.address))
                 errors.push('Pickup needs a province or state (e.g. ON or NY) in Canada or the United States; a postal or ZIP code, if entered, must be valid.');
             if (kind === 'delivery') {

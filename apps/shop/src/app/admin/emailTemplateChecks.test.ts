@@ -13,7 +13,7 @@ describe("Notifications template checks", () => {
   });
 
   it("previews with sample values and blanks placeholders the email doesn't know", () => {
-    expect(fillSample("order_confirmation", "Hi {{customer_name}}, order {{ order_id }} {{tracking_number}}")).toBe("Hi Julianne Smith, order LM-98241 ");
+    expect(fillSample("order_confirmation", "Hi {{customer_name}}, order {{ order_id }} {{tracking_number}}")).toBe("Hi Maya Chen, order A1042 ");
     expect(fillSample("gift_card", "{{code}}")).toBe("ABCD-EFGH-JKMN-PQRS");
   });
 

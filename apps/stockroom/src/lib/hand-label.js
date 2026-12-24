@@ -135,10 +135,10 @@ export function buildHandLabelDocument({ to = {}, from = [], orderNum = '', orie
 </div>
 <div class="stage">
   <div class="label">
-    <section class="from" aria-label="From">
+    ${fromLines ? `<section class="from" aria-label="From">
       <div class="kicker">From</div>
       <div class="from-lines">${fromLines}</div>
-    </section>
+    </section>` : ''}
     <section class="to" aria-label="Ship to">
       <div class="kicker">Ship to</div>
       <div class="to-name">${esc(String(to.name || '').trim())}</div>

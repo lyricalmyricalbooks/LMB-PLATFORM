@@ -33,6 +33,7 @@ import {
   waitingPhrase,
 } from '../lib/ship-queue.js';
 import { storeReversal } from '../lib/store-reversals.js';
+import { homeRegion, pricingRegionOf, regionNames } from '../lib/home-region.js';
 import { HAND_LABEL_ORIENTATION_KEY, buildHandLabelDocument, returnLines } from '../lib/hand-label.js';
 import { bigCartelTrackingByOrder, shipmentDate, trackingToStamp } from '../lib/bigcartel-tracking.js';
 import {
@@ -155,7 +156,6 @@ import {
   unshippedOrders,
 } from '../lib/order-followups.js';
 import {
-  REGION_NAMES,
   describePostageLosses,
   describeRatesAgainstPaid,
   describeShippingPriceCheck,
@@ -550,7 +550,8 @@ function printShippingLabel() {
   saveState(activeBook);
   renderHist();
 
-  const fallbackFrom = ['Your Press', '456 Montrose Ave', 'Toronto ON  M6G 3H1', 'Canada'];
+  // No saved sender address: the label has no return address, never someone else's.
+  const from = returnLines(savedShippingOrigin());
   let orientation = 'portrait';
   try { orientation = localStorage.getItem(HAND_LABEL_ORIENTATION_KEY) || 'portrait'; } catch (_) { /* private mode */ }
   const doc = buildHandLabelDocument({
@@ -558,7 +559,7 @@ function printShippingLabel() {
       name: h.shipName, addr1: h.shipAddr1, addr2: h.shipAddr2, city: h.shipCity,
       province: h.shipProvince, postal: h.shipPostal, country: h.shipCountry,
     },
-    from: returnLines(savedShippingOrigin(), fallbackFrom),
+    from,
     orderNum: h.num || '',
     orientation,
   });
@@ -571,6 +572,7 @@ function printShippingLabel() {
   win.document.close();
   win.focus();
   closeM('shipping-label');
+  if (!from.length) showToast('This label has no return address. Add yours under Sender on the Shipping page.', 'warn', 8000);
 }
 
 function shippingPurchaseRowPayload(book, nativeCur, h) {
@@ -2363,23 +2365,15 @@ function reportPostageLosses() {
 const POSTAGE_LOSS_SEEN_KEY = 'lm-postage-loss-seen';
 const SHIP_PRICE_CHECK_MONTH_KEY = 'lm-ship-price-check-month';
 
-/**
- * Whether a ledger row ships to Ontario. Rows store the province as
- * `shipProvince` (label modal, Big Cartel, manual orders); `shipState` is the
- * older spelling and is still honoured so neither shape lands in the wrong bucket.
- */
-function isOntarioOrder(entry = {}) {
-  const province = String(entry.shipProvince || entry.shipState || '').trim().toUpperCase();
-  return province === 'ON' || province === 'ONTARIO';
-}
-
 /** The pricing region an order's address falls in, the same four the Shipping page recommends for. */
 function pricingRegion(entry = {}) {
-  const bucket = shipmentRegion(entry.shipCountry);
-  if (bucket === 'CA') {
-    return isOntarioOrder(entry) ? 'ON' : 'CA';
-  }
-  return bucket === 'US' ? 'US' : 'intl';
+  return pricingRegionOf(entry, homeRegion(savedShippingOrigin()));
+}
+
+/** The estimate table is written from Canada; for an American shop its own country is the near one and Canada the far. */
+function estimateRegion(region) {
+  if (homeRegion(savedShippingOrigin()).country !== 'US') return region;
+  return region === 'CA' ? 'US' : region === 'US' ? 'CA' : region;
 }
 
 /**
@@ -2492,7 +2486,7 @@ function checkShippingPrices() {
   if (isAuthor()) return null;
   const month = String(today()).slice(0, 7);
   if (!month || readStamp(SHIP_PRICE_CHECK_MONTH_KEY) === month) return null;
-  const results = shippingPriceCheck(websiteOrdersForPricing(), { today: today() });
+  const results = shippingPriceCheck(websiteOrdersForPricing(), { today: today(), names: regionNames(homeRegion(savedShippingOrigin())).inline });
   writeStamp(SHIP_PRICE_CHECK_MONTH_KEY, month);
   const said = describeShippingPriceCheck(results);
   if (said.count) {
@@ -5874,7 +5868,7 @@ async function calculateCanadaPostRatesHandler() {
   const card = $('canadapost-rates-card');
   if (!card) return;
 
-  const sfZip = $('sf-zip')?.value || 'M4B 1B3';
+  const sfZip = $('sf-zip')?.value?.trim() || '';
   const stCountryCode = normalizeCountryCode($('st-country')?.value) || 'CA';
   const stZip = $('st-zip')?.value || '';
 
@@ -5902,6 +5896,12 @@ async function calculateCanadaPostRatesHandler() {
   const { apiKey, apiSecret, customerNumber, contractId } = resolveCanadaPostCredentials(TAX_CENTER.settings || {});
   const isTest = !!TAX_CENTER.settings?.cpTestMode;
   const isEnabled = TAX_CENTER.settings?.cpEnabled !== false;
+  // A price from somebody else's postal code would be a wrong price, so ask for the shop's own first.
+  if (!sfZip && apiKey && apiSecret && isEnabled && navigator.onLine) {
+    showToast('Add your own postal code under Sender first. Canada Post prices start from it.', 'warn');
+    $('sf-zip')?.focus();
+    return;
+  }
   const quotedFor = shippingFormFingerprint();
 
   card.style.display = 'block';
@@ -5926,7 +5926,7 @@ async function calculateCanadaPostRatesHandler() {
     let quotes;
     if (apiKey && apiSecret && isEnabled && navigator.onLine) {
       quotes = await getCanadaPostRates({
-        originPostalCode: sfZip || 'M4B1B3',
+        originPostalCode: sfZip,
         destCountry: stCountryCode,
         destPostalOrZip: stZip,
         weightKg,
@@ -6480,12 +6480,14 @@ async function buyCanadaPostLabelHandler(serviceCode, serviceName, quotedPrice, 
   }
   const sfName = $('sf-name')?.value?.trim() || 'Your Press';
   const sfCompany = $('sf-company')?.value?.trim() || 'Your Press';
-  const sfPhone = $('sf-phone')?.value?.trim() || '4165550199';
+  // Left blank when they are blank: a live label is refused by name for each missing one (buyCanadaPostLabel), and a
+  // practice label gets the worked example there. Filling them here once hid that check.
+  const sfPhone = $('sf-phone')?.value?.trim() || '';
   const sfAddr = ($('sf-street1')?.value || $('sf-street')?.value || '').trim();
   const sfAddr2 = ($('sf-street2')?.value || '').trim();
-  const sfCity = $('sf-city')?.value?.trim() || 'Toronto';
-  const sfProv = $('sf-state')?.value?.trim() || 'ON';
-  const sfZip = $('sf-zip')?.value?.trim() || 'M4B 1B3';
+  const sfCity = $('sf-city')?.value?.trim() || '';
+  const sfProv = $('sf-state')?.value?.trim() || '';
+  const sfZip = $('sf-zip')?.value?.trim() || '';
 
   const stName = $('st-name')?.value?.trim() || '';
   const stCompany = $('st-company')?.value?.trim() || '';
@@ -9587,14 +9589,7 @@ function getSmartShippingRecommendations(allOrders, shippoExpenses, optWeightOve
 
   regions.forEach(region => {
     const regOrders = allOrders.filter(o => {
-      const bucket = shipmentRegion(o.shipCountry);
-      const province = String(o.shipProvince || o.shipState || '').trim().toUpperCase();
-      const isON = province === 'ON' || province === 'ONTARIO';
-
-      if (region === 'ON') return bucket === 'CA' && isON;
-      if (region === 'CA') return bucket === 'CA' && !isON;
-      if (region === 'US') return bucket === 'US';
-      return bucket === 'intl';
+      return pricingRegion(o) === region;
     });
 
     const values = [];
@@ -9645,7 +9640,7 @@ function getSmartShippingRecommendations(allOrders, shippoExpenses, optWeightOve
       avgInc = getMean(incs.filter(c => c > 0));
     }
 
-    const fallback = getFallbackRates(region, weightKg);
+    const fallback = getFallbackRates(estimateRegion(region), weightKg);
     let recoBase = fallback.base;
     let recoAddon = fallback.addon;
     let confidence = 'Default';
@@ -9715,7 +9710,7 @@ function applySmartShippingRates(region, base, addon) {
   s.shippingRates[region].addon = addon;
   saveState(activeBook);
   renderShippingAnalysisHub();
-  showToast(`Applied recommended rates for ${region === 'ON' ? 'Ontario' : region === 'CA' ? 'Rest of Canada' : region === 'US' ? 'United States' : 'International'}`);
+  showToast(`Applied recommended rates for ${regionNames(homeRegion(savedShippingOrigin())).title[region]}`);
 }
 
 // The weight bucket an order falls in: the rows of the weight-band table and
@@ -10920,11 +10915,12 @@ function buildShippingInsightsHtml(allOrders, shippoExpenses, carrierTableHtml, 
     intl: { base: 25.00, addon: 10.00 }
   };
 
+  const regionTitles = regionNames(homeRegion(savedShippingOrigin())).title;
   const regionMeta = {
-    ON: { name: 'Ontario', icon: '🍁', key: 'ON' },
-    CA: { name: 'Rest of Canada', icon: '🇨🇦', key: 'CA' },
-    US: { name: 'United States', icon: '🇺🇸', key: 'US' },
-    intl: { name: 'International', icon: '🌐', key: 'intl' }
+    ON: { name: regionTitles.ON, icon: '📍', key: 'ON' },
+    CA: { name: regionTitles.CA, icon: '🇨🇦', key: 'CA' },
+    US: { name: regionTitles.US, icon: '🇺🇸', key: 'US' },
+    intl: { name: regionTitles.intl, icon: '🌐', key: 'intl' }
   };
 
   // What customers have actually been charged, from the orders themselves,
@@ -11001,7 +10997,7 @@ function buildShippingInsightsHtml(allOrders, shippoExpenses, carrierTableHtml, 
               <span>Customers actually paid:</span>
               <strong class="tnum">$${paidInfo.typicalPaid.toFixed(2)}</strong>
             </div>
-            ${paidInfo.undercharging ? `<p class="ship-reco-paid-note">About $${paidInfo.shortBy.toFixed(2)} less than a typical label to ${escapeHtml(REGION_NAMES[key])} over the last six months.</p>` : ''}` : ''}
+            ${paidInfo.undercharging ? `<p class="ship-reco-paid-note">About $${paidInfo.shortBy.toFixed(2)} less than a typical label to ${escapeHtml(regionNames(homeRegion(savedShippingOrigin())).inline[key])} over the last six months.</p>` : ''}` : ''}
           </div>
         </div>
 
@@ -11082,9 +11078,9 @@ function buildShippingInsightsHtml(allOrders, shippoExpenses, carrierTableHtml, 
             <div class="form-group" style="flex:1; margin:0;">
               <label style="font-size:var(--text-2xs); font-weight:700; text-transform:uppercase; color:var(--text3); margin-bottom:4px; display:block;">Destination</label>
               <select id="sim-region-select" onchange="updateShippingSimulation()" style="width:100%; padding:8px 12px; font-size:var(--text-sm); border:var(--stroke-hair) solid var(--border); border-radius:var(--r); background:var(--surface-card); color:var(--text); outline:none; font-weight:600; cursor:pointer;">
-                <option value="ON">Ontario 🍁</option>
-                <option value="CA">Rest of Canada 🇨🇦</option>
-                <option value="US">United States 🇺🇸</option>
+                <option value="ON">${escapeHtml(regionTitles.ON)} 📍</option>
+                <option value="CA">${escapeHtml(regionTitles.CA)} 🇨🇦</option>
+                <option value="US">${escapeHtml(regionTitles.US)} 🇺🇸</option>
                 <option value="intl">International 🌐</option>
               </select>
             </div>
@@ -11381,7 +11377,7 @@ function updateShippingSimulation() {
   // every book's full sales history and ran getSmartShippingRecommendations()
   // on every keystroke in the simulator to produce a number that was discarded.
   // Estimated Postage Cost
-  const fallback = getFallbackRates(region, billedWeightKg);
+  const fallback = getFallbackRates(estimateRegion(region), billedWeightKg);
   const estimatedPostage = fallback.base;
   const postageCost = customPostage !== null && !isNaN(customPostage) ? customPostage : estimatedPostage;
 

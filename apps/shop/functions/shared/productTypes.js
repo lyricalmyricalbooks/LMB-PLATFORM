@@ -55,7 +55,7 @@ const F = {
     care: { key: "care", label: "Care", example: "Machine wash cold, hang to dry" },
     fit: { key: "fit", label: "Fit", example: "Relaxed, true to size" },
     dimensions: { key: "dimensions", label: "Dimensions", example: "30 × 40 cm" },
-    madeIn: { key: "madeIn", label: "Made in", example: "Toronto, Canada" },
+    madeIn: { key: "madeIn", label: "Made in", example: "Montréal, Canada" },
     ingredients: { key: "ingredients", label: "Ingredients", example: "Organic shea butter, olive oil, lavender oil", law: true },
     allergens: { key: "allergens", label: "Allergens", example: "Contains milk and tree nuts", law: true },
     bestBefore: { key: "bestBefore", label: "Best before", example: "6 months from the roast date", law: true },

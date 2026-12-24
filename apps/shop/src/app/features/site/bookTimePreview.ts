@@ -24,7 +24,7 @@ const SERVICES: BookingServiceView[] = [
   { id: "sample-class", name: "Saturday workshop", description: "A group class with a set number of places.", minutes: 120, priceMinor: 6000, payment: "deposit", depositMinor: 2000, location: "The studio", places: 8, group: "Classes" },
   { id: "sample-call", name: "Quick call", description: "Fifteen minutes on a video call.", minutes: 15, priceMinor: 0, payment: "free", location: "", repeats: true, online: true },
   { id: "sample-review", name: "Portfolio review", description: "The shop answers each request before it's booked.", minutes: 45, priceMinor: 0, payment: "free", location: "The studio", approval: true },
-  { id: "sample-home", name: "Home visit", description: "We come to you, in the postal codes we travel to.", minutes: 60, priceMinor: 0, payment: "free", location: "", atClient: true, areas: ["M6G", "M5V"] },
+  { id: "sample-home", name: "Home visit", description: "We come to you, in the postal codes we travel to.", minutes: 60, priceMinor: 0, payment: "free", location: "", atClient: true, areas: ["V6B", "V5K"] },
 ];
 /**
  * A starter's own price list and team (plan "Starters on par", step 2): the demo shops put the booking starter's services

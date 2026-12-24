@@ -852,7 +852,7 @@ export const FRENCH_COPY: Record<string, string> = {
   accountFieldPhone: "Téléphone",
   accountPhonePlaceholder: "p. ex. 514 123-4567",
   accountFieldStreet: "Adresse",
-  accountStreetPlaceholder: "p. ex. 456, avenue Montrose",
+  accountStreetPlaceholder: "p. ex. 123, rue Principale",
   accountFieldCity: "Ville",
   accountFieldState: "Province / État",
   accountFieldZip: "Code postal",

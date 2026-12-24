@@ -9,6 +9,7 @@ import { isExampleProduct } from "./exampleProducts";
 import { publicationState } from "./catalogList";
 import { getSectionMeta } from "./ThemeEditorExtensions";
 import { applyStarter, starterForShop } from "./studio/starterDesign";
+import { sellerPlace } from "../features/site/sellerLine";
 import { starterPhotos } from "./studio/starterPhotos";
 import { starterBookingSamples, starterSamplePages } from "./studio/starterWalkthrough";
 import { buildPreviewState } from "./studio/studioWorkflow";
@@ -22,7 +23,7 @@ export function shopInTheme(theme: any, showAs: ShowAs, settings: any, sells: st
   const shaped = starterForShop(theme, showAs.kind, showAs.lead);
   const sellsProducts = showAs.kind !== "services";
   const books = sellsProducts ? myBooks : [];
-  const real = applyStarter(settings?.design || {}, shaped, getSectionMeta, wordsFor(sells), starterPhotos(sells));
+  const real = applyStarter(settings?.design || {}, shaped, getSectionMeta, wordsFor(sells), starterPhotos(sells), { place: sellerPlace(settings) });
   // The shop's own name, spelled out: the frame may still hold the sample brand's from Sample shop.
   const own = shopNameFromSettings(settings);
   const filled = menuFromShop(withOwnBanner(withStarterWords(real, sells), shaped, sells), books);

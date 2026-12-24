@@ -2,13 +2,14 @@
 // keeps every page feature (its address /page/<slug>, search listing, sitemap, per-page sections, Studio's editor).
 // These helpers are pure: the Blog posts section, the page that lists posts, the feed and Studio read posts through them.
 import type { Page } from "./types";
+import { shopCalendarDay } from "../../../shared/shopTimeZone";
 import { firstBodyImage, pageBodyText } from "./pageBody";
 
 export const isPost = (p: Partial<Page> | null | undefined): boolean => p?.kind === "post";
 
-/** Today in the shop's own time zone (Toronto, where schedules live), as YYYY-MM-DD. */
+/** Today in the shop's own time zone (where schedules live), as YYYY-MM-DD. */
 export const shopToday = (now: Date = new Date()): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  shopCalendarDay(now);
 
 /** The post's date as YYYY-MM-DD: its own date, else the day it was made. */
 export function postDate(p: Partial<Page>): string {

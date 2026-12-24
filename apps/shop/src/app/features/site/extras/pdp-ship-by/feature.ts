@@ -9,7 +9,7 @@ export default {
     fields: [
       { key: "showPdpShipBy", label: "Ships-by line under the buy buttons (“Order now — ships by Monday, Oct 26”, printed books in stock only; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
       { key: "pdpShipByDays", label: "Ships-by line: working days you need to send an order (0 = the same day)", kind: "number", min: 0, max: 30, step: 1, defaultValue: 2 },
-      { key: "pdpShipByCutoff", label: "Ships-by line: orders after this hour (24-hour clock, Toronto time) count from the next working day", kind: "number", min: 0, max: 24, step: 1, defaultValue: 14 },
+      { key: "pdpShipByCutoff", label: "Ships-by line: orders after this hour (24-hour clock, your shop's time) count from the next working day", kind: "number", min: 0, max: 24, step: 1, defaultValue: 14 },
       { key: "pdpShipByCountdownHours", label: "Ships-by line: show “Order within 2h 15m” this many hours before the cut-off (0 = never)", kind: "number", min: 0, max: 24, step: 1, defaultValue: 4 },
       { key: "pdpShipByClosedDays", label: "Ships-by line: days you don't send orders besides weekends (holidays, time away), as dates like 2026-12-25, 2026-12-26", kind: "text" },
     ],

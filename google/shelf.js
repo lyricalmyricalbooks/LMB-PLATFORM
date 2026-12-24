@@ -44,7 +44,7 @@ export function createGoogleShelf({ google, tokens, registry, now = () => Date.n
     if (shelf.dataSource?.startsWith(`${t.account}/`)) return shelf;
     const found = (await google.listDataSources(t.token, t.account)).find((d) => d.displayName === SHELF_NAME)?.name;
     const dataSource = found ?? (await google.createShelfSource(t.token, t.account, {
-      displayName: SHELF_NAME, fileUri: `${siteOf(row)}/${SHELF_FILE}`, feedLabel: t.region, contentLanguage: "en",
+      displayName: SHELF_NAME, fileUri: `${siteOf(row)}/${SHELF_FILE}`, feedLabel: t.region, contentLanguage: "en", timeZone: row.timeZone,
     })).name;
     return save(row.shopId, { dataSource });
   }

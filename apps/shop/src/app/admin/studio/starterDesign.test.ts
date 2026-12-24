@@ -18,14 +18,14 @@ describe("starter designs", () => {
   });
 
   it.each(LIBRARY)("%s applies as a whole site, and applying twice is the same as once", (_id, theme) => {
-    const once = applyStarter({}, theme, getSectionMeta);
+    const once = applyStarter({}, theme, getSectionMeta, undefined, undefined, { place: "Halifax, NS" });
     expect(once.themeBase?.id).toBe(theme.id);
     for (const [id, specs] of Object.entries(presetSections(theme))) {
       const sections = getSections(once, isGroupSurface(id) ? { kind: "global", group: id } as any : { kind: "template", id });
       expect(sections.map((s: any) => s.type)).toEqual(specs.map((s) => s.type));
       for (const s of sections) expect(getSectionMeta(s.type)).toBeTruthy();
     }
-    const twice = applyStarter(once, theme, getSectionMeta);
+    const twice = applyStarter(once, theme, getSectionMeta, undefined, undefined, { place: "Halifax, NS" });
     const strip = (d: any) => JSON.parse(JSON.stringify(d, (k, v) => (k === "id" ? undefined : v)));
     expect(strip(twice)).toEqual(strip(once));
   });
@@ -137,6 +137,20 @@ describe("a starter's own shop words", () => {
     // Every starter: no amount, time or delivery day reaches a real shop's banner.
     for (const theme of THEME_LIBRARY as any[]) {
       for (const line of banners(applyStarter({}, theme, getSectionMeta))) expect(line.replace("{freeShippingOver}", ""), theme.id).not.toMatch(/\$\s?\d|\d\s?(am|pm)\b|tomorrow/i);
+    }
+  });
+});
+
+// A starter's made-up address never reaches a real shop's website (24 December 2026).
+describe("the made-up shop's address on a real shop", () => {
+  const all = (design: any) => Object.values(design).flatMap((v: any) => Array.isArray(v) ? v : Array.isArray(v?.sections) ? v.sections : []).filter((s: any) => ["MapSection", "BookingHoursSection"].includes(s?.type));
+  it("becomes the shop's own town, or nothing before it has one", () => {
+    for (const theme of THEME_LIBRARY) {
+      const shown = all(applyStarter({}, theme, () => null, undefined, undefined, { sample: true })).filter((s: any) => s.settings.address);
+      const own = all(applyStarter({}, theme, () => null, undefined, undefined, { place: "Halifax, NS" })).filter((s: any) => s.settings.address);
+      expect(own.map((s: any) => s.settings.address), theme.id).toEqual(shown.map(() => "Halifax, NS"));
+      const none = all(applyStarter({}, theme, () => null));
+      expect(none.some((s: any) => s.type === "MapSection" || s.settings.address), theme.id).toBe(false);
     }
   });
 });

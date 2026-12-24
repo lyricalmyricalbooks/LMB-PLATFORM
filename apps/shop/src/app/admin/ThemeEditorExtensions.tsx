@@ -2297,7 +2297,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "text" },
     { key: "countTo", label: "Counts down to", kind: "select", options: [{ value: "", label: "The date below" }, { value: "launch", label: "A book's launch time" }] },
-    { key: "targetDate", label: "Ends at (shop time, Toronto)", kind: "date" },
+    { key: "targetDate", label: "Ends at (your shop's time)", kind: "date" },
     { key: "productSlug", label: "Launching product (set its launch time in Products › edit › Coming soon)", kind: "book", empty: "Blank = the next book to launch" },
     { key: "ctaText", label: "CTA label", kind: "text" },
     { key: "ctaUrl", label: "CTA link", kind: "link" },

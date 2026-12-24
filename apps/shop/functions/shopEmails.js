@@ -374,8 +374,8 @@ function shopEmails({
         const books = sellsBooks(notificationSettings.sells);
         const us = shopCountry() === "US";
         const mockVars = {
-          customer_name: "Julianne Smith",
-          order_id: "LM-98241",
+          customer_name: "Maya Chen",
+          order_id: "A1042",
           tracking_carrier: us ? "USPS" : "Canada Post",
           tracking_number: "123456789012",
           total_price: `${shopSign()}45.00`,
@@ -383,7 +383,7 @@ function shopEmails({
           shipping_method: us ? "USPS Ground Advantage" : "Canada Post Expedited Parcel",
           delivery_estimate: "2-4 business days after dispatch",
           order_url: siteLink("/track"),
-          email: "julianne@reader.example",
+          email: "maya@example.com",
           status: "out for delivery",
           // A shop that doesn't sell books (plan 10.23) gets a sample message in its own words.
           subject: books ? "Stocking your books" : "Stocking your work",
@@ -393,8 +393,8 @@ function shopEmails({
           button_url: siteLink("/track"),
           // Gift card email (gift_card)
           recipient_name: "Sam",
-          sender_name: "Julianne",
-          amount: "CA$50.00",
+          sender_name: "Maya",
+          amount: `${shopSign()}50.00`,
           code: "ABCD-EFGH-JKMN-PQRS",
           expires: "",
           // Payment link reminder (payment_link_reminder)
@@ -403,8 +403,8 @@ function shopEmails({
           note: french ? "Merci pour votre commande de 40 exemplaires." : "Thanks for ordering 40 copies.",
           shop_url: siteLink("/"),
           items_table: risoLines(
-            risoLine({ words: `Visions of Toronto<div style="color:#888;font-size:13px;font-weight:400;">×1</div>`, amount: "CA$35.00" }),
-            risoTotal(say("Subtotal"), "CA$35.00") + risoTotal(say("Shipping"), "CA$10.00") + risoTotal(say("Total"), "CA$45.00", { sum: true }),
+            risoLine({ words: `Canvas tote bag<div style="color:#888;font-size:13px;font-weight:400;">×1</div>`, amount: `${shopSign()}35.00` }),
+            risoTotal(say("Subtotal"), `${shopSign()}35.00`) + risoTotal(say("Shipping"), `${shopSign()}10.00`) + risoTotal(say("Total"), `${shopSign()}45.00`, { sum: true }),
           ),
         };
 
@@ -416,7 +416,7 @@ function shopEmails({
               <p style="font-size:11px;color:#666;margin-bottom:16px;line-height:1.5;">${french ? `Cliquez sur les liens ci-dessous pour télécharger vos ${books ? "livres" : "fichiers"} numériques. Par sécurité, ces liens restent actifs 24 heures.` : `Click the links below to download your digital ${books ? "books" : "files"}. For security, these download links are active for 24 hours.`}</p>
               <table style="width:100%;font-size:12px;border-collapse:collapse;">
                 <tr>
-                  <td style="padding:8px 0;border-bottom:1px solid #7c3aed10;"><strong>Visions of Toronto - PDF Edition</strong></td>
+                  <td style="padding:8px 0;border-bottom:1px solid #7c3aed10;"><strong>Sample download</strong></td>
                   <td style="padding:8px 0;text-align:right;border-bottom:1px solid #7c3aed10;">
                     <a href="#" style="display:inline-block;background:#7C3AED;color:#fff;text-decoration:none;padding:6px 12px;border-radius:6px;font-size:10px;font-weight:bold;letter-spacing:.05em;text-transform:uppercase;">${say("Download File")}</a>
                   </td>

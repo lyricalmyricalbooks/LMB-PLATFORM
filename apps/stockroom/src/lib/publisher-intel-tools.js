@@ -1001,7 +1001,7 @@ export const INTEL_TOOL_SCHEMAS = [
     parameters: {
       type: 'OBJECT',
       properties: {
-        name: { type: 'STRING', description: 'Part of an event name, e.g. "Toronto". Omit for every event.' },
+        name: { type: 'STRING', description: 'Part of an event name, e.g. "Book Fair". Omit for every event.' },
         year: { type: 'STRING', description: 'A four-digit year, or "all".' },
         dateFrom: DATE, dateTo: DATE,
         includeSales: { type: 'BOOLEAN', description: 'Match sales to each event. Defaults to true.' },

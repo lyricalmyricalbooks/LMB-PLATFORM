@@ -6,6 +6,16 @@ import { shopTimeZone } from "../../../shared/shopTimeZone";
 /** The shop's own zone (shared/shopTimeZone): Eastern time unless the shop's profile names another. */
 export const SHOP_TZ = shopTimeZone();
 
+/** "America/Vancouver" → "Pacific Time", in plain words; the place's name when the calendar can't name the zone. */
+export function timeZoneWords(zone: string = SHOP_TZ, locale = "en-CA"): string {
+  try {
+    const name = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" }).formatToParts(new Date())
+      .find((p) => p.type === "timeZoneName")?.value;
+    if (name && !/^(GMT|UTC)/.test(name)) return name;
+  } catch { /* fall through */ }
+  return zone.split("/").pop()!.replace(/_/g, " ");
+}
+
 /** Toronto's offset from UTC (minutes) at a given instant. */
 export function offsetMinutes(utcMs: number): number {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {

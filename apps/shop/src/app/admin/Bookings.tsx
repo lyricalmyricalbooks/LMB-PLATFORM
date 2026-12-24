@@ -32,7 +32,7 @@ import { hoursText } from "../../shared/timeClock";
 import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, linksHubUrl, channelRoiCsvRows, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekBars, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, blockWhen, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow, monthStartOf, shiftMonth, monthLabel, monthGrid, filterBookings, EMPTY_BOOKING_FILTER, rebookInitial, type CalendarView, type BookingFilter } from "./bookingsView";
 import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, MAX_FREE_LATE_FEE, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, MAX_PACK_VISITS, MAX_PACK_DAYS, DEFAULT_BOOKING_SETTINGS, MAX_CLASS_TIMES, MAX_COURSE_DATES, MAX_PLACES, DECIDE_HOURS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, runsOnline, MAX_RUN_VISITS, MAX_RUN_WEEKS, MAX_RUN_DAYS, MAX_EXTRAS, MAX_EXTRA_MINUTES, MAX_LENGTHS, MAX_GROUP_LENGTH, groupServices, lengthName, withLength, withExtras, forPerson, processingStretch, visitName, visitPlan, type BookingExtra, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, approvalAllowed, APPROVAL_HOURS, cleanAreas, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation, type BookingLinksConfig, MAX_BIO_CUSTOM_LINKS, type ChannelRoiRow } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
-import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { MONEY_SIGN, SHOP_CURRENCY, US_SHOP } from "./moneySign";
 import { paysOnSquare } from "../../lib/shopProfile";
 import { copyText } from "./clipboard";
 import { ArrivalAction } from "./ArrivalAction";
@@ -3399,7 +3399,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
     extraRows: (service.extras || []).map((e) => ({ id: e.id, name: e.name, minutes: e.minutes ? String(e.minutes) : "", price: e.priceMinor ? (e.priceMinor / 100).toFixed(2) : "" })),
     // Lengths and prices clients choose from (two or more), as typed: the first is the service's own.
     lengthRows: (service.lengths || []).map((l) => ({ id: l.id, name: l.name, minutes: String(l.minutes), price: l.priceMinor ? (l.priceMinor / 100).toFixed(2) : "" })),
-    // The postal code starts a visit at the client's place travels to, as typed ("M6G, M5V").
+    // The postal code starts a visit at the client's place travels to, as typed ("V6B, V5K").
     areasText: (service.areas || []).join(", "),
   });
   // How the price shows (booking menu plan, part 2): "Price varies" only when the card isn't charged the whole price.
@@ -3653,7 +3653,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
               ? "Clients give their address when they book. Set Time before to your travel time, so you get there."
               : "For mobile work: you go to the client instead of them coming to you."}</p>
             {form.atClient && (
-              <TextField label="Postal codes you travel to (optional)" hint="The start of each code, with commas: M6G, M5V. Leave blank to go anywhere."
+              <TextField label="Postal codes you travel to (optional)" hint={`The start of each code, with commas: ${US_SHOP ? "972, 973" : "V6B, V5K"}. Leave blank to go anywhere.`}
                 value={form.areasText} onChange={(e) => set("areasText", e.target.value)} />
             )}
           </div>
@@ -4014,7 +4014,7 @@ function LinksHubTile({ links, services, onChange }: { links: BookingLinksConfig
     <section className="bkg-tile" aria-labelledby="bkg-links-hub">
       <TileTitle id="bkg-links-hub" title="Link-in-bio page (/links)" beta />
       <p className="bkg-cal-text">Your mobile booking hub for Instagram and TikTok bios. Leave featured services blank to show your first 6 active services automatically.</p>
-      <TextField label="Short bio (optional)" maxLength={200} placeholder="Handcrafted studio in Toronto" value={links.bio || ""} onChange={(e) => onChange({ ...links, bio: e.target.value })} />
+      <TextField label="Short bio (optional)" maxLength={200} placeholder="Handcrafted, in small batches" value={links.bio || ""} onChange={(e) => onChange({ ...links, bio: e.target.value })} />
       <div className="bkg-check-list mt-3">
         <Checkbox label="Show Shop online link" checked={links.showShop !== false} onChange={(e) => onChange({ ...links, showShop: e.target.checked })} />
         <Checkbox label="Show Gift cards link" checked={links.showGiftCards !== false} onChange={(e) => onChange({ ...links, showGiftCards: e.target.checked })} />

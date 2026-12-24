@@ -11,7 +11,7 @@ export type ScheduleEntry = {
 };
 
 // The shop clock lives in features/site/shopTime.ts so the storefront (section show-from/until) uses the same rules.
-import { isNonexistentTorontoTime, isoToTorontoLocal, SHOP_TZ, torontoLocalToIso } from "../../features/site/shopTime";
+import { isNonexistentTorontoTime, isoToTorontoLocal, SHOP_TZ, timeZoneWords, torontoLocalToIso } from "../../features/site/shopTime";
 export { isNonexistentTorontoTime, isoToTorontoLocal, SHOP_TZ, torontoLocalToIso };
 
 /** "Sat, Oct 10, 9:00 a.m." in Toronto time. */
@@ -26,9 +26,9 @@ const MAX_CAMPAIGN_DAYS = 120;
 /** Problems with a new entry, in the owner's words (empty = fine). */
 export function scheduleProblems(entry: { kind: ScheduleKind; startAt: string | null; endAt?: string | null; startLocal?: string; endLocal?: string }, existing: ScheduleEntry[], now = Date.now()): string[] {
   const out: string[] = [];
-  // Toronto skips an hour when the clocks go forward in March. Such a time is refused, not quietly moved.
+  // Most places skip an hour when the clocks go forward in March. Such a time is refused, not quietly moved.
   const skipped = (label: string, local?: string) => (local && isNonexistentTorontoTime(local)
-    ? [`${label} time ${local.replace("T", " ")} doesn't exist in ${SHOP_TZ === "America/Toronto" ? "Toronto" : SHOP_TZ}. Choose a time outside the clock change.`] : []);
+    ? [`${label} time ${local.replace("T", " ")} doesn't exist in ${timeZoneWords()}. Choose a time outside the clock change.`] : []);
   const gap = [...skipped("The start", entry.startLocal), ...(entry.kind === "campaign" ? skipped("The end", entry.endLocal) : [])];
   if (gap.length) return gap;
   const start = Date.parse(String(entry.startAt || ""));

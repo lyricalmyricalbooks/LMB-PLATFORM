@@ -901,7 +901,7 @@ export function Checkout() {
       setFulfillmentSelection({ method: availableFulfillmentMethods[0], optionId: "" });
     }
   }, [availableFulfillmentMethods, fulfillmentSelection.method]);
-  // A pickup limited to an area (e.g. Toronto, "M") needs the shopper's address to check eligibility.
+  // A pickup limited to an area (e.g. "V6") needs the shopper's address to check eligibility.
   const pickupNeedsAddress = !!settings?.localFulfillment?.pickupLocations?.some((location: any) => location.enabled && Array.isArray(location.postalPrefixes) && location.postalPrefixes.length);
   const physicalSubtotalAfterDiscount = useMemo(() => taxLines
     ? discountedPhysicalSubtotal(taxLines, discountAmount, activeDiscount, booksMap)

@@ -145,7 +145,7 @@ export function AiWriterCard() {
 
       <div style={{ marginTop: 16 }}>
         <TextArea label="House style (optional)" rows={3} maxLength={VOICE_MAX} value={voice}
-          placeholder={w("e.g. Warm and plain-spoken. Canadian spelling. Mention that our books are risograph-printed in Toronto when it's true.")}
+          placeholder={w("e.g. Warm and plain-spoken. Canadian spelling. Mention that our books are risograph-printed by hand when it's true.")}
           hint={`Guidance the AI follows for every draft. ${voice.length}/${VOICE_MAX} characters.`}
           onChange={(e) => setVoice(e.target.value)} />
         <div style={{ marginTop: 8 }}>

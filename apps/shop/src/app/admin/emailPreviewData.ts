@@ -50,7 +50,7 @@ const TABLE_WORDS_FR: Record<string, string> = { Subtotal: "Sous-total", Shippin
 export function previewItemsTable(order: any, language: "en" | "fr" = "en"): string {
   const say = (text: string) => (language === "fr" ? TABLE_WORDS_FR[text] ?? text : text);
   const { line, total } = previewAmounts(order);
-  const items: any[] = order?.items?.length ? order.items : [{ title: "Visions of Toronto - Limited Edition", quantity: 1, price: 35 }];
+  const items: any[] = order?.items?.length ? order.items : [{ title: "Canvas tote bag", quantity: 1, price: 35 }];
   const subtotal = order ? order.subtotal : 35;
   const shipping = order ? order.shipping : 10;
 

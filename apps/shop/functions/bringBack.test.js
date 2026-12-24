@@ -133,5 +133,5 @@ test('the figures are for the shop only, and count who the note reaches this mon
 test('a test email shows the shop\'s own products, or a made-up one in an empty shop', async () => {
   expect((await sampleValues(fakeDb(), 'missed_you', view)).items_table).toContain('Tram');
   expect((await sampleValues(fakeDb(), 'first_hello', view)).items_table).toContain('Tram');
-  for (const id of ['first_hello', 'missed_you']) expect((await sampleValues(fakeDb({ books: {} }), id, view)).items_table).toContain('Visions of Toronto');
+  for (const id of ['first_hello', 'missed_you']) expect((await sampleValues(fakeDb({ books: {} }), id, view)).items_table).toContain('Canvas tote bag');
 });

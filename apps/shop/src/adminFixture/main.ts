@@ -1895,6 +1895,23 @@ if (gstate) {
   };
 }
 
+// Settings › Shipping › Pickup and delivery (`?page=settings/shipping/local&pickup=vancouver`, `portland`, or `new` for a
+// shop that hasn't said where it is): the page reads the shop's own address (LocalFulfillmentSettings.tsx).
+{
+  const where = new URLSearchParams(window.location.search).get("pickup");
+  const PLACES: Record<string, any> = {
+    new: {},
+    vancouver: { street: "210 Example Street", city: "Vancouver", state: "BC", zip: "V6B 1A1", country: "Canada" },
+    portland: { street: "210 Example Street", city: "Portland", state: "OR", zip: "97205", country: "United States" },
+  };
+  if (where && PLACES[where]) {
+    const api = adminApi as any, read = api.getSettings, home = PLACES[where];
+    let local: any = { enabled: !!home.city, deliveryZones: [], pickupLocations: home.city ? [{ id: "studio", enabled: true, name: "Studio pickup", price: 0, postalPrefixes: [where === "portland" ? "972" : "V6"], address: { ...home }, hours: "Thursday to Saturday, 11 to 5", instructions: "Ring the bell and bring your order number.", estimate: "Ready in 1 to 2 business days" }] : [] };
+    api.getSettings = async () => ({ ...(await read()), location: home, localFulfillment: local });
+    api.updateLocalFulfillment = async (next: any) => { local = next; };
+  }
+}
+
 // ── Stockroom › Sheets (?page=stockroom/sheets&gstate=connected): a sheet sent eight hours ago, so opening the page sends it
 // again (in memory); the switch is kept in memory too. Without gstate the page shows its "Connect Google" state. ──
 if (/page=stockroom(\/|%2F)sheets/.test(window.location.search)) {
