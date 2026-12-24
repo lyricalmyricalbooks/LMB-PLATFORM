@@ -80,7 +80,7 @@ export function HoursStage({ address, onDone, onCalendar }: {
       if (!facts.settings.live) await bookingsAdmin("setLive", { live: true });
       await onDone();
     } catch (e) {
-      setError(friendlyError(e, "your hours"));
+      setError(friendlyError(e, "save your hours"));
     } finally {
       setBusy(false);
     }

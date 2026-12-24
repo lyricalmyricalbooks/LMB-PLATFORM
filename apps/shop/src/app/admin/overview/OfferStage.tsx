@@ -35,7 +35,7 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
     if (problem) { setError(problem); return; }
     setBusy(true); setError("");
     try { await onDone(offerChange(a, doc, new Date().toISOString())); }
-    catch (e) { setError(friendlyError(e, "your answers")); setBusy(false); }
+    catch (e) { setError(friendlyError(e, "save your answers")); setBusy(false); }
   };
   const sellsThings = a.kind !== "services";
   const takesBookings = a.kind !== "products";

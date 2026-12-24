@@ -843,15 +843,15 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
 
   .rp-stage-strip img {
     flex: none;
-    width: 104px;
-    height: 66px;
+    width: 84px;
+    height: 60px;
     border-radius: 9px;
     object-fit: cover;
     object-position: top;
   }
 
   .rp-stage-strip span { flex: 1; min-width: 0; padding-left: 4px; overflow-wrap: anywhere; }
-  .rp-stage-strip small { display: block; font-size: inherit; font-weight: 500; }
+  .rp-stage-strip small { display: block; color: var(--rp-text-muted); font-size: 14px; font-weight: 500; }
 
   .rp-stage-strip button {
     flex: none;

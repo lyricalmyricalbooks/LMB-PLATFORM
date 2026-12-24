@@ -38,4 +38,10 @@ describe("friendlyError", () => {
     expect(isPlainMessage("auth/invalid-token")).toBe(false);
     expect(isPlainMessage("Write the page title first")).toBe(true);
   });
+  it("is always told what couldn't be done, starting with a verb", () => {
+    const files = import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const wrong = Object.entries(files).filter(([path]) => !path.includes(".test.")).flatMap(([path, code]) =>
+      [...code.matchAll(/friendlyError\([^,()]+, *["'`]([^"'`]+)/g)].filter(([, what]) => /^(your|the|this|that|these|those|its?|an?|my|our)\b/i.test(what)).map(([, what]) => `${path}: ${what}`));
+    expect(wrong).toEqual([]);
+  });
 });
