@@ -417,7 +417,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, repeats: 0 };
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
@@ -428,6 +428,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           const s = productsRound2Summary(products, website, history, new Date(nowMs), launches);
           totals.shops += 1;
           if ((await shopData.find(row.shopId, "customers", { limit: 1, select: ["uid"] })).length) totals.accounts += 1;
+          // Repeat deliveries (apps/shop/functions/repeatOrders.js): somebody has one, whoever they are.
+          if ((await shopData.find(row.shopId, "repeats", { limit: 1, select: ["state"] })).length) totals.repeats += 1;
           if (!s) return;
           totals.products += s.products;
           totals.withKind += s.withKind;

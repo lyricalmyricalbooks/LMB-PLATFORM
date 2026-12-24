@@ -174,7 +174,7 @@ function privacyActions({
       find("launchGuests", "email"),
       // Gifts they give every month (giving.js): the arrangement itself; each month's gift is among `gifts`.
       find("givingPledges", "customer.email"),
-      // Their repeat deliveries (repeatDeliveries.js).
+      // Their repeat deliveries (repeatOrders.js).
       find("repeats", "customer.email"),
     ]);
     const memberGifts = Object.assign([...new Map([...giftsBought, ...giftsReceived].map((d) => [d.id, d])).values()], { truncated: !!(giftsBought.truncated || giftsReceived.truncated) });
@@ -302,7 +302,7 @@ function privacyActions({
       ...(data.clientRule?.exists ? { bookingRule: data.clientRule.data() } : {}),
       // Memberships: the plan, its state and dates, and the card's last four; the card pages and provider ids stay out.
       memberships: rows(data.memberships || []).filter(m => !m.neverStarted).map(({ sessions, cardSessions, subscription, stripeCustomer, checkAfter, mode, ...m }) => m),
-      // Repeat deliveries (repeatDeliveries.js): what is sent, how often and where; the card's keys and pages stay out.
+      // Repeat deliveries (repeatOrders.js): what is sent, how often and where; the card's keys and pages stay out.
       repeatDeliveries: rows(data.repeats || []).map(({ card, cardSessions, cardOpen, busyUntil, dueDay, noticeDay, mode, redo, lastChangeBy, ...r }) => ({ ...r, card: card ? { brand: card.brand || "", last4: card.last4 || "" } : null })),
       // Gift memberships: the plan, the months, who it was from or for and the message; the card page stays out.
       membershipGifts: rows(data.memberGifts || []).map(({ sessions, paymentIntent, checkAfter, mode, ...g }) => g),

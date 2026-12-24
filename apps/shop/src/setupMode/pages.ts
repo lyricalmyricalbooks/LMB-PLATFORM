@@ -199,6 +199,7 @@ export const SETUP_QUESTIONS: ReadonlyArray<{ id: string; question: string }> = 
  */
 const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   orders: "Every order in one list: who bought what, what's paid, and what's left to pack and send.",
+  repeats: "Things people have sent every few weeks, and what to pack this week.",
   customers: "Everyone who buys from you, what they bought and who comes back.",
   discounts: "Discount codes and sales, set to start and end when you choose.",
   giftCards: "Gift cards shoppers buy from your website, and ones you give away.",

@@ -911,7 +911,7 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't read another shop's members", assertFails(getDoc(doc(ownerS2, "memberships/m2"))));
 }
 
-// Repeat deliveries (functions/repeatDeliveries.js): they hold a saved card, so they are server-only for everyone.
+// Repeat deliveries (functions/repeatOrders.js): they hold a saved card, so they are server-only for everyone.
 {
   await env.withSecurityRulesDisabled(ctx => Promise.all([
     setDoc(doc(folder(ctx.firestore()), "repeats/r1"), { state: "active", customer: { email: "reader@example.com" }, card: { paymentMethod: "pm_1" } }),

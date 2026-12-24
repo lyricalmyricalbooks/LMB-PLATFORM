@@ -200,7 +200,7 @@ const { PUBLIC_BOOKING_ACTIONS } = require("./bookings");
 const { PUBLIC_EVENT_ACTIONS } = require("./events");
 const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
-const { repeatActions, repeatLine, PUBLIC_REPEAT_ACTIONS } = require("./repeatDeliveries");
+const { repeatActions, repeatLine, PUBLIC_REPEAT_ACTIONS } = require("./repeatOrders");
 const { repeatUnitPrice } = require("./shared/repeatDeliveries");
 const { membershipActions, PUBLIC_MEMBERSHIP_ACTIONS } = require("./memberships");
 const { pagePasswordActions, PUBLIC_PAGE_PASSWORD_ACTIONS } = require("./pagePasswords");
@@ -1507,7 +1507,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       // Free for members (Memberships M2b): a download the owner gives to members costs them nothing.
       if (memberFreeProduct(book, variant) && unitBase > 0) { unitBase = 0; wholesaleLine = false; memberLine = true; }
     }
-    // Repeat deliveries (repeatDeliveries.js): the asked rhythm is checked against the product, and its saving is taken off
+    // Repeat deliveries (repeatOrders.js): the asked rhythm is checked against the product, and its saving is taken off
     // when that is the lowest price. Only the card form can keep a card for the next ones, so other ways to pay say so.
     let repeat = null;
     if (!link && requested.repeat) {
@@ -2531,7 +2531,7 @@ const membershipDesk = membershipActions({
   zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args), shopTax: () => serviceTax(),
 });
 
-// Repeat deliveries (repeatDeliveries.js): ordinary orders on the card saved with the first one.
+// Repeat deliveries (repeatOrders.js): ordinary orders on the card saved with the first one.
 const repeatDesk = repeatActions({
   db, requireAdmin, payments, hitLimit, siteLink, shopName: () => shopConfig.senderName, currency: () => shopCurrency(),
   sendEmail: message => sendEmail(message), escapeHtml, risoLayout, risoButton, emailBrand: givingEmailLayout,
@@ -5809,7 +5809,7 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
     const given = await givingDesk.sweep().catch(err => { console.warn("bookingSweep: the gifts sweep failed:", err?.message || err); return {}; });
     if (given.confirmed || given.closed) console.log(`bookingSweep: ${given.confirmed} gifts confirmed, ${given.closed} closed`);
   }
-  // Repeat deliveries (repeatDeliveries.js): what is due today is made and charged, and what is coming is announced.
+  // Repeat deliveries (repeatOrders.js): what is due today is made and charged, and what is coming is announced.
   const repeated = !every15 ? {} : await repeatDesk.sweep().catch(err => { console.warn("bookingSweep: the repeat deliveries failed:", err?.message || err); return {}; });
   if (repeated.sent || repeated.refused || repeated.held) console.log(`bookingSweep: ${repeated.sent} repeat deliveries sent, ${repeated.refused} cards refused, ${repeated.held} waiting`);
   // Memberships (memberships.js): unfinished card pages closed, memberships due a read read again from the provider.

@@ -26,6 +26,7 @@ const PUBLIC_REPEAT_ACTIONS = Object.freeze(["repeatsMine", "repeatSkip", "repea
 /** Days to wait after each refusal by the bank; after the last one the deliveries pause until a new card. */
 const CARD_RETRY_DAYS = [2, 3, 4];
 const NOTICE_DAYS = 3;
+const EMAIL_NAMES = { started: "repeat-started", notice: "repeat-notice", stopped: "repeat-stopped" };
 /** Deliveries go out from this hour on the shop's clock, so nobody's card is charged in the middle of the night. */
 const CHARGE_HOUR = 7;
 const PER_RUN = 25;
@@ -133,7 +134,7 @@ function repeatActions({
       }[kind];
       const card = kind === "card" || kind === "cardLast";
       const html = risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(lines[0])}</h2>${lines[1].map((t) => `<p style="margin:0 0 12px;">${escapeHtml(t)}</p>`).join("")}<div style="margin:16px 0 0;">${risoButton(escapeHtml(siteLink("/account/deliveries")), card ? say.cardButton : say.button, brand.accent, brand.theme)}</div>`, { ...brand, shopName: shop });
-      await sendEmail({ to: r.customer.email, subject: r.mode === "test" ? `[TEST] ${lines[0]}` : lines[0], html, queue: `repeat-${card ? "card" : kind}` });
+      await sendEmail({ to: r.customer.email, subject: r.mode === "test" ? `[TEST] ${lines[0]}` : lines[0], html, queue: card ? "repeat-card" : EMAIL_NAMES[kind] });
     } catch (err) {
       console.warn(`repeats: the ${kind} email wasn't sent:`, err?.message || err);
     }

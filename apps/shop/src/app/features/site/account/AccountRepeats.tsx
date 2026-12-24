@@ -1,6 +1,6 @@
 // "Your deliveries" in the account: what comes again, when, and everything the customer can do about it themselves (skip,
 // change, get it sooner, pause, stop, use another card). The server decides and answers with the delivery as it now is
-// (functions/repeatDeliveries.js). Words: Text & labels › Customer account › Your deliveries.
+// (functions/repeatOrders.js). Words: Text & labels › Customer account › Your deliveries.
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import { Loader2 } from "lucide-react";
@@ -83,7 +83,7 @@ export function AccountRepeats({ design, user, books }: { design: any; user: Use
   const photo = (r: MyRepeat) => <span className="fm-acct-photo" aria-hidden="true">{r.lines[0]?.photoUrl && <img src={r.lines[0].photoUrl} alt="" loading="lazy" decoding="async" />}</span>;
   const rhythm = (r: MyRepeat) => copy("accountRepeatLine", { every: everyWords(design, r.every), price: moneyText(r.beforeTaxMinor, r.currency) });
   const nextOne = (r: MyRepeat) => copy("accountRepeatNextOn", { date: dayWords(r.nextDay) });
-  const useNewCard = (r: MyRepeat) => <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === r.id} onClick={() => void act(r, "repeatCard")}>{copy("accountRepeatNewCard")}</button>;
+  const newCardButton = (r: MyRepeat) => <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === r.id} onClick={() => void act(r, "repeatCard")}>{copy("accountRepeatNewCard")}</button>;
   const resume = (r: MyRepeat) => act(r, "repeatResume", {}, nextOne);
 
   return (
@@ -115,7 +115,7 @@ export function AccountRepeats({ design, user, books }: { design: any; user: Use
               ) : (
                 <div className="fm-dlv-do">
                   <div className="fm-acct-acts">
-                    {first.problem?.kind === "card" ? useNewCard(first)
+                    {first.problem?.kind === "card" ? newCardButton(first)
                       : first.state === "paused" ? <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === first.id} onClick={() => void resume(first)}>{copy("accountRepeatResume")}</button>
                       : <>
                         <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === first.id} onClick={() => void act(first, "repeatSkip", {}, nextOne)}>{copy("accountRepeatSkip", { date: dayWords(first.nextDay, false) })}</button>

@@ -1,4 +1,4 @@
-// Orders › Repeat deliveries: what the admin asks the server for (functions/repeatDeliveries.js). The records are
+// Orders › Repeat deliveries: what the admin asks the server for (functions/repeatOrders.js). The records are
 // server-only, so every read and change goes through the `repeatsAdmin` action.
 import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";

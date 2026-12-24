@@ -1,5 +1,5 @@
 // Orders › Repeat deliveries (24 December 2026): what goes out in the next week, what it brings in each month, whose card
-// was refused, and everyone who gets something again and again. Rules and payments: functions/repeatDeliveries.js.
+// was refused, and everyone who gets something again and again. Rules and payments: functions/repeatOrders.js.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { repeatWords } from "../../../shared/repeatDeliveries";

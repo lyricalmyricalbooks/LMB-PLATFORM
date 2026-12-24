@@ -1,5 +1,5 @@
 // Repeat deliveries (24 December 2026): what a product offers, what a repeat costs and which day the next one goes.
-// One copy for the pages and the server (functions/repeatDeliveries.js holds the records and takes the payments).
+// One copy for the pages and the server (functions/repeatOrders.js holds the records and takes the payments).
 //
 // How often is a short code: a number and "w" (weeks) or "m" (months), such as "2w" or "1m". Days are shop calendar days
 // (YYYY-MM-DD), never moments, so a delivery stays on its day whatever the clocks do.

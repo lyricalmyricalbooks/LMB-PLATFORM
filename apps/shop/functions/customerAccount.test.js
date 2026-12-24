@@ -52,6 +52,13 @@ describe("a customer's account", () => {
     expect(body.giftCards).toEqual([{ code: card.code, last4: "DDDD", balanceMinor: 2500, expiresOn: "", from: "" }]);
   });
 
+  it("shows Your deliveries only while they have one that hasn't stopped", async () => {
+    // The small Firestore above matches whole field names, so the person sits under the dotted one.
+    const repeat = (state, email = "maya@example.com") => ({ state, "customer.email": email });
+    expect((await call("handleAccountHome", { "repeats/a": repeat("ended"), "repeats/b": repeat("active", "friend@example.com") })).body.deliveries).toBe(false);
+    expect((await call("handleAccountHome", { "repeats/a": repeat("paused") })).body.deliveries).toBe(true);
+  });
+
   it("shows points and unspent reward codes only while the shop runs points", async () => {
     const id = crypto.createHash("sha256").update("maya@example.com").digest("hex");
     const docs = {

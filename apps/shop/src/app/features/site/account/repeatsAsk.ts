@@ -1,4 +1,4 @@
-// A customer's repeat deliveries (functions/repeatDeliveries.js `handlePublic`): reading them and changing one. Everything
+// A customer's repeat deliveries (functions/repeatOrders.js `handlePublic`): reading them and changing one. Everything
 // needs the customer's own sign-in. In Studio's preview nothing is asked or saved: the sample below answers.
 import type { User } from "firebase/auth";
 import { shopCurrency } from "../../../../lib/shopProfile";

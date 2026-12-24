@@ -1,5 +1,5 @@
 // "Just this once" or "Keep it coming", with how often, above a product's Add to bag button. The product decides what is
-// offered (Products › edit › Pricing); the server works the price out again (functions/repeatDeliveries.js).
+// offered (Products › edit › Pricing); the server works the price out again (functions/repeatOrders.js).
 import { useId } from "react";
 import { nextRepeatDay, type RepeatOffer } from "../../../../../shared/repeatDeliveries";
 import { getCopy } from "../../storeCopy";

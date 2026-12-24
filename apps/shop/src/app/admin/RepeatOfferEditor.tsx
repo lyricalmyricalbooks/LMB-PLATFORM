@@ -1,5 +1,5 @@
 // The product page's "Repeat deliveries" part: whether shoppers can get this again and again, how often, and what they
-// save. The offer's rules are src/shared/repeatDeliveries.ts; the deliveries are functions/repeatDeliveries.js.
+// save. The offer's rules are src/shared/repeatDeliveries.ts; the deliveries are functions/repeatOrders.js.
 import { useState } from "react";
 import { COMMON_REPEATS, MAX_REPEAT_CHOICES, MAX_REPEAT_PERCENT, cleanRepeatOffer, isRepeatEvery, repeatShort, repeatUnitPrice, repeatWords } from "../../shared/repeatDeliveries";
 import { MONEY_SIGN } from "./moneySign";

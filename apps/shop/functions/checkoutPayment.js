@@ -393,7 +393,7 @@ function checkoutPaymentActions({
       // total through a PaymentIntent instead of a Checkout Session.
       if (paymentElement) {
         const amount = chargeMinor;
-        // Repeat deliveries (repeatDeliveries.js): the card is kept for the next ones, under a holder made once per order.
+        // Repeat deliveries (repeatOrders.js): the card is kept for the next ones, under a holder made once per order.
         const repeats = items.some(item => item.repeat);
         let saveFor = repeats ? String(order.repeatCustomer || "") : "";
         if (repeats && !saveFor) {
