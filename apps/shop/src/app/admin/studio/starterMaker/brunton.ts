@@ -55,7 +55,7 @@ export const BRUNTON: Recipe = {
         { question: "Does ink show through the pages?", answer: "Felt pen, no. A dip pen will, except in the green sketchbook." },
         { question: "What does postage cost?", answer: "$4 for anything that fits through a letterbox, $11 for everything else. Free over $60." },
         { question: "Can you print our name on the notebooks?", answer: "On the blue and the kraft ones, from fifty upwards. It takes three weeks." },
-        { question: "Do you have a shop?", answer: "A small one, on Barton Street in Hamilton. Open Thursday to Saturday." } ] } },
+        { question: "Do you have a shop?", answer: "A small one. Open Thursday to Saturday." } ] } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },

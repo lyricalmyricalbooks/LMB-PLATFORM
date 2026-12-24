@@ -29,7 +29,7 @@ export const PALMERSTON: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "SplitOpeningSection", settings: { layout: "image-right", panel: "button", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 104, titleSizePxMobile: 52, title: "Cuts, colour and nails", body: "Palmerston Avenue, Toronto. Open Monday to Saturday, late on Thursdays.", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Shop hair care", secondaryCtaUrl: "/collections/hair-care", imageUrl: at("mirror"), imageAlt: "A stylist cutting a client's curly hair in front of round mirrors in a pink salon" } },
+      { type: "SplitOpeningSection", settings: { layout: "image-right", panel: "button", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 104, titleSizePxMobile: 52, title: "Cuts, colour and nails", body: "Open Monday to Saturday, late on Thursdays.", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Shop hair care", secondaryCtaUrl: "/collections/hair-care", imageUrl: at("mirror"), imageAlt: "A stylist cutting a client's curly hair in front of round mirrors in a pink salon" } },
       { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", title: "Prices", subtitle: "Every cut includes a wash and a blow-dry. If your hair needs longer than we booked, the price stays the same.", buttonLabel: "Book a time", showLength: true, showDescription: false, showBook: true, align: "left" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { imageUrl: at("nail-bar"), alt: "A nail technician working on a client's hand at a table with plants behind", title: "", linkUrl: "/book", size: "big" },
@@ -44,7 +44,7 @@ export const PALMERSTON: Recipe = {
         { question: "Do I need a test before colour?", answer: "Yes, if it's your first time with us. It takes five minutes and has to be done two days before, so drop in whenever we're open." },
         { question: "Can I bring my child?", answer: "Yes. There's a low chair and a box of toys, and children under 12 have their own price." },
         { question: "What if I don't like it?", answer: "Tell us within a week and we'll fix it for free. It happens a few times a year and nobody minds." } ] } },
-      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Hours and address", address: "Palmerston Avenue, Toronto", showMap: true, showCancelRule: false, align: "left" } },
+      { type: "BookingHoursSection", settings: { design: "plain", eyebrow: "", title: "Hours and address", address: "12 Mill Street", showMap: true, showCancelRule: false, align: "left" } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },

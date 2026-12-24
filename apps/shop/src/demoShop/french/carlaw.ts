@@ -1,6 +1,6 @@
 /** French sample words for Carlaw. The keys are the English words of the starter. */
 export const CARLAW_FRENCH: Record<string, string> = {
-  "Free delivery in Canada over $50": "Livraison offerte au Canada dès 50 $",
+  "Free delivery over $50": "Livraison offerte dès 50 $",
   "All make-up": "Tout le maquillage",
   "A hand holding four make-up brushes against bright pink": "Une main tenant quatre pinceaux de maquillage sur fond rose vif",
   "Brushes": "Pinceaux",
@@ -31,7 +31,7 @@ export const CARLAW_FRENCH: Record<string, string> = {
   "How do refills work?": "Comment fonctionnent les recharges ?",
   "The lipstick and pressed powder have a refill at about half the price. Both click in without tools.": "Le rouge à lèvres et la poudre compacte ont une recharge à environ la moitié du prix. Les deux se clipsent sans outil.",
   "How long does delivery take?": "Combien de temps prend la livraison ?",
-  "Two to four working days in Canada. It's free over $50 and $8 below that.": "Deux à quatre jours ouvrables au Canada. Elle est offerte dès 50 $, et à 8 $ en dessous.",
+  "Two to four working days. It's free over $50 and $8 below that.": "Deux à quatre jours ouvrables. Elle est offerte dès 50 $, et à 8 $ en dessous.",
   "Eyeshadow pans in a row beside a white brush": "Godets d’ombres à paupières alignés près d’un pinceau blanc",
   "Eyes": "Yeux",
   "A brush, a jar of white powder and its black lid on lilac": "Un pinceau, un pot de poudre blanche et son couvercle noir sur fond lilas",

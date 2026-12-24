@@ -6,7 +6,7 @@ import { plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/tobin/${n}.jpg`;
 const HUE: Record<string, string> = { Orange: "#dd6a1f", Butter: "#ecc06f", Pink: "#dc5b93", Raspberry: "#c9294c", "Pale pink": "#dfb3d3", "Pale blue": "#b9cbd6", Lime: "#c6cb7c", Blue: "#7f95ab", Ecru: "#e9e0cd", Sky: "#a9cfd8" };
 const p = (title: string, file: string, category: string, price: number, colours: string[], description: string, material: string, sizes?: string[], more: Record<string, unknown> = {}) => ({
-  title, category, price, photo: at(file), morePhotos: more.photos ? Object.values(more.photos as Record<string, string[]>).flat().filter((x) => x !== at(file)) : [at(`${file}-2`)], description, material, details: { "Made in": more.madeIn as string || "Toronto" },
+  title, category, price, photo: at(file), morePhotos: more.photos ? Object.values(more.photos as Record<string, string[]>).flat().filter((x) => x !== at(file)) : [at(`${file}-2`)], description, material, details: { "Made by": more.madeBy as string || "Us, in the shop" },
   options: [{ name: "Colour", values: colours }, ...(sizes ? [{ name: "Size", values: sizes }] : [])], swatches: { Colour: Object.fromEntries(colours.map((c) => [c, HUE[c]])) }, ...(more.photos ? { choicePhotos: more.photos } : {}), ...(more.soldOut ? { soldOut: true } : {}),
 });
 const SIZES = ["XS", "S", "M", "L"];
@@ -19,22 +19,22 @@ export const TOBIN: Recipe = {
   fonts: { heading: "Schibsted Grotesk", headingWeight: 700, body: "Schibsted Grotesk" },
   frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["line"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
-  notice: "Free delivery in Canada over $120", shopHeading: "Everything", shopIntro: "",
+  notice: "Free delivery over $120", shopHeading: "Everything", shopIntro: "",
   products: [
     p("Mini bag, orange", "mini-bag", "Bags", 148, ["Orange"], "A stiff little top-handle bag. It holds a phone, cards and a lipstick, and that's about it. A longer strap clips on inside.", "Vegetable-tanned leather, brass hardware. 18 x 14 x 7 cm."),
     p("Ruched bag, butter yellow", "ruched-bag", "Bags", 165, ["Butter"], "Soft and roomy, with a gathered handle that sits on your shoulder without slipping. Closes with a magnet.", "Lambskin, cotton lining. 32 x 20 x 10 cm."),
     p("Phone pouch, pink", "pouch", "Bags", 64, ["Pink"], "Big enough for any phone and two cards. Wear it across your body or take the cord off and drop it in a bigger bag.", "Calf leather. 19 x 10 cm, cord 120 cm."),
-    p("Cropped jumper, orange", "jumper", "Tops", 135, ["Orange"], "A chunky rib with wide sleeves that finishes at the waist. Size down if you're between two.", "70% wool, 30% recycled polyamide", SIZES, { madeIn: "Montréal" }),
-    p("Heavy tee", "pink-tee", "Tops", 48, ["Pale pink", "Butter"], "A boxy tee in thick cotton that keeps its shape. Our model is 185 cm and wears a large.", "100% cotton, 240 g", SIZES, { madeIn: "Montréal", photos: { "Pale pink": [at("pink-tee"), at("pink-tee-2")], Butter: [at("butter-tee"), at("butter-tee-2")] } }),
-    p("Boxy tee, butter yellow", "butter-tee", "Tops", 42, ["Butter"], "A lighter tee in the same boxy cut. It fades a little in the first few washes and then stops.", "100% cotton, 180 g", SIZES, { madeIn: "Montréal" }),
+    p("Cropped jumper, orange", "jumper", "Tops", 135, ["Orange"], "A chunky rib with wide sleeves that finishes at the waist. Size down if you're between two.", "70% wool, 30% recycled polyamide", SIZES, { madeBy: "A small knitwear maker" }),
+    p("Heavy tee", "pink-tee", "Tops", 48, ["Pale pink", "Butter"], "A boxy tee in thick cotton that keeps its shape. Our model is 185 cm and wears a large.", "100% cotton, 240 g", SIZES, { madeBy: "A small knitwear maker", photos: { "Pale pink": [at("pink-tee"), at("pink-tee-2")], Butter: [at("butter-tee"), at("butter-tee-2")] } }),
+    p("Boxy tee, butter yellow", "butter-tee", "Tops", 42, ["Butter"], "A lighter tee in the same boxy cut. It fades a little in the first few washes and then stops.", "100% cotton, 180 g", SIZES, { madeBy: "A small knitwear maker" }),
     p("Denim vest, pale blue", "denim-vest", "Tops", 92, ["Pale blue"], "Button front, two pockets and no sleeves. Works on its own in summer and over a shirt the rest of the year.", "100% cotton denim", SIZES),
     p("Linen dress, ecru", "linen-dress", "Dresses", 178, ["Ecru"], "A straight, sleeveless dress with side slits and one pocket. It creases, as linen does.", "100% linen, pre-washed", SIZES),
     p("Playsuit, raspberry pink", "romper", "Dresses", 156, ["Raspberry"], "Short sleeves, a proper collar and a tie at the waist. Has pockets.", "55% linen, 45% cotton", SIZES, { soldOut: true }),
     p("Slip dress, lime", "slip-dress", "Dresses", 142, ["Lime"], "Cut on the bias so it moves. Thin straps, and it ends just above the knee.", "Washed viscose", SIZES),
-    p("Bottle vase, blue", "bottle-vase", "For the table", 58, ["Blue"], "Tall and narrow, for one or two stems. Glazed inside, bare and matte outside.", "Stoneware. 27 cm tall.", undefined, { madeIn: "Hamilton" }),
-    p("Faceted mug, blue", "mug", "For the table", 34, ["Blue"], "Cut by hand while the clay is still soft, so no two match exactly. Holds 300 ml and goes in the dishwasher.", "Stoneware, pink glaze inside", undefined, { madeIn: "Hamilton" }),
-    p("Straight mug, sky blue", "white-mug", "For the table", 26, ["Sky"], "A plain cylinder with a handle that fits four fingers. Holds 350 ml.", "Porcelain", undefined, { madeIn: "Hamilton" }),
-    p("Bud vase, orange", "bud-vase", "For the table", 39, ["Orange"], "Holds a single stem upright. Turned from one piece of beech and dyed, with a glass tube inside for the water.", "Beech, glass. 14 cm tall.", undefined, { madeIn: "Hamilton" }),
+    p("Bottle vase, blue", "bottle-vase", "For the table", 58, ["Blue"], "Tall and narrow, for one or two stems. Glazed inside, bare and matte outside.", "Stoneware. 27 cm tall.", undefined, { madeBy: "A pottery nearby" }),
+    p("Faceted mug, blue", "mug", "For the table", 34, ["Blue"], "Cut by hand while the clay is still soft, so no two match exactly. Holds 300 ml and goes in the dishwasher.", "Stoneware, pink glaze inside", undefined, { madeBy: "A pottery nearby" }),
+    p("Straight mug, sky blue", "white-mug", "For the table", 26, ["Sky"], "A plain cylinder with a handle that fits four fingers. Holds 350 ml.", "Porcelain", undefined, { madeBy: "A pottery nearby" }),
+    p("Bud vase, orange", "bud-vase", "For the table", 39, ["Orange"], "Holds a single stem upright. Turned from one piece of beech and dyed, with a glass tube inside for the water.", "Beech, glass. 14 cm tall.", undefined, { madeBy: "A pottery nearby" }),
   ],
   pages: {
     heroPage: [
@@ -47,13 +47,13 @@ export const TOBIN: Recipe = {
       plainRow("Tops", "All tops", "/collections/tops", { productSource: "category", productCategory: "Tops", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       plainRow("For the table", "All tableware", "/collections/for-the-table", { productSource: "category", productCategory: "For the table", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "", cardStyle: "ruled", numbered: false, columns: 3, align: "left", items: [
-        { title: "Delivery", body: "Two to four working days in Canada, five to eight to the United States. Free over $120 in Canada." },
+        { title: "Delivery", body: "Two to four working days, or five to eight to another country. Free over $120." },
         { title: "Returns", body: "You have 30 days. Send it back unworn and we'll refund you the day it arrives." },
         { title: "Repairs", body: "We mend our own bags. New stitching is free, and new hardware is $20." } ] } },
     ],
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Bags", subtitle: "Cut and stitched on Queen Street East", linkUrl: "/collections/bags", imageUrl: at("mini-bag-2") }, { title: "For the table", subtitle: "Thrown and glazed in Hamilton", linkUrl: "/collections/for-the-table", imageUrl: at("bottle-vase") }] } },
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 2, photoShape: "4:5", align: "left", items: [{ title: "Bags", subtitle: "Cut and stitched in the back of the shop", linkUrl: "/collections/bags", imageUrl: at("mini-bag-2") }, { title: "For the table", subtitle: "Thrown and glazed by hand", linkUrl: "/collections/for-the-table", imageUrl: at("bottle-vase") }] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
