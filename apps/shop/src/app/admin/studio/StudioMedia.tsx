@@ -425,7 +425,8 @@ export function MediaPickerDialog({ lib }: { lib: MediaLibrary }) {
  * "Choose a photo" (page fills the screen, 23 December 2026): a photo clicked on the page opens this in the panel. A
  * click puts the photo on the page at once and the panel stays, so the next one is a click away.
  */
-export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows: described, onShows, onMore }: {
+export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows: described, onShows, onMore, phones }: {
+  /** Phones can have a photo of their own: which one is being chosen, and whether there is one yet. */ phones?: { on: boolean; own: boolean; onSwitch: (on: boolean) => void; onSame: () => void };
   /** The photo's description, when the part keeps one. */ shows?: string; onShows?: (text: string) => void; /** Opens every other setting this photo has. */ onMore?: () => void;
   lib: MediaLibrary; /** The photo's address now. */ current: string; /** Photos the website already shows, for a shop whose own library is still empty. */ used: string[];
   onPick: (item: MediaItem) => void; onUse: (url: string) => void; say: (kind: "ok" | "err", text: string) => void;
@@ -448,6 +449,14 @@ export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say, shows
   return <div className="studio-photo-panel" data-studio-panel="choose-photo">
     <header className="studio-inspector-head"><h2>Photo</h2></header>
     <div className="studio-photo-body">
+      {phones && <div className="studio-photo-where">
+        <div className="studio-segments" role="group" aria-label="Which screens">
+          <button type="button" aria-pressed={!phones.on} onClick={() => phones.onSwitch(false)}>{phones.own ? "Computers" : "Every screen"}</button>
+          <button type="button" aria-pressed={phones.on} onClick={() => phones.onSwitch(true)}>Phones</button>
+        </div>
+        {phones.on && (phones.own ? <button type="button" className="studio-wide-button" onClick={phones.onSame}>Use the same photo as computers</button>
+          : <p>Phones show the same photo now. Pick another one, only for phones.</p>)}
+      </div>}
       <StatusNote status={lib.status} onRetry={lib.load} />
       {lib.status === "ready" && <>
         <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo from this device" onChange={e => { const files = [...(e.target.files || [])]; e.target.value = ""; void take(files); }} />

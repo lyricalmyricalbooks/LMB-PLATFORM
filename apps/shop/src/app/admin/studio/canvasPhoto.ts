@@ -2,6 +2,7 @@
 // address, and Studio checks every change here against the section's own fields before writing it.
 import { patchPart } from "./inlineText";
 import { findSectionOwner } from "./studioWorkflow";
+import { phoneKey } from "../../features/site/mediaRef";
 import { MAX_BLOCK_DEPTH } from "./studioModel";
 
 type Field = { key: string; kind: string; label?: string };
@@ -23,13 +24,14 @@ const ALT_KEYS = (key: string) => [`${key}Alt`, key === "imageUrl" ? "imageAlt" 
 const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 50);
 
 /** The photos one record (section settings or a card) shows, with where their description lives. */
-export function photosOf(record: any, fields: Field[], sectionId: string, blockId: string | null): PhotoItem[] {
+export function photosOf(record: any, fields: Field[], sectionId: string, blockId: string | null, onPhone = false): PhotoItem[] {
   if (!record) return [];
   return fields.filter(f => f.kind === "image" && typeof record[f.key] === "string" && record[f.key].trim()).map(f => {
     const altKey = ALT_KEYS(f.key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea"))) || null;
+    const shown = onPhone && record[phoneKey(f.key)] ? phoneKey(f.key) : f.key;
     return {
       sectionId, blockId, key: f.key, url: record[f.key], label: f.label || "Photo", altKey,
-      alt: altKey ? String(record[altKey] ?? "") : "", focalX: pct(record[`${f.key}__focalX`]), focalY: pct(record[`${f.key}__focalY`]),
+      alt: altKey ? String(record[altKey] ?? "") : "", focalX: pct(record[`${shown}__focalX`]), focalY: pct(record[`${shown}__focalY`]),
     };
   });
 }
@@ -66,11 +68,12 @@ export function photoTarget(design: any, action: PhotoAction, schema: PhotoSchem
 }
 
 /** Set the part of a photo that always shows. Same design when the message doesn't name a real photo. */
-export function applyPhotoFocus(design: any, action: PhotoAction & { x?: unknown; y?: unknown }, schema: PhotoSchema): any {
+export function applyPhotoFocus(design: any, action: PhotoAction & { x?: unknown; y?: unknown }, schema: PhotoSchema, onPhone = false): any {
   const target = photoTarget(design, action, schema);
   if (!target || typeof action.x !== "number" || typeof action.y !== "number") return design;
+  const key = onPhone && target.record[phoneKey(target.key)] ? phoneKey(target.key) : target.key;
   return patchPart(design, target.sectionId, target.blockId,
-    { [`${target.key}__focalX`]: pct(action.x), [`${target.key}__focalY`]: pct(action.y) }, schema.blocksKey);
+    { [`${key}__focalX`]: pct(action.x), [`${key}__focalY`]: pct(action.y) }, schema.blocksKey);
 }
 
 /** Set a photo's description (what screen readers and search engines read). */
