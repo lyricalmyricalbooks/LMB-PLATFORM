@@ -1090,11 +1090,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // A part opened earlier (in the inspector) is not what the owner asked for now: close it so the path and Back stay true.
     // On computers settings share the left panel with the part's own, so the part closes there too.
     if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
-    if (tab === "style") { setStyleSearch(""); setStyleCategory(EXTRA_STYLE_CATEGORIES[rest] ? rest : null); }
-    setStyleFocus(tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? { id: rest, label: label || (STYLE_GROUPS.find(g => g.id === rest)?.title || rest) } : null);
+    if (tab === "style") { setStyleSearch(""); setStyleCategory(EXTRA_STYLE_CATEGORIES[rest] || rest === "schemes" ? rest : null); }
+    // Colour schemes open their whole page: a focused view holds only the pickers that use a scheme, never the schemes.
+    const focused = tab === "style" && rest !== "schemes" && STYLE_GROUPS.some(g => g.id === rest);
+    setStyleFocus(focused ? { id: rest, label: label || (STYLE_GROUPS.find(g => g.id === rest)?.title || rest) } : null);
     if (tab === "text") { setCopyFilter(""); setTextCategory(rest); }
     setLeftTab(tab);
-    const panel = tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? "style-focus" : target;
+    const panel = focused ? "style-focus" : target;
     setFocus(f => ({ id: target, nonce: f.nonce + 1 }));
     // The panel can mount a moment later (lazy tabs): look again before calling the button dead.
     const land = (tries: number) => setTimeout(() => {
