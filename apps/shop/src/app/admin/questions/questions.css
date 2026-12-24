@@ -29,7 +29,7 @@
 .cq-f small { margin-top: -8px; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
 .cq-f[data-about] { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: end; }
 .cq-f[data-about] > img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; }
-.cq-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cq-days { display: grid; gap: 5px; }
 .cq-days span { display: grid; justify-items: center; padding: 9px 0; border: 1px solid var(--rp-divider); border-radius: 10px; font: 400 12px/1.4 var(--rp-font-body); }
 .cq-days b { font: 500 19px/1.2 var(--rp-font-body); }
 .cq-days [data-on] { background: var(--rp-inverse); border-color: var(--rp-inverse); color: var(--rp-on-inverse); }

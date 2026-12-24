@@ -117,7 +117,7 @@ function Preview({ questions, byId, today }: { questions: CheckoutQuestion[]; by
               <div>
                 <b>{q.label}{!q.required && <i> (optional)</i>}</b>
                 {q.help && <small>{q.help}</small>}
-                {q.kind === "date" && <div className="cq-days" aria-hidden="true">{dayChoices(q, today, 7).map((d, i) => <span key={d.day} data-on={i === 0 || undefined} data-shut={!d.open || undefined}>{part(d.day, { weekday: "short" })}<b>{part(d.day, { day: "numeric" })}</b>{part(d.day, { month: "short" })}</span>)}</div>}
+                {q.kind === "date" && <div className="cq-days" style={{ gridTemplateColumns: `repeat(${dayChoices(q, today, 7).length}, minmax(0, 1fr))` }} aria-hidden="true">{dayChoices(q, today, 7).map((d, i) => <span key={d.day} data-on={i === 0 || undefined} data-shut={!d.open || undefined}>{part(d.day, { weekday: "short" })}<b>{part(d.day, { day: "numeric" })}</b>{part(d.day, { month: "short" })}</span>)}</div>}
                 {(q.kind === "pick" || q.kind === "yes") && <div className="cq-picks" data-photos={photos || undefined}>{(q.kind === "yes" ? [{ id: "yes", label: "Yes", photoUrl: "" }, { id: "no", label: "No", photoUrl: "" }] : q.choices).map((c) => <span key={c.id}>{c.photoUrl && <img src={c.photoUrl} alt="" />}{c.label}</span>)}</div>}
                 {["text", "long", "other"].includes(q.kind) && <span className="cq-line" data-long={q.kind === "long" || undefined} />}
               </div>

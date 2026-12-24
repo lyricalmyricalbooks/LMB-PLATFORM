@@ -193,6 +193,7 @@ export function renderProductFeatures({ el, totals: t, unread }) {
       { words: "Tags", n: t.tags, of: t.shops },
       { words: "Customers with an account", n: t.accounts, of: t.shops },
       { words: "Repeat deliveries", n: t.repeats || 0, of: t.shops },
+      { words: "Checkout questions", n: t.questions || 0, of: t.shops },
       { words: "A limit per order", n: t.limits, of: t.shops },
       { words: "Products with a kind picked", n: t.withKind, of: t.products, end: t.products ? `${t.withKind} of ${plural(t.products, "product")}` : "No products yet" },
     ]),

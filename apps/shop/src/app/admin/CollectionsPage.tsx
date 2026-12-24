@@ -14,7 +14,7 @@ import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
 import {
   ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SaveBar,
-  SearchField, SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
+  SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
 import { ProductPicker } from "./ProductPicker";
