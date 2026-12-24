@@ -823,6 +823,17 @@ export const ARTICLES = Object.freeze([
     where: ["Settings › Customer accounts", "Customers"],
   },
   {
+    id: "checkout-questions",
+    topic: "Selling",
+    question: "Can I ask for a delivery date or a name to engrave?",
+    answer: [
+      "Yes. Open Settings › Checkout questions and pick the kind of answer you need: a date, a few words, one of your choices, yes or no, or a longer note. You can ask it for every order, or only when certain products are in the bag.",
+      "For a date, choose the weekdays you deliver, how much notice you need and the days you're closed. Shoppers only see days that work.",
+      "The answers show at the top of the order, on its packing slip and in the emails you both get. Deleting a question never changes an order that answered it.",
+    ],
+    where: ["Settings › Checkout questions"],
+  },
+  {
     id: "refer-a-shop",
     topic: "Your account",
     question: "How do I refer another shop?",

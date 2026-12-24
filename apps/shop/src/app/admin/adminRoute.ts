@@ -10,14 +10,14 @@ import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combined
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "repeats", "customers", "inventory", "catalog", "collections", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 // QuickBooks moved into Settings › Apps (12 November 2026): its old address opens Apps with QuickBooks open.
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications", bookkeeping: "apps", billing: "plan" };
 /** The Settings page an id really opens (an alias resolves to its page). */
 export const settingsPageOf = (id: string): string => SETTINGS_TAB_ALIASES[id] || id;
 
-export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications", "taxes", "accounts", "communications", "designer", "google", "apps", "team", "security", "bookkeeping", "plan", "refer", "billing", "data", "move", "close"] as const;
+export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications", "taxes", "accounts", "questions", "communications", "designer", "google", "apps", "team", "security", "bookkeeping", "plan", "refer", "billing", "data", "move", "close"] as const;
 
 /** Sub tabs per page (a Settings page id, or a top-level tab): address slug → the page's own tab id. The first is the default. */
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {

@@ -8,6 +8,7 @@ import { plainError } from "./plainError";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
 import { FulfillmentWorkbench } from "./FulfillmentWorkbench";
+import { OrderAnswers } from "./questions/OrderAnswers";
 import { LabelBuyer } from "./LabelBuyer";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
 import { cleanTracking } from "./barcodeScan";
@@ -981,6 +982,8 @@ export function OrderDetail({
           waiting={order.paymentStatus === "paid" && !["In transit", "Completed"].includes(queueOf(order))} />
       )}
       <div className="fw-layout">
+        <div className="rp-stack fw-main">
+        <OrderAnswers order={order} />
         <FulfillmentWorkbench
           order={order}
           onFixStock={order.isTest ? undefined : setStockItem}
@@ -1058,6 +1061,7 @@ export function OrderDetail({
           onClearAppLabel={() => setConfirmClearAppLabel(true)}
           onClearLabelLock={() => setConfirmClearLabelLock(true)}
         />
+        </div>
         <aside className="rp-stack fw-aside" aria-label="Order summary">
           <PaymentLinkCard order={order} />
           <AddedItemsCard order={order} onOpen={onNavigate} />

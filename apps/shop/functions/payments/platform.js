@@ -65,6 +65,8 @@ function platformStripeClient(call, mode) {
       retrieve: (id, p) => call("paymentIntents.retrieve", mode, { id, ...params(p) }),
       cancel: (id) => call("paymentIntents.cancel", mode, { id }),
     },
+    // Repeat deliveries: the holder of a saved card.
+    customers: { create: (p) => call("customers.create", mode, { params: p }) },
     checkout: {
       sessions: {
         create: (p, options) => call("checkout.sessions.create", mode, { params: p, ...key(options) }),

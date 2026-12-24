@@ -69,6 +69,10 @@
 .studio-empty { padding: 24px 16px; color: var(--rp-text-subtle); font-size: 13px; line-height: 1.6; }
 .studio-recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--rp-warning-tint); color: var(--rp-warning); font-size: 12px; }
 .studio-recovery span { flex: 1; }
+/* The page on screen is a draft: one calm line above it, with the way to put it online. */
+.studio-page-offline { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text-muted); font-size: 13px; }
+.studio-page-offline button { min-height: 32px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) { .studio-page-offline button { min-height: 40px; } }
 /* Toasts: wrap long messages; "warn" stays until dismissed and looks like the warning banners. */
 .studio-toast { width: max-content; max-width: min(92vw, 640px); text-align: center; line-height: 1.4; }
 .studio-toast.studio-toast-warn { background: var(--rp-warning-tint); color: var(--rp-warning); border: 2px solid var(--rp-warning); }
@@ -709,7 +713,12 @@ ul.studio-update-notes { padding-left: 18px; }
 /* "Shows once … is on" is said once, beside the first control that waits for that switch (StudioEditor renderStyleField). */
 .studio-field[data-waits="showAnnouncement"] ~ .studio-field[data-waits="showAnnouncement"] [data-needs],
 .studio-field[data-waits="announcementScrolling"] ~ .studio-field[data-waits="announcementScrolling"] [data-needs],
-.studio-field[data-waits="showSocialInFooter"] ~ .studio-field[data-waits="showSocialInFooter"] [data-needs] { display: none; }
+.studio-field[data-waits="showSocialInFooter"] ~ .studio-field[data-waits="showSocialInFooter"] [data-needs],
+/* The same among the best matches of a search, where each setting has a wrapper of its own. */
+.studio-found-field:has([data-template-only]) ~ .studio-found-field .studio-template-note,
+.studio-found-field:has([data-waits="showAnnouncement"]) ~ .studio-found-field [data-needs="showAnnouncement"],
+.studio-found-field:has([data-waits="announcementScrolling"]) ~ .studio-found-field [data-needs="announcementScrolling"],
+.studio-found-field:has([data-waits="showSocialInFooter"]) ~ .studio-found-field [data-needs="showSocialInFooter"] { display: none; }
 .studio-field [data-needs] { margin-bottom: 12px; }
 
 /* Essentials (plan 1.27): the first settings, one short card per step. */
@@ -1169,6 +1178,7 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-page-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14px; }
   .studio-page-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
   .studio-page-name small { flex: none; font-size: 13px; color: var(--rp-text-muted); }
+  .studio-all-pages[data-studio-add-page] .studio-page-name { flex-direction: column; gap: 2px; }
   .studio-page-name small[data-status=changed] { color: var(--rp-text); font-weight: 600; }
   .studio-all-pages-found { max-width: 640px; margin: 28px 0 0; padding: 8px; list-style: none; border-radius: 16px; background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); }
   .studio-all-pages-found .studio-picker-option { min-height: 46px; padding: 6px 14px; border-radius: 10px; font-size: 14px; box-shadow: none; }
@@ -1309,6 +1319,8 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-segments { display: flex; padding: 4px; border-radius: 12px; background: var(--rp-surface-sunken); }
   .studio-segments > button { flex: 1; min-height: 36px; border: 0; border-radius: 9px !important; background: none; color: var(--rp-text); font-size: 13px; font-weight: 500; }
   .studio-segments > button[aria-pressed=true] { background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); font-weight: 600; }
+  .studio-segments[data-three] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio-segments[data-three] > [data-wide] { grid-column: 1 / -1; }
   /* The page on a phone, beside the computer one (StudioPhoneBeside.tsx). */
   .studio-canvas-col { position: relative; }
   .studio-phone-beside { flex: none; display: flex; flex-direction: column; gap: 10px; width: clamp(236px, 20vw, 320px); min-height: 0; padding: 14px 14px 14px 0; background: var(--rp-surface-sunken); }

@@ -129,6 +129,9 @@ import { withStandardKind } from "./ProductKindField";
 import { PhotoReviewCard } from "./helper/PhotoReviewCard";
 import type { PhotoReview } from "./helper/photos";
 import type { StandardKind } from "../../shared/productKinds";
+import { productPhoto } from "./productPhoto";
+import { repeatSummary } from "./repeatSummary";
+import { repeatOfferOf } from "../../shared/repeatDeliveries";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
 import { followAutoSeo, seoChecks } from "../lib/bookSeo";
@@ -247,6 +250,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
 
+const RepeatOfferEditor = lazy(() => import("./RepeatOfferEditor").then((m) => ({ default: m.RepeatOfferEditor })));
 const PriceDropOffer = lazy(() => import("./PriceDropOffer").then((m) => ({ default: m.PriceDropOffer })));
 
 export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt }: BookEditorProps) {
@@ -1485,6 +1489,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const sellAmount = soldAmount(formData);
   const listOf = (items: string[], none: string, most = 3) => items.length ? items.slice(0, most).join(", ") + (items.length > most ? ` and ${items.length - most} more` : "") : none;
   const filled = (...values: unknown[]) => values.filter((v) => String(v ?? "").trim() !== "" && Number(v) !== 0).length;
+  // Repeat deliveries: only things that are sent, out now, at the shop's own price.
+  const canRepeat = !!repeatOfferOf({ ...formData, repeat: { enabled: true, every: ["1m"] } }, isDigital);
   const parts = {
     parcel: !isDigital && !pickedType?.traits.noParcel,
     optionsEssential: !!(pickedType?.sizes.length || pickedType?.choices.length) || optionsOn,
@@ -1494,6 +1500,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     customs: formData.hsTariffNumber || formData.customsDescription ? [formData.customsDescription, formData.hsTariffNumber].filter(Boolean).join(" · ") : "The usual customs form",
     rows: (formData.detailRows || []).length ? `${(formData.detailRows || []).length} rows` : "The usual rows",
     sale: formData.isOnSale ? `On sale${num(formData.salePrice) > 0 ? ` at ${MONEY_SIGN}${num(formData.salePrice).toFixed(2)}` : ""}` : "Not on sale",
+    repeat: repeatSummary(formData.repeat),
     coming: formData.comingSoon ? (formData.launchAt && Number.isFinite(Date.parse(formData.launchAt)) ? `On: launches ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ }).format(Date.parse(formData.launchAt))}` : "On: shown before it can be bought") : "Off",
     preorder: formData.preorder ? "On: taking pre-orders" : "Off",
     shipping: [shippingProfiles.find((p) => p.id === formData.shippingProfileId)?.name || "Your usual rates", formData.madeToOrderTime ? `made to order, ships in ${formData.madeToOrderTime}` : ""].filter(Boolean).join(" · "),
@@ -1831,6 +1838,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   </>
                 )}
               </SectionCard></Part>
+              {canRepeat && <Part id="repeat" title="Repeat deliveries" summary={parts.repeat}><SectionCard title="Repeat deliveries" description="Sent again by itself, paid with the same card.">
+                <Suspense fallback={null}><RepeatOfferEditor form={formData} price={activePrice} photo={productPhoto(formData)} onChange={(v) => set("repeat", v)} /></Suspense>
+              </SectionCard></Part>}
               {book?.id && <div className="pd-host"><Suspense fallback={null}><PriceDropOffer bookId={book.id} live={initialData} form={formData} busy={loading}
                 onSave={(was) => { tellFrom.current = was; void handleSave(undefined, false, false); }} /></Suspense></div>}
             </>

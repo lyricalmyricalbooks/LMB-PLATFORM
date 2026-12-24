@@ -28,14 +28,14 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 // little), so a page fails on rows only when it has two more than allowed. The other three are exact.
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
-  "overview", "orders", "orders/o1", "sales", "messages", "catalog", "collections", "launches", "reviews", "customers", "bookings",
+  "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "launches", "reviews", "customers", "bookings",
   "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "channels", "channels/google", "socialPosts", "searchCheck", "analytics", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",
   "stockroom/invoices", "stockroom/quotes", "stockroom/bills", "stockroom/recurring", "stockroom/taxcenter",
   "stockroom/books", "stockroom/expenses", "stockroom/receipts", "stockroom/reconcile", "stockroom/bkreports",
   "stockroom/pos", "stockroom/backups", "stockroom/artists", "stockroom/shipping", "stockroom/qrcodes", "stockroom/sheets",
-  "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/accounts", "settings/notifications", "settings/google",
+  "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/accounts", "settings/questions", "settings/notifications", "settings/google",
   "settings/apps", "settings/data", "settings/team", "settings/security", "settings/plan", "settings/refer",
 ];
 const SIZES = { laptop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };

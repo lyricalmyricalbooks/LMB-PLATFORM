@@ -158,3 +158,17 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
   .fm-beside-photo { position: relative; height: 100%; min-height: 480px; }
   .fm-beside-photo img { position: absolute; inset: 0; }
 }
+
+/* A table of sizes, prices or times (TableSection). */
+.fm-table-wrap { overflow-x: auto; }
+.fm-table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; text-align: left; font-variant-numeric: tabular-nums; }
+.fm-table :is(th, td) { padding: 14px 20px 14px 0; border-bottom: 1px solid rgba(var(--fg-rgb), .16); font-weight: 400; vertical-align: top; }
+.fm-table tbody th { font-weight: 600; }
+.fm-table thead th { padding-block: 10px; border-bottom-color: currentColor; font-size: 14px; white-space: nowrap; color: rgba(var(--fg-rgb), .72); }
+.fm-table-wrap[data-look="rows"] .fm-table :is(th, td) { padding-left: 16px; border-bottom: 0; }
+.fm-table-wrap[data-look="rows"] tbody tr:nth-child(odd) { background: rgba(var(--fg-rgb), .055); }
+.fm-table-wrap[data-look="box"] .fm-table :is(th, td) { padding-left: 16px; border: 1px solid rgba(var(--fg-rgb), .2); }
+.fm-table-side { min-width: 0; }
+.fm-faq-cols > .fm-table-side thead th { padding-top: 0; }
+/* "In line with the page's own words": the column of the words on a page the owner wrote (PageView.tsx sets --page-col). */
+.fm-page-col.fm-page-col.fm-page-col { max-width: var(--page-col, 1200px); padding-inline: 24px; }
