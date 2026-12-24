@@ -34,17 +34,17 @@ test("nothing used gives five groups of nothing, and a US press sees the same us
 });
 
 test("halfway through the month: so far, the month-end estimate, the bill before tax and the comparison", () => {
-  const f = trackerFigures({ month: "2026-11", now: NOV_15, record: TYPICAL, history: { "2026-10": { cents: 300 }, "2026-09": { cents: 200 } }, feeCents: 500, feeAfterCents: 375, alertCents: 2500, paidFrom: "2026-09-01T00:00:00Z" });
+  const f = trackerFigures({ month: "2026-11", now: NOV_15, record: TYPICAL, history: { "2026-10": { cents: 300 }, "2026-09": { cents: 200 } }, feeCents: 500, alertCents: 2500, paidFrom: "2026-09-01T00:00:00Z" });
   // The same pace as the heads-up email: counts doubled at halfway, the photos and records kept priced once.
   const { soFarCents: soFar, monthEndCents: end } = monthPace({ meters: TYPICAL, now: NOV_15, month: "2026-11" });
   assert.deepEqual([f.day, f.days, f.measured, f.soFar, f.monthEnd], [15, 30, true, soFar, end]);
   assert.equal(f.groups.reduce((sum, g) => sum + g.cents, 0), soFar);
-  assert.deepEqual(f.estimate, { fee: 500, discount: 125, running: end, beforeTax: 375 + end, freeTrial: false });
+  assert.deepEqual(f.estimate, { fee: 500, running: end, beforeTax: 500 + end, freeTrial: false });
   assert.deepEqual(f.trend.map((t) => t.month), ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
   assert.deepEqual(f.trend.map((t) => t.cents), [null, null, null, 200, 300, end]);
   assert.deepEqual([f.lastMonth.month, f.average], ["2026-10", 250]);
   assert.equal(f.change, Math.round(((end - 300) / 300) * 100));
-  assert.deepEqual([f.alert.on, f.alert.passing, f.alert.watched], [true, false, 375 + end]);
+  assert.deepEqual([f.alert.on, f.alert.passing, f.alert.watched], [true, false, 500 + end]);
 });
 
 test("photos and records kept are a whole month's size: so far is the part gone, the month's end their whole price", () => {
@@ -106,7 +106,7 @@ test("billing.costTracker puts a paying shop's month into words, in its own curr
   assert.equal(costs.soFar.cents, soFar);
   assert.match(costs.soFar.text, /^\$\d+\.\d\d$/);
   assert.equal(costs.groups.reduce((sum, g) => sum + g.cents, 0), soFar);
-  assert.deepEqual([costs.estimate.fee.text, costs.estimate.discount, costs.estimate.beforeTax.cents], ["$5.00", null, 500 + end]);
+  assert.deepEqual([costs.estimate.fee.text, costs.estimate.beforeTax.cents], ["$5.00", 500 + end]);
   assert.deepEqual(costs.trend.map((t) => t.words), ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]);
   assert.deepEqual([costs.lastMonth.monthWords, costs.lastMonth.text], ["October 2026", "$3.00"]);
   assert.deepEqual([costs.alert.text, costs.alert.on, costs.alert.sent], ["$10.00", true, false]);

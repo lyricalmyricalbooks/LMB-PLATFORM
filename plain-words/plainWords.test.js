@@ -61,7 +61,7 @@ const PRESS_FACING_CODE = [
   "services/connectors/connectors.js", "services/connectors/states.js", "services/connectors/klaviyo.js", "services/connectors/mailerlite.js", "services/connectors/addresses.js", "services/connectors/stallion.js", "accounts/mailchimp.js", "services/mailchimp/app.js", "services/mailchimp/client.js", "accounts/billingWords.js", "accounts/billingRoutes.js",
   "accounts/devices.js", "accounts/recovery.js", "accounts/recoveryRoutes.js", "accounts/roles.js", "accounts/routes.js", "accounts/teamSync.js",
   "help/articles.js", "help/page.js", "help/support.js", "experts/directory.js", "experts/page.js", "status/page.js", "status/summary.js", "terms/page.js", "terms/terms.js",
-  "waitlist/pricing.js", "waitlist/site.js", "waitlist/estimate.js", "waitlist/signup.js", "waitlist/domain-check.js",
+  "waitlist/site.js", "waitlist/estimate.js", "waitlist/signup.js", "waitlist/domain-check.js",
   "services/billing/billing.js", "services/billing/closing.js", "services/billing/paymentWay.js", "services/billing/plans.js",
   "services/support/inbox.js", "services/support/routes.js", "services/payments/requirements.js",
   "services/email/templates.js", "services/email/closingTemplates.js", "services/email/reputation.js",

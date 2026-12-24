@@ -45,9 +45,7 @@
 //                   app's `closedApps` entry as `problem` and tried again the next day.
 //   shopPlan        optional: write(shopId, row, { link, at }) (shopPlan.js shopPlanCopies): the shop's own copy of
 //                   its plan (code plan 6.6), written on every change once the shop's database exists
-//   live            optional: () -> live settings (services/settings.js liveSettings); the founding offer is read there
-//   foundingSeats   optional: claim(shopId, { limit, at, percentOff }) -> boolean (founding.js). Without it (or live),
-//                   no founding place is given
+//   live            optional: () -> live settings (services/settings.js liveSettings): the fee and trial days as the control room set them
 //   sleep           optional: the wait between Stripe retries (stripeRetry.js), injected by tests
 //
 // Every Stripe call that can safely be sent twice (a read, a delete, or a POST with an idempotency key) is tried again
@@ -67,7 +65,6 @@ import { planNameFr } from "../email/templatesFrPress.js";
 import { DOWNLOAD_ENDING_DAYS, closedAppSteps, downloadHolds, dropReason, keepLinkProblem, newKeepLink } from "./closedApps.js";
 import { cardWords } from "./cards.js";
 import { withRetries } from "./stripeRetry.js";
-import { ensureFoundingCoupon, foundingAmount, foundingOfferOf } from "./founding.js";
 import { createBillingHub, invoiceTax } from "./hub.js";
 import { siteUrlOf } from "../domains/names.js";
 import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents } from "./runningCost.js";
@@ -235,7 +232,7 @@ export class BillingError extends Error {
   }
 }
 
-export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, live = null, foundingSeats = null, exchange = null, sleep, now = () => Date.now() }) {
+export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, live = null, exchange = null, sleep, now = () => Date.now() }) {
   if (mode !== "test" && mode !== "live") throw new Error('billing mode must be "test" or "live"');
   // Money in words: "$5.00" in Canadian dollars, "US$5.00" in US dollars (currencies.js).
   const moneyText = (cents, currency) => moneyWords(cents, currency, settings);
@@ -303,19 +300,13 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const { plan, status, access, trialEnd, currentPeriodEnd, hasCard } = row;
     // "Cancelled" is the press's own choice: Stripe's cancel of a pay-as-you-sell plan is the switch (paymentWayState.js).
     const { cancelling: cancelAtPeriodEnd, endsAt } = planEnding(row);
-    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, percentOff: row.founding === true ? row.foundingPercentOff ?? null : null, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
+    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
   }
 
   // The shop's own platform/plan and platform/status (shopPlan.js), once its database exists.
   async function copyToShop(shopId, row) {
     if (!shopPlan || !(await auditLog.ready(shopId))) return null;
     return shopPlan.write(shopId, row, { link: accountLink(shopId), hub: `${settings.platformUrl}/api/shop-billing/`, at: at() });
-  }
-
-  /** The monthly platform fee this shop pays, its founding share taken off. */
-  function feeAfterOffer(row) {
-    const amount = ownPrice(row).amount;
-    return row.founding === true && row.foundingPercentOff ? foundingAmount(amount, row.foundingPercentOff) : amount;
   }
 
   async function rowFor(shopId) {
@@ -640,44 +631,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   }
 
   /**
-   * Gives this shop a founding place if it hasn't one and places are left (founding.js): called when the press first
-   * pays (a card saved, or pay as you sell chosen). Answers the row, marked `founding: true` when it holds a place.
-   */
-  async function claimFounding(shopId) {
-    const row = await subscriptions.get(shopId);
-    if (!row || row.founding === true) return row;
-    const percentOff = await takeFoundingPlace(shopId);
-    return percentOff === null ? row : save(shopId, { founding: true, foundingPercentOff: percentOff, foundingAt: at() }, "founding-place-given");
-  }
-
-  /**
-   * A press that held a founding place and left before paying anything gives it back, so it can go to a paying press
-   * (on by default; the control room's "give a place back" setting turns it off, and then a place once given stays).
-   */
-  async function giveBackFounding(shopId) {
-    if (!live || !foundingSeats?.release) return null;
-    if ((await live())?.foundingOffer?.giveBackUnpaid === false) return null;
-    await foundingSeats.release(shopId, { at: at() });
-    if (await registry.getShop(shopId)) await registry.updateShop(shopId, { founding: false });
-    return save(shopId, { founding: false, foundingPercentOff: null, foundingOn: null, foundingAt: null }, "founding-place-given-back");
-  }
-
-  /** One of the founding places, if the offer is on and any are left: its percent off, or null. */
-  async function takeFoundingPlace(shopId) {
-    if (!live || !foundingSeats) return null;
-    const offer = foundingOfferOf(await live());
-    if (!offer) return null;
-    const got = await foundingSeats.claim(shopId, { limit: offer.presses, at: at(), percentOff: offer.percentOff });
-    if (!got) return null;
-    if (await registry.getShop(shopId)) await registry.updateShop(shopId, { founding: true });
-    return offer.percentOff;
-  }
-
-  /**
    * A card now pays this shop's plan, from adding one (Stripe's card page) or making a saved one primary (22.3). One path,
-   * in an order that matters: the card goes on the customer and the plan, the press becomes a paying one (a founding place
-   * and its discount, 22.1) BEFORE a paused plan is reopened or a waiting first bill is paid, so that bill is already the
-   * founding price. Every Stripe call is keyed on `key`, so a retry of the same change repeats nothing.
+   * in an order that matters: the card goes on the customer and the plan BEFORE a paused plan is reopened or a waiting
+   * first bill is paid. Every Stripe call is keyed on `key`, so a retry of the same change repeats nothing.
    */
   async function cardNowPays(shopId, card, { key, what, customer = {}, subscription = {} }) {
     const row = await subscriptions.get(shopId);
@@ -685,8 +641,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     let sub = null;
     let reopened = false;
     if (row.subscriptionId && !ENDED.has(row.status)) {
-      await claimFounding(shopId);
-      await applyFounding(shopId);
       sub = await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { default_payment_method: card.id, ...subscription }, idempotencyKey: `${key}-subscription` });
       // A trial that ended without a card paused the plan: the card opens the shop again, billed from today.
       if (sub.status === "paused") {
@@ -706,15 +660,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     // pays is a safety notice, so a change they didn't make doesn't go unseen.
     await notify(shopId, reopened ? "shop-reopened" : "card-changed", { card: cardWords(card) }, `${key}-${reopened ? "reopened" : "card-changed"}`);
     return result;
-  }
-
-  /** Puts the founding coupon on the shop's running subscription, once per subscription. */
-  async function applyFounding(shopId) {
-    const row = await subscriptions.get(shopId);
-    if (row?.founding !== true || !row.subscriptionId || ENDED.has(row.status) || row.foundingOn === row.subscriptionId) return row;
-    const coupon = await ensureFoundingCoupon(call, row.foundingPercentOff ?? 25, settings.platformName);
-    await call("POST", `/v1/subscriptions/${row.subscriptionId}`, { params: { discounts: [{ coupon }] }, idempotencyKey: `founding-${row.subscriptionId}` });
-    return save(shopId, { foundingOn: row.subscriptionId }, "founding-discount-on");
   }
 
   /**
@@ -769,8 +714,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   const api = {
     ensurePrice,
     ensureCustomer,
-    claimFounding,
-    applyFounding,
     ...hub,
 
     /**
@@ -822,12 +765,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       }
       const trial = fees.trialDays > 0 && !customer.trialUsedAt;
       const starts = (existing?.starts ?? 0) + 1;
-      // With no trial the first bill is made with the plan, so a founding press's discount goes on it from the start:
-      // the place it already has, or (it pays today, so it is a paying press) one taken now (22.1).
-      let percentOff = existing?.founding === true ? existing.foundingPercentOff ?? 25 : null;
-      const newPlace = !trial && percentOff === null ? await takeFoundingPlace(shopId) : null;
-      if (newPlace !== null) percentOff = newPlace;
-      const discounts = !trial && percentOff !== null ? [{ coupon: await ensureFoundingCoupon(call, percentOff, settings.platformName) }] : null;
       const sub = await call("POST", "/v1/subscriptions", {
         params: {
           customer: customer.customerId,
@@ -837,7 +774,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           ...(trial
             ? { trial_period_days: fees.trialDays, trial_settings: { end_behavior: { missing_payment_method: "pause" } } }
             : { payment_behavior: "default_incomplete" }),
-          ...(discounts ? { discounts } : {}),
         },
         idempotencyKey: `subscription-${shopId}-${starts}`,
       });
@@ -853,14 +789,11 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
         // A second shop of an account billed in Quebec writes in French too (hub.js saveBillingDetails sets it per account).
         ...(existing?.province === undefined ? provinceOf(others, customer.customerId) : {}),
-        ...(newPlace !== null ? { founding: true, foundingPercentOff: newPlace, foundingAt: at() } : {}),
-        ...(discounts ? { foundingOn: sub.id } : {}),
       }, trial ? "trial-started" : "plan-started");
       // Every shop the account pays for (one Stripe customer, one invoice language) follows a language chosen now.
       if (chosen) for (const other of others.filter((r) => r.customerId === customer.customerId && r.shopId !== shopId && r.language !== chosen)) await save(other.shopId, { language: chosen }, null);
       await syncInvoiceLanguage(shopId);
-      // A founding press starting again keeps its place: the new subscription gets the discount too.
-      return saved.founding === true ? applyFounding(shopId) : saved;
+      return saved;
     },
 
     /** A Stripe page to add or change the card. `returnUrl` must be one of the platform's pages or this shop's admin. */
@@ -1009,8 +942,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       if (preview) return { ...move, prorated: move.prorate ? await prorated(row, plan) : null };
       if (row.plan === plan) return { ...row, changed: false };
       const changes = (row.planChanges ?? 0) + 1;
-      // Paying as they sell: the monthly cap follows the plan's price (in the same proportion, so a founding press keeps
-      // its share off); the share of each sale stays as chosen.
+      // Paying as they sell: the monthly cap follows the plan's price (in the same proportion); the
+      // share of each sale stays as chosen.
       // That holds while those terms still apply: paying as they sell, or the last month of it before monthly starts.
       const termsApply = row.payAsYouSell && (asItSells || (row.payAsYouSell.until && now() < Date.parse(row.payAsYouSell.until)));
       const terms = termsApply
@@ -1188,7 +1121,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           lastMonth: row.lastRunningCost ? { month: row.lastRunningCost.month, monthWords: monthWords(row.lastRunningCost.month), cents: row.lastRunningCost.cents, text: moneyText(row.lastRunningCost.cents, cur(row)) } : null,
           alert: { cents: Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS, text: moneyText(Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS, cur(row)) },
         },
-        founding: row.founding === true ? { percentOff: row.foundingPercentOff ?? null, price: price && row.foundingPercentOff ? moneyText(foundingAmount(price.amount, row.foundingPercentOff), price.currency) : "" } : null,
         // Only while something is owed: a problem left over from a bill voided or settled some other way doesn't linger.
         paymentProblem: OWING.has(row.status) && row.paymentProblem ? { kind: row.paymentProblem.kind, at: row.paymentProblem.at, amount: row.paymentProblem.amount ?? "", nextTry: row.paymentProblem.nextTry ?? null, pageUrl: httpsOrNull(row.paymentProblem.pageUrl) } : null,
         canPayNow: OWING.has(row.status) && Boolean(row.hasCard),
@@ -1288,7 +1220,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
      * Pay what you use (runningCost.js): last month's running cost goes on each paying shop's next bill as its own line,
      * "Running cost, October 2026". `costs` is { [shopId]: cents } for the whole of `month` (meters or the billing
      * export, read by the job). Only the part of the month the plan was paid for is charged (a trial month costs
-     * nothing), never the platform fee's founding share (the line isn't discountable). Safe to run every day: a month
+     * nothing), never a share of the platform fee (the line isn't discountable). Safe to run every day: a month
      * once billed is kept on the billing record and Stripe's idempotency key stops a second line.
      */
     async billRunningCosts({ month, costs = {} }) {
@@ -1500,7 +1432,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         if (paced === null && !Number.isInteger(soFar[row.shopId])) continue;
         const limit = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
         if (limit <= 0) continue;
-        const fee = row.plan ? feeAfterOffer(row) : 0;
+        const fee = row.plan ? ownPrice(row).amount : 0;
         const currency = cur(row);
         if (currency !== home && !rates.has(currency)) rates.set(currency, exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null);
         const rate = currency === home ? 1 : rates.get(currency);
@@ -1571,10 +1503,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const rate = currency === home ? 1 : exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null;
       const alertCents = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
       const fee = row.plan ? ownPrice(row).amount : 0;
-      const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, feeAfterCents: row.plan ? feeAfterOffer(row) : 0, rate, alertCents, paidFrom: row.trialEnd });
+      const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, paidFrom: row.trialEnd });
       return trackerAnswer(figures, {
         currency, money: (cents) => moneyText(cents, currency), plusTax: tax, updatedAt: record?.updatedAt ?? null,
-        percentOff: row.founding === true ? row.foundingPercentOff ?? null : null, alertSent: row.costAlert?.sentFor === month,
+        alertSent: row.costAlert?.sentFor === month,
       });
     },
 
@@ -1689,7 +1621,6 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           await notify(shopId, "card-needed", {}, event.id);
         } else if (event.type === "customer.subscription.deleted") {
           await notify(shopId, "subscription-ended", {}, event.id);
-          if (saved.founding === true && !saved.paidOnce) await giveBackFounding(shopId);
         }
         return saved.status;
       }

@@ -5,7 +5,7 @@
 //
 // The terms live on the shop's registry row, written by services/billing (paymentWay.js) when the press chooses:
 //   payAsYouSell: { basisPoints, capMinor, currency, from, until? }
-//     basisPoints  the share, in hundredths of a percent (200 = 2%), after any founding discount
+//     basisPoints  the share, in hundredths of a percent (200 = 2%)
 //     capMinor     the most taken in one billing month, in the plan's currency (cents): the plan's monthly price
 //     from         when fees start (the end of the trial or of the month already paid); billing months count from it
 //     until        when the press goes back to monthly; no fee from then on

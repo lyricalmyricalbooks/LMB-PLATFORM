@@ -542,7 +542,7 @@
 .rp.cl .cr-incident-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--cl-alert); color: var(--cl-on-tile); font: 600 12px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
 .rp.cl .cr-incident-pill:hover { opacity: 0.9; }
 
-/* ── Saved views, Founding progress bar, Pipes strip, Shortcuts modal & 44px phone tap compliance (P1-P6) ───── */
+/* ── Saved views, Pipes strip, Shortcuts modal & 44px phone tap compliance (P1-P6) ───── */
 .rp.cl .cr-saved-views { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; max-width: 100%; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
 .rp.cl .cr-saved-group { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .rp.cl .cr-saved-pill { flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 12px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
@@ -994,7 +994,7 @@
 /* Page tops line up on every page: one line of description at desktop width, so tabs and tiles start at the same height. */
 .rp.cl section[data-page] .rp-page-header .rp-page-desc { max-width: 112ch; }
 
-/* Deep polish: Pricing & rules reads as three calm groups (who can sign up, prices, the founding offer), the number boxes line up, and the switches are real switches. */
+/* Deep polish: Pricing & rules reads as calm groups (who can sign up, prices), the number boxes line up, and the switches are real switches. */
 .rp.cl #settings-form .rp-card-body { padding: 28px; gap: 24px; }
 .rp.cl .cr-switch-list { gap: 0; padding: 0 0 14px; border-bottom: 0; }
 .rp.cl .cr-switch-list .rp-field { display: grid; gap: 2px; padding: 14px 0; border-top: var(--rp-hair) solid var(--rp-divider); }
@@ -1713,10 +1713,6 @@
 .rp.cl .cr-each-bar { display: flex; height: 14px; overflow: hidden; border-radius: 7px; background: var(--cl-track); }
 .rp.cl .cr-each-bar i[data-part="keep"] { background: var(--cl-mint); }
 .rp.cl .cr-each-bar i[data-part="cost"] { background: var(--cl-apricot); }
-.rp.cl .cr-places { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; max-width: 380px; margin-top: 18px; }
-.rp.cl .cr-places i { aspect-ratio: 1; border-radius: 7px; background: var(--cl-track); }
-.rp.cl .cr-places i[data-taken] { background: var(--rp-primary); }
-.rp.cl .cr-places + * { margin-top: 20px; }
 .rp.cl #money-numbers > .cr-boards-stack { margin-top: 12px; }
 
 /* Costs, tax, prices. */
@@ -1731,7 +1727,6 @@
 .rp.cl .cr-tax-meter p { margin: 7px 0 0; font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .rp.cl #settings-fields .cr-board-tile > :is(.cr-form-grid, .rp-field) { margin-top: 18px; }
 .rp.cl #settings-fields .cr-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; padding: 0; border: 0; }
-.rp.cl #settings-fields .cr-boards .cr-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rp.cl #settings-fields .cr-form-grid .rp-label { display: block; min-height: 0; }
 .rp.cl #settings-fields .cr-form-grid .rp-field { align-content: start; }
 .rp.cl #settings-fields .rp-check { font: 600 15px/1.4 var(--rp-font-body); }
@@ -1871,7 +1866,7 @@
   .rp.cl .cr-ceiling { flex-direction: column; align-items: stretch; }
   .rp.cl .cr-ceiling .rp-btn { justify-content: center; }
   .rp.cl .cr-tax { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .rp.cl #settings-fields .cr-form-grid, .rp.cl #settings-fields .cr-boards .cr-form-grid, .rp.cl .cr-problem-form .cr-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .rp.cl #settings-fields .cr-form-grid, .rp.cl .cr-problem-form .cr-form-grid { grid-template-columns: minmax(0, 1fr); }
   .rp.cl .cr-strips li { grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px 12px; padding: 13px 0; }
   .rp.cl .cr-strip-days { grid-column: 1 / -1; order: 5; gap: 3px; }
   .rp.cl .cr-strip-days i { height: 20px; border-radius: 4px; }

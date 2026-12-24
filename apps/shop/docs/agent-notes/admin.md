@@ -1104,12 +1104,11 @@ Help best practices (14 Nov): answers for the page Help was opened from come fir
 Settings › Billing › **Running costs** (`RunningCosts.tsx`, `runningCosts.css`; words in `platformBilling.ts`:
 `billEstimate`, `trendWords`, `alertWords`, `moneyLike`). It asks the platform's billing door for `costs`
 (`services/billing/costTracker.js` + `billing.costTracker`, the same meters and straight-line estimate as the heads-up
-email) and only lays the answer out: So far (mint), By month end (apricot), the month's bill (fee, founding discount on
-the fee only, running cost, tax at the rate of the next bill's `cents`), Where it goes (five plain groups that add up to
+email) and only lays the answer out: So far (mint), By month end (apricot), the month's bill (fee, running
+cost, tax at the rate of the next bill's `cents`), Where it goes (five plain groups that add up to
 the total), Month by month (billed months, this month dashed as the estimate) and the email-me amount with an on-track
 line. Nothing measured yet, or a failed read, falls back to the three plain facts. No Home tile: the v4 Home has no
-slot for one. Fixture: `admin-fixture.html?plan=open&page=settings/billing` (`&costs=over|new|trial`, `&cur=usd`,
-`&founding=1`). Control room: Costs › Each shop's use › "Owner sees so far".
+slot for one. Fixture: `admin-fixture.html?plan=open&page=settings/billing` (`&costs=over|new|trial`, `&cur=usd`). Control room: Costs › Each shop's use › "Owner sees so far".
 **Records by the day + heads-up alert (14 November 2026):** Shop records is the shop's share of the shared database
 (`services/usage` `databaseUsage` reads Firestore's own figures, `shareDatabase` splits them by each shop's other use, the
 same split reconciliation gives), so it is no longer $0 until the month closes. So far / month end come from `monthPace`

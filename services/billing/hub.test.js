@@ -1,4 +1,4 @@
-// The billing hub's server side (code plan 22.1-22.5) against a pretend Stripe: the founding offer given for real, saved
+// The billing hub's server side (code plan 22.1-22.5) against a pretend Stripe: saved
 // cards, billing details with a GST/HST number, the next bill, paying a declined bill now, the bank asking to confirm a
 // payment, a payment recovered, and Stripe calls tried again when Stripe is briefly out of reach.
 import { TIERED_PRICES_ENV } from "./fakes.js";
@@ -6,8 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBilling } from "./billing.js";
 import { createPaymentWay } from "./paymentWay.js";
-import { fakeBillingStores, fakeBillingStripe, fakeFoundingSeats, fakePlatformEmail } from "./fakes.js";
-import { foundingCouponId, foundingOfferOf } from "./founding.js";
+import { fakeBillingStores, fakeBillingStripe, fakePlatformEmail } from "./fakes.js";
 import { addressOf, taxNumberOf } from "./hub.js";
 import { retryable, safeToRepeat, withRetries } from "./stripeRetry.js";
 import { BillingError } from "./billing.js";
@@ -20,19 +19,18 @@ const SECRET = "whsec_hub_test";
 const NOW = 1_800_000_000_000;
 const ACCOUNT = { accountId: "acct-owner-1", email: "owner@example.com", name: "Ada" };
 
-function make({ presses = 25, percentOff = 25, tax = false } = {}) {
+function make({ tax = false } = {}) {
   const stripe = fakeBillingStripe({ clock: () => NOW / 1000 });
   const stores = fakeBillingStores();
   const registry = fakeRegistry();
   const auditLog = fakeAuditLog();
   const email = fakePlatformEmail();
-  const seats = fakeFoundingSeats();
   // Like liveSettings: the environment's settings with the control room's changes on top.
-  const live = async () => ({ ...platformSettings(TIERED_PRICES_ENV), payAsYouSell: { basisPoints: 200 }, foundingOffer: { percentOff, presses } });
+  const live = async () => ({ ...platformSettings(TIERED_PRICES_ENV), payAsYouSell: { basisPoints: 200 } });
   const waits = [];
   const billing = createBilling({
     stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake", live: null } }),
-    mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...stores, registry, auditLog, email, webhookSecrets: [SECRET], tax, live, foundingSeats: seats,
+    mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...stores, registry, auditLog, email, webhookSecrets: [SECRET], tax, live,
     sleep: async (ms) => void waits.push(ms), now: () => NOW,
   });
   let n = 0;
@@ -48,69 +46,15 @@ function make({ presses = 25, percentOff = 25, tax = false } = {}) {
     const { url } = await billing.cardLink({ shopId, returnUrl: "https://platform.example/account/billing?shop=" + shopId });
     return event("checkout.session.completed", stripe.completeSetup(url.split("/").pop(), card));
   };
-  return { stripe, stores, registry, auditLog, email, seats, billing, event, start, addCard, waits, live };
+  return { stripe, stores, registry, auditLog, email, billing, event, start, addCard, waits, live };
 }
 
-test("the first card makes a press a founding one: a place is taken and 25% comes off every bill, for good", async () => {
-  const { billing, stripe, stores, registry, seats, start, addCard } = make();
-  await start();
-  assert.equal(seats.rows.size, 0, "a trial alone isn't paying yet");
-  await addCard();
-  const row = stores.subscriptions.rows.get("moth-press");
-  assert.equal(row.founding, true);
-  assert.equal(row.foundingPercentOff, 25);
-  assert.equal((await registry.getShop("moth-press")).founding, true);
-  const sub = stripe.world.subscriptions.get(row.subscriptionId);
-  assert.equal(sub.coupon, foundingCouponId(25));
-  assert.deepEqual(stripe.world.coupons.get("colophon_founding_25"), { id: "colophon_founding_25", percent_off: 25, duration: "forever", name: "Colophon founding press (25% off)" });
-  const status = await billing.status("moth-press");
-  assert.deepEqual(status.founding, { percentOff: 25, price: "$29.25" });
-
-  // A second card, or the same event again, never takes a second place or a second coupon call.
-  const couponCalls = () => stripe.requests.filter((r) => r.path === "/v1/coupons" && r.method === "POST").length;
-  await billing.applyFounding("moth-press");
-  assert.equal(couponCalls(), 1);
-  assert.equal(seats.rows.size, 1);
-});
-
-test("once the founding places are gone, the next paying press pays the full price", async () => {
-  const { stores, seats, start, addCard, stripe } = make({ presses: 1 });
-  await start("first-press", { accountId: "a1", email: "one@example.com" });
-  await start("second-press", { accountId: "a2", email: "two@example.com" });
-  await addCard("first-press");
-  await addCard("second-press");
-  assert.equal(stores.subscriptions.rows.get("first-press").founding, true);
-  assert.equal(stores.subscriptions.rows.get("second-press").founding, undefined);
-  assert.equal(seats.rows.size, 1);
-  assert.equal(stripe.world.subscriptions.get(stores.subscriptions.rows.get("second-press").subscriptionId).coupon ?? null, null);
-});
-
-test("the founding offer turned off in the settings gives no place", async () => {
-  const { stores, start, addCard } = make({ percentOff: 0 });
-  await start();
-  await addCard();
-  assert.equal(stores.subscriptions.rows.get("moth-press").founding, undefined);
-  assert.equal(foundingOfferOf({ foundingOffer: { percentOff: 25, presses: 0 } }), null);
-});
-
-test("choosing pay as you sell makes a press paying too: a founding place, with 25% off the share and the cap", async () => {
-  const { billing, stores, registry, auditLog, seats, start, live, stripe } = make();
-  await start();
-  const paymentWay = createPaymentWay({ stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake" } }), mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...stores, registry, auditLog, billing, live, now: () => NOW });
-  await paymentWay.switchPaymentWay({ shopId: "moth-press", to: "payAsYouSell" });
-  assert.equal(seats.rows.size, 1);
-  assert.equal(stores.subscriptions.rows.get("moth-press").founding, true);
-  const terms = (await registry.getShop("moth-press")).payAsYouSell;
-  assert.deepEqual([terms.basisPoints, terms.capMinor], [150, 2925]);
-});
-
-test("a stockroom-only press asking for pay as you sell is refused without taking a founding place", async () => {
-  const { billing, stores, registry, auditLog, seats, live, stripe } = make();
+test("a stockroom-only press asking for pay as you sell is refused", async () => {
+  const { billing, stores, registry, auditLog, live, stripe } = make();
   await registry.createShop("store-only", { shopId: "store-only", plan: "stockroom", ownerEmail: ACCOUNT.email });
   await billing.startTrial({ account: ACCOUNT, shopId: "store-only", pressName: "Store", plan: "stockroom" });
   const paymentWay = createPaymentWay({ stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake" } }), mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...stores, registry, auditLog, billing, live, now: () => NOW });
   await assert.rejects(paymentWay.switchPaymentWay({ shopId: "store-only", to: "payAsYouSell" }), /stockroom on its own/);
-  assert.equal(seats.rows.size, 0);
 });
 
 test("saved cards: primary first, another made primary pays the plan, and the primary can't be removed", async () => {
@@ -186,14 +130,14 @@ test("billing details refuse what can't be right, in plain words", async () => {
   assert.deepEqual(taxNumberOf("123456789-rt-0001", BillingError), { type: "ca_gst_hst", value: "123456789RT0001" });
 });
 
-test("the next bill: date, lines, the founding discount and the total; none once cancelled", async () => {
+test("the next bill: date, lines and the total; none once cancelled", async () => {
   const { billing, start, addCard } = make();
   await start();
   await addCard();
   const bill = await billing.upcomingBill("moth-press");
   assert.equal(bill.subtotal, "$39.00");
-  assert.equal(bill.discount, "$9.75");
-  assert.equal(bill.total, "$29.25");
+  assert.equal(bill.discount, "");
+  assert.equal(bill.total, "$39.00");
   assert.equal(bill.lines.length, 1);
   assert.ok(bill.date);
   await billing.cancel({ shopId: "moth-press" });
@@ -312,7 +256,7 @@ test("the card page may come back to this shop's own admin, but not another shop
 
 // The fresh-eyes review's cases (22.1-22.5): each was a real way for a press to pay too much, get stuck or see the wrong thing.
 
-test("a founding press whose trial ended without a card pays the founding price on the bill that reopens the shop", async () => {
+test("a shop whose trial ended without a card pays the full price on the bill that reopens it", async () => {
   const { stripe, stores, event, start, addCard, email } = make();
   await start();
   const subId = stores.subscriptions.rows.get("moth-press").subscriptionId;
@@ -326,24 +270,20 @@ test("a founding press whose trial ended without a card pays the founding price 
   assert.match(email.list().find((m) => m.kind === "shop-reopened").data.card, /ending/);
   const sub = stripe.world.subscriptions.get(subId);
   assert.equal(sub.status, "active");
-  assert.equal(stripe.world.invoices.get(sub.latest_invoice).total, 2925, "$39 less 25%, on the very first bill");
-  assert.equal(stores.subscriptions.rows.get("moth-press").founding, true);
+  assert.equal(stripe.world.invoices.get(sub.latest_invoice).total, 3900);
 });
 
-test("a shop started without a trial gets the founding price on its first bill", async () => {
+test("a shop started without a trial pays the full price on its first bill", async () => {
   const { stripe, stores, start, addCard } = make();
   await start("moth-press");
   await start("press-two"); // the account's trial is used, so this plan waits for its first payment
   const row = stores.subscriptions.rows.get("press-two");
   assert.equal(row.status, "incomplete");
-  assert.equal(row.founding, true);
   const sub = stripe.world.subscriptions.get(row.subscriptionId);
-  assert.equal(stripe.world.invoices.get(sub.latest_invoice).total, 2925);
-  await addCard("press-two");
-  assert.equal(stores.subscriptions.rows.get("press-two").foundingOn, row.subscriptionId);
+  assert.equal(stripe.world.invoices.get(sub.latest_invoice).total, 3900);
 });
 
-test("making a saved card primary on a paused shop reopens it and makes it a founding press, like adding a card", async () => {
+test("making a saved card primary on a paused shop reopens it, like adding a card", async () => {
   const { billing, stripe, stores, event, start, addCard } = make();
   await start("moth-press");
   await addCard("moth-press", "pm_card_visa");
@@ -355,8 +295,6 @@ test("making a saved card primary on a paused shop reopens it and makes it a fou
   assert.deepEqual(await billing.makePrimary({ shopId: "press-two", cardId: "pm_card_visa" }), { changed: true });
   const after = stores.subscriptions.rows.get("press-two");
   assert.equal(after.status, "active");
-  assert.equal(after.founding, true);
-  assert.equal(stripe.world.subscriptions.get(two.subscriptionId).coupon, foundingCouponId(25));
   assert.equal(stripe.world.subscriptions.get(two.subscriptionId).default_payment_method, "pm_card_visa");
 });
 
@@ -430,22 +368,6 @@ test("the bank's confirm email opens Stripe's page for that bill", async () => {
   assert.equal(sent.data.link, invoice.hosted_invoice_url);
 });
 
-test("the control room counts a founding press at its founding price", async () => {
-  const { registry, start, addCard } = make();
-  await start();
-  await addCard();
-  assert.equal((await registry.getShop("moth-press")).billing.percentOff, 25);
-});
-
-test("a switch to pay as you sell that Stripe refuses takes no founding place", async () => {
-  const { billing, stores, registry, auditLog, seats, start, live, stripe } = make();
-  await start();
-  const paymentWay = createPaymentWay({ stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake" } }), mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...stores, registry, auditLog, billing, live, now: () => NOW });
-  stripe.world.failOnce = /^POST \/v1\/subscriptions\//;
-  await assert.rejects(paymentWay.switchPaymentWay({ shopId: "moth-press", to: "payAsYouSell" }));
-  assert.equal(seats.rows.size, 0);
-});
-
 test("the Billing page is told when the paying card runs out within a month, or has", async () => {
   const { billing, stripe, stores, start, addCard } = make();
   await start();
@@ -458,44 +380,6 @@ test("the Billing page is told when the paying card runs out within a month, or 
   assert.deepEqual((await billing.status("moth-press")).cardRunsOut, { ends: "2027-01-31T23:59:59.999Z", expired: false });
   stores.subscriptions.rows.get("moth-press").card = { ...stores.subscriptions.rows.get("moth-press").card, expMonth: 12, expYear: 2026 };
   assert.equal((await billing.status("moth-press")).cardRunsOut.expired, true);
-});
-
-test("a founding press that leaves before paying anything gives its place back; one that paid keeps it", async () => {
-  const { stripe, stores, registry, seats, event, start, addCard } = make({ presses: 1 });
-  await start("moth-press", { accountId: "a1", email: "one@example.com" });
-  await addCard("moth-press");
-  assert.equal(seats.rows.size, 1);
-  const subId = stores.subscriptions.rows.get("moth-press").subscriptionId;
-  stripe.world.subscriptions.get(subId).status = "canceled";
-  await event("customer.subscription.deleted", stripe.subscription(subId));
-  assert.equal(seats.rows.size, 0, "the place is free for the next paying press");
-  assert.equal(stores.subscriptions.rows.get("moth-press").founding, false);
-  assert.equal((await registry.getShop("moth-press")).founding, false);
-
-  await start("press-two", { accountId: "a2", email: "two@example.com" });
-  await addCard("press-two");
-  const two = stores.subscriptions.rows.get("press-two");
-  await event("invoice.paid", stripe.addInvoice(two.subscriptionId, { amount_paid: 2925 }));
-  stripe.world.subscriptions.get(two.subscriptionId).status = "canceled";
-  await event("customer.subscription.deleted", stripe.subscription(two.subscriptionId));
-  assert.equal(seats.rows.has("press-two"), true, "a press that paid keeps its place for good");
-});
-
-test("with 'give a place back' turned off in the control room, a place once given stays", async () => {
-  const t = make();
-  const live = async () => ({ ...DEFAULT_SETTINGS, foundingOffer: { percentOff: 25, presses: 25, giveBackUnpaid: false } });
-  const billing = createBilling({
-    stripe: createStripeApi({ fetch: t.stripe.fetch, keys: { test: "sk_test_fake", live: null } }),
-    mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...t.stores, registry: t.registry, auditLog: t.auditLog, email: t.email, webhookSecrets: [SECRET], live, foundingSeats: t.seats, sleep: async () => {}, now: () => NOW,
-  });
-  await t.registry.createShop("moth-press", { shopId: "moth-press", projectId: "moth-press", plan: "both", ownerEmail: ACCOUNT.email });
-  await billing.startTrial({ account: ACCOUNT, shopId: "moth-press", pressName: "Moth Press", plan: "both" });
-  await billing.claimFounding("moth-press");
-  const subId = t.stores.subscriptions.rows.get("moth-press").subscriptionId;
-  t.stripe.world.subscriptions.get(subId).status = "canceled";
-  const rawBody = JSON.stringify({ id: "evt_off", type: "customer.subscription.deleted", livemode: false, created: NOW / 1000 + 50, data: { object: t.stripe.subscription(subId) } });
-  await billing.handleEvent({ headers: { "Stripe-Signature": signatureHeader(SECRET, rawBody, NOW / 1000) }, rawBody });
-  assert.equal(t.seats.rows.size, 1);
 });
 
 test("a Quebec billing address sets the province on every shop the account pays for, and on its next new shop", async () => {

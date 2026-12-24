@@ -29,11 +29,11 @@ const PLAN_NAMES: Record<string, string> = { both: "Shop and stockroom", shop: "
 /** What Create my shop makes, for each plan. */
 export const PLAN_MAKES: Record<string, string> = { both: "your website and your stockroom", shop: "your website", stockroom: "your stockroom" };
 
-/** The plan's name and monthly price, as the platform lists them (founding price first when there is one). */
+/** The plan's name and monthly price, as the platform lists them. */
 export function planLine(press: SetupPress, plans: PlanList | null): string {
   const offer = plans?.plans.find((p) => p.plan === press.plan);
   const name = offer?.name ?? PLAN_NAMES[press.plan] ?? "";
-  const price = offer ? offer.foundingPriceText ?? offer.priceText : "";
+  const price = offer?.priceText ?? "";
   return price ? `${name} · ${price} a month + running cost` : name;
 }
 
@@ -78,7 +78,7 @@ export function priceWords(press: SetupPress, plans: PlanList | null): string {
   // One plan for every shop (10 November 2026): its fee, plus what the shop costs to run.
   const offer = plans?.plans.find((p) => p.plan === "both");
   if (!plans || !offer) return "Nothing is charged today.";
-  const price = offer.foundingPriceText ?? offer.priceText;
+  const price = offer.priceText;
   const tax = plans.plusTax ? " plus tax" : "";
   // Billing gives one free trial per account, so a second press may get none: "your first shop".
   return plans.trialDays > 0

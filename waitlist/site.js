@@ -3,7 +3,7 @@
 // says so when making new shops is paused, and works the menu, the Helper's examples and the bill estimator.
 import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
 import { EMAIL } from "./frontPage.js";
-import { amounts, foundingText, loadPlans, statusOf } from "./pricing.js";
+import { amounts, loadPlans, statusOf } from "./pricing.js";
 
 const french = document.documentElement.lang === "fr-CA";
 const t = (en, fr) => (french ? fr : en);
@@ -41,9 +41,6 @@ function showPrices(plans) {
   for (const spot of document.querySelectorAll("[data-price]")) if (words[spot.dataset.price]) spot.textContent = words[spot.dataset.price];
   for (const bar of document.querySelectorAll("[data-bar]")) if (shares[bar.dataset.bar] !== undefined) bar.style.setProperty("--r", shares[bar.dataset.bar]);
   if (Number.isInteger(plans.trialDays) && plans.trialDays > 0) for (const spot of document.querySelectorAll("[data-days]")) spot.textContent = plans.trialDays;
-  const founding = document.querySelector("[data-founding]");
-  const offer = foundingText(plans, french);
-  if (founding && offer) Object.assign(founding, { textContent: offer, hidden: false });
   if ($("estimate") && plans.fees) import("./estimate.js").then(({ mountEstimate }) => {
     $("own").hidden = !mountEstimate($("estimate"), plans.fees, french ? "fr-CA" : "en-CA", { currency: plans.currency, examples: plans.usage?.examples });
   });

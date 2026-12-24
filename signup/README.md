@@ -67,7 +67,7 @@ behind `/api` in the platform project:
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/plans` | anyone | the plans, prices, trial length and product name; `signupOpen`, the founding price (only when `foundingOffer.percentOff` is set), pay as you sell under the shop and both plans (only when `payAsYouSell.basisPoints` is over 0, capped at the plan's price) and the terms version |
+| `GET /api/plans` | anyone | the plans, prices, trial length and product name; `signupOpen`, pay as you sell under the shop and both plans (only when `payAsYouSell.basisPoints` is over 0, capped at the plan's price) and the terms version |
 | `POST /api/signup/address` | signed in | `{ pressName? , address? }`: the web address preview, free or not, with plain words |
 | `POST /api/signin-link` | anyone | emails a sign-in link; the same answer for any address; five an hour per address |
 | `POST /api/signup` | signed in, confirmed email | starts the trial (services/billing) and queues the shop |
@@ -118,7 +118,7 @@ one transaction: a double click gets the first shop back, an account can't pass 
 never take an address already in use, even one of the same account's.
 
 Sign-up reads the control room's `liveSettings({ env, store })` (services/settings.js) through `live.js`: whether sign-up
-is open, the daily cap, the founding offer and pay as you sell, with the control room's saved changes on top.
+is open, the daily cap and pay as you sell, with the control room's saved changes on top.
 
 ## The shop maker from sign-up (`shopMaker.js`, plan 2.6)
 

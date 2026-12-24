@@ -472,7 +472,6 @@ html.cp-page { background: var(--rp-canvas); }
 .cp-table-wrap { overflow-x: auto; }
 
 /* ── Waitlist: the marks the page's tests read, and the plan sheets pricing.js makes ──────────────────────────── */
-.cp .founding { display: inline-block; margin: 0 0 16px; padding: 8px 14px; border-radius: 999px; background: var(--cl-mint); color: var(--cl-on-tile); font-weight: 600; font-size: 14px; }
 .cp .plan .price { margin: 6px 0 2px; font: 400 15px/1 var(--rp-font-body); color: var(--rp-text-subtle); letter-spacing: 0; }
 .cp .plan .price strong { font: 600 44px/1 var(--rp-font-display); letter-spacing: -0.03em; color: var(--rp-text); font-variant-numeric: tabular-nums; margin-right: 4px; }
 .cp .plan .price s { margin-right: 6px; }

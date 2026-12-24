@@ -1,16 +1,14 @@
 // Money, this month (control-room/README.md "Redesign four", step 3): what each shop pays beside what it costs to run,
 // what that leaves, and every shop's bills in one list. Read only.
 //
-//   GET /api/control/money-month   the month's figures: kept, running costs, billed, not paid yet, each paying shop,
-//                                  and the founding places
+//   GET /api/control/money-month   the month's figures: kept, running costs, billed, not paid yet, each paying shop
 //   GET /api/control/bills         every shop's bills over the last 12 months, newest first, from Stripe
 //
-// What a shop pays is its plan's price less its own discount, plus last month's running cost passed on at cost
+// What a shop pays is its plan's price, plus last month's running cost passed on at cost
 // (today.js monthlyCents), so what it leaves is the price alone. Another currency is never added to the home one: those
 // shops have their own total. Test shops never count.
 import { ControlError, adminOf } from "./controlRoom.js";
 import { PAYING, PAYMENT_PROBLEM, billingCurrency, monthlyCents } from "./today.js";
-import { summarizePricingAudit } from "./pricingAudit.js";
 
 const DAY = 86_400_000;
 /** How far back the Bills tab reads. */
@@ -28,17 +26,14 @@ export function moneyMonth({ rows = [], settings, now = new Date() }) {
     return {
       shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, currency: billingCurrency(row, settings),
       pays, costs, keeps: pays - costs, unpaid: PAYMENT_PROBLEM.has(row.billing.status),
-      percentOff: Number(row.billing.percentOff) > 0 ? Number(row.billing.percentOff) : 0,
     };
   }).sort((a, b) => b.pays - a.pays || a.name.localeCompare(b.name));
   const total = (list) => list.reduce((t, s) => ({ billed: t.billed + s.pays, running: t.running + s.costs, kept: t.kept + s.keeps, unpaid: t.unpaid + (s.unpaid ? s.pays : 0), shops: t.shops + 1 }), { billed: 0, running: 0, kept: 0, unpaid: 0, shops: 0 });
   const others = {};
   for (const code of new Set(shops.map((s) => s.currency))) if (code !== home) others[code] = total(shops.filter((s) => s.currency === code));
-  const { founding } = summarizePricingAudit({ rows: mine, settings, now });
   return {
     currency: home, ...total(shops.filter((s) => s.currency === home)), others, shops,
     trials: mine.filter((row) => row.billing?.status === "trialing").length,
-    founding: { active: founding.active, percentOff: founding.percentOff, limit: founding.limit, taken: founding.claimed },
   };
 }
 

@@ -159,9 +159,7 @@ export function PlanPage({ plan }: Hub) {
   const badge = statusBadge(billing);
   // Closed, not just "Stripe's plan ended": a press paying as they sell has no plan running and is open.
   const ended = billing.access === "closed";
-  const price = billing.founding?.price
-    ? <><s className="rp-hint">{billing.price}</s> {priceWords(billing, billing.founding.price)}<span style={{ display: "block", marginTop: 6 }}><StatusBadge tone="success">Founding: {billing.founding.percentOff}% off the fee for good</StatusBadge></span></>
-    : priceWords(billing);
+  const price = priceWords(billing);
 
   // The dates go on the tile; anything unusual (an app closing, a closed app's records, the emails' language) under it.
   const when: Array<[string, ReactNode]> = [], facts: Array<[string, ReactNode]> = [];
@@ -426,7 +424,7 @@ export function BillingPage({ plan }: Hub) {
               <p className="rp-btile-big">{bill.total}</p>
               <dl className="st-bill">
                 {bill.lines.map((line) => <div key={line.words}><dt>{line.words}</dt><dd>{line.amount}</dd></div>)}
-                {bill.discount && <div><dt>Founding discount</dt><dd>−{bill.discount}</dd></div>}
+                {bill.discount && <div><dt>Discount</dt><dd>−{bill.discount}</dd></div>}
                 {bill.tax ? <div><dt>Tax</dt><dd>{bill.tax}</dd></div> : billing.plusTax ? <div data-long=""><dt>Tax</dt><dd>Added when the bill is made</dd></div> : null}
               </dl>
             </>}

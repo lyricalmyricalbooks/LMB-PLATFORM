@@ -25,7 +25,6 @@ export type PlatformPlan = {
   /** Where the admin's own Plan and Billing pages call the platform (code plan 22.3), and this shop's id there. */
   hub: string | null;
   shopId: string | null;
-  founding: boolean;
   closing: { stage: string; closedAt: string | null; downloadUntil: string | null; deleteAfter: string | null } | null;
   // A plan change in progress: an app being set up, or one that closes at the end of the month already paid for.
   changing: { adding: PlanApp[]; closing: { apps: PlanApp[]; at: string | null } | null } | null;
@@ -71,7 +70,6 @@ export function parsePlatformPlan(raw: any): PlatformPlan | null {
     link: httpsLink(raw.link),
     hub: httpsLink(raw.hub),
     shopId: typeof raw.shopId === "string" && /^[a-z0-9][a-z0-9-]{0,62}$/.test(raw.shopId) ? raw.shopId : null,
-    founding: raw.founding === true,
     closing,
     changing: parseChanging(raw.changing),
     seasonPause: access === "paused" && time(raw.seasonPause?.resumeAt) ? { resumeAt: raw.seasonPause.resumeAt } : null,

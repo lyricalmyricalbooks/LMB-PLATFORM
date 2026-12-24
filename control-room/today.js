@@ -3,7 +3,7 @@
 // server.
 //
 // Monthly income counts each paying shop at its plan's price (the row's `billing.amount` when billing keeps one, else
-// today's price from the settings), less its own discount (`billing.percentOff`, the founding offer), plus the running
+// today's price from the settings), plus the running
 // cost last billed (`billing.lastRunningCost`, pay what you use). A trial, a paused
 // or a closed plan counts nothing; a shop whose card is being retried still counts, and shows under failed payments.
 import { shopHealth, shopProblems } from "./controlRoom.js";
@@ -66,10 +66,9 @@ export function monthlyCents(row, settings) {
   // A press billed in US dollars pays the US fee (services/billing/currencies.js); the cents are in its own currency.
   const table = billingCurrency(row, settings) === "USD" && String(settings.currency ?? "CAD").toUpperCase() !== "USD" ? settings.usdPrices ?? settings.prices : settings.prices;
   const price = Number.isInteger(billing.amount) ? billing.amount : table?.[plan] ?? 0;
-  const off = Number.isFinite(billing.percentOff) ? Math.min(Math.max(billing.percentOff, 0), 100) : 0;
-  // Pay what you use: last month's running cost rides on this month's bill, at cost (never discounted).
+  // Pay what you use: last month's running cost rides on this month's bill, at cost.
   const running = Number.isInteger(billing.lastRunningCost?.cents) ? Math.max(0, billing.lastRunningCost.cents) : 0;
-  return Math.round(price * (1 - off / 100)) + running;
+  return price + running;
 }
 
 /**

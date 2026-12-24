@@ -70,7 +70,7 @@ export function buildTestShopEmailPreviews(row, { settings = null, now = new Dat
       previewText: "Add a card or choose pay as you sell so your shop stays open.",
       bodyLines: [
         `Your 14-day free trial for ${pressName} ends in 2 days.`,
-        `Choose Monthly (${money(375)} with your founding discount) or Pay as you sell (1.5% only when you make a sale).`,
+        `Choose Monthly (${money(500)} plus running cost) or Pay as you sell (2% only when you make a sale).`,
         "If you're not ready yet, nothing is deleted — your shop simply pauses until you add a card.",
       ],
       ctaLabel: "Open Plan & billing",

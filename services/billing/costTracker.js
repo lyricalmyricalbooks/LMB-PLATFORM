@@ -79,12 +79,12 @@ export function taxOn(cents, { taxCents, beforeTaxCents } = {}) {
  *   month       "2026-11", the month `now` (ms) is in
  *   record      the shop's meter record for the month so far, or null when nothing is measured yet
  *   history     { [month]: cents } of earlier months' running cost as billed (billing's `runningCosts`)
- *   feeCents    the monthly platform fee before the founding offer; `feeAfterCents` after it
+ *   feeCents    the monthly platform fee
  *   rate        home currency to the press's currency (1 at home); null when it isn't known yet
  *   alertCents  the amount the press asked to be told about (0 = off)
  *   paidFrom    when the plan starts being paid for (the trial's end): a trial month costs nothing
  */
-export function trackerFigures({ month, now, record = null, history = {}, feeCents = 0, feeAfterCents = feeCents, rate = 1, alertCents = DEFAULT_ALERT_CENTS, paidFrom = null }) {
+export function trackerFigures({ month, now, record = null, history = {}, feeCents = 0, rate = 1, alertCents = DEFAULT_ALERT_CENTS, paidFrom = null }) {
   const { start, end } = monthBounds(month);
   const days = Math.round((end - start) / DAY);
   const day = Math.min(days, Math.max(1, Math.ceil((now - start) / DAY)));
@@ -97,8 +97,7 @@ export function trackerFigures({ month, now, record = null, history = {}, feeCen
   const monthEnd = measured ? Math.round(pace.monthEndCents * rate) : null;
   const share = paidShare({ month, paidFrom });
   const running = monthEnd === null ? null : Math.round(monthEnd * share);
-  const discount = Math.max(0, feeCents - feeAfterCents);
-  const beforeTax = running === null ? null : feeAfterCents + running;
+  const beforeTax = running === null ? null : feeCents + running;
 
   const past = monthsBefore(month, 5).map((m) => ({ month: m, cents: Number.isInteger(history?.[m]?.cents) ? history[m].cents : null }));
   const known = past.filter((p) => p.cents !== null);
@@ -109,11 +108,11 @@ export function trackerFigures({ month, now, record = null, history = {}, feeCen
 
   const limit = Number.isInteger(alertCents) && alertCents > 0 ? alertCents : 0;
   // The heads-up watches the fee plus the whole month's running cost, as billing.runningCostAlerts does.
-  const watched = monthEnd === null ? null : feeAfterCents + monthEnd;
+  const watched = monthEnd === null ? null : feeCents + monthEnd;
   return {
     month, monthWords: monthWords(month), day, days, measured,
     soFar, groups, monthEnd, share,
-    estimate: { fee: feeCents, discount, running, beforeTax, freeTrial: share === 0 },
+    estimate: { fee: feeCents, running, beforeTax, freeTrial: share === 0 },
     trend: [...past, { month, cents: monthEnd, now: true }],
     lastMonth: last, average, change,
     alert: { cents: limit, on: limit > 0, watched, passing: limit > 0 && watched !== null && watched > limit, used: limit > 0 && watched !== null ? Math.min(1, watched / limit) : null },
@@ -125,7 +124,7 @@ export function trackerFigures({ month, now, record = null, history = {}, feeCen
  * `money(cents)` puts cents into words in the press's currency. Shared by billing.costTracker and the test shops' sample
  * billing (sampleBilling.js), so the two always have one shape.
  */
-export function trackerAnswer(figures, { currency, money: words, plusTax, updatedAt = null, percentOff = null, alertSent = false }) {
+export function trackerAnswer(figures, { currency, money: words, plusTax, updatedAt = null, alertSent = false }) {
   const money = (cents) => (Number.isInteger(cents) ? { cents, text: words(cents) } : null);
   const short = (m) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: "short" }).format(new Date(monthBounds(m).start));
   return {
@@ -134,8 +133,7 @@ export function trackerAnswer(figures, { currency, money: words, plusTax, update
     soFar: money(figures.soFar), monthEnd: money(figures.monthEnd),
     groups: figures.groups.map((g) => ({ ...g, text: words(g.cents) })),
     estimate: {
-      fee: money(figures.estimate.fee), discount: figures.estimate.discount ? money(figures.estimate.discount) : null,
-      percentOff,
+      fee: money(figures.estimate.fee),
       running: money(figures.estimate.running), beforeTax: money(figures.estimate.beforeTax), freeTrial: figures.estimate.freeTrial,
     },
     trend: figures.trend.map((t) => ({ month: t.month, words: short(t.month), now: t.now === true, ...(money(t.cents) ?? { cents: null, text: "" }) })),

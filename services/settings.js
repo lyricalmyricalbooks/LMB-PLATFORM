@@ -37,8 +37,6 @@
 //   SIGNUP_OPEN_COUNTRIES      countries whose presses may start a shop now, comma-separated codes   default CA,US (15.23: tax
 //                              presets, addresses and shipping are Canadian; other countries join a "later" list)
 //   SIGNUP_DAILY_CAP           new shops made a day; an invite skips it (6.13)       default 10
-//   FOUNDING_PERCENT_OFF       the founding offer's discount, for as long as they stay  default 25
-//   FOUNDING_PRESSES           how many paying presses get the founding offer        default 25
 //   PAY_AS_YOU_SELL_BASIS_POINTS  "pay as you sell" instead of a monthly fee: share of each website sale, in
 //                              hundredths of a percent (200 = 2%); 0 turns the option off (6.19)   default 0: closed
 //                              to new presses since pay what you use replaced it (10 November 2026)
@@ -64,7 +62,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   startNudges: "instead",
   signupDailyCap: 10,
   openCountries: Object.freeze(["CA", "US"]),
-  foundingOffer: Object.freeze({ percentOff: 25, presses: 25, giveBackUnpaid: true }),
   payAsYouSell: Object.freeze({ basisPoints: 0 }),
 });
 
@@ -78,8 +75,6 @@ const LIMITS = Object.freeze({
   "usdPrices.both": { min: 1, max: 1_000_000 },
   trialDays: { min: 0, max: 730 },
   signupDailyCap: { min: 0, max: 1000 },
-  "foundingOffer.percentOff": { min: 0, max: 100 },
-  "foundingOffer.presses": { min: 0, max: 1000 },
   "payAsYouSell.basisPoints": { min: 0, max: 2000 },
 });
 
@@ -177,11 +172,6 @@ export function platformSettings(env = process.env) {
     startNudges: choice("START_NUDGES", DEFAULT_SETTINGS.startNudges, START_NUDGE_MODES),
     openCountries,
     signupDailyCap: whole("SIGNUP_DAILY_CAP", DEFAULT_SETTINGS.signupDailyCap, LIMITS.signupDailyCap),
-    foundingOffer: {
-      percentOff: whole("FOUNDING_PERCENT_OFF", DEFAULT_SETTINGS.foundingOffer.percentOff, LIMITS["foundingOffer.percentOff"]),
-      presses: whole("FOUNDING_PRESSES", DEFAULT_SETTINGS.foundingOffer.presses, LIMITS["foundingOffer.presses"]),
-      giveBackUnpaid: yesNo("FOUNDING_GIVE_BACK_UNPAID", DEFAULT_SETTINGS.foundingOffer.giveBackUnpaid),
-    },
     payAsYouSell: { basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
   };
   if (problems.length) throw new Error(`The platform settings have problems: ${problems.join("; ")}`);
@@ -212,12 +202,18 @@ export const EDITABLE = Object.freeze({
   "prices.shop": { kind: "cents", ...LIMITS["prices.shop"], label: "Older shop-only plan's fee", hidden: true },
   "prices.stockroom": { kind: "cents", ...LIMITS["prices.stockroom"], label: "Older stockroom-only plan's fee", hidden: true },
   trialDays: { kind: "whole", ...LIMITS.trialDays, label: "Free trial days", reach: "Changes shops that sign up from now on. A trial already running keeps its length." },
-  "foundingOffer.percentOff": { kind: "whole", ...LIMITS["foundingOffer.percentOff"], label: "Founding offer: percent off, for as long as they stay", reach: "Changes presses given a place from now on. A press that already has a place keeps its percent." },
-  "foundingOffer.presses": { kind: "whole", ...LIMITS["foundingOffer.presses"], label: "Founding offer: how many paying presses get it" },
-  // On by default (3 November 2026): a place taken by a press that left before paying anything goes back to the offer.
-  "foundingOffer.giveBackUnpaid": { kind: "yesNo", label: "Founding offer: give a place back when a press leaves before paying anything" },
   "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale (0 turns it off)" },
 });
+
+/**
+ * Settings the control room once saved that no longer exist (the founding offer, removed 24 December 2026). A saved
+ * record may still hold them: they are ignored when read and dropped at the next save, never refused, so the live
+ * settings keep loading.
+ */
+const RETIRED = new Set(["foundingOffer.percentOff", "foundingOffer.presses", "foundingOffer.giveBackUnpaid"]);
+
+/** Saved values without the settings that no longer exist. */
+export const withoutRetired = (values = {}) => Object.fromEntries(Object.entries(values ?? {}).filter(([path]) => !RETIRED.has(path)));
 
 const read = (settings, path) => path.split(".").reduce((value, key) => value?.[key], settings);
 
@@ -261,7 +257,7 @@ export const SETTINGS_RECORD = "settings";
 export async function liveSettings({ env = process.env, store } = {}) {
   const base = platformSettings(env);
   const saved = store ? await store.get(SETTINGS_RECORD) : null;
-  const current = saved?.values ? withSaved(base, saved.values) : base;
+  const current = saved?.values ? withSaved(base, withoutRetired(saved.values)) : base;
   // An open sandbox or an environment default cannot authorize a production opening.
   if (env.BILLING_MODE === "live" && (!env.PLATFORM_PROJECT || saved?.approvedSignupProject !== env.PLATFORM_PROJECT)) {
     return { ...current, signupOpen: false };

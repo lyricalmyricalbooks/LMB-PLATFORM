@@ -23,7 +23,6 @@ export type BillingStatus = {
   closedApps?: Record<string, { closedAt?: string; downloadUntil?: string; deletedAt?: string }>;
   plans: Array<{ plan: PlanId; name: string; price: string; apps: string[] }>;
   paymentWay: "monthly" | "payAsYouSell";
-  founding: { percentOff: number | null; price: string } | null;
   paymentProblem: { kind: "declined" | "confirm"; at: string; amount: string; nextTry: string | null; pageUrl: string | null } | null;
   canPayNow: boolean;
   /** The paying card runs out within a month, or already has (the platform's cardRunningOut). */
@@ -241,8 +240,8 @@ export function alertCents(typed: string): number | null {
 }
 
 /** The plan's price in words: the fee, and under pay what you use the running cost on top. */
-export function priceWords(billing: Pick<BillingStatus, "price" | "plusTax" | "usage">, fee = billing.price): string {
-  return `${fee} a month${billing.usage ? " + running cost" : ""}${billing.plusTax ? " plus tax" : ""}`;
+export function priceWords(billing: Pick<BillingStatus, "price" | "plusTax" | "usage">): string {
+  return `${billing.price} a month${billing.usage ? " + running cost" : ""}${billing.plusTax ? " plus tax" : ""}`;
 }
 
 /** "CA$4 a month, up to two banks. CA$1.50 for each extra bank." The add-on's price on the Plan page. Pure. */
@@ -266,7 +265,7 @@ export type CostTracker = {
   month: string; monthWords: string; monthName: string; day: number; days: number; measured: boolean; currency: string; plusTax: boolean; updatedAt: string | null;
   soFar: Money | null; monthEnd: Money | null;
   groups: Array<{ id: string; words: string; used: string; cents: number; text: string }>;
-  estimate: { fee: Money | null; discount: Money | null; percentOff: number | null; running: Money | null; beforeTax: Money | null; freeTrial: boolean };
+  estimate: { fee: Money | null; running: Money | null; beforeTax: Money | null; freeTrial: boolean };
   trend: Array<{ month: string; words: string; now: boolean; cents: number | null; text: string }>;
   lastMonth: (Money & { month: string; monthWords: string }) | null; average: Money | null; change: number | null;
   alert: { cents: number; text: string; on: boolean; watched: Money | null; passing: boolean; used: number | null; sent: boolean };
@@ -293,22 +292,21 @@ export function moneyLike(sample: string, cents: number): string {
 }
 
 /**
- * The month's bill as the tracker estimates it: fee, founding discount, running cost, tax, total. The tax is worked
+ * The month's bill as the tracker estimates it: fee, running cost, tax, total. The tax is worked
  * out at the rate of the press's next bill (`bill`), so it follows their own province or state; with no bill to go by,
  * `taxLater` says tax comes on top. Null until the month has been measured.
  */
 export function billEstimate(costs: CostTracker, bill: BillCents | null | undefined): { total: string; parts: string[]; taxLater: boolean; free: boolean } | null {
-  const { fee, discount, running, beforeTax, freeTrial } = costs.estimate;
+  const { fee, running, beforeTax, freeTrial } = costs.estimate;
   if (!fee || !running || !beforeTax) return null;
   const rated = bill && Number.isInteger(bill.tax) && Number.isInteger(bill.beforeTax) && bill.beforeTax > 0 && bill.tax >= 0;
   const tax = costs.plusTax && rated ? Math.round((beforeTax.cents * bill!.tax) / bill!.beforeTax) : 0;
   const taxLater = costs.plusTax && !rated;
   const parts = [`${fee.text} fee`];
-  if (discount) parts.push(`−${discount.text} founding discount`);
   parts.push(`${running.text} running cost`);
   if (tax > 0) parts.push(`${moneyLike(fee.text, tax)} tax`);
   // A trial month is free; "after that" is the fee plus a whole month like this one.
-  const usual = fee.cents - (discount?.cents ?? 0) + (costs.monthEnd?.cents ?? 0);
+  const usual = fee.cents + (costs.monthEnd?.cents ?? 0);
   const usualTax = costs.plusTax && rated ? Math.round((usual * bill!.tax) / bill!.beforeTax) : 0;
   return { total: moneyLike(fee.text, freeTrial ? usual + usualTax : beforeTax.cents + tax), parts, taxLater, free: freeTrial };
 }

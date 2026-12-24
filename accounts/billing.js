@@ -303,7 +303,6 @@ async function loadUsage(draft) {
     const { estimate, alert } = costs;
     const breakdown = el("div", { className: "usage-lines" },
       line(t("Monthly plan", "Forfait mensuel"), money(estimate.fee)),
-      estimate.discount ? line(t("Plan discount", "Réduction sur le forfait"), "−" + money(estimate.discount)) : null,
       line(t("Usage so far", "Utilisation à ce jour"), money(costs.soFar)),
       line(t("Projected usage for the month", "Utilisation prévue pour le mois"), money(costs.monthEnd)),
       estimate.running && estimate.running.cents !== costs.monthEnd?.cents ? line(t("Usage after trial adjustment", "Utilisation après ajustement pour l’essai"), money(estimate.running)) : null,

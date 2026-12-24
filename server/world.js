@@ -191,7 +191,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreFoundingSeats, firestoreDataExports, firestoreFeeLedger, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestorePressMessages,
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -311,8 +311,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const billing = createBillingFromEnv({
     env, fetch, ...billingStores, registry, auditLog, email, now: nowMs,
     shopPlan: shopPlanCopies({ shopData, stockroomData, registry }),
-    // The founding offer, given when a press first pays (founding.js, 22.1).
-    live, foundingSeats: firestoreFoundingSeats(platform),
+    live,
     // Taking a dropped app's pages down needs the deploy tool; the registry's `closedApps` is written either way.
     // Deleting a closed app's records once its 90 days are over needs server access to the shop's project: until then
     // each try is kept on the app's entry (the control room's Apps closing list shows it) and nothing is deleted.

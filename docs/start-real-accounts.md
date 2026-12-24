@@ -45,8 +45,8 @@ so a stage that is added to the build also needs a line here.
 - **Pay what you use** (10 November 2026): Julian checks the unit prices in
   `services/billing/runningCost.js` against Google's current price list for the region the shops run in, in CAD, and the
   Google Workspace mailbox's monthly price. Then, on the test shop with test-mode Stripe and a paid month behind it, he runs the
-  `running-costs` job from the control room and checks the next bill in Stripe shows one "Running cost" line, not
-  discounted by the founding offer, and that Settings › Billing shows the same amount. Status: built, tested with a
+  `running-costs` job from the control room and checks the next bill in Stripe shows one "Running cost" line, and
+  that Settings › Billing shows the same amount. Status: built, tested with a
   pretend Stripe.
 - **Get paid** (plan 17.10, 15.2, 15.10, 15.22): Stripe's platform profile is due 13 November. Then Julian connects
   the test shop to Stripe's test mode and buys one practice book, with no money moving. Julian's payments decision
@@ -57,8 +57,8 @@ so a stage that is added to the build also needs a line here.
   emailed receipts off (Stripe's settings, Customer emails, "Successful payments" and "Finalized invoices"): Colophon
   sends every press its own receipt for each paid bill (plan 25.1), and with Stripe's on too a press gets two. Do this
   test payment before the first real press pays. Then, in the test shop's Settings › Billing, he adds Stripe's test card,
-  adds a second, makes it primary, removes the first, saves a GST/HST number, and checks the bill shows it and the
-  founding 25% off. Stripe's "3D Secure required" test card checks the "Confirm the payment" step, and a test card that
+  adds a second, makes it primary, removes the first, saves a GST/HST number, and checks the bill
+  shows it. Stripe's "3D Secure required" test card checks the "Confirm the payment" step, and a test card that
   runs out next month shows the "card runs out" warning on Settings › Billing. Status: built on pretend Stripe; nothing
   real is connected.
 - **The bill receipt** (plan 25.1, about 10 minutes, Stripe's test mode): put the test shop on a paid test plan and

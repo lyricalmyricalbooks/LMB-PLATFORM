@@ -82,24 +82,21 @@ test("P3: summarizeDeliverability computes 7-day rates and ranks paused/at-risk 
   assert.equal(out.shops[0].shopId, "bad");
 });
 
-test("P4: summarizePricingAudit counts founding seats and custom fee overrides", () => {
+test("P4: summarizePricingAudit lists shops on a fee of their own", () => {
   const out = summarizePricingAudit({
     rows: [
-      { shopId: "f1", pressName: "Founding 1", status: "live", billing: { founding: true, percentOff: 25, status: "active" } },
+      { shopId: "f1", pressName: "Usual Fee", status: "live", billing: { status: "active" } },
       { shopId: "c1", pressName: "Custom Fee", status: "live", platformFee: { basisPoints: 100, refunded: true } },
     ],
-    settings: { foundingOffer: { percentOff: 25, presses: 25 } },
     feeDefaults: { basisPoints: 0, refunded: false },
   });
-  assert.equal(out.founding.claimed, 1);
-  assert.equal(out.founding.remaining, 24);
   assert.equal(out.customFees.length, 1);
   assert.equal(out.customFees[0].basisPoints, 100);
 });
 
 test("HTTP integration: domains-fleet, backups, deliverability, and pricing-audit are admin-only", async () => {
   const rows = [
-    { shopId: "fable", pressName: "Fable", ownerEmail: "press@fable.example", status: "live", billing: { founding: true, percentOff: 25 }, domains: [{ name: "fable.example", state: "live" }] },
+    { shopId: "fable", pressName: "Fable", ownerEmail: "press@fable.example", status: "live", billing: { status: "active" }, domains: [{ name: "fable.example", state: "live" }] },
   ];
   const registry = {
     listShops: async () => rows,
@@ -115,7 +112,7 @@ test("HTTP integration: domains-fleet, backups, deliverability, and pricing-audi
     profileFiles: { read: async () => "", write: async () => {} },
     publish: profilePublisher({ deploy: async () => {}, registry }),
     admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN.email }),
-    settings: async () => ({ foundingOffer: { percentOff: 25, presses: 25 } }),
+    settings: async () => ({}),
   });
   const api = createApi({
     signup: {},

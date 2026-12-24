@@ -61,10 +61,10 @@ test("a setting change is saved over the environment, logged once with before an
   assert.ok(shown.fields.some((f) => f.path === "payAsYouSell.basisPoints"));
   // Settings that leave today's shops as they are say so under the field; ones that act at once say nothing.
   const reach = Object.fromEntries(shown.fields.map((f) => [f.path, f.reach]));
-  for (const path of ["prices.both", "usdPrices.both", "trialDays", "foundingOffer.percentOff"]) assert.match(reach[path], /from now on\. .* keeps /, path);
+  for (const path of ["prices.both", "usdPrices.both", "trialDays"]) assert.match(reach[path], /from now on\. .* keeps /, path);
   assert.equal(reach.signupOpen, undefined);
 
-  const saved = await w.controls.saveSettings(ADMIN, { values: { signupOpen: true, "prices.shop": 3400, "foundingOffer.percentOff": 25 }, reason: "opening sign-up for the fair" });
+  const saved = await w.controls.saveSettings(ADMIN, { values: { signupOpen: true, "prices.shop": 3400 }, reason: "opening sign-up for the fair" });
   assert.deepEqual(saved.changed, [{ path: "signupOpen", from: false, to: true }, { path: "prices.shop", from: 2900, to: 3400 }]);
   const live = await liveSettings({ env: { PLAN_PRICE_SHOP: "2900" }, store: w.settingsStore });
   assert.equal(live.signupOpen, true);
@@ -79,6 +79,16 @@ test("a setting change is saved over the environment, logged once with before an
   // Back to what the environment says: the saved record drops the change.
   await w.controls.saveSettings(ADMIN, { reset: ["prices.shop"], reason: "back to the normal price" });
   assert.deepEqual(w.settingsStore.docs.get("settings").values, { signupOpen: true });
+});
+
+test("the retired founding offer left in the saved record isn't shown, and the next save drops it", async () => {
+  const w = world();
+  w.settingsStore.docs.set("settings", { values: { signupOpen: true, "foundingOffer.percentOff": 0, "foundingOffer.giveBackUnpaid": false } });
+  const shown = await w.controls.settings(ADMIN);
+  assert.deepEqual(shown.changed, ["signupOpen"]);
+  assert.equal(shown.fields.some((f) => f.path.startsWith("foundingOffer")), false);
+  await w.controls.saveSettings(ADMIN, { values: { trialDays: 21 } });
+  assert.deepEqual(w.settingsStore.docs.get("settings").values, { signupOpen: true, trialDays: 21 });
 });
 
 test("bad settings and missing reasons are refused, nothing saved", async () => {

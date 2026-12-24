@@ -197,7 +197,7 @@ async function seedHistory(world) {
   const seconds = Math.floor(world.clock.ms() / 1000);
   const lantern = [...world.stripe.world.subscriptions.values()].find((one) => one.metadata?.lmb_shop_id === "lantern-zines");
   if (lantern) {
-    Object.assign(world.stripe.pastDue(lantern.id), { total: 683, amount_due: 683 });
+    Object.assign(world.stripe.pastDue(lantern.id), { total: 808, amount_due: 808 });
     await world.stripeEvent("customer.subscription.updated", world.stripe.subscription(lantern.id));
   }
   // After that event, which writes the billing copy on the registry row afresh.
@@ -205,9 +205,9 @@ async function seedHistory(world) {
   for (const [shopId, cents, months] of [["kestrel", 412, 3], ["fieldnote", 620, 0], ["lantern-zines", 308, 3]]) {
     const row = await world.registry.getShop(shopId);
     if (!row) continue;
-    await world.registry.updateShop(shopId, { billing: { ...row.billing, lastRunningCost: { month, cents }, ...(shopId === "fieldnote" ? {} : { founding: true, percentOff: 25 }) } });
+    await world.registry.updateShop(shopId, { billing: { ...row.billing, lastRunningCost: { month, cents } } });
     const mine = [...world.stripe.world.subscriptions.values()].find((one) => one.metadata?.lmb_shop_id === shopId);
-    for (let back = shopId === "lantern-zines" ? 1 : 0; mine && back < months; back += 1) world.stripe.addInvoice(mine.id, { created: seconds - (4 + back * 30) * DAY_SECONDS, total: 375 + cents - back * 40 });
+    for (let back = shopId === "lantern-zines" ? 1 : 0; mine && back < months; back += 1) world.stripe.addInvoice(mine.id, { created: seconds - (4 + back * 30) * DAY_SECONDS, total: 500 + cents - back * 40 });
   }
   // The bills the pretend Stripe made by itself get the number and the file every real one has.
   for (const [i, invoice] of [...world.stripe.world.invoices.values()].filter((one) => !one.number).entries()) {
