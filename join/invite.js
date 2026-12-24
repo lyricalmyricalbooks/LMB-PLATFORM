@@ -54,5 +54,5 @@ export function drawInvited(doc, name, french) {
     title.before(pill);
   }
   const note = doc.getElementById("invite-note");
-  note.textContent = french ? `${name} verra le nom de votre boutique et sa date de départ, rien d’autre.` : `${name} will see your shop's name and when it starts, nothing else.`;
+  note.textContent = french ? `${name} verra le nom de votre boutique, les dates de votre essai et si vous restez.` : `${name} will see your shop's name, your trial dates and whether you stay.`;
 }

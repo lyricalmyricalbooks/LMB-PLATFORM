@@ -28,7 +28,7 @@
   .rp .rf-say { max-width: none; font-size: 28px; }
   .rp .rf-invite .rp-btile-media { display: none; }
   .rp .rf .rp-state[data-inline] { padding: 10px 16px 14px; }
-  .rp .rf-title { padding: 20px 16px 2px; }
+  .rp:not(.studio-editor) .rf-title { padding: 20px 16px 2px; }
   .rf-list { padding: 2px 16px 6px; }
   .rf-list li { grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; }
   .rf-list li > .rp-steps { grid-column: 1 / -1; }

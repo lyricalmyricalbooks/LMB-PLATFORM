@@ -58,7 +58,7 @@ export function shopLine({ state, until }: Pick<InvitedShop, "state" | "until">,
     case "opened": return "Started signing up";
     case "trial": return until ? `On their free trial until ${inviteDay(until, now)}` : "On their free trial";
     case "first-month": return "Trial over. Yours comes with their first paid bill.";
-    case "waiting": return "Trial over, no card yet";
+    case "waiting": return "Trial over, not paying yet";
     case "paid": return `Paid their first bill. You both got ${prize(offer)}.`;
     case "most": return "Paid their first bill. You've had this year's most free months.";
     case "left": return "Didn't stay";

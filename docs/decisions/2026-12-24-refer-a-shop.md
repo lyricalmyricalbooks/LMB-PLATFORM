@@ -13,8 +13,8 @@ control room (Money › Referrals) sets how many months or how much, and the mos
   first bill $0 when there is no running cost yet; then it's the second. Otherwise a shop that never pays would earn months.
 - **The offer is fixed for each friend when they join.** Changing it later changes only later invites. Only the yearly most is today's.
 - **Only a shop new to Colophon counts.** Someone who already has a shop here earns nobody a month with another one.
-- **What each side sees.** The sign-up page names the shop that sent them and says that shop will see their shop's name and
-  how far they've got. Nothing else is shared. The invite is remembered on the visitor's device for 60 days.
+- **What each side sees.** The sign-up page names the shop that sent them and says that shop will see their shop's name,
+  their trial dates and whether they stay. Nothing else is shared: no email, no card, no sales. The invite is remembered on the visitor's device for 60 days.
 - **Test shops** show made-up friends, and their links earn nothing.
 - **Colophon pays for it** by billing less. No shop's running cost goes up and no money is held.
 

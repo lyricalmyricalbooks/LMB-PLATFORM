@@ -30,7 +30,7 @@ describe("Refer a shop's words", () => {
     expect(line("opened")).toBe("Started signing up");
     expect(line("trial", "2027-01-02T12:00:00Z")).toBe("On their free trial until January 2, 2027");
     expect(line("trial", "2026-12-30T12:00:00Z")).toBe("On their free trial until December 30");
-    expect(line("waiting")).toBe("Trial over, no card yet");
+    expect(line("waiting")).toBe("Trial over, not paying yet");
     expect(line("paid")).toBe("Paid their first bill. You both got a free month.");
     expect(line("left")).toBe("Didn't stay");
     // A state this admin doesn't know yet, or one that earned nothing, never claims a free month.
