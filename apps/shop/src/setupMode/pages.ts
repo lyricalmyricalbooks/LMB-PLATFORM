@@ -227,6 +227,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   [SETTINGS_ITEM_PREFIX + "data"]: "Back up and download your shop, answer privacy requests and see problems shoppers hit.",
   [SETTINGS_ITEM_PREFIX + "move"]: "Bring your products, customers, orders, codes and posts over from an old shop.",
   [SETTINGS_ITEM_PREFIX + "questions"]: "Ask for a delivery day, a name to engrave or how to wrap it while someone pays.",
+  [SETTINGS_ITEM_PREFIX + "rules"]: "Let the shop do small jobs by itself, like marking a big order or hiding what sold out.",
   [SETTINGS_ITEM_PREFIX + "accounts"]: "Choose what customers can do and see once they sign in.",
   [SETTINGS_ITEM_PREFIX + "refer"]: "Invite another shop with your own link, and you both get a free month.",
   [SETTINGS_ITEM_PREFIX + "close"]: "Download everything, then close your shop. You have 90 days to change your mind.",
