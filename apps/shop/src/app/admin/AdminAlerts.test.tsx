@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx";
 import { AlertsPage } from "./AlertsPage.tsx";
 import type { AdminAlert } from "./adminAlerts";
+import type { AlertWays } from "./alertWays";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement;
@@ -14,7 +15,7 @@ const a = (id: string, tone: AdminAlert["tone"], action: AdminAlert["action"] = 
   ({ id, tone, title: `Title ${id}`, detail: `Detail ${id}`, orderIds: ["o1"], action });
 
 /** The Dashboard's wiring: one hidden list feeding both the pill and the page. */
-function Harness({ alerts, ...handlers }: { alerts: AdminAlert[] } & Partial<Parameters<typeof AlertsPage>[0]>) {
+function Harness({ alerts, ...handlers }: { alerts: AdminAlert[] } & Partial<AlertWays>) {
   const hides = useAlertDismissals();
   const shown = visibleAlerts(alerts, hides.dismissed);
   const [opened, setOpened] = useState(0);
@@ -23,7 +24,7 @@ function Harness({ alerts, ...handlers }: { alerts: AdminAlert[] } & Partial<Par
       <AlertsPill alerts={shown} onOpen={() => setOpened((n) => n + 1)} />
       <span data-opened={opened} />
       <AlertsPage alerts={shown} hiddenCount={alerts.length - shown.length} onDismiss={hides.dismiss} onShowHidden={hides.showAll}
-        onOpenOrder={() => {}} onOpenOrders={() => {}} onOpenWebhook={() => {}} onOpenNotifications={() => {}} {...handlers} />
+        ways={{ onOpenOrder: () => {}, onOpenOrders: () => {}, onOpenWebhook: () => {}, onOpenNotifications: () => {}, ...handlers }} />
     </>
   );
 }

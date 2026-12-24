@@ -223,6 +223,8 @@ export function Checkout() {
   const cartRef = useRef(cart);
   cartRef.current = cart;
   const cartRestoreDone = useRef(false);
+  // A reminder's link brings the cart and a code only its reader can use: the code is checked once their email is back.
+  const [restoringCart, setRestoringCart] = useState(() => new URLSearchParams(window.location.search).has("cartId"));
   const [settings, setSettings] = useState<any>(() => cachedSite?.settings || null);
   // Until the saved settings arrive (or if they never do) checkout wears the Riso Noir defaults.
   const checkoutDesign = resolveSurfaceDesign(settings?.design ?? DEFAULT_SETTINGS.design, "/checkout");
@@ -505,6 +507,8 @@ export function Checkout() {
         }
       } catch (err) {
         console.error("Failed to recover cart:", err);
+      } finally {
+        setRestoringCart(false);
       }
     })();
   }, [catalogState, books]);
@@ -1085,12 +1089,12 @@ export function Checkout() {
   // the existing applied/refused messages are all the shopper sees. The server re-checks at payment.
   const sharedCode = useRef<"idle" | "filled" | "done">("idle");
   useEffect(() => {
-    if (sharedCode.current !== "idle" || catalogState !== "ready" || !settings || appliedDiscount) return;
+    if (sharedCode.current !== "idle" || catalogState !== "ready" || restoringCart || !settings || appliedDiscount) return;
     const code = sharedDiscount();
     if (!code) return;
     sharedCode.current = "filled";
     setDiscountCode(code);
-  }, [catalogState, settings, appliedDiscount]);
+  }, [catalogState, restoringCart, settings, appliedDiscount]);
   useEffect(() => {
     if (sharedCode.current !== "filled" || !discountCode || discountCode !== sharedDiscount()) return;
     sharedCode.current = "done";

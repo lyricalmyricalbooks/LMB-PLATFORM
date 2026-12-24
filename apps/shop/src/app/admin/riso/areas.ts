@@ -20,7 +20,7 @@ const TONES: Record<string, AreaTone> = {
 };
 const SETTINGS_TONES: Record<string, AreaTone> = {
   general: "mint", shipping: "sky", payments: "mint", taxes: "apricot", designer: "lilac", notifications: "sky", google: "sky", apps: "lilac", data: "sky",
-  move: "sky", team: "lilac", security: "mint", plan: "mint", billing: "mint", close: "apricot",
+  move: "sky", team: "lilac", security: "mint", plan: "mint", refer: "lilac", billing: "mint", close: "apricot",
 };
 const STOCKROOM: Record<string, [LucideIcon, AreaTone]> = {
   todo: [ListChecks, "apricot"], dashboard: [ArrowUpDown, "sky"], history: [History, "mint"], manual: [PenLine, "mint"], pos: [Calculator, "mint"],

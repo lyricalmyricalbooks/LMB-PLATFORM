@@ -1,54 +1,30 @@
-// Multi-step abandoned-cart recovery cadence (1h -> 24h -> 72h).
-// Preserves 100% backwards compatibility when `settings.multiStep !== true` (1 reminder per address).
+// Which reminder about a cart left at checkout is due (Marketing › Bring people back › Left in the cart). Pure.
+// The first is on unless switched off; the second and last are off until the owner turns them on, so a shop that never
+// touched the page sends one reminder an hour after someone leaves, as it always did. Waits: shared/cartReminders.ts.
+const { CART_REMINDERS, CART_GAP_HOURS, cartReminderOn, cartWaitHours } = require("./shared/cartReminders");
 
 const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-const MIN_GAP_BETWEEN_STEPS_MS = 18 * HOUR_MS;
-const MAX_CART_AGE_MS = 7 * DAY_MS;
+const MAX_CART_AGE_MS = 7 * 24 * HOUR_MS;
+const MIN_GAP_BETWEEN_STEPS_MS = CART_GAP_HOURS * HOUR_MS;
 
-const CART_RECOVERY_STEPS = Object.freeze([
-  Object.freeze({ step: 1, delayMs: 1 * HOUR_MS, template: "abandoned_cart", includeIncentive: false }),
-  Object.freeze({ step: 2, delayMs: 24 * HOUR_MS, template: "abandoned_cart_step2", includeIncentive: false }),
-  Object.freeze({ step: 3, delayMs: 72 * HOUR_MS, template: "abandoned_cart_step3", includeIncentive: true }),
-]);
+/** The last reminder this cart had, 0 for none. */
+const stepSent = (cart) => Math.max(0, Math.floor(Number(cart?.recoveryStepSent || (cart?.notified ? 1 : 0)) || 0));
 
-/**
- * Determines the next recovery email step due for `cartDoc` at `nowMs`, or `null` if none is due.
- */
-function nextRecoveryStep(cartDoc, settings = {}, nowMs = Date.now()) {
-  if (!cartDoc || cartDoc.recovered === true) return null;
-  if (settings && settings.enabled === false) return null;
+/** Whether any reminder is on. `settings` is the whole of settings/notifications. */
+const anyReminderOn = (settings) => CART_REMINDERS.some((r) => cartReminderOn(r.id, settings?.[r.id]));
 
-  const updatedAtMs = Date.parse(cartDoc.updatedAt || cartDoc.createdAt || "");
-  if (!Number.isFinite(updatedAtMs)) return null;
-  const ageMs = nowMs - updatedAtMs;
-  if (ageMs < 0 || ageMs > MAX_CART_AGE_MS) return null;
-
-  const sentStep = Math.max(0, Math.floor(Number(cartDoc.recoveryStepSent || (cartDoc.notified ? 1 : 0))));
-  const multiStep = Boolean(settings && settings.multiStep === true);
-  if (!multiStep && sentStep >= 1) return null;
-
-  const targetStep = CART_RECOVERY_STEPS.find((s) => s.step === sentStep + 1);
-  if (!targetStep) return null;
-  if (ageMs < targetStep.delayMs) return null;
-
-  if (sentStep > 0 && cartDoc.notifiedAt) {
-    const lastSentMs = Date.parse(cartDoc.notifiedAt);
-    if (Number.isFinite(lastSentMs) && nowMs - lastSentMs < MIN_GAP_BETWEEN_STEPS_MS) {
-      return null;
-    }
-  }
-
-  return {
-    ...targetStep,
-    ...(targetStep.includeIncentive && settings?.incentiveCode ? { incentiveCode: String(settings.incentiveCode).trim() } : {}),
-  };
+/** The reminder due for this cart now, `{ step, template }`, or null. */
+function nextRecoveryStep(cart, settings = {}, nowMs = Date.now()) {
+  // A cart whose address has had its reminders already is left alone for good.
+  if (!cart || cart.recovered === true || cart.notifySkipped) return null;
+  const leftAt = Date.parse(cart.updatedAt || cart.createdAt || "");
+  const ageMs = nowMs - leftAt;
+  if (!(ageMs >= 0) || ageMs > MAX_CART_AGE_MS) return null;
+  const sent = stepSent(cart);
+  const next = CART_REMINDERS.find((r) => r.step > sent && cartReminderOn(r.id, settings?.[r.id]));
+  if (!next || ageMs < cartWaitHours(next.id, settings[next.id]) * HOUR_MS) return null;
+  if (sent && nowMs - Date.parse(cart.notifiedAt || "") < MIN_GAP_BETWEEN_STEPS_MS) return null;
+  return { step: next.step, template: next.id };
 }
 
-module.exports = {
-  CART_RECOVERY_STEPS,
-  nextRecoveryStep,
-  HOUR_MS,
-  MIN_GAP_BETWEEN_STEPS_MS,
-  MAX_CART_AGE_MS,
-};
+module.exports = { nextRecoveryStep, stepSent, anyReminderOn, HOUR_MS, MIN_GAP_BETWEEN_STEPS_MS, MAX_CART_AGE_MS };

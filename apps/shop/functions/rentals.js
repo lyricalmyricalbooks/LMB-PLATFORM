@@ -21,6 +21,7 @@ const crypto = require("crypto");
 const { cleanRentalItem, rentalPrice, rentalWhen, liveSpans, freeUnit, hourChoices, dayChoices, lateFeeFor, lateLength, feeRoom, RENTAL_MESSAGES, MAX_ITEMS, MAX_SPANS, MINUTE } = require("./shared/rentalRules");
 const { waysOn } = require("./shared/waysToSell");
 const { markPagesChanged } = require("./catalogVersion");
+const { watchReads, worthWaiting } = require("./cardPages");
 
 const HOLD_MINUTES = 10;
 const PAGE_MINUTES = 31;
@@ -278,13 +279,15 @@ function rentalActions({
   async function refreshExtras(id, r, checkout) {
     const open = r.extraPages || [];
     if (!open.length || !checkout) return r;
+    const reads = watchReads(checkout);
     const paid = [];
     const still = [];
     for (const p of open) {
-      const session = SESSION_ID.test(p.session || "") ? await checkout.read(p.session).catch(() => null) : null;
+      reads.fresh();
+      const session = SESSION_ID.test(p.session || "") ? await reads.checkout.read(p.session).catch(() => null) : null;
       if (session?.payment_status === "paid" && session.metadata?.rentalOrder === id && session.amount_total === p.amountMinor) {
         paid.push({ amountMinor: p.amountMinor, note: p.note || "", session: p.session, intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null, at: now().toISOString() });
-      } else if (Date.parse(p.closesAt || "") > now().getTime()) still.push(p);
+      } else if (Date.parse(p.closesAt || "") > now().getTime() || (reads.unread() && worthWaiting(p.closesAt, now().getTime()))) still.push(p);
     }
     if (still.length === open.length) return r;
     const changes = await db.runTransaction(async (tx) => {
@@ -333,7 +336,8 @@ function rentalActions({
   async function sweep() {
     const [snap, extras] = await Promise.all([rentals().where("status", "==", "held").limit(100).get(), rentals().where("extraOpen", "==", true).limit(50).get()]);
     if (snap.empty && extras.empty) return { confirmed: 0, freed: 0 };
-    const { checkout } = await standalone();
+    const reads = watchReads((await standalone()).checkout);
+    const { checkout } = reads;
     for (const doc of extras.docs) await refreshExtras(doc.id, doc.data(), (await payments.standaloneCheckout(doc.data().mode === "test" ? "test" : "live").catch(() => null)) || checkout).catch((err) => console.warn("rentals: a pay link couldn't be read:", err?.message || err));
     let confirmed = 0;
     let freed = 0;
@@ -342,8 +346,11 @@ function rentalActions({
       if (r.status === "paid") { confirmed += 1; continue; }
       if (Date.parse(r.holdUntil || "") > now().getTime()) continue;
       for (const sid of r.sessions || []) if (SESSION_ID.test(sid)) await checkout?.close(sid).catch(() => {});
+      reads.fresh();
       r = await refreshRental(doc.id, r, checkout);
       if (r.status === "paid") { confirmed += 1; continue; }
+      // A page that couldn't be read may have been paid: keep the hold and read it again next time (cardPages.js).
+      if (reads.unread() && worthWaiting(r.createdAt, now().getTime())) continue;
       await freeRental(doc.id, r, "not paid in time");
       freed += 1;
     }
@@ -495,8 +502,11 @@ function rentalActions({
       if (op === "list") {
         const list = await readItems();
         // Rentals from a day ago on, soonest first: what is coming and what is out now.
-        const snap = await rentals().limit(500).get();
-        const all = snap.docs.map((d) => adminRental(d.id, d.data())).filter((r) => r.status !== "cancelled" || r.refundedMinor > 0 || r.paidAt);
+        // Asked by date, never "the first 500 records": holds nobody paid are kept too and would crowd the coming ones out.
+        const [later, out] = await Promise.all([
+          rentals().where("endMs", ">", nowMs - 86_400_000).limit(1000).get(), rentals().where("status", "==", "out").limit(300).get(),
+        ]);
+        const all = [...new Map([...later.docs, ...out.docs].map((d) => [d.id, d])).values()].map((d) => adminRental(d.id, d.data())).filter((r) => r.status !== "cancelled" || r.refundedMinor > 0 || r.paidAt);
         const coming = all.filter((r) => r.endMs > nowMs - 86_400_000 || r.status === "out").sort((a, b) => a.startMs - b.startMs);
         return res.status(200).json({ zone: zone(), currency: currency(), items: list, rentals: coming.slice(0, 300) });
       }

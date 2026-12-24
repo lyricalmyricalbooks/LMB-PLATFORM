@@ -255,7 +255,9 @@ describe('#72 retention of server-only bookkeeping', () => {
     expect(fs.readFileSync(path.join(here, 'emailThrottle.js'), 'utf8')).toMatch(/expiresAt: new Date/);
     expect(source).toMatch(/stripeEventId: event\.id,\s*processedAt: new Date\(\)\.toISOString\(\),\s*expiresAt: retainFor\(90\)/);
     expect(source).toMatch(/claimedAt: new Date\(\)\.toISOString\(\), expiresAt: retainFor\(400\)/);
-    // Abandoned-cart reminders: one per address ever, so that record is kept (no expiresAt).
-    expect(fs.readFileSync(path.join(here, 'scheduledJobs.js'), 'utf8')).toMatch(/tx\.set\(throttleRef, \{ lastSentAt: new Date\(\)\.toISOString\(\) \}\)/);
+    // Cart reminders: one set per address ever, so that record is kept and never gets an expiresAt.
+    const reminders = fs.readFileSync(path.join(here, 'cartReminderJobs.js'), 'utf8');
+    expect(reminders).toMatch(/lastSentAt: kept\.lastSentAt \|\| iso\(now\)/);
+    expect(reminders).not.toMatch(/expiresAt:(?! _gone)/);
   });
 });

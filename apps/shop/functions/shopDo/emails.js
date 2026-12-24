@@ -7,7 +7,7 @@ const { refuse, text, given, yes, count } = require("./common");
 const { lower } = require("./people");
 
 const EMAILS = {
-  still_thinking: "Still thinking", price_drop: "It's cheaper now", abandoned_cart: "Left in the cart", order_confirmation: "Order paid", order_pending_payment: "Waiting for payment",
+  still_thinking: "Still thinking", price_drop: "It's cheaper now", abandoned_cart: "Left in the cart", abandoned_cart_step2: "Second cart reminder", abandoned_cart_step3: "Last cart reminder", order_confirmation: "Order paid", order_pending_payment: "Waiting for payment",
   payment_failed: "Payment didn't go through", payment_link: "Payment link", payment_link_reminder: "Payment link reminder", shipping_confirmation: "Shipped", part_shipped: "Part shipped",
   carrier_delivery_update: "Out for delivery", delivery_update: "Your own delivery", order_picked_up: "Picked up", first_hello: "Hello after a first order", review_request: "Ask for a review",
   missed_you: "We've missed you", order_refunded: "Refunded", order_cancelled: "Cancelled", request_received: "Return or cancel request", return_answer: "Your answer to a return", customer_welcome: "Welcome", contact_reply: "Message received", gift_card: "Gift card",
@@ -34,7 +34,7 @@ function words(_ctx, request) {
   if (!usual && !Object.keys(set).length) refuse("Say what the email should say.");
   return card(usual ? `Put back the usual words of “${EMAILS[email]}”` : `Change the words of “${EMAILS[email]}”`, "emailWords", { email, fr: french(request.language), usual, set });
 }
-const TIMED = ["review_request", "still_thinking", "price_drop", "first_hello", "missed_you"];
+const TIMED = ["abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3", "review_request", "still_thinking", "price_drop", "first_hello", "missed_you"];
 function timing(_ctx, request) {
   const email = which(request), set = {};
   if (!TIMED.includes(email)) refuse(`“${EMAILS[email]}” goes out when it happens, so there's no wait to change.`);
@@ -67,7 +67,7 @@ module.exports = {
     "email.show": open(`email? (one of ${Object.entries(EMAILS).map(([id, name]) => `${id} = ${name}`).join(", ")}): show which emails the shop sends by itself, or what one says`, show),
     "email.switch": open("email (a name from email.show), on (yes or no): start or stop one of the emails customers get", flip),
     "email.words": open("email, then any of subject?, message?, button?, sign_off?, language? (french), usual? (yes puts the usual words back): what a customer email says. A detail that changes goes in square brackets, like [customer name], [order number] or [tracking link]", words),
-    "email.timing": open("email (review_request, still_thinking, price_drop, first_hello, missed_you), then any of wait_days?, wait_hours?, at_most_every? (days), drop? (smallest price drop, percent): when it goes out, for one that is already on. To turn on still_thinking, price_drop, first_hello or missed_you as well, use bringback.set", timing),
+    "email.timing": open("email (abandoned_cart, abandoned_cart_step2, abandoned_cart_step3, review_request, still_thinking, price_drop, first_hello, missed_you), then any of wait_days?, wait_hours?, at_most_every? (days), drop? (smallest price drop, percent): when it goes out, for one that is already on. To turn on still_thinking, price_drop, first_hello or missed_you as well, use bringback.set", timing),
     "email.sender": open("name? (who emails are from), replies_to? (an address, or none for the usual): who the shop's emails come from", sender),
     "email.alert": open(`alert (${Object.keys(ALERTS).join(", ")}), on (yes or no): the emails the owner gets`, alert),
     "email.test": open("email, language? (french): send one of the emails to the owner, to look at", test),

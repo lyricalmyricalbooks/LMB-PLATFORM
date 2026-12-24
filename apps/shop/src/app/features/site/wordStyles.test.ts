@@ -28,4 +28,12 @@ describe("words an owner styled on their own", () => {
     expect(linkKeyFor("ctaText", ["title", "ctaText", "ctaUrl"])).toBe("ctaUrl");
     expect(linkKeyFor("title", ["title", "ctaText", "ctaUrl"])).toBeNull();
   });
+  it("a size only for phones stays on phones, and Same takes it away", () => {
+    const set = mergeWordStyle({ title: { size: "L" } }, "title", { phoneSize: "M" });
+    expect(set).toEqual({ title: { size: "L", phoneSize: "M" } });
+    const css = wordStyleCss("a", { wordStyles: set });
+    expect(css).toContain("zoom:1.3!important");
+    expect(css).toMatch(/@media \(max-width:767px\)\{[^@]*zoom:1!important\}\}/);
+    expect(mergeWordStyle(set, "title", { phoneSize: null })).toEqual({ title: { size: "L" } });
+  });
 });

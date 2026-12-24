@@ -40,12 +40,42 @@ test("turning one on saves both choices, and Change the words opens that email",
   await act(async () => { createRoot(root).render(<BringBack settings={{ location: {} }} />); });
   await act(async () => {});
   const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent === name || b.getAttribute("aria-label") === name);
+  expect(document.body.textContent).toContain("They stop the moment Ann buys");
+  await act(async () => { button("After an order")[0].click(); });
   expect(document.body.textContent).not.toContain("Waiting for your postal address");
   await act(async () => { button("Send “A hello after the first order”")[0].click(); });
   expect(document.body.textContent).toContain("Waiting for your postal address");
   await act(async () => { button("Save")[0].click(); });
-  expect(save).toHaveBeenCalledWith({ first_hello: { enabled: true, delayDays: 2 }, missed_you: { enabled: false, afterDays: 90 } });
+  expect(save).toHaveBeenCalledWith({
+    abandoned_cart: { enabled: true, waitHours: 1 }, abandoned_cart_step2: { enabled: false, waitHours: 24 }, abandoned_cart_step3: { enabled: false, waitHours: 72, offer: { type: "percentage", value: 10 } },
+    first_hello: { enabled: true, delayDays: 2 }, missed_you: { enabled: false, afterDays: 90 },
+  });
   await act(async () => { button("Change the words")[1].click(); });
   expect(takeNextEmail()).toEqual({ id: "missed_you", back: { label: "Bring people back", hash: "bring-people-back" } });
   expect(takeNextEmail()).toBeNull();
+});
+
+test("the cart reminders: a later one can't go first, and the words of the last one follow its offer", async () => {
+  vi.spyOn(adminApi, "getNotificationSettings").mockResolvedValue({ abandoned_cart_step2: { enabled: true, waitHours: 72 } });
+  vi.spyOn(adminApi, "getBringBackFigures").mockResolvedValue({ hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 0 }, cart: [{ sent: 41, bought: 9 }, { sent: 0, bought: 0 }, { sent: 0, bought: 0 }] });
+  vi.spyOn(adminApi, "getBooks").mockResolvedValue([] as any);
+  const save = vi.spyOn(adminApi, "setBringBack").mockResolvedValue(undefined);
+  const root = document.body.appendChild(document.createElement("div"));
+  await act(async () => { createRoot(root).render(<BringBack settings={{ location: { city: "Halifax" } }} />); });
+  await act(async () => {});
+  const named = (name: string) => [...document.querySelectorAll<HTMLElement>("button, select")].find((b) => b.textContent === name || b.getAttribute("aria-label") === name)!;
+  if (!document.body.textContent!.includes("First reminder")) await act(async () => { named("Left in the cart").click(); });
+  expect(document.body.textContent).toContain("41 sent, 9 bought");
+  await act(async () => { named("Send the last reminder").click(); });
+  expect(document.body.textContent).toContain("Pick a later time than the second reminder.");
+  const mail = () => document.querySelector("iframe")!.getAttribute("srcdoc")!;
+  expect(mail()).toContain("BACK-4TQ9");
+  await act(async () => { named("Save").click(); });
+  expect(save).not.toHaveBeenCalled();
+  const choose = async (name: string, value: string) => { const el = named(name) as HTMLSelectElement; await act(async () => { el.value = value; el.dispatchEvent(new Event("change", { bubbles: true })); }); };
+  await choose("How long before the last reminder", "120");
+  await choose("What the last reminder offers", "none");
+  expect(mail()).not.toContain("BACK-4TQ9");
+  await act(async () => { named("Save").click(); });
+  expect(save.mock.calls[0][0].abandoned_cart_step3).toEqual({ enabled: true, waitHours: 120, offer: null });
 });

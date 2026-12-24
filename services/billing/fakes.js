@@ -84,6 +84,9 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     sub.latest_invoice = invoice.id;
     return invoice;
   };
+  /** The lines waiting for a plan's next bill, and one of them as a line of that bill (its details come along). */
+  const waitingItems = (sub) => [...world.invoiceItems.values()].filter((item) => item.subscription === sub.id && !item.invoice);
+  const itemLine = (item) => ({ description: item.description, amount: item.amount, metadata: item.metadata });
   const attach = (customerId, id) => {
     const card = cardBody(id);
     world.paymentMethods.set(id, { ...card, customer: customerId });
@@ -259,12 +262,20 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     }
     // A pending line for the subscription's next bill (pay what you use, billRunningCosts).
     if (method === "GET" && path === "/v1/invoiceitems") {
-      return ok({ object: "list", data: [...world.invoiceItems.values()].filter((item) => item.customer === p.customer), has_more: false });
+      return ok({ object: "list", data: [...world.invoiceItems.values()].filter((item) => item.customer === p.customer && !(p.pending === "true" && item.invoice)), has_more: false });
     }
     if (method === "POST" && path === "/v1/invoiceitems") {
       const item = { id: `ii_${next++}`, object: "invoiceitem", customer: p.customer, subscription: p.subscription, amount: Number(p.amount), currency: p.currency, description: p.description, discountable: p.discountable, tax_behavior: p.tax_behavior ?? null, tax_code: p.tax_code ?? null, metadata: Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v])) };
       world.invoiceItems.set(item.id, item);
       return ok(item);
+    }
+    if ((m = path.match(/^\/v1\/invoiceitems\/(ii_\w+)$/)) && method === "DELETE") {
+      const item = world.invoiceItems.get(m[1]);
+      if (!item) return missing("invoiceitem");
+      // Like Stripe: a line that is on a bill already can't be taken back.
+      if (item.invoice) return { status: 400, body: { error: { type: "invalid_request_error", message: "attached to an invoice" } } };
+      world.invoiceItems.delete(m[1]);
+      return ok({ id: m[1], deleted: true });
     }
     if (method === "POST" && path === "/v1/invoices/create_preview") {
       // The prorated part of a move: the rest of the month at the new price, less the rest at the old one.
@@ -274,11 +285,13 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
         // The next bill as it stands: the plan's price, less a coupon, plus 13% HST when Stripe Tax is on.
         const price = world.prices.get(sub.price);
         const off = sub.coupon ? Math.round((price.unit_amount * world.coupons.get(sub.coupon).percent_off) / 100) : 0;
-        const taxed = sub.automatic_tax?.enabled ? Math.round((price.unit_amount - off) * 0.13) : 0;
+        const waiting = waitingItems(sub);
+        const subtotal = price.unit_amount + waiting.reduce((sum, item) => sum + item.amount, 0);
+        const taxed = sub.automatic_tax?.enabled ? Math.round((subtotal - off) * 0.13) : 0;
         return ok({
           object: "invoice", currency: price.currency, period_end: sub.periodEnd, next_payment_attempt: sub.periodEnd,
-          lines: { data: [{ description: "1 × Colophon Shop and stockroom (at $39.00 / month)", amount: price.unit_amount }] },
-          subtotal: price.unit_amount, total_discount_amounts: off ? [{ amount: off }] : [], total_taxes: taxed ? [{ amount: taxed, taxability_reason: "standard_rated", tax_behavior: "exclusive" }] : [], total: price.unit_amount - off + taxed,
+          lines: { data: [{ description: "1 × Colophon Shop and stockroom (at $39.00 / month)", amount: price.unit_amount, metadata: {} }, ...waiting.map(itemLine)] },
+          subtotal, total_discount_amounts: off ? [{ amount: off }] : [], total_taxes: taxed ? [{ amount: taxed, taxability_reason: "standard_rated", tax_behavior: "exclusive" }] : [], total: subtotal - off + taxed,
         });
       }
       const from = world.prices.get(sub.price);
@@ -360,13 +373,24 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     world.invoices.set(id, invoice);
     return invoice;
   };
+  /** The next bill, paid: the plan's price and every line that was waiting, which stops waiting. Nothing owed pays nothing. */
+  const billMonth = (id) => {
+    payMonth(id);
+    const sub = world.subscriptions.get(id);
+    const items = waitingItems(sub);
+    const price = world.prices.get(sub.price).unit_amount;
+    const total = price + items.reduce((sum, item) => sum + item.amount, 0);
+    const invoice = addInvoice(id, { subtotal: total, total, amount_due: Math.max(0, total), amount_paid: Math.max(0, total), lines: { data: [{ description: "Colophon Shop and stockroom", amount: price, metadata: { ...sub.metadata } }, ...items.map(itemLine)] } });
+    for (const item of items) item.invoice = invoice.id;
+    return structuredClone(invoice);
+  };
   /** A payment is being retried after a decline (Stripe's past_due), with its bill open. */
   const pastDue = (id) => {
     const sub = world.subscriptions.get(id);
     sub.status = "past_due";
     return addInvoice(id, { status: "open", total: 3900, amount_due: 3900 });
   };
-  return { fetch, requests, world, endTrial, completeSetup, subscription, payMonth, addInvoice, attach, pastDue };
+  return { fetch, requests, world, endTrial, completeSetup, subscription, payMonth, billMonth, addInvoice, attach, pastDue };
 }
 
 /**

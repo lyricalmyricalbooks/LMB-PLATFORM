@@ -67,6 +67,9 @@ const tag = (name, value) => ({ name, value: String(value).replace(/[^A-Za-z0-9_
  * A platform template's words in `language` (templatesFr.js mailLanguage): its French twin, French then English, or
  * English (a kind with no twin). What sendPlatform sends, and what the control room shows as a shop's sample email.
  */
+/** The email or the shop's own record is wrong, so trying again can't help (http.js answers "don't retry"). */
+export class BadEmailError extends Error {}
+
 /** The "Bulk emails" emergency switch is on: the email waits and is tried again later. */
 export class BulkEmailHeldError extends Error {
   constructor() {
@@ -111,7 +114,7 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     const template = message.custom ? null : TEMPLATES[message.kind];
     if (template) return inLanguage(message.kind, message.data ?? message, context, language);
     const problems = customProblems(message);
-    if (problems.length) throw new Error(`The email can't be sent: ${problems.join("; ")}`);
+    if (problems.length) throw new BadEmailError(`The email can't be sent: ${problems.join("; ")}`);
     return { subject: message.subject.trim(), text: message.text, html: message.html };
   };
 
@@ -147,9 +150,9 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
   };
 
   const checkCommon = ({ kind, to, idempotencyKey }) => {
-    if (!KIND.test(kind ?? "")) throw new Error("The email has no kind");
-    if (typeof to !== "string" || !EMAIL.test(to.trim())) throw new Error("The email must go to one email address");
-    if (typeof idempotencyKey !== "string" || !idempotencyKey || idempotencyKey.length > 256) throw new Error("The email needs an idempotency key");
+    if (!KIND.test(kind ?? "")) throw new BadEmailError("The email has no kind");
+    if (typeof to !== "string" || !EMAIL.test(to.trim())) throw new BadEmailError("The email must go to one email address");
+    if (typeof idempotencyKey !== "string" || !idempotencyKey || idempotencyKey.length > 256) throw new BadEmailError("The email needs an idempotency key");
   };
 
   return {
@@ -168,13 +171,13 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
     async send(shopId, message) {
       checkCommon(message);
       const shop = await registry.getShop(shopId);
-      if (!shop) throw new Error(`The registry has no shop ${shopId}`);
-      if (shop.status === "abandoned") throw new Error(`${shopId} is marked abandoned; its email is off`);
+      if (!shop) throw new BadEmailError(`The registry has no shop ${shopId}`);
+      if (shop.status === "abandoned") throw new BadEmailError(`${shopId} is marked abandoned; its email is off`);
       const stream = streamOf(message.kind);
       if (stream === "newsletter" && bulkPaused && (await bulkPaused())) throw new BulkEmailHeldError();
       if (stream === "newsletter" && reputation && (await reputation.isPaused(shopId))) throw new NewsletterPausedError(shopId);
       const replyTo = (shop.replyTo || shop.ownerEmail || "").trim().toLowerCase();
-      if (!EMAIL.test(replyTo)) throw new Error(`${shopId} has no reply-to address in the registry`);
+      if (!EMAIL.test(replyTo)) throw new BadEmailError(`${shopId} has no reply-to address in the registry`);
       // The platform's own words (the welcome email, say) in the shop's language; the shop's own words as written.
       const parts = compose(message, { settings, pressName: cleanName(shop.pressName) || shopId }, shopLanguage(shop));
       if (gmailSend && shop.gmailSender?.on === true) {

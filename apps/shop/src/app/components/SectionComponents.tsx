@@ -44,7 +44,7 @@ import { productHref, productSlugOf } from "../lib/productHref";
 import { pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
-import { mediaKey } from "../features/site/mediaRef";
+import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
 import { placeholderImage } from "../features/site/constants";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
@@ -137,7 +137,7 @@ function CompositionBlock({ block, index = 0, depth = 0 }: any) {
     </div>
   );
   if (block.type === "image") return <figure {...attrs} className="fm-composition-block" style={style}>
-    {block.imageUrl && <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} sizes="(min-width: 768px) 50vw, 100vw" alt={block.alt || ""} loading="lazy" className="w-full h-auto object-cover" />}
+    {block.imageUrl && <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} phone={phonePhoto(block, "imageUrl")} sizes="(min-width: 768px) 50vw, 100vw" alt={block.alt || ""} loading="lazy" className="w-full h-auto object-cover" />}
     {block.title && <figcaption data-theme-field="title">{block.title}</figcaption>}
   </figure>;
   if (block.type === "button") return <div {...attrs} className="fm-composition-block" style={style}><a href={siteHref(block.url)} className="inline-flex min-h-11 items-center border border-current px-5 py-3 font-bold" data-theme-field="text">{block.text || fb("CompositionSection.block.text")}</a></div>;
@@ -337,6 +337,7 @@ function StyledImage({ src, alt = "", settings, fieldKey, className = "", imgCla
       <ResponsiveImage
         src={src}
         media={s[k("media")]}
+        phone={phonePhoto(s, fieldKey)}
         sizes={sizes}
         alt={alt}
         loading={loading}
@@ -1479,7 +1480,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-split-card">
                 <div className="fm-mc-split-photo">
-                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 25vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />}
+                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 25vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />}
                 </div>
                 <div className="fm-mc-split-words">
                   {item.eyebrow && <p className="fm-mc-split-label">{item.eyebrow}</p>}
@@ -1535,7 +1536,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
               <li key={idx} {...blockEditAttrs(item, idx)}>
                 {item.imageUrl && (
                   <div className="fm-mc-plain-photo" style={settings.photoShape ? { aspectRatio: aspectRatioValue(settings.photoShape, "4 / 3") } : undefined}>
-                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
                   </div>
                 )}
                 <h3 className="fm-mc-plain-title" style={{ ...hStyle(settings), fontSize: undefined }}>{item.title || fb("MulticolumnSection.item.title")}</h3>
@@ -1590,7 +1591,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
               <li key={idx} {...blockEditAttrs(item, idx)} className="fm-mc-card">
                 {item.imageUrl && (
                   <div className="fm-mc-photo">
-                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 33vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
                   </div>
                 )}
                 <div className="fm-mc-text">
@@ -1609,7 +1610,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
               <div {...blockEditAttrs(item, idx)} className={`space-y-4 ${textAlign}`}>
                 {item.imageUrl && (
                   <div className="aspect-square w-32 max-w-full mx-auto rounded-full overflow-hidden border border-white/10">
-                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="128px" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.title || ""} />
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="128px" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.title || ""} />
                   </div>
                 )}
                 <h3 className="text-lg font-bold text-white" style={bStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
@@ -1838,7 +1839,7 @@ export function LogoListSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <div key={idx} {...blockEditAttrs(item, idx)} className="opacity-60 hover:opacity-100 transition-opacity">
                 {item.logoUrl ? (
-                  <ResponsiveImage src={item.logoUrl} media={item[mediaKey("logoUrl")]} sizes="160px" alt={item.alt || ""} loading="lazy" decoding="async" className="h-10 w-auto object-contain" />
+                  <ResponsiveImage src={item.logoUrl} media={item[mediaKey("logoUrl")]} phone={phonePhoto(item, "logoUrl")} sizes="160px" alt={item.alt || ""} loading="lazy" decoding="async" className="h-10 w-auto object-contain" />
                 ) : (
                   <span className="text-white/40 text-sm font-bold uppercase tracking-widest">{item.alt || fb("LogoListSection.item.alt")}</span>
                 )}
@@ -1934,7 +1935,7 @@ function CategoryNames({ settings, items }: any) {
         </ul>
       </div>
       <div className="fm-cl-names-photo" aria-hidden="true">
-        {items.map((item: any, idx: number) => item.imageUrl ? <ResponsiveImage key={idx} src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="50vw" alt="" loading={idx === 0 ? first : "lazy"} decoding="async" className={idx === on ? "fm-cl-names-on" : ""} /> : null)}
+        {items.map((item: any, idx: number) => item.imageUrl ? <ResponsiveImage key={idx} src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="50vw" alt="" loading={idx === 0 ? first : "lazy"} decoding="async" className={idx === on ? "fm-cl-names-on" : ""} /> : null)}
       </div>
     </section>
   );
@@ -1958,7 +1959,7 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
             <li key={idx}>
               <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="fm-cl-wide-link">
                 <span className="fm-cl-wide-photo">
-                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes={`(min-width: 768px) ${Math.round(100 / across)}vw, 100vw`} alt="" loading={settings.__mainHeading ? "eager" : "lazy"} decoding="async" className="w-full h-full object-cover" />}
+                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes={`(min-width: 768px) ${Math.round(100 / across)}vw, 100vw`} alt="" loading={settings.__mainHeading ? "eager" : "lazy"} decoding="async" className="w-full h-full object-cover" />}
                 </span>
                 <span className="fm-cl-wide-name" style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
                 {item.subtitle && <span className="fm-cl-wide-note">{item.subtitle}</span>}
@@ -1995,7 +1996,7 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
               <li key={idx} className={`${k}-item`}>
                 <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className={`${k}-link`}>
                   <span className={`${k}-photo`}>
-                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes={`(min-width: 768px) ${Math.round(100 / cols)}vw, 50vw`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes={`(min-width: 768px) ${Math.round(100 / cols)}vw, 50vw`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </span>
                   <span className={`${k}-cap`}>
                     <span className={`${k}-name`} style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
@@ -2029,7 +2030,7 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
             <AnimationContainer key={idx} enabled={enableAnimations} delay={idx * 0.05}>
               <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-white/5">
                 {item.imageUrl && (
-                  <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.title || ""} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 33vw, 50vw" alt={item.title || ""} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 p-5">
@@ -2861,7 +2862,7 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
                 <a href={siteHref(article.linkUrl)} className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-3xl">
                   <div className="aspect-[4/3] bg-white/5 overflow-hidden">
                     {article.imageUrl ? (
-                      <ResponsiveImage src={article.imageUrl} media={article[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 100vw" alt={article.title || fb("BlogPostsSection.article.title")} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+                      <ResponsiveImage src={article.imageUrl} media={article[mediaKey("imageUrl")]} phone={phonePhoto(article, "imageUrl")} sizes="(min-width: 768px) 33vw, 100vw" alt={article.title || fb("BlogPostsSection.article.title")} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">
                         Article Image
@@ -3749,7 +3750,7 @@ function RowBlock({ block, blockIndex = 0, accentFallback, settings }: any) {
     return (
       <div {...blockEditAttrs(block, blockIndex)} className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
         {block.imageUrl ? (
-          <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} sizes="(min-width: 768px) 50vw, 100vw" alt={block.title || ""} loading="lazy" decoding="async" className="w-full h-auto object-cover" />
+          <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} phone={phonePhoto(block, "imageUrl")} sizes="(min-width: 768px) 50vw, 100vw" alt={block.title || ""} loading="lazy" decoding="async" className="w-full h-auto object-cover" />
         ) : (
           <div className="aspect-video w-full flex items-center justify-center text-white/20 text-xs uppercase tracking-widest">{sc("sectionNoImage")}</div>
         )}
@@ -4549,7 +4550,7 @@ export function TeamSection({ settings, enableAnimations }: any) {
               <li key={item.id || idx} {...blockEditAttrs(item, idx)} className={textAlign} data-team-member="">
                 {settings.showPhotos !== false && (
                   <div className={`overflow-hidden mb-4 ${round ? "aspect-square rounded-full max-w-[12rem]" : "aspect-[4/5]"} ${textAlign.includes("center") ? "mx-auto" : ""}`} style={{ background: "rgba(var(--fg-rgb), .08)" }}>
-                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                    {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 33vw, 50vw" alt={item.alt || item.name || ""} loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                 )}
                 <h3 className="text-lg font-semibold" style={hStyle(settings)} data-theme-field="name">{item.name}</h3>

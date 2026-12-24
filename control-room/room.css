@@ -1731,6 +1731,12 @@
 .rp.cl #settings-fields .cr-form-grid .rp-field { align-content: start; }
 .rp.cl #settings-fields .rp-check { font: 600 15px/1.4 var(--rp-font-body); }
 .rp.cl #settings-fields .rp-check + .rp-hint { display: block; padding-left: 30px; }
+.rp.cl .cr-refer-form { display: grid; gap: 18px; margin-top: 16px; }
+.rp.cl .cr-refer-form .rp-help { margin: 6px 0 0; }
+.rp.cl .cr-refer-form .rp-btn { justify-self: start; min-height: 44px; padding-inline: 20px; font-size: 15px; }
+.rp.cl .cr-refer-form [role="status"]:empty { display: none; }
+.rp.cl .cr-refer-count .cr-figure { margin-top: auto; padding-top: 24px; font-size: clamp(56px, 7vw, 88px); line-height: 1; }
+.rp.cl .cr-brought { font-weight: 400; color: var(--rp-text-muted); }
 .rp.cl .cr-save-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .rp.cl .cr-save-row p { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
 

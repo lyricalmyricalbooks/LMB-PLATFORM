@@ -329,6 +329,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [cart]);
 
+  // Emptying a cart that was saved for reminders stops them. Only a cart with its email filled in at checkout has an id.
+  const hadItems = useRef(cart.length > 0);
+  useEffect(() => {
+    if (cart.length) { hadItems.current = true; return; }
+    if (!hadItems.current) return;
+    hadItems.current = false;
+    let saved: string | null = null;
+    try { saved = sessionStorage.getItem("fm_checkout_cart_id"); } catch { /* storage blocked */ }
+    if (saved) void import("./lib/commerce").then(({ abandonedCartApi }) => abandonedCartApi.empty(saved!));
+  }, [cart]);
+
   const addToCart = (product: any, variant?: any, quantity: number = 1, options?: CartLineOptions): boolean => {
     // Coming soon books and example products are shown, never sold (Books › edit › Inventory › Coming soon).
     if (!product || notForSale(product)) return false;

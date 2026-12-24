@@ -468,15 +468,23 @@ function createStripeProvider({ db, Stripe, liveSecretKey, readAdminSecret, plat
   // A hosted Stripe Checkout that belongs to no shop order (a fair helper's card payment by QR, fairHelperPay.js): it
   // carries no client_reference_id, so the webhook never treats it as an order's payment.
   async function standaloneCheckout(mode) {
-    const { stripe, requestOptions } = await getStripeClientForMode(mode === "test" ? "test" : "live");
+    const own = mode === "test" ? "test" : "live";
+    const { stripe, requestOptions } = await getStripeClientForMode(own);
+    // A page is read and closed in the mode it was made in, which its id says: a shop that turns test mode on or off
+    // while someone is paying still finds that payment.
+    const madeIn = async (id) => {
+      const pageMode = /^cs_(test|live)_/.exec(String(id))?.[1] || own;
+      return pageMode === own ? { stripe, requestOptions } : getStripeClientForMode(pageMode);
+    };
     return Object.freeze({
       open: (params, idempotencyKey) => stripe.checkout.sessions.create(params, { ...requestOptions, idempotencyKey }),
-      read: (id) => stripe.checkout.sessions.retrieve(id, {}, requestOptions),
-      close: (id) => stripe.checkout.sessions.expire(id, {}, requestOptions),
+      read: async (id) => { const c = await madeIn(id); return c.stripe.checkout.sessions.retrieve(id, {}, c.requestOptions); },
+      close: async (id) => { const c = await madeIn(id); return c.stripe.checkout.sessions.expire(id, {}, c.requestOptions); },
       // Card on file (bookings): the card a finished page saved for later, with its brand and last four, or null.
       // A setup page saves it through its setup intent, a payment page (setup_future_usage) through its payment intent.
       async savedCard(id) {
-        const session = await stripe.checkout.sessions.retrieve(id, { expand: ["setup_intent.payment_method", "payment_intent.payment_method"] }, requestOptions);
+        const c = await madeIn(id);
+        const session = await c.stripe.checkout.sessions.retrieve(id, { expand: ["setup_intent.payment_method", "payment_intent.payment_method"] }, c.requestOptions);
         const holder = [session?.setup_intent, session?.payment_intent].find((v) => v && typeof v === "object" && v.payment_method) || null;
         const method = holder?.payment_method;
         const customer = typeof session?.customer === "string" ? session.customer : session?.customer?.id;

@@ -249,16 +249,6 @@ button.rp-viz-rank-row:focus-visible { outline: 2px solid var(--rp-focus); outli
   .rp-ov-change > .rp-badge { order: -1; justify-self: start; min-width: 0; }
 }
 
-/* Needs you: the shared list's own row padding and bottom line used to win over the panel's rows, pushing every count
-   20px in from the big total and drawing a second line under each row. Rows now line up with the total and keep one
-   line between them; on a phone the panel's own padding is narrower so the words get the room. */
-.rp-ov-run .rp-list > .rp-ov-run-row { padding: 12px 0; border-bottom: 0; }
-@media (max-width: 767px) {
-  .rp-ov-run { padding: 16px; }
-  .rp-ov-run .rp-ov-run-count { min-width: 30px; font-size: 28px; }
-  .rp-ov-run .rp-list > .rp-ov-run-row { gap: 12px; }
-}
-
 /* Home's To do row (redesign, 11 November 2026): the Needs you lines as tiles, when the widget is full width. auto-fit, as
    the mockup has it: one or two jobs stretch across the row instead of leaving empty columns. */
 .rp-todo-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }

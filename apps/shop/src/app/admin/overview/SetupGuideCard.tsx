@@ -26,7 +26,9 @@ export function tellEmailHref(address: string, name?: string): string {
  * a time (the next one by default): why it matters and one button to its real page. It stays until it is put away, done,
  * or the shop has had five orders.
  */
-export function SetupGuideCard({ doc, setDoc, facts, onOpen }: {
+export function SetupGuideCard({ doc, setDoc, facts, onOpen, inWindow = false }: {
+  /** Drawn in the window Home's "When you have a minute" opens: the window has the title. */
+  inWindow?: boolean;
   doc: FirstWeekDoc;
   setDoc: (next: FirstWeekDoc) => void;
   /** Null parts are still loading. */
@@ -134,8 +136,8 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen }: {
   const title = "Grow your shop";
   const list = !collapsed && <div id="setup-guide-tasks"><ol className="rp-sg-tasks">{shown.map(row)}</ol></div>;
   return (
-    <section className="rp-sg" aria-labelledby="setup-guide-title" data-mode="grow">
-      <header className="rp-sg-head">
+    <section className="rp-sg" aria-labelledby={inWindow ? undefined : "setup-guide-title"} aria-label={inWindow ? title : undefined} data-mode="grow" data-in-window={inWindow || undefined}>
+      {!inWindow && <header className="rp-sg-head">
         <div className="rp-sg-heading">
           <h2 id="setup-guide-title">{title}</h2>
           <p>{growIntro(doc)}</p>
@@ -147,7 +149,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen }: {
             <ChevronDown size={18} aria-hidden style={{ transform: collapsed ? undefined : "rotate(180deg)" }} />
           </button>
         </div>
-      </header>
+      </header>}
       <div className="rp-sg-progress">
         <span>{done} of {total} done</span>
         <span className="rp-sg-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
@@ -155,6 +157,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen }: {
         </span>
       </div>
       {list}
+      {inWindow && <GhostButton size="sm" onClick={dismiss}>Put this list away</GhostButton>}
     </section>
   );
 }

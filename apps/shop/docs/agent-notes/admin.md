@@ -152,9 +152,9 @@ Orders list + detail, Overview, Books catalog, Discounts, Settings › General,
 Payments, Shipping (profiles/zones/rates + dialogs), Notifications (+ Inventory sync). `Dashboard.tsx` renders migrated pages
 outside the legacy wrapper via its `migrated` flag — add new ones there.
 
-**Home, "One list" (22 December 2026, Julian picked design A):** `HomeHead` (greeting + one line that sums the day up) → `SetupStart` → `HomeToday` or `HomeServices`, all in `overview/home.css` (`.rp-home-*`). To do is one card, `TodoList` in `OverviewParts.tsx`: it reads `RunRow` props, puts urgent kinds (`TODO_TONE`) first, colours only the first urgent line orange, shows five and folds the rest. The shop's alerts are drawn inside it (`AlertsPage onHome`, urgent ones above the jobs, reminders below, through `AlertPartContext`), and `TodoCap` around Home shares the total with the greeting, so never draw a job outside the list. Before the shop opens, the guide sits beside `ShopPreviewTile` and To do hides while empty; once open, Grow your shop is drawn under the figures through `growSlot`. The till and Connect Google are slim lines at the foot.
+**Home** is "The workbench" since 24 December 2026: `docs/agent-notes/admin/2026-12-24-home-workbench.md`. "One list" (22 December) is gone.
 
-**Home (11 November 2026, admin clean-up):** the menu's first page (`overview`) is `overview/HomePage.tsx`: Get started (`SetupStart`), the Connect Google prompt and `HomeToday`. It reads only settings (launch checks), every order, every book and `getAdminBadgeCounts`; the To do counts are `homeTodoCounts` (pure). The old widget board (`AnalyticsDashboard.tsx`, `OverviewBoard.tsx`, `overviewBoard.ts` and its 84 widgets) had no way in once Analytics got its own page, and was removed with the panels only it drew; Home's download went from about 720 KB to about 60 KB. Saved boards in `adminPrefs/overviewBoard` are left in the data, unread. Analytics lives in `analytics/AnalyticsPage.tsx`. The notes below about periods, traffic and signals still describe the pure rules (`overviewRange`, `overviewTraffic`, `overviewInsights`…).
+**Home (11 November 2026, admin clean-up):** the menu's first page (`overview`) is `overview/HomePage.tsx`: `SetupStart` and its tiles. It reads only settings (launch checks), every order, every book and `getAdminBadgeCounts`; the To do counts are `homeTodoCounts` (pure). The old widget board (`AnalyticsDashboard.tsx`, `OverviewBoard.tsx`, `overviewBoard.ts` and its 84 widgets) had no way in once Analytics got its own page, and was removed with the panels only it drew; Home's download went from about 720 KB to about 60 KB. Saved boards in `adminPrefs/overviewBoard` are left in the data, unread. Analytics lives in `analytics/AnalyticsPage.tsx`. The notes below about periods, traffic and signals still describe the pure rules (`overviewRange`, `overviewTraffic`, `overviewInsights`…).
 Everything sales-related (revenue net of partial refunds, orders, AOV, **conversion = paid orders ÷ visits**, chart revenue)
 comes from real paid non-test orders (`overviewInsights.ts`); the webhook-bumped `analytics.orders/revenue` are not read.
 Orders and traffic share calendar-day windows (`periodKeys`, UTC day keys like the `analytics/<date>` docs); all orders/books are
@@ -306,9 +306,9 @@ The private operations, label purchase safeguards, payment authority and server 
   skipped. `titlePerformance` + `OverviewTitles.tsx` (Dig deeper › **Titles**, CSV). **Customers:** `overviewCohorts.ts`
   `cohortRetention`, `repeatTiming`, `newVsReturningRevenue`; **Sales:** `operations` (median paid→shipped, payment/currency
   mix) and `hourHeatmap` (Toronto weekday × hour).
-- **Connect Google (platform plan 6.17):** on a shop with `PLATFORM_GOOGLE_URL`, `ConnectGoogleCard.tsx` (`googleConnect.ts`,
+- **Connect Google (platform plan 6.17):** on a shop with `PLATFORM_GOOGLE_URL`, `useGoogleConnect` (`googleConnect.ts`,
   `functions/googleConnect.js`) replaces the Google Analytics and Search Console cards in Visitors & Google and shows a
-  prompt on the Overview and in Marketing & traffic until connected. The platform writes the same
+  line in Home's "When you have a minute" until connected. The platform writes the same
   `settings/website.analytics.ga4MeasurementId` and `adminSecrets/googleAnalytics` fields the older cards do, so the tag
   and reports below work unchanged. `useGoogleConnect().mode === "own"` (no link) keeps the older cards. On those shops
   Email sender › Sending setup shows the "Send from" choices (Colophon's address, Connect Google, your own web address) instead of the Gmail app-password panel (`senderStatus.backup === "platform"`).
@@ -696,8 +696,8 @@ step's card (every step as a pill on desktop; "Step N of M · name" and a bar on
 - **Open your shop** (`FinalCheckStage.tsx`, `finalCheckStage.ts`, 17.13): the `openBlockers` as a hairline list with a
   fix each, the web address (`publicAddress`) with Change, the practice order (recommended), Open my shop / Finish later.
 
-**Google left the run (11 November 2026):** it is optional and the Overview's own Connect Google card
-(`ConnectGoogleCard variant="prompt"`) asks for it, so the step that mostly said "coming soon" is gone (GoogleStage.tsx
+**Google left the run (11 November 2026):** it is optional and Home's "When you have a minute"
+(`HomeMinute.tsx`) asks for it, so the step that mostly said "coming soon" is gone (GoogleStage.tsx
 removed; `help/articles.js` `RUN_ANSWERS` and `services/trial-tips/startNudges.js` follow). Older documents keep their
 `google` marker; the setup guide still reads it. Your stockroom is the stockroom's own one-screen check, not part of this run.
 Fixture: `admin-fixture.html?start=details|bring|look|shipping|final&page=overview`.

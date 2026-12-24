@@ -258,10 +258,15 @@ describe("Open your shop", () => {
 
 describe("an open shop", () => {
   const openShop = { ...settings, design: { showUnderConstruction: false } };
-  it("sees Grow your shop instead of the cards, and the top bar has no count", async () => {
-    await mount({ ...NEW, ...WEBSITE }, { settings: openShop });
+  it("has Grow your shop as one row of Home's When you have a minute tile, never a card, and the top bar has no count", async () => {
+    const minuteSlot = document.createElement("ul"), onMinute = vi.fn();
+    document.body.append(minuteSlot);
+    await mount({ ...NEW, ...WEBSITE }, { settings: openShop, minuteSlot, onMinute });
     expect(document.querySelector("[data-tile]")).toBeNull();
-    expect(text()).toContain("Grow your shop");
+    expect(minuteSlot.textContent).toContain("Grow your shop");
+    expect(minuteSlot.children).toHaveLength(1);
+    expect(onMinute).toHaveBeenLastCalledWith(1);
+    minuteSlot.remove();
     expect(getRunLeft()).toBeNull();
   });
 });
