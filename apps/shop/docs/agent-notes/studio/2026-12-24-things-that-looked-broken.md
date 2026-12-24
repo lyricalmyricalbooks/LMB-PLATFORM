@@ -14,3 +14,5 @@
 - **"Open to shoppers" says "Open shop" on tablets** and is as tall as the buttons beside it.
 - **A colour set stands alone** (`undoesTheSet` in helperEdits.ts). The website chat's prompt already said so and the model
   still sent a bright footer with "calmer", so a separate colour is dropped unless the owner's words name that place.
+- **The coming-soon page, cookie notice and loading screen use the shop's words too.** `readCachedDesign` (useSiteData.ts) read
+  the saved design as it was, past `withShopStartFor`, so Test Goods still said "Workshop is busy" after the words changed.
