@@ -5,7 +5,7 @@ import { stillTheSample, yoursItems, type YoursItem, type YoursSpot } from "./yo
 import { scheduledPreview } from "./studioWorkflow";
 import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
-import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
+import { StudioCopyField, CopyTargetContext, shownCopy } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
@@ -96,8 +96,10 @@ import { applyInlineText, applyWordStyle, patchPart, INLINE_STYLE_KEYS } from ".
 import { linkKeyFor, wordStyleCss } from "../../features/site/wordStyles";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
-import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
+import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
 import { CategoryHeader, ScopePill, SettingsHome, SettingsLists, SettingsSubsection, type HomeHeading } from "./StudioSettingsHome";
+import { WordTopics } from "./StudioWordTopics";
+import { topicOfWord } from "./wordTopics";
 import { StudioTour } from "./StudioTour";
 
 import { type Workspace } from "../themeStore";
@@ -397,7 +399,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (mode !== "edit") setLinkHint(false); }, [mode]);
   useEffect(() => { if (!linkHint) return; const t = setTimeout(() => setLinkHint(false), 12000); return () => clearTimeout(t); }, [linkHint]);
   const [styleCategory, setStyleCategory] = useState<string | null>(null);
-  const [textCategory, setTextCategory] = useState<string | null>(null);
+  // Text & labels: the group, and the thing in it whose words are open. Opening a group always starts at its list of things.
+  const [{ textCategory, textList }, setTextPlace] = useState<{ textCategory: string | null; textList: string | null }>({ textCategory: null, textList: null });
+  const setTextCategory = (group: string | null, list: string | null = null) => setTextPlace({ textCategory: group, textList: list });
   // Field Find anything is jumping to, so its collapsed sub-section opens first.
   const [fieldFocus, setFieldFocus] = useState<{ key: string; nonce: number } | null>(null);
   /** The words just clicked on the page: the open section shows that box. */
@@ -412,7 +416,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const back = restoreScrollFor.current === leftTab ? tabScroll.current[leftTab] || 0 : 0;
     restoreScrollFor.current = null;
     sidebarScrollRef.current?.scrollTo?.({ top: back });
-  }, [styleCategory, textCategory, leftTab]);
+  }, [styleCategory, textCategory, textList, leftTab]);
   const [styleSearch, setStyleSearch] = useState("");
   // Region clicked in the preview → a pinned "Editing: <label>" card with only that region's controls.
   const [styleFocus, setStyleFocus] = useState<{ id: string; label: string } | null>(null);
@@ -1458,6 +1462,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (categoryOverlay) { postPreview({ type: "OPEN_OVERLAY", overlay: categoryOverlay }); return; }
     postPreview({ type: "OPEN_OVERLAY", overlay: "close" });
   }, [editingPopup, categoryOverlay, previewStatus, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openWordRef = useRef<(key: string) => boolean>(() => false);
   const flashPanelRef = useRef<(selector: string, focusInside?: boolean) => void>(() => {});
   const wordSchema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
   /** The page waits for typing to end before it redraws, so the look of the words being typed is sent on its own. */
@@ -1709,7 +1714,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else openSurface(owner.surface); }
           setLeftTab("sections"); setSelectedId(d.sectionId); setBlockId(d.blockId || null); setMobilePanel("settings");
         } else if (d.kind === "copy") {
-          const openWords = () => { setCopyFilter(d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); setLeftTab("text"); setMobilePanel("outline"); };
+          const openWords = () => { if (!openWordRef.current(String(d.key || ""))) { setCopyFilter(d.key || ""); setLeftTab("text"); } setMobilePanel("outline"); };
           openWords();
           say("warn", "This text is built from a template; open Text & labels to change it.", { label: "Open Text & labels", run: openWords });
           return;
@@ -2407,6 +2412,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (focusInside) el.querySelector<HTMLElement>("input, textarea, select, button")?.focus({ preventScroll: true });
   }, 160);
   flashPanelRef.current = flashPanel;
+  /** Opens a word where it lives: its group, the thing it belongs to, then its own box. False when there is no such word. */
+  const openWord = (key: string) => {
+    const g = COPY_SCHEMA.find(x => x.fields.some(f => f.key === key));
+    if (!g) return false;
+    setCopyFilter(""); setTextCategory(g.group, topicOfWord(g, key)); setLeftTab("text");
+    setFieldFocus({ key, nonce: Date.now() });
+    flashPanel(`[data-copy-key="${CSS.escape(key)}"]`, true);
+    return true;
+  };
+  openWordRef.current = openWord;
   const autoFitPage = (overwrite = false) => {
     const r = autoFitSections(sections, overwrite);
     const regions = autoFitRegions({ ...design.regions, ...(target.kind === "template" ? design[target.id]?.regions : {}) }, overwrite);
@@ -2459,9 +2474,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // The place is watched from state, so every way of moving (Find, a click in the preview, Show on page, the rail,
   // the page picker, a followed link) is remembered without each call site recording it. Back restores the last one.
   const place = useMemo((): Place => normalizePlace({
-    leftTab, styleCategory, textCategory, styleFocus, templateId: template.id, showGlobal, globalGroup,
+    leftTab, styleCategory, textCategory, textList, styleFocus, templateId: template.id, showGlobal, globalGroup,
     selectedId: selected?.id || null, blockId: selected ? blockId : null, element: selectedElement,
-  }), [leftTab, styleCategory, textCategory, styleFocus, template.id, showGlobal, globalGroup, selected?.id, blockId, selectedElement]);
+  }), [leftTab, styleCategory, textCategory, textList, styleFocus, template.id, showGlobal, globalGroup, selected?.id, blockId, selectedElement]);
   const [placeHist, setPlaceHist] = useState<PlaceHistory>(EMPTY_PLACES);
   const restoredAt = useRef(0);
   const placeSig = placeKey(place);
@@ -2473,6 +2488,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     workspace: tab => tab === "style" ? "Every setting" : sidebarTabs.find(([id]) => id === tab)?.[1] || tab,
     styleCategory: id => id === CHANGED_CATEGORY ? "What I've changed" : categoryTitle(id),
     textCategory: id => id === CHANGED_CATEGORY ? "Text I've changed" : id,
+    textList: title => shopWords(title),
     page: p => p.showGlobal ? `Every page · ${groupLabel(p.globalGroup as SectionGroupKey)}` : templates.find(t => t.id === p.templateId)?.label || p.templateId,
     section: p => { const owner = p.selectedId ? findSectionOwner(design, p.selectedId) : null; return owner ? sectionTitle(owner.section).label : null; },
     block: p => { const owner = p.selectedId && p.blockId ? findSectionOwner(design, p.selectedId) : null; return owner && p.blockId ? selectedBlockCrumb(owner.section, p.blockId, design, productSurface).label : null; },
@@ -2501,7 +2517,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setAdding(null); setBlockPicker(null);
     setLeftTab(p.leftTab as LeftTab);
     setStyleSearch(""); setCopyFilter("");
-    setStyleCategory(p.styleCategory); setTextCategory(p.textCategory); setStyleFocus(p.styleFocus);
+    setStyleCategory(p.styleCategory); setTextCategory(p.textCategory, p.textList); setStyleFocus(p.styleFocus);
     setShowGlobal(p.showGlobal);
     if (p.showGlobal) setGlobalGroup(p.globalGroup as SectionGroupKey); else setTemplateId(p.templateId);
     setSelectedId(p.selectedId); setBlockId(p.blockId);
@@ -2534,7 +2550,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (leftTab === "text") setTextCategory(null);
         setSelectedId(null); setBlockId(null); if (selectedElement) closeElement();
       };
-      case "category": return () => { setStyleFocus(null); setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
+      case "category": return () => { setStyleFocus(null); if (textList) setTextCategory(textCategory); setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
       case "focus": return () => { if (selectedElement) closeElement(); };
       case "page": return () => { setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
       case "section": return () => setBlockId(null);
@@ -2582,11 +2598,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return;
     }
     if (t.type === "copy") {
-      setTextCategory(t.group); setLeftTab("text"); setSelectedId(null); setBlockId(null);
-      setCopyFilter(t.key || "");
-      if (t.key) setFieldFocus({ key: t.key, nonce: Date.now() });
+      setSelectedId(null); setBlockId(null);
+      if (t.key && openWord(t.key)) return;
+      setTextCategory(t.group); setCopyFilter(""); setLeftTab("text");
       setFocus(f => ({ id: `copy:${t.group}`, nonce: f.nonce + 1 }));
-      flashPanel(t.key ? `[data-copy-key="${CSS.escape(t.key)}"]` : `[data-studio-panel="${CSS.escape(`copy:${t.group}`)}"]`, Boolean(t.key));
+      flashPanel(`[data-studio-panel="${CSS.escape(`copy:${t.group}`)}"]`);
       return;
     }
     if (t.type === "menus" && /^menus:(header|footer|links)/.test(t.panel)) { openTarget(t.panel); return; }
@@ -2936,7 +2952,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             })()}
 
             {leftTab === "text" && (
-              <div>
+              <div className="studio-words">
                 <div className="p-3 border-b" hidden={insideCategory}>
                   <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
                     aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
@@ -2954,8 +2970,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 )}
                 {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
-                {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
-                  blurb={textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
+                {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textList ? shopWords(textList) : textCategory}
+                  blurb={textList ? undefined : textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
                   />}
                 {!q && textCategory === CHANGED_CATEGORY && <div className="studio-changed-list">
                   {!textChangedTotal && <p className="studio-empty">No labels changed yet. Every word uses its default.</p>}
@@ -2963,8 +2979,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     <section key={g.group} className="studio-subsection">
                       <div className="studio-changed-group"><strong>{g.group}</strong>
                         <button type="button" className="studio-reset" onClick={() => setTextCategory(g.group)}>Open category</button></div>
-                      <div className="studio-subsection-body">{g.fields.filter(f => typeof design.copy?.[f.key] === "string").map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
-                        onChange={value => setCopy(f.key, value)} />)}</div>
+                      <div className="studio-subsection-body"><WholeNameContext.Provider value>{g.fields.filter(f => typeof design.copy?.[f.key] === "string").map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
+                        onChange={value => setCopy(f.key, value)} />)}</WholeNameContext.Provider></div>
                     </section>
                   ))}
                 </div>}
@@ -2975,15 +2991,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   if (!fs.length) return null;
                   const fieldsList = fs.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
                     onChange={value => setCopy(f.key, value)} />);
-                  if (!q) return <div key={g.group} data-studio-panel={`copy:${g.group}`} className="px-4 pb-4 space-y-4">
-                    {(lists => <SettingsLists key={g.group} first={lists.length <= 2 ? lists[0]?.title : null}>{lists.map(sub => <SettingsSubsection key={sub.title || "all"} title={lists.length > 1 ? sub.title : ""} noun="word"
-                      count={sub.fields.length} changed={changedCopyCount(sub.fields, design)} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus} inside={insideOf(sub.fields)}>
-                      {sub.fields.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />)}
-                    </SettingsSubsection>)}</SettingsLists>)(textSubsectionsFor(g))}
+                  if (!q) return <div key={g.group} data-studio-panel={`copy:${g.group}`} className="px-4 pb-4">
+                    <WordTopics group={g} topic={textList} onTopic={list => setTextCategory(g.group, list)} design={design} focus={fieldFocus} shown={key => shownCopy(design, settings, key)}
+                      renderWord={(f, name) => <StudioCopyField key={f.key} field={f} name={name} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />} />
                   </div>;
                   return (
                     <Group key={g.group} id={`copy:${g.group}`} title={g.group} open>
-                      {fieldsList}
+                      <WholeNameContext.Provider value>{fieldsList}</WholeNameContext.Provider>
                     </Group>
                   );
                 })}

@@ -596,7 +596,7 @@ await check("a page part opens in the inspector with its words, and an edit show
   await settingsBack(page).click();
   await page.locator("[data-studio-header-open]").click();
   await page.locator("[data-piece-row=search] .studio-tree-label").click();
-  const fields = inspector.locator(".studio-copy-field input");
+  const fields = inspector.locator(".studio-copy-field textarea");
   let edited = null;
   for (let i = 0; i < await fields.count(); i++) {
     const value = await fields.nth(i).inputValue();
@@ -968,12 +968,34 @@ await check("Show on page works when that custom page is already open", desktop,
   if (!/About/.test(picked || "")) throw new Error(`Page to edit changed to ${picked}`);
 });
 
-await check("long text groups open as short sub-sections", desktop, async page => {
+await check("Text & labels: a group is a list of things, a thing opens on its own page, and Find anything opens the word where it lives", desktop, async page => {
   await rail(page, "Text & labels").click();
   await page.getByRole("button", { name: /^Checkout/ }).first().click();
-  await page.getByRole("button", { name: /Payment & the Pay button/ }).waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: /Error messages/ }).waitFor({ timeout: 5000 });
+  const list = title => page.locator(`[data-words-list="${title}"]`);
+  await list("Pay button").waitFor({ timeout: 5000 });
+  if (await page.locator("[data-copy-key]").count()) throw new Error("the words show before a thing is picked");
+  await list("Gift cards").click();
+  const topic = page.locator("[data-words-topic]");
+  await topic.locator("[data-copy-key]").first().waitFor({ timeout: 5000 });
+  // Words only a screen reader says stay folded until asked for.
+  const before = await topic.locator("[data-copy-key]").count();
+  await topic.locator("[data-read-aloud] > button").click();
+  if (!(await topic.locator("[data-copy-key]").count() > before)) throw new Error("Read aloud opened no words");
+  // The path's group name goes back to the list of things.
+  await page.locator("[data-studio-breadcrumb]").getByRole("link", { name: "Checkout", exact: true }).click();
+  await list("Pay button").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Designer menu" }).click();
+  await page.getByRole("menuitem", { name: "Find anything" }).click();
+  await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("Wishlist empty message");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await page.locator('[data-words-topic="Wishlist"] [data-copy-key="wishlistEmpty"]').waitFor({ timeout: 5000 });
 });
+
+await check("Text & labels on a phone fits the screen", { width: 390, height: 844 }, async page => {
+  const { width } = await page.locator("#studio-left").boundingBox();
+  if (width > 390) throw new Error(`the panel is ${width} wide on a 390 screen`);
+}, "#designer?tab=text");
 
 await check("page-only overrides are listed and can follow all pages", desktop, async page => {
   await rail(page, "Style").click();
@@ -2547,7 +2569,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   await rail(page, "Text & labels").click();
   await page.getByRole("button", { name: /^Footer/ }).first().click();
   const field = page.locator('[data-copy-key="footerCopyright"]');
-  await openListWith(page, '[data-copy-key="footerCopyright"]');
+  await page.locator('[data-words-list="Bottom row"]').click();
   await field.getByRole("button", { name: /^Rewrite .* with AI$/ }).click();
   await field.getByRole("button", { name: "Improve" }).click();
   await page.waitForFunction(() => document.querySelector('[data-copy-key="footerCopyright"] input, [data-copy-key="footerCopyright"] textarea')?.value === "Copyright {year}, {name}", null, { timeout: 10000 });
@@ -3224,7 +3246,7 @@ await check("Product page pieces only some products have: opening one shows it o
   for (const [id, shows] of [["addOns", ".fm-pdp-addons"], ["giftCard", ".fm-pdp-giftcard"], ["backInStock", ".fm-pdp-alert-input"]]) {
     await pick(id);
     await frame.locator(shows).first().waitFor({ timeout: 6000 });
-    if (!await page.locator(".studio-inspector-body .studio-element-first input, .studio-inspector-body [data-style-key]").count()) throw new Error(`Basics of ${id} is empty`);
+    if (!await page.locator(".studio-inspector-body .studio-element-first :is(input, textarea), .studio-inspector-body [data-style-key]").count()) throw new Error(`Basics of ${id} is empty`);
     await settingsBack(page).click();
     await frame.locator(shows).first().waitFor({ state: "detached", timeout: 6000 });
   }

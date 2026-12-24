@@ -30,6 +30,27 @@
   .studio-sample-line > button:hover { box-shadow: inset 0 0 0 1px var(--rp-border-strong); }
   @media (pointer: coarse) { .studio-sample-line > button { min-height: 44px; } }
 
+  /* Text & labels: the things a group's words belong to, then one thing's words. Markup: StudioWordTopics.tsx. */
+  .studio-topics-band { margin: 18px 0 2px; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--rp-text-muted); }
+  .studio-topics > section:first-child > .studio-topics-band { margin-top: 2px; }
+  .studio-topics > section:has(> .studio-topics-band) { border-top: 0; }
+  @media (pointer: coarse) { .studio-words .studio-copy-field:has(.studio-row-info) .studio-ai-rewrite:not(:has(.studio-ai-menu)) { top: 7px; } }
+  .studio-words-page { gap: 26px; padding: 4px 0 24px; }
+  .studio-words .studio-copy-field { margin: 0; gap: 5px; }
+  .studio-words .studio-copy-field + .studio-copy-field { margin-top: 16px; }
+  .studio-words .studio-copy-field > :is(input, textarea) { min-height: 40px; padding: 9px 12px; border-radius: 10px !important; font-size: 14px; line-height: 1.4; }
+  .studio-words .studio-copy-field > textarea:not([data-one-line]) { min-height: 62px; }
+  .studio-copy-field > textarea { field-sizing: content; }
+  .studio-copy-field > textarea[data-one-line] { min-height: 0; resize: none; }
+  .studio-words-page .studio-topic-set > h3 { margin-bottom: 12px; }
+  .studio-words-page .studio-topic-set + .studio-topic-set { margin-top: 0 !important; padding-top: 22px; border-top: 1px solid var(--rp-divider); }
+  .studio-read-aloud > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% + 16px); min-height: 48px; margin: -8px -8px 0; padding: 6px 8px; border: 0; border-radius: 12px !important; background: none; color: var(--rp-text); text-align: left; }
+  .studio-read-aloud > button:hover { background: var(--rp-surface-sunken); }
+  .studio-read-aloud > button > span { display: grid; gap: 1px; }
+  .studio-read-aloud b { font-size: 14px; font-weight: 600; }
+  .studio-read-aloud small { font-size: 12.5px; color: var(--rp-text-muted); }
+  .studio-read-aloud > .studio-hint { margin: 2px 0 14px; }
+
   /* A topic: small titled lists, one line each. */
   .studio-topic { display: grid; gap: 22px; padding-top: 4px; }
   .studio-topic-set > h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--rp-text); }

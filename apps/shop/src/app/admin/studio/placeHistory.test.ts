@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COALESCE_MS, describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, PLACE_LIMIT, placeCrumbs, placeKey, samePlace, settlePlace, visitPlace, type Place, type PlaceLabels } from "./placeHistory";
 
-const base: Place = { leftTab: "sections", styleCategory: null, textCategory: null, styleFocus: null, templateId: "heroPage", showGlobal: false, globalGroup: "globalSections", selectedId: null, blockId: null, element: null };
+const base: Place = { leftTab: "sections", styleCategory: null, textCategory: null, textList: null, styleFocus: null, templateId: "heroPage", showGlobal: false, globalGroup: "globalSections", selectedId: null, blockId: null, element: null };
 const at = (over: Partial<Place>): Place => ({ ...base, ...over });
 const T = COALESCE_MS + 100;
 
@@ -9,6 +9,7 @@ const labels: PlaceLabels = {
   workspace: tab => ({ sections: "Page", style: "Style", text: "Text & labels", pages: "Pages" } as Record<string, string>)[tab] || tab,
   styleCategory: id => ({ buttons: "Buttons" } as Record<string, string>)[id] || id,
   textCategory: id => id,
+  textList: title => title,
   page: p => (p.showGlobal ? "Every page · Above the footer" : p.templateId === "heroPage" ? "Home" : p.templateId),
   section: p => (p.selectedId === "s1" ? "Newsletter" : null),
   block: p => (p.blockId === "b2" ? "Block 2" : null),
@@ -130,6 +131,7 @@ describe("place breadcrumb", () => {
     expect(describePlace(at({ leftTab: "pages" }), labels)).toBe("Pages");
     expect(describePlace(at({ showGlobal: true }), labels)).toBe("Page › Every page · Above the footer");
     expect(describePlace(at({ leftTab: "text", textCategory: "Footer" }), labels)).toBe("Text & labels › Footer");
+    expect(describePlace(at({ leftTab: "text", textCategory: "Footer", textList: "Links" }), labels)).toBe("Text & labels › Footer › Links");
   });
   it("a page part opened from the preview ends the path, without repeating the focus card", () => {
     const element = { key: "k", label: "Header", target: "" };
