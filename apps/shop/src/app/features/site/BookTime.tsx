@@ -30,6 +30,7 @@ import { DEMO_CONTACT, isBookingPreview, isShopDemo, previewBookings } from "./b
 import { latestPreview, subscribePreview } from "./previewTab";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
+import { daysInMonth, monthNames, twoDigits } from "./birthdayChoices";
 import { timeZoneWords } from "./shopTime";
 import {
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
@@ -49,14 +50,6 @@ const bookingLocale = (): { locale?: string } => {
     return /^[a-z]{2}(-[A-Za-z]{2})?$/.test(lang) ? { locale: lang } : {};
   } catch { return {}; }
 };
-
-/** The month names in the page's language, January first (the birthday picker, plan 4, 5.4). */
-const monthNames = (): string[] => {
-  const fmt = new Intl.DateTimeFormat(bookingLocale().locale || undefined, { month: "long", timeZone: "UTC" });
-  return Array.from({ length: 12 }, (_, i) => fmt.format(Date.UTC(2024, i, 1)));
-};
-/** Days to offer for a birthday month ("02" has 29: no year is asked); 31 before a month is picked. */
-const daysInMonth = (month: string): number => [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Number(month) - 1] || 31;
 
 /** True while the page is framed on another website by the Book button (bookEmbed.ts). */
 const Embedded = createContext(false);
@@ -704,12 +697,12 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
                   <select id="bt-birthday-month" aria-label={c("bookTimeBirthdayMonth")} className="fm-track-input" autoComplete="bday-month" value={form.month}
                     onChange={(e) => setForm({ ...form, month: e.target.value })}>
                     <option value="">{c("bookTimeBirthdayMonth")}</option>
-                    {monthNames().map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}
+                    {monthNames().map((name, i) => <option key={name} value={twoDigits(i + 1)}>{name}</option>)}
                   </select>
                   <select id="bt-birthday-day" aria-label={c("bookTimeBirthdayDay")} className="fm-track-input" autoComplete="bday-day" value={form.day}
                     onChange={(e) => setForm({ ...form, day: e.target.value })}>
                     <option value="">{c("bookTimeBirthdayDay")}</option>
-                    {Array.from({ length: daysInMonth(form.month) }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>{i + 1}</option>)}
+                    {Array.from({ length: daysInMonth(form.month) }, (_, i) => <option key={i} value={twoDigits(i + 1)}>{i + 1}</option>)}
                   </select>
                 </div>
                 <p id="bt-birthday-hint" className="fm-muted text-xs">{c("bookTimeBirthdayHint")}</p>

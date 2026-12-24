@@ -32,6 +32,7 @@ import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bo
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
 import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
+import type { BirthdayChoice } from "../../shared/birthdayTreat";
 import { EXTRA_FEATURES, type ExtraId } from "../../shared/extraFeatures";
 import { cleanQuestions, type CheckoutQuestion } from "../../shared/checkoutQuestions";
 import type { SwitchAnswer } from "./platformPayments";
@@ -884,7 +885,8 @@ export const adminApi = {
 
   /** Settings › General › Extra features: only this writes `extras`, one switch at a time (shared/extraFeatures.ts). */
   setExtraFeature: async (id: ExtraId, on: boolean): Promise<void> => {
-    await setDoc(doc(db, "settings", "website"), { extras: { [id]: on } }, { mergeFields: [`extras.${id}`] });
+    if (id === "points") await (await import("./points/pointsApi")).pointsApi.switch(on);
+    else await setDoc(doc(db, "settings", "website"), { extras: { [id]: on } }, { mergeFields: [`extras.${id}`] });
     await adminApi.recordAuditLog("settings", `${EXTRA_FEATURES.find((f) => f.id === id)?.label} is ${on ? "on" : "off"}`)
       .catch(error => console.warn("Extra feature saved; audit log unavailable", error));
   },
@@ -952,6 +954,12 @@ export const adminApi = {
     await adminApi.recordAuditLog("settings", choice.enabled ? `Welcome offer is on: ${welcomeWords(choice.offer, MONEY_SIGN)}` : "Welcome offer is off")
       .catch(error => console.warn("Welcome offer saved; audit log unavailable", error));
     return choice;
+  },
+  /** Points › A birthday treat: what it gives and when it goes; the words stay with Settings › Emails (functions/birthdayTreatJobs.js). */
+  setBirthdayTreat: async (choice: BirthdayChoice): Promise<void> => {
+    await setDoc(doc(db, "settings", "notifications"), { birthday_treat: choice }, { merge: true });
+    await adminApi.recordAuditLog("settings", choice.enabled ? `Birthday treat is on: ${MONEY_SIGN}${choice.value} off` : "Birthday treat is off")
+      .catch(error => console.warn("Birthday treat saved; audit log unavailable", error));
   },
   /** The last 30 days: how many got a code, how many bought with it, what they paid and what it took off (in cents). */
   getWelcomeFigures: async () => {

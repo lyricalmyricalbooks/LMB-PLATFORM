@@ -116,6 +116,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
+  points: {
+    intro: "Customers earn points when they buy. Enough points turn into money off, sent to them by email.",
+    parts: [
+      { title: "The way to a reward", text: "What they spend, and what they get for it. Change sets both.", at: ["$.pp-path"] },
+      { title: "A birthday treat", text: "Money off once a year, for customers who add their day to their account.", at: ["$.pp-bday"] },
+      { title: "Bonus weeks", text: "Pick a quiet week when points count double or triple.", at: ["Double points", "Triple points"] },
+      { title: "Closest to a reward", text: "Who is nearly there. Tap someone to see their card, or to add points by hand.", at: ["$.pp-list"] },
+    ],
+  },
   trade: {
     intro: "Shops that resell what you make. They sign in on your website, see your trade prices and order many things at once.",
     parts: [

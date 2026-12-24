@@ -37,3 +37,14 @@ test("finding someone needs three letters, and nobody signed out gets an answer"
   expect((await ask({ op: "find", text: "ad" }, seed)).body.people).toEqual([]);
   expect(await ask({ op: "look" }, seed, async () => null)).toEqual({});
 });
+
+test("saving the rules never switches points on or off; the switch turns the menu and the earning together", async () => {
+  const seed = { "bookingSettings/main": { loyalty: { on: true, rewardPoints: 100 }, slots: 30 }, "settings/website": { extras: { trade: true } } };
+  const db = makeDb(seed);
+  const run = async (body) => { let out; const res = { status: () => res, json: (b) => { out = b; return res; } }; await pointsDesk({ db, requireAdmin: async () => ({}), publicErrorMessage: () => "" }).handlePointsPage({ body }, res); return out; };
+  expect((await run({ op: "save", loyalty: { on: false, rewardPoints: 200, rewardMinor: 1500, perDollar: 2 } })).settings).toMatchObject({ on: true, rewardPoints: 200, rewardMinor: 1500, perDollar: 2 });
+  await run({ op: "switch", on: false });
+  const main = (await db.collection("bookingSettings").doc("main").get()).data(), site = (await db.collection("settings").doc("website").get()).data();
+  expect(main).toMatchObject({ slots: 30, loyalty: { on: false, rewardPoints: 200 } });
+  expect(site.extras).toEqual({ trade: true, points: false });
+});

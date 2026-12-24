@@ -3429,7 +3429,9 @@ function bookingActions({
       if (op === "saveSettings") {
         // Blocked time has its own ops (an open Hours page must never undo a block made on the calendar meanwhile).
         const { blocks: _sent, ...cleaned } = cleanBookingSettings(req.body?.settings);
-        const next = settings.blocks?.length ? { ...cleaned, blocks: settings.blocks } : cleaned;
+        // Points have their own page (pointsDesk.js), so a Bookings page left open never puts old rules back.
+        const { loyalty: _points, ...own } = cleaned;
+        const next = { ...own, ...(settings.loyalty ? { loyalty: settings.loyalty } : {}), ...(settings.blocks?.length ? { blocks: settings.blocks } : {}) };
         await settingsRef().set({ ...next, updatedAt: now().toISOString(), updatedBy: by });
         await tellWebsite(next.live);
         // Someone taken off the team: their Google Calendar link goes too, so Colophon stops holding their access.
@@ -3692,7 +3694,7 @@ function bookingActions({
         if (!EMAIL.test(email)) return fail(res, 400, "Unknown client.");
         const s = cleanLoyalty(settings.loyalty);
         if (op === "pointsAdjust") {
-          if (!s.on) return fail(res, 400, "Turn on loyalty points first.");
+          if (!s.on) return fail(res, 400, "Switch on Points in Settings first.");
           const points = cleanAdjust(req.body?.points);
           if (points === null) return fail(res, 400, "Type a whole number of points to add or take, not zero.");
           const note = String(req.body?.note || "").trim().slice(0, 120);

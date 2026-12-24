@@ -1,8 +1,9 @@
 // Which extra features this shop uses (shared/extraFeatures.ts), kept up to date so a page joins and leaves the menu
 // without a reload.
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, limit, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../lib/firebase";
+import { cleanLoyalty } from "../../shared/loyalty";
 import { EXTRA_FEATURES, extraChoice, type ExtraId } from "../../shared/extraFeatures";
 
 /** One object so the admin fixture (src/adminFixture/main.ts) can swap in sample answers. */
@@ -13,6 +14,7 @@ export const extrasData = {
   },
   /** Whether a switched-off feature still has something the owner must be able to reach. */
   async leftover(id: ExtraId): Promise<boolean> {
+    if (id === "points") return cleanLoyalty((await getDoc(doc(db, "bookingSettings", "main"))).data()?.loyalty).on;
     const found = id === "repeats"
       ? query(collection(db, "repeats"), where("state", "in", ["active", "paused"]), limit(1))
       : query(collection(db, "stockists"), limit(1));
@@ -23,7 +25,7 @@ export const extrasData = {
 /**
  * The extra features whose page is in the menu: the ones switched on, plus one that is off but still at work. Repeats
  * customers already have keep going, so their page stays until the last one ends; trade shops approved before there was a
- * switch keep their page until the owner chooses.
+ * switch keep their page until the owner chooses, and so does a shop whose bookings already earned points.
  */
 export function useExtrasShown(enabled = true): ExtraId[] {
   const [settings, setSettings] = useState<any>(null);

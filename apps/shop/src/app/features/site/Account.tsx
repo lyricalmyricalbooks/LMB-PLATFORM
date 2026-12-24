@@ -64,6 +64,7 @@ import { ACCOUNT_CSS } from "./account/accountStyle";
 import { ACCOUNT_PATHS, accountView, firstName, orderTitle, type Copy } from "./account/accountRules";
 import { AccountMenu } from "./account/AccountMenu";
 import { AddressBook, NameForm } from "./account/AddressBook";
+import { BirthdayForm } from "./account/BirthdayForm";
 import { AccountRepeats } from "./account/AccountRepeats";
 import { accountSuggestions, loadAccountHome, reviewAsk, type AccountHome } from "./account/accountHome";
 import { WaitingForYou } from "./account/WaitingForYou";
@@ -610,6 +611,7 @@ function AccountContent() {
               {loadingData && !profile ? waiting : <NameForm design={design} value={nameForm} busy={savingName} onChange={setNameForm} onSave={handleSaveName} />}
             </section>
             {home ? <AddressBook design={design} addresses={home.addresses} name={nameForm.name} onSaved={addresses => setHome(now => (now ? { ...now, addresses } : now))} /> : homeMissing}
+            {home?.birthday && <BirthdayForm design={design} day={home.birthday.day} offer={home.birthday.offer} onSaved={day => setHome(now => (now?.birthday ? { ...now, birthday: { ...now.birthday, day } } : now))} />}
             <YourDataCard design={design} user={user} />
           </>}
 

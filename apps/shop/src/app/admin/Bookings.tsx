@@ -3523,7 +3523,7 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
         <ThanksTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
         <KeepInTouchTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
         <PromoTextsTile on={form.promoTexts === true} services={services} shop={shopName} onChange={(promoTexts) => setForm({ ...form, promoTexts })} />
-        <LoyaltyTile form={form} zone={ZONE} onChange={(patch) => setForm({ ...form, ...patch })} />
+        <LoyaltyTile form={form} />
       </SetupPart>
       <SetupPart title="Calendars and links">
         <CalendarTile google={form.googleCalendar} onGoogle={(on) => setForm({ ...form, googleCalendar: on })} />

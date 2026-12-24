@@ -1,6 +1,7 @@
 // Customers › Points: how a shop's points are going, for the owner and staff. Counts come from count queries and the list
 // from the points accounts themselves (bookings.js earnPoints keeps `name` and `buys` on each), so opening the page reads
-// at most a few hundred small records.
+// at most a few hundred small records. The same rules earn on bookings, so they are kept with the bookings settings
+// (bookingSettings/main `loyalty`); this page is the only one that changes them.
 "use strict";
 const { cleanLoyalty } = require("./shared/loyalty");
 const { countsForRules } = require("./shared/ownerRules");
@@ -47,12 +48,31 @@ function pointsDesk({ db, requireAdmin, publicErrorMessage }) {
     return { people: snap.docs.map(person) };
   }
 
-  // Action "pointsPage" { op: "look" | "find", text? }: owner and staff only.
+  /** The rules as the owner typed them. Whether points are on is the switch's own business. */
+  async function save(input) {
+    const ref = db.collection("bookingSettings").doc("main");
+    const kept = await settings();
+    const next = { ...cleanLoyalty(input), on: kept.on };
+    await ref.set({ loyalty: next }, { merge: true });
+    return { settings: next };
+  }
+  /** Settings › Extra features › Points: the menu's switch and the one that earns, together. */
+  async function flip(on) {
+    const kept = await settings();
+    const batch = db.batch();
+    batch.set(db.collection("bookingSettings").doc("main"), { loyalty: { ...kept, on } }, { merge: true });
+    batch.set(db.collection("settings").doc("website"), { extras: { points: on } }, { merge: true });
+    await batch.commit();
+    return { settings: { ...kept, on } };
+  }
+
+  const OPS = { find: (body) => find(body.text), save: (body) => save(body.loyalty), switch: (body) => flip(body.on === true) };
+  // Action "pointsPage" { op: "look" | "find" | "save" | "switch", text?, loyalty?, on? }: owner and staff only.
   async function handlePointsPage(req, res) {
     if (!(await requireAdmin(req, res))) return;
     try {
       const body = req.body || {};
-      return res.status(200).json(body.op === "find" ? await find(body.text) : await look());
+      return res.status(200).json(await (Object.hasOwn(OPS, body.op) ? OPS[body.op](body) : look()));
     } catch (err) {
       console.error("pointsPage:", err);
       return res.status(500).json({ error: publicErrorMessage(err) });

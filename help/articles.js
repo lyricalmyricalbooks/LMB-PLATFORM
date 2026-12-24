@@ -222,10 +222,9 @@ export const ARTICLES = Object.freeze([
     id: "booking-loyalty", side: "services",
     topic: "Selling",
     question: "How do I keep clients coming back?",
-    answer: ["These run by themselves once you turn them on under Hours & rules. Anyone who unsubscribed gets none."],
+    answer: ["These run by themselves once you turn them on under Hours & rules. Anyone who unsubscribed gets none. Points for each visit have their own page, Customers › Points."],
     steps: [
       "Keep in touch. A welcome after a first visit, a birthday note and a \"we miss you\" email.",
-      "Loyalty points. Clients earn them on visits and orders, then get a money-off code.",
       "Promo texts. One text, in the daytime, to clients who ticked \"Text me offers\".",
     ],
     where: ["Bookings › Hours & rules"],
@@ -1032,6 +1031,19 @@ export const ARTICLES = Object.freeze([
       "Answer shops that ask from your website. They wait on the same page.",
     ],
     where: ["Customers › Trade accounts"],
+  },
+  {
+    id: "points",
+    topic: "Selling",
+    question: "How do I thank customers who come back?",
+    answer: ["Turn on Points. Customers earn them when they buy, online or at the till, and get a money-off code by email when they have enough."],
+    steps: [
+      "Turn on Points in Settings, under What you offer.",
+      "Open Customers › Points. Press Change to say what they spend and what they get off.",
+      "Press Pick a week to make points count double or triple on quiet days.",
+      "Turn on A birthday treat to send money off once a year. Customers add the day in their account.",
+    ],
+    where: ["Customers › Points"],
   },
   {
     id: "change-paid-order",
