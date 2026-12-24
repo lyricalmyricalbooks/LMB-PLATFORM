@@ -268,8 +268,9 @@ function bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId
       try {
         const settings = await loadNotificationSettings();
         const [helloSent, helloBack, missedSent, missedBack] = await Promise.all(["helloAt", "helloBoughtAt", "missedAt", "missedBoughtAt"].map(count));
+        const cart = await require("./cartReminderJobs").cartFigures(db);
         const people = missedSent ? null : await missedForecast({ db, template: settings.missed_you, optOutId, now: Date.now() });
-        res.status(200).json({ hello: { sent: helloSent, back: helloBack }, missed: { sent: missedSent, back: missedBack, people } });
+        res.status(200).json({ hello: { sent: helloSent, back: helloBack }, missed: { sent: missedSent, back: missedBack, people }, cart });
       } catch (err) {
         console.error("bringBack figures failed:", err);
         res.status(500).json({ error: "The figures couldn't be loaded." });
@@ -279,6 +280,6 @@ function bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId
 }
 
 module.exports = {
-  runBringBack, noteCameBack, bringBackActions, missedForecast, sampleValues, productRow, isDue,
+  runBringBack, noteCameBack, bringBackActions, missedForecast, sampleValues, productRow, newestProducts, isDue,
   FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE, COLLECTION, MAX_ATTEMPTS,
 };

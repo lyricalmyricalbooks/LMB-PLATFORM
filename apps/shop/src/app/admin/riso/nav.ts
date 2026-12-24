@@ -402,7 +402,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },
   newsletter: { title: "Newsletter", description: "Write to people who asked for your news, now or later, and see what it sold." },
   tellFriend: { title: "Tell a friend", description: "Customers share a link, a friend saves, and the sharer earns a gift card." },
-  bringBack: { title: "Bring people back", description: "A hello after a first order, and a note to people you haven't seen for a while." },
+  bringBack: { title: "Bring people back", description: "Emails that go by themselves: about a cart left behind, and after an order." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
   launches: { title: "Launches", description: "People sign up for something new, and hear the moment it's on sale." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },

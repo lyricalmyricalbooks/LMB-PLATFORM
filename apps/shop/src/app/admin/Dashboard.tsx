@@ -49,7 +49,6 @@ import { PlanBannerBar } from "./PlanBanner";
 // Home shows its own closing tile for a cancelled plan, so the banner stays off there (overview/ClosingTile.tsx).
 import { closingDay } from "./overview/ClosingTile";
 import { SETUP_LEAVE_EVENT } from "./overview/setupLeave";
-import { TwoStepReminder } from "./TwoStepReminder";
 import type { ReadinessItem } from "./launchReadiness";
 import { LaunchChecklist } from "./LaunchChecklist";
 import { addStorePage, askPersonPage, planLocked, storesPage, trialPill } from "./platformPlan";
@@ -126,6 +125,7 @@ const ReorderList = lazy(() => import("./ReorderPanel").then(m => ({ default: m.
 const BookkeeperDesk = lazy(() => import("./BookkeeperDesk").then(m => ({ default: m.BookkeeperDesk })));
 const TeamDesk = lazy(() => import("./TeamDesk").then(m => ({ default: m.TeamDesk })));
 const PlanDesk = lazy(() => import("./PlanParts").then(m => ({ default: m.PlanDesk })));
+import type { AlertWays } from "./alertWays";
 import { TestShopBar } from "./TestShopBar";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
@@ -1054,31 +1054,31 @@ export function Dashboard() {
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  // Change 4 (simpler admin): alerts show at the top of Home's To do; #alerts still opens them on their own.
-  const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} onSeeAll={onHome ? () => setActiveTab("alerts") : undefined} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
-        onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll}
-        onOpenNotifications={() => { setActiveTab("settings"); setSettingsTab("notifications"); setShowEditor(false); setSelectedOrder(null); }}
-        onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
-        onOpenOrders={() => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder(null); }}
-        onOpenWebhook={() => { setActiveTab("settings"); setSettingsTab("payments"); setShowEditor(false); setSelectedOrder(null); }}
-        onOpenGeneral={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); }}
-        onOpenBackups={COMBINED ? () => void openStockroomPage("backups") : undefined}
-        onOpenInvoices={() => void openStockroomPage("invoices")}
-        onOpenBills={() => void openStockroomPage("bills")}
-        onOpenRoute={(r: AlertRoute) => {
-          setActiveTab(r.tab);
-          if (r.settingsTab) setSettingsTab(r.settingsTab);
-          openSubTab(r.subTab, subTabPage(r));
-          setShowEditor(false);
-          setSelectedOrder(null);
-        }}
-        onRetry={() => refreshAlertsRef.current()} />);
+  // Alerts are among Home's jobs; #alerts still opens them on their own.
+  const alertWays: AlertWays = {
+    onOpenNotifications: () => { setActiveTab("settings"); setSettingsTab("notifications"); setShowEditor(false); setSelectedOrder(null); },
+    onOpenOrder: (id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); },
+    onOpenOrders: () => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder(null); },
+    onOpenWebhook: () => { setActiveTab("settings"); setSettingsTab("payments"); setShowEditor(false); setSelectedOrder(null); },
+    onOpenGeneral: () => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); },
+    onOpenBackups: COMBINED ? () => void openStockroomPage("backups") : undefined,
+    onOpenInvoices: () => void openStockroomPage("invoices"),
+    onOpenBills: () => void openStockroomPage("bills"),
+    onOpenRoute: (r: AlertRoute) => {
+      setActiveTab(r.tab);
+      if (r.settingsTab) setSettingsTab(r.settingsTab);
+      openSubTab(r.subTab, subTabPage(r));
+      setShowEditor(false);
+      setSelectedOrder(null);
+    },
+    onRetry: () => refreshAlertsRef.current(),
+  };
   const content = (() => {
     // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
@@ -1091,7 +1091,7 @@ export function Dashboard() {
         onTour={(start) => startTour(start)} onOpen={(page) => openMenuPage(page)}
         onAskHelper={helperOn ? (words) => { void import("./helper/chat").then((chat) => chat.askInChat(words)); } : undefined}
         onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
-      case "alerts": return alertsView(false);
+      case "alerts": return <AlertsPage alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length} onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll} ways={alertWays} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
@@ -1344,8 +1344,6 @@ export function Dashboard() {
         {!!user && !supportVisit && COMBINED && <Suspense fallback={null}><AutoReminders onAlert={addReminderAlert} /></Suspense>}
         {/* The stockroom's daily online copy (Stockroom › Backups), made by the owner's admin. */}
         {!!user && !supportVisit && COMBINED && isShopOwner(user.email) && <Suspense fallback={null}><StockroomCopyAuto /><FairHelperInbox /><WebsiteOrdersAuto /></Suspense>}
-        {/* The admin home asks a paid plan's owner to turn on two-step sign-in (TwoStepReminder.tsx, plan 22.10). */}
-        {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
           {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))} {...(activePageId === "helper" ? { icon: HelperMark } : {})}

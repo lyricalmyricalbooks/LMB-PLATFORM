@@ -75,6 +75,18 @@ export const DEFAULT_WORDS = Object.freeze({
     "body": "Hi {{customer_name}},\n\nWe noticed you left some items in your cart. We've saved them for you, so you can easily complete your purchase whenever you're ready!",
     "buttonText": "Resume purchase"
   },
+  "abandoned_cart_step2": {
+    "subject": "Still thinking it over?",
+    "body": "Write back if you have a question. A real person answers.\n\n{{items_table}}",
+    "buttonText": "Go to your cart",
+    "off": true
+  },
+  "abandoned_cart_step3": {
+    "subject": "{{offer}}, if you still want it",
+    "body": "This is our last note about it.\n\nYour code works once, for three days.\n{{code}}\n\n{{items_table}}",
+    "buttonText": "Finish my order",
+    "off": true
+  },
   "order_cancelled": {
     "subject": "Order cancelled: {{order_id}}",
     "body": "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -199,6 +211,8 @@ const ROWS = [
   ["newsletter-confirm", "Confirm your newsletter sign-up", "customers", "A shopper signs up for the newsletter", "shopper", { kinds: ["newsletter-confirm"] }],
   ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
   ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
+  ["abandoned-cart-second", "Second cart reminder", "customers", "A day after a shopper leaves without paying, once the shop turns it on", "shopper", { template: "abandoned_cart_step2", kinds: ["abandoned-cart-second"] }],
+  ["abandoned-cart-last", "Last cart reminder", "customers", "Three days after a shopper leaves without paying, often with a code that works once, once the shop turns it on", "shopper", { template: "abandoned_cart_step3", kinds: ["abandoned-cart-last"] }],
   ["still-thinking", "Still on your mind?", "customers", "A subscriber looks at a product and doesn't buy, once the shop turns it on", "shopper", { template: "still_thinking", kinds: ["still-thinking"] }],
   ["price-drop", "It's cheaper now", "customers", "The shop lowers a price and presses Save and tell, once it turns this on", "shopper", { template: "price_drop", kinds: ["price-drop"] }],
   ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
@@ -264,7 +278,7 @@ const SAMPLE = {
   customer_name: "Ada", order_id: "#1042", shop_name: "Moth Press", total_price: "$32.00", tracking_carrier: "Canada Post",
   tracking_number: "7023 4410 1192", status: "out for delivery", items_list: "1 × The Night Garden", payment_method: "bank transfer",
   expires_on: "15 December", note: "", amount: "$25", recipient_name: "Sam", sender_name: "Ada", message: "Happy birthday!",
-  item_title: "The Night Garden", item_price: "$32.00", code: "GIFT-7KQ2", expires: "", request: "return",
+  item_title: "The Night Garden", item_price: "$32.00", code: "GIFT-7KQ2", offer: "10% off", expires: "", request: "return",
 };
 
 /** One shop email in the shop's default words, filled with sample words: { subject, body, buttonText } or null. */

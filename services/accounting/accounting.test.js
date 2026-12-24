@@ -436,3 +436,14 @@ test("a shop that doesn't sell books gets a Product sales item; an earlier setup
   await t.call("accounting.save", { ...SAVE, style: "orders" });
   assert.equal(t.pretend.world.companies.get(REALM).Item.length, 3);
 });
+
+test("a day's tips are on the sales receipt, untaxed, so it adds up to what was charged", async () => {
+  const t = await setup();
+  await ready(t);
+  const sent = await t.call("accounting.post", { days: [day("2026-10-27", { tipsCents: 300 })] });
+  assert.equal(sent.body.results[0].outcome, "sent", JSON.stringify(sent.body));
+  const [receipt] = t.pretend.world.companies.get(REALM).SalesReceipt;
+  const tips = receipt.Line.find((l) => l.Description === "Tips");
+  assert.equal(tips.Amount, 3);
+  assert.equal(tips.SalesItemLineDetail.TaxCodeRef.value, SAVE.noTaxCode);
+});

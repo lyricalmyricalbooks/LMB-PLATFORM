@@ -68,6 +68,7 @@ function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13
   const closed = [];
   const refunds = [];
   const sessions = new Map();
+  const down = { on: false }; // the card provider can't be reached
   const charges = [];
   // Card readers (Stripe smart readers): one place, readers by code, payments the test taps or declines.
   const terminal = { places: [], readers: new Map(), intents: new Map(), offline: false, cancelled: [], tipSettings: [], pairings: [] };
@@ -123,7 +124,7 @@ function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13
       sessions.set(id, { id, mode: params.mode, payment_status: setupOnly ? "no_payment_required" : "unpaid", status: "open", amount_total: setupOnly ? null : params.line_items[0].price_data.unit_amount, metadata: params.metadata, payment_intent: null });
       return { id, url: `https://pay.example/${id}` };
     },
-    async read(id) { return sessions.get(id) || null; },
+    async read(id) { if (down.on) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return sessions.get(id) || null; },
     async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.payment_status !== "paid") s.status = "expired"; },
     ...(provider === "stripe" ? {
       async savedCard(id) { return sessions.get(id)?.status === "complete" ? { customer: "cus_ada", paymentMethod: "pm_ada", brand: "visa", last4: "4242" } : null; },
@@ -170,7 +171,7 @@ function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13
   const pub = async (body) => { const r = res(); await desk.handlePublic({ body }, r); return r; };
   const adm = async (body) => { const r = res(); await desk.handleAdmin({ body }, r); return r; };
   const dsk = async (team, body) => { const r = res(); await desk.handleDesk({ body, team }, r); return r; };
-  return { db, desk, clock, emails, opened, closed, refunds, sessions, charges, terminal, optOuts, seed, pub, adm, dsk };
+  return { db, desk, down, clock, emails, opened, closed, refunds, sessions, charges, terminal, optOuts, seed, pub, adm, dsk };
 }
 
 const CUSTOMER = { name: "Ada Reader", email: "ada@example.com" };
@@ -306,6 +307,19 @@ describe("paid bookings", () => {
     expect(t.db.store.get("bookings/booking001").status).toBe("cancelled");
     expect((await t.pub({ action: "bookingStart", serviceId: "review", start: at("2026-11-17", "13:00"), name: "Bo", email: "bo@example.com" })).statusCode).toBe(200);
     expect((await t.pub({ action: "bookingView", id: r.body.id, key: r.body.key })).body.booking.status).toBe("cancelled");
+  });
+
+  test("a card page that can't be read is never taken for unpaid: the booking waits and is confirmed later", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub({ action: "bookingStart", serviceId: "review", start: at("2026-11-17", "13:00"), ...CUSTOMER });
+    t.sessions.get("cs_test_00000000").payment_status = "paid";
+    t.down.on = true;
+    t.clock.now = new Date(Date.parse("2026-11-16T13:11:00Z"));
+    expect(await t.desk.sweepHolds()).toEqual({ confirmed: 0, freed: 0 });
+    expect(t.db.store.get("bookings/booking001").status).toBe("held");
+    t.down.on = false;
+    expect(await t.desk.sweepHolds()).toEqual({ confirmed: 1, freed: 0 });
   });
 
   test("a payment that landed just before the close still confirms", async () => {
@@ -2265,6 +2279,18 @@ describe("packs of visits", () => {
     expect((await book(t, code, "2026-11-19")).body).toEqual({ error: "This pack has run out of time.", code: "pack" });
     expect((await book(t, "ZZZZ-ZZZZ-ZZZZ")).body).toEqual({ error: "We couldn't find that pack. Check the code in your email.", code: "pack" });
     expect((await book(t, code, "2026-11-18")).body.status).toBe("confirmed");
+  });
+
+  test("a paid pack is kept while its page can't be read, then started", async () => {
+    const t = await ready();
+    await buy(t);
+    t.down.on = true;
+    t.clock.now = new Date(Date.parse("2026-11-16T13:00:00Z") + 61 * 60_000);
+    await t.desk.sweepHolds();
+    expect(t.db.store.get(packPath(t)).status).toBe("held");
+    t.down.on = false;
+    await t.desk.sweepHolds();
+    expect(t.db.store.get(packPath(t)).status).toBe("active");
   });
 
   test("an unpaid pack is forgotten once its page closes", async () => {

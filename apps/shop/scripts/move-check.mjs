@@ -66,16 +66,18 @@ try {
   const go = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(1200); };
   const shot = async (name) => { if (shots) await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true }); };
   const ticked = () => page.evaluate(() => Object.keys(window.__adminFixture.firstWeek.done || {}).sort());
-  const card = page.locator("section", { has: page.getByRole("heading", { name: "Your move so far" }) });
+  // Home's "When you have a minute" has one row for the move; pressing it opens the list in a window.
+  const moveRow = page.getByRole("button", { name: /^(Finish moving in|You're all moved in)/ });
+  const card = page.getByRole("dialog", { name: "Your move so far" });
 
   // MOVE_ONLY=whole-shop skips to the bring-over page, for working on it.
   if (process.env.MOVE_ONLY !== "whole-shop") {
   console.log("\n▸ A whole move, on screen");
   await open("overview");
   // The first page also waits for the dev server to build everything, which is slow on a busy machine.
-  await card.first().waitFor({ timeout: 30000 }).catch(() => {});
-  check(await card.count() > 0, "Overview shows Your move so far");
-  check(/1 of 5 done/.test(await card.innerText().catch(() => "")), "books already ticked from Get started (1 of 5)");
+  await moveRow.waitFor({ timeout: 30000 }).catch(() => {});
+  check(await moveRow.count() > 0, "Home has a row to finish moving in");
+  check(/1 of 5 done/.test(await moveRow.innerText().catch(() => "")), "books already ticked from Get started (1 of 5)");
   await shot("1-overview-start");
 
   // Customers.
@@ -157,8 +159,9 @@ try {
   check(JSON.stringify(server_.rated) === JSON.stringify([["PAST-1004", 1.4]]), "the new rate reached the server for that one order", JSON.stringify(server_.rated));
 
   // Old links.
-  // While parts are left the Overview has one button for them all, to the bring-over page.
+  // While parts are left the window has one button for them all, to the bring-over page.
   await go("overview");
+  await moveRow.click();
   await card.getByRole("button", { name: "Bring the rest over" }).click();
   await page.getByRole("heading", { name: "Where is your shop now?" }).waitFor({ timeout: 10000 });
   check(true, "Bring the rest over opens the bring-over page");
@@ -178,24 +181,25 @@ try {
 
   // Back on the Overview every part is done: it says so once, until closed. Hide and show is checked on a fresh visit.
   await go("overview");
-  const movedIn = page.locator("section", { has: page.getByRole("heading", { name: "You're all moved in" }) });
-  check(await card.count() === 0 && await movedIn.count() > 0, "Overview: You're all moved in, in place of the list");
+  check(/You're all moved in/.test(await moveRow.innerText()), "Home: You're all moved in, in place of the list");
+  await moveRow.click();
+  const movedIn = page.getByRole("dialog", { name: "You're all moved in" });
   await movedIn.getByText(/came over/).waitFor({ timeout: 5000 });
   check(/4 customers and 2 gift cards came over/.test(await movedIn.innerText()), "it says what came over", await movedIn.innerText());
   if (shots) await movedIn.screenshot({ path: join(shots, "7-overview-moved-in.png") });
-  await movedIn.getByRole("button", { name: "Close" }).click();
+  await movedIn.getByRole("button", { name: "Take this off Home" }).click();
   await page.waitForTimeout(500);
-  check(await movedIn.count() === 0 && (await ticked()).includes("move-list"), "Close puts it away for good");
+  check(await movedIn.count() === 0 && await moveRow.count() === 0 && (await ticked()).includes("move-list"), "Take this off Home puts it away for good");
 
   await open("overview");
+  await moveRow.click();
   await card.getByRole("button", { name: "We had none" }).first().click();
-  await card.getByRole("button", { name: "Hide this list" }).click();
-  await page.getByText("Your move so far is hidden.").waitFor({ timeout: 5000 });
-  check(true, "Hide this list leaves one line");
-  await page.getByRole("button", { name: "Show it again" }).click();
-  await card.waitFor({ timeout: 5000 });
-  check(/2 of 5 done/.test(await card.innerText()), "Show it again brings it back, with We had none counted (2 of 5)");
-  await shot("8-overview-shown-again");
+  await page.waitForTimeout(300);
+  check(/2 of 5 done/.test(await moveRow.innerText()), "We had none counts as done (2 of 5)");
+  await shot("8-overview-window");
+  await card.getByRole("button", { name: "Put this list away" }).click();
+  await page.waitForTimeout(500);
+  check(await moveRow.count() === 0, "Put this list away takes the row off Home");
 
   // Books › Import spreadsheet with a real product file from an old shop, then take the whole import back.
   const MOVES = fileURLToPath(new URL("../testdata/moves/", import.meta.url));

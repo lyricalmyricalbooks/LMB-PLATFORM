@@ -63,6 +63,7 @@ function setup({ platform = true, owner = true, checkout = "card", now = "2026-1
   const closed = [];
   const refunds = [];
   const sessions = new Map();
+  const down = { on: false }; // the card provider can't be reached
   const card = checkout === null ? null : {
     async open(params, idem) {
       if (openFails) throw Object.assign(new Error("no"), { code: openFails });
@@ -71,7 +72,7 @@ function setup({ platform = true, owner = true, checkout = "card", now = "2026-1
       sessions.set(id, { id, payment_status: "unpaid", status: "open", amount_total: params.line_items[0].price_data.unit_amount, metadata: params.metadata, payment_intent: null });
       return { id, url: `https://pay.example/${id}` };
     },
-    async read(id) { return sessions.get(id) || null; },
+    async read(id) { if (down.on) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return sessions.get(id) || null; },
     async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.payment_status !== "paid") s.status = "expired"; },
   };
   let n = 0;
@@ -123,7 +124,7 @@ function setup({ platform = true, owner = true, checkout = "card", now = "2026-1
   const adm = async (body) => { const r = res(); await desk.handleAdmin({ body }, r); return r; };
   const pay = (i = 0) => { const s = sessions.get(`cs_test_${String(i).padStart(8, "0")}`); s.payment_status = "paid"; s.status = "complete"; s.payment_intent = `pi_${i}`; };
   const doc = async (c, id) => (await db.collection(c).doc(id).get()).data();
-  return { db, desk, clock, emails, opened, closed, refunds, sessions, seed, pub, adm, pay, doc };
+  return { db, desk, down, clock, emails, opened, closed, refunds, sessions, seed, pub, adm, pay, doc };
 }
 
 describe("on only while both switches are", () => {
@@ -246,6 +247,18 @@ describe("buying tickets", () => {
     expect((await t.doc("eventPlaces", "launch01")).held).toEqual({});
     expect((await t.pub({ action: "eventsInfo" })).body.events[0].tickets[0].left).toBe(2);
     expect(t.emails).toHaveLength(0);
+  });
+
+  test("a page that can't be read is never taken for unpaid: the tickets wait and are confirmed later", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub({ action: "eventStart", eventId: "launch01", tickets: { gen: 1 }, ...BUYER });
+    t.pay();
+    t.down.on = true;
+    t.clock.now = new Date("2026-11-17T13:12:00Z");
+    expect(await t.desk.sweep()).toEqual({ confirmed: 0, freed: 0 });
+    t.down.on = false;
+    expect(await t.desk.sweep()).toEqual({ confirmed: 1, freed: 0 });
   });
 
   test("a payment that lands while nobody has the page open is confirmed by the sweep, even just past the hold", async () => {

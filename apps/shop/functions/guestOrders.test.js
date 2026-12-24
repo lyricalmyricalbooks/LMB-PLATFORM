@@ -81,6 +81,21 @@ describe("guestOrders", () => {
     expect(db._collections.get("orders").size).toBe(1);
   });
 
+  it("never lets the page say it was paid, or add anything checkout doesn't send", async () => {
+    const db = makeFakeDb();
+    const handler = createGuestOrderActions({ db, planPaused, hitLimit: async () => true, LIMITS: { checkout: {} } });
+    const res = makeRes();
+    await handler({ headers: {}, body: { orderDraft: {
+      ...validDraft(), status: "processing", paymentStatus: "paid", paidAt: "2026-01-01", downloadToken: "mine", trackingKey: "mine",
+      inventoryDecrementedAt: "2026-01-01", isTest: true, stripePaymentIntentId: "pi_1", refundedAmountMinor: 5, paymentMethod: "Gift from the owner",
+      orderNote: "Ring the bell", tipMinor: 200, giftCards: [{ code: "AAAA" }], fulfillmentSelection: { method: "shipping", optionId: "s1" },
+    } } }, res);
+    const order = db._collections.get("orders").get(res.body.orderId);
+    expect(order).toMatchObject({ status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Stripe", orderNote: "Ring the bell", tipMinor: 200, giftCards: [{ code: "AAAA" }], fulfillmentSelection: { method: "shipping", optionId: "s1" } });
+    for (const field of ["paidAt", "downloadToken", "inventoryDecrementedAt", "isTest", "stripePaymentIntentId", "refundedAmountMinor"]) expect(order).not.toHaveProperty(field);
+    expect(order.trackingKey).toHaveLength(64);
+  });
+
   it("refuses orders when shop is paused or closed", async () => {
     const db = makeFakeDb({ status: { access: "paused" } });
     const handler = createGuestOrderActions({ db, planPaused, hitLimit: async () => true, LIMITS: { checkout: {} } });

@@ -197,6 +197,21 @@ test("the shop door stops a shop at its daily limit and says a retry is fine lat
   assert.equal(third.body.retryable, true);
 });
 
+test("the shop door: a fault on the platform's side is worth another try, a bad email isn't", async () => {
+  const { registry, sentLog, service } = await make({ env: { GMAIL_SENDING: "off" } });
+  const ask = (door, patch = {}) => handleShopEmail(
+    { method: "POST", headers: { "x-shop-id": "moth-press", authorization: `Bearer ${SHOP_KEY}` }, body: { kind: "order-confirmed", to: "reader@example.com", subject: "Your order", text: "Thanks", idempotencyKey: "o1", ...patch } }, door);
+  const off = await ask({ service, registry, sentLog });
+  assert.deepEqual([off.status, off.body.retryable], [503, true]);
+  const on = await make();
+  const down = await ask({ service: { send: async () => { throw new Error("14 UNAVAILABLE"); } }, registry: on.registry, sentLog: on.sentLog });
+  assert.deepEqual([down.status, down.body.retryable], [503, true]);
+  for (const patch of [{ to: "nobody" }, { subject: "" }, { kind: "" }]) {
+    const bad = await ask({ service: on.service, registry: on.registry, sentLog: on.sentLog }, patch);
+    assert.deepEqual([bad.status, bad.body.retryable], [400, false]);
+  }
+});
+
 test("service keys are compared by hash and refuse short or malformed values", () => {
   assert.equal(serviceKeyMatches(SHOP_KEY, hashServiceKey(SHOP_KEY)), true);
   assert.equal(serviceKeyMatches("short", hashServiceKey("short")), false);

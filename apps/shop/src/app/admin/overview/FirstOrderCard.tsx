@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Megaphone } from "lucide-react";
-import { GhostButton, PrimaryButton, SecondaryButton } from "../riso/components";
+import { GhostButton, SecondaryButton } from "../riso/components";
 import { MONEY_SIGN } from "../moneySign";
 import { useShopWords } from "../shopWords";
 import type { Order } from "./overviewInsights";
@@ -8,7 +8,7 @@ import "./setupBoard.css";
 
 /**
  * The first order's own moment on Home (sign-up to open shop plan, move 5): who bought, what to do next, and a way to
- * tell people again. Done puts it away for good (`firstWeek/start` › `done.firstOrder`).
+ * tell people again. The page's one black button stays on the day's job under it. Done puts it away for good (`firstWeek/start` › `done.firstOrder`).
  */
 export function FirstOrderCard({ order, onDone, onOpen }: {
   order: Order;
@@ -40,8 +40,8 @@ export function FirstOrderCard({ order, onDone, onOpen }: {
             {(what || total) && <p>{[w(what), total].filter(Boolean).join(" · ")}</p>}
           </div>
           <div className="rp-sb-actions" style={{ marginTop: 0 }}>
-            <PrimaryButton icon={<ArrowRight size={16} aria-hidden />} onClick={() => { window.location.hash = `#orders/${encodeURIComponent(order.id)}`; }}>Open the order</PrimaryButton>
-            {onOpen && <SecondaryButton icon={<Megaphone size={16} aria-hidden />} onClick={() => onOpen("channels")}>Share the news</SecondaryButton>}
+            <SecondaryButton icon={<ArrowRight size={16} aria-hidden />} onClick={() => { window.location.hash = `#orders/${encodeURIComponent(order.id)}`; }}>Open the order</SecondaryButton>
+            {onOpen && <GhostButton icon={<Megaphone size={16} aria-hidden />} onClick={() => onOpen("channels")}>Share the news</GhostButton>}
             <GhostButton disabled={busy} onClick={() => void done()}>Done</GhostButton>
           </div>
           {problem && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{problem}</p>}

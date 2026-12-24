@@ -10,6 +10,7 @@
 // names an amount. No shop order is made and nothing touches the website's orders, stock or revenue: the admin asks
 // "status" when it opens Invoices and marks the invoice paid itself, the way the fair till records a QR sale.
 const crypto = require("crypto");
+const { noSuchPage } = require("./cardPages");
 const { shopCurrency } = require("./shopMoney");
 
 const TOKEN = /^[a-f0-9]{32}$/;
@@ -82,16 +83,20 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
   }
 
   // Reads the link's card pages until one is paid, and saves the first paid one. Returns the link as it now stands.
-  async function refreshPaid(ref, link, checkout) {
+  // `sure`: before opening another page to pay or closing the link, a page that couldn't be read stops it (the customer
+  // may have paid there already); a plain look carries on and learns it next time.
+  async function refreshPaid(ref, link, checkout, { sure = false } = {}) {
     if (link.paidAt || !checkout) return link;
+    let failed = null;
     for (const id of (link.sessions || []).slice(-MAX_SESSIONS)) {
       if (!SESSION_ID.test(id)) continue;
-      const session = await checkout.read(id).catch(() => null);
+      const session = await checkout.read(id).catch((err) => { if (!noSuchPage(err)) failed = err; return null; });
       if (!sessionPaid(session, ref.id, link)) continue;
       const paid = { paidAt: now().toISOString(), paidSession: id };
       await ref.set(paid, { merge: true });
       return { ...link, ...paid };
     }
+    if (sure && failed) throw failed;
     return link;
   }
 
@@ -112,17 +117,17 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
   }
 
   /** The link as it stands, paid or not, asking the card account first; null when there is none. */
-  async function readLink(token) {
+  async function readLink(token, options) {
     const ref = links().doc(token);
     const snap = await ref.get();
     if (!snap.exists) return null;
     const { checkout } = await standalone();
-    return refreshPaid(ref, snap.data(), checkout);
+    return refreshPaid(ref, snap.data(), checkout, options);
   }
 
   /** Stops a link taking money. A link paid a moment ago is reported as paid, never closed in silence. */
   async function closeLink(token) {
-    const link = await readLink(token);
+    const link = await readLink(token, { sure: true });
     if (link && !link.paidAt && link.status === "open") await links().doc(token).set({ status: "closed", closedAt: now().toISOString() }, { merge: true });
     return link;
   }
@@ -188,7 +193,7 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     const snap = await ref.get();
     const { checkout } = await standalone();
     if (!snap.exists || !checkout) return null;
-    const link = await refreshPaid(ref, snap.data(), checkout);
+    const link = await refreshPaid(ref, snap.data(), checkout, { sure: true });
     if (link.paidAt || link.status !== "open" || (link.sessions || []).length >= MAX_SESSIONS) return null;
     return (await openCardPage(ref, link, checkout)).url;
   }
@@ -203,7 +208,7 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
       const snap = await ref.get();
       if (!snap.exists) return res.status(404).json({ error: "This payment link doesn't work.", code: "not_found" });
       const { checkout } = await standalone();
-      const link = await refreshPaid(ref, snap.data(), checkout);
+      const link = await refreshPaid(ref, snap.data(), checkout, { sure: req.body?.op === "open" });
       if (req.body?.op !== "open" || link.paidAt || link.status !== "open") return res.status(200).json(publicView(link));
       if (!checkout) return res.status(409).json({ error: "Card payments aren't available right now. Please contact the shop.", code: "not_available" });
       if ((link.sessions || []).length >= MAX_SESSIONS) return res.status(429).json({ error: "This link was opened too many times. Please contact the shop.", code: "too_many" });
