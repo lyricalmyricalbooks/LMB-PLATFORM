@@ -39,6 +39,7 @@ export function appliesNow<T extends { key: string }>(field: T, fields: T[], set
     if (field.key === "wordsAt" || field.key === "height") return lit;
     if (field.key === "minHeight" || field.key === "textAlign" || field.key === "slideTextColor") return !lit;
   }
+  if (field.key === "drawingUrl" || field.key === "drawingSize") return settings?.layout === "drawing";
   const wants = field.key === "manualSlugs" ? "manual" : field.key === "productCategory" ? "category" : null;
   if (!wants || !fields.some(f => f.key === "productSource")) return true;
   return settings?.productSource === wants;

@@ -19,7 +19,7 @@ for (const meta of SECTION_REGISTRY) {
 
 const expected = (key: string): string | null => {
   if (/video(url)?$/i.test(key)) return "video";
-  if (/(image|logo|poster|photo)url$/i.test(key)) return "image";
+  if (/(image|logo|poster|photo|drawing)url$/i.test(key)) return "image";
   if (/(^|[a-z])(url|link|href)$/i.test(key)) return "link";
   if (/slugs$/i.test(key)) return "books";
   if (/(^|product)slug$/i.test(key)) return "book";

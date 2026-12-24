@@ -24,7 +24,7 @@ describe("the layouts shown for a picked part", () => {
   it("its own layouts come first, one picture each, and the one it has is among them", () => {
     const part = split({ ...defaults, layout: "image-top" });
     const list = designsToTry(part as any, SECTION_REGISTRY as any);
-    expect(list.map(layoutName)).toEqual(["Words on the photo", "Photo on the right", "Photo on top", "Words on a card", "Words on a plain photo", "Two photos", "Big words, no photo", "Photo on the left", "Slideshow", "Video"]);
+    expect(list.map(layoutName)).toEqual(["Words on the photo", "Photo on the right", "Photo on top", "Words on a card", "Words on a plain photo", "Two photos", "Big words, no photo", "Only your drawing", "Photo on the left", "Slideshow", "Video"]);
     expect(list.filter(d => d.id === currentDesignId(part as any))).toHaveLength(1);
     expect(new Set(list.map(d => d.id)).size).toBe(list.length);
   });
