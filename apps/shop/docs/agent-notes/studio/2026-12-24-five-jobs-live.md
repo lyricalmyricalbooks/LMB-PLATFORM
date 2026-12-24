@@ -11,3 +11,6 @@ The five jobs on the score sheet were done signed in on Test Goods, without publ
   like someone else's shop. Layout tiles of a picked part still use its own photos.
 - **Publish calls a part swapped for another of its kind "changed"**, not one removed and one added (`publishWords.ts`).
 - **A piece added to the product page says it shows on every product.**
+- **The fitted page never gets scroll bars of its own** (`.studio-preview-viewport[data-zoom=fit]`). With a notice above the page it
+  shook without stopping in Chrome on Windows, where a scroll bar takes room. A cloud browser hides scroll bars, so it never showed there.
+- **Compare with the starter uses the website's present name** when a colour was renamed (Catalogue Night is now Navy).

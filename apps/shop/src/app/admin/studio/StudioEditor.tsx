@@ -3124,7 +3124,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
       <StudioHistory open={historyOpen} onClose={() => { setHistoryOpen(false); setHistoryOnStarter(false); setHistoryPreview(null); setThemePreview(null); }}
         openOnStarter={historyOnStarter}
-        starter={starterName ? <OwnEditsPanel lookName={starterName} edits={ownEditsList} update={lookUpdate} previewing={themePreview?.id === LOOK_UPDATE_PREVIEW}
+        starter={starterName ? <OwnEditsPanel lookName={lookUpdate?.name || starterName} edits={ownEditsList} update={lookUpdate} previewing={themePreview?.id === LOOK_UPDATE_PREVIEW}
           onPreview={(on) => { previewLookUpdate(on); if (on) { setHistoryOpen(false); setHistoryOnStarter(false); } }} onReset={resetOwnEdits} onUpdate={updateOwnLook} /> : null}
         versions={versions} reload={loadVersions} draft={design} published={published} normalize={normalizeForDiff} ctx={diffContext}
         previewingId={historyPreview?.id || null} onPreview={setHistoryPreview}
