@@ -142,11 +142,14 @@ function EntryPic({ e, photoOf }: { e: MoneyEntry; photoOf: PhotoFinder }) {
   return <RowPic icon={e.way === "in" ? INCOME_PIC[e.source]?.icon || ArrowDownLeft : costIcon(e.cat)} />;
 }
 
+/** How many finds a search draws at once: drawing years of them on every letter made typing slow. */
+const FOUND = 40;
 /** The month's heading with its two columns, then a row of days. */
-function Months<T extends { day: string }>({ list, start = 1, menus, children, more }: { list: T[]; start?: number; /** Its rows end in a menu. */ menus?: boolean; children: (e: T) => ReactNode; more?: boolean }) {
-  const months = useMemo(() => byMonth(list), [list]);
-  const [shown, setShown] = useState(start);
-  const own = more === false ? months : months.slice(0, shown), next = more === false ? undefined : months[shown];
+function Months<T extends { day: string }>({ list, start = 1, menus, children, more }: { list: T[]; start?: number; /** Its rows end in a menu. */ menus?: boolean; children: (e: T) => ReactNode; /** False while searching: finds from every month, a screenful or two at a time. */ more?: boolean }) {
+  const finding = more === false;
+  const [shown, setShown] = useState(start), [found, setFound] = useState(FOUND);
+  const months = useMemo(() => byMonth(finding ? list.slice(0, found) : list), [list, finding, found]);
+  const own = finding ? months : months.slice(0, shown), next = finding ? undefined : months[shown];
   const years = new Set(months.map((m) => m.month.slice(0, 4))).size > 1;
   return (
     <>
@@ -158,6 +161,7 @@ function Months<T extends { day: string }>({ list, start = 1, menus, children, m
           ))}
         </section>
       ))}
+      {finding && list.length > found && <div className="rp-mo-next"><SecondaryButton size="sm" onClick={() => setFound((n) => n + FOUND)}>Show more</SecondaryButton></div>}
       {next && <div className="rp-mo-next"><SecondaryButton size="sm" onClick={() => setShown((n) => n + 1)}>Show {monthName(next.month, years)}</SecondaryButton></div>}
     </>
   );
