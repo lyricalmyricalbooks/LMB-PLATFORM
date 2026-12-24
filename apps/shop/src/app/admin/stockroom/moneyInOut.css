@@ -172,6 +172,8 @@ button.rp-mo-row:hover .rp-rowpic { background: var(--rp-surface-inset); }
 @media (pointer: coarse) { .rp-mo-link, .rp-mo-said button { min-height: var(--rp-touch, 44px); } .rp-mo-small .rp-mo-link { min-height: 0; } .rp-mo-x { height: 44px; } }
 @media (max-width: 1099px) { .rp-board.rp-mo-top { grid-template-columns: minmax(0, 1fr); } .rp-mo-top > .rp-mo-wait + .rp-mo-wait { min-height: 240px; } }
 @media (max-width: 767px) {
+  /* The search and the button beside it stay on one line, whatever font the phone draws. */
+  .rp-listcard-head:has(> .rp-mo-add) > .rp-search { flex: 1 1 96px; min-width: 96px; }
   .rp-mo-hero .rp-btile-body { --mo-pad: 18px; }
   .rp-mo-plot { flex-basis: 130px; min-height: 130px; }
   .rp-mo-accounts { grid-template-columns: minmax(0, 1fr); }
