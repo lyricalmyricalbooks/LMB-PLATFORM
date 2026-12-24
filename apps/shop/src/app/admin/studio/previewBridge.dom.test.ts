@@ -248,6 +248,18 @@ describe("typing on the page", () => {
   });
 });
 
+describe("a right click on the page", () => {
+  it("picks the part and tells Studio where and what, without opening its panel; a held finger is left alone", () => {
+    const h1 = document.querySelector("[data-fm-section=hero] h1")!;
+    const press = (extra = {}) => { const e = Object.assign(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 60 }), extra); h1.dispatchEvent(e); return e.defaultPrevented; };
+    expect(press({ pointerType: "touch" })).toBe(false);
+    expect(sent.some(m => m.type === "CONTEXT_MENU")).toBe(false);
+    expect(press()).toBe(true);
+    expect(sent.find(m => m.type === "SECTION_SELECT")).toMatchObject({ instanceId: "hero", typing: true });
+    expect(sent.find(m => m.type === "CONTEXT_MENU")).toMatchObject({ x: 40, y: 60, sectionId: "hero", blockId: null, photo: null });
+  });
+});
+
 describe("showing a picked part", () => {
   it("scrolls a part taller than the screen to its top and a smaller one to the middle, and drops the outline left by the pointer", async () => {
     const section = document.querySelector<HTMLElement>("[data-fm-section=hero]")!;

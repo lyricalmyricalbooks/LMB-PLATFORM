@@ -153,6 +153,8 @@ const showDevice = async (page, name) => {
   await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: name === "Tablet" ? "Tablet preview" : "Back to the computer size" }).click();
 };
+// Inside a category, the arrow in the path goes back to every setting.
+const settingsHome = page => page.locator("[data-studio-breadcrumb] .studio-crumb button");
 // Links and buttons work like on the shop: the eye on a computer, "Try the links" on a phone.
 const seeAsShopper = page => page.getByRole("button", { name: isPhone(page) ? "Try the links" : "See it as a shopper" });
 const openView = async (page, home, view) => {
@@ -379,6 +381,43 @@ await check("clicking words on the page opens that part's own box for them, and 
   await page.waitForFunction(() => /Typed on the page/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea,[contenteditable]")?.value ?? document.querySelector('[data-section-field="title"]')?.textContent ?? ""), null, { timeout: 8000 });
 }, "?starter=aurel-editorial");
 
+await check("a right click on the page opens a short menu for that spot: its words, its look, and side lists that work by mouse and by keys", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), menu = page.locator("[data-studio-page-menu]"), item = name => menu.getByRole("menuitem", { name });
+  const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
+  await title.scrollIntoViewIfNeeded();
+  await title.click({ button: "right" });
+  await item("Edit the words").waitFor({ timeout: 5000 });
+  if (await page.locator("#studio-left").count()) throw new Error("a right click opened a panel as well");
+  // A side list opens under the pointer and stays on the screen.
+  await item("Copy").hover();
+  await item("Duplicate").waitFor({ timeout: 5000 });
+  const side = await menu.locator(".studio-page-menu-side").boundingBox();
+  if (side.y + side.height > 900 || side.x + side.width > 1440) throw new Error("the side list runs off the screen");
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached", timeout: 5000 });
+  // By keys: down to Move, into its list, and the part moves.
+  const order = () => frame.locator("main [data-fm-section]").evaluateAll(all => all.map(n => n.getAttribute("data-fm-section")));
+  const before = await order();
+  await title.click({ button: "right" });
+  await item("Move").waitFor({ timeout: 5000 });
+  for (let i = 0; i < 12 && !await item("Move").evaluate(el => el === document.activeElement); i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await item("Down").waitFor({ timeout: 5000 });
+  await page.keyboard.press("Enter");
+  await menu.waitFor({ state: "detached", timeout: 5000 });
+  await page.waitForTimeout(800);
+  if ((await order()).join() === before.join()) throw new Error("Move › Down did not move the part");
+  await title.scrollIntoViewIfNeeded();
+  await title.click({ button: "right" });
+  await item("Edit the words").click();
+  await frame.locator("[data-theme-field=title][contenteditable]").first().waitFor({ timeout: 5000 });
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).getByRole("button", { name: "Done" }).click();
+  await title.click({ button: "right" });
+  await item("Colours").click();
+  await page.locator("#studio-left [data-studio-colours]").waitFor({ timeout: 5000 });
+}, "?starter=aurel-editorial#designer");
+
 await check("one click types where it landed with only the short panel for those words, the bar sets how words look, and it all saves by itself", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first();
@@ -465,7 +504,7 @@ await check("Back returns to where you were after a Find jump, and the path show
   await page.keyboard.press("Enter");
   await page.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
   // Find opens the Header & announcement bar settings: the path names them, and Back returns to the page.
-  await page.waitForFunction(() => /^Style › Header & announcement bar/.test((document.querySelector("[data-studio-breadcrumb] .studio-crumbs")?.textContent || "").replace(/\s+/g, " ").trim()), null, { timeout: 5000 })
+  await page.waitForFunction(() => /^Every setting › Header & announcement bar/.test((document.querySelector("[data-studio-breadcrumb] .studio-crumbs")?.textContent || "").replace(/\s+/g, " ").trim()), null, { timeout: 5000 })
     .catch(async () => { throw new Error(`the path does not name the part Find opened: ${await crumbs()}`); });
   if (await back.isDisabled()) throw new Error("Back stayed disabled after a Find jump");
   await page.waitForTimeout(900);
@@ -511,6 +550,7 @@ await check("Style lists the shop top to bottom, and the Where-is-it map jumps t
   if (!footerCards.includes("Footer & social links")) throw new Error(`Bottom of every page holds ${footerCards.join(", ")}`);
   const topCards = await page.locator("section[aria-labelledby=studio-heading-top] .studio-category-card strong").allTextContents();
   if (!topCards.includes("Logo & wordmark")) throw new Error(`Top of every page holds ${topCards.join(", ")}`);
+  await page.getByText("Where is it on the shop?").click();
   await page.getByRole("button", { name: "Jump to Bottom of every page" }).click();
   await page.waitForFunction(() => {
     const heading = document.getElementById("studio-heading-bottom");
@@ -664,7 +704,7 @@ await check("only on phones: words get their own size and a photo its own pictur
   const zoom = () => words.evaluate(e => getComputedStyle(e).zoom), shown = () => img.evaluate(e => e.currentSrc);
   const until = async (read, want, problem) => { for (let i = 0; i < 40; i++) { if (want(await read())) return; await page.waitForTimeout(150); } throw new Error(`${problem} (${await read()})`); };
   await words.click();
-  await page.locator("[data-phone-size]").getByText("Large").click();
+  await page.locator("[data-phone-size]").getByText("Large", { exact: true }).click();
   await until(zoom, z => z === "1.3", "the words didn't grow on phones");
   await page.keyboard.press("Escape");
   const before = await shown();
@@ -763,7 +803,7 @@ await check("every Show on page button selects its part or opens its settings, n
   await expectText(page, "Preview connected", 30000);
   const openHome = async () => {
     await rail(page, "Style").click();
-    const back = page.getByRole("button", { name: /All style settings|Back to style settings/ }).first();
+    const back = settingsHome(page).first();
     if (await back.isVisible().catch(() => false)) await back.click();
     await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   };
@@ -1431,6 +1471,7 @@ await check("two announcement messages take turns in the preview", desktop, asyn
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();
   await page.getByRole("button", { name: /^Header & announcement bar/ }).first().click();
+  await page.locator(".studio-subsection-toggle", { hasText: "Announcement bar" }).click();
   const editor = page.locator("[data-studio-panel=announcements]");
   await editor.getByRole("button", { name: "Add message" }).click();
   await editor.getByLabel("Message 1", { exact: true }).fill("First message");
@@ -2905,7 +2946,7 @@ await check("a custom page's search listing fills in from the page", desktop, as
 // Style helpers: open a category card on the Style home, then set one control.
 const openStyleCategory = async (page, title) => {
   await rail(page, "Style").click();
-  const back = page.getByRole("button", { name: "All style settings" });
+  const back = settingsHome(page);
   if (await back.count()) await back.first().click();
   await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: new RegExp("^" + title.replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")) }).first().click();
@@ -2914,18 +2955,17 @@ const styleControl = (page, key, tag) => page.locator(`[data-style-key="${key}"]
 // Search Style for a control by its label and wait for its field.
 const findStyleField = async (page, label, key) => {
   await rail(page, "Style").click();
-  const back = page.getByRole("button", { name: "All style settings" });
+  const back = settingsHome(page);
   if (await back.count()) await back.first().click();
   await page.getByLabel("Search style settings").fill(label);
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
 const openStyleField = async (page, key) => {
   if (await page.locator(`[data-style-key="${key}"]`).count()) return;
-  // The field may sit in a folded sub-section: open them all.
-  // Click the first folded one each time: positions shift as they open, so a list taken up front skips every other one.
-  const folded = page.locator(".studio-subsection-toggle[aria-expanded=false]");
-  for (let i = 0; i < 40 && await folded.count() && !(await page.locator(`[data-style-key="${key}"]`).count()); i++) {
-    await folded.first().click({ timeout: 5000 }).catch(() => {});
+  // The field may sit in a folded list. One list is open at a time, so each is tried in turn.
+  const lists = page.locator(".studio-subsection-toggle");
+  for (let i = 0; i < await lists.count() && !(await page.locator(`[data-style-key="${key}"]`).count()); i++) {
+    if (await lists.nth(i).getAttribute("aria-expanded") === "false") await lists.nth(i).click({ timeout: 5000 });
   }
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
@@ -2984,11 +3024,13 @@ await check("the default shop header follows the link colour, sticker pills and 
   await page.locator("[data-reference-limit='1']").waitFor({ timeout: 5000 });
   const before = await bar.locator(":scope > button, :scope > a").count();
   await openStyleCategory(page, "Shop page masthead & covers");
+  await openStyleField(page, "catalogLayoutStyle");
   if (await styleControl(page, "catalogLayoutStyle", "select").inputValue() !== "reference") throw new Error("Layout control does not show the Reference layout the shop uses");
   await openStyleField(page, "referenceCategoryLimit");
   await styleControl(page, "referenceCategoryLimit", "input[type=range]").fill("4");
   await bar.locator(":scope > button, :scope > a").nth(before).waitFor({ timeout: 10000 });
   await openStyleCategory(page, "Navigation links");
+  await openStyleField(page, "navLinkColor");
   await styleControl(page, "navLinkColor", "input:not([type=color])").fill("#ff0000");
   await page.frames().find(f => /preview=true/.test(f.url())).waitForFunction(() => {
     const b = document.querySelector("header [data-studio-label='Category bar'] > button, header [data-studio-label='Category bar'] > a");
@@ -3060,7 +3102,7 @@ await check("the bag's own background wins over the checkout background", deskto
   await openStyleCategory(page, "Checkout");
   await openStyleField(page, "checkoutBgColor");
   await styleControl(page, "checkoutBgColor", "input:not([type=color])").fill("#000000");
-  await page.getByRole("button", { name: "All style settings" }).first().click();
+  await settingsHome(page).first().click();
   await page.getByRole("button", { name: "Show Cart drawer (shopping bag) on the page" }).click();
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
   await frame.waitForSelector(".fm-bag", { timeout: 10000 });
@@ -3871,15 +3913,30 @@ await check("a books shop still reads book words in Style", desktop, async page 
   await expectText(page, "Book cards in the shop grid");
 }, "#designer?tab=style");
 
+await check("the settings search understands plain words, puts the best settings first and offers words to try when nothing fits", desktop, async page => {
+  const box = page.getByLabel("Search style settings");
+  await box.fill("make the price bigger");
+  await page.locator('.studio-found [data-style-key="cardPriceSize"], .studio-found [data-style-key*="riceSize"]').first().waitFor({ timeout: 8000 });
+  await box.fill("button colour");
+  await page.locator(".studio-found-links").getByRole("button", { name: /^Buttons/ }).click({ timeout: 8000 });
+  await page.locator('[data-studio-panel="style:buttons"]').waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-breadcrumb] .studio-crumb button").first().click();
+  await box.fill("qqqzzz");
+  await page.locator(".studio-found-tries button").first().click({ timeout: 8000 });
+  await page.locator(".studio-found").first().waitFor({ timeout: 8000 });
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
+}, "#designer?tab=style");
+
 await check("a starter shop's Style controls count only the owner's changes, and reset to the starter's value", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  if (await page.getByText(/Changed from (default|Larder)/).count()) throw new Error("a fresh Larder shop shows changed controls");
+  if (await page.locator(".studio-row-undo").count()) throw new Error("a fresh Larder shop shows changed controls");
   await page.getByLabel("Search style settings").fill("heading font");
   const field = page.locator('[data-style-key="headingFont"]').first();
   const font = field.locator("select");
   const larder = await font.inputValue();
   await font.selectOption("Oswald");
-  await field.getByText("Changed from Larder").waitFor({ timeout: 5000 });
+  await field.locator(".studio-row-name[data-changed]").waitFor({ timeout: 5000 });
   await field.getByRole("button", { name: /^Use Larder's value/ }).click();
   await page.waitForTimeout(300);
   if (await font.inputValue() !== larder) throw new Error(`reset gave ${await font.inputValue()}, not Larder's ${larder}`);

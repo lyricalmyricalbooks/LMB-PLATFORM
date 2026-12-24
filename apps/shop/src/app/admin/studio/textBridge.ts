@@ -1,10 +1,12 @@
 // Typing on the page (designer version A, 23 December 2026). Runs inside previewBridge's closure, after the canvas tools,
 // so it shares their look (toolButton, icon, divider, INK, UI) and the bridge's helpers.
-// One click on words types in them. One small bar sits just above them: size, bold, italic, the site's own colours, where
-// a button goes, Done. Studio hears every change as it is typed, so the panel follows and the draft saves by itself.
+// One click on words types in them. One bar sits just above them: smaller, the size now, bigger, bold, italic, the site's own
+// colours, where a button goes, Done. Studio hears every change as it is typed, so the panel follows and the draft saves by itself.
+import { WORD_SIZES } from "../../features/site/wordStyles";
+
 export const TEXT_TOOLS_SOURCE = String.raw`
   ICONS.link='M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1';ICONS.more='M5 12h.01M12 12h.01M19 12h.01';
-  var WORD_COLOR=[['text','Text colour','rgb(var(--fg-rgb))'],['soft','Softer colour','var(--muted)'],['accent','Accent colour','var(--accent)']],textSession=0,textBar=null,heldText=[];
+  var WORD_COLOR=[['text','Text colour','rgb(var(--fg-rgb))'],['soft','Softer colour','var(--muted)'],['accent','Accent colour','var(--accent)']],SIZE_STEPS=__SIZE_STEPS__,textSession=0,textBar=null,heldText=[];
   function isOn(b,on){b.setAttribute('aria-pressed',on?'true':'false');b.style.background=on?'#1f1e1b':'transparent';b.style.color=on?'#fff':INK;b.dataset.primary=on?'1':'';}
   function plainText(n){
     var out='';Array.from(n.childNodes||[]).forEach(function(child){
@@ -40,7 +42,11 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     var now=Object.assign({},target.style),set=function(patch){Object.assign(now,patch);target.style=now;send({type:'WORD_STYLE',sectionId:target.sectionId,blockId:target.blockId,key:target.key,patch:patch,session:textSession});paint();};
     // Words with a size of their own on phones: at phone size the bar changes that one.
     function phoneOnly(){return innerWidth<768&&!!now.phoneSize;}
-    var sizes=[['S','Smaller'],['M','Normal size'],['L','Bigger']].map(function(x){var b=toolButton(x[1],function(){var one={};one[phoneOnly()?'phoneSize':'size']=x[0];set(one);},false,'plus','');b.textContent=x[0];bar.appendChild(b);return [x[0],b];});
+    var sizeKey=function(){return phoneOnly()?'phoneSize':'size';},sizeAt=function(){var id=(phoneOnly()&&now.phoneSize)||now.size||'M';return Math.max(0,SIZE_STEPS.findIndex(function(x){return x.id===id;}));};
+    var sizeTo=function(i){var one={};one[sizeKey()]=SIZE_STEPS[Math.max(0,Math.min(SIZE_STEPS.length-1,i))].id;set(one);};
+    var letterA=function(b,px,mark){b.innerHTML='<span aria-hidden="true" style="display:inline-flex;align-items:baseline;gap:1px;font-weight:600;font-size:'+px+'px">A<span style="font-size:15px;font-weight:700">'+mark+'</span></span>';return b;};
+    var smaller=letterA(toolButton('Smaller',function(){sizeTo(sizeAt()-1);},false,'plus',''),15,'\u2212'),normal=toolButton('Normal size',function(){sizeTo(2);},false,'plus',''),bigger=letterA(toolButton('Bigger',function(){sizeTo(sizeAt()+1);},false,'plus',''),20,'+');
+    normal.style.minWidth='74px';bar.appendChild(smaller);bar.appendChild(normal);bar.appendChild(bigger);
     bar.appendChild(divider());
     var heavy=parseInt(getComputedStyle(field).fontWeight,10)>=600,slanted=getComputedStyle(field).fontStyle==='italic';
     var bold=toolButton('Bold',function(){set({bold:!(now.bold==null?heavy:now.bold)});},false,'plus','');bold.innerHTML='<b style="font-weight:800">B</b>';
@@ -48,11 +54,11 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     if(target.format!=='html'){bar.appendChild(bold);bar.appendChild(italic);bar.appendChild(divider());}
     var dots=WORD_COLOR.map(function(x){var b=toolButton(x[1],function(){set({color:now.color===x[0]?null:x[0]});},false,'plus',''),dot=document.createElement('span'),probe=document.createElement('span');
       probe.style.cssText='display:none;color:'+x[2];(closest(field,SEC)||field).appendChild(probe);var shade=getComputedStyle(probe).color;probe.remove();
-      dot.style.cssText='width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(31,30,27,.22);background:'+shade;b.textContent='';b.appendChild(dot);b.style.padding='0 5px';b.style.minWidth='28px';bar.appendChild(b);return [x[0],b,dot];});
+      dot.setAttribute('data-dot','');dot.style.cssText='width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(31,30,27,.22);background:'+shade;b.textContent='';b.appendChild(dot);b.style.padding='0';b.style.minWidth='40px';bar.appendChild(b);return [x[0],b,dot];});
     var own=toolButton('Your own colour',function(){var piece=pieceOf(target,field);if(editing)editing();send(Object.assign({type:'PIECE_PANEL'},piece));},false,'plus',''),ownDot=document.createElement('span');
-    ownDot.style.cssText='width:18px;height:18px;border-radius:50%;background:'+(/^#/.test(now.color||'')?now.color:'conic-gradient(#e5484d,#f5d90a,#30a46c,#3e9bff,#8e4ec6,#e5484d)')+';box-shadow:'+(/^#/.test(now.color||'')?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');
-    own.textContent='';own.appendChild(ownDot);own.style.padding='0 5px';own.style.minWidth='28px';bar.appendChild(own);
-    function paint(){sizes.forEach(function(s){isOn(s[1],((phoneOnly()&&now.phoneSize)||now.size||'M')===s[0]);});isOn(bold,now.bold==null?heavy:now.bold);isOn(italic,now.italic==null?slanted:now.italic);
+    ownDot.setAttribute('data-dot','');ownDot.style.cssText='width:26px;height:26px;border-radius:50%;background:'+(/^#/.test(now.color||'')?now.color:'conic-gradient(#e5484d,#f5d90a,#30a46c,#3e9bff,#8e4ec6,#e5484d)')+';box-shadow:'+(/^#/.test(now.color||'')?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');
+    own.textContent='';own.appendChild(ownDot);own.style.padding='0';own.style.minWidth='40px';bar.appendChild(own);
+    function paint(){var at=sizeAt();normal.textContent=SIZE_STEPS[at].label;normal.title='Back to normal size';[[smaller,at===0],[bigger,at===SIZE_STEPS.length-1]].forEach(function(x){x[0].setAttribute('aria-disabled',x[1]?'true':'false');x[0].style.opacity=x[1]?'.35':'1';});isOn(bold,now.bold==null?heavy:now.bold);isOn(italic,now.italic==null?slanted:now.italic);
       dots.forEach(function(d){var on=now.color===d[0];d[1].setAttribute('aria-pressed',on?'true':'false');d[2].style.boxShadow=(on?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');});requestAnimationFrame(placeTextBar);}
     paint();
   }
@@ -74,8 +80,9 @@ export const TEXT_TOOLS_SOURCE = String.raw`
       send({type:'INLINE_TEXT_COMMIT',kind:target.kind,sectionId:target.sectionId,blockId:target.blockId,key:target.key,value:value,format:target.format,session:session,label:target.label});};
     var onInput=function(){placeTextBar();if(!timer)timer=setTimeout(tell,220);};
     var toolbar=overlay('toolbar','Edit preview text');textBar=toolbar;
-    toolbar.style.cssText='position:fixed;z-index:100001;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:5px;background:#fff;color:'+INK+';border-radius:16px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 12px 30px rgba(31,30,27,.22);'+UI;
+    toolbar.style.cssText='position:fixed;z-index:100001;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:6px;background:#fff;color:'+INK+';border-radius:20px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 12px 30px rgba(31,30,27,.22);'+UI;
     if(innerWidth<600){toolbar.style.overflowX='auto';toolbar.style.width='calc(100vw - 16px)';}
+    fitBar(toolbar);
     // Pressing a button never takes the caret out of the words.
     toolbar.addEventListener('mousedown',function(e){if(!closest(e.target,'input,select'))e.preventDefault();});
     function finish(cancel){
@@ -101,6 +108,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     toolbar.appendChild(primary(toolButton('Done',function(){finish(false);})));toolbar.lastChild.style.border='0';
     // On a phone the bar is swiped sideways; Done stays in reach.
     if(innerWidth<600){toolbar.lastChild.style.position='sticky';toolbar.lastChild.style.right='0';toolbar.lastChild.style.boxShadow='-10px 0 10px #fff,8px 0 0 #fff';}
+    Array.from(toolbar.querySelectorAll('button')).forEach(function(b){b.style.minHeight='44px';if(b.style.minWidth==='40px'&&!b.querySelector('[data-dot]'))b.style.minWidth='44px';});
     place(hover,null,'');editingNode=field;editing=function(cancel){finish(cancel===true);};
     send(Object.assign({type:'TEXT_EDIT_START',label:target.label||'Text',session:session},target.kind==='section'?pieceOf(target,field):{}));place(hover,null);draw();
     if(target.format!=='html'&&field.textContent!==originalValue)field.textContent=originalValue;else if(!held)field.innerHTML=originalHtml;
@@ -123,4 +131,4 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     // The look of the words is drawn at once, with the same rules the page itself uses, while the page waits for typing to end.
     if(d.type==='WORD_STYLE_CSS'&&typeof d.css==='string'){var sheet=Array.from(document.querySelectorAll('style[data-fm-words]')).find(function(n){return n.getAttribute('data-fm-words')===d.sectionId;});if(sheet)sheet.textContent=d.css;placeTextBar();}
   });
-`;
+`.replace("__SIZE_STEPS__", JSON.stringify(WORD_SIZES.map(({ id, label }) => ({ id, label }))));

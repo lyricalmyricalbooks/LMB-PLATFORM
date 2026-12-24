@@ -8,7 +8,7 @@
 
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
 import type { StudioOverlay } from "../../features/site/studioOverlay";
-import { readStyle, type StyleField, type StyleGroup } from "./styleSchema";
+import { readStyle, STYLE_GROUPS, type StyleField, type StyleGroup } from "./styleSchema";
 import { withFeatureSubsections } from "../../features/site/extras/featureKit";
 import { STOREFRONT_FEATURES } from "../../features/site/extras/registry";
 
@@ -122,7 +122,7 @@ export const blurbFor = (group: StyleGroup | undefined, id: string): string =>
  * Sub-sections inside the bigger categories, so 20–45 controls read as a few short lists.
  * Keys not listed land in a final "More settings" sub-section — nothing can disappear.
  */
-export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }[]> = withFeatureSubsections({
+const STYLE_LISTS: Record<string, { title: string; keys: string[] }[]> = withFeatureSubsections({
   catalog: [
     { title: "Heading", keys: ["catalogHeading", "catalogHeadingFont", "catalogHeadingSize", "catalogHeadingSizeMobile", "catalogHeadingCase", "catalogHeadingColor", "catalogIntro", "showCatalogCount"] },
     { title: "Shop filter bar", keys: ["showShopFilterBar", "shopFilterBarCounts", "shopFilterBarInStock", "shopFilterBarLook", "shopFilterBarFont", "shopFilterBarBorderColor", "shopFilterBarActiveColor"] },
@@ -234,6 +234,119 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Line under the title", keys: ["pageShowRule", "pageRuleColor", "pageRuleWidth", "pageRuleSpacing"] },
   ],
 }, STOREFRONT_FEATURES);
+
+/**
+ * Lists that grew long, cut into short ones (calmer settings, 24 December 2026): the named keys leave `from` and become a
+ * list of their own right after it, in this order. Features keep adding to the first list, so nothing here has to follow them.
+ * A category with no list above starts from one that holds everything, called `from`.
+ */
+const SHORTER_LISTS: Record<string, { from: string; into: { title: string; keys: string[] }[] }[]> = {
+  layout: [{ from: "Page width", into: [
+    { title: "One grid for the page", keys: ["pageGrid", "pageGridSide", "pageGridGap", "pageGridRow", "pageGridSpace"] },
+    { title: "Spacing & corners", keys: ["sectionGap", "sectionSpacing", "cardRadius", "lazySections"] },
+  ] }],
+  popup: [{ from: "When it shows", into: [
+    { title: "Size, place & colours", keys: ["popupPosition", "popupMaxWidth", "popupBackdropOpacity", "popupBg", "popupTextColor", "popupBorderColor", "popupBorderWidth"] },
+  ] }],
+  riso: [{ from: "Print style", into: [
+    { title: "Outlines & shadows", keys: ["templateOutlineColor", "templateOutlineWidth", "templateShadowColor", "templateShadowOffset"] },
+    { title: "Lines, frames & headings", keys: ["templateHeadingCase", "templateRuleWidth", "templateFrameWidth", "templateCardTilt", "templateFooterCurve", "focusRingColor"] },
+  ] }],
+  products: [
+    { from: "Grid & columns", into: [
+      { title: "What a card shows", keys: ["showCardHoverPhoto", "showCardSwatches", "showCardCreator", "showCardRating", "showCardFormats", "productHoverEffect"] },
+    ] },
+    { from: "Title & price", into: [
+      { title: "Price", keys: ["cardPriceLayout", "productPriceColor", "cardPriceSize", "cardPriceSizeMobile", "cardPriceStackPhone", "cardPriceWeight", "cardPriceFont", "cardPriceTagBg", "cardPriceOldColor", "catalogPriceStyle", "showPriceOnHover"] },
+      { title: "Buttons on a card", keys: ["showQuickAdd", "quickAddStyle", "showQuickView", "showCardWishlist", "showWishlistShare"] },
+    ] },
+  ],
+  header: [
+    { from: "Header layout", into: [
+      { title: "While scrolling", keys: ["stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "headerStyle"] },
+      { title: "Header on phones", keys: ["phoneCompactHeader", "showMobileNavigation", "mobileNavStyle", "mobileNavTabSize"] },
+      { title: "Phone menu", keys: ["phoneMenuFullScreen", "phoneMenuWord", "phoneMenuFooterColours", "phoneMenuLinkSize", "phoneMenuFoldSubs", "showSocialInMobileMenu"] },
+    ] },
+    { from: "Announcement bar", into: [
+      { title: "Announcement look", keys: ["announcementBg", "announcementColor", "announcementFontSize", "announcementWeight", "announcementTracking", "announcementCase"] },
+    ] },
+    { from: "Icons & buttons in the header", into: [
+      { title: "Hide from the header", keys: ["hideMenuLinks", "hideHeaderSearch", "hideHeaderWishlist", "hideHeaderBookings", "hideHeaderEvents", "hideHeaderClasses", "hideHeaderSupport", "hideHeaderAccount", "hideCurrencySelector", "hideThemeToggle", "hideAdminLink", "hideCartButton"] },
+    ] },
+  ],
+  footer: [
+    { from: "Footer layout", into: [
+      { title: "Logo & columns", keys: ["footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout"] },
+    ] },
+    { from: "What the footer shows", into: [
+      { title: "Hide from the footer", keys: ["hideFooterBrand", "hideFooterLinks", "hideFooterPolicies", "hideFooterLanguage", "hideNewsletter", "hideRecentlyViewed"] },
+      { title: "Payment icons", keys: ["showPaymentBadges", "paymentIconsFullColour", "footerPaymentIconColor", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity"] },
+    ] },
+  ],
+  catalog: [{ from: "Search, sort & in-stock bar", into: [
+    { title: "Search pop-up", keys: ["searchResultLimit", "searchNewInCount", "searchArtistLimit", "searchCategoryLimit", "searchTryLimit", "showSearchSeeAll", "showRecentSearches", "searchSuggestions"] },
+  ] }],
+  navlinks: [{ from: "Drop-down menus", into: [
+    { title: "Header menu panel", keys: ["headerMenuPanelBg", "headerMenuPanelTextColor", "headerMenuPanelBorderColor", "headerMenuPanelRadius"] },
+  ] }],
+  productPage: [
+    { from: "Photos", into: [
+      { title: "Zoom, videos & glow", keys: ["productImageHoverScale", "showZoom", "showPdpMagnifier", "pdpMagnifierLevel", "showPhotoLightbox", "showProductVideos", "showAmbientGlow", "glowIntensity", "productImageGlowColor"] },
+    ] },
+    { from: "Extras on the page", into: [
+      { title: "Delivery & pickup", keys: ["pdpDeliveryLine", "pdpDeliveryLink", "showPdpFreeShipping", "showPdpShipBy", "pdpShipByDays", "pdpShipByCutoff", "pdpShipByCountdownHours", "pdpShipByClosedDays", "showPdpPickup"] },
+      { title: "Launches, sales & waiting lists", keys: ["showBackInStock", "showComingSoonSignup", "showPdpSaleCountdown", "pdpSaleCountdownWithin", "showPdpReleaseCountdown", "pdpReleaseCountdownWithin", "showPdpLaunchCountdown", "showPdpLaunchList", "pdpListBg", "pdpListText", "showPdpEarlyAccess", "pdpEarlyBg", "pdpEarlyText"] },
+      { title: "Tabs & “Read more”", keys: ["pdpDescriptionFold", "pdpDescriptionFoldLines", "showPdpArtistBio", "showPdpSizeGuide", "showPdpPolicyTab", "pdpTabOrder1", "pdpTabOrder2", "pdpTabOrder3", "pdpTabOrder4", "pdpTabOrder5"] },
+      { title: "More to buy", keys: ["showBundleWidget", "productBundleLayout", "relatedHeadingStyle", "relatedByArtist", "recentlyViewedCount"] },
+    ] },
+  ],
+  productCard: [
+    { from: "Title, price & stock", into: [
+      { title: "Buttons & payment lines", keys: ["pdpEditionPicker", "pdpStickyBar", "pdpStickyPhoneOnly", "pdpShowBuyNow", "pdpShowExpressCheckout", "pdpShowPayLater", "pdpShowBuyBoxTrust"] },
+    ] },
+    { from: "Edition choices", into: [
+      { title: "Edition buttons", keys: ["pdpChipTextSize", "pdpChipCase", "pdpChipTextColor", "pdpChipBorderColor", "pdpChipBorderWidth", "pdpChipRadius", "pdpChipActiveBg", "pdpChipActiveText", "pdpChipSoldOutStrike"] },
+    ] },
+    { from: "Photo frame & thumbnails", into: [
+      { title: "Photo frame & caption", keys: ["pdpPhotoBorderColor", "pdpPhotoBorderWidth", "pdpShowCaption", "pdpPhotoDots"] },
+    ] },
+    { from: "Description text", into: [
+      { title: "Description headings & links", keys: ["pdpDescHeadingFont", "pdpDescHeadingSize", "pdpDescHeadingColor", "pdpDescQuoteColor", "pdpDescLinkColor", "pdpDescLinkUnderline"] },
+    ] },
+  ],
+  checkout: [
+    { from: "What shoppers see", into: [
+      { title: "Discounts & gift cards", keys: ["showCheckoutDiscountBox", "alwaysShowDiscountBox", "showCheckoutGiftCardBox", "showCheckoutAutoDiscountHint"] },
+      { title: "Hide from the checkout", keys: ["hideCheckoutAddressUnit", "hideCheckoutPaymentTotal", "hideCheckoutExpressWallets", "hideAddressSuggestions", "hideCountryFlags", "hidePayButtonTotal", "hideCheckoutFreeShipNudge", "hideCheckoutLowStock", "hideCheckoutPolicyLinks"] },
+    ] },
+    { from: "Order slip", into: [
+      { title: "What the order slip shows", keys: ["checkoutSlipShowDate", "checkoutSlipNumbers", "checkoutSlipThumbWidth", "checkoutSlipPerforation", "showCheckoutReassurance", "checkoutSlipShowFooter", "checkoutSlipFooterBg", "checkoutSlipFooterText"] },
+    ] },
+  ],
+  cartDrawer: [
+    { from: "Colours & outline", into: [
+      { title: "Shadow & dimming", keys: ["cartDrawerShadowColor", "cartDrawerShadowOffset", "cartDrawerBackdropColor", "cartDrawerBackdropBlur"] },
+    ] },
+    { from: "Book rows", into: [
+      { title: "Prices & quantity", keys: ["cartDrawerShowUnitPrice", "cartDrawerShowLineTotal", "cartDrawerShowSavings", "cartDrawerQtyStyle", "cartDrawerRemoveStyle"] },
+    ] },
+    { from: "Total & checkout button", into: [
+      { title: "Checkout button", keys: ["cartDrawerCheckoutBg", "cartDrawerCheckoutText", "cartDrawerCheckoutHeight", "cartDrawerCheckoutShadow", "cartDrawerShowCheckoutArrow", "cartDrawerShowExpress", "cartDrawerShowTermsCheckbox", "cartDrawerShowDeliveryNote"] },
+      { title: "Trust badges", keys: ["showCartTrustBadges", "cartDrawerShowSecureBadge", "cartDrawerShowTrackedBadge", "cartDrawerShowReturnsBadge"] },
+    ] },
+  ],
+};
+
+export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(STYLE_LISTS), ...Object.keys(SHORTER_LISTS)])].map(id => {
+    const splits = SHORTER_LISTS[id] || [];
+    const lists = STYLE_LISTS[id] || [{ title: splits[0].from, keys: STYLE_GROUPS.find(g => g.id === id)!.fields.map(f => f.key) }];
+    return [id, lists.flatMap(list => {
+      const into = splits.find(s => s.from === list.title)?.into || [];
+      const moved = new Set(into.flatMap(part => part.keys));
+      return [{ ...list, keys: list.keys.filter(k => !moved.has(k)) }, ...into];
+    })];
+  }));
 
 export const MORE_SETTINGS = "More settings";
 

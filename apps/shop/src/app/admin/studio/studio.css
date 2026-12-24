@@ -1309,6 +1309,8 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-segments { display: flex; padding: 4px; border-radius: 12px; background: var(--rp-surface-sunken); }
   .studio-segments > button { flex: 1; min-height: 36px; border: 0; border-radius: 9px !important; background: none; color: var(--rp-text); font-size: 13px; font-weight: 500; }
   .studio-segments > button[aria-pressed=true] { background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); font-weight: 600; }
+  .studio-segments[data-three] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio-segments[data-three] > [data-wide] { grid-column: 1 / -1; }
   /* The page on a phone, beside the computer one (StudioPhoneBeside.tsx). */
   .studio-canvas-col { position: relative; }
   .studio-phone-beside { flex: none; display: flex; flex-direction: column; gap: 10px; width: clamp(236px, 20vw, 320px); min-height: 0; padding: 14px 14px 14px 0; background: var(--rp-surface-sunken); }
