@@ -27,7 +27,7 @@
 
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { markPagesChanged } = require("./catalogVersion");
-const { watchReads, worthWaiting } = require("./cardPages");
+const { noSuchPage, watchReads, worthWaiting } = require("./cardPages");
 const crypto = require("crypto");
 const {
   cleanPlan, memberState, mayJoin, planPriceWords, hasPerks, cleanBoxAddress, MAX_PLANS, MAX_MEMBER_PERCENT, BOX_COUNTRIES,
@@ -323,6 +323,9 @@ function membershipActions({
     return null;
   }
 
+  // A page that couldn't be read may hold the member's new card, so it is asked about again for this long (cardPages.js).
+  const CARD_WAIT = 7 * 24 * HOUR;
+
   /** New cards from finished card pages go onto the subscription. */
   async function takeNewCards(id, m, acc) {
     const open = (m.cardSessions || []).filter((c) => !c.done && SESSION_ID.test(c.id));
@@ -330,12 +333,13 @@ function membershipActions({
     let card = null;
     const done = new Set();
     for (const c of open) {
-      const saved = await acc.checkout.savedCard(c.id).catch(() => null);
+      let unread = false;
+      const saved = await acc.checkout.savedCard(c.id).catch((err) => { unread = !noSuchPage(err); return null; });
       if (saved?.paymentMethod) {
         await acc.subscriptions.setCard(m.subscription, saved.paymentMethod);
         card = { brand: saved.brand, last4: saved.last4 };
         done.add(c.id);
-      } else if (Date.parse(c.at || "") + PAGE_MINUTES * MINUTE < now().getTime()) done.add(c.id);
+      } else if (Date.parse(c.at || "") + (unread ? CARD_WAIT : PAGE_MINUTES * MINUTE) < now().getTime()) done.add(c.id);
     }
     if (!done.size) return m;
     const cardSessions = (m.cardSessions || []).map((c) => (done.has(c.id) ? { ...c, done: true } : c)).slice(-10);

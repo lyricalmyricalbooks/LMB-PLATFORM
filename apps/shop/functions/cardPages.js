@@ -34,4 +34,4 @@ function watchReads(checkout) {
 /** Whether a record made at `since` (ISO) is still worth waiting for when its card page can't be read. */
 const worthWaiting = (since, nowMs) => Date.parse(since || "") + GIVE_UP_MS > nowMs;
 
-module.exports = { watchReads, worthWaiting, GIVE_UP_MS };
+module.exports = { noSuchPage, watchReads, worthWaiting, GIVE_UP_MS };

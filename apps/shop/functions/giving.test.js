@@ -72,7 +72,7 @@ function setup({ platform = true, owner = true, checkout = "card", admin = true,
     async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.payment_status !== "paid" && s.status !== "complete") s.status = "expired"; },
     ...(checkout === "card" ? { subscriptions: {
       async read(id) { return subs.get(id) ? { id, status: subs.get(id).status, periodEnd: "2026-12-18T13:00:00.000Z", endedAt: "" } : null; },
-      async invoices(id) { return (subs.get(id)?.invoices || []).slice().reverse(); },
+      async invoices(id) { if (down.invoices) throw new Error("Stripe is down"); return (subs.get(id)?.invoices || []).slice().reverse(); },
       async endNow(id) { subs.get(id).status = "canceled"; ended.push(id); return { id, status: "canceled" }; },
     } } : {}),
   };
@@ -637,6 +637,22 @@ describe("monthly gifts (M3d)", () => {
     t.down.on = false;
     expect((await t.pub({ action: "pledgeEnd", pledgeId: "gift0001", key: "1".padStart(48, "a") })).body.pledge.status).toBe("ended");
     expect(t.ended).toEqual(["sub_1"]);
+  });
+
+  test("a gift that ended isn't closed until its last paid month was read", async () => {
+    const t = setup();
+    await t.seed();
+    await start(t);
+    subscribe(t);
+    paidMonth(t, 1);
+    t.subs.get("sub_1").status = "canceled";
+    t.down.invoices = true;
+    await t.desk.sweep();
+    expect(await t.doc("givingPledges", "gift0001")).toMatchObject({ status: "active", months: 0 });
+    t.down.invoices = false;
+    t.later(7 * 3600);
+    await t.desk.sweep();
+    expect(await t.doc("givingPledges", "gift0001")).toMatchObject({ status: "ended", months: 1 });
   });
 
   test("the giver ends it from their link; a wrong key finds nothing", async () => {

@@ -544,7 +544,8 @@ function givingActions({
       if (made) await confirmPaid(giftId, gift, { paymentIntent: inv.paymentIntent || null });
       recorded.add(inv.id);
     }
-    const ended = sub && ["canceled", "incomplete_expired"].includes(sub.status);
+    // An ended gift is never read again, so it only ends once its paid months were read: the last one still gets its receipt.
+    const ended = sub && invoices && ["canceled", "incomplete_expired"].includes(sub.status);
     const changes = {
       invoices: [...recorded].slice(-120), months: recorded.size, checkAfter: ended ? null : new Date(now().getTime() + PLEDGE_CHECK_HOURS * HOUR).toISOString(),
       ...(sub ? { subState: sub.status, nextAt: sub.periodEnd || "" } : {}),

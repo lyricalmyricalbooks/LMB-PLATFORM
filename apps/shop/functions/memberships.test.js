@@ -85,7 +85,7 @@ function setup({ platform = true, owner = true, subscriptions = true, shopTax } 
     },
     async read(id) { if (down.on) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return sessions.get(id) || null; },
     async close(id) { closed.push(id); const s = sessions.get(id); if (s && s.status === "open") s.status = "expired"; },
-    async savedCard(id) { return saved.get(id) || null; },
+    async savedCard(id) { if (down.cards) throw Object.assign(new Error("Stripe is down"), { statusCode: 502 }); return saved.get(id) || null; },
     ...(subscriptions ? { subscriptions: subApi } : {}),
   };
   let n = 0;
@@ -260,6 +260,23 @@ describe("memberships (M1)", () => {
     expect(t.cardSet).toEqual([{ id: subId, pm: "pm_new" }]);
     expect(mine.body.memberships[0]).toMatchObject({ cardPending: false });
     expect(t.db.store.get(`memberships/${body.id}`).card).toMatchObject({ last4: "4444" });
+  });
+
+  test("a new card is kept waiting while its page can't be read, and goes on once it can", async () => {
+    const t = setup();
+    const planId = await withPlan(t);
+    const { body } = await t.call({ action: "membershipJoin", planId });
+    t.finish("cs_test_000000");
+    await t.call({ action: "membershipMine" });
+    await t.call({ action: "membershipCard", id: body.id });
+    t.saved.set("cs_test_000001", { customer: "cus_1", paymentMethod: "pm_new", brand: "mastercard", last4: "4444" });
+    t.down.cards = true;
+    t.clock.now = new Date(t.clock.now.getTime() + 2 * 3_600_000);
+    await t.call({ action: "membershipMine" });
+    expect(t.cardSet).toEqual([]);
+    t.down.cards = false;
+    await t.call({ action: "membershipMine" });
+    expect(t.cardSet).toHaveLength(1);
   });
 
   test("a finished page that can't be read is never taken for unfinished: the member still starts", async () => {
