@@ -114,7 +114,7 @@ export function themeProblems(theme: any): string[] {
 
 /** Design keys edited by Studio's other workspaces, or bookkeeping Studio writes itself. */
 const DESIGN_STRUCTURE_KEYS = new Set([
-  "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder", "navOneList", "footerGroups", "navLinkOverrides",
+  "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder", "navOneList", "footerGroups", "footerPlaces", "navLinkOverrides", "headerPlaces",
   "secondaryNavKeys", "colorSchemes", "hero", "headerLinks", "sectionPresets", "typeScale", "mobileOverrides",
   "themeLibraryPreset", "palettePreset", "footerBadges", "sharedBlocks", "sharedLists", "headerSections", "overlaySections",
   "announcements", "alternateTemplates", "productInfoBlocks", "shopPieces", "regions", "elementSchemes", "showHero", "themeStyle",

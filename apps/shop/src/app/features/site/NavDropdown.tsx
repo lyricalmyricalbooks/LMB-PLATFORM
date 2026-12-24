@@ -14,6 +14,8 @@ export type NavDropdownEntry = {
   onSelect?: () => void;
   /** Optional category thumbnail used when navDropdownLayout === "mega" on desktop. */
   imageUrl?: string;
+  /** Its picture when the drop-down opens as photo cards (Header and menu › They open as › Photos). */
+  photo?: string;
 };
 
 /**
@@ -55,11 +57,14 @@ export function headerInheritance(el: Element, schemeColours = false): CSSProper
   return style as CSSProperties;
 }
 
+/** Photo cards in one row of a drop-down; more go on the next row. */
+const PHOTO_CARDS_ACROSS = 4;
+
 /**
  * A header category (or Shop drop-down) that opens a list or visual mega-menu on computers.
  * Rendered in a portal on <body> so sticky header backdrop-filter never traps fixed positioning.
  */
-export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, more = [], studioTarget = true, hideAll = design?.navDropdownHideAll }: {
+export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, more = [], studioTarget = true, hideAll = design?.navDropdownHideAll, photos = false }: {
   design: any;
   /** Design holding Text & labels (defaults to `design`). */
   copyDesign?: any;
@@ -74,6 +79,8 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   studioTarget?: boolean;
   /** Leave the first "All" row out (an own link's sub-links have no such page). */
   hideAll?: boolean;
+  /** Opens as one row of photo cards on computers; it wins over `navDropdownLayout`. */
+  photos?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -91,11 +98,13 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   const wide = typeof window === "undefined" || window.innerWidth >= 768;
   // Style › Navigation links › "Two link columns and one large photo": a heading over the categories, the header's
   // other links under a second heading, and the first category with a photo as one big feature.
-  const isColumns = design?.navDropdownLayout === "columns" && wide;
+  const isPhotos = photos && wide && entries.length > 0;
+  const isColumns = !isPhotos && design?.navDropdownLayout === "columns" && wide;
   const feature = isColumns ? (entries.find((entry) => entry.active && entry.imageUrl) || featured[0]) : undefined;
-  const isMega = design?.navDropdownLayout === "mega" && featured.length > 0 && wide;
-  const isWide = isMega || isColumns;
-  const panelWidth = isColumns ? (more.length && feature ? 760 : 560) : 640;
+  const isMega = !isPhotos && design?.navDropdownLayout === "mega" && featured.length > 0 && wide;
+  const isWide = isMega || isColumns || isPhotos;
+  const across = Math.min(PHOTO_CARDS_ACROSS, Math.max(2, entries.length));
+  const panelWidth = isPhotos ? 48 + across * 200 + (across - 1) * 16 : isColumns ? (more.length && feature ? 760 : 560) : 640;
   const studioHooks = studioTarget ? { "data-studio-target": "menus:categories|style:navlinks", "data-studio-label": "Category drop-down" } : {};
 
   const place = () => {
@@ -182,7 +191,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
     backgroundImage: "none",
     border: `${borderWidth}px solid ${borderColor}`,
     borderRadius: panelRadius,
-    padding: isColumns ? "24px" : isMega ? "16px" : "10px 0",
+    padding: isColumns || isPhotos ? "24px" : isMega ? "16px" : "10px 0",
   };
   const panelText = design?.headerMenuPanelTextColor || design?.navDropdownTextColor || linkStyle.color;
   const columnHeading: CSSProperties = { color: panelText, opacity: 0.6, fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 8px" };
@@ -192,7 +201,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
     textTransform: (design?.navDropdownTransform || linkStyle.textTransform) as CSSProperties["textTransform"],
     opacity: active ? 1 : Math.max(0.1, Math.min(1, Number(design?.navLinkOpacity ?? 0.6)) + 0.25),
     display: "block",
-    padding: isColumns ? "7px 0" : isMega ? "8px 12px" : "10px 24px",
+    padding: isPhotos ? "4px 0" : isColumns ? "7px 0" : isMega ? "8px 12px" : "10px 24px",
     textAlign: "left",
     width: "100%",
   });
@@ -240,6 +249,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
           role="menu"
           data-fm-store
           data-nav-dropdown-panel
+          data-nav-photos={isPhotos ? "" : undefined}
           data-nav-mega={isMega ? "true" : isColumns ? "columns" : undefined}
           data-ga-menu={gaMenu}
           style={panelStyle}
@@ -249,7 +259,27 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
           onBlur={onFocusOut}
           {...studioHooks}
         >
-          {isColumns ? (
+          {isPhotos ? (
+            <>
+              <div className="grid gap-x-4 gap-y-5" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
+                {entries.map((entry) => {
+                  const card = (
+                    <>
+                      <span className="flex aspect-[4/5] w-full items-center justify-center overflow-hidden" style={{ borderRadius: panelRadius ? `calc(${panelRadius} * 0.6)` : undefined, backgroundColor: "color-mix(in srgb, currentColor 8%, transparent)", color: panelText }}>
+                        {entry.photo ? <img src={entry.photo} alt="" decoding="async" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                          : <span aria-hidden="true" className="text-[44px] leading-none opacity-50">{[...entry.label][0]}</span>}
+                      </span>
+                      <span className="mt-2.5 block underline-offset-4 group-hover:underline" style={{ ...itemStyle(entry.active), padding: 0, opacity: 1, whiteSpace: "normal", lineHeight: 1.35 }}>{entry.label}</span>
+                    </>
+                  );
+                  return entry.to
+                    ? <Link newTab key={entry.key} role="menuitem" to={entry.to} onClick={(e) => follow(e, entry)} aria-current={entry.active ? (entry.onSelect ? "true" : "page") : undefined} className="group block text-left">{card}</Link>
+                    : <button key={entry.key} role="menuitem" type="button" onClick={() => pick(entry)} aria-current={entry.active ? "true" : undefined} className="group block w-full text-left">{card}</button>;
+                })}
+              </div>
+              {!hideAll && <div className="mt-4">{renderLinkItem(items[0])}</div>}
+            </>
+          ) : isColumns ? (
             <div className="fm-nav-columns grid items-start gap-8"
               style={{ gridTemplateColumns: [ "minmax(140px, 1fr)", more.length ? "minmax(140px, 1fr)" : "", feature ? "minmax(220px, 1.5fr)" : "" ].filter(Boolean).join(" ") }}>
               <div className="flex flex-col">

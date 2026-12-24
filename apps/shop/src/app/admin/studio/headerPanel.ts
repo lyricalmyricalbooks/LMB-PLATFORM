@@ -5,6 +5,8 @@ import { accountsEnabled } from "../../features/site/customerAccounts";
 import { layerDesign, writeDesignValue } from "../../features/site/designModel";
 import { headerSearchLook, storefrontCategories, type HeaderSearchLook } from "../../features/site/headerPieces";
 import { headerLayout, type HeaderLayout } from "../../features/site/headerLayout";
+import { HEADER_SPOTS, headerPlaces, movePiece, placesLike, spotOf, type HeaderPlaces, type HeaderSpot, type PlacedPiece } from "../../features/site/headerPlaces";
+import { isBilingual } from "../../features/site/shopLanguage";
 import { catName, childCategories, headerNav, menuKey, oneListItems, pageKey, referenceNavCategories, shopLinkMode, splitNavigation, type NavItem, type NavLinkOverride } from "../../features/site/navItems";
 import { resolveLogoPosition } from "../../features/site/selectors";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
@@ -19,10 +21,11 @@ export const headerLook = (design: any): any => layerDesign(design, design?.stor
 export const HEADER_TILES = [
   { id: "bar", label: "One bar" }, { id: "middle", label: "Logo in the middle" }, { id: "rows", label: "Two rows" },
   { id: "name", label: "Big name" }, { id: "button", label: "Menu button" }, { id: "side", label: "Side menu" },
+  { id: "own", label: "Your own" },
 ] as const;
 export type HeaderTile = (typeof HEADER_TILES)[number]["id"];
-const TILE_OF: Record<HeaderLayout, HeaderTile> = { modern: "bar", shelf: "bar", split: "middle", centered: "rows", market: "rows", classic: "name", minimal: "button", rail: "side" };
-const LAYOUT_OF: Record<HeaderTile, HeaderLayout> = { bar: "modern", middle: "split", rows: "centered", name: "classic", button: "minimal", side: "rail" };
+const TILE_OF: Record<HeaderLayout, HeaderTile> = { modern: "bar", shelf: "bar", split: "middle", centered: "rows", market: "rows", classic: "name", minimal: "button", rail: "side", own: "own" };
+const LAYOUT_OF: Record<HeaderTile, HeaderLayout> = { bar: "modern", middle: "split", rows: "centered", name: "classic", button: "minimal", side: "rail", own: "own" };
 
 const logoSide = (design: any) => resolveLogoPosition(design?.storefront, [design?.heroPage, design]);
 export function headerTile(design: any): HeaderTile {
@@ -48,13 +51,31 @@ export const announcementOn = (design: any): boolean => { const look = headerLoo
 export function pickHeaderTile(from: any, tile: HeaderTile, pages: any[]): any {
   if (headerTile(from) === tile) return from;
   // The big-name header had its own way of picking links: moving to or from it keeps the menu as it is now.
-  const design = tile === "name" || headerTile(from) === "name" ? arrangedNav(from, pages) : from;
+  // Your own draws one list of links, so the old "Header menu" beside the links joins it.
+  const design = tile === "name" || tile === "own" || headerTile(from) === "name" ? arrangedNav(from, pages) : from;
   const search = headerSearchLook(headerLook(design)), bar = announcementOn(design);
   let next = all(design, { headerLayout: LAYOUT_OF[tile], ...placed(design, tile) });
+  // It starts from the header as it is, so nothing moves until the owner moves it; coming back finds their own places.
+  if (tile === "own" && !design.headerPlaces) next = { ...next, headerPlaces: placesLike(headerLook(design), logoSide(design)) };
   if (headerSearchLook(headerLook(next)) !== search) next = all(next, { headerSearch: search });
   if (announcementOn(next) !== bar) next = all(next, { showAnnouncement: bar });
   return next;
 }
+
+// ── Your own: what sits left, in the middle, on the right and in a row below ──────────────────────
+export const SPOT_NAMES: Record<HeaderSpot, string> = { left: "Left", middle: "Middle", right: "Right", below: "Row below" };
+const HIDDEN_UNLESS: Partial<Record<PlacedPiece, (design: any) => boolean>> = { language: design => isBilingual(design) };
+export const placedName = (id: PlacedPiece): string => (id === "language" ? "Language" : PIECE_NAMES[id]);
+/** The pieces the header draws now, spot by spot: the board of "Your own". */
+export function shownPlaces(design: any, settings: any): HeaderPlaces {
+  const places = headerPlaces(headerLook(design));
+  const shown = (id: PlacedPiece) => (HIDDEN_UNLESS[id] ? HIDDEN_UNLESS[id]!(headerLook(design)) : pieceShown(design, settings, id as HeaderPieceId));
+  return Object.fromEntries(HEADER_SPOTS.map(s => [s, places[s].filter(shown)])) as HeaderPlaces;
+}
+export const pieceSpot = (design: any, id: HeaderPieceId): HeaderSpot | null => (headerTile(design) !== "own" || id === "announcement" ? null : spotOf(headerPlaces(headerLook(design)), id));
+/** One piece to another spot, before another piece or at the end; the pieces that don't show keep their places. */
+export const placePiece = (design: any, id: PlacedPiece, spot: HeaderSpot, before?: PlacedPiece | null): any =>
+  ({ ...design, headerPlaces: movePiece(headerPlaces(headerLook(design)), id, spot, before) });
 
 // ── Pieces ───────────────────────────────────────────────────────────────────────────────────────
 export type HeaderPieceId = "announcement" | "logo" | "links" | "search" | "bag" | "button" | "bookings" | "events" | "classes" | "support" | "account" | "saved" | "currency" | "theme" | "social";
@@ -126,7 +147,7 @@ export function setBagLook(design: any, words: boolean): any {
 // ── Menu links ───────────────────────────────────────────────────────────────────────────────────
 const cats = (design: any): any[] => storefrontCategories(design?.categories).map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
 export const withoutKey = (o: any, key: string) => { const { [key]: _gone, ...rest } = o || {}; return rest; };
-const tidy = (o: Record<string, NavLinkOverride>) => { const kept = Object.entries(o).filter(([, v]) => v && (v.label || v.hidden)); return kept.length ? Object.fromEntries(kept) : undefined; };
+const tidy = (o: Record<string, NavLinkOverride>) => { const kept = Object.entries(o).filter(([, v]) => v && (v.label || v.hidden || v.photos || v.image)); return kept.length ? Object.fromEntries(kept) : undefined; };
 
 /**
  * The design with its menu as one list. Until the owner changes a link the header draws the automatic menu plus the old
@@ -189,7 +210,7 @@ export function editOwnLink(design: any, pages: any[], key: string, patch: Parti
   const d = arrangedNav(design, pages);
   return withMenu(d, mapOwn(d.menus?.header || [], key, item => {
     const next: any = { ...item, ...patch };
-    for (const k of ["featuredImage", "featuredTitle", "featuredLink", "mega"]) if (!next[k]) delete next[k];
+    for (const k of ["featuredImage", "featuredTitle", "featuredLink", "mega", "photos", "image"]) if (!next[k]) delete next[k];
     return next;
   }));
 }
@@ -198,6 +219,32 @@ export function editOwnLink(design: any, pages: any[], key: string, patch: Parti
 export function nameLink(design: any, pages: any[], key: string, label: string): any {
   const d = arrangedNav(design, pages);
   return writeDesignValue(d, "navLinkOverrides", tidy({ ...(d.navLinkOverrides || {}), [key]: { ...(d.navLinkOverrides?.[key] || {}), label } }), "all");
+}
+/** How the links under a link open: a list, wide columns (the owner's own links) or photo cards. */
+export type MenuOpens = "list" | "columns" | "photos";
+export const opensAs = (design: any, key: string): MenuOpens => {
+  const own = key.startsWith("menu:") ? findOwn(design?.menus?.header, key) : undefined;
+  return (own ? own.photos : design?.navLinkOverrides?.[key]?.photos) === true ? "photos" : own?.mega === true ? "columns" : "list";
+};
+const override = (design: any, pages: any[], key: string, patch: NavLinkOverride): any => {
+  const d = arrangedNav(design, pages), next: any = { ...(d.navLinkOverrides?.[key] || {}), ...patch };
+  for (const k of Object.keys(next)) if (!next[k]) delete next[k];
+  return writeDesignValue(d, "navLinkOverrides", tidy({ ...(d.navLinkOverrides || {}), [key]: next }), "all");
+};
+export const setOpensAs = (design: any, pages: any[], key: string, opens: MenuOpens): any => (key.startsWith("menu:")
+  ? editOwnLink(design, pages, key, { mega: opens === "columns", photos: opens === "photos" }) : override(design, pages, key, { photos: opens === "photos" }));
+/** A link's own picture on its photo card; empty = its category's or product's photo again. */
+export const setLinkPicture = (design: any, pages: any[], key: string, image: string): any =>
+  (key.startsWith("menu:") ? editOwnLink(design, pages, key, { image }) : override(design, pages, key, { image }));
+export const linkPicture = (design: any, key: string): string => (key.startsWith("menu:") ? findOwn(design?.menus?.header, key)?.image : design?.navLinkOverrides?.[key]?.image) || "";
+function rowAbove(list: MenuRow[], key: string, over: MenuRow | null = null): MenuRow | null | undefined {
+  for (const r of list) { if (r.key === key) return over; const hit = rowAbove(r.children, key, r); if (hit !== undefined) return hit; }
+  return undefined;
+}
+/** The link a link sits under, when that one opens as photo cards. */
+export function photoParent(design: any, rows: MenuRow[], key: string): MenuRow | null {
+  const up = rowAbove(rows, key);
+  return up && opensAs(design, up.key) === "photos" ? up : null;
 }
 const hide = (d: any, keys: string[], hidden: boolean) => writeDesignValue(d, "navLinkOverrides", tidy({
   ...(d.navLinkOverrides || {}), ...Object.fromEntries(keys.map(k => [k, { ...(d.navLinkOverrides?.[k] || {}), hidden: hidden || undefined }])),
@@ -286,7 +333,6 @@ export function parentView(view: HeaderView, rows: MenuRow[]): HeaderView | null
   if (view === "addLink") return "links";
   if (!view.startsWith("link:")) return "main";
   const key = view.slice(5);
-  const above = (list: MenuRow[], over: MenuRow | null): MenuRow | null | undefined => { for (const r of list) { if (r.key === key) return over; const hit = above(r.children, r); if (hit !== undefined) return hit; } return undefined; };
-  const up = above(rows, null);
+  const up = rowAbove(rows, key);
   return up && up.key.startsWith("menu:") ? `link:${up.key}` : "links";
 }

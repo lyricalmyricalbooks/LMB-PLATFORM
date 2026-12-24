@@ -11,6 +11,8 @@ export type StudioUiState = {
   workbenchOpen?: boolean; workbenchTab?: "health" | "changes" | "setup"; phoneSeen?: boolean;
   /** Look was opened: the last thing on Make it yours is done. */
   lookSeen?: boolean;
+  /** False once the phone beside the header and footer was hidden. */
+  phoneBeside?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -35,6 +37,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       workbenchTab: ["health", "changes", "setup"].includes(v.workbenchTab) ? v.workbenchTab : undefined,
       phoneSeen: v.phoneSeen === true ? true : undefined,
       lookSeen: v.lookSeen === true ? true : undefined,
+      phoneBeside: v.phoneBeside === false ? false : undefined,
     };
   } catch { return {}; }
 }

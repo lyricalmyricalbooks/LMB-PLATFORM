@@ -62,10 +62,11 @@ import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { elementTabs, type ElementRef } from "./elementCatalog";
-import { headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
+import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
 import { FOOTER_LABELS_OF, footerViewOf, type FooterView } from "./footerPanel";
 import { StudioFooterPart } from "./StudioFooterPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
+import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
@@ -433,6 +434,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [makeIt, setMakeIt] = useState(false);
   const guided = useRef(initialLocation?.yours === true).current;
   const [lookSeen, setLookSeen] = useState(remembered.lookSeen === true);
+  // The phone beside the page while the header or footer is open (StudioPhoneBeside), with the last page state sent.
+  const [phoneBeside, setPhoneBeside] = useState(remembered.phoneBeside !== false);
+  const roomBeside = useRoomBeside();
+  const besideRef = useRef<PhoneBesideHandle>(null), lastState = useRef<ReturnType<typeof buildPreviewState> | null>(null);
+  const latestState = useCallback(() => lastState.current, []);
   // Style › Site styles (round three phase 5): ready-made palettes and font pairings, opened from Essentials.
   /** Look: the ready looks. It gives way to one setting or one group of settings opened from anywhere. */
   const [lookOn, setLookOn] = useState(false);
@@ -913,8 +919,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}), ...(phoneBeside ? {} : { phoneBeside }) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen, phoneBeside]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -979,6 +985,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
+      lastState.current = state;
+      besideRef.current?.show(state);
     } catch (err) { console.warn("[Studio] preview delivery failed", err); }
     // The View website tab shows the draft itself (never an Add-section try-out, a theme being previewed or a brand-kit
     // trial) plus whether it is saved, so its banner can say so. Built only once a tab has said hello.
@@ -3023,6 +3031,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const panelOpen = mode === "edit" && (!!blockPicker || mobilePanel === "outline" || Boolean(picked));
   const openNow: "parts" | "add" | "look" | null = adding !== null ? "add" : !panelOpen || picked || blockPicker ? null : brandKit || makeIt ? null : leftTab === "sections" ? "parts" : railHome(leftTab) === "style" ? "look" : null;
   const shopperView = mode === "browse";
+  const besidePart = device === "desktop" && roomBeside && !narrow && !helperOpen && !shopperView && previewStatus !== "error" ? (headerView ? "header" : footerView ? "footer" : null) : null;
   const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]);
   const statusChip = (
         <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
@@ -3129,7 +3138,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <div className="studio-left-body">{picked || sidebarPanel}</div>
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
             </div>}
-            <div id="studio-canvas" key="canvas" className="studio-canvas-col">{canvasPanel}</div>
+            <div id="studio-canvas" key="canvas" className="studio-canvas-col">{canvasPanel}{besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
+            {besidePart && phoneBeside && <StudioPhoneBeside key="phone" ref={besideRef} src={previewUrl} look={headerLook(design)} part={besidePart} latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>
         {helperHost && helperCtx && <Suspense fallback={null}><StudioHelper host={helperHost} ctx={helperCtx} publishAsked={helperPublish} busy={busy !== null && busy !== "draft"}
           onPreview={(next) => { setHelperDesign(next && finished(designRef.current, next)); if (next) setHelperSide("after"); }}
