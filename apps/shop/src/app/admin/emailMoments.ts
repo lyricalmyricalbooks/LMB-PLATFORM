@@ -1,4 +1,6 @@
 // Settings › Emails: each customer email under the moment it goes out, with one line saying when (redesign, 23 December 2026).
+import { cartOffer, cartWaitHours, isCartReminder, offerWords, type CartOffer } from "../../shared/cartReminders";
+import { MONEY_SIGN } from "./moneySign";
 import type { TemplateId } from "./emailTemplateChecks";
 
 export type EmailLine = { id: TemplateId; label: string; when: string };
@@ -8,6 +10,8 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
     { id: "still_thinking", label: "Still thinking", when: "1 day after they looked at something" },
     { id: "price_drop", label: "It's cheaper now", when: "When you lower a price" },
     { id: "abandoned_cart", label: "Left in the cart", when: "1 hour after they leave" },
+    { id: "abandoned_cart_step2", label: "Second cart reminder", when: "1 day after they leave" },
+    { id: "abandoned_cart_step3", label: "Last cart reminder", when: "3 days after they leave" },
   ] },
   { title: "When they order", emails: [
     { id: "order_confirmation", label: "Order paid", when: "Straight after they pay" },
@@ -47,8 +51,14 @@ export const MISSED_WAITS = [{ value: 60, label: "2 months" }, { value: 90, labe
 export const pickLabel = (options: { value: number; label: string }[], value: number | undefined, usual: number) => (options.find((o) => o.value === value) || options.find((o) => o.value === usual)!).label;
 
 const DELAY_WORDS: Record<number, string> = { 3: "3 hours", 24: "1 day", 72: "3 days" };
+/** "1 hour", "2 days", "30 hours". */
+export const hoursWords = (hours: number) => { const [n, unit] = hours >= 24 && hours % 24 === 0 ? [hours / 24, "day"] : [hours, "hour"]; return `${n} ${unit}${n === 1 ? "" : "s"}`; };
 /** The line under an email's name, with the owner's own timing where it has one. */
-export function whenLine(id: string, saved: { delayHours?: number; delayDays?: number; afterDays?: number } = {}): string {
+export function whenLine(id: string, saved: { delayHours?: number; delayDays?: number; afterDays?: number; waitHours?: number; offer?: CartOffer | null } = {}): string {
+  if (isCartReminder(id)) {
+    const offer = id === "abandoned_cart_step3" ? cartOffer(saved) : null;
+    return `${hoursWords(cartWaitHours(id, saved))} after they leave${offer ? `, with ${offer.type === "freeship" ? "free shipping" : offerWords(offer, MONEY_SIGN)}` : ""}`;
+  }
   if (id === "first_hello") return `${pickLabel(HELLO_WAITS, saved.delayDays, 2)} after their first order`;
   if (id === "missed_you") return `Once, after ${pickLabel(MISSED_WAITS, saved.afterDays, 90)} without an order`;
   if (id === "still_thinking") return `${DELAY_WORDS[saved.delayHours || 24] || "1 day"} after they looked at something`;
@@ -61,13 +71,15 @@ const TOKEN_LABELS: Record<string, string> = {
   customer_name: "Customer name", order_id: "Order number", order_url: "Order link", items_list: "What's in the parcel", total_price: "Total",
   shipping_method: "Shipping method", delivery_estimate: "When it should arrive", tracking_carrier: "Carrier", tracking_number: "Tracking number",
   tracking_url: "Tracking link", cart_url: "Cart link", payment_method: "How they'll pay", expires_on: "Closing date", note: "Your note", email: "Their email",
-  status: "Delivery status", request: "What they asked for", book_titles: "What they bought", item_title: "Product name", item_price: "Price", price_off: "How much less",
+  status: "Delivery status", request: "What they asked for", book_titles: "What they bought", item_title: "Product name", item_price: "Price", price_off: "How much less", offer: "What they get",
   recipient_name: "Who it's for", sender_name: "Who sent it", amount: "Amount", code: "Gift card code", message: "Their message", expires: "When it expires",
   shop_url: "Shop link", shop_name: "Shop name",
 };
 export function tokenLabel(name: string, templateId?: string): string {
   if (name === "items_table" && templateId === "first_hello") return "What they bought, with its photo";
   if (name === "items_table" && templateId === "missed_you") return "Your three newest products";
+  if (name === "items_table" && templateId?.startsWith("abandoned_cart")) return "What they left";
+  if (name === "code" && templateId !== "gift_card") return "Their code";
   if (name === "items_table") return templateId === "still_thinking" || templateId === "price_drop" ? "The product, with its photo and price" : "The order, with photos and prices";
   return TOKEN_LABELS[name] || name.replace(/_/g, " ");
 }

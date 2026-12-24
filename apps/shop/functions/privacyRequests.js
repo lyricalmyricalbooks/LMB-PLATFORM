@@ -183,6 +183,8 @@ function privacyActions({
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
     // The hello and "we've missed you" emails they had (bringBack.js).
     const returnEmails = await db.collection("returnEmails").doc(optOutId(email)).get();
+    // Codes an email made for them alone (cartReminderJobs.js).
+    const personalCodes = (await db.collection("discounts").where("allowedCustomerEmails", "==", email).get()).docs.filter(d => d.data()?.madeFor);
     // What they saved, for the "It's cheaper now" email (priceDrop.js).
     const savedList = await db.collection("savedProducts").doc(optOutId(email)).get();
     // Which newsletters they opened and clicked (newsletterResults.js).
@@ -231,6 +233,7 @@ function privacyActions({
       operations,
       look,
       returnEmails,
+      personalCodes,
       savedList,
       newslettersRead,
       incompleteScan,
@@ -280,6 +283,7 @@ function privacyActions({
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
       bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
+      personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
@@ -384,6 +388,8 @@ function privacyActions({
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));
       if (data.loyalty?.exists) ops.push(b => b.delete(data.loyalty.ref));
       if (data.clientRule?.exists) ops.push(b => b.delete(data.clientRule.ref));
+      // A used code stays with its order, without the address.
+      for (const d of data.personalCodes || []) ops.push(b => (Number(d.data()?.usageCount) > 0 ? b.update(d.ref, { allowedCustomerEmails: "", isActive: false }) : b.delete(d.ref)));
       if (data.intro?.exists) ops.push(b => b.delete(data.intro.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));
