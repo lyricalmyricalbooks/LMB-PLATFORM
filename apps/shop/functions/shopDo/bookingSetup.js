@@ -2,7 +2,7 @@
 // hours, the team and the booking rules. All of it is one value in the Bookings page's own settings, so all of it is
 // shown old beside new and can be undone.
 "use strict";
-const { cleanBookingSettings, cleanBlocks, addDays, MAX_BLOCKS } = require("../shared/bookingTimes");
+const { cleanBookingSettings, cleanBlocks, blockOn, addDays, MAX_BLOCKS } = require("../shared/bookingTimes");
 const { shopDate } = require("../shared/preorder");
 const { refuse, text, given, same, listed, count, day, yes, several, idFrom, dayWords, lineAt } = require("./common");
 const { settings, services, windows, hourWords, weekdays, DAYS, SETTINGS } = require("./bookings");
@@ -44,11 +44,11 @@ async function block(ctx, request) {
 async function unblock(ctx, request) {
   const data = await settings(ctx), on = day(request.day) || refuse("Say which day.");
   const weekday = (d) => new Date(`${d}T12:00:00Z`).getUTCDay();
-  let rows = entries(data, "blocks").filter((b) => (b.weekly ? b.day <= on && (!b.until || on <= b.until) && weekday(b.day) === weekday(on) : b.day === on));
+  let rows = entries(data, "blocks").filter((b) => blockOn(b, on));
   if (given(request.start)) rows = rows.filter((b) => b.start === text(request.start, 5).padStart(5, "0"));
   if (given(request.with)) { const who = memberIn(data, request.with); rows = rows.filter((b) => b.staffId === who.id); }
   const b = onlyOne(rows, { none: "Nothing is kept free then.", many: "More than one time is kept free that day.", when: (x) => `${x.start} to ${x.end}` });
-  return { when: dayWords(on), lines: [lineAt(SETTINGS, data, ["blocks", `#${b.id}`], null, { on: b.title || "Kept free", label: b.weekly ? `Every ${DAYS[weekday(b.day)]}` : dayWords(b.day), show: { from: `${b.start} to ${b.end}`, to: "Can be booked" } })] };
+  return { when: dayWords(on), lines: [lineAt(SETTINGS, data, ["blocks", `#${b.id}`], null, { on: b.title || "Kept free", label: b.weekly ? `Every ${listed((b.days?.length ? b.days : [weekday(b.day)]).map((d) => DAYS[d]))}` : b.to ? `${dayWords(b.day)} to ${dayWords(b.to)}` : dayWords(b.day), show: { from: `${b.start} to ${b.end}`, to: "Can be booked" } })] };
 }
 
 async function holiday(ctx, request) {

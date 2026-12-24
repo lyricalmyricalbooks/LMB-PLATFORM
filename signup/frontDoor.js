@@ -93,7 +93,7 @@ const shownRecord = (record, shopDomain = "") => ({
   openUrl: record.openUrl ?? "", pressName: record.pressName, sells: record.sells, sellingToday: record.sellingToday ?? "", alsoSells: cleanAlsoSells(record.alsoSells), productGroups: cleanProductGroups(record.productGroups), sellsProducts: record.sellsProducts === true && isServiceSells(record.sells), kinds: record.kinds ?? "", otherSells: record.otherSells ?? "", country: record.country,
   look: record.look ?? "", lookStyle: record.lookStyle ?? "", adminLook: record.adminLook ?? "",
   // The website designed before the store was made (/design/studio), or null.
-  design: record.design ?? null, from: record.from ?? "", cameBy: record.cameBy ?? "", moving: record.moving ?? "", language: record.language ?? "", timeZone: record.timeZone ?? "",
+  design: record.design ?? null, from: record.from ?? "", cameBy: record.cameBy ?? "", go: record.go ?? "", moving: record.moving ?? "", language: record.language ?? "", timeZone: record.timeZone ?? "",
   // "Your web address" (setup guide): the answer, the press's own domain and where it was bought.
   domainChoice: record.domainChoice ?? "", domain: record.domain ?? "", domainSeller: record.domainSeller ?? "", domainEasy: record.domainEasy === true,
   // What the press sees of its kept file: never the path.

@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./street.css">
 <link rel="stylesheet" href="./letters.css">
+<link rel="stylesheet" href="./marketing.css">
 <style>
   /* Layout only: every colour, line and type size comes from the admin's tokens above. */
   body { margin: 0; }
@@ -170,6 +171,7 @@
           <li data-admin><a class="rp-nav-item" href="#shops" data-nav="shops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg><span class="cr-nav-words">Shops</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#inbox" data-nav="inbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/></svg><span class="cr-nav-words">Inbox</span><span class="rp-nav-badge" data-badge="inbox" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#money" data-nav="money"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5C14.5 8.5 13.4 8 12 8c-1.7 0-3 .8-3 2s1 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12"/></svg><span class="cr-nav-words">Money</span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#marketing" data-nav="marketing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l9 4.5v-13L7 10H4zM8 14.5l1.5 5h2.5l-1.5-4M19 9.5a3.5 3.5 0 0 1 0 5"/></svg><span class="cr-nav-words">Marketing</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#offer" data-nav="offer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span class="cr-nav-words">What shops get</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#run" data-nav="run"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="cr-nav-words">Behind the scenes</span></a></li>
           <li data-backup><a class="rp-nav-item" href="#runbook" data-nav="run"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="cr-nav-words">Emergency switches</span></a></li>
@@ -233,8 +235,41 @@
             </section>
 
             <section data-page="growth" aria-labelledby="h-growth" hidden>
-              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-growth">Today</h1><p class="rp-page-desc" id="growth-line">From a first look at the website to a first sale.</p></div></div>
-              <div id="growth"></div>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-growth">Marketing</h1><p class="rp-page-desc" data-marketing-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="campaign-new">New campaign</button></div>
+              </div>
+              <div id="marketing-growth" class="cr-marketing"></div>
+            </section>
+
+            <section data-page="campaigns" aria-labelledby="h-campaigns" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-campaigns">Marketing</h1><p class="rp-page-desc" data-marketing-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="campaign-new-2">New campaign</button></div>
+              </div>
+              <div id="marketing-campaigns" class="cr-marketing"></div>
+            </section>
+
+            <section data-page="posts" aria-labelledby="h-posts" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-posts">Marketing</h1><p class="rp-page-desc" data-marketing-line>&nbsp;</p></div>
+              </div>
+              <div id="marketing-posts" class="cr-marketing"></div>
+            </section>
+
+            <section data-page="shop-stories" aria-labelledby="h-shop-stories" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-shop-stories">Marketing</h1><p class="rp-page-desc" data-marketing-line>&nbsp;</p></div>
+              </div>
+              <div id="marketing-shop-stories" class="cr-marketing"></div>
+            </section>
+
+            <section data-page="reach" aria-labelledby="h-reach" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-reach">Marketing</h1><p class="rp-page-desc" data-marketing-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="person-new">Add someone</button></div>
+              </div>
+              <div id="marketing-reach" class="cr-marketing"></div>
             </section>
 
             <section data-page="week" aria-labelledby="h-week" hidden>
@@ -491,7 +526,7 @@
 
             <section data-page="referrals" aria-labelledby="h-referrals" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-referrals">Money</h1><p class="rp-page-desc">Shops that brought other shops, and what it cost you.</p></div>
+                <div><h1 class="rp-page-title" id="h-referrals">Marketing</h1><p class="rp-page-desc">Shops that brought other shops, and what it cost you.</p></div>
               </div>
               <div id="referrals" class="cr-boards-stack"></div>
             </section>

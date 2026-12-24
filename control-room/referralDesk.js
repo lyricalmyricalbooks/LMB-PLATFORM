@@ -1,4 +1,4 @@
-// Money › Referrals (Refer a shop, 24 December 2026): shops that brought other shops, what the free months cost, and what
+// Marketing › Refer a shop (Refer a shop, 24 December 2026): shops that brought other shops, what the free months cost, and what
 // the new shops' fees have paid since. Read only; the offer itself is saved with the other settings
 // (POST /api/control/settings, `referrals.*`). The pairs come from billing's own rows (services/billing/shopReferrals.js).
 //

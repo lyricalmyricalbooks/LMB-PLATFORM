@@ -23,6 +23,7 @@
   .studio-row-colour { display: contents; }
   .studio-row-colour > [data-color-unset], .studio-row-colour > .flex { min-width: 0; height: 36px; padding: 0 8px 0 5px; gap: 8px; border: 1px solid var(--rp-border); border-radius: 10px !important; background: var(--rp-surface); }
   .studio-row-colour [data-colour-open] { width: 26px; height: 26px; border-radius: 999px !important; }
+  .studio-row-colour [data-empty] { border: 1.5px dashed var(--rp-border-strong) !important; background: none; }
   .studio-row-colour input { min-height: 0; padding: 0; border: 0 !important; background: none; font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
   .studio-row-colour > :not(.flex) { grid-column: 1 / -1; }
 

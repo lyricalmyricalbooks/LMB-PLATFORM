@@ -661,7 +661,7 @@ without a yes.
 - [x] Safety: blocks are hidden only while `MotionWatcher` (sectionRender.tsx) has "armed" a section that started below
   the screen. It never arms under reduced motion (the prerender runs with reduced motion) or without IntersectionObserver.
   All movement sits in `prefers-reduced-motion: no-preference`, and Style › Page animations off removes it all.
-- [x] **Play this section's motion** (Style tab card) posts `MOTION_REPLAY` to the preview.
+- [x] **Play it on the page** (More choices › Movement) posts `MOTION_REPLAY` to the preview.
 - Not done: motion per individual block (it is per section, applied to its blocks) and a timeline editor.
 
 ### Phase 5 — Block library 3.0 (Shopify Horizon) — DONE (15 October 2026)

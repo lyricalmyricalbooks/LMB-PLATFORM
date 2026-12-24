@@ -98,13 +98,15 @@ const { watchReads, worthWaiting } = require("./cardPages");
 const { giftCardId, last4, giftCardProblem, availableMinor, withHistory, GIFT_CARD_MESSAGES } = require("./giftCards");
 
 const HOLD_MINUTES = 10;
+/** How far ahead New booking's "First free time" looks. */
+const FIRST_FREE_DAYS = 60;
 /**
  * What each team desk role may do (plan 4, 4.1): a front desk books, moves, cancels and checks people in for everyone,
  * never services, settings, reports, packs, readers' set-up or the missed-visit fee; a service provider checks their own
  * clients in, marks their own no-shows and (My day, 4.6) takes payment and keeps a note on their own visits.
  */
 const DESK_OPS = Object.freeze({
-  frontDesk: Object.freeze(["times", "create", "edit", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "deskCheckout", "walkIn", "payLink", "waitlist", "waitlistAdd", "waitlistBook", "removeWaiting", "addBlock", "removeBlock", "clientForm", "visitNote", "points", "clientSummary", "saveClientRule"]),
+  frontDesk: Object.freeze(["times", "freeDays", "create", "edit", "move", "cancel", "accept", "decline", "checkIn", "noShow", "paidAtShop", "deskCheckout", "walkIn", "payLink", "waitlist", "waitlistAdd", "waitlistBook", "removeWaiting", "addBlock", "updateBlock", "removeBlock", "clientForm", "visitNote", "points", "clientSummary", "saveClientRule"]),
   provider: Object.freeze(["checkIn", "noShow", "paidAtShop", "payLink", "visitNote"]),
 });
 /** A visit note's longest length, as the client card's (src/app/admin/clientVisits.ts MAX_VISIT_NOTE, firestore.rules). */
@@ -324,12 +326,14 @@ const prePart = (minutes) => (minutes > 0 ? { pre: minutes } : {});
 const withWhom = (b) => (b?.staffName ? `with ${b.staffName}` : "");
 
 /** A customer's details from the Book a time page, or { problem }. */
-function cleanCustomer(body) {
+function cleanCustomer(body, { phoneIsEnough = false } = {}) {
   const name = text(body?.name, 100);
   const email = text(body?.email, 320).toLowerCase();
   if (!name) return { problem: "Please add your name." };
-  if (!EMAIL.test(email)) return { problem: "Please add an email address we can send your booking to." };
   const phone = text(body?.phone, 40);
+  // The shop may book in someone who only left a phone number; an address that was typed still has to be a real one.
+  const phoneOnly = phoneIsEnough && !email && /\d{7}/.test(phone.replace(/\D/g, ""));
+  if (!phoneOnly && !EMAIL.test(email)) return { problem: "Please add an email address we can send your booking to." };
   // Text reminders only with a number and the client's own tick (the shop's switch is checked when sending).
   return { name, email, phone, textOk: body?.textOk === true && /\d{7}/.test(phone.replace(/\D/g, "")), promoOk: body?.promoOk === true && /\d{7}/.test(phone.replace(/\D/g, "")), note: typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", birthday: cleanBirthday(body?.birthday) };
 }
@@ -3564,7 +3568,7 @@ function bookingActions({
         await tellTimeOff(result.t);
         return res.status(200).json({ ok: true, timeOff: { id, ...result.t } });
       }
-      if (op === "addBlock" || op === "removeBlock") {
+      if (op === "addBlock" || op === "updateBlock" || op === "removeBlock") {
         // Block time on the calendar (plan 4, 1.3): lunch, a dentist visit, a weekly meeting. Clients can't book it; the
         // owner still can. Read and written in one go, so two tabs adding blocks never lose one.
         const today = dayOf(now().getTime(), zone());
@@ -3577,11 +3581,12 @@ function bookingActions({
           let nextBlocks = kept;
           if (op === "removeBlock") nextBlocks = kept.filter((b) => b.id !== id);
           else {
+            if (op === "updateBlock" && !kept.some((b) => b.id === id)) { problem = "That block has gone. Close this and block the time again."; return kept; }
             const [made] = cleanBlocks([{ ...(req.body?.block || {}), id }]);
             if (!made) { problem = "Pick a day and a start before the end."; return kept; }
             if (made.staffId && !(stored.staff || []).some((p) => p.id === made.staffId)) { problem = "That person isn't on your team."; return kept; }
-            if (kept.length >= MAX_BLOCKS) { problem = `You can keep up to ${MAX_BLOCKS} blocks. Remove an old one first.`; return kept; }
-            nextBlocks = [...kept, made];
+            if (op === "addBlock" && kept.length >= MAX_BLOCKS) { problem = `You can keep up to ${MAX_BLOCKS} blocks. Remove an old one first.`; return kept; }
+            nextBlocks = op === "updateBlock" ? kept.map((b) => (b.id === id ? made : b)) : [...kept, made];
           }
           tx.set(settingsRef(), { blocks: nextBlocks, updatedAt: now().toISOString(), updatedBy: by }, { merge: true });
           return nextBlocks;
@@ -3611,6 +3616,40 @@ function bookingActions({
         const staffId = keptPerson(settings, service.id, req.body?.staffId);
         const times = freeTimes({ service, settings: own, busy: busyFrom(snaps, nowMs, String(req.body?.except || "")), day, zone: zone(), nowMs, staffId });
         return res.status(200).json({ times: times.map((ms) => new Date(ms).toISOString()) });
+      }
+      if (op === "freeDays") {
+        // The day strip of New booking and Move: how many free times each of up to 14 days has (the same times as op
+        // `times`). With `first`, also the first free time from `from` on, looking up to FIRST_FREE_DAYS ahead.
+        const found = (await readServices()).find((s) => s.id === req.body?.serviceId);
+        if (!found) return fail(res, 404, "Choose a service.");
+        const asked = askedFor(found, settings, req.body);
+        if (asked.problem) return fail(res, 400, asked.problem, asked.code);
+        const { service } = asked;
+        const nowMs = now().getTime();
+        const from = isDay(req.body?.from) ? req.body.from : dayOf(nowMs, zone());
+        const count = Math.min(14, Math.max(1, Math.round(Number(req.body?.days)) || 7));
+        const own = { ...settings, minNoticeHours: 0, maxDaysAhead: 366 };
+        const staffId = keptPerson(settings, service.id, req.body?.staffId);
+        const except = String(req.body?.except || "");
+        /** Each day's free times, for `n` days from `start`: one read of each day (and the days on either side). */
+        const look = async (start, n) => {
+          const wanted = Array.from({ length: n }, (_, i) => addDays(start, i));
+          const around = [addDays(start, -1), ...wanted, addDays(start, n)];
+          const snaps = new Map(await Promise.all(around.map(async (d) => [d, await dayRef(d).get()])));
+          return wanted.map((day) => ({ day, times: freeTimes({ service, settings: own, busy: busyFrom([addDays(day, -1), day, addDays(day, 1)].map((d) => snaps.get(d)), nowMs, except), day, zone: zone(), nowMs, staffId }) }));
+        };
+        const shown = await look(from, count);
+        let first = "";
+        if (req.body?.first === true) {
+          let ahead = shown;
+          for (let at = 0; ; at += ahead.length) {
+            const hit = ahead.find((d) => d.times.length);
+            if (hit) { first = new Date(hit.times[0]).toISOString(); break; }
+            if (at + ahead.length >= FIRST_FREE_DAYS) break;
+            ahead = await look(addDays(from, at + ahead.length), 14);
+          }
+        }
+        return res.status(200).json({ days: shown.map((d) => ({ day: d.day, free: d.times.length })), first });
       }
       if (op === "runCheck") {
         // New booking › Repeat: is each later visit of the run free? (Any hour, as the shop books it.)
@@ -3837,8 +3876,8 @@ function bookingActions({
         const asked = askedFor(listed, settings, req.body);
         if (asked.problem) return fail(res, 400, asked.problem, asked.code);
         const { service, extras } = asked;
-        const customer = cleanCustomer(req.body);
-        if (customer.problem) return fail(res, 400, customer.problem.replace("your", "the customer's").replace("Please add an email address we can send your booking to.", "Add the customer's email address."));
+        const customer = cleanCustomer(req.body, { phoneIsEnough: true });
+        if (customer.problem) return fail(res, 400, customer.problem === "Please add your name." ? "Add the customer's name." : "Add the customer's email address or phone number.");
         // A course is signed up for as a whole, from its first date.
         const start = isCourse(service) ? courseStarts(service, zone())[0] : Date.parse(String(req.body?.start || ""));
         if (!Number.isFinite(start)) return fail(res, 400, "Pick a time.");
