@@ -63,7 +63,7 @@ export const starterPagesToAdd = presetPagesToAdd;
 export const PRODUCT_SECTIONS = new Set([
   "CollectionListSection", "FeaturedProductSection", "ProductGridHeaderSection", "ProductCoverCarouselSection",
   "ProductShowcaseGridSection", "StaffNotesTableSection", "FeaturedCollectionSection", "BookSpotlightSection",
-  "EphemeraRowSection", "StickyAddToBagSection",
+  "EphemeraRowSection", "StickyAddToBagSection", "LaunchSection",
 ]);
 
 /** Sections that book appointments or classes: a product shop's version of a services starter replaces them. */

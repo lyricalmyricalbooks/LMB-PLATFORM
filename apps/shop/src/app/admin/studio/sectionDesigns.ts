@@ -31,7 +31,7 @@ const KIND_OF: Record<string, SectionKind> = {
   MulticolumnSection: "words", FeatureGridSection: "words", FAQSection: "questions", CollapsibleSection: "questions", BlogPostsSection: "words",
   GallerySection: "pictures", ImageCollageSection: "pictures", VideoSection: "pictures", MapSection: "pictures",
   TestimonialsSection: "trust", PraiseQuotesSection: "trust", TeamSection: "trust", StockistsSection: "trust", ClientReviewsSection: "trust", LogoListSection: "trust", StatsCounterSection: "trust",
-  MarqueeSection: "offers", PromoStripSection: "offers", CountdownSection: "offers", EphemeraRowSection: "offers",
+  MarqueeSection: "offers", PromoStripSection: "offers", CountdownSection: "offers", LaunchSection: "offers", EphemeraRowSection: "offers",
   NewsletterSection: "signups", NewsletterPopupSection: "signups", ContactFormSection: "signups", FormSection: "signups", FollowUsSection: "signups",
   BookTimeSection: "bookings", ServiceMenuSection: "bookings", BookingTeamSection: "bookings", BookCallSection: "bookings", BookingHoursSection: "bookings",
   CompositionSection: "build", RowSection: "build", CustomHTMLSection: "build",
@@ -121,6 +121,7 @@ const EXTRA: Extra[] = [
   { type: "MarqueeSection", key: "still", label: "Still line of short notes", description: "Three short notes spread across one quiet row.", settings: { still: true, separator: "\u2726", fontSize: 10, bold: false, uppercase: true, letterSpacing: 0.12 } },
   { type: "MarqueeSection", key: "big", label: "Big moving words", description: "Large words gliding across the page.", settings: { fontSize: 72, speed: 40 } },
   { type: "PromoStripSection", key: "slim", label: "Slim strip", description: "A very small line, centred.", settings: { size: "xs", align: "center" } },
+  { type: "LaunchSection", key: "right", label: "Photo on the right", description: "The next launch, its words first and the photo beside them.", settings: { layout: "image-right" } },
   { type: "CountdownSection", key: "colour", label: "Countdown on colour", description: "The timer on a band of your bright colour.", settings: { colorSchemeId: "scheme-accent", align: "center" } },
   { type: "NewsletterSection", key: "bright", label: "Bright sign-up band", description: "The sign-up box on a band of your bright colour.", settings: { align: "center", colorSchemeId: "scheme-accent" } },
   { type: "NewsletterSection", key: "dark", label: "Dark sign-up band", description: "The sign-up box on a dark band.", settings: { align: "center", colorSchemeId: "scheme-inverse" } },
@@ -227,6 +228,7 @@ const LAYOUTS: string[][] = [
   ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip"],
   ["TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
   ["FAQSection", "FAQSection~ruled", "CollapsibleSection"],
+  ["LaunchSection", "LaunchSection~right"],
   ["MarqueeSection", "MarqueeSection~big", "MarqueeSection~still"],
 ];
 /** Ready-made parts that differ in what they hold or their colour, not in their layout: Add a part lists them, the switcher doesn't. */

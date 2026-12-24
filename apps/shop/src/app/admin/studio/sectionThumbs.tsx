@@ -12,7 +12,7 @@ const KIND: Record<string, string> = {
   TextContentSection: "text", RichTextSection: "text", PageContentSection: "text", CustomHTMLSection: "code",
   NewsletterSection: "form", ContactFormSection: "form", FormSection: "form", NewsletterPopupSection: "popup",
   FAQSection: "list", CollapsibleSection: "list", StaffNotesTableSection: "list",
-  MarqueeSection: "strip", PromoStripSection: "strip", CountdownSection: "countdown", EphemeraRowSection: "strip",
+  MarqueeSection: "strip", PromoStripSection: "strip", CountdownSection: "countdown", LaunchSection: "split", EphemeraRowSection: "strip",
   GallerySection: "gallery", ImageCollageSection: "collage", ShoppablePhotoSection: "hero", BuildBoxSection: "columns", LookbookSection: "gallery",
   VideoSection: "video", MapSection: "map", BookTimeSection: "columns", ServiceMenuSection: "list", BookingTeamSection: "columns", BookCallSection: "hero", BookingHoursSection: "map", ClientReviewsSection: "columns",
   StickyAddToBagSection: "bar",

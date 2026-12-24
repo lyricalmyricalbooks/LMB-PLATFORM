@@ -9,7 +9,7 @@ const NAMES: Record<string, string> = {
   FeaturedProductSection: "One product", CollectionListSection: "Categories",
   TestimonialsSection: "Kind words", FAQSection: "Questions", CollapsibleSection: "Fold-out rows",
   NewsletterSection: "Email sign-up", ContactFormSection: "Contact form", LogoListSection: "Logos", StatsCounterSection: "Numbers",
-  PricingTableSection: "Prices", GallerySection: "Photos", ImageCollageSection: "Photos", MarqueeSection: "Moving words",
+  PricingTableSection: "Prices", GallerySection: "Photos", ImageCollageSection: "Photos", MarqueeSection: "Moving words", LaunchSection: "Next launch",
   PromoStripSection: "Message strip", BlogPostsSection: "Blog posts", PraiseQuotesSection: "Press quotes",
 };
 export const partName = (type: string, fallback = "Section"): string => NAMES[type] || fallback;
@@ -22,7 +22,7 @@ const LAYOUTS: Record<string, string> = {
   TextContentSection: "Plain words", RichTextSection: "Words", ImageWithTextSection: "Photo and words", BigIntroSection: "Big introduction", FeatureDuoSection: "Two colour blocks", StoryOrbitSection: "Big letter",
   MulticolumnSection: "Columns", FeatureGridSection: "Highlights", FAQSection: "Questions", CollapsibleSection: "Fold-out rows", BlogPostsSection: "Blog posts",
   GallerySection: "Photo grid", ImageCollageSection: "Collage", TestimonialsSection: "Kind words", PraiseQuotesSection: "Press quotes", LogoListSection: "Logos", StatsCounterSection: "Numbers",
-  MarqueeSection: "Moving words", PromoStripSection: "Message strip", EphemeraRowSection: "Small products", NewsletterSection: "Email sign-up", ContactFormSection: "Contact form",
+  MarqueeSection: "Moving words", PromoStripSection: "Message strip", EphemeraRowSection: "Small products", NewsletterSection: "Email sign-up", ContactFormSection: "Contact form", LaunchSection: "Photo on the left",
 };
 export const layoutName = (design: { id: string; type: string; label: string }): string => LAYOUTS[design.id] || design.label;
 

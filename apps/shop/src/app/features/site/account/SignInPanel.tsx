@@ -8,6 +8,7 @@ import { getCopy } from "../storeCopy";
 import { TRACKING_CSS } from "../trackingStyle";
 import { useSiteData } from "../useSiteData";
 import { ACCOUNT_CSS } from "./accountStyle";
+import { SIGNED_IN_EVENT } from "./openSignIn";
 import { SignInBox } from "./SignInBox";
 import { SIGN_IN_CSS } from "./signInStyle";
 
@@ -32,7 +33,7 @@ export function SignInPanel({ email, onClose }: { email?: string; onClose: () =>
         className="fm-acct fm-track fm-page fm-signin-panel">
         <StorefrontThemeStyle design={design} />
         <style>{TRACKING_CSS}{ACCOUNT_CSS}{SIGN_IN_CSS}</style>
-        <SignInBox design={design} email={email} onSignedIn={onClose}
+        <SignInBox design={design} email={email} onSignedIn={() => { window.dispatchEvent(new Event(SIGNED_IN_EVENT)); onClose(); }}
           close={<button type="button" onClick={onClose} className="fm-acct-u">{getCopy(design, "accountSignInClose")}</button>} />
       </m.div>
     </>

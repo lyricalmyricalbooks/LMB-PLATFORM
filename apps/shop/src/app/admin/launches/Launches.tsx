@@ -2,6 +2,7 @@
 // Coming soon product; this page shows who is waiting and when each one opens. The rules live in functions/launches.js.
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { studioHash } from "../../lib/studioLocation";
 import { Board, BoardTile, Bars, FilterTabs, ListCard, longWord, Photo, StepTrack } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
 import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, useConfirm, type MenuAction } from "../riso/components";
@@ -61,6 +62,7 @@ export function Launches({ settings }: { settings: any }) {
   const actionsFor = (l: Handled): Array<MenuAction | false> => [
     l.upcoming && { label: l.launchAt ? "Change the date" : "Add a date", onSelect: () => setDating(l) },
     l.upcoming && { label: "Put it on sale now", onSelect: () => { void sellNow(l); } },
+    l.upcoming && { label: "Put it on your front page", onSelect: () => { window.location.hash = studioHash({ templateId: "heroPage", leftTab: "sections" }); } },
     { label: "Download the list", onSelect: () => { void download(l); } },
     l.upcoming && { label: "Call it off", tone: "danger", onSelect: () => { void callOff(l); } },
   ];
