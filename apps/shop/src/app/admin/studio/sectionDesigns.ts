@@ -28,7 +28,7 @@ const KIND_OF: Record<string, SectionKind> = {
   CollectionListSection: "products", StaffNotesTableSection: "products", PricingTableSection: "products", StickyAddToBagSection: "products",
   ShoppablePhotoSection: "products", LookbookSection: "products", BuildBoxSection: "products",
   PageContentSection: "words", TextContentSection: "words", RichTextSection: "words", ImageWithTextSection: "words", SplitOpeningSection: "opening", PhotoOpeningSection: "opening", BigIntroSection: "words", FeatureDuoSection: "words", StoryOrbitSection: "words",
-  MulticolumnSection: "words", FeatureGridSection: "words", FAQSection: "questions", CollapsibleSection: "questions", BlogPostsSection: "words",
+  MulticolumnSection: "words", TableSection: "words", FeatureGridSection: "words", FAQSection: "questions", CollapsibleSection: "questions", BlogPostsSection: "words",
   GallerySection: "pictures", ImageCollageSection: "pictures", VideoSection: "pictures", MapSection: "pictures",
   TestimonialsSection: "trust", PraiseQuotesSection: "trust", TeamSection: "trust", StockistsSection: "trust", ClientReviewsSection: "trust", LogoListSection: "trust", StatsCounterSection: "trust",
   MarqueeSection: "offers", PromoStripSection: "offers", CountdownSection: "offers", LaunchSection: "offers", EphemeraRowSection: "offers",
@@ -132,6 +132,9 @@ const EXTRA: Extra[] = [
   { type: "FollowUsSection", key: "names", label: "Icons with names", description: "Bigger icons with each account's name.", settings: { showNames: true, iconSize: 32 } },
   { type: "ContactFormSection", key: "full", label: "Full contact form", description: "Asks for a phone number and a subject too.", settings: { showPhone: true, showSubject: true } },
   { type: "ContactFormSection", key: "photo", label: "Form beside a photo", description: "Your form on one half of the page, a photo filling the other.", settings: { layout: "photo" } },
+  { type: "TableSection", key: "beside", label: "Table beside a heading", description: "The heading on the left, the table on the right.", settings: { layout: "beside" } },
+  { type: "TableSection", key: "rows", label: "Tinted rows", description: "Every other row on a soft tint.", settings: { look: "rows" } },
+  { type: "TableSection", key: "box", label: "Boxed table", description: "A thin line around every cell.", settings: { look: "box" } },
   { type: "PageContentSection", key: "half", label: "Page words beside a photo", description: "This page's words on one half, a photo filling the other.", settings: { design: "half" } },
   { type: "PageContentSection", key: "story", label: "Page words as a story", description: "This page's words in large letters, with a photo beside them.", settings: { design: "story" } },
   { type: "FormSection", key: "order", label: "Custom order request", description: "What they'd like, how many, by when, and a budget.", settings: { title: "Ask for a custom order", subtitle: "Tell us what you have in mind and we'll reply with a price.", formName: "Custom order", items: [
