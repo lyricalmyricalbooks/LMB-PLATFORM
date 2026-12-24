@@ -234,7 +234,7 @@ export function renderTax({ el, money, data }) {
   ].filter(Boolean);
 }
 
-// ── Prices and offers ──
+// ── Prices ──
 /** The settings in plain words, by tile. A setting with no words here still shows, with the server's own. */
 export const PRICE_TILES = Object.freeze([
   { title: "What a shop pays", lead: "Each shop also pays what it cost to run last month, at cost.", fields: {

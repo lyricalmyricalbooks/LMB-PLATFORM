@@ -33,7 +33,7 @@ export const SHORTCUTS: { action: ShortcutAction; keys: string; label: string; g
   { action: "redo", keys: "Ctrl/⌘ Shift Z  ·  Ctrl/⌘ Y", label: "Redo", group: "Everywhere" },
   { action: "back", keys: "Alt ←", label: "Go back to where you were before your last jump (Find, a click in the preview, a new page)", group: "Everywhere" },
   { action: "help", keys: "?", label: "Show these shortcuts", group: "Everywhere" },
-  { action: "workbench", keys: "W", label: "Open or close the Workbench (Health, Changes, Setup)", group: "Everywhere" },
+  { action: "workbench", keys: "W", label: "Open or close the Workbench (Check, Changes, Setup)", group: "Everywhere" },
   ...GO_KEYS.map(g => ({ action: `go:${g.tab}` as ShortcutAction, keys: `G then ${g.key.toUpperCase()}`, label: `Go to ${g.label}`, group: "Go to a workspace" })),
   { action: "addSection", keys: "A", label: "Add a section to this page", group: "Page" },
   { action: "prevSection", keys: "[", label: "Select the section above", group: "Page" },

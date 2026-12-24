@@ -80,7 +80,7 @@ export function HealthFindings(p: BodyProps) {
 
 export function StudioHealth({ open, onClose, ...body }: Props) {
   return (
-    <Dialog open={open} onClose={onClose} size="lg" title="Studio Health"
+    <Dialog open={open} onClose={onClose} size="lg" title="Website check"
       description="Checks the page in the preview for things shoppers notice: text that's hard to read, pictures without descriptions, small buttons, broken links, heavy pictures and search basics.">
       <HealthFindings {...body} runKey={open ? (body.runKey ?? true) : 0} />
     </Dialog>

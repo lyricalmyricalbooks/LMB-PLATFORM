@@ -269,7 +269,7 @@ export class SectionBoundary extends Component<{ sectionId: string; type: string
     if (!inStudioPreview()) return null;
     return <div role="note" data-section-error={this.props.sectionId}
       style={{ padding: 24, border: "2px dashed currentColor", opacity: 0.7, fontSize: 13 }}>
-      {`${this.props.type} could not be displayed. Check its settings in Studio.`}
+      {`${this.props.type} could not be displayed. Check its settings in the designer.`}
     </div>;
   }
 }

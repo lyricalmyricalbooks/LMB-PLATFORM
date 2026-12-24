@@ -63,7 +63,7 @@ export function StudioTour({ restart = 0, hold = false }: { restart?: number; ho
   const last = at === stops.length - 1;
   const close = () => { remember(); setStep(null); };
   return (
-    <div className="studio-tour" role="dialog" aria-label={`Studio tour, step ${at + 1} of ${stops.length}`} data-studio-tour={at + 1} data-side={spot.side}
+    <div className="studio-tour" role="dialog" aria-label={`Designer tour, step ${at + 1} of ${stops.length}`} data-studio-tour={at + 1} data-side={spot.side}
       style={{ top: spot.top, left: spot.left }} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
       <div className="studio-tour-head">
         <small>{at + 1} of {stops.length}</small>

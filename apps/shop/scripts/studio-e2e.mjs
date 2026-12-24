@@ -130,7 +130,7 @@ const rail = (page, name) => {
   return {
     getAttribute: () => page.locator("#studio-left").getAttribute("data-workspace", { timeout: 500 }).then(open => String(open === { Pages: "pages", "Text & labels": "text", Media: "media" }[name]), () => "false"),
     click: async () => {
-      await page.getByRole("button", { name: "Studio actions" }).click();
+      await page.getByRole("button", { name: "Designer menu" }).click();
       await page.getByRole("menuitem", { name, exact: true }).click();
     },
   };
@@ -149,7 +149,7 @@ const showDevice = async (page, name) => {
   if (isPhone(page)) return page.getByRole("button", { name: `${name} preview` }).click();
   if (name === "Phone") { if (await phone.getAttribute("aria-pressed") !== "true") await phone.click(); return; }
   if (name === "Computer" && await phone.getAttribute("aria-pressed") === "true") return phone.click();
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: name === "Tablet" ? "Tablet preview" : "Back to the computer size" }).click();
 };
 // Links and buttons work like on the shop: the eye on a computer, "Try the links" on a phone.
@@ -176,9 +176,9 @@ const openMore = async (page, group) => {
   const head = settings.locator(`[data-studio-more-group="${group}"] > button`);
   if (await head.getAttribute("aria-expanded", { timeout: 5000 }) !== "true") await head.click();
 };
-// The size menus wait behind Studio actions › Screen width and zoom.
+// The size menus wait behind ⋯ › Screen width and zoom.
 const showSizeTools = async page => {
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Screen width and zoom" }).click();
 };
 // Search, filters and the time check wait behind the list's own menu.
@@ -888,7 +888,7 @@ await check("Brand kit: a logo's colour becomes a palette, the canvas previews i
     await page.waitForTimeout(400);
     return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   };
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Brand kit…" }).click();
   const kit = page.locator("[data-studio-brand-kit]");
   await kit.waitFor({ timeout: 5000 });
@@ -1936,7 +1936,7 @@ await check("Version history compares a version with the draft and takes one sec
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
   const dialog = page.getByRole("dialog", { name: "Version history" });
   await dialog.waitFor({ timeout: 5000 });
@@ -2013,7 +2013,7 @@ await check("a save conflict keeps both tabs' other changes, and a conflict duri
   if (kept.join() !== "NewsletterSection") throw new Error(`Home sections published as ${kept.join(", ")}`);
 }, "", holdAutosave);
 
-await check("Studio Health checks the previewed page, shows a finding and opens its part", desktop, async page => {
+await check("The website check looks at the previewed page, shows a finding and opens its part", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   // A known problem inside a built-in part (a nameless 12×12 button in the footer), so the check doesn't depend on
   // what the shop's live content happens to contain.
@@ -2025,8 +2025,8 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
     part.innerHTML = '<button type="button" data-e2e-health style="width:12px;height:12px;padding:0;border:0"></button>';
     footer.appendChild(part);
   });
-  await page.getByRole("button", { name: "Studio actions" }).click();
-  await page.getByRole("menuitem", { name: "Studio Health" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
+  await page.getByRole("menuitem", { name: "Website check" }).click();
   // On a computer Health opens in the Workbench docked under the preview (3.0 phase 1), not a dialog.
   const dialog = page.locator("[data-studio-workbench]");
   await dialog.getByText("Checking Home at desktop size").waitFor({ timeout: 5000 });
@@ -2034,7 +2034,7 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
   await finding.waitFor({ timeout: 5000 });
   // Show me closes Health, scrolls the preview to it and offers the way back.
   await finding.getByRole("button", { name: "Show me" }).click();
-  await page.getByRole("button", { name: "Back to Health" }).click();
+  await page.getByRole("button", { name: "Back to the check" }).click();
   await dialog.locator("[data-health-id]").first().waitFor({ timeout: 5000 });
   await dialog.locator('[data-health-id^="noname:"]').first().getByRole("button", { name: "Edit this part" }).click();
   await page.locator("[data-studio-element-inspector], [data-studio-panel='section-inspector'], .studio-inspector").first().waitFor({ timeout: 5000 });
@@ -2052,8 +2052,8 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
 
 await check("Check every page: audits each kind of page in a hidden preview, Stop works, Open this page switches the canvas", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  await page.getByRole("button", { name: "Studio actions" }).click();
-  await page.getByRole("menuitem", { name: "Studio Health" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
+  await page.getByRole("menuitem", { name: "Website check" }).click();
   const wb = page.locator("[data-studio-workbench]");
   const panel = wb.locator("[data-studio-site-health-panel]");
   await panel.waitFor({ timeout: 5000 });
@@ -2092,8 +2092,8 @@ await check("Check every page scrolls through so sections that fade in lower dow
     f.remoteSave({ ...draft, showHero: true, heroPage: { sections: [...filler, { id: "lowest", type: "RichTextSection", settings: { animation: "fade-up", html: '<p><a href="#">Go nowhere</a></p>' } }] } });
   });
   await page.frameLocator('iframe[title="Live preview"]').getByText("Go nowhere").first().waitFor({ state: "attached", timeout: 15000 });
-  await page.getByRole("button", { name: "Studio actions" }).click();
-  await page.getByRole("menuitem", { name: "Studio Health" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
+  await page.getByRole("menuitem", { name: "Website check" }).click();
   const panel = page.locator("[data-studio-site-health-panel]");
   await panel.getByRole("button", { name: "Check every page" }).click();
   await panel.getByRole("button", { name: "Stop" }).waitFor({ state: "detached", timeout: 240000 });
@@ -2279,7 +2279,7 @@ await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Sh
 
 await check("⋯ › Share a preview link creates a private link of the draft and turns it off", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Share a preview link…" }).click();
   const share = page.getByRole("dialog", { name: /Share a preview/ });
   await share.getByRole("button", { name: "Create link" }).click();
@@ -2326,7 +2326,7 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   if (await page.getByRole("dialog", { name: "Compare with the starter" }).count()) throw new Error("the window stayed over the preview");
   if (await page.locator("[data-studio-status=\"unsaved\"]").count() || (await calls(page)).some(c => c.method === "saveDesign")) throw new Error("previewing the new version changed the draft");
   await page.locator("[data-studio-theme-preview]").getByRole("button", { name: "Stop preview" }).click();
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
   await page.locator("[data-history-starter]").click();
   await panel.getByRole("button", { name: "Update Aurel Pink" }).click();
@@ -2381,7 +2381,7 @@ await check("Version history › Compare with the starter keeps the owner's own 
   await expectText(page, "Preview connected", 30000);
   const essentials = page.locator('[data-studio-panel="essentials"]');
   await essentials.locator('[data-style-key="headingFont"] select').selectOption("Oswald");
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
   await page.locator("[data-history-starter]").click();
   const own = page.locator("[data-own-edits]");
@@ -2915,7 +2915,7 @@ await check("View website opens the shop in a new tab with the draft and says wh
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("menuitem", { name: "View website" }).click()]);
   if (!/[?&]preview=true/.test(tab.url())) throw new Error(`View website opened ${tab.url()}`);
   await tab.locator('[data-draft-preview-banner]').waitFor({ timeout: 30000 });
@@ -3098,7 +3098,7 @@ await check("in night mode Shop categories is a night panel", desktop, async pag
 }, "?night=1#designer?tab=menus");
 
 // One bar at the top (page name, undo, Publish) and the tools at the bottom, under the thumb.
-await check("on a phone there is one bar at the top and the tools at the bottom, all full-size, with View website under Studio actions", { width: 390, height: 844 }, async page => {
+await check("on a phone there is one bar at the top and the tools at the bottom, all full-size, with View website in the ⋯ menu", { width: 390, height: 844 }, async page => {
   const bar = await page.evaluate(() => {
     const top = document.querySelector(".studio-topbar");
     const shown = [...top.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width > 0);
@@ -3110,7 +3110,7 @@ await check("on a phone there is one bar at the top and the tools at the bottom,
   if (["Parts", "Add", "Look"].some(name => !tools.find(t => t.name === name && t.top > 760))) throw new Error(`the tools aren't along the bottom: ${JSON.stringify(tools)}`);
   if (bar.small.length) throw new Error(`small tap targets in the top bar: ${bar.small.join(", ")}`);
   if (bar.unnamed) throw new Error(`${bar.unnamed} top bar buttons have no name`);
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "View website" }).waitFor({ timeout: 5000 });
 }, "#designer");
 
@@ -3137,7 +3137,7 @@ await check("calmer Studio: slim top bar, one page name in the left panel, a fou
   await expectText(page, "Preview connected", 30000);
   await page.waitForTimeout(1200);
   if (await page.locator("[data-studio-tour]").count()) throw new Error("the tour came back after it was finished");
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Take the tour" }).click();
   await page.locator("[data-studio-tour='1']").waitFor({ timeout: 5000 });
 }, "?tour=1#designer?tab=sections");
@@ -3353,7 +3353,7 @@ await check("a shop that doesn't sell books: Find and Reset to default use its o
   await field.getByRole("button", { name: /^Reset to default/ }).click();
   const value = await input.inputValue();
   if (value !== "Products, makers, collections…") throw new Error(`Reset gave "${value}", not the shop's own starter words`);
-  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Find anything" }).click();
   await page.getByPlaceholder(/^Search settings, words, pages, products, sections/).waitFor({ timeout: 5000 });
   await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("night");

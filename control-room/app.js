@@ -3491,7 +3491,7 @@ async function loadMightLeave() {
   }
 }
 
-// Prices and offers, below the form: shops still being moved off an older plan, and what a dropped part still holds.
+// Prices, below the form: shops still being moved off an older plan, and what a dropped part still holds.
 // Nothing shows here once every shop has everything.
 async function loadAppsClosing() {
   const target = $("#apps-closing");

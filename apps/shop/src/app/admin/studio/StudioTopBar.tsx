@@ -37,7 +37,7 @@ export function StudioTopBar(p: {
       <button type="button" className="studio-bar-icon" aria-label="Phone preview" title={p.phone ? "Back to the computer size" : "See it on a phone"} aria-pressed={p.phone} onClick={p.onPhone}><Smartphone size={18} aria-hidden="true" /></button></>}
       {!p.compact && p.helper && <button type="button" className="studio-ask-helper" data-studio-ask-helper aria-pressed={p.helper.open} onClick={p.helper.onToggle}
         title="Say what you'd like to change and see it on the page"><HelperLogo size={20} /> <span>Ask the Helper</span></button>}
-      <div className="studio-tools-menu"><ActionMenu label="Studio actions" actions={p.actions} /></div>
+      <div className="studio-tools-menu"><ActionMenu label="Designer menu" actions={p.actions} /></div>
       {p.publish}
     </div>
   </header>;
