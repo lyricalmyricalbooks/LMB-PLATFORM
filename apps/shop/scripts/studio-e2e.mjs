@@ -400,8 +400,8 @@ await check("a right click on the page opens a short menu for that spot: its wor
   const order = () => frame.locator("main [data-fm-section]").evaluateAll(all => all.map(n => n.getAttribute("data-fm-section")));
   const before = await order();
   await title.click({ button: "right" });
-  await item("Move").waitFor({ timeout: 5000 });
-  for (let i = 0; i < 12 && !await item("Move").evaluate(el => el === document.activeElement); i++) await page.keyboard.press("ArrowDown");
+  await item(/^Move$/).waitFor({ timeout: 5000 });
+  for (let i = 0; i < 12 && !await item(/^Move$/).evaluate(el => el === document.activeElement); i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
   await item("Down").waitFor({ timeout: 5000 });
   await page.keyboard.press("Enter");
