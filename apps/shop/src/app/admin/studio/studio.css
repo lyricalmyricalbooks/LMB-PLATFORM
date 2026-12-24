@@ -375,6 +375,9 @@
 .studio-field-picker-panel .studio-picker-search input { width: 100%; min-width: 0; }
 .studio-field-picker-summary { flex-basis: 8em; }
 .studio-field-picker-panel .studio-picker-list { max-height: 260px; }
+.studio-inspector .studio-field-picker-panel .studio-picker-search { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 12px; background: var(--rp-surface); }
+.studio-inspector .studio-field-picker-panel .studio-picker-search:focus-within { border-color: var(--rp-text); }
+.studio-inspector .studio-field-picker-panel .studio-picker-search input, .studio-inspector .studio-field-picker-panel .studio-picker-search input:focus { border: 0 !important; padding: 0; outline: 0; box-shadow: none !important; background: transparent; }
 .studio-field-picker-close { margin-top: 6px; font-size: 11px; text-decoration: underline; color: var(--rp-text-subtle); }
 
 /* Theme settings › Header & announcement bar › Announcement messages (StudioAnnouncements.tsx) */
@@ -1322,6 +1325,8 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-segments { display: flex; padding: 4px; border-radius: 12px; background: var(--rp-surface-sunken); }
   .studio-segments > button { flex: 1; min-height: 36px; border: 0; border-radius: 9px !important; background: none; color: var(--rp-text); font-size: 13px; font-weight: 500; }
   .studio-segments > button[aria-pressed=true] { background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); font-weight: 600; }
+  .studio-segments > [data-shape] { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 56px; }
+  .studio-segments > [data-shape] > i { border: 1.5px solid currentColor; border-radius: 2px; }
   .studio-segments[data-three] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .studio-segments[data-three] > [data-wide] { grid-column: 1 / -1; }
   /* The page on a phone, beside the computer one (StudioPhoneBeside.tsx). */

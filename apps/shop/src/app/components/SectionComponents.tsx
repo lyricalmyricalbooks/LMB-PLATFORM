@@ -25,7 +25,8 @@ import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { loadAutomaticOffers } from "../features/site/automaticOffersLoad";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { bookingInfoOnce } from "../features/site/bookTimeAsk";
-import { isBookingPreview } from "../features/site/bookTimePreview";
+import { isBookingPreview, previewBookings } from "../features/site/bookTimePreview";
+import { subscribePreview } from "../features/site/previewTab";
 import { useBookingsLive } from "../features/site/bookingsLive";
 import { cardPrice, groupServices, lengthText, moneyText as bookingMoney, peopleFor, sectionServices, type BookingInfo } from "../features/site/bookTimeRules";
 import { bookWithHref, directionsUrl, hoursRows, menuServices, personWords, teamRows } from "../features/site/serviceSections";
@@ -677,15 +678,15 @@ export function FeatureGridSection({ settings, enableAnimations }: any) {
 export function NewsletterSection({ settings, enableAnimations }: any) {
   // "Words left, form right" (Gallery's Limestone Plinth, 2 December 2026): one slim strip between hairlines on computers.
   const design = useSectionDesign();
-  const split = settings.layout === "split";
+  const large = settings.layout === "large", split = large || settings.layout === "split";
   const textAlign = split ? "text-left" : aClass(settings);
   return (
-    <section className={`border-t border-white/5 bg-white/[0.02]${split ? " fm-news-split" : ""}`} style={bgStyle(settings)}>
+    <section className={`border-t border-white/5 bg-white/[0.02]${split ? " fm-news-split" : ""}${large ? " fm-news-large" : ""}`} style={bgStyle(settings)}>
       <div className="py-24 px-6 mx-auto" data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={`${split ? mw(settings, "max-w-6xl") : mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}${split ? " fm-news-split-row" : ""}`}>
+          <div className={`${split ? mw(settings, large ? "max-w-none" : "max-w-6xl") : mw(settings, "max-w-xl")} mx-auto space-y-8 ${textAlign}${split ? " fm-news-split-row" : ""}`}>
             <div className="space-y-3">
-              <h2 className="text-2xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
+              <h2 className={large ? "fm-news-large-title" : "text-2xl font-bold tracking-tight uppercase text-white"} style={hStyle(settings)} data-theme-field="title">
                 {settings.title ?? fb("NewsletterSection.title")}
               </h2>
               <WelcomeLine design={design} style={bStyle(settings)} />
@@ -760,6 +761,33 @@ export function FollowUsSection({ settings, enableAnimations }: any) {
 export function TestimonialsSection({ settings, enableAnimations }: any) {
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const textAlign = aClass(settings);
+  // "Columns" and "One at a time, very large" (stage 6, 24 December 2026): the words themselves, no boxes, on the page's own grid.
+  if (settings.layout === "columns" || settings.layout === "huge") {
+    const title = settings.title ?? fb("TestimonialsSection.title"), shown = sampleInPreview(items, [{ quote: "An incredible independent shop.", author: "Customer" }]);
+    return (
+      <section className={`fm-kind fm-kind-${settings.layout}`} style={bgStyle(settings)}>
+        <div data-studio-spacing="" style={spacingStyle(settings)}>
+          <AnimationContainer enabled={enableAnimations}>
+            {(title || settings.subtitle) && <div className={`fm-kind-head ${textAlign}`}>
+              {title && <h2 className="fm-plain-head" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+              {settings.subtitle && <p style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+            </div>}
+            <div className={`fm-kind-list ${textAlign}`} style={{ "--fm-kind-cols": Math.min(3, shown.length) } as any}>
+              {shown.map((item: any, idx: number) => (
+                <figure key={item.id || idx} {...blockEditAttrs(item, idx)} className={hoverEffectClassName(settings.hoverEffect)} style={hoverEffectGlowStyle(settings.hoverEffect, settings.accentColor)}>
+                  <blockquote style={settings.layout === "huge" ? hStyle(settings) : bStyle(settings)}><span data-theme-field="quote">{item.quote}</span></blockquote>
+                  {(item.author || item.role) && <figcaption style={bStyle(settings)}>
+                    {item.author && <span data-theme-field="author">{item.author}</span>}
+                    {item.role && <span className="fm-muted" data-theme-field="role">{item.role}</span>}
+                  </figcaption>}
+                </figure>
+              ))}
+            </div>
+          </AnimationContainer>
+        </div>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -1288,16 +1316,21 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const wash = clear && settings.shadeOpacity > 0 && !!settings.imageUrl;
   // "Two photos" (23 December 2026): two tall photos side by side with nothing on them, and the headline at reading size
   // in a row underneath with its links. CSS `.fm-pair*`.
+  // `pairWords: "on"` lays the headline and links over the photos, each link on its own photo (24 December 2026).
   if (settings.layout === "pair") {
     const photos = [["imageUrl", "imageAlt", settings.ctaUrl], ["secondImageUrl", "secondImageAlt", settings.secondaryCtaUrl || settings.ctaUrl]].filter(([key]) => settings[key]);
+    const on = settings.pairWords === "on";
     return (
-      <section className="fm-pair" style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+      <section className={`fm-pair${on ? " fm-pair-on" : ""}${settings.pairGap === "none" ? " fm-pair-touch" : ""}${placeClasses({ height: settings.height })}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
         <div className={`fm-pair-photos${photos.length === 1 ? " fm-pair-photos-one" : ""}`}>
+          {!settings.imageUrl && <PhotoSlot field="imageUrl" />}
           {photos.map(([key, alt, url]) => {
             const photo = <StyledImage src={settings[key]} settings={settings} fieldKey={key} loading="eager" decoding="async" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" alt={settings[alt] || ""} />;
             return url ? <a key={key} href={siteHref(url)} className="fm-pair-photo">{photo}</a> : <div key={key} className="fm-pair-photo">{photo}</div>;
           })}
+          {settings.imageUrl && !settings.secondImageUrl && <PhotoSlot field="secondImageUrl" words="Add a second photo" />}
         </div>
+        {on && <div className="fm-pair-shade" style={{ opacity: shade }} aria-hidden="true" />}
         <div className="fm-pair-words" data-studio-spacing="" style={spacingStyle(settings)}>
           <div>
             {settings.eyebrow && <p className="fm-pair-small" data-theme-field="eyebrow">{settings.eyebrow}</p>}
@@ -2036,8 +2069,9 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
   if (settings.design === "wide") {
     const across = Math.max(1, Math.min(5, settings.columns ?? 2));
     const Title = settings.__mainHeading ? "h1" : "h2";
+    // The names can lie on the photos, and the photos can touch (24 December 2026).
     return (
-      <section className={`fm-cl-wide${settings.__mainHeading ? " fm-cl-wide-top" : ""}`} data-studio-spacing="" style={{ ...bgStyle(settings), ...spacingStyle(settings) }}>
+      <section className={`fm-cl-wide${settings.__mainHeading ? " fm-cl-wide-top" : ""}${settings.nameOn === "photo" ? " fm-cl-on" : ""}${settings.tileGap === "none" ? " fm-cl-touch" : ""}`} data-studio-spacing="" style={{ ...bgStyle(settings), ...spacingStyle(settings) }}>
         {settings.title && <Title className={`fm-plain-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</Title>}
         {settings.subtitle && <p className={`fm-cl-wide-sub ${textAlign}`} style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
         <ul className={`fm-cl-wide-grid${across > 2 ? " fm-cl-wide-many" : ""}`} style={{ "--fm-cl-cols": across, "--fm-cl-shape": aspectRatioValue(settings.photoShape, across === 1 ? "16 / 9" : "4 / 5") } as any}>
@@ -2072,7 +2106,7 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
             {settings.subtitle && <p style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
           </div>
         )}
-        <ul className={`${k}-grid`} style={{ "--fm-cl-cols": cols } as any}>
+        <ul className={`${k}-grid`} style={{ "--fm-cl-cols": cols, ...(settings.photoShape && k === "fm-cl-cards" && { "--fm-cl-shape": aspectRatioValue(settings.photoShape, "1") }) } as any}>
           {items.map((item: any, idx: number) => {
             const count = countWords ? categoryCount(books, item) : 0;
             // "{count} style|{count} styles": the words before the bar are for one product.
@@ -2450,6 +2484,12 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
 function cardSizes(book: any): string {
   const size = productOptions(book).find((o: any) => /^sizes?$/i.test(String(o?.name || "").trim()));
   return size ? size.values.slice(0, 8).join("\u2002") : "";
+}
+
+/** Where a layout wants a photo it doesn't have yet: shown only while editing in the designer; a click opens Choose a photo. */
+function PhotoSlot({ field, words = "Add a photo" }: { field: string; words?: string }) {
+  if (!inStudioPreview() || (window as any).__studioPreviewOnly) return null;
+  return <button type="button" className="fm-photo-slot" data-photo-slot={field}><span aria-hidden="true">+</span>{words}</button>;
 }
 
 /** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
@@ -3341,8 +3381,16 @@ function useBookingInfo(): BookingInfo | null {
   useEffect(() => {
     if (!wanted) { setInfo(null); return; }
     let stale = false;
-    bookingInfoOnce().then((next) => { if (!stale) setInfo(next); }).catch(() => {});
-    return () => { stale = true; };
+    const load = () => { bookingInfoOnce().then((next) => { if (!stale) setInfo(next); }).catch(() => {}); };
+    load();
+    if (!isBookingPreview()) return () => { stale = true; };
+    // In the designer the shop's own services can arrive after the page has drawn.
+    let sent = JSON.stringify(previewBookings());
+    const stop = subscribePreview((message) => {
+      const next = message.type === "STUDIO_PREVIEW_STATE" ? JSON.stringify(previewBookings(message)) : sent;
+      if (next !== sent) { sent = next; load(); }
+    });
+    return () => { stale = true; stop(); };
   }, [wanted]);
   return wanted ? info : null;
 }
@@ -3421,7 +3469,7 @@ function BookTimePhotos({ settings, services, info, currency, more }: any) {
   const c = useSectionCopy();
   const book = settings.buttonLabel ?? fb("BookTimeSection.buttonLabel");
   return (
-    <section className="fm-bk fm-bk-photos" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+    <section className={`fm-bk fm-bk-photos${services.some((s: any) => s.photo) ? "" : " fm-bk-plain"}`} style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
         <PlainBookingHead settings={settings} type="BookTimeSection" />
         <ul className="fm-bk-cards" style={{ "--fm-bk-cols": services.length > 4 ? 3 : services.length } as any}>
@@ -3734,7 +3782,7 @@ export function BookCallSection({ settings, enableAnimations }: any) {
           <h2 className="text-4xl md:text-6xl font-bold uppercase text-white leading-[1.05]" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("BookCallSection.title")}</h2>
           {settings.subtitle && <p className="mt-5 text-lg text-white/60 leading-relaxed" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
           <div className={`mt-10 flex ${justify}`}>
-            <a href={siteHref("/book")} className="inline-flex min-h-14 items-center px-10 py-5 text-xs tracking-[0.3em] font-bold uppercase" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
+            <a href={siteHref("/book")} className={settings.design === "plain" ? "fm-bk-button" : "inline-flex min-h-14 items-center px-10 py-5 text-xs tracking-[0.3em] font-bold uppercase"} style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
               {settings.buttonLabel ?? fb("BookCallSection.buttonLabel")}
             </a>
           </div>
@@ -5281,7 +5329,7 @@ export function StickyAddToBagSection({ settings }: any) {
 // ──────────────────────────────
 
 /** One dot on a shoppable photo: a product and where it sits, as a share of the photo's width and height. */
-type ShopDot = { book: any; x: number; y: number };
+type ShopDot = { book: any; x: number; y: number; /** Which dot this is in the design, so the designer can move it by hand. */ place?: string };
 
 const clampPct = (v: unknown, fallback: number) => {
   const n = Number(v);
@@ -5351,7 +5399,7 @@ function ShoppableFrame({ image, alt, dots, aspect, settings, type, onProductCli
         {fieldKey ? <StyledImage src={image} alt={alt} settings={settings} fieldKey={fieldKey} {...(lead ? { loading: "eager", fetchPriority: "high", sizes: "100vw" } as const : { loading: "lazy" } as const)} decoding="async" />
           : <img src={image} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
         {dots.map((d, i) => (
-          <button key={i} type="button" data-shop-dot={i + 1}
+          <button key={i} type="button" data-shop-dot={i + 1} data-dot={d.place || undefined}
             className="fm-shop-dot absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
             style={{ left: `${d.x}%`, top: `${d.y}%` }}
             aria-expanded={open === i} aria-controls={open === i ? cardId : undefined}
@@ -5377,9 +5425,10 @@ function ShoppableFrame({ image, alt, dots, aspect, settings, type, onProductCli
 /** Shoppable photo: one big photo with dots on the products in it; words beside it or above it. */
 export function ShoppablePhotoSection({ settings, books, onProductClick, enableAnimations }: any) {
   const design = useSectionDesign();
+  const { formatBookPrice } = useCurrency();
   const raw = settings.items || settings.blocks;
   const blocks: any[] = Array.isArray(raw) ? raw : [];
-  const dots: ShopDot[] = blocks.map((b, i) => ({ book: dotBook(books || [], b?.productSlug, i), x: clampPct(b?.x, 30 + i * 20), y: clampPct(b?.y, 40 + (i % 2) * 20) }))
+  const dots: ShopDot[] = blocks.map((b, i) => ({ book: dotBook(books || [], b?.productSlug, i), x: clampPct(b?.x, 30 + i * 20), y: clampPct(b?.y, 40 + (i % 2) * 20), place: b?.id && `${b.id}:x` }))
     .filter((d) => d.book);
   // No photo yet: Studio's preview shows the shop's stand-in picture so the dots can be placed; shoppers see nothing.
   const image = settings.imageUrl || (inStudioPreview() ? placeholderImage(design) : "");
@@ -5396,6 +5445,33 @@ export function ShoppablePhotoSection({ settings, books, onProductClick, enableA
     </div>
   ) : null;
   const frame = <ShoppableFrame image={image} alt={settings.imageAlt || ""} dots={dots} aspect={settings.aspect} settings={settings} type="ShoppablePhotoSection" lead={lead} onProductClick={onProductClick} fieldKey={settings.imageUrl ? "imageUrl" : undefined} />;
+  // "Photo and its products" (24 December 2026): the photo fills one half of the screen, and everything marked on it stands
+  // beside it with its own photo, name and price. CSS `.fm-shop-look*`.
+  if (settings.layout === "products") {
+    const worn = dots.filter((d, i) => dots.findIndex((o) => o.book.id === d.book.id) === i);
+    return (
+      <section style={bgStyle(settings)}>
+        <div className="fm-shop-look" data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className="fm-shop-look-photo">{frame}</div>
+          <div className="fm-shop-look-side">
+            {title && <Title className="fm-plain-head" style={hStyle(settings)} data-theme-field="title">{title}</Title>}
+            {settings.body && <p className="fm-muted leading-relaxed" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+            <ul className="fm-shop-look-items">
+              {worn.map(({ book }) => (
+                <li key={book.id}>
+                  <a href={productCardHref(book)} onClick={(e) => followInPage(e, () => onProductClick?.(book))}>
+                    <span className="fm-shop-look-thumb">{book.photos?.[0]?.url && <img src={book.photos[0].url} {...photoSrcSet(book.photos[0], "(min-width: 768px) 25vw, 50vw")} alt="" loading="lazy" decoding="async" />}</span>
+                    <span className="fm-shop-look-name">{book.title}</span>
+                    {settings.showPrices !== false && <span className="fm-shop-look-price" translate="no">{formatBookPrice(book)}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section style={bgStyle(settings)}>
       <div className={`${lead && !side ? "fm-shop-lead" : "py-20 px-6"} mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -5583,8 +5659,8 @@ export function LookbookSection({ settings, books, onProductClick, enableAnimati
   const list = books || [];
   const looks = blocks.map((b, i) => {
     const dots: ShopDot[] = [
-      { book: dotBook(list, b?.productSlug, i * 2), x: clampPct(b?.x, 45), y: clampPct(b?.y, 45) },
-      ...(b?.secondProductSlug ? [{ book: dotBook(list, b.secondProductSlug, i * 2 + 1), x: clampPct(b?.secondX, 65), y: clampPct(b?.secondY, 70) }] : []),
+      { book: dotBook(list, b?.productSlug, i * 2), x: clampPct(b?.x, 45), y: clampPct(b?.y, 45), place: b?.id && `${b.id}:x` },
+      ...(b?.secondProductSlug ? [{ book: dotBook(list, b.secondProductSlug, i * 2 + 1), x: clampPct(b?.secondX, 65), y: clampPct(b?.secondY, 70), place: b?.id && `${b.id}:secondX` }] : []),
     ].filter((d) => d.book);
     // No photo of its own: its product's photo, else the shop's stand-in picture (Style › placeholder image).
     const image = b?.imageUrl || smallPhotoUrl(dots[0]?.book?.photos?.[0], 900) || placeholderImage(design);

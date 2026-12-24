@@ -22,7 +22,7 @@ import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { inWords, ownLook } from "./siteStyle";
-import { ColourChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
+import { ColourChoice, GridChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
 import { StudioPiecePanel, type Piece } from "./StudioPiecePanel";
 import { linkKeyFor, mergeWordStyle } from "../../features/site/wordStyles";
 import { OWN_SCHEME_ID, findScheme, ownScheme, resolveScheme, schemeList, softScheme, SOFT_SCHEME_ID, type OwnColours } from "../../features/site/colorSchemes";
@@ -180,7 +180,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   const pieceField = piece && (piece.blockId || null) === (blockId || null) ? pieceFields.find(f => f.key === piece.key) : undefined;
   const holder: any = block || section.settings;
   const pieceKeys = pieceFields.map(f => f.key), pieceLink = pieceField && pieceFields.find(f => f.key === linkKeyFor(pieceField.key, pieceKeys));
-  const spare = pieceLink && pieceFields.find(f => f.kind === "text" && f.key !== pieceField.key && linkKeyFor(f.key, pieceKeys) && !holder[f.key] && appliesNow(f, pieceFields, holder));
+  const spare = pieceLink && pieceFields.find(f => f.kind === "text" && f.key !== "scrollLabel" && f.key !== pieceField.key && linkKeyFor(f.key, pieceKeys) && !holder[f.key] && appliesNow(f, pieceFields, holder));
   // Only the box itself: writing help and connecting it to a product's details are the same box's buttons under More choices.
   const plainField = (f: any) => holder[f.key] && typeof holder[f.key] === "object" ? field(f) : <div className="studio-field" data-section-field={f.key}>
     {block ? <BlockFieldEditor field={f} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
@@ -355,6 +355,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
       {!block && <>
         {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
         <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
+        <GridChoice type={section.type} settings={section.settings} onPatch={onPatch} />
         <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
         <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
         <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}

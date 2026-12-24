@@ -1,7 +1,7 @@
 // The short panel for one piece of words clicked on the page (primetime plan, step 2): a line of text (what it says, size,
 // bold, italic, colour) or a button (what it says, where it goes, its look, size, colour). Same order, same tiles as a part's own
 // panel. The choices are the ones the bar on the page writes (wordStyles.ts), so the two always agree.
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { WORD_SIZES, type ButtonLook, type WordStyle } from "../../features/site/wordStyles";
 import { ColourRow } from "./StudioColour";
 import { contrastRatio, readableOn } from "../../features/site/colorSchemes";
@@ -24,6 +24,9 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
   onAdd?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Another piece starts at the top of the panel, where its words are, however far down the last one was read.
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { for (let n = top.current?.parentElement; n?.closest(".studio-left-col, .studio-panel"); n = n.parentElement) if (n.scrollTop) n.scrollTop = 0; }, []);
   const button = piece.button, was: ButtonLook = style.was || button?.look || "filled", look: ButtonLook = style.look || was;
   const own = button ? style.fill : style.color?.startsWith("#") ? style.color : undefined;
   // The page says how it looked when it was clicked: words over a photo are light whatever the part's own words are.
@@ -36,7 +39,7 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
   const pickOwn = (c: string) => onStyle({ [key]: c, ...(button && { was }) }, { label: "Your own colour", coalesce: `piece-colour:${piece.sectionId}:${piece.blockId}:${piece.key}` });
   const looks = LOOKS.filter(l => l.id !== "link" || was === "link");
   const bold = style.bold, italic = style.italic;
-  return <div data-studio-piece={button ? "button" : "words"}>
+  return <div ref={top} data-studio-piece={button ? "button" : "words"}>
     {says}{goesTo}
     {piece.styled !== false && <>
       {button && <section className="studio-choice" data-piece-look>

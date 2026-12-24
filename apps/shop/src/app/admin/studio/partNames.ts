@@ -10,14 +10,15 @@ const NAMES: Record<string, string> = {
   TestimonialsSection: "Kind words", FAQSection: "Questions", CollapsibleSection: "Fold-out rows",
   NewsletterSection: "Email sign-up", ContactFormSection: "Contact form", LogoListSection: "Logos", StatsCounterSection: "Numbers",
   PricingTableSection: "Prices", GallerySection: "Photos", ImageCollageSection: "Photos", MarqueeSection: "Moving words", LaunchSection: "Next launch",
-  PromoStripSection: "Message strip", BlogPostsSection: "Blog posts", PraiseQuotesSection: "Press quotes",
+  PromoStripSection: "Message strip", BlogPostsSection: "Blog posts", PraiseQuotesSection: "Press quotes", ShoppablePhotoSection: "Shop the photo",
+  ServiceMenuSection: "Prices", BookTimeSection: "Book a time", BookingTeamSection: "Your team", BookingHoursSection: "Hours and place", BookCallSection: "Book button",
 };
 export const partName = (type: string, fallback = "Section"): string => NAMES[type] || fallback;
 
 // A layout's name under its picture. Named layouts ("Photo on top") keep theirs; these are the plain ones.
 const LAYOUTS: Record<string, string> = {
   HeroSection: "Words over a photo", ImageBannerSection: "Photo banner", VideoHeroSection: "Video, centred", SlideshowSection: "Slideshow, centred", "VideoHeroSection~photo": "Video", "SlideshowSection~photo": "Slideshow", SplitOpeningSection: "Photo beside words", PhotoOpeningSection: "Full photo, big words",
-  ProductGridHeaderSection: "Heading and grid", ProductShowcaseGridSection: "Three across", ProductCoverCarouselSection: "Carousel", FeaturedProductSection: "One product", FeaturedCollectionSection: "One category",
+  ProductGridHeaderSection: "Heading and grid", ProductShowcaseGridSection: "Cards", ProductCoverCarouselSection: "Carousel", FeaturedProductSection: "One product", FeaturedCollectionSection: "One category",
   BookSpotlightSection: "One, up close", CollectionListSection: "Categories", StaffNotesTableSection: "List with notes", PricingTableSection: "Price table", ShoppablePhotoSection: "Shop the photo", LookbookSection: "Lookbook", BuildBoxSection: "Build a box",
   TextContentSection: "Plain words", RichTextSection: "Words", ImageWithTextSection: "Photo and words", BigIntroSection: "Big introduction", FeatureDuoSection: "Two colour blocks", StoryOrbitSection: "Big letter",
   MulticolumnSection: "Columns", FeatureGridSection: "Highlights", FAQSection: "Questions", CollapsibleSection: "Fold-out rows", BlogPostsSection: "Blog posts",

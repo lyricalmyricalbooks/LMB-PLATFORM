@@ -7,7 +7,7 @@ import { ChevronRight, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { IconButton, useFocusTrap } from "../riso/components";
 import { placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
-import { designGroups, inWantedOrder, SECTION_KINDS, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
+import { designGroups, inWantedOrder, kindsFor, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
 import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 import { layoutName, partName } from "./partNames";
 import { PagePicture } from "./PagePicture";
@@ -28,6 +28,8 @@ export type LibraryProps = {
   surface: string;
   place: string;
   design: any;
+  /** A shop that sells its time: taking bookings comes first. */
+  services?: boolean;
   /** The shop's colours, heading font and sample photos, for the drawing a card shows until its picture is ready. */
   look?: ThumbLook;
   draw?: DrawParts;
@@ -96,16 +98,16 @@ export function StudioSectionLibrary(p: LibraryProps) {
     document.head.appendChild(link);
   }, [p.look?.font]);
   const [q, setQ] = useState("");
-  const [view, setView] = useState<View>(p.startOnAi && p.onAddDraft ? "ai" : "products");
+  const [view, setView] = useState<View>(p.startOnAi && p.onAddDraft ? "ai" : p.services ? "bookings" : "products");
   const [drafted, setDrafted] = useState<{ sections: Section[]; n: number } | null>(null), draftCount = useRef(0);
   const designs = useMemo(() => inWantedOrder(withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? [])), [p.registry, p.appBlocks]);
   const metaOf = useMemo(() => new Map(p.registry.map(m => [m.type, m])), [p.registry]);
-  const kinds = SECTION_KINDS.filter(k => designs.some(d => d.kind === k.id));
+  const kinds = kindsFor(p.services).filter(k => designs.some(d => d.kind === k.id));
   const presets: any[] = p.design.sectionPresets || [];
   const shared: SharedBlock[] = p.design.sharedBlocks || [];
   const everywhere = view === "all" || Boolean(q.trim());
   const groups = useMemo(() => view === "saved" && !q.trim() || view === "ai" && !q.trim() ? [] : designGroups(designs, q, everywhere ? null : view as SectionKind,
-    d => `${layoutName(d)} ${metaOf.get(d.type)?.label || ""} ${partName(d.type, "")} ${metaOf.get(d.type)?.bestIn?.note || ""}`), [designs, q, view, everywhere, metaOf]);
+    d => `${layoutName(d)} ${metaOf.get(d.type)?.label || ""} ${partName(d.type, "")} ${metaOf.get(d.type)?.bestIn?.note || ""}`, p.services), [designs, q, view, everywhere, metaOf, p.services]);
   const foundPresets = presets.filter(x => q.trim() ? String(x.name || "").toLowerCase().includes(q.trim().toLowerCase()) : view === "saved" || view === "all");
 
   const pictures = usePictures(p.draw, [

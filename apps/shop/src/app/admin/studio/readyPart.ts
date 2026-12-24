@@ -17,6 +17,8 @@ export type ReadyShop = {
   categories?: string[];
   /** The page's own colours, for the one part that needs a colour of its own. */
   look?: { bg?: string; fg?: string };
+  /** A shop that sells its time: buttons book instead of shop, and the words ask about visits, not parcels. */
+  services?: boolean;
 };
 
 const SHOP = "/collections/all";
@@ -88,6 +90,7 @@ const READY: Record<string, Record<string, any>> = {
   CompositionSection: { title: "", items: [{ id: "composition-group", type: "group", title: "Group", grid: { desktop: { column: 1, span: 8 } }, children: [
     { id: "composition-heading", type: "text", title: "Your headline", body: "Write a few lines here, then add what you like around them." },
     { id: "composition-button", type: "button", text: "Take a look", url: SHOP }] }] },
+  CollectionListSection: { items: ["First", "Second", "Third"].map(n => ({ title: `${n} category`, subtitle: "", imageUrl: "", linkUrl: SHOP })) },
   FeatureDuoSection: { number: "", kicker: "", detail: "One line about this product" },
   FeaturedProductSection: { eyebrow: "", accentColor: "" },
   BookSpotlightSection: { eyebrow: "", ctaText: "Take a look" },
@@ -96,7 +99,38 @@ const READY: Record<string, Record<string, any>> = {
   ProductGridHeaderSection: { navText: "", cartLabel: "", cartTotalText: "" },
   StaffNotesTableSection: { title: "Our notes" },
   EphemeraRowSection: {},
+  BookTimeSection: { eyebrow: "" }, ServiceMenuSection: { eyebrow: "" }, BookingTeamSection: { eyebrow: "" }, BookingHoursSection: { eyebrow: "" },
+  BookCallSection: { eyebrow: "", design: "plain" },
 };
+
+/** What a shop that sells its time is asked to write instead. */
+const VISITS: Record<string, Record<string, any>> = {
+  HeroSection: { subtitle: "One line about what you do" },
+  VideoHeroSection: { subheadline: "One line about what you do" },
+  FeatureGridSection: { items: [
+    { title: "Before you come", description: "Say what to bring or do first, in one line." },
+    { title: "While you're here", description: "Say how a visit goes, in one line." },
+    { title: "If you need to move it", description: "Say how to change a time, in one line." }] },
+  MulticolumnSection: { items: [
+    { title: "We talk first", body: "Say what you ask, and how long it takes.", imageUrl: "" },
+    { title: "The visit", body: "Say what happens, and who does it.", imageUrl: "" },
+    { title: "Afterwards", body: "Say what people take home or do next.", imageUrl: "" }] },
+  TextContentSection: { content: "Write two or three sentences here: who you are, what you do and why you started." },
+  ImageWithTextSection: { body: "Write two or three sentences here: who you are, what you do and why you started." },
+  BigIntroSection: { body: "Introduce what you do in a few lines." },
+  FAQSection: { items: [
+    { question: "How do I change my time?", answer: "Say how, and how much notice you need.", group: "" },
+    { question: "What should I bring?", answer: "Say what to bring, or that there is nothing to bring.", group: "" },
+    { question: "How do I reach you?", answer: "Say how to get in touch and how soon you reply.", group: "" }] },
+  CollapsibleSection: { items: [
+    { heading: "Before your visit", content: "<p>Say how to get ready.</p>" },
+    { heading: "Changing your time", content: "<p>Say how, and how much notice you need.</p>" },
+    { heading: "Getting here", content: "<p>Say where you are and where to park.</p>" }] },
+};
+/** "Shop now" books a time in a shop that sells its time, in every button of a part. */
+const booking = (v: any): any => Array.isArray(v) ? v.map(booking)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, booking(x)]))
+  : v === "Shop now" || v === "Take a look" || v === "Choose this" ? "Book a time" : v === SHOP ? "/book" : v;
 
 /** Parts that show what is really in the shop (products, bookings, sign-ups): nothing in them is a sample. */
 const REAL = new Set(["ProductShowcaseGridSection", "ProductGridHeaderSection", "ProductCoverCarouselSection", "FeaturedProductSection", "FeaturedCollectionSection", "BookSpotlightSection", "LaunchSection",
@@ -119,11 +153,12 @@ export function websitePhotos(sections: Section[]): SamplePhoto[] {
 /** The part a design (sectionDesigns.ts) adds. The same design always brings the same photos, so its picture is honest. */
 export function readyPart(designId: string, shop: ReadyShop = {}): Section {
   const { type, settings } = designParts(designId);
-  let next: Record<string, any> = { ...(getSectionMeta(type)?.defaults || {}), ...(READY[type] || {}), ...settings };
+  let next: Record<string, any> = { ...(getSectionMeta(type)?.defaults || {}), ...(READY[type] || {}), ...(shop.services ? VISITS[type] : {}), ...settings };
+  if (shop.services && !REAL.has(type)) next = booking(next);
   if (type === "CollectionListSection" && shop.categories?.length) {
     next = { ...next, items: shop.categories.slice(0, 3).map(title => ({ title, subtitle: "", imageUrl: "", linkUrl: `/collections/${slugify(title)}` })) };
   }
-  if (designId === "PraiseQuotesSection~big") next = { ...next, items: next.items.slice(0, 1) };
+  if (designId === "PraiseQuotesSection~big" || designId === "TestimonialsSection~huge") next = { ...next, items: next.items.slice(0, 1) };
   if (type === "ProductGridHeaderSection" && shop.look?.bg && shop.look.fg) next = { ...next, backgroundColor: shop.look.bg, textColor: shop.look.fg, ruleColor: shop.look.fg };
   const own = shop.photos || [], all = [...own, ...(shop.samples?.photos || [])];
   if (all.length && !REAL.has(type) && !NO_SAMPLE_PHOTO.has(type)) {
@@ -134,6 +169,8 @@ export function readyPart(designId: string, shop: ReadyShop = {}): Section {
     const key = getBlocksKey(type), named = getBlockFields(type).some(f => f.key === "alt");
     if (named && Array.isArray(next[key])) next = { ...next, [key]: next[key].map((item: any) => item?.imageAlt && !item.alt ? (({ imageAlt, ...rest }) => ({ ...rest, alt: imageAlt }))(item) : item) };
   }
+  // One quote that large needs no heading over it.
+  if (designId === "TestimonialsSection~huge") next = { ...next, title: "" };
   const section = makeSection(type, next);
   return REAL.has(type) ? section : { ...section, sample: true };
 }
