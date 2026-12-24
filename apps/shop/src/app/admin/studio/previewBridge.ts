@@ -38,7 +38,10 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   ['pushState','replaceState'].forEach(function(method){var original=history[method];history[method]=function(state,title,url){
     if(url!=null){var next=new URL(url,location.href);if(next.origin===O){next.searchParams.set('preview','true');url=next.href;}}
     var result=original.call(history,state,title,url);setTimeout(route,0);return result;};});
-  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){redraw();scheduleScan();});
+  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();redraw();scheduleScan();});
+  // Clicking the footer opens the phone beside the page, which makes the page narrower: the footer stays in view.
+  var footAt=0;function keepFoot(){if(Date.now()-footAt<1500)requestAnimationFrame(function(){window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});});}
+  document.addEventListener('click',function(e){footAt=closest(e.target,'footer')?Date.now():0;},true);
   var observer=new MutationObserver(function(records){if(editing&&editingNode&&!document.contains(editingNode))editing();if(records.some(function(r){if(closest(r.target,'[data-studio-overlay]'))return false;var nodes=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));return !nodes.length||!nodes.every(function(n){return n.nodeType===1&&n.hasAttribute('data-studio-overlay');});})){refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});redraw();scheduleScan();}});
   observer.observe(document.body,{childList:true,subtree:true});window.addEventListener('pagehide',function(){clearTimeout(scanTimer);if(editing)editing();if(spacingSession)spacingSession.finish(true);observer.disconnect();});
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
@@ -58,7 +61,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   var noHover=window.matchMedia&&matchMedia('(hover: none)').matches;
   document.addEventListener('mouseover',function(e){if(noHover||mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
     var textTarget=textAtPoint(e);if(textTarget){place(hover,textTarget.node,textTarget.editable?'Click to type':'Formatted text · use inspector');return;}
-    if(b||sec){place(hover,b||sec,(nameOf(b,sec)||(b?'Block':'Section'))+' · click to edit');return;}
+    if(b||sec){place(hover,b||sec,(nameOf(b,sec)||(b?'Piece':'Part'))+' · click to edit');return;}
     var t=closest(e.target,TGT);place(hover,t,t?(t.getAttribute('data-studio-label')||'Element')+' · click to edit':'');},true);
   document.addEventListener('mouseout',function(){place(hover,null);},true);
   var dragging=null,draggingBlock=null,dragSection=null,pressed=null;
@@ -107,6 +110,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   document.addEventListener('click',function(e){var link=closest(e.target,'a[href]');
     if(mode==='browse'){if(link){var url=new URL(link.href,location.href);if(url.origin===O){url.searchParams.set('preview','true');link.href=url.href;}else{link.target='_blank';link.rel='noopener noreferrer';}}return;}
     if(closest(e.target,'[contenteditable]')){e.stopPropagation();return;}
+    if(!editing&&closest(e.target,'[data-dot]')){e.preventDefault();e.stopImmediatePropagation();return;}
     if(editing&&editingNode&&e.detail===0&&e.target.contains&&e.target.contains(editingNode)){e.preventDefault();e.stopPropagation();return;}
     if(closest(e.target,'[data-studio-overlay]'))return;
     var section=closest(e.target,SEC),textTarget=textAtPoint(e),types=textTarget&&textTarget.editable;

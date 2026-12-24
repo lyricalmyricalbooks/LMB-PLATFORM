@@ -20,6 +20,8 @@ export const SECTION_KINDS = [
   { id: "build", label: "Build your own", blurb: "Free layouts and your own code." },
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number]["id"];
+/** The kinds in the order this shop needs them: a shop that sells its time takes bookings before it shows products. */
+export const kindsFor = (services = false) => services ? [...SECTION_KINDS].sort((a, b) => Number(b.id === "bookings") - Number(a.id === "bookings")) : [...SECTION_KINDS];
 
 const KIND_OF: Record<string, SectionKind> = {
   HeroSection: "opening", ImageBannerSection: "opening", VideoHeroSection: "opening", SlideshowSection: "opening",
@@ -42,12 +44,12 @@ const KIND_OF: Record<string, SectionKind> = {
 export const kindOf = (type: string): SectionKind => KIND_OF[type] || "build";
 
 /** What each kind shows first: the parts most shops want, in the order they are most often wanted. The rest follow. */
-const FIRST = ["ProductShowcaseGridSection", "FeaturedProductSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "CollectionListSection", "FeaturedCollectionSection", "ShoppablePhotoSection", "LookbookSection",
+const FIRST = ["ProductShowcaseGridSection", "FeaturedProductSection", "ProductShowcaseGridSection~plain", "CollectionListSection~on", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "CollectionListSection", "FeaturedCollectionSection", "ShoppablePhotoSection", "LookbookSection",
   "ProductShowcaseGridSection~newest", "ProductShowcaseGridSection~sale", "FeaturedCollectionSection~three", "BookSpotlightSection", "ProductShowcaseGridSection~quick",
   "ImageWithTextSection", "ImageWithTextSection~right", "TextContentSection", "FeatureGridSection", "ImageWithTextSection~colour", "BigIntroSection", "MulticolumnSection", "ImageWithTextSection~dark",
   "ImageBannerSection", "SplitOpeningSection", "SplitOpeningSection~top", "PhotoOpeningSection", "HeroSection~left", "SlideshowSection",
   "GallerySection", "ImageCollageSection", "ImageCollageSection~stagger", "GallerySection~two", "VideoSection",
-  "TestimonialsSection", "PraiseQuotesSection~big", "PraiseQuotesSection~grid", "TeamSection"];
+  "TestimonialsSection~columns", "TestimonialsSection~huge", "TestimonialsSection", "PraiseQuotesSection~big", "PraiseQuotesSection~grid", "TeamSection"];
 const LAST = ["ProductGridHeaderSection", "EphemeraRowSection", "PageContentSection", "StickyAddToBagSection"];
 const rank = (id: string) => { const at = FIRST.indexOf(id); return at >= 0 ? at : LAST.includes(id) ? 1000 : 500; };
 /** The designs as Add a part lists them. */
@@ -69,6 +71,8 @@ const EXTRA: Extra[] = [
   { type: "ImageBannerSection", key: "strip", label: "Photo strip", description: "A slim photo band with a line of words.", settings: { height: "small", contentPosition: "center-center", textAlign: "center" } },
   { type: "ProductShowcaseGridSection", key: "four", label: "Four across", description: "A tight grid, four on computers and two on phones.", settings: { columnsDesktop: 4, columnsMobile: 2, imageAspectRatio: "3:4" } },
   { type: "ProductShowcaseGridSection", key: "two", label: "Two large", description: "Big photos, two at a time.", settings: { columnsDesktop: 2, columnsMobile: 1, imageAspectRatio: "4:5", productLimit: 4 } },
+  { type: "ProductShowcaseGridSection", key: "plain", label: "Edge to edge", description: "Photos close together across the whole screen, small plain names under them.", settings: { gridStyle: "plain", columnsDesktop: 4, columnsMobile: 2, productLimit: 8 } },
+  { type: "ProductShowcaseGridSection", key: "ruled", label: "Thin lines", description: "Products in a table of thin lines.", settings: { gridStyle: "ruled", columnsDesktop: 4, columnsMobile: 2, productLimit: 8 } },
   { type: "ProductShowcaseGridSection", key: "names", label: "Names beside a photo", description: "A list of large product names and prices, with one tall photo.", settings: { gridStyle: "names" } },
   { type: "ProductShowcaseGridSection", key: "newest", label: "New arrivals", description: "Your newest products, eight of them.", settings: { productSource: "newest", productLimit: 8 } },
   { type: "ProductShowcaseGridSection", key: "sale", label: "On sale", description: "Only products with a sale price.", settings: { productSource: "onSale" } },
@@ -78,12 +82,17 @@ const EXTRA: Extra[] = [
   { type: "FeatureGridSection", key: "four", label: "Four points", description: "Four short points in a row.", settings: { columns: 4, align: "center" } },
   { type: "MulticolumnSection", key: "two", label: "Two columns", description: "Two side-by-side blocks of words.", settings: { columns: 2, align: "left" } },
   { type: "ShoppablePhotoSection", key: "words-left", label: "Words beside the photo", description: "Your words on the left, the shoppable photo on the right.", settings: { layout: "words-left", aspect: "portrait" } },
+  { type: "ShoppablePhotoSection", key: "products", label: "Photo and its products", description: "A photo over half the screen, with everything in it beside it.", settings: { layout: "products", aspect: "portrait" } },
   { type: "ShoppablePhotoSection", key: "wide", label: "Wide photo", description: "One wide photo across the page, words above it.", settings: { layout: "words-above", aspect: "wide" } },
   { type: "LookbookSection", key: "slider", label: "Lookbook slider", description: "Looks side by side that shoppers swipe through.", settings: { layout: "slider" } },
   { type: "GallerySection", key: "four", label: "Four-photo rows", description: "Smaller photos, four to a row.", settings: { columns: 4 } },
   { type: "TestimonialsSection", key: "left", label: "Quotes on the left", description: "Reviews lined up on the left.", settings: { align: "left" } },
+  { type: "TestimonialsSection", key: "columns", label: "Quotes side by side", description: "Up to three across under a thin line, no boxes.", settings: { layout: "columns", align: "left" } },
+  { type: "TestimonialsSection", key: "huge", label: "One very large quote", description: "What someone said, as large as your headline.", settings: { layout: "huge", align: "left" } },
   { type: "PraiseQuotesSection", key: "grid", label: "Quote cards", description: "Press quotes as a grid of cards.", settings: { layout: "grid", align: "left" } },
   { type: "NewsletterSection", key: "left", label: "Sign-up on the left", description: "The sign-up box lined up with your text.", settings: { align: "left" } },
+  { type: "NewsletterSection", key: "large", label: "Large words and one line", description: "Large words on the left, one line to write an email address on.", settings: { layout: "large", align: "left" } },
+  { type: "NewsletterSection", key: "split", label: "One slim strip", description: "Your words on the left, the sign-up box on the right.", settings: { layout: "split", align: "left" } },
   // Second round (step 2, part 2): every kind gets real choices, including the parts the Juniper starters are made of
   // (big capitals, colour blocks, dark bands, a moving ticker, a staggered collage, quick add). Colours come from the
   // theme's own colour schemes (dark = Noir, bright = Flare), never a fixed colour, so they follow any look.
@@ -114,6 +123,7 @@ const EXTRA: Extra[] = [
   { type: "PhotoOpeningSection", key: "drawing", label: "Only your drawing", description: "Your drawing or logo in the middle of a quiet page, your words small underneath.", settings: { layout: "drawing" } },
   { type: "CollectionListSection", key: "names", label: "Very large names", description: "Your categories as big words, with a photo that changes as shoppers point at them.", settings: { design: "names", align: "left" } },
   { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },
+  { type: "CollectionListSection", key: "on", label: "Names on tall photos", description: "Tall photos nearly edge to edge, with each category's name on its photo.", settings: { design: "wide", nameOn: "photo", columns: 3, photoShape: "3:4", align: "left" } },
   { type: "FAQSection", key: "ruled", label: "Questions beside a heading", description: "The heading on the left, questions between thin lines on the right.", settings: { layout: "ruled", showSearch: false } },
   { type: "ImageCollageSection", key: "tiles", label: "Photo and colour tiles", description: "A wall of photos and solid colour tiles, each with a link.", settings: { layout: "tiles", gap: 0 } },
   { type: "ImageCollageSection", key: "strip", label: "Photos edge to edge", description: "A row of photos with no gaps between them.", settings: { layout: "strip", gap: 0 } },
@@ -193,10 +203,10 @@ export function designParts(id: string): { type: string; settings: Record<string
 }
 
 /** Designs matching a search, grouped by kind in SECTION_KINDS order, optionally one kind only. */
-export function designGroups(designs: SectionDesign[], query: string, only?: SectionKind | null, extraText: (d: SectionDesign) => string = () => "") {
+export function designGroups(designs: SectionDesign[], query: string, only?: SectionKind | null, extraText: (d: SectionDesign) => string = () => "", services = false) {
   const q = query.trim().toLowerCase();
   const hits = designs.filter(d => (!only || d.kind === only) && (!q || `${d.label} ${d.description} ${kindLabel(d.kind)} ${extraText(d)}`.toLowerCase().includes(q)));
-  return SECTION_KINDS.map(k => ({ kind: k.id, label: k.label, blurb: k.blurb, items: hits.filter(d => d.kind === k.id) })).filter(g => g.items.length);
+  return kindsFor(services).map(k => ({ kind: k.id, label: k.label, blurb: k.blurb, items: hits.filter(d => d.kind === k.id) })).filter(g => g.items.length);
 }
 
 export const kindLabel = (kind: SectionKind) => SECTION_KINDS.find(k => k.id === kind)?.label || "";
@@ -232,22 +242,22 @@ const filled = (v: unknown) => v !== undefined && v !== null && !(typeof v === "
 const LAYOUTS: string[][] = [
   ["PhotoOpeningSection~bottom", "SplitOpeningSection~right", "SplitOpeningSection~top", "PhotoOpeningSection~card", "PhotoOpeningSection~clear", "PhotoOpeningSection~pair", "PhotoOpeningSection~words", "PhotoOpeningSection~drawing",
     "SplitOpeningSection~left", "SlideshowSection~photo", "VideoHeroSection~photo"],
-  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "ProductShowcaseGridSection~names"],
+  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~plain", "ProductShowcaseGridSection~ruled", "ProductShowcaseGridSection~names"],
   ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
   ["ImageWithTextSection~left", "ImageWithTextSection~right", "ImageWithTextSection~over", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
   ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "MulticolumnSection~notes", "FeatureGridSection"],
   ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip", "ImageCollageSection~joined"],
-  ["TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
+  ["TestimonialsSection~columns", "TestimonialsSection~huge", "TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
   ["FAQSection", "FAQSection~ruled", "CollapsibleSection"],
   ["LaunchSection", "LaunchSection~right"],
   ["MarqueeSection", "MarqueeSection~big", "MarqueeSection~still"],
 ];
 /** Ready-made parts that differ in what they hold or their colour, not in their layout: Add a part lists them, the switcher doesn't. */
-const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~newest", "ProductShowcaseGridSection~sale", "ProductShowcaseGridSection~quick", "FormSection~order", "FormSection~signup",
+const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "ProductShowcaseGridSection~newest", "ProductShowcaseGridSection~sale", "ProductShowcaseGridSection~quick", "FormSection~order", "FormSection~signup",
   "ImageWithTextSection~dark", "ImageWithTextSection~colour", "TestimonialsSection~dark", "StatsCounterSection~colour", "MarqueeSection~ticker", "CountdownSection~colour",
   "NewsletterSection~bright", "NewsletterSection~dark", "SlideshowSection~dark", "FAQSection~plain", "ClientReviewsSection~three"]);
-/** The settings that decide which grid a grid is; its photo shape and how many products are the owner's own. */
-const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["columnsDesktop", "gridStyle"],  ImageCollageSection: ["layout"] };
+/** The settings that decide which grid a grid is. How many side by side and the photo shape have their own places on the panel. */
+const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["gridStyle"], ImageCollageSection: ["layout"] };
 
 /** The design a section is now: the extra design whose settings it still has, else its type's plain design. */
 export function currentDesignId(section: AnySection): string {
@@ -354,6 +364,9 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
   if (type === section.type) {
     const plainReset = Object.fromEntries(EXTRA.filter(e => e.type === type).flatMap(e => Object.keys(e.settings)).filter(k => !NOT_LAYOUT.has(k))
       .map(k => [k, registry.find(m => m.type === type)?.defaults?.[k]]));
+    // A row of products keeps how many it shows, side by side and in what shape: only the cards change.
+    const { gridStyle, ...own } = settings as Record<string, any>;
+    if (type === "ProductShowcaseGridSection" && !NOT_A_LAYOUT.has(designId)) return { ...rest, settings: { ...section.settings, ...Object.fromEntries(Object.entries(own).filter(([k]) => section.settings?.[k] === undefined)), gridStyle } };
     // Other looks set under More choices (photo to the edge, a panel) stay when only the side changes.
     if (type === "ImageWithTextSection" && section.settings?.design !== "over") delete plainReset.design;
     // The settings this layout had wait too, so picking it again draws it as it was.
@@ -364,7 +377,10 @@ export function withDesign(section: AnySection, designId: string, registry: Meta
     delete kept.from[`=${designId}`];
     const ownKept = Object.fromEntries(OWN_IF_SET.filter(k => filled(section.settings?.[k])).map(k => [k, section.settings[k]]));
     for (const k of LOOK_KEPT) if (!(k in settings) && isOwnLook(type, k, section.settings?.[k])) ownKept[k] = section.settings[k];
-    return { ...rest, settings: { ...section.settings, ...plainReset, ...settings, ...again, ...ownKept }, kept };
+    // A few categories fill their row: four in a layout made for three would leave one alone underneath.
+    const tiles = type === "CollectionListSection" && !("columns" in again) ? section.settings?.items?.length : 0;
+    const fits = tiles > 1 && tiles < 6 && settings.columns && tiles % settings.columns ? { columns: tiles } : {};
+    return { ...rest, settings: { ...section.settings, ...plainReset, ...settings, ...fits, ...again, ...ownKept }, kept };
   }
   const from = registry.find(m => m.type === section.type);
   const to = registry.find(m => m.type === type);

@@ -1,3 +1,4 @@
+import { useCatalogWords } from "./shopWords";
 import { choicesFit, FieldName } from "./studio/fieldName";
 import { useRef, useState } from "react";
 import { partOf } from "../features/site/pageParts";
@@ -195,7 +196,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     },
     blockType: "testimonial",
     blockDefaults: { quote: "New testimonial", author: "Customer", role: "" },
-    blockLabel: "Testimonial",
+    blockLabel: "Quote",
   },
   {
     type: "FAQSection",
@@ -1184,13 +1185,13 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "isHighlighted", label: "Highlight this plan", kind: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }] },
   ],
   StaffNotesTableSection: [
-    { key: "slug", label: "Book", kind: "book" },
+    { key: "slug", label: "The book", kind: "book" },
     { key: "note", label: "Staff note", kind: "textarea", rows: 2 },
   ],
   ShoppablePhotoSection: [
-    { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the next book in the shop" },
-    { key: "x", label: "Across the photo (%)", kind: "number", min: 4, max: 96, step: 1 },
-    { key: "y", label: "Down the photo (%)", kind: "number", min: 4, max: 96, step: 1 },
+    { key: "productSlug", label: "The book", kind: "book", empty: "Blank = the next book in the shop" },
+    { key: "x", label: "Across the photo (% of its width, or drag the dot on the page)", kind: "number", min: 4, max: 96, step: 1 },
+    { key: "y", label: "Down the photo (% of its height, or drag the dot on the page)", kind: "number", min: 4, max: 96, step: 1 },
   ],
   BuildBoxSection: [
     { key: "label", label: "Step name (computer)", kind: "text" },
@@ -1206,7 +1207,7 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "imageUrl", label: "Photo (blank = the first book's photo)", kind: "image" },
     { key: "imageAlt", label: "Photo description", kind: "text" },
     { key: "caption", label: "Caption", kind: "text" },
-    { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the next book in the shop" },
+    { key: "productSlug", label: "The book", kind: "book", empty: "Blank = the next book in the shop" },
     { key: "x", label: "Its dot, across (%)", kind: "number", min: 4, max: 96, step: 1 },
     { key: "y", label: "Its dot, down (%)", kind: "number", min: 4, max: 96, step: 1 },
     { key: "secondProductSlug", label: "Second book (optional)", kind: "book", empty: "None" },
@@ -1703,8 +1704,8 @@ export function BlockListFieldEditor({
 
 /** A list of choices; a font setting's list starts with the shop's own fonts (ownFonts.ts). */
 function SelectInput({ field, value, onChange }: { field: { key: string; label: string; options: { value: string; label: string }[] }; value: any; onChange: (v: string) => void }) {
-  const { ownFonts = [] } = useStudioPickerData();
-  const options = withOwnFonts(field.key, field.options, ownFonts);
+  const { ownFonts = [] } = useStudioPickerData(), cw = useCatalogWords();
+  const options = withOwnFonts(field.key, cw(field.options), ownFonts);
   return <select aria-label={field.label} value={selectValue(options, value)} onChange={(e) => onChange(e.target.value)}>
     {needsDefaultOption(options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
     {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -2021,6 +2022,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   TestimonialsSection: [
     { key: "title", label: "Title", kind: "text" },
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "", label: "Boxes, two side by side" }, { value: "columns", label: "Side by side, no boxes" }, { value: "huge", label: "One under the other, in very large letters" }] },
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     { key: "accentColor", label: "Accent color", kind: "color" },
@@ -2046,7 +2048,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "successMessage", label: "Message after signing up", kind: "text" },
     { key: "errorMessage", label: "Message when the email isn't valid", kind: "text" },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "layout", label: "Layout", kind: "select", options: [{ value: "", label: "Words above the form" }, { value: "split", label: "Words on the left, the form on the right (one slim strip on computers)" }] },
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "", label: "Words above the form" }, { value: "split", label: "Words on the left, the form on the right (one slim strip on computers)" }, { value: "large", label: "Large words on the left, the form low on the right" }] },
   ],
   FollowUsSection: [
     { key: "title", label: "Title", kind: "text" },
@@ -2087,13 +2089,15 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "wordsAt", label: "Where the words sit", kind: "select", options: [{ value: "", label: "Where the layout puts them" }, { value: "top-left", label: "Top left" }, { value: "top-center", label: "Top middle" }, { value: "top-right", label: "Top right" }, { value: "center-left", label: "Middle left" }, { value: "center-center", label: "Middle" }, { value: "center-right", label: "Middle right" }, { value: "bottom-left", label: "Bottom left" }, { value: "bottom-center", label: "Bottom middle" }, { value: "bottom-right", label: "Bottom right" }] },
     { key: "height", label: "Height", kind: "select", options: [{ value: "", label: "Full screen" }, { value: "full", label: "The whole screen, up behind a see-through header" }, { value: "medium", label: "Tall" }, { value: "short", label: "Short" }] },
     { key: "linkStyle", label: "Link look", kind: "select", options: [{ value: "", label: "An underlined link with an arrow" }, { value: "buttons", label: "Solid buttons" }, { value: "shop", label: "Solid buttons in your button colour" }] },
-    { key: "secondaryCtaText", label: "Second button words (solid buttons only)", kind: "text" },
-    { key: "secondaryCtaUrl", label: "Second button link", kind: "link" },
+    { key: "secondaryCtaText", label: "Second link words (solid buttons or two photos)", kind: "text" },
+    { key: "secondaryCtaUrl", label: "Second link", kind: "link" },
     { key: "imageUrl", label: "Photo", kind: "image" },
     { key: "imageAlt", label: "Photo description (alt text)", kind: "text" },
     { key: "phoneImageUrl", label: "Photo for phones (optional; the words and button stay on it)", kind: "image" },
     { key: "secondImageUrl", label: "Second photo (two photos side by side)", kind: "image" },
     { key: "secondImageAlt", label: "Second photo description (alt text)", kind: "text" },
+    { key: "pairWords", label: "Words with two photos", kind: "select", options: [{ value: "", label: "Under the photos" }, { value: "on", label: "On the photos, each link on its own photo" }] },
+    { key: "pairGap", label: "Space between two photos", kind: "select", options: [{ value: "", label: "A thin gap" }, { value: "none", label: "None, the photos touch" }] },
     { key: "shadeOpacity", label: "Shade behind the words", kind: "range", min: 0, max: 1, step: 0.05 },
     { key: "cardColor", label: "Card colour (words on a coloured card; empty is your block colour)", kind: "color" },
     { key: "textColor", label: "Text colour", kind: "color" },
@@ -2252,13 +2256,15 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "columns", label: "Columns", kind: "range", min: 1, max: 5 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
     { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Rounded photos with the name over them" }, { value: "bar", label: "Photos edge to edge over a ruled name bar (buttons on phones)" }, { value: "cards", label: "Rounded photos with the name underneath" }, { value: "wide", label: "Big photos nearly edge to edge, plain words underneath" }, { value: "names", label: "Very large names, with a photo that follows the one you point at" }] },
-    { key: "photoShape", label: "Photo shape (big photos only)", kind: "select", options: PHOTO_RATIO_OPTIONS },
+    { key: "photoShape", label: "Photo shape", kind: "select", options: PHOTO_RATIO_OPTIONS },
+    { key: "nameOn", label: "Names on big photos", kind: "select", options: [{ value: "", label: "Under each photo" }, { value: "photo", label: "On the photo, in light words" }] },
+    { key: "tileGap", label: "Space between big photos", kind: "select", options: [{ value: "", label: "A little" }, { value: "none", label: "None, the photos touch" }] },
     { key: "textColor", label: "Words colour (very large names only)", kind: "color" },
     { key: "countLabel", label: "Count beside each name, not for names over the photo ({count} = products in that category; “{count} style|{count} styles” for one and for more; empty = none)", kind: "text" },
   ],
   FeaturedProductSection: [
     { key: "eyebrow", label: "Small line above", kind: "text" },
-    { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the first book in the shop" },
+    { key: "productSlug", label: "The book", kind: "book", empty: "Blank = the first book in the shop" },
     { key: "ctaText", label: "Button words", kind: "text" },
     { key: "accentColor", label: "Accent", kind: "color" },
   ],
@@ -2628,7 +2634,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "body", label: "Words", kind: "textarea", rows: 3 },
     { key: "imageUrl", label: "Photo", kind: "image" },
     { key: "imageAlt", label: "Photo description", kind: "text" },
-    { key: "layout", label: "Words", kind: "select", options: [{ value: "words-above", label: "Above the photo" }, { value: "words-left", label: "Left of the photo" }, { value: "words-right", label: "Right of the photo" }] },
+    { key: "layout", label: "Words", kind: "select", options: [{ value: "words-above", label: "Above the photo" }, { value: "words-left", label: "Left of the photo" }, { value: "words-right", label: "Right of the photo" }, { value: "products", label: "Beside the photo, with its products" }] },
     { key: "aspect", label: "Photo shape", kind: "select", options: [{ value: "landscape", label: "Landscape" }, { value: "wide", label: "Wide" }, { value: "square", label: "Square" }, { value: "portrait", label: "Portrait" }] },
     { key: "addText", label: "Add to bag button", kind: "text" },
     { key: "addedText", label: "Added message (read aloud by screen readers)", kind: "text" },
@@ -2702,7 +2708,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   BookSpotlightSection: [
     { key: "eyebrow", label: "Small label above the title", kind: "text" },
-    { key: "productSlug", label: "Book", kind: "book", empty: "Blank = the book on a book page, else the first book" },
+    { key: "productSlug", label: "The book", kind: "book", empty: "Blank = the book on a book page, else the first book" },
     { key: "quote", label: "Line of praise (optional)", kind: "textarea", rows: 3 },
     { key: "quoteSource", label: "Who said it", kind: "text" },
     { key: "showDescription", label: "Show the book's description", kind: "toggle", defaultValue: true },
