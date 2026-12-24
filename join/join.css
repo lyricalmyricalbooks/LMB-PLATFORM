@@ -36,6 +36,9 @@ h1 { margin: 0; font-size: 44px; font-weight: 600; line-height: 1.04; letter-spa
 .sub { margin: 12px 0 28px; color: var(--rp-text-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
 .sub strong, .note strong { color: var(--rp-text); font-weight: 600; overflow-wrap: anywhere; }
 .note { color: var(--rp-text-muted); font-size: 15px; }
+/* The main points of the terms, under the tick and lined up with its words. */
+#terms-short { margin: 6px 0 16px 36px; font-size: 14px; line-height: 1.5; }
+#fine [hreflang="fr"] { white-space: nowrap; }
 .err { margin-top: 10px; color: var(--rp-danger); font-weight: 500; }
 .fl { display: block; }
 .fl > span { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; }

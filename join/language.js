@@ -25,7 +25,7 @@ export const frenchWords = Object.freeze({
   "Email me a code": "Recevoir un code par courriel",
   "I agree to the": "J’accepte les",
   "terms, privacy policy and data agreement": "conditions, la politique de confidentialité et l’entente sur les données",
-  "In short: you're the seller and look after your own taxes, refunds and shipping. What we can owe you is limited, and disagreements go to one arbitrator in Toronto or small claims court.": "En bref : vous êtes le vendeur et vous vous occupez de vos taxes, remboursements et livraisons. Ce que nous pourrions vous devoir est limité, et les différends vont devant un arbitre à Toronto ou à la cour des petites créances.",
+  "In short: you're the seller and look after your own taxes, refunds and shipping. Our responsibility is limited. Disagreements go to one arbitrator or small claims court, not a group action.": "En bref : vous êtes le vendeur et vous vous occupez de vos taxes, remboursements et livraisons. Notre responsabilité est limitée. Les différends vont devant un arbitre ou à la cour des petites créances, pas en action collective.",
   "Tick this to carry on.": "Cochez cette case pour continuer.",
   "Change": "Modifier",
   "Where is your shop?": "Où se trouve votre boutique?",
