@@ -8,6 +8,7 @@ import {
   Gift, Globe, Hourglass, Inbox, Landmark, LayoutGrid, Lock, Minus, NotebookPen, Package, Percent, Receipt, Repeat, RotateCw, Search,
   ShoppingCart, Store, Tag, Truck, Users, Waves, X,
 } from "lucide-react";
+import { GoodsArt, goodsFor } from "./goodsArt";
 import { createPortal } from "react-dom";
 import "./adminThemes.css";
 import "./riso.css";
@@ -801,19 +802,11 @@ function stateIcon(icon: ReactNode) {
 /** What an empty page will hold once it fills, drawn on a colour tile (the redesign, 23 December 2026). Decoration only. */
 export type EmptySketch = "rows" | "cards" | "calendar";
 export type EmptyTone = "mint" | "apricot" | "sky" | "lilac";
-/** Finds the shop's own product photos, so a page with nothing on it yet still looks like this shop. Asked only when a drawing shows. */
-export const ShopPhotosSlot = createContext<(() => Promise<string[]>) | null>(null);
-
 const SKETCH_TONES: EmptyTone[] = ["lilac", "mint", "apricot"];
 
-function SketchOf({ kind, icon, tone }: { kind: EmptySketch; icon: ReactNode; tone: EmptyTone }) {
-  const findPhotos = useContext(ShopPhotosSlot);
-  const [photos, setPhotos] = useState<string[]>([]);
-  useEffect(() => {
-    let alive = true;
-    void findPhotos?.().then((found) => { if (alive) setPhotos(found); }, () => {});
-    return () => { alive = false; };
-  }, [findPhotos]);
+/** Always drawn, never a photo (goodsArt.tsx): a shop's own photos sit in real rows, where they name a real product. */
+function SketchOf({ kind, title, tone }: { kind: EmptySketch; title: string; tone: EmptyTone }) {
+  const goods = goodsFor(title);
   const tones = SKETCH_TONES.map((t) => (t === tone ? "sky" : t));
   if (kind === "calendar") return (
     <div className="rp-sketch" data-kind={kind} aria-hidden="true">
@@ -824,7 +817,7 @@ function SketchOf({ kind, icon, tone }: { kind: EmptySketch; icon: ReactNode; to
     <div className="rp-sketch" data-kind={kind} aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <span key={i}>
-          <b data-tone={tones[i]}>{photos[i] ? <img src={photos[i]} alt="" loading="lazy" decoding="async" /> : i === 1 || kind === "rows" ? icon : null}</b>
+          <b data-tone={tones[i]}><GoodsArt name={goods[i]} /></b>
           <i /><i />
         </span>
       ))}
@@ -847,7 +840,6 @@ export function EmptyState({ title, description, action, icon, inline, sketch, t
       </div>
     );
   }
-  const drawn = stateIcon(icon || "📭");
   if (sketch) return (
     <div className="rp-first" data-tone={tone}>
       <div className="rp-first-words">
@@ -855,12 +847,12 @@ export function EmptyState({ title, description, action, icon, inline, sketch, t
         {description && <p className="rp-first-desc">{description}</p>}
         {action && <div className="rp-first-do">{action}</div>}
       </div>
-      <SketchOf kind={sketch} icon={drawn} tone={tone} />
+      <SketchOf kind={sketch} title={title} tone={tone} />
     </div>
   );
   return (
     <div className="rp-state">
-      <div className="rp-state-icon" aria-hidden="true">{drawn}</div>
+      <div className="rp-state-icon" aria-hidden="true">{stateIcon(icon || "📭")}</div>
       <h3 className="rp-state-title">{title}</h3>
       {description && <p className="rp-state-desc">{description}</p>}
       {action}

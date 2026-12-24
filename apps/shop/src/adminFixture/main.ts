@@ -398,9 +398,9 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     };
   };
   let events: AdminEvent[] = new URLSearchParams(window.location.search).get("events") === "new" ? [] : [
-    { ...made("evt-launch", "Autumn launch party", at(9, 23), "The shop", "live", [kind("g", "General", 1500, 60), kind("s", "Supporter", 3000, 20)], { g: 34, s: 9 }), photo: "/starters/larder/opening.jpg",
+    { ...made("evt-launch", "Autumn launch party", at(9, 23), "The shop", "live", [kind("g", "General", 1500, 60), kind("s", "Supporter", 3000, 20)], { g: 34, s: 9 }), photo: "/samples/home/banner.webp",
       extras: [{ id: "prog", name: "Printed programme", priceMinor: 500, maxPerOrder: 10 }, { id: "drink", name: "Welcome drink", priceMinor: 800, maxPerOrder: 4 }], feeMinor: 100 },
-    { ...made("evt-workshop", "Zine-making workshop", at(16, 18), "Back room", "live", [kind("g", "Place at the table", 4500, 12)], { g: 12 }), photo: "/starters/workshop/opening.jpg" },
+    { ...made("evt-workshop", "Zine-making workshop", at(16, 18), "Back room", "live", [kind("g", "Place at the table", 4500, 12)], { g: 12 }), photo: "/samples/books/story.webp" },
     made("evt-reading", "Winter reading night", at(30, 0), "Online", "draft", [kind("g", "Free place", 0, 100)], {}),
     made("evt-market", "Summer market day", at(-40, 15), "Market hall", "live", [kind("g", "Entry", 500, 200)], { g: 143 }),
   ];

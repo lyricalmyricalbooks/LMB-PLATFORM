@@ -60,13 +60,20 @@
 :is(.rp-card, .rp-listcard, .nl-card) .rp-first { margin: 8px; border-radius: calc(var(--rp-radius-lg) - 8px); }
 
 .rp-sketch { --card: var(--rp-surface); position: relative; min-width: 0; }
-.rp-sketch > span { background: var(--card); box-shadow: 0 14px 34px color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.rp-sketch > span { background: var(--card); box-shadow: var(--rp-shadow-float); }
 .rp-sketch b { display: grid; place-items: center; overflow: hidden; color: var(--rp-on-tile); }
 .rp-sketch b[data-tone="mint"] { background: var(--rp-tile-mint); }
 .rp-sketch b[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .rp-sketch b[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 .rp-sketch b[data-tone="sky"] { background: var(--rp-tile-sky); }
-.rp-sketch b img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The goods (goodsArt.tsx). At night the paper turns light and the ink dark, so a drawing still reads on its dark tile. */
+.rp-goods { display: block; width: 76%; height: auto; }
+.rp-goods .p { fill: color-mix(in srgb, var(--rp-surface), var(--rp-on-tile) calc(var(--art-night, 0%) * 1.6)); }
+.rp-goods .i { fill: color-mix(in srgb, var(--rp-on-tile), var(--rp-canvas) calc(var(--art-night, 0%) * 1.8)); }
+.rp-goods .s { fill: none; stroke: color-mix(in srgb, var(--rp-on-tile), var(--rp-canvas) calc(var(--art-night, 0%) * 1.8)); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.rp-goods .q { fill: color-mix(in srgb, var(--rp-tile-apricot), var(--rp-chart-apricot) var(--art-night, 0%)); }
+.rp-sketch b[data-tone="apricot"] .q { fill: color-mix(in srgb, var(--rp-tile-sky), var(--rp-chart-sky) var(--art-night, 0%)); }
+.rp-sketch b[data-tone="mint"] .q { fill: color-mix(in srgb, var(--rp-tile-lilac), var(--rp-chart-lilac) var(--art-night, 0%)); }
 .rp-sketch i { display: block; height: 9px; border-radius: 999px; background: var(--rp-surface-inset); }
 
 .rp-sketch[data-kind="rows"] { display: grid; gap: 12px; }
@@ -80,11 +87,11 @@
 
 .rp-sketch[data-kind="cards"] { display: flex; justify-content: center; padding: 10px 0; }
 .rp-sketch[data-kind="cards"] > span { display: grid; align-content: start; gap: 9px; flex: 0 1 178px; min-width: 0; padding: 10px 10px 18px; border-radius: 20px; }
-.rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(22px, 12px); }
+.rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(12%, 12px); }
 .rp-sketch[data-kind="cards"] > :nth-child(2) { z-index: 1; }
-.rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-22px, 12px); }
+.rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-12%, 12px); }
 .rp-sketch[data-kind="cards"] b { aspect-ratio: 1 / 1.08; margin-bottom: 5px; border-radius: 13px; }
-.rp-sketch[data-kind="cards"] b svg { width: 40px; height: 40px; stroke-width: 1.6; }
+.rp-sketch[data-kind="cards"] b .rp-goods { width: 68%; }
 .rp-sketch[data-kind="cards"] i { margin-left: 4px; width: 74%; }
 .rp-sketch[data-kind="cards"] i + i { width: 42%; }
 
@@ -126,8 +133,8 @@
 @media (min-width: 560px) and (max-width: 767px) {
   .rp-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 270px; }
   .rp-sketch { order: 0; }
-  .rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(30px, 10px); }
-  .rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-30px, 10px); }
+  .rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(14%, 10px); }
+  .rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-14%, 10px); }
 }
 
 /* ── Every page's top: its picture on its part of the admin's colour, a bigger title ── */

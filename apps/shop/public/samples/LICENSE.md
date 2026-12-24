@@ -81,3 +81,6 @@ gathered into a competing photo service. Never add a photo here from anywhere el
 | made/spindle-chair.webp | https://images.unsplash.com/photo-1650476524564-f94dc9669067 |
 | made/stool.webp | https://images.unsplash.com/photo-1545805523-45ff2b97a766 |
 | made/pedestal-table.webp | https://images.unsplash.com/photo-1617597837929-b34c021186f3 |
+
+The pictures in `drawn/` are Colophon's own flat drawings (the goods in `src/app/admin/riso/goodsArt.tsx` on a pastel tile),
+used by the test shops. Nobody else holds rights in them.

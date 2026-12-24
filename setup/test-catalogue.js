@@ -30,11 +30,15 @@ const PRINTED = Object.freeze([
 /** The printed books' ids: the same id in the shop and in the stockroom. */
 export const TEST_PRINTED_IDS = Object.freeze(PRINTED.map((book) => book.id));
 
+// The general test shop's product pictures: drawn blocks in the Colophon look, never made-up photographs (Julian,
+// 24 December 2026). The shop's own website serves them (apps/shop/public/samples/drawn).
+const drawn = (name, alt) => ({ photos: [{ id: `drawn-${name}`, url: `https://lmb-test-goods.web.app/samples/drawn/${name}.webp`, alt, altText: alt }] });
+
 // The general test shop's stocked goods, linked to the stockroom like the printed books.
 const GOODS = Object.freeze([
-  Object.freeze({ id: "test-tote-bag", title: "Test Tote Bag", price: 24, kind: "other", weight: "200" }),
-  Object.freeze({ id: "test-art-print", title: "Test Art Print", price: 30, kind: "art", weight: "250" }),
-  Object.freeze({ id: "test-mug", title: "Test Mug", price: 18, kind: "other", weight: "450" }),
+  Object.freeze({ id: "test-tote-bag", title: "Test Tote Bag", price: 24, kind: "other", weight: "200", ...drawn("tote-bag", "A drawing of a tote bag") }),
+  Object.freeze({ id: "test-art-print", title: "Test Art Print", price: 30, kind: "art", weight: "250", ...drawn("art-print", "A drawing of a framed print") }),
+  Object.freeze({ id: "test-mug", title: "Test Mug", price: 18, kind: "other", weight: "450", ...drawn("mug", "A drawing of a mug") }),
 ]);
 
 /** The general test shop's stocked goods' ids: the same id in the shop and in the stockroom. */
@@ -60,8 +64,9 @@ const printedShopBook = ({ id, title, price }) => ({
 });
 
 /** The general test shop's stocked item, as the shop keeps it. */
-const stockedGood = ({ id, title, price, kind, weight }) => ({
+const stockedGood = ({ id, title, price, kind, weight, photos }) => ({
   title,
+  photos,
   slug: id,
   status: "published",
   kind,
@@ -83,6 +88,7 @@ function goodsShopDocs() {
       data: {
         title: "Test Logo T-shirt",
         slug: "test-goods-t-shirt",
+        ...drawn("t-shirt", "A drawing of a T-shirt"),
         status: "published",
         kind: "clothing",
         retailPrice: 32,
@@ -108,6 +114,7 @@ function goodsShopDocs() {
       data: {
         title: "Test Pattern Download",
         slug: "test-pattern-download",
+        ...drawn("pattern", "A drawing of a pattern book"),
         status: "published",
         kind: "other",
         digital: true,
@@ -124,6 +131,7 @@ function goodsShopDocs() {
       data: {
         title: "Test Sticker Pack",
         slug: "test-sticker-pack",
+        ...drawn("sticker-pack", "A drawing of three stickers"),
         status: "published",
         kind: "other",
         retailPrice: 6,
@@ -140,6 +148,7 @@ function goodsShopDocs() {
       data: {
         title: "Test Enamel Pin",
         slug: "test-enamel-pin",
+        ...drawn("enamel-pin", "A drawing of an enamel pin"),
         status: "published",
         kind: "jewelry",
         retailPrice: 12,

@@ -23,9 +23,9 @@ const PRODUCTS: P[] = ([
   ["plates", "Dinner plates", 84, 12, "/samples/home/plates.webp", "Home", 40],
   ["bowls", "Serving bowls", 56, 9, "/samples/home/bowls.webp", "Home", 40],
   ["notebook", "Lined notebook", 14, 73, "/samples/books/notebook.webp", "Paper", 160],
-  ["scarf", "Wool scarf", 62, 14, "/starters/warehouse/wool-scarf.jpg", "Clothing", 40],
-  ["honey", "Wildflower honey", 13, 0, "/starters/larder/honey.jpg", "Pantry", 60],
-  ["beanie", "Ribbed beanie", 34, 21, "/starters/warehouse/ribbed-beanie.jpg", "Clothing", 60],
+  ["jumper", "Orange jumper", 62, 14, "/starters/tobin/jumper.jpg", "Clothing", 40],
+  ["kombucha", "Bottled kombucha", 13, 0, "/starters/marchmount/kombucha.jpg", "Pantry", 60],
+  ["pouch", "Pink pouch", 34, 21, "/starters/tobin/pouch.jpg", "Clothing", 60],
   ["candle", "Pillar candle", 18, 37, "/samples/home/pillar-candle.webp", "Home", 80],
   ["towels", "Bath towels", 48, 16, "/samples/home/towels.webp", "Home", 50],
   ["tee", "Striped tee", 44, 0, "/samples/clothing/striped-tee.webp", "Clothing", 40],
@@ -47,14 +47,14 @@ type Row = [person: number, items: Array<[string, number]>, daysAgo: number, sta
 const RECENT: Row[] = [
   [0, [["mug", 2], ["napkins", 1]], 1, "pack"], [1, [["cardigan", 1]], 0, "pack"], [2, [["oil", 1], ["jam", 2], ["tea", 1]], 0, "pack"],
   [3, [["print", 1]], 2, "label"], [4, [["plates", 1]], 3, "address"], [5, [["tins", 1]], 2, "transit"], [6, [["bowls", 1], ["mug", 1]], 4, "transit"],
-  [7, [["print", 2]], 19, "late"], [8, [["scarf", 1]], 0, "unpaid"], [9, [["notebook", 3]], 3, "done"], [10, [["beanie", 1]], 4, "done"], [11, [["honey", 2], ["jam", 1]], 5, "done"],
+  [7, [["print", 2]], 19, "late"], [8, [["jumper", 1]], 0, "unpaid"], [9, [["notebook", 3]], 3, "done"], [10, [["pouch", 1]], 4, "done"], [11, [["kombucha", 2], ["jam", 1]], 5, "done"],
   [12, [["towels", 1]], 5, "refunded"], [13, [["mug", 1]], 5, "done"], [14, [["candle", 2]], 6, "done"], [15, [["stool", 1]], 6, "done"],
 ];
 const pool = PRODUCTS.map((p) => p[0]);
 const OLDER: Row[] = Array.from({ length: 46 }, (_, i) => [(i * i + 3) % 16, [[pool[(i * 5) % pool.length], 1 + (i % 3 === 0 ? 1 : 0)], ...(i % 4 === 0 ? [[pool[(i * 5 + 4) % pool.length], 1] as [string, number]] : [])], 8 + i * 3, "done"]);
 
 // Three who bought in the spring and not since: the "Worth a hello" tile on Customers.
-const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["scarf", 1]], 221, "done"], [18, [["tins", 1]], 248, "done"]];
+const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["jumper", 1]], 221, "done"], [18, [["tins", 1]], 248, "done"]];
 
 export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
   const name = LONG && who % 2 === 0 ? `${PEOPLE[who]}-Featherstonehaugh Montgomery` : PEOPLE[who];
@@ -114,7 +114,7 @@ export function busyRecords(records: any): any {
   const repeat = (id: string, storeName: string, total: number, every: string, next: number, made: number, more: any = {}) => ({ id, storeName, total, every, nextDate: day(-next), currencyCode: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, status: "active", autoEmail: true, items: [], made: Array.from({ length: made }, (_, i) => ({ date: day((made - i) * 30 - next), num: `INV-2${30 + i}` })), ...more });
   states["item-tea"].recurringInvoices = [repeat("r1", "Maple Room Café", 180, "month", 6, 5), repeat("r2", "Studio Lark", 320, "quarter", 19, 2), repeat("r3", "Hana Ito", 24, "week", 3, 9), repeat("r4", "Tom Wells", 60, "month", 14, 3, { status: "paused" })];
   // Four makers with a share of what their product sells for: some owed, some paid in earlier years.
-  const makers: Array<[string, string, number]> = [["item-mug", "Wren Abara", 40], ["item-scarf", "Ines Moreau", 50], ["item-cardigan", "Theo Lindqvist", 35], ["item-napkins", "Hana Ito", 45]];
+  const makers: Array<[string, string, number]> = [["item-mug", "Wren Abara", 40], ["item-jumper", "Ines Moreau", 50], ["item-cardigan", "Theo Lindqvist", 35], ["item-napkins", "Hana Ito", 45]];
   for (const [i, [id, author, artistPct]] of makers.entries()) {
     const at = books.find((b) => b.id === id) as any;
     if (!at) continue;
@@ -131,7 +131,7 @@ export function busyRecords(records: any): any {
 }
 
 /** Product pages opened each day, by this shop's own products. */
-export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["scarf", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
+export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["jumper", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
 
 export const BUSY_DISCOUNTS = [
   { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-8), createdAt: at(30) },
@@ -164,7 +164,7 @@ export const BUSY_POSTS = ([
     results: status === "scheduled" ? {} : Object.fromEntries(places.map((x) => [x.id, status === "partly" && x === PIN ? { state: "failed", message: "Pinterest turned that down. Check the photo and the words, then try again." } : { state: "posted" }])) };
 });
 export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
-export const BUSY_REVIEWED = ["mug", "scarf", "mug", "print", "candle", "tins"];
+export const BUSY_REVIEWED = ["mug", "jumper", "mug", "print", "candle", "tins"];
 
 /** Settings filled in, for judging the Settings pages (`?busy=1`). */
 export const BUSY_SETTINGS = {
