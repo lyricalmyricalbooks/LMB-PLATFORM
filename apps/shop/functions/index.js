@@ -6464,6 +6464,12 @@ exports.tick = onScheduleReal(
     if (failed.length) console.error(`tick failed for ${failed.length} shop(s):`, failed.map(f => f.id).join(", "));
   });
 
+// A product photo as a JPG for places that don't take WebP (productPhoto.js; the product list link names them).
+exports.productPhoto = require("firebase-functions/v2/https").onRequest(
+  { memory: "512MiB", concurrency: 4, maxInstances: 4, timeoutSeconds: 30 },
+  require("./productPhoto").productPhoto({ bucket: () => sdk.storage().bucket(), sharp: () => require("sharp") }),
+);
+
 // The front door (the shared system, step 5; frontDoor.js): one Hosting site for every shop's address. Hosting sends it
 // the profile, each shop's published files and the storefront pages; it finds the shop by the address typed (the
 // platform's addresses/{host}) and answers with that shop's own. It reads only: addresses, records, shops/<id>/site/ and,
