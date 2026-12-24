@@ -10,6 +10,7 @@ import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveS
 import { takeHandOff } from "../waitlist/frontPage.js";
 import { MAX_FILE_BYTES, MAX_ROWS, keepFile, parseCsv, productsIn, withoutProducts } from "./bring.js";
 import { drawHome } from "./home.js";
+import { drawInvited, forgetInvite, invitedFrom, inviteWords } from "./invite.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { frenchWords, localizeJoin } from "./language.js";
 
@@ -67,6 +68,17 @@ const WEBSITE = (() => {
   try { sessionStorage.setItem("colophon-starter", JSON.stringify(picked)); } catch { /* still used on this page */ }
   return picked;
 })();
+
+// Opened from a shop's invite link (invite.js): who it is, once the platform has said, and `null` when it isn't a shop.
+const FROM = (() => { try { return invitedFrom(location.search, localStorage); } catch { return invitedFrom(location.search, null); } })();
+let invite;
+const inviteChange = () => (FROM && invite !== null ? { from: FROM } : {});
+const inviteRead = FROM ? api("GET", `/invite?from=${encodeURIComponent(FROM)}`).then((answer) => {
+  invite = answer.invite;
+  if (!invite) return;
+  drawInvited(document, invite.name, french);
+  drawSignIn();
+}).catch(() => { /* sign-up goes on; the invite is still saved with the answers */ }) : Promise.resolve();
 const websiteChange = () => (WEBSITE && !press?.design ? { look: WEBSITE.look, lookStyle: WEBSITE.lookStyle || "" } : {});
 
 // Test-shop preview (?preview=<testShopId>): walks the screens without calling sign-up or making a shop.
@@ -162,7 +174,7 @@ function drawCountry() {
   if (waiting) note.textContent = say(`Colophon isn't open in ${inSentence(code)} yet. We'll save your place and email you when it is.`, "Colophon n’est pas encore offert dans ce pays. Nous garderons votre place et vous écrirons dès l’ouverture.");
 }
 $("#country-change").addEventListener("click", () => { openCountry(); country.focus(); });
-country.addEventListener("change", () => { $("#country-error").hidden = true; answers.country = country.value; drawCountry(); remember(); });
+country.addEventListener("change", () => { $("#country-error").hidden = true; answers.country = country.value; drawCountry(); if (invite) drawSignIn(); remember(); });
 agree.addEventListener("change", () => { if (agree.checked) $("#agree-error").hidden = true; });
 /** True when the small print is settled; else says what is missing. */
 function printSettled() {
@@ -189,14 +201,18 @@ if (browserAdvice.fallback) {
 const emailForm = $("#email-form"), codeForm = $("#code-form");
 function drawSignIn() {
   $("#fine").hidden = signInOnly;
+  $("#invite-note").hidden = !invite || signInOnly;
+  for (const pill of document.querySelectorAll(".invited")) pill.hidden = signInOnly;
   $("#to-sign-in").textContent = signInOnly ? word("Start a shop") : word("Sign in");
   if (kept && !signInOnly) return;
   $("#in-title").textContent = signInOnly ? word("Sign in to your shop") : word("Start your shop");
   const days = Number.isInteger(plans?.trialDays) ? plans.trialDays : 14;
   $("#in-sub").textContent = signInOnly ? word("Use the email you signed up with.")
     : plans?.openingAvailable === false ? word("Save your answers now. Your free trial starts when your shop is made.")
-      : say(`Free for ${days} days. No card needed.`, `Gratuit pendant ${days} jours. Aucune carte requise.`);
+      : invite ? inviteWords({ offer: invite.offer, days, feeCents: plans?.fees?.[feeMoney()]?.feeCents ?? 0, currency: feeMoney(), french })
+        : say(`Free for ${days} days. No card needed.`, `Gratuit pendant ${days} jours. Aucune carte requise.`);
 }
+const feeMoney = () => (answers.country === "US" ? "USD" : "CAD");
 $("#to-sign-in").addEventListener("click", () => {
   signInOnly = main.dataset.at !== "in" || !signInOnly;
   $("#agree-error").hidden = true;
@@ -460,7 +476,7 @@ function finish(name) {
   return busy("name", $("#name-error"), async () => {
     const zone = shopZoneChoices(answers.country, press.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone).value;
     const change = {
-      plan: TRIAL_PLAN, ...websiteChange(), pressName: name, country: answers.country, language: press.language || (french ? "fr" : ""),
+      plan: TRIAL_PLAN, ...websiteChange(), ...inviteChange(), pressName: name, country: answers.country, language: press.language || (french ? "fr" : ""),
       timeZone: zone, ...answersFor(answers.kinds, answers.other, { withServices: bookedOpen }),
     };
     const save = async () => api("POST", "/press/setup", { pressId: press.pressId, draftVersion: await draftSync?.prepare(), ...change });
@@ -487,6 +503,7 @@ function finish(name) {
     }
     press = opened.press;
     if (KEPT) doneKeeping(localStorage, sessionStorage);
+    if (FROM) forgetInvite(localStorage);
     if (opened.shop?.status === "later") return showLater();
     if (opened.shop?.status === "soon") return showSoon();
     return making();
@@ -661,6 +678,8 @@ async function carryOn(chosen) {
   if (press.status === "open") return goInside(press.shopId, press.openUrl);
   if (press.status === "opening") { fillAnswers(); return making(); }
   if (press.status !== "setup") return location.assign(ACCOUNT_PAGE);
+  // Saved at once, so the shop that sent the invite sees it was opened. It changes none of the answers.
+  if (FROM && !PREVIEW_SHOP && press.from !== FROM) inviteRead.then(() => (invite ? api("POST", "/press/setup", { pressId: press.pressId, from: FROM }) : null)).catch(() => {});
   await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const answered = fillAnswers();

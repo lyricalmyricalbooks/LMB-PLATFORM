@@ -1,0 +1,36 @@
+/* Settings › Refer a shop (ReferShop.tsx): the lilac invite tile, the next bill on mint, then the shops invited. Tokens only. */
+.rf { display: grid; gap: 16px; }
+.rp .rf-say { margin: 14px 0 28px; max-width: 17ch; font: 600 34px/1.12 var(--rp-font-body); letter-spacing: -.04em; text-wrap: balance; }
+.rf-link { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 6px 6px 6px 18px; border-radius: 99px; background: var(--rp-surface); color: var(--rp-text); }
+.rf-address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 15px/1.3 var(--rp-font-body); user-select: all; }
+.rf-more { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 -8px 18px; }
+.rf-more :is(a, button) { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 14px/1.3 var(--rp-font-body); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.rf-more :is(a, button):hover { text-decoration: underline; text-underline-offset: 4px; }
+.rp .rf-invite .rp-btile-media { flex: 0 0 25%; }
+.rf-art { display: grid; place-items: center; width: 100%; }
+.rf-art .rp-tileart { width: 100%; max-width: 200px; height: auto; }
+.rf-bill { display: grid; gap: 10px; margin: auto 0 0; padding-top: 20px; }
+.rf-bill > div { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 1.4; }
+.rf-bill dt { min-width: 0; overflow-wrap: anywhere; }
+.rf-bill dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp .rf-later { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+.rp:not(.studio-editor) .rf-title { margin: 0; padding: 24px 24px 4px; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -.01em; text-transform: none; }
+.rf-list { margin: 0; padding: 2px 24px 8px; list-style: none; }
+.rf-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rp-divider); }
+.rf-list li:last-child { border-bottom: 0; }
+.rp .rf .rp-state[data-inline] { padding: 12px 24px 20px; }
+.rf-name { display: grid; gap: 2px; min-width: 0; }
+.rf-name strong { font-weight: 600; overflow-wrap: anywhere; }
+.rf-name em { font-style: normal; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+
+@media (max-width: 767px) {
+  .rf { gap: 12px; }
+  .rp .rf-say { max-width: none; font-size: 28px; }
+  .rp .rf-invite .rp-btile-media { display: none; }
+  .rp .rf .rp-state[data-inline] { padding: 10px 16px 14px; }
+  .rp .rf-title { padding: 20px 16px 2px; }
+  .rf-list { padding: 2px 16px 6px; }
+  .rf-list li { grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; }
+  .rf-list li > .rp-steps { grid-column: 1 / -1; }
+  .rf-list .rp-steps-bar { width: 100%; }
+}

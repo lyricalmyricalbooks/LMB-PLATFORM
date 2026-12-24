@@ -26,6 +26,7 @@ import { statusSummary } from "../status/summary.js";
 import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js";
 import { seedRoom } from "./seedRoom.js";
 import { inboxPage } from "../demo/practiceServices.js";
+import { inviteDoor } from "../signup/inviteDoor.js";
 
 const PLATFORM_INBOX = {
   intro: "Every email the platform itself sends lands here instead of anyone's mailbox: sign-in links, waitlist invites, trial and billing notices, support answers and the rest. These are the real emails a press would get. Nothing leaves this computer.",
@@ -322,6 +323,11 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
         answer.body.url = `/walkthrough/card?session=${encodeURIComponent(session)}&shop=${encodeURIComponent(body?.shopId ?? "")}`;
       }
       return send(response, answer.status, answer.body);
+    }
+
+    if (pathname.startsWith("/from/")) {
+      const { status, headers } = inviteDoor({ method: request.method, path: pathname });
+      return send(response, status, "", TYPES[".html"], headers);
     }
 
     // The pretend upload link for a kept product file (18.7): the real one is a signed link to the platform's bucket.

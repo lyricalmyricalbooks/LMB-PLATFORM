@@ -204,7 +204,7 @@ export function liveConfig(file, text, { api, app }) {
 
 /** The addresses the platform's server answers: the same list as waitlist/firebase.json (build.test.js keeps them in step). The two
  *  sign-in ones are where an owner's own Claude or ChatGPT looks up how to connect (services/helper/ownAi.js). */
-export const SERVER_PATHS = Object.freeze(["/api/**", "/.well-known/oauth-protected-resource/**", "/.well-known/oauth-authorization-server/**", "/tips/off", "/checkup/off"]);
+export const SERVER_PATHS = Object.freeze(["/api/**", "/.well-known/oauth-protected-resource/**", "/.well-known/oauth-authorization-server/**", "/tips/off", "/checkup/off", "/from/**"]);
 
 /** firebase.json for the built site. The /api addresses go to the server only when it is live (`api`). */
 export function firebaseJson({ api, app, designer = false, demo = false }) {
