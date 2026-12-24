@@ -395,6 +395,8 @@ export function productPageCss(design: any): string {
     + `${S} .fm-pdp-cta[data-icons="2"]{grid-template-columns:minmax(0,1fr) 52px 52px;}`
     + `${S} .fm-pdp-cta>*{min-width:0;}`
     + `${S} .fm-pdp-cta>.fm-pdp-qty{grid-column:1/-1;justify-self:start;}`
+    // Style › Product page › "Quantity beside the button on phones" (24 December 2026).
+    + (d?.pdpQtyBesideCta === true ? `${S} .fm-pdp-cta:not([data-icons="1"],[data-icons="2"]):has(>.fm-pdp-qty){grid-template-columns:auto minmax(0,1fr);gap:12px;}${S} .fm-pdp-cta:not([data-icons="1"],[data-icons="2"])>.fm-pdp-qty{grid-column:auto;}` : "")
     + `}`;
   // Thumbnails that fill the strip edge to edge (pdpThumbFill, on by default): ThumbStrip measures the strip
   // and sets data-fill, --thumb-cols and --thumb-h (thumbStrip.ts). Each thumbnail takes an equal share of
@@ -606,7 +608,7 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}${Q} .fm-pdp-panel > button{padding-inline:0;font-size:1em;font-weight:500;${plain}}`
         + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;top:var(--fm-header-offset, 0px);}}`
         + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:28px;}${Q} .fm-pdp-info{padding:0 ${side};}}`
-        + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;}}`;
+        + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;grid-template-columns:minmax(0,1fr);}}`;
     }
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`

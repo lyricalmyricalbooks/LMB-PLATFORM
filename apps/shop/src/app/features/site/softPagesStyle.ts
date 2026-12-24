@@ -336,7 +336,7 @@ function filterDrawerCss(): string {
 
 /** The full-screen phone menu (MobileStorefrontNav.tsx PhonePanelMenu) and the big Shop drop-down (NavDropdown.tsx). */
 function menusCss(): string {
-  const M = "[data-fm-store].fm-menu-panel:not(#fm-soft)";
+  const M = "[data-fm-store].fm-menu-panel:not([data-plain]):not(#fm-soft)";
   const L = `${M} .fm-menu-panel-links`;
   const D = "[data-fm-store][data-nav-mega]:not(#fm-soft)";
   return [

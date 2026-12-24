@@ -207,7 +207,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   const showDeliveryNote = design.cartDrawerShowDeliveryNote ?? true;
   const showArrow = design.cartDrawerShowCheckoutArrow ?? true;
   const backdropBlur = design.cartDrawerBackdropBlur ?? true;
-  const qtyStyle = design.cartDrawerQtyStyle === "pill" ? "pill" : "boxes";
+  const qtyStyle = ["pill", "line"].includes(design.cartDrawerQtyStyle) ? design.cartDrawerQtyStyle : "boxes";
   const removeAsIcon = design.cartDrawerRemoveStyle === "icon";
   const showSaveForLater = saveForLaterOn(design);
   // Style › Cart drawer › Book rows › Sale savings (off by default): display only, the server prices the order.
@@ -545,7 +545,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
 
                 {askTerms && <CartTermsAgree ref={termsBox} design={design} policies={(settings as any)?.policies} agreed={agreedTerms}
                   showError={termsError} onChange={agreeTerms} onLinkClick={() => setIsCartOpen(false)} />}
-                <ExpressCheckoutBar
+                {design.cartDrawerShowExpress !== false && <ExpressCheckoutBar
                   design={design}
                   stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
                   hostedSquare={Boolean((settings as any)?.payments?.square?.enabled)}
@@ -561,7 +561,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                     setIsCartOpen(false);
                     navigate("/checkout?express=1");
                   }}
-                />
+                />}
                 <button onClick={goCheckout} className="fm-bag-cta w-full flex items-center justify-center gap-3">
                   {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
                 </button>

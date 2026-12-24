@@ -151,7 +151,7 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${t} .fm-footer-rule{border:0;}`
         + `${t} .fm-footer-bar{padding:64px 0 40px;}${t} .fm-footer-legal.fm-footer-bar{padding:32px 0 0;}`
         + `${t} .fm-footer-copy{font-size:15px;letter-spacing:0;text-transform:none;opacity:.86;}`
-        + `${phone}{${t} .fm-footer-signup h3{font-size:${Math.round(size * .6875)}px;}${t} .fm-footer-groups{margin-top:64px;}${t} .fm-footer-bar{padding-bottom:32px;}}`;
+        + `${phone}{${t} .fm-footer-signup h3{font-size:${Math.round(size * .6875)}px;}${t} .fm-footer-groups{margin-top:64px;gap:40px 48px;}${t} .fm-footer-bar{padding-bottom:32px;}}`;
     }
     default:
       return "";
