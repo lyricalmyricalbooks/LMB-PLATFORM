@@ -8,6 +8,7 @@ import { Package } from "lucide-react";
 import type { CartItem } from "../../CartContext";
 import { regionProps } from "./storefrontRegions";
 import { bundleComponents } from "./promotions";
+import { everyWith } from "./extras/pdp-repeat/repeatSay";
 import { componentsSummary } from "./orderLineNotes";
 import { linePreorderNote, formatReleaseDate, type bagPreorder } from "./preorder";
 import { designNumber } from "./designNumber";
@@ -57,6 +58,7 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
               <div className="min-w-0">
                 <p className="fm-co-line-title">{item.title}</p>
                 {item.variantName && <p className="fm-co-line-meta">{item.variantName}</p>}
+                {item.repeat && <p className="fm-co-line-meta">{everyWith(c, item.repeat)}</p>}
                 {(item.addOns || []).map(addOn => (
                   <p key={addOn.id} className="fm-co-line-meta">{c("cartAddOnLine", { label: addOn.label })}{addOn.text ? ` ${c("cartAddOnText", { text: addOn.text })}` : ""}</p>
                 ))}

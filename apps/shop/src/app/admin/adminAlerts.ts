@@ -4,7 +4,7 @@ import { labelRefundProblems } from "./labelRefunds";
 import { currentRows } from "./emailLogDisplay";
 import { describeBackup, type BackupRecord } from "./backupStatus";
 import { waitingPreorderLines, preorderClockStart } from "../features/site/preorder";
-import { CONTINUE_WITH_STRIPE, needsLine, type PlatformPaymentsAnswer } from "./platformPayments";
+import { CONTINUE_WITH_STRIPE, dueDateText, needsLine, type PlatformPaymentsAnswer } from "./platformPayments";
 import { providerName } from "./providerWords";
 import { US_SHOP } from "./moneySign";
 import type { PlatformPlan } from "./platformPlan";
@@ -194,14 +194,14 @@ export function backupAlert(record: BackupRecord | undefined, now = Date.now()):
 export function checkFailedAlert(failedParts: string[]): AdminAlert | null {
   if (!failedParts.length) return null;
   return { id: "alerts-check-failed", tone: "warning", title: "Couldn't finish checking for problems",
-    detail: `The alerts could not read ${failedParts.join(" and ")}, so a payment, dispute or backup problem may not be shown. Check your connection and try again.`, orderIds: [], action: "retry" };
+    detail: `The alerts could not read ${failedParts.join(" and ")}, so a problem there may not be shown. Check your connection and try again.`, orderIds: [], action: "retry" };
 }
 
 // Alerts from the saved store settings (not orders): test mode left on refuses real cards.
 export function settingsAlerts(settings: any): AdminAlert[] {
   if (settings?.payments?.testMode !== true) return [];
-  return [{ id: "test-mode", tone: "warning", title: "Test mode is on — real cards are refused",
-    detail: `Checkout only accepts ${providerName()}/PayPal test payments and orders are marked as tests. Switch it off in Settings › Payments before selling.`, orderIds: [], action: "payments" }];
+  return [{ id: "test-mode", tone: "warning", title: "Test mode is on, so real cards are refused",
+    detail: `Customers can't pay you yet, and every order is marked as a test. Switch it off before you sell.`, orderIds: [], action: "payments" }];
 }
 
 // The inventory app link (systemStatus/inventoryLink, written by functions inventoryLinkSweep): only
@@ -212,7 +212,18 @@ export function settingsAlerts(settings: any): AdminAlert[] {
  * missing changes. Nothing for Square, or when the account couldn't be read.
  */
 export function cardAccountAlert(answer: PlatformPaymentsAnswer | null | undefined): AdminAlert | null {
-  if (!answer || answer.provider === "square" || answer.pastDue !== true) return null;
+  if (!answer || answer.provider === "square") return null;
+  // Not late yet: say so while there is still time. Only for an account that already takes cards; before that, Set up
+  // your shop asks for the same details.
+  if (answer.pastDue !== true) {
+    const line = answer.chargesEnabled === true ? needsLine(answer) : null;
+    if (!line) return null;
+    return {
+      id: "card-account-needs", tone: "warning", title: answer.deadline ? `Stripe needs details by ${dueDateText(answer.deadline)}` : "Stripe needs a few details", // Stripe shops only
+      detail: `${line} Send them in time so your payments aren't paused. Open Payments and press ${CONTINUE_WITH_STRIPE}.`,
+      orderIds: [], key: [...(answer.needs ?? []).map((n) => n.words), answer.deadline || ""].join("|"), action: "cardAccount",
+    };
+  }
   const late = (answer.needs ?? []).filter((n) => n.pastDue).map((n) => n.words);
   return {
     id: "card-account-past-due",

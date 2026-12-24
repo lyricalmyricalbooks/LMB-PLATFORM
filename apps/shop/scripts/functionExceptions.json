@@ -11,10 +11,6 @@
     "reason": "Optional email automation",
     "disposition": "deferred"
   },
-  "functions/productSubscriptions.js": {
-    "reason": "Recurring product purchases awaiting integration",
-    "disposition": "deferred"
-  },
   "functions/shopperDsr.js": {
     "reason": "Shopper privacy requests awaiting integration",
     "disposition": "requires-integration"

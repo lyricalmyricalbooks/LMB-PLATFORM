@@ -199,6 +199,7 @@ export const SETUP_QUESTIONS: ReadonlyArray<{ id: string; question: string }> = 
  */
 const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   orders: "Every order in one list: who bought what, what's paid, and what's left to pack and send.",
+  repeats: "Things people have sent every few weeks, and what to pack this week.",
   customers: "Everyone who buys from you, what they bought and who comes back.",
   discounts: "Discount codes and sales, set to start and end when you choose.",
   giftCards: "Gift cards shoppers buy from your website, and ones you give away.",
@@ -225,6 +226,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   [SETTINGS_ITEM_PREFIX + "security"]: "Two-step sign-in and who has signed in to your shop.",
   [SETTINGS_ITEM_PREFIX + "data"]: "Back up and download your shop, answer privacy requests and see problems shoppers hit.",
   [SETTINGS_ITEM_PREFIX + "move"]: "Bring your products, customers, orders, codes and posts over from an old shop.",
+  [SETTINGS_ITEM_PREFIX + "questions"]: "Ask for a delivery day, a name to engrave or how to wrap it while someone pays.",
   [SETTINGS_ITEM_PREFIX + "accounts"]: "Choose what customers can do and see once they sign in.",
   [SETTINGS_ITEM_PREFIX + "refer"]: "Invite another shop with your own link, and you both get a free month.",
   [SETTINGS_ITEM_PREFIX + "close"]: "Download everything, then close your shop. You have 90 days to change your mind.",

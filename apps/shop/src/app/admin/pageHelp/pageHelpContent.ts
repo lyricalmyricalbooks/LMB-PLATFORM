@@ -48,7 +48,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Anything in your shop that needs you, most urgent first. When nothing does, it says All clear.",
     parts: [
       { title: "The list", text: "Each alert says what's wrong and has a button that takes you straight to the fix.", at: ["All clear", "$.rp-alerts-page"] },
-      { title: "Hide for now", text: "Seen it and dealing with it later? Hide it; it comes back if the problem is still there." },
+      { title: "Hide an alert", text: "It hides on every device. An urgent one comes back the next day, others after a week, if still needed." },
       { title: "The count in the top bar", text: "The number beside the bell is how many alerts are waiting, on every page.", at: ["$.rp-alerts-pill"] },
     ],
   },
@@ -86,6 +86,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
       { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
+    ],
+  },
+  repeats: {
+    intro: "People who get something again and again. Each delivery is charged by itself and lands in Orders like any other.",
+    parts: [
+      { title: "Next 7 days", text: "What to pack each day. On the day, the orders are made at seven in the morning.", at: ["Next 7 days"] },
+      { title: "Card didn't go through", text: "We write to them and try again a few times. After that it waits for a new card.", at: ["Card didn't go through"] },
+      { title: "Each person", text: "The dots show how many went out and when the next one goes. More lets you skip, pause or stop it.", at: ["$.rd-rows"] },
+      { title: "Turning it on", text: "Open a product and switch on repeat deliveries. Shoppers then choose how often.", at: ["Choose a product"] },
     ],
   },
   customers: {
@@ -413,6 +422,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Accounts", text: "Opens or closes accounts on your website. They sign in with a code we email them, or with Google.", at: ["Accounts"] },
       { title: "On an order, customers can", text: "What they may do without writing to you. Asking to cancel or return changes nothing until you say yes.", at: ["On an order, customers can"] },
       { title: "In their account, show", text: "The extra parts of the page. Turn one off and it's gone for everyone.", at: ["In their account, show"] },
+    ],
+  },
+  "settings/questions": {
+    intro: "Ask for what you need while someone pays: the day it should arrive, a name to engrave, how to wrap it.",
+    parts: [
+      { title: "You ask", text: "Your questions, in the order they're asked. Press one to change it, or More to move or delete it.", at: ["You ask"] },
+      { title: "Ask something new", text: "Pick the kind of answer you need. Every question can be asked for all orders or only for some products.", at: ["Ask something new"] },
+      { title: "At your checkout", text: "How it reads to a shopper. Answers show on the order, its packing slip and the emails.", at: ["At your checkout"] },
     ],
   },
   "settings/refer": {
