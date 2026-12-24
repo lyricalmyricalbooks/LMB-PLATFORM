@@ -1,0 +1,156 @@
+/* Tax & Bookkeeping › Expenses and receipts (round two, 24 December 2026). Colours are the admin's tokens only (riso/adminThemes.css). */
+.rp-board.rp-ex-top > .rp-ex-side { grid-column: auto; }
+.rp-ex-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rp-ex-side > .rp-btile { min-height: 0; }
+.rp-ex-side > .rp-ex-drop { flex: 1; }
+.rp-ex-foot { margin-top: auto; padding-top: 18px; }
+.rp-ex-goes .rp-ex-foot .rp-btn { border-color: transparent; background: var(--rp-surface-2); }
+
+/* Where the money goes */
+.rp-ex-key { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.rp-ex-key i { width: 3px; height: 12px; border-radius: 2px; background: var(--rp-text); }
+.rp-ex-total { margin: 10px 0 0; font-size: 16px; line-height: 1.3; }
+.rp-ex-total b { font-size: clamp(28px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rp-ex-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 28px; margin: 14px -8px 0; padding: 0; list-style: none; }
+.rp-ex-bars > li { min-width: 0; }
+.rp-ex-bars > li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; width: 100%; padding: 6px 8px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; }
+.rp-ex-bars button { cursor: pointer; }
+.rp-ex-bars button:hover, .rp-ex-bars button[aria-pressed="true"] { background: var(--rp-surface-2); }
+.rp-ex-bars b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-ex-bars small { margin-left: 6px; font-size: 13px; color: var(--rp-text-muted); white-space: nowrap; }
+.rp-ex-bars small[data-over] { color: var(--rp-chart-apricot); font-weight: 600; }
+.rp-ex-track { position: relative; grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--rp-surface-inset); }
+.rp-ex-track i { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 5px; background: color-mix(in srgb, var(--rp-chart-apricot) 58%, var(--rp-surface)); }
+.rp-ex-track[data-over] i { background: var(--rp-chart-apricot); }
+.rp-ex-track u { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--rp-text); }
+
+/* Drop a receipt */
+.rp-ex-drop { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 26px 24px; text-align: center; }
+.rp-ex-dropbtn { display: grid; justify-items: center; gap: 12px; padding: 4px 12px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rp-ex-dropbtn > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--rp-surface); color: var(--rp-text); }
+.rp-ex-dropbtn b { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.rp-ex-dropbtn:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.rp-ex-drop p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.rp-ex-drop .rp-mo-link { display: inline; min-height: 0; font-size: 14px; text-align: center; }
+.rp-ex-drop[data-over] { box-shadow: inset 0 0 0 3px var(--rp-chart-sky); }
+
+/* The rows every tab shares */
+.rp-ex-list { margin: 0; padding: 0 24px; list-style: none; }
+.rp-ex-row { display: grid; grid-template-columns: 40px minmax(0, 1.35fr) minmax(0, 1.25fr) minmax(110px, auto) 34px; gap: 6px 14px; align-items: center; min-height: 66px; padding: 10px 0; }
+.rp-ex-row + .rp-ex-row { border-top: 1px solid var(--rp-divider); }
+.rp-ex-row[data-tall] { min-height: 78px; }
+.rp-ex-row[data-inside] { padding-left: 22px; }
+.rp-ex-row > .rp-sr-save { grid-column: 2 / -1; }
+.rp-ex-what { min-width: 0; }
+.rp-ex-what b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rp-ex-what small { display: block; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
+.rp-ex-mid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; font-size: 13.5px; line-height: 1.35; color: var(--rp-text-muted); }
+.rp-ex-tag { padding: 4px 10px; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font-size: 13px; font-weight: 600; }
+.rp:not(.studio-editor) .rp-listcard .rp-ex-mid > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .rp-listcard .rp-ex-mid > .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.rp-ex-sum { text-align: right; }
+.rp-ex-sum b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-ex-sum small { font-size: 13px; color: var(--rp-text-muted); }
+.rp-ex-row[data-tall] .rp-ex-sum b { font-size: 16px; letter-spacing: -0.02em; }
+.rp-ex-pile { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rp-ex-pile svg { display: inline-block; vertical-align: -2px; color: var(--rp-text-muted); transition: transform 0.15s ease; }
+.rp-ex-pile[aria-expanded="true"] svg { transform: rotate(180deg); }
+.rp-ex-more { padding: 12px 24px 14px; }
+.rp-ex-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 24px 6px; }
+.rp:not(.studio-editor) .rp-listcard .rp-ex-lead > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp-ex-lead p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.rp-ex-only { margin: 14px 24px 0; }
+.rp-ex-only button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font: 600 13px/1.2 var(--rp-font-body); cursor: pointer; }
+.rp-ex-only button:hover { background: var(--rp-surface-inset); }
+
+/* A little drawing of the receipt: solid when it is kept, dashed when it is missing, faint when none is needed */
+.rp-ex-slip { position: relative; display: grid; align-content: start; gap: 4px; width: 34px; height: 42px; margin-inline: 3px; padding: 8px 6px 0; border: 2px solid var(--rp-border); border-radius: 5px 5px 2px 2px; background: var(--rp-surface); }
+.rp-ex-slip i { height: 3px; border-radius: 2px; background: var(--rp-border); }
+.rp-ex-slip i:last-child { width: 60%; }
+.rp-ex-slip[data-missing] { border-style: dashed; border-color: color-mix(in srgb, var(--rp-chart-apricot) 62%, var(--rp-surface)); background: color-mix(in srgb, var(--rp-tile-apricot) 26%, var(--rp-surface)); }
+.rp-ex-slip[data-missing] i { background: color-mix(in srgb, var(--rp-chart-apricot) 30%, var(--rp-surface)); }
+.rp-ex-slip[data-none] { border-color: var(--rp-surface-inset); }
+.rp-ex-slip[data-none] i { background: var(--rp-surface-inset); }
+/* More of the same behind it: only the edges that show. */
+.rp-ex-slip[data-pile]::before { content: ""; position: absolute; top: -6px; right: -6px; width: 28px; height: 34px; border: solid var(--rp-border); border-width: 2px 2px 0 0; border-radius: 0 6px 0 0; }
+.rp-ex-slip[data-big] { width: 74px; height: 92px; padding: 18px 14px 0; gap: 8px; }
+.rp-ex-slip[data-big] i { height: 5px; }
+.rp-ex-sliplink { display: block; border-radius: 6px; }
+.rp-ex-sliplink:hover .rp-ex-slip { border-color: var(--rp-text); }
+
+/* Logged twice? */
+.rp-ex-twice { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; margin: 14px 16px 4px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--rp-tile-apricot) 34%, var(--rp-surface)); color: var(--rp-text); }
+.rp-ex-twicepic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rp-surface); }
+.rp-ex-twice .rp-ex-what small { color: var(--rp-text); }
+.rp-ex-twiceacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp:not(.studio-editor) .rp-ex-twice .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); }
+
+/* Windows */
+.rp-ex-limits { display: grid; }
+.rp-ex-limits > label { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; align-items: center; min-height: 60px; padding: 8px 0; }
+.rp-ex-limits > label + label { border-top: 1px solid var(--rp-divider); }
+.rp-ex-limits b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.rp-ex-limits small { font-size: 13px; color: var(--rp-text-muted); }
+.rp-ex-limits > .rp-field { margin-top: 14px; }
+.rp-ex-money { position: relative; }
+.rp-ex-money .rp-input { width: 100%; padding-right: 50px; }
+.rp-ex-money i { position: absolute; top: 50%; right: 13px; font-size: 13px; font-style: normal; color: var(--rp-text-muted); transform: translateY(-50%); pointer-events: none; }
+.rp-ex-go { display: grid; justify-items: center; gap: 6px; padding: 12px 0 6px; text-align: center; }
+.rp-ex-go > .rp-field { justify-self: stretch; margin-bottom: 10px; }
+.rp-ex-go > strong { margin-top: 14px; font-size: 28px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rp-ex-go > b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.rp-ex-go > small { font-size: 13.5px; color: var(--rp-text-muted); }
+.rp-ex-goacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.rp-ex-goacts p { flex-basis: 100%; margin: 4px 0 0; font-size: 13.5px; color: var(--rp-text-muted); }
+.rp-ex-godone { margin: 26px 0; font-size: 15px; }
+.rp:not(.studio-editor) .rp-ex-sub { margin: 8px 0 0; font: 600 15px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.rp-ex-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+.rp-ex-answer { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; }
+.rp-ex-answer b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-ex-years { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rp-ex-years caption { padding-bottom: 6px; font-size: 13px; text-align: left; color: var(--rp-text-muted); }
+.rp-ex-years :is(th, td) { padding: 9px 14px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.rp-ex-years :is(th, td):first-child { text-align: left; }
+.rp-ex-years thead th { font-size: 13px; color: var(--rp-text-muted); }
+.rp-ex-years tbody tr { border-top: 1px solid var(--rp-divider); }
+.rp-ex-years .rp-input { width: 130px; text-align: right; }
+.rp-ex-own { margin: 0; }
+.rp-lx-kept { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--rp-surface-2); font-size: 14px; }
+.rp-lx-kept span { min-width: 0; overflow-wrap: anywhere; }
+:is(.rp-ex-bars button, .rp-ex-dropbtn, .rp-ex-pile, .rp-ex-only button, .rp-ex-sliplink):focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; }
+
+/* In a side panel: no second margin, three columns at every width */
+.rp-ex-lead[data-side] { justify-content: flex-start; padding: 0 0 6px; }
+.rp-ex-list:has(> [data-side]) { padding: 0; }
+.rp-ex-row[data-side] { grid-template-columns: 40px minmax(0, 1fr) auto; }
+/* A card shown in the panel: the panel has its title, so only what is in it */
+.rp:not(.studio-editor) .rp-ex-panel :is(.rp-card, .rp-card-head, .rp-card-body) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.rp-ex-panel .rp-card-heading { display: none; }
+.rp-ex-panel .rp-money-gap-row { flex-wrap: wrap; align-items: flex-start; }
+.rp-ex-panel .rp-money-gap-main { flex: 1 1 0; }
+.rp-ex-panel .rp-money-gap-meta { overflow: visible; white-space: normal; -webkit-line-clamp: none; }
+.rp-ex-panel .rp-money-gaps .rp-money-gap-row .rp-money-line-actions { flex: 1 0 100%; padding-left: 52px; }
+.rp-ex-panel .rp-money-pending { margin-top: 18px; }
+.rp-ex-panel .rp-money-pending li { padding-inline: 0; }
+
+@media (max-width: 1099px) { .rp-ex-side { flex-direction: row; } .rp-ex-side > * { flex: 1 1 0; } }
+@media (max-width: 767px) {
+  .rp-ex-side { flex-direction: column; gap: 12px; }
+  .rp-ex-side > * { flex: none; }
+  .rp-ex-side > .rp-ex-drop { flex: none; }
+  .rp-ex-drop { grid-auto-flow: row; padding: 20px 18px; }
+  .rp-ex-list { padding: 0 16px; }
+  .rp-ex-row, .rp-ex-row[data-tall] { grid-template-columns: 40px minmax(0, 1fr) auto 34px; gap: 4px 12px; padding: 12px 0; }
+  .rp-ex-row[data-side] { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .rp-ex-row:not([data-side]) > :nth-child(3) { grid-column: 2 / -1; grid-row: 2; }
+  .rp-ex-row > .rp-ex-sum { grid-column: 3; grid-row: 1; }
+  .rp-ex-row > :nth-child(5) { grid-column: 4; grid-row: 1; }
+  .rp-ex-row[data-inside] { padding-left: 10px; }
+  .rp-ex-twice { grid-template-columns: 40px minmax(0, 1fr); margin-inline: 10px; }
+  .rp-ex-twiceacts { grid-column: 2; }
+  .rp-ex-lead, .rp-ex-more { padding-inline: 16px; }
+  .rp-ex-only { margin-inline: 16px; }
+  .rp-ex-limits > label { grid-template-columns: minmax(0, 1fr) 128px; }
+}
+@media (pointer: coarse) { .rp-ex-pile, .rp-ex-only button { min-height: var(--rp-touch, 44px); } }
+@media (prefers-reduced-motion: reduce) { .rp-ex-pile svg { transition: none; } }

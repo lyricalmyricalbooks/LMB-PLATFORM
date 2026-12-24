@@ -1,10 +1,12 @@
 // A small icon for a cost, picked from its category's words, so a list of costs can be scanned: post, print, software, travel…
 // Decoration only: the category is always written beside it, and an unknown one gets the receipt.
-import { Car, CreditCard, Factory, Gift, Globe, Landmark, Megaphone, Package, Paperclip, ReceiptText, Store, Truck, Users, type LucideIcon } from "lucide-react";
+import { Car, CreditCard, Factory, Gift, Globe, Landmark, Megaphone, Package, Paperclip, ReceiptText, Store, Truck, Users, Wrench, type LucideIcon } from "lucide-react";
 
 const ICONS: Array<[RegExp, LucideIcon]> = [
   [/ship|post|freight|courier|deliver/i, Truck],
   [/packag/i, Package],
+  [/rent|studio|utilit/i, Store],
+  [/equipment|tool/i, Wrench],
   [/print|production|material|manufactur|making|ingredient/i, Factory],
   [/bank|card|processing|payment fee|interest/i, CreditCard],
   [/software|website|hosting|domain|subscription|internet|phone/i, Globe],

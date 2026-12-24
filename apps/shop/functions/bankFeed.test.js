@@ -76,7 +76,7 @@ function build({ door = fakeDoor(), role = "admin", url = URL_ } = {}) {
 describe("bank feed on the shop's server", () => {
   test("without the door the page says it is opening soon, and nothing is asked", async () => {
     const w = build({ url: "" });
-    expect((await w.ask("status")).body).toEqual({ available: false, addOn: { on: false, price: "", extraPrice: "", included: 2 }, banks: [], checkedAt: "", waiting: [], matches: [] });
+    expect((await w.ask("status")).body).toEqual({ available: false, addOn: { on: false, price: "", extraPrice: "", included: 2 }, banks: [], checkedAt: "", waiting: [], matches: [], accounts: [], lines: [] });
     expect(w.door.state.calls).toEqual([]);
   });
 
@@ -174,5 +174,90 @@ describe("bank feed on the shop's server", () => {
     expect(on.platformBankFeedUrl).toBe("https://platform.example/api/bank-feed");
     expect(usesPlatformServices(on)).toBe(true);
     expect(readShopConfig({ GCLOUD_PROJECT: "lmb-test-shop", PLATFORM_BANK_FEED_URL: "http://plain.example" }).platformBankFeedUrl).toBe("");
+  });
+});
+
+describe("bank files, with no bank connected and nothing to pay", () => {
+  const account = { name: "Chequing", kind: "everyday", currency: "CAD" };
+  const l = (date, cents, name = "EXAMPLE") => ({ date, cents, name });
+  const file = [l("2026-11-02", 10000, "DEPOSIT"), l("2026-11-05", -450, "COFFEE"), l("2026-11-05", -450, "COFFEE")];
+  const balanceOf = (body, id) => {
+    const a = body.accounts.find((x) => x.id === id);
+    return a.start.cents + body.lines.filter((x) => x.accountId === id && x.date > a.start.date).reduce((t, x) => t + x.cents, 0);
+  };
+
+  test("a file's lines wait to be sorted, the platform is never asked, and looking first saves nothing", async () => {
+    const w = build({ url: "" });
+    expect((await w.ask("addFile", { account, lines: file, preview: true })).body).toEqual({ fresh: 3, already: 0, tooOld: 0 });
+    expect(w.db.col("bankFeed").size).toBe(0);
+    const body = (await w.ask("addFile", { account, lines: file, said: { date: "2026-11-05", cents: 59100 } })).body;
+    expect(body.waiting).toHaveLength(3);
+    expect(body.accounts[0]).toMatchObject({ name: "Chequing", kind: "everyday", start: { date: "2026-11-01", cents: 50000 }, said: { date: "2026-11-05", cents: 59100 } });
+    expect(balanceOf(body, body.added.accountId)).toBe(59100);
+    expect(w.door.state.calls).toEqual([]);
+  });
+
+  test("the same line never comes in twice, even with other words, and two alike on one day both stay", async () => {
+    const w = build({ url: "" });
+    const id = (await w.ask("addFile", { account, lines: file })).body.added.accountId;
+    const again = (await w.ask("addFile", { account: { id }, lines: [l("2026-11-02", 10000, "Deposit at branch 12"), ...file.slice(1), l("2026-11-05", -450, "BAKERY"), l("2026-11-09", -900, "PAPER")] })).body;
+    expect(again.added).toMatchObject({ fresh: 2, already: 3 });
+    expect(again.waiting.map((x) => x.name).sort()).toEqual(["BAKERY", "COFFEE", "COFFEE", "DEPOSIT", "PAPER"]);
+    expect((await w.ask("addFile", { account, lines: file })).body.error).toContain("already have an account called Chequing");
+  });
+
+  test("an older file moves the start back and today's balance stays; a line the bank doesn't have shows as a difference", async () => {
+    const w = build({ url: "" });
+    const id = (await w.ask("addFile", { account, lines: file, said: { date: "2026-11-05", cents: 59100 } })).body.added.accountId;
+    const body = (await w.ask("addFile", { account: { id }, lines: [l("2026-10-10", -2000, "INK")] })).body;
+    expect(body.accounts[0].start).toEqual({ date: "2026-10-09", cents: 52000 });
+    expect(balanceOf(body, id)).toBe(59100);
+    const told = (await w.ask("account", { accountId: id, said: { date: "2026-11-06", cents: 59550 } })).body;
+    expect(told.accounts[0].said.cents - balanceOf(told, id)).toBe(450);
+    const fixed = (await w.ask("removeLine", { lineId: told.lines.find((x) => x.cents === -450).id })).body;
+    expect(balanceOf(fixed, id)).toBe(59550);
+  });
+
+  test("lines let go after 400 days are counted inside the start and can't come back", async () => {
+    const w = build({ url: "" });
+    w.clock.now = Date.parse("2026-11-13T16:00:00Z");
+    const first = (await w.ask("addFile", { account, lines: file, said: { date: "2026-11-05", cents: 59100 } })).body;
+    const id = first.added.accountId;
+    await w.ask("decide", { matches: first.waiting.map((x) => ({ lineId: x.id, kind: "personal", ref: "" })) });
+    w.clock.now = Date.parse("2027-12-20T16:00:00Z");
+    const later = (await w.ask("addFile", { account: { id }, lines: [l("2027-12-01", 700, "SALE")] })).body;
+    const after = (await w.ask("status")).body;
+    expect(later.added.fresh).toBe(1);
+    expect(after.lines).toHaveLength(1);
+    expect(balanceOf(after, id)).toBe(59800);
+    expect((await w.ask("addFile", { account: { id }, lines: file, preview: true })).body).toEqual({ fresh: 0, already: 0, tooOld: 3 });
+  });
+
+  test("a decision can be taken back; what isn't a line, a stranger's step or a feed line is refused", async () => {
+    const w = build({ url: "" });
+    const body = (await w.ask("addFile", { account, lines: file })).body, one = body.waiting[0].id;
+    expect((await w.ask("decide", { matches: [{ lineId: one, kind: "other", ref: "Loan from my sister" }] })).body.waiting).toHaveLength(2);
+    expect((await w.ask("undecide", { lineIds: [one] })).body.waiting).toHaveLength(3);
+    expect((await w.ask("decide", { matches: [{ lineId: one, kind: "other", ref: " " }] })).code).toBe(400);
+    expect((await w.ask("addFile", { account, lines: [l("2026-13-40", 1)] })).code).toBe(400);
+    expect((await w.ask("addFile", { account, lines: [l("2026-11-01", 1.5)] })).code).toBe(400);
+    expect((await build({ url: "", role: "bookkeeper" }).ask("addFile", { account, lines: file })).code).toBe(403);
+    expect((await w.ask("removeAccount", { accountId: body.added.accountId })).body).toMatchObject({ accounts: [], lines: [] });
+  });
+
+  test("a connected bank's accounts take a balance too, and its lines can't be removed", async () => {
+    const w = build({ door: fakeDoor({ pages: [{ lines: [line("tx-1", -4250)] }] }) });
+    const live = (await w.ask("check")).body.accounts[0];
+    expect(live).toMatchObject({ name: "Chequing ••1234", kind: "everyday", bankId: "bank01" });
+    const told = (await w.ask("account", { accountId: live.id, said: { date: "2026-11-12", cents: 100000 } })).body;
+    expect(balanceOf(told, live.id)).toBe(100000);
+    expect((await w.ask("removeLine", { lineId: "tx-1" })).code).toBe(409);
+  });
+
+  test("a platform that is down doesn't hide a shop's own bank files", async () => {
+    const w = build();
+    await w.ask("addFile", { account, lines: file });
+    w.door.state.down = true;
+    expect((await w.ask("status")).body.waiting).toHaveLength(3);
   });
 });

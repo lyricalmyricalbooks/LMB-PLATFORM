@@ -368,7 +368,7 @@ function shopEmails({
           ? await require("./stillThinking").sampleValues(db, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
         const priceDrop = templateId === "price_drop"
           ? await require("./priceDrop").sampleValues(db, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
-        const launch = templateId === "launch_joined" || templateId === "launch_out"
+        const launch = ["launch_joined", "launch_early", "launch_out"].includes(templateId)
           ? await require("./launches").sampleValues(db, { notificationSettings, siteLink, escapeHtml: escContact, zone: require("./shared/shopTimeZone").shopTimeZone, french }) : null;
         const bringsBack = templateId === "first_hello" || templateId === "missed_you";
         const bringBack = bringsBack

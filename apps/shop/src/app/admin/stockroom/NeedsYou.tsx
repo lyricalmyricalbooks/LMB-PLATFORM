@@ -40,7 +40,7 @@ export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, 
   const [bank, setBank] = useState<BankLine[]>([]);
   useEffect(() => {
     let alive = true;
-    bankApi.status().then((v) => { if (alive && v.addOn.on) setBank(v.waiting); }).catch(() => {});
+    bankApi.status().then((v) => { if (alive) setBank(v.waiting); }).catch(() => {});
     return () => { alive = false; };
   }, [bankApi]);
   const [emailed, setEmailed] = useState<WaitingReceipt[]>([]);

@@ -220,6 +220,10 @@ export async function seedRoom(world) {
   // part-way; both morning emails are on with two books low; one order went out in two parts.
   await world.shopData.set("kestrel", "newsletterIssues/n1", { subject: "Autumn books are here", status: "sent", createdAt: daysAgo(20), finishedAt: daysAgo(20), sent: 212, skipped: 4, failed: 0 });
   await world.shopData.set("kestrel", "newsletterIssues/n2", { subject: "Fair weekend", status: "paused", createdAt: daysAgo(2), sent: 80, skipped: 1, failed: 26, lastError: "Too many emails bounced, so sending stopped." });
+  // The newer marketing tools (control room, Features › In use): Kestrel uses three, Lantern one.
+  await world.shopData.set("kestrel", "newsletterIssues/n3", { subject: "A first look, for you", to: "group", group: { id: "g1", name: "Best customers" }, status: "sent", createdAt: daysAgo(6), finishedAt: daysAgo(6), sent: 38, skipped: 0, failed: 0 });
+  await world.shopData.set("kestrel", "campaignLinks/winter-market", { name: "Winter market poster", place: "poster", opens: "home", path: "/", createdAt: daysAgo(12), visits: 212, days: {} });
+  await world.shopData.set("lantern-zines", "settings/notifications", { ...(world.doc("lantern-zines", "settings/notifications") ?? {}), welcome_offer: { enabled: true, offer: { kind: "percent", value: 10 } } });
   // Its website wears Marquee, picked in Choose your look, with Atlas being tried in Studio's draft.
   await world.shopData.set("kestrel", "settings/website", { ...(world.doc("kestrel", "settings/website") ?? {}), design: { themeStyle: "marquee", themeBase: { id: "marquee", name: "Marquee", look: {}, sig: "seed" } }, designPublishedAt: daysAgo(30) });
   await world.shopData.set("kestrel", "themes/workspace", { draft: { themeBase: { id: "atlas", name: "Atlas", look: {}, sig: "seed" } }, rev: 4 });
@@ -250,7 +254,7 @@ export async function seedRoom(world) {
   const mixes = [{ feel: "calm", colour: "forest", opening: "photo" }, { feel: "calm", colour: "clay", opening: "beside" }, { feel: "bold", colour: "forest", opening: "photo" }];
   const plain = live.filter((row) => row.testShop !== true && !world.doc(row.shopId, "settings/website")?.design?.themeBase).slice(0, mixes.length);
   for (const [i, row] of plain.entries()) await world.shopData.set(row.shopId, "settings/website", { ...(world.doc(row.shopId, "settings/website") ?? {}), design: { themeBase: { id: "mix-your-own", name: "Mix your own", look: {}, sig: "seed", mix: mixes[i] } }, designPublishedAt: daysAgo(5 + i) });
-  await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true } });
+  await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true }, abandoned_cart_step2: { enabled: true } });
   await world.shopData.set("kestrel", "systemStatus/lowStockAlerts", { items: { birdsong: "low", "wren-songs": "low", "old-zine": "out" } });
   // One with a real-looking number, for the find bar.
   await world.shopData.set("kestrel", "orders/7F3A19C2D4E8B60A5C91D27E", { orderId: "7F3A19C2D4E8B60A5C91D27E", paymentStatus: "paid", status: "shipped", createdAt: daysAgo(4), total: 46.5, currency: "CAD" });

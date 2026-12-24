@@ -269,10 +269,26 @@ await check("bring back records can't be written", assertFails(setDoc(doc(user, 
 await check("launch records closed", assertFails(getDoc(doc(user, "launches/b1"))));
 await check("launch records can't be written", assertFails(setDoc(doc(user, "launches/b1"), { launchedAt: "2026-12-24T00:00:00.000Z" })));
 await check("launch lists closed", assertFails(getDoc(doc(user, "launchPeople/b1__abc"))));
+await check("early access lists closed", assertFails(getDoc(doc(user, "launchGuests/b1__abc"))));
+await check("early access lists can't be written", assertFails(setDoc(doc(anon, "launchGuests/b1__abc"), { email: "reader@example.com", bookId: "b1", round: "r" })));
 await check("launch lists can't be written", assertFails(setDoc(doc(anon, "launchPeople/b1__abc"), { email: "reader@example.com", bookId: "b1" })));
 // The welcome offer (functions/welcomeOfferJobs.js): who was sent a code is the server's alone.
 await check("welcome codes closed", assertFails(getDoc(doc(user, "welcomeOffers/abc"))));
 await check("welcome codes can't be written", assertFails(setDoc(doc(user, "welcomeOffers/abc"), { sentAt: "2026-12-24T00:00:00.000Z" })));
+// Campaign links (Marketing › Campaign links): the owner's alone, in their own shop.
+{
+  const link = { name: "Winter market poster", place: "poster", opens: "home", path: "/", createdAt: "now", visits: 0, days: {} };
+  const owner = signedIn("admin", { email: "owner@example.com", email_verified: true });
+  const elsewhere = signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  await check("the owner makes a campaign link", assertSucceeds(setDoc(doc(owner, "campaignLinks/winter-market"), link)));
+  await check("the owner reads their campaign links", assertSucceeds(getDocs(collection(owner, "campaignLinks"))));
+  await check("a campaign link with a huge address refused", assertFails(setDoc(doc(owner, "campaignLinks/long"), { ...link, path: `/${"x".repeat(500)}` })));
+  await check("a shopper can't read a campaign link", assertFails(getDoc(doc(anon, "campaignLinks/winter-market"))));
+  await check("a customer can't change where a campaign link goes", assertFails(setDoc(doc(user, "campaignLinks/winter-market"), { ...link, path: "/page/x" })));
+  await check("this shop's owner can't read another shop's campaign links", assertFails(getDocs(collection(elsewhere, "campaignLinks"))));
+  await check("this shop's owner can't make a campaign link in another shop", assertFails(setDoc(doc(elsewhere, "campaignLinks/x"), link)));
+  await check("the owner deletes a campaign link", assertSucceeds(deleteDoc(doc(owner, "campaignLinks/winter-market"))));
+}
 // Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.
 await check("product looks closed", assertFails(getDoc(doc(user, "productLooks/abc"))));
 await check("product looks can't be written", assertFails(setDoc(doc(user, "productLooks/abc"), { email: "reader@example.com", bookId: "b1" })));

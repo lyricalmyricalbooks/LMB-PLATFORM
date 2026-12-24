@@ -90,6 +90,8 @@ import { limitRoom, lineLimitOf, productLimitOf, sizeLimitOf } from "../../../sh
 import { taxCollectionOn } from "./taxRate";
 import SaleEndsLine from "./extras/pdp-sale-countdown/SaleEndsLine";
 import ReleaseCountdownText from "./extras/pdp-release-countdown/ReleaseCountdownText";
+import EarlyAccessBox, { EarlyLimit, type EarlyState } from "./extras/pdp-early-access/EarlyAccessBox";
+import { earlyPiecesLeft, keepLinkedPass, useEarlyAccess } from "./earlyAccess";
 import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownText";
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
@@ -356,6 +358,16 @@ export default function BookDetail() {
   // Visibility and words follow the template being shown, including an alternate template's own settings (2.8/2.9).
   const regionDesign = tokenSource;
   const inPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
+  // Early access: the personal link's pass is kept in this browser and leaves the address, so a copied link isn't theirs.
+  const early = useEarlyAccess(book);
+  const earlyLeft = early ? earlyPiecesLeft(book) : null;
+  const earlyMine = early?.max ? early.max - early.bought : Infinity;
+  const earlyState: EarlyState | null = !early ? null : earlyMine <= 0 ? "done" : earlyLeft === 0 ? "gone" : "open";
+  useEffect(() => {
+    if (!book?.id || inPreview) return;
+    const search = keepLinkedPass(book.id, location.search);
+    if (search !== location.search) navigate({ pathname: location.pathname, search, hash: location.hash }, { replace: true, preventScrollReset: true });
+  }, [book?.id, location.search]);
   // Add to bag sits in the buy card: when the buy card follows a colour scheme, it uses the scheme's
   // button roles (the inline --btn-* would otherwise override the variables schemeCss puts on the card).
   const buyButton = schemeButtonColors(tokenSource, "buyCard", { bg: buttonBg, text: buttonText });
@@ -619,7 +631,7 @@ export default function BookDetail() {
       setPwywError("");
       chosenPrice = read.amount;
     }
-    return { addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}), ...(chosenPrice !== undefined ? { chosenPrice } : {}) };
+    return { ...(early && earlyState === "open" ? { earlyPass: early.pass, earlyMax: early.max } : {}), addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}), ...(chosenPrice !== undefined ? { chosenPrice } : {}) };
   };
 
   // Coming soon button: open the signup and put the cursor in its email box; a second press closes it.
@@ -764,7 +776,8 @@ export default function BookDetail() {
   // Limit per order (products round two, step 14): copies of the product (all sizes) and of this size already in the bag count.
   const orderLimit = book ? lineLimitOf(book, selectedVariant) : null;
   const limitLeft = book ? limitRoom(cart, { id: book.id, variantId: selectedVariant?.id || null, productLimit: productLimitOf(book), sizeLimit: sizeLimitOf(selectedVariant) }) : Infinity;
-  const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft));
+  const earlyRoom = earlyState === "open" ? Math.min(earlyLeft ?? Infinity, earlyMine) - cart.reduce((n, item) => n + (item.id === book?.id ? item.quantity : 0), 0) : Infinity;
+  const qtyMax = Math.max(1, Math.min(lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag, limitLeft, earlyRoom));
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
   const quantityControls = () => (
     <div className="fm-pdp-qty" data-amount={amount ? amount.unit : undefined}>
@@ -803,7 +816,8 @@ export default function BookDetail() {
   // Coming soon (Books › Inventory › Coming soon): not for sale yet, so never "sold out" — the buy button opens the signup instead.
   // Launch day (step 13): the countdown ticks the page over at the launch moment, so Add to bag appears by itself.
   const [, setLaunchTick] = useState(0);
-  const isComingSoon  = comingSoonActive(book);
+  // Early access (Products › Launches): someone let in before the launch buys it like anything else, while there are some to buy.
+  const isComingSoon  = comingSoonActive(book) && earlyState !== "open";
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
   const isOutOfStock  = !isComingSoon && (isExample || Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
@@ -1192,6 +1206,7 @@ export default function BookDetail() {
     }
   };
   // A launch countdown shows even where the stock line is turned off (Larder): the owner set a launch time to show it.
+  const earlyBoxOn = storefrontDesign.showPdpEarlyAccess !== false && regionVisible(regionDesign, "productEarlyAccess");
   const launchShown = isComingSoon && !!book?.launchAt && storefrontDesign.showPdpLaunchCountdown !== false;
   const stockLine = (pdpShowStock || launchShown) && !isGiftCard ? (
     <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
@@ -1403,6 +1418,9 @@ export default function BookDetail() {
                   {book && productSample(book) && regionVisible(regionDesign, "productSample") && (
                     <PdpSample design={regionDesign} sample={productSample(book)!} title={book.title || ""} />
                   )}
+                  {early && earlyState && earlyBoxOn && (
+                    <EarlyAccessBox design={regionDesign} look={storefrontDesign} book={book} early={early} state={earlyState} />
+                  )}
                   {/* CTA */}
                   <div
                     className={`flex flex-wrap gap-2.5 w-full ${
@@ -1491,6 +1509,7 @@ export default function BookDetail() {
                         onShare={() => ga4PdpInteract("share")} onCopied={shareCopied} />
                     )}
                   </div>
+                  {early && earlyState === "open" && earlyBoxOn && <EarlyLimit design={regionDesign} max={early.max} />}
                   {isComingSoon && showComingSoonSignup && soonOpen && book && (
                     <BackInStockForm
                       key={`soon:${book.id}`}

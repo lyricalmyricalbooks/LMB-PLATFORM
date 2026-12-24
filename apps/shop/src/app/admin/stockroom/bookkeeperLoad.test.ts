@@ -2,7 +2,7 @@
 // the Tax centre from its key-free copy and never asks for the documents the stockroom's rules keep from the role.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bookkeeperTaxCopy } from "@stockroom/bookkeeper-copy.js";
+import { FIGURE_KEYS, bookkeeperTaxCopy } from "@stockroom/bookkeeper-copy.js";
 import { loadForBookkeeper, taxCenterFromCopy, type StockroomReads } from "./stockroomData";
 import { mileageYear } from "./mileage";
 
@@ -51,6 +51,11 @@ describe("the accountant's books", () => {
     const read = taxCenterFromCopy(bookkeeperTaxCopy(tc));
     expect(mileageYear(read, "2026", "CAD").deduction).toBe(50);
     expect(mileageYear(read, "2026", "CAD").deduction).toBe(mileageYear(tc, "2026", "CAD").deduction);
+  });
+
+  it("reads back every figure the owner's copy carries", () => {
+    const parts = Object.fromEntries(FIGURE_KEYS.map((k: string) => [k, { "2026": { kept: k } }]));
+    expect(taxCenterFromCopy(bookkeeperTaxCopy({ ...TAX_CENTER, ...parts }))).toMatchObject(parts);
   });
 
   it("the desk draws the money pages without their save handlers, so it offers no change", () => {

@@ -7,7 +7,9 @@ export const EXPENSE_CATEGORIES = [
   "Software & Subscriptions", "Marketing & Advertising", "Printing & Production", "Editorial & Proofreading",
   "Illustration & Photography", "Rights & Permissions", "ISBN, Barcodes & Cataloging", "Shipping & Postage",
   "Warehousing & Fulfillment", "Packaging Materials", "Office Supplies", "Home Office", "Travel", "Meals & Entertainment",
-  "Professional Services", "Sales Processing Fees", "Books, Research & Reference", "Events & Exhibitions", "Other",
+  "Professional Services", "Sales Processing Fees", "Books, Research & Reference", "Events & Exhibitions",
+  // Any kind of shop (24 December 2026): what a studio, café or maker pays for that a press didn't need a name for.
+  "Rent & Utilities", "Insurance", "Materials & Supplies", "Equipment & Tools", "Bank Charges", "Other",
 ];
 
 export const EXPENSE_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CHF", "JPY", "SEK", "NOK", "DKK", "MXN"];
@@ -15,7 +17,7 @@ export const EXPENSE_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CH
 /** `taxPaid`: the GST/HST (or GST and QST) on the receipt, in the expense's currency; optional (Sales tax plan step 4). */
 export type ExpenseForm = { desc: string; cat: string; date: string; amount: string; currency: string; trip: string; ref: string; taxPaid?: string;
   /** A big purchase kept for years (equipment, a computer): under the Quick Method only these get their tax back. */
-  capital?: boolean };
+  capital?: boolean; /** Who was paid. */ vendor?: string };
 export type ExpenseErrors = Partial<Record<keyof ExpenseForm, string>>;
 type Row = Record<string, any>;
 
@@ -69,7 +71,7 @@ export function addBusinessExpense(taxCenter: Row | null, form: ExpenseForm, amo
   const looked = form.currency === base ? undefined : rates?.[`${form.currency}@${form.date}`];
   const rate = looked === undefined ? savedRate(tc, form.currency, base) : looked > 0 ? looked : null;
   const row: Row = {
-    id, desc: form.desc.trim(), vendor: "", cat: form.cat, currency: form.currency, amount: cents(amount),
+    id, desc: form.desc.trim(), vendor: (form.vendor || "").trim(), cat: form.cat, currency: form.currency, amount: cents(amount),
     origCurrency: form.currency, origAmount: cents(amount), fxRate: rate, baseAmount: rate ? cents(amount * rate) : null,
     ...(rate ? {} : { fxMissing: true }), date: form.date, ref: form.ref.trim(), receipt: "",
     ...(form.trip.trim() ? { trip: form.trip.trim() } : {}), ...(Number(form.taxPaid) > 0 ? { taxPaid: cents(Number(form.taxPaid)) } : {}), ...(form.capital ? { capital: true } : {}), loggedAt: now.toISOString(),
