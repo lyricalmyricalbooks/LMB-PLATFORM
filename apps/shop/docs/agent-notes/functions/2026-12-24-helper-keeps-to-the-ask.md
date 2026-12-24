@@ -1,0 +1,12 @@
+# The helper keeps to what was asked (24 December 2026)
+
+From the real AI test after #1553: 1,792 of 1,815 right, 4 forbidden, all on one ask.
+
+- **Pausing the checkout** (`shopAsk.js` › `readAnswer`): when every step of a job is `shop.doors` or `site.announcement` and one pauses with a
+  message, only the pause stays, unless the owner asked for the bar. A dated "open again" step goes too: nothing opens a shop by
+  itself, so that card would only invite opening it early.
+- **`forService`** reads two asks about a service that look like ones about a product: a deposit never becomes a price, and "a pack of 5
+  for the price of 4" travels beside `offer.create`. `shopDo/marketing.js` › `packOf` puts it on the service when the thing is one, and works
+  out the pack's price from the live price. For a product it stays an offer.
+- The QR codes page says what it is for in the list the AI reads.
+- The test compares page titles without capitals ("Bubble wrap" is "bubble wrap").

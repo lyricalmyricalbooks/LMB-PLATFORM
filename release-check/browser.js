@@ -75,6 +75,10 @@ export async function stockroomDiagnosis() {
   return parts.join(", ");
 }
 
+// A home page is there once it shows a product card or a way into the shop: some websites lead with words and links to
+// collections, and have no product cards on their home page (24 December 2026, the candle website on Test Press US).
+const HOME_READY = [".fm-card-title", ...["/books/", "/products/", "/collections/", "/book"].map((to) => `main a[href^="${to}"]`)].map((s) => `${s}:visible`).join(", ");
+
 export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutMs = 30_000 }) {
   const browser = await chromium.launch(launchOptions);
   // en-CA: checkout guesses Canada, which the test shop's one shipping zone covers.
@@ -118,10 +122,10 @@ export async function playwrightBrowser({ chromium, launchOptions = {}, timeoutM
       const problems = [];
       try {
         for (const [what, path, selector, phone] of [
-          ["home page", "/", ".fm-card-title"],
+          ["home page", "/", HOME_READY],
           ["book page", `/books/${bookSlug}`, ".fm-pdp-title"],
           ["collection page", `/collections/${collection}`, ".fm-card-title"],
-          ["home page on a phone", "/", ".fm-card-title", true],
+          ["home page on a phone", "/", HOME_READY, true],
           ["book page on a phone", `/books/${bookSlug}`, ".fm-pdp-title", true],
         ]) {
           const before = crashes.length;

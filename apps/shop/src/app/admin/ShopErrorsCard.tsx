@@ -60,7 +60,7 @@ export function ShopErrorsCard() {
                   </span>
                 ) },
                 { key: "count", header: "Times", numeric: true, render: (r) => r.count },
-                { key: "last", header: "Last seen", render: (r) => when(r.lastSeen) },
+                { key: "last", header: "Last seen", phone: "label", render: (r) => when(r.lastSeen) },
                 { key: "clear", header: "", render: (r) => <SecondaryButton size="sm" onClick={() => clear([r.id])}>Clear</SecondaryButton> },
               ]} />
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>

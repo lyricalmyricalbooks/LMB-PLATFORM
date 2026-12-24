@@ -101,11 +101,11 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
   const columns: Column<{ bill: Bill; due: BillDue }>[] = [
     { key: "who", header: "Supplier", lead: true, render: ({ bill }) => <PicName pic={<Initials name={bill.supplier} />}><button type="button" className="rp-sr-open" disabled={bill.status === "paid"}
       onClick={() => { setNote(null); setEditing({ id: bill.id, form: billToForm(bill), isNew: false, file: bill.file }); }} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button></PicName> },
-    { key: "what", header: "For", render: ({ bill }) => <>{bill.desc || bill.cat}{bill.ref && <div className="rp-hint">No. {bill.ref}</div>}</> },
-    { key: "due", header: "Due", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(bill.dueDate)}</span> : "—" },
+    { key: "what", header: "For", phone: "hide", render: ({ bill }) => <>{bill.desc || bill.cat}{bill.ref && <div className="rp-hint">No. {bill.ref}</div>}</> },
+    { key: "due", header: "Due", phone: "hide", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(bill.dueDate)}</span> : "—" },
     { key: "amount", header: "Amount", numeric: true, render: ({ bill }) => fmt(bill.amount, bill.currency) },
-    { key: "status", header: "Status", render: ({ due }) => <StatusBadge tone={TONE[due.state]} glyph={due.state === "overdue" ? undefined : false}>{due.label}</StatusBadge> },
-    { key: "file", header: "Bill", render: ({ bill }) => bill.file ? <a href={bill.file} target="_blank" rel="noreferrer">Open</a> : <span className="rp-hint">No file</span> },
+    { key: "status", header: "Status", phone: "sub", render: ({ due }) => <StatusBadge tone={TONE[due.state]} glyph={due.state === "overdue" ? undefined : false}>{due.label}</StatusBadge> },
+    { key: "file", header: "Bill", phone: "hide", render: ({ bill }) => bill.file ? <a href={bill.file} target="_blank" rel="noreferrer">Open</a> : <span className="rp-hint">No file</span> },
     { key: "action", header: "Action", render: ({ bill }) => bill.status === "paid" ? <span className="rp-sk-uptodate">In your expenses</span>
       : <SecondaryButton size="sm" disabled={busy} onClick={() => { setNote(null); setPaying({ bill, date: today }); }} aria-label={`Mark the bill from ${bill.supplier} paid`}>Mark paid</SecondaryButton> },
   ];

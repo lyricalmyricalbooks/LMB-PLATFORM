@@ -32,7 +32,7 @@ function PayoutsOf({ orders, variant }: { orders: Record<string, any>[]; variant
   const [open, setOpen] = useState<PayoutRow | null>(null);
   const columns: Column<PayoutRow>[] = [
     { key: "payout", header: "Payout", lead: true, render: (p) => <button type="button" className="rp-sr-open" onClick={() => setOpen(p)}>{when(p)}</button> },
-    { key: "sales", header: "Sales", numeric: true, render: (p) => money(p.salesCents) },
+    { key: "sales", header: "Sales", phone: "end", numeric: true, render: (p) => money(p.salesCents) },
     { key: "fees", header: "Fees", numeric: true, render: (p) => money(p.feesCents) },
     { key: "chip", header: "Status", render: (p) => { const c = payoutChip(p); return <StatusBadge glyph={false} tone={c.tone}>{c.label}</StatusBadge>; } },
   ];

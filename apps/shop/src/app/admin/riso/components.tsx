@@ -537,16 +537,33 @@ export function StatusBadge({ tone = "neutral", glyph, children }: { tone?: Badg
 
 /* ── Data ────────────────────────────────────────────────────────────── */
 
-export type Column<T> = { key: string; header: string; numeric?: boolean; lead?: boolean; render: (row: T) => ReactNode };
+export type Column<T> = {
+  key: string; header: string; numeric?: boolean; lead?: boolean; render: (row: T) => ReactNode;
+  /** Where the cell goes in the two-line row a phone shows. Left out, `phonePlaces` picks: the lead cell and the last
+   *  figure on line one, the rest small on line two (a figure with its column name), a button or badge at the right.
+   *  "end" = right of line one (a bare count keeps its name); "sub" = line two without its name; "label" = line two with its name; "act" = right of line two; "hide". */
+  phone?: PhonePlace;
+};
+export type PhonePlace = "lead" | "end" | "sub" | "label" | "act" | "hide";
+/** Where every column goes in a phone's two-line row. */
+export function phonePlaces(columns: Array<Pick<Column<never>, "key" | "header" | "numeric" | "lead" | "phone">>): PhonePlace[] {
+  const lead = Math.max(0, columns.findIndex((c) => c.phone === "lead" || (c.lead && !c.phone)));
+  const end = columns.some((c) => c.phone === "end") ? -1 : columns.reduce((last, c, i) => (c.numeric && i !== lead && !c.phone ? i : last), -1);
+  return columns.map((c, i) => c.phone ?? (i === lead ? "lead" : i === end ? "end"
+    : !c.header || /^(status|state|action|actions)$/i.test(c.header) ? "act" : c.numeric ? "label" : "sub"));
+}
+/** A cell with nothing to say ("-", "—") takes no room in a phone row. */
+const plainCount = (v: ReactNode) => typeof v === "number" || (typeof v === "string" && /^\d[\d,. ]*$/.test(v));
+const blankCell = (v: ReactNode) => v === null || v === undefined || v === false || v === "" || v === "-" || v === "—";
 export type RowState = "pending" | "failed" | "conflict";
 
 export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, sticky, onRowClick, rowProps, stackOnPhone = true }: {
   columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; caption: string; empty?: ReactNode;
   rowState?: (r: T) => RowState | undefined; sticky?: boolean;
-  /** On phones (≤767px) draw each row as a small card, every cell under its column name, instead of a
-   *  table that scrolls sideways (the simpler admin's phone pass, 18 November 2026). On by default; pass false to
-   *  keep a table that scrolls inside its own box. */
-  stackOnPhone?: boolean;
+  /** On phones (≤767px) each row becomes a short two-line row (24 December 2026; `Column.phone` says where a cell goes).
+   *  "fields" = one card a row, every cell under its column name: for tables you type in. false = a table that scrolls
+   *  sideways inside its own box. */
+  stackOnPhone?: boolean | "fields";
   /** Pointer shortcut: clicking anywhere on a row (outside its own links/buttons). Keep a keyboard
    *  control for the same action inside the row, e.g. a button in the lead cell. */
   onRowClick?: (r: T) => void;
@@ -554,8 +571,10 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, 
   rowProps?: (r: T) => React.HTMLAttributes<HTMLTableRowElement> | undefined;
 }) {
   if (!rows.length && empty) return <>{empty}</>;
+  const short = stackOnPhone === true;
+  const places = short ? phonePlaces(columns) : [];
   return (
-    <div className="rp-table-wrap" data-sticky={sticky || undefined} data-stack={stackOnPhone ? "phone" : undefined} tabIndex={0} role="region" aria-label={caption}>
+    <div className="rp-table-wrap" data-sticky={sticky || undefined} data-stack={short ? "list" : stackOnPhone ? "phone" : undefined} tabIndex={0} role="region" aria-label={caption}>
       <table className="rp-table">
         <caption className="rp-sr-only">{caption}</caption>
         <thead><tr>{columns.map((c) => <th key={c.key} scope="col" className={c.numeric ? "rp-num" : undefined}>{c.header}</th>)}</tr></thead>
@@ -565,7 +584,15 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, 
               tabIndex={onRowClick ? 0 : undefined}
               data-clickable={onRowClick ? "true" : undefined}
               onKeyDown={onRowClick ? (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } } : undefined}
-              onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest?.("a,button,input,select,textarea,label")) onRowClick(r); } : undefined}>{columns.map((c) => <td key={c.key} data-label={c.header || undefined} className={cx(c.numeric && "rp-num", c.lead && "rp-lead")}>{c.render(r)}</td>)}</tr>
+              onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest?.("a,button,input,select,textarea,label")) onRowClick(r); } : undefined}>{(() => {
+                const cells = columns.map((c) => c.render(r));
+                const small = (i: number) => (places[i] === "sub" || places[i] === "label") && !blankCell(cells[i]);
+                const lastSmall = short ? columns.reduce((last, _c, i) => (small(i) ? i : last), -1) : -1;
+                return columns.map((c, i) => <td key={c.key} data-label={c.header || undefined}
+                  data-phone={short ? (blankCell(cells[i]) ? "hide" : places[i]) : undefined} data-more={small(i) && i !== lastSmall ? "" : undefined}
+                  data-named={short && places[i] !== "lead" && (places[i] === "label" || plainCount(cells[i])) ? "" : undefined}
+                  className={cx(c.numeric && "rp-num", c.lead && "rp-lead")}>{cells[i]}</td>);
+              })()}</tr>
           ))}
         </tbody>
       </table>
