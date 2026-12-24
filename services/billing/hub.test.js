@@ -26,7 +26,7 @@ function make({ tax = false } = {}) {
   const auditLog = fakeAuditLog();
   const email = fakePlatformEmail();
   // Like liveSettings: the environment's settings with the control room's changes on top.
-  const live = async () => ({ ...platformSettings(TIERED_PRICES_ENV), payAsYouSell: { basisPoints: 200 } });
+  const live = async () => ({ ...platformSettings(TIERED_PRICES_ENV), payAsYouSell: { on: true, basisPoints: 200 } });
   const waits = [];
   const billing = createBilling({
     stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake", live: null } }),
