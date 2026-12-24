@@ -2454,6 +2454,16 @@
   .rp.cl .cr-tax { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; }
   .rp.cl .cr-tax > :is(.cr-tax-meter, .cr-state) { grid-column: 2; }
 }
+/* Signing in: a mint tile with the street, then one button. */
+.rp.cl .rp-login-card { padding: 12px 12px 26px; border-radius: 26px; }
+.rp.cl .cr-gate-tile { position: relative; min-height: 212px; padding: 24px; margin-bottom: 20px; box-sizing: border-box; border-radius: 18px; background: var(--cl-mint); color: var(--cl-on-tile); }
+.rp.cl .cr-gate-brand { font: 600 17px/1 var(--rp-font-display); letter-spacing: -0.02em; }
+.rp.cl .cr-gate-tile > .rp-login-title { margin: 14px 0 0; font-size: 38px; line-height: 1.04; color: inherit; }
+.rp.cl .cr-gate-tile > .cr-art { width: 130px; height: 104px; }
+.rp.cl .rp-login-card > :is(section, .cr-gate-note, .cr-gate-foot) { margin-inline: 14px; }
+.rp.cl .rp-login-card .gsi-button { min-height: 48px; border-radius: 24px; }
+.rp.cl .cr-gate-foot { margin-block: 16px 0; font-size: 14px; line-height: 1.45; text-align: center; color: var(--rp-text-muted); }
+
 /* Half a screen: a row with a figure or a button still fits on one line. */
 @media (min-width: 600px) and (max-width: 767px) {
   .rp.cl .cr-row-line:has(> .cr-row-end + .cr-row-btn, > .cr-state + :is(.cr-row-end, .rp-btn.cr-row-btn)) { flex-wrap: nowrap; }
