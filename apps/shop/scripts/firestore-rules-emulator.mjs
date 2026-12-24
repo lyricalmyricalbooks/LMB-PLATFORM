@@ -346,6 +346,7 @@ await check("anon can't write the private document", assertFails(setDoc(doc(anon
 
 // contactMessages unchanged
 await check("server-only throttle closed", assertFails(getDoc(doc(anon, "contact-email-throttle/x"))));
+await check("server-only sign-in codes closed", assertFails(getDoc(doc(anon, "sign-in-codes/x"))));
 await check("server-only hold owners closed", assertFails(getDoc(doc(anon, "stock-hold-owners/x"))));
 
 // admin-only customer notes and marketing opt-outs

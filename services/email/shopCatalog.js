@@ -183,6 +183,7 @@ const ROWS = [
   ["giving-yearly", "Yearly giving summary", "ways", "Each January, for last year's gifts", "member", { kinds: ["giving-yearly-summary"] }],
   ["fundraiser-update", "Fundraiser updates", "ways", "The shop posts an update to a fundraiser's backers", "member", { kinds: ["campaign-fundraiser-update"] }],
 
+  ["sign-in-code", "Code to sign in", "customers", "A shopper signs in to their account with their email", "shopper", { kinds: ["sign-in-code"] }],
   ["welcome", "Welcome to your account", "customers", "A shopper makes an account", "shopper", { template: "customer_welcome", kinds: ["welcome"] }],
   ["contact-reply", "Reply to a contact message", "customers", "A shopper writes through the contact form", "shopper", { template: "contact_reply", kinds: ["contact-reply"] }],
   ["away-reply", "Away reply", "customers", "A shopper writes while the shop is away", "shopper", { kinds: ["away-reply"] }],

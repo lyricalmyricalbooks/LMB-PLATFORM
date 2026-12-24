@@ -178,7 +178,7 @@ const IS_EMULATOR = process.env.FUNCTIONS_EMULATOR === "true";
 // Firestore's TTL policy (firestore.indexes.json fieldOverrides) uses to delete them, so they cannot grow forever.
 const retainFor = days => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
-const { OWNER_ONLY_MESSAGE, adminRole, booksReader, deskRole, removeExpiredMembers, stampTeamSignIn, supportOf, syncMemberRole } = require("./roles");
+const { OWNER_EMAILS, OWNER_ONLY_MESSAGE, adminRole, booksReader, deskRole, memberId, removeExpiredMembers, stampTeamSignIn, supportOf, syncMemberRole } = require("./roles");
 const { inviteKey, teamChange, teamInviteEmail } = require("./teamInvite");
 const fairHelperPay = require("./fairHelperPay");
 const { shopConfig, functionLink } = require("./shopConfig");
@@ -189,6 +189,7 @@ const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
 const { membershipActions, PUBLIC_MEMBERSHIP_ACTIONS } = require("./memberships");
 const { pagePasswordActions, PUBLIC_PAGE_PASSWORD_ACTIONS } = require("./pagePasswords");
+const { signInCodeActions, PUBLIC_SIGN_IN_ACTIONS } = require("./signInCodes");
 const { memberUnitPrice, memberFreeProduct } = require("./shared/membershipRules");
 const { checkoutTipProblem, MIN_TIP_MINOR, MAX_TIP_MINOR } = require("./shared/givingRules");
 // The shop's id with the platform's services (X-Shop-Id): its record id in the shared system, else its own project.
@@ -2450,6 +2451,20 @@ const givingDesk = require("./giving").givingActions({
 // Memberships & subscriptions (beta, memberships.js). A member is a signed-in customer with a verified email.
 // Password pages (Studio › Pages › Ask for a password): the right password opens the page's words (pagePasswords.js).
 const pagePasswordDesk = pagePasswordActions({ db, hitLimit });
+// Customers sign in with a six-digit emailed code (signInCodes.js).
+const signInDesk = signInCodeActions({
+  db, auth: () => admin.auth(), hitLimit, sendEmail: message => sendEmail(message), secret: () => resendSecretValue(), siteLink, escapeHtml, risoLayout,
+  isTeamAddress: async email => OWNER_EMAILS.includes(email) || (await db.collection("members").doc(memberId(email)).get()).exists,
+  accountsOn: async () => {
+    const design = (await db.collection("settings").doc("website").get()).data()?.design || {};
+    return (design.storefront?.customerAccounts ?? design.customerAccounts) !== false;
+  },
+  brand: async () => {
+    const settings = await loadNotificationSettings();
+    const brand = settings.brand || {};
+    return { logoUrl: brand.logoUrl || "", accent: brand.brandColor || "", theme: brand.emailTheme || "light", shopName: String(settings.shopName || shopConfig.senderName || "") };
+  },
+});
 const membershipDesk = membershipActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
   currency: () => shopCurrency(), sendEmail: message => sendEmail(message), ownerEmail: () => ADMIN_TO(),
@@ -5168,6 +5183,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)
   if (PUBLIC_PAGE_PASSWORD_ACTIONS.includes(req.body?.action)) return pagePasswordDesk.handlePublic(req, res); // Password pages
+  if (PUBLIC_SIGN_IN_ACTIONS.includes(req.body?.action)) return signInDesk.handlePublic(req, res); // Six-digit sign-in codes
 
   // Checkout's tax for a US address: the full rate the server will charge (handleLocalTaxRate).
   if (req.body?.action === "localTaxRate") return handleLocalTaxRate(req, res);

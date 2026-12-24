@@ -8,6 +8,7 @@ import { LogoMark } from "../../components/LogoMark";
 import { MegaMenuItem, StoreMenu } from "../../components/StoreMenu";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
 import { liveWishlistCount, useWishlist } from "../../lib/wishlist";
+import { signInClick } from "./account/openSignIn";
 import { accountsEnabled } from "./customerAccounts";
 import { layerDesign } from "./designModel";
 import { catalogHeaderMaxWidth, contentMaxWidth, navLineProps, navLinkStyle as barLinkStyle, ownNavLinkStyle, pillRadius, useNavBelow, useNavFit } from "./headerNav";
@@ -455,7 +456,7 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
         </Link>
       )}
       {!flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
-        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} data-studio-target="style:header|copy:Header" data-studio-label="Header account" style={tint} className={`flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100${phoneBagOnly}`}>
+        <Link to="/account" onClick={signInClick} aria-label={getCopy(copyDesign, "ariaAccount")} data-studio-target="style:header|copy:Header" data-studio-label="Header account" style={tint} className={`flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100${phoneBagOnly}`}>
           <UserIcon size={14} />
         </Link>
       )}
