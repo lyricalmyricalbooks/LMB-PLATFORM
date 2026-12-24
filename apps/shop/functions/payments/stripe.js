@@ -288,16 +288,23 @@ function createStripeProvider({ db, Stripe, liveSecretKey, readAdminSecret, plat
         return "cleared";
       },
       // The PaymentIntent for the card form on the checkout page, for exactly the server-priced amount.
-      createCardIntent({ amount, currency, orderId, idempotencyKey }) {
+      // `saveFor` (a customer from createCustomer) keeps the card for repeat deliveries: cards only, because other ways to
+      // pay can't be charged again without the shopper.
+      createCardIntent({ amount, currency, orderId, idempotencyKey, saveFor = "" }) {
         return stripe.paymentIntents.create({
           amount,
           currency,
-          automatic_payment_methods: { enabled: true },
+          ...(saveFor ? { payment_method_types: ["card"], customer: saveFor, setup_future_usage: "off_session" } : { automatic_payment_methods: { enabled: true } }),
           // No receipt_email: the shop's own "Order confirmed" email is the customer's
           // one confirmation (Stripe's receipt duplicated it).
           description: `Order ${orderId}`,
           metadata: { order_id: orderId, checkout: "payment_element" },
         }, { idempotencyKey });
+      },
+      // The card holder a saved card belongs to (repeat deliveries). Returns its id.
+      async createCustomer({ email, name = "", orderId }) {
+        const made = await stripe.customers.create({ email, ...(name ? { name } : {}), metadata: { order_id: orderId } });
+        return made.id;
       },
       // A Stripe Checkout Session (hosted or embedded) with the caller's server-priced parameters.
       createCheckoutSession(params, { idempotencyKey }) {
@@ -491,6 +498,15 @@ function createStripeProvider({ db, Stripe, liveSecretKey, readAdminSecret, plat
         const paymentMethod = typeof method === "string" ? method : method?.id;
         if (!customer || !paymentMethod) return null;
         return { customer, paymentMethod, brand: String(method?.card?.brand || ""), last4: String(method?.card?.last4 || "") };
+      },
+      // The card a checkout payment saved (createCardIntent with `saveFor`), as savedCard answers it, or null.
+      async cardOfPayment(intentId) {
+        const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] }, requestOptions);
+        const customer = typeof intent?.customer === "string" ? intent.customer : intent?.customer?.id;
+        const paymentMethod = typeof intent?.payment_method === "string" ? intent.payment_method : intent?.payment_method?.id;
+        if (!customer || !paymentMethod) return null;
+        const card = intent.latest_charge?.payment_method_details?.card;
+        return { customer, paymentMethod, brand: String(card?.brand || ""), last4: String(card?.last4 || "") };
       },
       // Charges a saved card with nobody at the page (a missed-booking fee). A declined card throws Stripe's error.
       chargeSaved: ({ customer, paymentMethod, amountMinor, currency, description, metadata }, idempotencyKey) => stripe.paymentIntents.create({

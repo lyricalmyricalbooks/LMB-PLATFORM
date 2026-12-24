@@ -204,7 +204,7 @@ function checkoutPaymentActions({
       //      shipping, tax and gift cards. Client-supplied prices are never trusted.
       let priced;
       try {
-        priced = await priceOrder(order, { orderId, ...(practice ? { settings: practice.settings } : {}) });
+        priced = await priceOrder(order, { orderId, repeatOk: paymentElement === true, ...(practice ? { settings: practice.settings } : {}) });
       } catch (pricingErr) {
         if (pricingErr instanceof PricingError) return res.status(400).json({ error: pricingErr.message, ...(pricingErr.code ? { code: pricingErr.code } : {}) });
         throw pricingErr;
@@ -393,14 +393,22 @@ function checkoutPaymentActions({
       // total through a PaymentIntent instead of a Checkout Session.
       if (paymentElement) {
         const amount = chargeMinor;
+        // Repeat deliveries (repeatDeliveries.js): the card is kept for the next ones, under a holder made once per order.
+        const repeats = items.some(item => item.repeat);
+        let saveFor = repeats ? String(order.repeatCustomer || "") : "";
+        if (repeats && !saveFor) {
+          saveFor = await card.createCustomer({ email: String(order.customer.email).trim().toLowerCase(), name: String(order.customer.name || "").slice(0, 200), orderId });
+          await orderRef.update({ repeatCustomer: saveFor });
+        }
         const intent = await card.createCardIntent({
           amount, currency: checkoutCurrency, orderId,
-          idempotencyKey: stripeIntentKey(orderId, amount, checkoutCurrency, order.stripePaymentIntentId),
+          idempotencyKey: `${stripeIntentKey(orderId, amount, checkoutCurrency, order.stripePaymentIntentId)}${saveFor ? "-keep" : ""}`,
+          ...(saveFor ? { saveFor } : {}),
         });
         // The webhook marks the order paid only for exactly this amount and currency.
         await orderRef.update({ stripePaymentIntentId: intent.id, expectedAmountMinor: amount, expectedCurrency: checkoutCurrency, chargedGiftCards: giftCardRedemptions, updatedAt: new Date().toISOString() });
         // stripeMode lets the browser check its card form uses the same Stripe mode.
-        res.status(200).json({ clientSecret: intent.client_secret, amount, currency: checkoutCurrency, stripeMode: testMode ? "test" : "live" });
+        res.status(200).json({ clientSecret: intent.client_secret, amount, currency: checkoutCurrency, stripeMode: testMode ? "test" : "live", ...(repeats ? { keepsCard: true } : {}) });
         return;
       }
 

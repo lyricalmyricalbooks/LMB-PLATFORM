@@ -200,6 +200,8 @@ const { PUBLIC_BOOKING_ACTIONS } = require("./bookings");
 const { PUBLIC_EVENT_ACTIONS } = require("./events");
 const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
+const { repeatActions, repeatLine, PUBLIC_REPEAT_ACTIONS } = require("./repeatDeliveries");
+const { repeatUnitPrice } = require("./shared/repeatDeliveries");
 const { membershipActions, PUBLIC_MEMBERSHIP_ACTIONS } = require("./memberships");
 const { pagePasswordActions, PUBLIC_PAGE_PASSWORD_ACTIONS } = require("./pagePasswords");
 const { signInCodeActions, PUBLIC_SIGN_IN_ACTIONS } = require("./signInCodes");
@@ -1395,7 +1397,7 @@ async function checkoutTipFor(order, { link }) {
 /** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
 const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
 
-async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null } = {}) {
+async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
   }
@@ -1505,6 +1507,18 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       // Free for members (Memberships M2b): a download the owner gives to members costs them nothing.
       if (memberFreeProduct(book, variant) && unitBase > 0) { unitBase = 0; wholesaleLine = false; memberLine = true; }
     }
+    // Repeat deliveries (repeatDeliveries.js): the asked rhythm is checked against the product, and its saving is taken off
+    // when that is the lowest price. Only the card form can keep a card for the next ones, so other ways to pay say so.
+    let repeat = null;
+    if (!link && requested.repeat) {
+      const asked = repeatLine(requested.repeat, book, catalogDigital(book, variant));
+      if (asked?.problem) throw new PricingError(asked.problem, "repeat_gone");
+      if (stockist) throw new PricingError(`Trade orders can't be sent on repeat. Choose "Just this once" for "${book.title || label}".`, "repeat_gone");
+      if (!repeatOk) throw new PricingError("Repeat deliveries are paid by card, so we can charge the next ones. Please pay by card, without a gift card for the whole order.", "repeat_needs_card");
+      const repeatPrice = repeatUnitPrice(basePrice, asked.percentOff);
+      if (repeatPrice < unitBase) { unitBase = repeatPrice; memberLine = false; }
+      repeat = { every: asked.every, listPrice: Math.round((basePrice + picked.price) * 100) / 100 };
+    }
     if (giftCard && !(basePrice > 0)) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`);
     let giftCardInfo = null;
     if (giftCard) {
@@ -1515,7 +1529,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       }
     }
     // Only fields the browser may describe are kept; everything that prices or ships comes from the catalog.
-    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, earlyGuest: _eg, ...rest } = requested;
+    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, wholesale: _w, memberPrice: _mp, chosenPrice: _cp, amount: _am, earlyGuest: _eg, repeat: _r, ...rest } = requested;
     // Each part weighs what its chosen edition weighs (falling back to the book).
     const partWeights = components.map(part => {
       const partBook = booksById[part.id] || {};
@@ -1532,6 +1546,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       price: Math.round((unitBase + picked.price) * 100) / 100,
       ...(wholesaleLine ? { wholesale: true } : {}),
       ...(memberLine ? { memberPrice: true } : {}),
+      ...(repeat ? { repeat } : {}),
       ...(earlyGuest ? { earlyGuest } : {}),
       ...(basePrice !== listPrice ? { chosenPrice: basePrice } : {}),
       ...(picked.addOns.length ? { basePrice: unitBase, addOns: picked.addOns } : {}),
@@ -1656,7 +1671,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   try {
     // A payment link ships for the amount the owner set, or nothing when there is nothing to ship.
     shipResult = link
-      ? { cost: link.shipping != null && items.some(isPhysicalItem) ? Math.round(Number(link.shipping) * 100) / 100 : 0, method: link.shipping != null && items.some(isPhysicalItem) ? "Shipping" : null, fulfillment: null }
+      ? { cost: link.shipping != null && items.some(isPhysicalItem) ? Math.round(Number(link.shipping) * 100) / 100 : 0, method: link.shipping != null && items.some(isPhysicalItem) ? "Shipping" : null, fulfillment: link.fulfillment || null }
       : await resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical, orderId, shipLimits(items.filter(isPhysicalItem).map(item => booksById[item.id])));
   } catch (err) {
     throw new PricingError(err.message, err.code === "shipping_rates_changed" || err.code === "perishable" || err.pickupTime ? err.code : undefined);
@@ -1783,8 +1798,10 @@ async function loadHoldLimits() {
 async function reserveCheckout(orderId, items, order, giftCardRedemptions, testMode, req = null) {
   // A payment link's quantities were set by the owner (plan 21.1), and an approved stockist (read again here) orders
   // wholesale quantities: the per-shopper hold caps apply to neither. Stock must still be there.
-  const trade = order?.stockistId && order?.source !== "payment_link" ? await loadStockist(db, order.stockistId) : null;
-  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: order?.source !== "payment_link" && !trade, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits(), early: true });
+  // So were a repeat delivery's, on the shopper's first order.
+  const agreed = ["payment_link", "repeat_delivery"].includes(order?.source);
+  const trade = order?.stockistId && !agreed ? await loadStockist(db, order.stockistId) : null;
+  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: !agreed && !trade, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits(), early: true });
   if (!(giftCardRedemptions || []).length) return;
   try {
     await reserveGiftCards(db, orderId, giftCardRedemptions, { testMode, owner: holdOwner(order) });
@@ -2514,6 +2531,18 @@ const membershipDesk = membershipActions({
   zone: () => shopTimeZone(), makeBoxOrder: (args) => makeMembershipBoxOrder(args), shopTax: () => serviceTax(),
 });
 
+// Repeat deliveries (repeatDeliveries.js): ordinary orders on the card saved with the first one.
+const repeatDesk = repeatActions({
+  db, requireAdmin, payments, hitLimit, siteLink, shopName: () => shopConfig.senderName, currency: () => shopCurrency(),
+  sendEmail: message => sendEmail(message), escapeHtml, risoLayout, risoButton, emailBrand: givingEmailLayout,
+  identify: async (req) => {
+    const who = await orderRequestIdentity(req);
+    return who?.email && who.email_verified === true ? { email: String(who.email).trim().toLowerCase() } : null;
+  },
+  zone: () => shopTimeZone(), newKey: () => crypto.randomBytes(32).toString("hex"), languageOf: order => emailFrench.emailLanguage(order),
+  priceOrder: (...args) => priceOrder(...args), reserveCheckout: (...args) => reserveCheckout(...args), releaseStock,
+});
+
 // A membership's box for one month (Memberships M3b): an ordinary order at a fixed id (`BOX-<membership>-<YYYY-MM>`), so
 // it is never made twice. Priced by priceOrder as an owner-made deal (the payment-link path): every line and the shipping
 // at nothing, the catalog's names, editions, weights and refusals as usual, so a removed product or a missing edition stops
@@ -2805,6 +2834,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   rentalsAdmin: (req, res) => rentalDesk.handleAdmin(req, res),
   givingAdmin: (req, res) => givingDesk.handleAdmin(req, res),
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
+  repeatsAdmin: (req, res) => repeatDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
   ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
   ...welcomeOfferActions({ db, requireAdmin }),
@@ -3489,6 +3519,8 @@ exports.stripeWebhook = onRequest(
         try {
           await markStripeOrderPaid(orderId, session, { authority: STRIPE_WEBHOOK_AUTHORITY, account: event.account || null, message: isElementPayment ? `Payment completed (${CARD()} card form)` : `Payment completed (${CARD()} confirmed it)` });
           console.log(`Order ${orderId} successfully processed via webhook.`);
+          // Repeat deliveries start with their paid first order. A failure sends the event again; both steps are safe twice.
+          await repeatDesk.begin(orderId);
           // The real card fee, once the provider has it (code plan 7.10). Best effort: the payout fills it in later.
           await recordOrderMoney({ db, payments, orderId }).catch(err => console.warn(`Order ${orderId}: the card fee wasn't read yet (${err?.message || err}).`));
         } catch (err) {
@@ -5270,6 +5302,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (typeof req.body?.action === "string" && PUBLIC_RENTAL_ACTIONS.includes(req.body.action)) return rentalDesk.handlePublic(req, res);
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)
+  if (PUBLIC_REPEAT_ACTIONS.includes(req.body?.action)) return repeatDesk.handlePublic(req, res); // Repeat deliveries
   if (PUBLIC_PAGE_PASSWORD_ACTIONS.includes(req.body?.action)) return pagePasswordDesk.handlePublic(req, res); // Password pages
   if (PUBLIC_SIGN_IN_ACTIONS.includes(req.body?.action)) return signInDesk.handlePublic(req, res); // Six-digit sign-in codes
 
@@ -5776,6 +5809,9 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
     const given = await givingDesk.sweep().catch(err => { console.warn("bookingSweep: the gifts sweep failed:", err?.message || err); return {}; });
     if (given.confirmed || given.closed) console.log(`bookingSweep: ${given.confirmed} gifts confirmed, ${given.closed} closed`);
   }
+  // Repeat deliveries (repeatDeliveries.js): what is due today is made and charged, and what is coming is announced.
+  const repeated = !every15 ? {} : await repeatDesk.sweep().catch(err => { console.warn("bookingSweep: the repeat deliveries failed:", err?.message || err); return {}; });
+  if (repeated.sent || repeated.refused || repeated.held) console.log(`bookingSweep: ${repeated.sent} repeat deliveries sent, ${repeated.refused} cards refused, ${repeated.held} waiting`);
   // Memberships (memberships.js): unfinished card pages closed, memberships due a read read again from the provider.
   if (membershipsOn || every15) {
     const membered = await membershipDesk.sweep().catch(err => { console.warn("bookingSweep: the memberships sweep failed:", err?.message || err); return {}; });
