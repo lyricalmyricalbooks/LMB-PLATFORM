@@ -61,3 +61,15 @@ it("never covers the admin", async () => {
   await act(async () => { root.render(<MemoryRouter initialEntries={["/admin"]}><UnderConstructionWall /></MemoryRouter>); });
   expect(host.textContent).toBe("");
 });
+
+it("in Studio's preview shows the website, private or not, until Studio opens the coming-soon page", async () => {
+  window.history.replaceState({}, "", "/?preview=true");
+  try {
+    await draw({ showUnderConstruction: true });
+    expect(host.textContent).toBe("");
+    await act(async () => { window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay: "soon" } })); });
+    expect(host.textContent).toContain("construction.");
+    await act(async () => { window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay: "close" } })); });
+    expect(host.textContent).toBe("");
+  } finally { window.history.replaceState({}, "", "/"); }
+});

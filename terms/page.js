@@ -7,7 +7,7 @@ import { PAGE_FR, SECTIONS_FR } from "./termsFr.js";
 const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const PAGE_EN = Object.freeze({
-  version: "When these words change, the version changes, and we ask you to agree again.",
+  version: "When these words change, the version changes, and we email every shop before the new words apply.",
   contents: "On this page",
   other: "Lire en français",
 });

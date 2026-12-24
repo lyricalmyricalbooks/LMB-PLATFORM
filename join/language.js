@@ -25,6 +25,7 @@ export const frenchWords = Object.freeze({
   "Email me a code": "Recevoir un code par courriel",
   "I agree to the": "J’accepte les",
   "terms, privacy policy and data agreement": "conditions, la politique de confidentialité et l’entente sur les données",
+  "In short: you're the seller and look after your own taxes, refunds and shipping. Our responsibility is limited. Disagreements go to one arbitrator or small claims court, not a group action.": "En bref : vous êtes le vendeur et vous vous occupez de vos taxes, remboursements et livraisons. Notre responsabilité est limitée. Les différends vont devant un arbitre ou à la cour des petites créances, pas en action collective.",
   "Tick this to carry on.": "Cochez cette case pour continuer.",
   "Change": "Modifier",
   "Where is your shop?": "Où se trouve votre boutique?",
@@ -170,5 +171,13 @@ export function localizeJoin(doc, url, preferred) {
     if (Object.hasOwn(frenchWords, key)) node.setAttribute(name, frenchWords[key]);
   }
   for (const link of doc.querySelectorAll('a[href="/"]')) link.href = "/fr/";
+  // Quebec: the French words come first, with the English a step away.
+  const terms = doc.querySelector("#terms-link"), other = doc.querySelector("#terms-other");
+  if (terms && other) {
+    terms.setAttribute("href", "../terms/?lang=fr");
+    other.setAttribute("href", "../terms/");
+    other.textContent = "In English";
+    other.lang = other.hreflang = "en";
+  }
   return true;
 }

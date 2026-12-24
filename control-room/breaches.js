@@ -1,9 +1,9 @@
 // The breach register (code plan 8.6): every privacy breach the platform finds, written down whether or not it had to
-// be reported, as Canada's privacy law asks (a record of every breach of security safeguards, kept for at least 24
-// months). Each entry says when it was found, what happened, which shops and people it touched, and whether it was
+// be reported. Canada's privacy law asks for the record to be kept 24 months and Quebec's for five years, so five.
+// Each entry says when it was found, what happened, which shops and people it touched, and whether it was
 // reported to the Privacy Commissioner and the people affected were told.
 //
-// Entries are never deleted: `keepUntil` (two years after the day it was found) is the earliest an entry may go, and
+// Entries are never deleted: `keepUntil` (five years after the day it was found) is the earliest an entry may go, and
 // nothing here removes one. Changes add to the entry's history. Each affected shop's registry history and audit log
 // get a line naming the entry (never its details), so the press's own record shows it too.
 //
@@ -12,7 +12,7 @@
 //   auditLog  ready(shopId); write(shopId, id, entry)
 import { randomBytes } from "node:crypto";
 
-export const KEEP_YEARS = 2;
+export const KEEP_YEARS = 5;
 export const NOTIFICATION_DEADLINE_HOURS = 72;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,7 +37,7 @@ export class BreachError extends Error {
 
 const bad = (message) => new BreachError(400, message);
 
-/** The day an entry may be deleted at the earliest: two years after it was found. */
+/** The day an entry may be deleted at the earliest: five years after it was found. */
 export function keepUntil(foundOn) {
   const [year, month, day] = foundOn.split("-").map(Number);
   // 29 February rolls over to 1 March in a year without one.

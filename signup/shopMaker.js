@@ -164,6 +164,14 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
   async function make(shopId) {
     let row = await signups.get(shopId);
     if (!row || row.status === "ready" || row.status === "needs-help") return row;
+    // No shop is made for anyone who hasn't agreed to the terms, whatever put the row in the queue (24 December 2026).
+    // Sign-up already refuses them (signup.js), so this only ever catches a row made some other way.
+    if (!row.termsAcceptedAt) {
+      row = { ...row, status: "needs-help", canRetry: false, nextTryAt: null, message: "Agree to Colophon's terms first. Write to us and we'll help you finish.", error: "no agreement to the terms on record" };
+      await signups.set(shopId, row);
+      if (repairs) await repairs.report({ shopId, check: "shop-maker", problem: "nobody has agreed to the terms for this shop, so it wasn't made", detail: row.error });
+      return row;
+    }
     if (paused && (await paused())) {
       row = { ...row, status: "waiting", nextTryAt: later(PAUSED_MINUTES), canRetry: false, message: "We're a little busy. Your shop is next in line, and we'll carry on in a few minutes. You don't need to do anything." };
       await signups.set(shopId, row);

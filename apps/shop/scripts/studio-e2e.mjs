@@ -3045,11 +3045,12 @@ const openListWith = async (page, field) => {
   await page.locator(field).first().waitFor({ timeout: 5000 });
 };
 
-await check("a coming-soon page: Style switches the wall on in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
+await check("a coming-soon page: Pop-ups opens it over a private or an open shop, in your shop's look with an opening date and a Tell me box that never sends from the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
-  await findStyleField(page, "Under construction wall", "showUnderConstruction");
-  await page.locator('[data-style-key="showUnderConstruction"] [role=switch]').first().click();
+  const panel = page.locator(".studio-structure");
+  await panel.locator("summary", { hasText: "Pop-ups" }).click();
+  await panel.locator(".studio-structure-row", { hasText: "Coming-soon page" }).getByRole("button", { name: "Open in preview" }).click();
   await frame.getByText("construction.").first().waitFor({ timeout: 10000 });
   await findStyleField(page, "Coming-soon page look", "underConstructionLook");
   await styleControl(page, "underConstructionLook", "select").selectOption("shop");

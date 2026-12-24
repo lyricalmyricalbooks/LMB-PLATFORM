@@ -41,6 +41,8 @@ function withLiveOnly(design, liveDesign, base) {
     } else if (live[key] === undefined) continue;
     setOrDelete(out, key, live[key]);
   }
+  // A planned website never opens a shop that is still closed: opening is the owner's own step, checked first.
+  if (live.showUnderConstruction === true) out.showUnderConstruction = true;
   return out;
 }
 

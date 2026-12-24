@@ -105,6 +105,14 @@ describe("live-only fields survive scheduled publishes and campaign reverts", ()
     expect(Object.values(db.store["theme-versions"])[0].design).toEqual(db.store.settings.website.design);
   });
 
+  it("never opens a closed shop, even when the design was planned while the shop was closed", async () => {
+    const db = fakeDb({ settings: { website: { design: { accent: "old", showUnderConstruction: true } } },
+      themeSchedule: { p: { kind: "publish", status: "scheduled", startAt: "2026-10-10T12:00:00.000Z",
+        design: { accent: "autumn", showUnderConstruction: false }, liveBase: { showUnderConstruction: true } } } });
+    await runThemeSchedule(db, new Date("2026-10-10T12:05:00.000Z"));
+    expect(db.store.settings.website.design).toEqual({ accent: "autumn", showUnderConstruction: true });
+  });
+
   it("keeps categories the owner changed on purpose inside the scheduled design", async () => {
     const db = fakeDb({ settings: { website: { design: { categories: cats("Poetry") } } },
       themeSchedule: { p: { kind: "publish", status: "scheduled", startAt: "2026-10-10T12:00:00.000Z",

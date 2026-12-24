@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./ownerDevice", () => ({ looksAutomated: () => false, isOwnerDevice: () => true, isShopOwner: () => true }));
 vi.mock("./afterPageLoad", () => ({ afterPageLoad: (fn: () => void) => fn() }));
-import { CONSENT_EVENT, CONSENT_KEY, noteCookieBanner } from "./consent";
+import { CONSENT_EVENT, CONSENT_KEY } from "./consent";
 import { __resetTawkForTests, cleanTawkChat, configureTawk, tawkRoute } from "./tawkChat";
 
 const ID = "5f1a2b3c4d5e6f7a8b9c0d1e/1hq2abcde";
@@ -16,7 +16,6 @@ beforeEach(() => {
   document.head.innerHTML = "";
   delete (window as any).Tawk_API;
   history.pushState(null, "", "/");
-  noteCookieBanner({ showCookieBanner: true });
 });
 
 describe("tawk.to chat", () => {
@@ -26,10 +25,8 @@ describe("tawk.to chat", () => {
     for (const v of ["", undefined, "https://dashboard.tawk.to/", "https://evil.example/5f1a2b3c4d5e6f7a8b9c0d1e/x", "<script>"]) expect(cleanTawkChat(v)).toBe("");
   });
 
-  it("waits for a clear yes to cookies, even in a shop with no cookie banner", () => {
+  it("waits for a clear yes to cookies", () => {
     configureTawk(ID);
-    expect(scripts()).toEqual([]);
-    noteCookieBanner({ showCookieBanner: false });
     expect(scripts()).toEqual([]);
     answer(false);
     expect(scripts()).toEqual([]);

@@ -27,6 +27,8 @@ export const THEME_LEGACY_KEYS = ["fontSize", "cornerStyle", "animationLevel"];
 /** Settings that became something else and that a design may still carry: "You may also like" is a part of the product
  *  page now (pageParts.ts). Left in the designs, since taking one out would offer every shop on them an empty update. */
 export const RETIRED_KEYS = ["showRelatedProducts"];
+/** Whether the shop is open: the switch at the top of the admin, never a design setting (24 December 2026). */
+export const SHOP_DOOR_KEYS = ["showUnderConstruction"];
 
 let cache: { style: Set<string>; copy: Set<string>; sectionStyle: Set<string> } | null = null;
 function controls() {
@@ -70,7 +72,7 @@ export function themeProblems(theme: any): string[] {
       for (const word of Object.keys((value as any) || {})) if (!copy.has(word)) problems.push(`${name}: the words "${word}" aren't in Text & labels`);
     } else if (key === "elementSchemes") {
       for (const part of Object.keys((value as any) || {})) if (!style.has(`elementSchemes.${part}`)) problems.push(`${name}: "${part}" can't follow a colour scheme in Style`);
-    } else if (!style.has(key) && !RETIRED_KEYS.includes(key)) {
+    } else if (!style.has(key) && !RETIRED_KEYS.includes(key) && !SHOP_DOOR_KEYS.includes(key)) {
       problems.push(`${name}: "${key}" has no Style control`);
     }
   }
@@ -153,7 +155,7 @@ export function importedThemeProblems(design: any, known: Iterable<string> = [])
       checkSections(value); // a section group (header, footer, pop-up…)
     } else if (value && typeof value === "object" && !Array.isArray(value) && Array.isArray((value as any).sections)) {
       checkSections((value as any).sections); // a page: Home, a book page, page:about…
-    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !RETIRED_KEYS.includes(key) && !key.startsWith("page")) {
+    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !RETIRED_KEYS.includes(key) && !SHOP_DOOR_KEYS.includes(key) && !key.startsWith("page")) {
       settings.push(key);
     }
   }

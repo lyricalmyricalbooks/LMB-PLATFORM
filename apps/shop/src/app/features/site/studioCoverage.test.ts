@@ -7,6 +7,7 @@ import { STYLE_GROUPS } from "../../admin/studio/styleSchema";
 const EDITED_ELSEWHERE = new Set([
   // Studio › Menus / Sections / Text & labels, or fixed by the preset itself
   "themeStyle", "letterSpacing", "wordmarkStyle",
+  "showUnderConstruction", // the open switch at the top of the admin
 ]);
 
 describe("Studio covers the default look", () => {
@@ -48,6 +49,8 @@ const NOT_STYLE_CONTROLS = new Set([
   // The bag's own colours (the bag's panel › Colours › Yours).
   "elementOwnColours",
   "bilingual",
+  // Whether the shop is open: the switch at the top of the admin, which checks the shop and the terms first.
+  "showUnderConstruction",
 ]);
 
 function publicSources(dir: string, out: string[] = []): string[] {
