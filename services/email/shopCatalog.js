@@ -262,6 +262,7 @@ const ROWS = [
   ["refund-failed", "A refund didn't go through", "team", "The bank rejects a refund the shop made", "team", { kinds: ["refund-failed"] }],
   ["bank-question", "A customer's bank asks or decides", "team", "A customer's bank takes a payment back or asks about it, and again when it decides", "team", { kinds: ["bank-question"] }],
   ["paid-orders-missed", "Paid orders the shop missed", "team", "A check every 15 minutes finds payments with no order", "team", { kinds: ["paid-orders-missed"] }],
+  ["big-order", "A big order came in", "team", "An order is over the amount in the owner's own rule, when that rule is on", "team", { kinds: ["big-order"] }],
   ["contact-message", "New contact message", "team", "A shopper writes through the contact form", "team", { kinds: ["contact-notify"] }],
   ["new-booking", "New booking", "team", "A client books", "team", { kinds: ["new-booking"] }],
   ["new-pack", "New pack of visits", "team", "A client buys a pack", "team", { kinds: ["new-pack"] }],

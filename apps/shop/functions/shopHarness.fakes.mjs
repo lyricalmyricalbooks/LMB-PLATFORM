@@ -120,7 +120,7 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
     await mod.exports[handler]({ method: 'POST', body, rawBody: JSON.stringify(body), headers: { origin: 'http://localhost:5173', 'x-order-key': orderKey, ...(asAdmin || identity ? { authorization: 'Bearer tok' } : {}) }, socket: { remoteAddress: '127.0.0.1' } }, response);
     return response;
   }
-  return { docs, call, stripeCalls, emails, ...mod.exports.__test };
+  return { docs, call, stripeCalls, emails, on: mod.exports, ...mod.exports.__test };
 }
 
 export const pickup = { enabled: true, pickupLocations: [{ id: 'shop', enabled: true, name: 'Shop', price: 2, address: { street: '1 Main', city: 'Toronto', state: 'ON', zip: 'M6G3H1', country: 'CA' } }], deliveryZones: [] };

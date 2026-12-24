@@ -956,6 +956,28 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   }
 }
 
+// The owner's rules (functions/ruleDesk.js): theirs alone, and how often each ran is only ever counted by the server.
+{
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    setDoc(doc(folder(ctx.firestore()), "ruleBook/main"), { big: { on: true } }),
+    setDoc(doc(folder(ctx.firestore()), "ruleBook/runs"), { month: "2027-01", counts: { big: 2 } }),
+    setDoc(doc(ctx.firestore(), "shops/s2/ruleBook/main"), { big: { on: true } }),
+  ]));
+  const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
+  const reader = signedIn("u1", { email: "reader@example.com", email_verified: true });
+  const ownerS2 = signedIn("o1", { email: "owner@example.com", email_verified: true }, { shop: "s2" });
+  await check("owner can read their rules", assertSucceeds(getDoc(doc(owner, "ruleBook/main"))));
+  await check("owner can change their rules", assertSucceeds(setDoc(doc(owner, "ruleBook/main"), { big: { on: false } }, { merge: true })));
+  await check("owner can read how often rules ran", assertSucceeds(getDoc(doc(owner, "ruleBook/runs"))));
+  await check("owner can't change how often rules ran", assertFails(setDoc(doc(owner, "ruleBook/runs"), { counts: { big: 9 } })));
+  for (const [who, db] of [["a customer", reader], ["anon", anon]]) {
+    await check(`${who} can't read the rules`, assertFails(getDoc(doc(db, "ruleBook/main"))));
+    await check(`${who} can't change the rules`, assertFails(setDoc(doc(db, "ruleBook/main"), { big: { on: true } })));
+  }
+  await check("owner can't read another shop's rules", assertFails(getDoc(doc(ownerS2, "ruleBook/main"))));
+  await check("owner can't change another shop's rules", assertFails(setDoc(doc(ownerS2, "ruleBook/main"), { big: { on: false } })));
+}
+
 // "Try it first" (features/site/tryout.ts): a shopper adds one to one seen count of a running test, and nothing else.
 {
   const test = { name: "New look", status: "running", startedAt: "2026-12-24T12:00:00.000Z", seenA: 0, seenB: 0, boughtA: 0, boughtB: 0 };

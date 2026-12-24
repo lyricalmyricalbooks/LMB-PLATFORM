@@ -176,6 +176,7 @@ export function duplicateBookData(data: any, nowISO = new Date().toISOString()):
   const copy: any = { ...data };
   delete copy.id;
   delete copy._lastDoc;
+  delete copy.hiddenSoldOut;
   for (const key of ["isbn", "isbn13", "sku", "barcode", "slug", "digitalFileUrl", "digitalFilePath", "digitalFileName"]) copy[key] = "";
   copy.digitalFiles = [];
   // Adding products round 3, Make a copy: everything but the photos and stock, so the copy is a new product to finish.

@@ -4607,6 +4607,19 @@ async function checkAddressAfterPayment(event) {
     console.warn("Automatic address check failed; publisher review stays required", err);
   }
 }
+// Settings › Rules: what the shop does by itself when an order is paid or a product sells out (ruleDesk.js).
+const ownerRules = require("./ruleDesk").ruleDesk({
+  db, remove: () => admin.firestore.FieldValue.delete(), home: () => shopCountry(), today: () => shopDate(),
+  countryName: country => resolveCountry(country)?.name || String(country || ""),
+  emailBigOrder: async (orderId, order, rule) => {
+    const link = siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), total = chargedTotalFmt(order);
+    await sendEmail({
+      to: ADMIN_TO(), kind: "big-order", subject: `${rule.mark}: ${order.orderId || orderId} for ${total}`,
+      html: `<h1>${escapeHtml(rule.mark)}</h1><p>${escapeHtml(order.customer?.name || "A customer")} just paid <strong>${escapeHtml(total)}</strong> for order ${escapeHtml(order.orderId || orderId)}.</p>${risoButton(link, "Open this order &rarr;")}<p>You get this because of your rule for orders over ${escapeHtml(chargedTotalFmt({ total: rule.amount }))}. Change it in Settings, Rules.</p>`,
+      secret: resendSecretValue(),
+    });
+  },
+});
 exports.onOrderUpdated = onDocumentUpdated(
   { document: "orders/{orderId}", secrets: withPlatformKey([RESEND_API_KEY, SHIPPO_API_TOKEN]), timeoutSeconds: 120 },
   async event => {
@@ -4649,6 +4662,14 @@ async function handleOrderUpdated(event) {
         await takeManualStock(db, orderId, after);
       } catch (err) {
         console.error(`Failed to take stock for manual order ${orderId}:`, err);
+      }
+      // The owner's own rules (Settings › Rules, ruleDesk.js). A refund the bank sent back isn't a new order.
+      if (!["refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) {
+        try {
+          await ownerRules.orderPaid(orderId, after);
+        } catch (err) {
+          console.error(`The shop's rules didn't run for ${orderId}:`, err);
+        }
       }
     }
     if (!after.customer?.email) return;
@@ -5739,6 +5760,11 @@ exports.onBookRestocked = onDocumentUpdated(
       if (stockOf(after, 999) > 0 || anyEdition) restocked.add("");
       for (const v of afterVariants) if (stockOf(v, 999) > 0) restocked.add(String(v.id));
     }
+    // A rule had hidden it while it was sold out, and it is back on the website: its stock went up a moment earlier.
+    if (before.hiddenSoldOut && !after.hiddenSoldOut) {
+      if (stockOf(after, 999) > 0 || afterVariants.some(v => stockOf(v, 999) > 0)) restocked.add("");
+      for (const v of afterVariants) if (stockOf(v, 999) > 0) restocked.add(String(v.id));
+    }
     if (stockOf(before, 999) <= 0 && stockOf(after, 999) > 0) restocked.add("");
     const beforeVariants = Array.isArray(before.variants) ? before.variants : [];
     for (const v of afterVariants) {
@@ -5983,6 +6009,9 @@ exports.onBookWritten = onDocumentWritten(
     const after = event.data.after.data() || {};
 
     if (after.isTest === true) return;
+    // Settings › Rules "when a product sells out": hides it, and brings it back once it's in stock (ruleDesk.js).
+    await ownerRules.productSaved(event.data.after.ref, before, after)
+      .catch(err => console.error(`The sold out rule didn't run for ${event.params.bookId}:`, err));
     if (!after.trackInventory) return;
 
     // A missing stock field means "not counted" on both sides, so it never reads as a sale to 0.
