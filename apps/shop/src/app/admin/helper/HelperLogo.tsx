@@ -3,19 +3,21 @@ import type { ReactNode } from "react";
 // The helper's face: a soft lilac speech bubble with a mint tile at its corner (Julian picked it from three, 23 December
 // 2026). A mark, so it keeps its own colours day and night. The mood says how things stand: it looks up while it works,
 // laughs when something is done, and worries when something went wrong.
-export type Mood = "hello" | "thinking" | "done" | "oops";
+export type Mood = "hello" | "thinking" | "done" | "oops" | /** Switched off. */ "asleep";
 
 const looking = (dx: number, dy: number) => [22.5, 42.5].map((x) => <g key={x}><ellipse className="hp-logo-ink" cx={x + dx} cy={26.5 + dy} rx={4.5} ry={6.5} /><circle className="hp-logo-glint" cx={x + dx + 1.4} cy={24.1 + dy} r={1.6} /></g>);
 const EYES: Record<Mood, ReactNode> = {
   hello: looking(0, 0),
   thinking: looking(1.6, -1.8),
   done: <path className="hp-logo-line" d="M17 29q5.5-8 11 0M37 29q5.5-8 11 0" />,
+  asleep: <path className="hp-logo-line" d="M17 26q5.5 6 11 0M37 26q5.5 6 11 0" />,
   oops: <><circle className="hp-logo-ink" cx={22.5} cy={26.5} r={3.2} /><circle className="hp-logo-ink" cx={42.5} cy={26.5} r={3.2} /><path className="hp-logo-line" d="M17.5 18.5l7-2.5M47.5 18.5l-7-2.5" /></>,
 };
 const MOUTH: Record<Mood, ReactNode> = {
   hello: <path className="hp-logo-line" d="M27 38q5.5 6.5 11 0" />,
   thinking: <circle className="hp-logo-ink" cx={35.5} cy={41} r={2.6} />,
   done: <><path className="hp-logo-ink" d="M25 37.5h15a7.5 7.5 0 01-15 0z" /><path className="hp-logo-blush" d="M28.5 43a4.6 3.4 0 018 0 7.5 7.5 0 01-8 0z" /></>,
+  asleep: <path className="hp-logo-line" d="M30 39.5h5" />,
   oops: <path className="hp-logo-line" d="M27.5 42q2.5-4 5-1.5t5-1" />,
 };
 

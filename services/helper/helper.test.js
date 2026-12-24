@@ -97,12 +97,27 @@ test("only the shop with its own key gets in", async () => {
 });
 
 test("a shop outside the rollout, a paused switch, a closed shop or an unpaid bill asks nothing", async () => {
-  for (const [options, code] of [[{ offered: async () => false }, "unavailable"], [{ paused: async () => true }, "unavailable"], [{ billing: { access: "paused" } }, "paused"], [{ billing: { status: "past_due" } }, "unpaid"]]) {
+  for (const [options, code] of [[{ offered: async () => false }, "unavailable"], [{ paused: async () => true }, "off-for-all"], [{ billing: { access: "paused" } }, "paused"], [{ billing: { status: "past_due" } }, "unpaid"]]) {
     const { call, asked, store } = setup(options);
     await store.setShop("moth", { on: true });
     assert.equal((await call("helper.ask", { request })).code, code);
     assert.equal(asked.length, 0);
   }
+});
+
+test("Colophon's own switch stops every shop and the control room, and a shop is told why without losing its choice", async () => {
+  let off = true;
+  const { call, asked, helper } = setup({ testShop: true, paused: async () => off });
+  assert.deepEqual([(await call("helper.status")).available, (await call("helper.status")).offForAll], [false, true]);
+  assert.equal((await call("helper.ask", { request })).ok, false);
+  assert.equal((await call("helper.ask", { request, second: true })).ok, false);
+  assert.equal((await helper.askForRoom(request)).ok, false);
+  assert.equal(asked.length, 0);
+  off = false;
+  const back = await call("helper.status");
+  assert.deepEqual([back.available, back.on, back.offForAll], [true, true, undefined]);
+  // A shop the helper was never offered to isn't told about a switch it can't see.
+  assert.equal((await setup({ paused: async () => true, offered: async () => false }).call("helper.status")).offForAll, undefined);
 });
 
 test("the monthly limit, the trial's smaller limit and the ceiling for all shops stop calls", async () => {
