@@ -181,6 +181,18 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "setsBar", label: "Your set and its button", required: true },
     { id: "setsNotice", label: "No offer right now message", required: true },
   ] },
+  { id: "journalLayout", title: "Blog · layout & elements", copy: "Blog page", files: ["features/site/JournalPage.tsx", "features/site/JournalPostPage.tsx"], regions: [
+    { id: "journalIntro", label: "Blog heading & introduction", required: true },
+    { id: "journalTopics", label: "Topics" },
+    { id: "journalSearch", label: "Search box for posts" },
+    { id: "journalList", label: "List of posts", required: true, grid: true },
+    { id: "journalPhoto", label: "Photos in the list", image: true },
+    { id: "journalBack", label: "Post: way back to the blog" },
+    { id: "journalPostHead", label: "Post: title and date", required: true },
+    { id: "journalPostPhoto", label: "Post: photo", image: true },
+    { id: "journalPostBody", label: "Post: words", required: true },
+    { id: "journalPostProducts", label: "Post: products it names" },
+  ] },
   { id: "membersOnlyLayout", title: "Custom pages · members-only box", copy: "Custom pages & 404", files: ["features/site/membersPage.tsx"], regions: [
     { id: "membersOnlyBox", label: "Box on a members-only page", required: true },
   ] },

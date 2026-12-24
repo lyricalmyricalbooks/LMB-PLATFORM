@@ -13,9 +13,9 @@ export function PageBeside({ design, children }: { design: any; children: ReactN
   </div>;
 }
 
-export function PageTopPhoto({ design }: { design: any }) {
+export function PageTopPhoto({ design, ownPage = false }: { design: any; /** A page the owner wrote, /page/<slug>. */ ownPage?: boolean }) {
   const { pathname, search } = useLocation(), photo = pagePhoto(design);
   // "/book/massage" is one service; "/book" is the list.
-  if (photo?.place !== "top" || pathname.split("/").filter(Boolean).length > 1 || !showsTopPhoto(search)) return null;
+  if (photo?.place !== "top" || (!ownPage && pathname.split("/").filter(Boolean).length > 1) || !showsTopPhoto(search)) return null;
   return <div className="fm-page-top" data-studio-target="style:colors" data-studio-label="Photo on this page"><ResponsiveImage src={photo.url} media={photo.media} alt={photo.alt} style={{ objectPosition: photo.position }} loading="eager" decoding="async" fetchPriority="high" /></div>;
 }

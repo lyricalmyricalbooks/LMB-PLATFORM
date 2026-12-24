@@ -6,13 +6,16 @@ import { layerDesign, writeDesignValue } from "../../features/site/designModel";
 import { collectStrings } from "./mediaLibrary";
 import type { ElementRef } from "./elementCatalog";
 
-export type PageLayout = { id: string; label: string; set: Record<string, any> };
+export type PageLayout = { id: string; label: string; set: Record<string, any>; /** The little drawing, when it isn't the id's own. */ art?: string };
+/** Another row of pictures: how the services, or the posts, are laid out. */
+export type PageChoice = { title: string; key: string; fallback: string; options: { id: string; label: string; art?: string }[]; /** Shows this side of the page in the preview when picked. */ shows?: "list" | "post" };
 export type PagePartSpec = {
   /** The page's name at the top of the panel. */
   title: string;
   layouts?: PageLayout[];
-  /** Bookings: how the services are listed. */
-  services?: boolean;
+  choices?: PageChoice[];
+  /** One of the shop's own pages: its words are written under Pages. */
+  own?: boolean;
   /** Pages drawn by softPagesStyle.ts and checkoutSlipStyle.ts follow a look. */
   look?: boolean;
   /** The parts that can be shown or hidden, by their group in storefrontRegions.ts. */
@@ -25,6 +28,16 @@ export type PagePartSpec = {
 
 const PLAIN: PageLayout = { id: "", label: "No photo", set: { pagePhotoPlace: undefined } };
 const BESIDE: PageLayout[] = [PLAIN, { id: "right", label: "Photo right", set: { pagePhotoPlace: "right" } }, { id: "left", label: "Photo left", set: { pagePhotoPlace: "left" } }];
+const LARGE_TITLE = 128;
+const NO_LAYOUT = { pagePhotoPlace: undefined, pageAlign: undefined, pageShowRule: undefined, pageTitleSizePx: undefined, pageTitleSizePxMobile: undefined };
+const OWN_PAGE: PageLayout[] = [
+  { id: "", label: "Like the rest", art: "words", set: NO_LAYOUT },
+  { id: "centred", label: "Centred", art: "plain", set: { ...NO_LAYOUT, pageAlign: "center", pageShowRule: false } },
+  { id: "large", label: "Large title", set: { ...NO_LAYOUT, pageShowRule: false, pageTitleSizePx: LARGE_TITLE, pageTitleSizePxMobile: 60 } },
+  { id: "right", label: "Photo right", set: { ...NO_LAYOUT, pagePhotoPlace: "right" } },
+  { id: "left", label: "Photo left", set: { ...NO_LAYOUT, pagePhotoPlace: "left" } },
+  { id: "top", label: "Photo on top", set: { ...NO_LAYOUT, pagePhotoPlace: "top" } },
+];
 const ABOVE: PageLayout[] = [PLAIN, { id: "top", label: "Photo on top", set: { pagePhotoPlace: "top" } }];
 
 export const PAGE_PARTS: Record<string, PagePartSpec> = {
@@ -34,21 +47,28 @@ export const PAGE_PARTS: Record<string, PagePartSpec> = {
   page404: { title: "Page not found", main: ["notFoundPanel"], layouts: [
     { id: "", label: "Centred", set: { notFoundDesign: "", pagePhotoPlace: undefined } }, { id: "large", label: "Large title", set: { notFoundDesign: "large", pagePhotoPlace: undefined } },
     ...BESIDE.slice(1)] },
-  bookingsPage: { title: "Book a time page", layouts: ABOVE, services: true, regions: "bookingsLayout", main: ["bookingsServices"] },
+  bookingsPage: { title: "Book a time page", layouts: ABOVE, choices: [{ title: "Services", key: "bookingsLayout", fallback: "menu", options: [{ id: "menu", label: "List" }, { id: "tiles", label: "Photo cards" }, { id: "cards", label: "Simple cards" }] }], regions: "bookingsLayout", main: ["bookingsServices"] },
   eventsPage: { title: "Events page", layouts: ABOVE, regions: "eventsLayout", main: ["eventsList"] },
   classesPage: { title: "Classes page", layouts: ABOVE, regions: "classesLayout", main: ["classesWeek"] },
   supportPage: { title: "Support page", layouts: ABOVE, regions: "supportLayout" },
   membershipPage: { title: "Membership page", layouts: ABOVE, regions: "membershipLayout" },
   rentalsPage: { title: "Rentals page", layouts: ABOVE, regions: "rentalsLayout" },
   setsPage: { title: "Pick a set page", layouts: ABOVE, regions: "setsLayout" },
+  journalPage: { title: "Blog page", regions: "journalLayout", main: ["journalList", "journalPostBody"], choices: [
+    { title: "The list", key: "pageJournalList", fallback: "", shows: "list", options: [{ id: "", label: "Photo cards", art: "tiles" }, { id: "list", label: "One a line", art: "menu" }, { id: "lead", label: "Newest large", art: "lead" }] },
+    { title: "Each post", key: "pageJournalPost", fallback: "", shows: "post", options: [{ id: "", label: "Title first", art: "under" }, { id: "photo", label: "Photo first", art: "top" }, { id: "beside", label: "Side by side", art: "right" }] }] },
   cartPage: { title: "Checkout", look: true, regions: "checkoutLayout" },
 };
 /** The photo itself (features/site/PagePhoto.tsx): clicking it opens the photos, like a photo anywhere else. */
 export const PAGE_PHOTO = "Photo on this page";
-export const WHOLE_PAGE = new Set([PAGE_PHOTO, "Account page", "Order tracking page", "Wishlist page", "Book a time page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Checkout"]);
+export const WHOLE_PAGE = new Set([PAGE_PHOTO, "Account page", "Order tracking page", "Wishlist page", "Book a time page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Blog page", "Checkout"]);
+/** The words between the header and the footer of a page the owner wrote (features/site/PageView.tsx). */
+const OWN_PAGE_LABEL = "Page";
 
 /** The page's panel for a picked part, or null when the part has settings of its own. */
-export function pagePartOf(templateId: string, element: Pick<ElementRef, "label" | "region"> | null): PagePartSpec | null {
+export function pagePartOf(templateId: string, element: Pick<ElementRef, "label" | "region"> | null, hasWords = false): PagePartSpec | null {
+  // A page whose words are one of its parts (hasWords) keeps them in that part, so a photo beside them is that part's own.
+  if (templateId.startsWith("page:")) return element?.label === OWN_PAGE_LABEL && !element.region ? { title: "This page", own: true, layouts: hasWords ? OWN_PAGE.filter(l => l.id !== "right" && l.id !== "left") : OWN_PAGE } : null;
   const spec = PAGE_PARTS[templateId];
   if (!spec || !element) return null;
   return (element.region ? spec.main?.includes(element.region) : WHOLE_PAGE.has(element.label)) ? spec : null;
@@ -64,7 +84,7 @@ export function pageAround(templateId: string, element: Pick<ElementRef, "region
 export function pageLayoutNow(look: any, spec: PagePartSpec): string {
   const place = look?.pagePhotoUrl ? look?.pagePhotoPlace || "" : "";
   if (spec.layouts?.some(l => l.id && l.id === place)) return place;
-  return spec.layouts?.some(l => l.id === "large") && look?.notFoundDesign === "large" ? "large" : "";
+  return spec.layouts?.some(l => l.id === "large") && look?.notFoundDesign === "large" ? "large" : spec.own ? (look?.pageAlign === "center" ? "centred" : Number(look?.pageTitleSizePx) === LARGE_TITLE ? "large" : "") : "";
 }
 
 export const PAGE_LOOKS = [{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }, { id: "quiet", label: "Quiet" }, { id: "open", label: "Open" }] as const;

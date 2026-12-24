@@ -3,6 +3,7 @@ import { NotFoundContent } from "./NotFoundPage";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { ga4PageNotFound } from "../../lib/ga4";
 import { StoreChrome } from "./StoreChrome";
+import { PageBeside, PageTopPhoto } from "./PagePhoto";
 import { useEffect } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useSiteData } from "./useSiteData";
@@ -211,6 +212,9 @@ export function PageView() {
       <StoreHeader design={settings?.design} pages={pages} books={books} settings={settings} />
       {pageStyle.titleFont && <link rel="stylesheet" href={googleFontHref(String(pageStyle.titleFont))} />}
 
+      {/* The page's own photo and colours (pageLook.ts; Studio › click the page). */}
+      <div data-page-content className="contents">
+      <PageTopPhoto design={d} ownPage />
       <CurrentPageContext.Provider value={{ title: shown.title, body: shown.body, pageStyle, ...post }}>
         <SectionPageContext.Provider value={{ page: shown }}>
           <TemplateSections design={settings?.design} templateId={surfaceId} books={books} />
@@ -231,6 +235,7 @@ export function PageView() {
             : <MembersOnlyBox design={settings?.design} signedIn={members.state === "locked" && members.signedIn} />}
         </main>
       ) : !hidePageBody && (
+        <PageBeside design={d}>
         <main className="w-full flex-1">
           {/* Comments under a blog post whose owner turned them on (Studio › Pages › the post › Let readers comment), in the post's own column. */}
           <CurrentPageContext.Provider value={{ title: shown.title, body: useHistoryCopy ? historyHtml : shown.body, pageStyle, ...post,
@@ -238,11 +243,13 @@ export function PageView() {
             <PageContentSection settings={{ showTitle: true, showBody: true }} enableAnimations />
           </CurrentPageContext.Provider>
         </main>
+        </PageBeside>
       )}
 
       {/* Feed readers find the blog's feed from its page (scripts/blogFeed.mjs writes /blog.xml). */}
       {listing && <link rel="alternate" type="application/rss+xml" title={shown.title} href={`${import.meta.env.BASE_URL}blog.xml`} />}
       {listing && <div data-post-list=""><SectionList sections={listing} books={books} design={settings?.design} dataSection="page-posts" /></div>}
+      </div>
 
       <GlobalSections design={settings?.design} books={books} />
 

@@ -282,6 +282,7 @@ export function previewRoute(href: string, base: string, options: {
   if (path === "membership") return { templateId: "membershipPage" };
   if (path === "rentals") return { templateId: "rentalsPage" };
   if (path === "sets") return { templateId: "setsPage" };
+  if (path === "journal" || path.startsWith("journal/")) return { templateId: "journalPage" };
   return { templateId: "page404" };
 }
 

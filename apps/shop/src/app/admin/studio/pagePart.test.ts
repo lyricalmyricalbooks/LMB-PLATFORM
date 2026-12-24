@@ -4,6 +4,9 @@ import { PAGE_TEMPLATES } from "../ThemeEditorExtensions";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
 import { pageKind, pagePhoto, pageScheme, pageSchemeCss, showsTopPhoto, withPageColours } from "../../features/site/pageLook";
 import { resolveSurfaceDesign } from "../../features/site/surfaceDesign";
+import { journalList, journalPostLook } from "../../features/site/journalStyle";
+import { samplePosts } from "../../features/site/journalPreview";
+import { previewPath } from "./previewPaths";
 import { elementScheme, schemeCss } from "../../features/site/colorSchemes";
 
 const yours = { background: "#ffeedd", text: "#221100", button: "#aa3300" };
@@ -58,6 +61,38 @@ describe("the panel of a built-in page", () => {
     expect(firstPhoto({ heroPage: { sections: [{ settings: { imageUrl: "/home.jpg" } }] } }, [{ coverImage: "/p.jpg" }])).toBe("/home.jpg");
     expect(firstPhoto({}, [{ title: "x" }, { coverImage: "https://a.example/p.jpg" }])).toBe("https://a.example/p.jpg");
     expect(firstPhoto({})).toBe("");
+  });
+});
+
+describe("the blog and the pages an owner writes", () => {
+  it("offers the list and each post, and names a key for every choice", () => {
+    const blog = pagePartOf("journalPage", { label: "Blog page" })!;
+    expect(blog.choices!.map(c => [c.key, c.shows])).toEqual([["pageJournalList", "list"], ["pageJournalPost", "post"]]);
+    expect(journalList({ pageJournalList: "lead" })).toBe("lead");
+    expect(journalPostLook({ pageJournalPost: "gone" })).toBe("");
+    for (const c of blog.choices!) for (const o of c.options) expect((c.shows === "list" ? journalList : journalPostLook)({ [c.key]: o.id })).toBe(o.id);
+  });
+  it("shows the newest post while posts are being designed", () => {
+    expect(previewPath({ id: "journalPage" }, { pages: [] })).toBe("/journal");
+    expect(previewPath({ id: "journalPage" }, { pages: [], blogPost: true })).toMatch(/^\/journal\/./);
+  });
+  it("gives one written page a layout, reads it back, and clears it", () => {
+    const spec = pagePartOf("page:about", { label: "Page" })!;
+    expect(spec.own).toBe(true);
+    for (const layout of spec.layouts!) {
+      const d = writePage({ pageAlign: "left" }, "page:about", { ...layout.set, pagePhotoUrl: "/a.jpg" });
+      expect(d.pageAlign).toBe("left");
+      expect(pageLayoutNow(resolveSurfaceDesign(d, "/page/about"), spec), layout.label).toBe(layout.id);
+    }
+  });
+  it("leaves a photo beside the words to the part that holds them", () => {
+    expect(pagePartOf("page:about", { label: "Page" }, true)!.layouts!.map(l => l.id)).toEqual(["", "centred", "large", "top"]);
+    expect(pagePartOf("page:about", { label: "Footer" })).toBeNull();
+  });
+  it("draws sample posts with the shop's own photos", () => {
+    expect(samplePosts([{ photos: [{ url: "/mug.jpg" }] }])[0].coverImage).toBe("/mug.jpg");
+    expect(samplePosts([], { heroPage: { sections: [{ settings: { imageUrl: "/home.jpg" } }] } })[0].coverImage).toBe("/home.jpg");
+    expect(samplePosts()[0].coverImage).toBeUndefined();
   });
 });
 

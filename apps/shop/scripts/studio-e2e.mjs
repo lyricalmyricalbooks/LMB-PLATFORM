@@ -3614,6 +3614,38 @@ await check("a page that lists things: a photo on top comes into view, and a sma
   await page.locator("[data-page-choice=top][aria-pressed=true]").waitFor({ timeout: 5000 });
 });
 
+await check("the blog: its list and each post in pictures, sample posts until there is one, and one shop header", desktop, async page => {
+  await openPage(page, "journalPage");
+  await partButton(page, "Blog page");
+  const site = page.frameLocator('iframe[title="Live preview"]'), tiles = name => page.getByRole("group", { name }).locator("[data-page-choice]");
+  await site.locator(".fm-journal-post").first().waitFor({ timeout: 10000 });
+  if (await site.locator("[data-fm-header]").count() !== 1 || await site.locator("[data-fm-footer]").count() !== 1) throw new Error("the blog draws the shop's header or footer twice");
+  await tiles("The list").nth(1).click();
+  await site.locator(".fm-journal-list[data-look=list]").waitFor({ timeout: 8000 });
+  await tiles("Each post").nth(2).click();
+  await site.locator("[data-look=beside] .fm-journal-body").waitFor({ timeout: 15000 });
+  // The panel stays open while the page changes, and the list is one click away.
+  await page.locator("[data-page-choice=beside][aria-pressed=true]").waitFor({ timeout: 8000 });
+  if (shots) await page.screenshot({ path: `${shots}/blog-post.png` });
+  await tiles("The list").nth(2).click();
+  await site.locator(".fm-journal-list[data-look=lead]").waitFor({ timeout: 15000 });
+});
+
+await check("a page the owner wrote: a photo beside it, colours of its own, and its words one click away", desktop, async page => {
+  await openPage(page, "page:about");
+  await partButton(page, "Page");
+  const site = page.frameLocator('iframe[title="Live preview"]');
+  await page.locator("[data-page-choice=right]").click();
+  await site.locator(".fm-beside[data-side=right] img").waitFor({ timeout: 10000 });
+  await page.locator("[data-page-choice=top]").click();
+  await site.locator(".fm-page-top img").waitFor({ timeout: 10000 });
+  await page.locator("[data-scheme-tile=yours]").click();
+  await page.locator("[data-own-colours]").waitFor({ timeout: 5000 });
+  if (shots) await page.screenshot({ path: `${shots}/own-page.png` });
+  await page.locator("[data-write-page]").click();
+  await page.locator('input[value="About"]').first().waitFor({ timeout: 8000 });
+});
+
 await check("the bag: opens from the list of parts, moves to the left and takes colours of its own", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await showList(page);

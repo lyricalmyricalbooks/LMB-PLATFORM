@@ -51,7 +51,7 @@ function styleFields() {
 
 const PAGE_NAMES: Record<string, string> = {
   heroPage: "Home", storefront: "Shop page", productPage: "Book page", collectionPage: "Category pages", cartPage: "Bag",
-  page: "Custom pages", page404: "Page not found", wishlistPage: "Wishlist", accountPage: "Account", trackingPage: "Order tracking", bookingsPage: "Book a time", eventsPage: "Events", classesPage: "Classes", supportPage: "Support", membershipPage: "Membership", rentalsPage: "Rentals", setsPage: "Pick a set",
+  page: "Custom pages", page404: "Page not found", wishlistPage: "Wishlist", accountPage: "Account", trackingPage: "Order tracking", bookingsPage: "Book a time", eventsPage: "Events", classesPage: "Classes", supportPage: "Support", membershipPage: "Membership", rentalsPage: "Rentals", setsPage: "Pick a set", journalPage: "Blog",
 };
 const pageName = (surface: string) => PAGE_NAMES[surface] || (surface.startsWith("page:") ? `Page “${surface.slice(5)}”` : surface);
 
