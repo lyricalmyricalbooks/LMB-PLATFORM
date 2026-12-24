@@ -12,6 +12,7 @@ const { idOf, loadStockist, invoiceRecord } = require("./stockists");
 const { DIGITAL_CONSENT_NOTE } = require("./sellerDetails");
 const { giftOf } = require("./giftNote");
 const { answersOf } = require("./checkoutAnswers");
+const { cleanPoNumber } = require("./shared/tradeRules");
 const { shopCalendarDay, shopTimeZone } = require("./shared/shopTimeZone");
 
 function checkoutPaymentActions({
@@ -51,13 +52,16 @@ function checkoutPaymentActions({
       const settings = settingsDoc.data() || {};
       // A trade account with invoice terms (code plan 12.10) orders without paying now: the order is a recorded sale at
       // wholesale prices and the money is owed within the terms. Identity, approval and terms are all read here.
+      // Paying another way (e-transfer, cash), it says `tradePrices`: the trade prices, with nothing owed on terms.
       let stockist = null;
-      if (req.body.tradeInvoice === true) {
+      const invoiced = req.body.tradeInvoice === true;
+      if (invoiced || req.body.tradePrices === true) {
         const identity = await orderRequestIdentity(req);
         stockist = identity && identity.email_verified === true ? await loadStockist(db, idOf(identity.email)) : null;
-        if (!stockist || !(stockist.terms > 0)) throw new Error('Paying by invoice is not available for this account.');
+        if (invoiced && !(stockist?.terms > 0)) throw new Error('Paying by invoice is not available for this account.');
+        if (!stockist) throw new Error('We could not confirm your trade prices. Please reload the page and try again.');
       }
-      const manual = stockist ? { name: `Invoice (net ${stockist.terms})`, instructions: '' } : (settings.payments?.manualMethods || []).find(method => method.id === req.body.manualMethodId && method.enabled === true);
+      const manual = invoiced ? { name: `Invoice (net ${stockist.terms})`, instructions: '' } : (settings.payments?.manualMethods || []).find(method => method.id === req.body.manualMethodId && method.enabled === true);
       if (!manual) throw new Error('That payment method is no longer available.');
       const now = new Date().toISOString();
       const order = {
@@ -72,6 +76,7 @@ function checkoutPaymentActions({
         ...(encodeAcquisition(source.acquisition) ? { acquisition: encodeAcquisition(source.acquisition) } : {}),
         appliedDiscount: typeof source.appliedDiscount?.code === 'string' ? { code: source.appliedDiscount.code.slice(0, 100) } : null,
         ...(typeof source.orderNote === 'string' ? { orderNote: source.orderNote.slice(0, 500) } : {}),
+        ...(cleanPoNumber(source.poNumber) ? { poNumber: cleanPoNumber(source.poNumber) } : {}),
         ...giftOf(source),
         ...answersOf(source, settings, shopCalendarDay(new Date(), shopTimeZone())),
         // A tip: priceOrder checks it (whole cents, in bounds, the shop takes tips).
@@ -95,7 +100,7 @@ function checkoutPaymentActions({
       // An approved trade account orders wholesale quantities: the per-shopper caps don't apply (stock still must be there).
       await reserveStock(db, orderId, heldItems, Date.now(), holdOwner(order), { limits: !stockist, ip: clientIpOf(req), holdLimits: await loadHoldLimits(), early: true });
       try {
-        await db.collection('orders').doc(orderId).create({ ...order, ...trusted, orderId, trackingKey, paymentStatus: 'pending', status: 'pending_payment', paymentMethod: manual.name, paymentInstructions: manual.instructions || '', ...(stockist ? { invoice: invoiceRecord(stockist.terms) } : {}), createdAt: now, updatedAt: now, activity: [{ type: 'event', message: 'Order created', createdAt: now },
+        await db.collection('orders').doc(orderId).create({ ...order, ...trusted, orderId, trackingKey, paymentStatus: 'pending', status: 'pending_payment', paymentMethod: manual.name, paymentInstructions: manual.instructions || '', ...(invoiced ? { invoice: invoiceRecord(stockist.terms) } : {}), createdAt: now, updatedAt: now, activity: [{ type: 'event', message: 'Order created', createdAt: now },
           // An EU/EEA/UK shopper's download consent (src/app/features/site/digitalConsent.ts), echoed in the confirmation.
           ...(source.digitalConsent === true ? [{ type: 'event', message: DIGITAL_CONSENT_NOTE, createdAt: now }] : [])] });
       } catch (createErr) {
@@ -103,12 +108,12 @@ function checkoutPaymentActions({
         throw createErr;
       }
       // An invoiced order is a sale now (stock out, revenue, confirmation email); only the money is still to come.
-      if (stockist && !(await completeOrderWithoutCard(orderId, `Invoiced to ${stockist.name || stockist.id} on net ${stockist.terms} terms.`, { reserve: false }))) {
+      if (invoiced && !(await completeOrderWithoutCard(orderId, `Invoiced to ${stockist.name || stockist.id} on net ${stockist.terms} terms.`, { reserve: false }))) {
         throw new Error('We could not place this invoice order. Please try again.');
       }
-      return res.status(200).json({ orderId, trackingKey, shipping: trusted.shipping, tax: trusted.tax, total: trusted.total, fulfillment: trusted.fulfillment, ...(stockist ? { invoice: true } : {}) });
+      return res.status(200).json({ orderId, trackingKey, shipping: trusted.shipping, tax: trusted.tax, total: trusted.total, fulfillment: trusted.fulfillment, ...(invoiced ? { invoice: true } : {}) });
     } catch (err) {
-      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(["hold_limit", "store_closed", "shop_paused", "shipping_rates_changed", "question_answers"].includes(err.code) || /^pickup_/.test(String(err.code || "")) ? { code: err.code } : {}), ...(err.code === "question_answers" ? { problems: err.problems } : {}) });
+      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(["hold_limit", "store_closed", "shop_paused", "shipping_rates_changed", "question_answers", "trade_minimum"].includes(err.code) || /^pickup_/.test(String(err.code || "")) ? { code: err.code } : {}), ...(err.code === "question_answers" ? { problems: err.problems } : {}) });
     }
   }
 
@@ -315,10 +320,11 @@ function checkoutPaymentActions({
 
       // Gift cards pay part of the order: the card is charged only what is left. Stripe's hosted page can't show that,
       // so it takes gift cards on the card form only; Square's page shows the gift card's share and charges the rest
-      // (code plan 5.3).
+      // (code plan 5.3). A link for what a changed order still owes (orderEdits.js) is one line for just that amount.
       const giftCardMinor = Math.round(giftCardAmount * exchangeRate * 100);
       const chargeMinor = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0) - giftCardMinor;
-      if (giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage) {
+      const owedOnly = giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage && order.source === "payment_link";
+      if (giftCardMinor > 0 && !paymentElement && !card.giftCardsOnHostedPage && !owedOnly) {
         res.status(400).json({ error: "Gift cards can be used with the card form on the checkout page.", code: "gift_card_rejected" });
         return;
       }
@@ -438,13 +444,15 @@ function checkoutPaymentActions({
       const sessionAmount = chargeMinor;
       const sessionMinute = Math.floor(Date.now() / 60000);
       const session = await card.createCheckoutSession({
-        line_items: lineItems,
+        line_items: owedOnly
+          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: String(order.locale || "").startsWith("fr") ? "Reste à payer" : "What's left to pay" }, unit_amount: chargeMinor }, quantity: 1 }]
+          : lineItems,
         mode: "payment",
         client_reference_id: orderId,
         customer_email: order.customer.email,
         ...(shouldUseStripeAutomaticTax(settings) ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } } : {}),
         // Only a provider whose page shows it (Square) is ever given a gift card's share; it is refused above otherwise.
-        ...(giftCardMinor > 0 ? { gift_card_minor: giftCardMinor } : {}),
+        ...(giftCardMinor > 0 && !owedOnly ? { gift_card_minor: giftCardMinor } : {}),
         // Let Stripe select eligible methods from Dashboard configuration.
         // Delayed methods remain unpaid until the success webhook settles them.
         payment_intent_data: {

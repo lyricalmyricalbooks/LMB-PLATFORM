@@ -111,8 +111,8 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
     `The customer may have paid but ${providerName()} hasn't confirmed it to the shop: ${list(stuck)}. Open the order to check the payment. Only a confirmed payment can mark it paid.`, stuck));
 
   const disputes = orders.filter((o) => o.disputeStatus && ["needs_response", "warning_needs_response"].includes(o.disputeStatus));
-  if (disputes.length) out.push(alert("dispute", "danger", `${plural(disputes.length, "payment dispute needs", "payment disputes need")} a response`,
-    `Answer in the ${providerName()} Dashboard before the deadline: ${list(disputes)}.`, disputes));
+  if (disputes.length) out.push(alert("dispute", "danger", `${plural(disputes.length, "customer's bank wants", "customers' banks want")} your side`,
+    `Open the order and answer before the date on it, or the customer keeps the money: ${list(disputes)}.`, disputes));
 
   const refundFailedOrders = orders.filter((o) => o.paymentStatus === "paid" && o.refund?.status === "failed");
   if (refundFailedOrders.length) out.push(alert("refund-failed", "danger", `${plural(refundFailedOrders.length, "refund was", "refunds were")} rejected by the bank`,

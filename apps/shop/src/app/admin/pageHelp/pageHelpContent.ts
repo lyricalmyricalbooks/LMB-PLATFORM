@@ -116,6 +116,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
+  trade: {
+    intro: "Shops that resell what you make. They sign in on your website, see your trade prices and order many things at once.",
+    parts: [
+      { title: "Your trade prices", text: "How much comes off your normal price, and what more they save when they buy a lot of one thing.", at: ["Your trade prices"] },
+      { title: "Smallest order", text: "What the first order must come to, and every one after.", at: ["Smallest order"] },
+      { title: "Asked to join", text: "Shops can ask from your website. Say yes and we email them where to order.", at: ["Asked to join", "$.ta-rows"] },
+      { title: "Each shop", text: "More lets you change how they pay, pause them or take them off.", at: ["$.ta-rows"] },
+    ],
+  },
   inventory: {
     intro: "How many of each book you have, what's running low, and quick fixes to a count.",
     books: "How many copies of each title you have, what's running low, and quick fixes to a count.",
@@ -440,6 +449,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "You ask", text: "Your questions, in the order they're asked. Press one to change it, or More to move or delete it.", at: ["You ask"] },
       { title: "Ask something new", text: "Pick the kind of answer you need. Every question can be asked for all orders or only for some products.", at: ["Ask something new"] },
       { title: "At your checkout", text: "How it reads to a shopper. Answers show on the order, its packing slip and the emails.", at: ["At your checkout"] },
+    ],
+  },
+  "settings/rules": {
+    intro: "Small jobs your shop can do by itself. Every rule is off until you turn it on, and none of them write to a customer.",
+    parts: [
+      { title: "Each rule", text: "The switch turns it on. The line below says how often it has run this month, or would have.", at: ["When an order is over"] },
+      { title: "Change", text: "Opens the rule so you can change the underlined parts and see who it would have caught this month.", at: ["When an order is over"] },
     ],
   },
   "settings/refer": {

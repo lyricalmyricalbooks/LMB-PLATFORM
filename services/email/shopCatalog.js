@@ -193,6 +193,8 @@ const ROWS = [
   ["order-link", "Secure link to an order", "orders", "A shopper asks for a link to follow their order", "shopper", { kinds: ["order-link"] }],
   ["review-request", "Asking for a review", "orders", "Some days after shipping, once the shop turns it on", "shopper", { template: "review_request", kinds: ["review-request"] }],
   ["till-receipt", "Receipt from the Till", "orders", "The shop emails a buyer a receipt after a sale in person", "shopper", { kinds: ["tillReceipt"] }],
+  ["trade-ask", "A shop asked for a trade account", "orders", "A shop asks for trade prices on the website", "team", { kinds: ["trade-ask"] }],
+  ["trade-welcome", "Trade account ready", "orders", "The owner approves a shop for trade prices", "stockist", { kinds: ["trade-welcome"] }],
   ["stockist-receipt", "Stockist receipt", "orders", "A stockist's order is recorded", "stockist", { kinds: ["stockist-receipt"] }],
 
   ["payment-link", "Payment link", "payments", "The shop sends an order to pay by email", "shopper", { template: "payment_link", kinds: ["payment-link"] }],
@@ -258,7 +260,9 @@ const ROWS = [
   ["return-request", "Return or cancel request", "team", "A shopper asks to return or cancel an order", "team", { kinds: ["order-request"] }],
   ["paid-twice", "A shopper paid twice", "team", "One order is paid twice", "team", { kinds: ["paid-twice-alert"] }],
   ["refund-failed", "A refund didn't go through", "team", "The bank rejects a refund the shop made", "team", { kinds: ["refund-failed"] }],
+  ["bank-question", "A customer's bank asks or decides", "team", "A customer's bank takes a payment back or asks about it, and again when it decides", "team", { kinds: ["bank-question"] }],
   ["paid-orders-missed", "Paid orders the shop missed", "team", "A check every 15 minutes finds payments with no order", "team", { kinds: ["paid-orders-missed"] }],
+  ["big-order", "A big order came in", "team", "An order is over the amount in the owner's own rule, when that rule is on", "team", { kinds: ["big-order"] }],
   ["contact-message", "New contact message", "team", "A shopper writes through the contact form", "team", { kinds: ["contact-notify"] }],
   ["new-booking", "New booking", "team", "A client books", "team", { kinds: ["new-booking"] }],
   ["new-pack", "New pack of visits", "team", "A client buys a pack", "team", { kinds: ["new-pack"] }],

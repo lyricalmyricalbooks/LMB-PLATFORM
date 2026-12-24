@@ -203,6 +203,8 @@ function privacyActions({
     const newslettersRead = await readerHistory(db, optOutId(email));
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
+    // Their trade account, or the note they wrote asking for one (tradeDesk.js), kept under the address itself.
+    const tradeAccount = await db.collection("stockists").doc(email).get();
     let user = null;
     try { user = await admin.auth().getUserByEmail(email); } catch (err) {
       // Only "no such account" means there is none: any other answer must stop here, or an erase would say it finished
@@ -257,6 +259,7 @@ function privacyActions({
       welcomeOffer,
       personalCodes,
       savedList,
+      tradeAccount,
       accountLists,
       newslettersRead,
       incompleteScan,
@@ -313,6 +316,7 @@ function privacyActions({
       accountSaved: data.accountLists?.exists ? { productIds: data.accountLists.data().saved || [], addresses: data.accountLists.data().addresses || [], updatedAt: data.accountLists.data().updatedAt || null } : null,
       welcomeOffer: data.welcomeOffer?.exists ? { sentAt: data.welcomeOffer.data().sentAt || null, usedAt: data.welcomeOffer.data().boughtAt || null } : null,
       personalCodes: (data.personalCodes || []).map(d => { const { code, type, value, expiryDate, usageCount } = d.data(); return { code, type, value, lastDay: expiryDate || null, used: Number(usageCount) > 0 }; }),
+      ...(data.tradeAccount?.exists ? { tradeAccount: data.tradeAccount.data() } : {}),
       savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
@@ -424,6 +428,7 @@ function privacyActions({
       ops.push(b => b.delete(db.collection("referralCodes").doc(referralCodeFor(email))));
       if (data.look?.exists) ops.push(b => b.delete(data.look.ref));
       if (data.savedList?.exists) ops.push(b => b.delete(data.savedList.ref));
+      if (data.tradeAccount?.exists) ops.push(b => b.delete(data.tradeAccount.ref));
       if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
       if (data.welcomeOffer?.exists) ops.push(b => b.delete(data.welcomeOffer.ref));
       for (const d of data.loyaltyEntries || []) ops.push(b => b.delete(d.ref));

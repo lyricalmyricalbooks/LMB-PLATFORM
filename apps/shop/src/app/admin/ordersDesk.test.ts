@@ -58,7 +58,7 @@ describe("orders desk", () => {
   });
 
   it("dispute and attention rows say why", () => {
-    expect(rowStatus({ ...paid("D", "2026-10-06T00:00:00Z"), disputeStatus: "under_review" }).text).toMatch(/Dispute open/);
+    expect(rowStatus({ ...paid("D", "2026-10-06T00:00:00Z"), disputeStatus: "under_review" }).text).toMatch(/With the bank/);
     expect(rowStatus(paid("H", "2026-10-06T00:00:00Z", { operations: { hold: "Waiting on stock" } })).text).toMatch(/On hold: Waiting on stock/);
     const unreviewed = { ...paid("A", "2026-10-06T00:00:00Z"), operations: {} };
     expect(rowStatus(unreviewed).text).toMatch(/Confirm the address/);
