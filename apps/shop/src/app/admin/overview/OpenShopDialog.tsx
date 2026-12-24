@@ -98,7 +98,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
       if (left.length) { setFound(left); return; }
       if (!(await onOpenShop())) setError("Your shop didn't open. Try again.");
     } catch (e) {
-      setError(friendlyError(e, "your shop"));
+      setError(friendlyError(e, "open your shop"));
     } finally {
       setBusy(false);
     }

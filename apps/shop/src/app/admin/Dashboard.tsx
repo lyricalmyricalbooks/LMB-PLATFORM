@@ -39,7 +39,7 @@ import {
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
-import { blockedMessage, blockersBeforeOpening, openButtonLabel } from "./launchCheck";
+import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort } from "./launchCheck";
 import { TermsAgreeDialog } from "./TermsAgreeDialog";
 import { AGREE_TERMS_TAB, TERMS_AGREED_EVENT } from "./termsAgreement";
 import { WhatsNew } from "./WhatsNew";
@@ -1289,7 +1289,7 @@ export function Dashboard() {
               {wallUp && (
                 <span className="rp-open-shop">
                   <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { askToOpen(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
-                    <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open<span className="rp-open-shop-more"> shop</span></span>
+                    <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>{openButtonShort(openSteps, runLeft)}</span>
                   </PrimaryButton>
                 </span>
               )}

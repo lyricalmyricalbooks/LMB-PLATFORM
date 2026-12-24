@@ -2020,7 +2020,6 @@ div.rp-listcard-main { cursor: default; }
   .rp-open-shop-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rp-open-shop-short { display: inline; }
 }
-@media (max-width: 559px) { .rp-open-shop-more { display: none; } }
 
 /* Launch checklist (design handoff): three stage tiles, then the required steps. */
 .rp-launch-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }

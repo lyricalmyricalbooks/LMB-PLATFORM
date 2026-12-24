@@ -81,4 +81,13 @@ describe("What you offer (Get started, step 1)", () => {
     expect(offerStart({ publishes: "other", otherSells: "Kites" })).toMatchObject({ other: true, otherText: "Kites" });
     expect(offerChange({ ...goods, other: true, otherText: "x".repeat(200) }, null, "t").otherSells).toHaveLength(80);
   });
+
+  // Test Press, 24 December 2026: sign-up's question was skipped, and Continue saved an empty answer the rules refuse.
+  it("asks a shop that skipped the question at sign-up, and always saves an answer", () => {
+    const start = offerStart({ publishes: null });
+    expect(start).toMatchObject({ kind: "products", groups: [], books: false });
+    expect(offerProblem(start)).not.toBe("");
+    expect(offerChange({ ...start, books: true }, { publishes: null }, "t").sells).toBe("books");
+    expect(offerChange({ ...start, books: true }, null, "t").sells).toBe("books");
+  });
 });

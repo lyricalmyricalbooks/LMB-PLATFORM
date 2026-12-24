@@ -63,7 +63,7 @@ export function AddressStage({ free, settings, onKeep, onConnected, onSettings }
     } catch (e: any) {
       // A shop without the web address service connects its own in Settings, by hand.
       if (e?.code === "not_available") onSettings();
-      else setError(friendlyError(e, "your web address"));
+      else setError(friendlyError(e, "open your web address"));
     } finally {
       setBusy(false);
     }

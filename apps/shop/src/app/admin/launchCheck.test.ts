@@ -41,7 +41,8 @@ describe("the last check wherever the shop is opened from", () => {
 
 describe("openButtonLabel", () => {
   it("counts the steps left, and says nothing extra when none or unknown", async () => {
-    const { openButtonLabel } = await import("./launchCheck");
+    const { openButtonLabel, openButtonShort } = await import("./launchCheck");
+    expect([openButtonShort(4), openButtonShort(4, 1), openButtonShort(0), openButtonShort(null)]).toEqual(["4 to go", "1 to go", "Open shop", "Open shop"]);
     expect(openButtonLabel(4)).toBe("Open to shoppers · 4 steps");
     expect(openButtonLabel(1)).toBe("Open to shoppers · 1 step");
     expect(openButtonLabel(0)).toBe("Open to shoppers");
