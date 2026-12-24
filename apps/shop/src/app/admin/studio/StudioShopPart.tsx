@@ -114,7 +114,8 @@ export function StudioShopPart(p: PartProps) {
       onReset={own ? () => { write(undefined, "Back to the standard order"); p.onNotice("The pieces are back in the standard order.", true); } : undefined} />}
     {piece?.type === "cards" && <>
       <p className="studio-hint studio-piece-intro">Changes every card on this page.</p>
-      {perRow}
+      {perRow || <div className="studio-note-row"><span>Photos stay small in a list.</span>
+        <button type="button" className="studio-text-button" onClick={() => set({ shopPageLayout: undefined }, "Layout: Grid")}>Show a grid</button></div>}
       {pills("Photo shape", PHOTO_SHAPES, photoShape(look), shape => set(PHOTO_SHAPES.find(s => s.id === shape)!.settings, `Photo shape: ${PHOTO_SHAPES.find(s => s.id === shape)!.label}`), "shape")}
       {pills("Name and price", PRICE_PLACES, pricePlace(look), place => set({ cardPriceLayout: place }, `Name and price: ${PRICE_PLACES.find(x => x.id === place)!.label}`), "price")}
     </>}
