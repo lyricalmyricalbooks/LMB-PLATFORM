@@ -351,6 +351,9 @@ export function smallSupplierWatch(quarterCents: number[]) {
  * Overview › Needs you rows for sales tax (plan step 8): returns due or late, returns filed but not paid, and states
  * whose limit was passed without a permit. Pure; amounts are in the shop's currency, money out below 0.
  */
+/** "Sales tax" mid-sentence reads "sales tax"; "GST/HST" keeps its capitals. */
+const taxWord = (tax: string) => (/^[A-Z][a-z]/.test(tax) ? tax.toLowerCase() : tax);
+
 export function salesTaxNeeds(returns: OfficeReturn[], watch: NexusLine[], money: (cents: number) => string): Array<{ id: string; title: string; detail: string; amount: number | null }> {
   const out: Array<{ id: string; title: string; detail: string; amount: number | null }> = [];
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -361,8 +364,8 @@ export function salesTaxNeeds(returns: OfficeReturn[], watch: NexusLine[], money
     const oldest = [...list].sort((a, b) => a.period.due.localeCompare(b.period.due))[0];
     const late = list.filter((r) => r.state === "overdue").length;
     const net = sum(list.map((r) => r.netCents));
-    const title = list.length === 1 ? `${oldest.office.name} ${oldest.office.tax.toLowerCase()} return, ${oldest.period.label}`
-      : `${oldest.office.name}: ${list.length} ${oldest.office.tax.toLowerCase()} returns to file`;
+    const title = list.length === 1 ? `${oldest.office.name} ${taxWord(oldest.office.tax)} return, ${oldest.period.label}`
+      : `${oldest.office.name}: ${list.length} ${taxWord(oldest.office.tax)} returns to file`;
     const detail = late ? list.length === 1 ? `Late · was due ${day(oldest.period.due)}` : `${late === list.length ? "All late" : `${late} late`} · the oldest was due ${day(oldest.period.due)}` : `Due ${day(oldest.period.due)}`;
     out.push({ id: `return:${id}`, title, detail, amount: net ? -net / 100 : null });
   }

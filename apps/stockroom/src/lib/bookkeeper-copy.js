@@ -28,6 +28,19 @@ function ratesOf(taxCenter) {
   return Object.fromEntries(Object.entries(rates).filter(([k, v]) => /^[A-Z]{3}_/.test(k) && typeof v === 'number' && Number.isFinite(v)));
 }
 
+// What else profit is worked out from (round two, 24 December 2026), so the accountant reads the owner's own figures: the
+// drives (when, how far and why; never the addresses), how the car counts, and the share kept for income tax.
+const DRIVE_FIELDS = ['id', 'date', 'purpose', 'distance', 'unit', 'roundTrip'];
+function figuresOf(taxCenter) {
+  const out = {};
+  for (const k of ['mileage', 'carYears', 'taxPot']) if (taxCenter?.[k] && typeof taxCenter[k] === 'object') out[k] = taxCenter[k];
+  // Which months are closed, and what they added up to then (the shop admin's closedMonths.ts).
+  if (Array.isArray(taxCenter?.closedMonths) && taxCenter.closedMonths.length) out.closedMonths = taxCenter.closedMonths.filter(m => m && m.id).map(m => Object.fromEntries(['id', 'at', 'by', 'in', 'out'].filter(k => m[k] !== undefined && m[k] !== null).map(k => [k, m[k]])));
+  const drives = (Array.isArray(taxCenter?.drives) ? taxCenter.drives : []).filter(d => d && typeof d === 'object' && !d.voided && d.date);
+  if (drives.length) out.drives = drives.map(d => Object.fromEntries(DRIVE_FIELDS.filter(k => d[k] !== undefined && d[k] !== null).map(k => [k, d[k]])));
+  return out;
+}
+
 /** The bookkeeper's copy of a Tax Centre: its base currency, the saved exchange rates and each business expense's listed fields. */
 export function bookkeeperTaxCopy(taxCenter, at = new Date().toISOString()) {
   const expenses = Array.isArray(taxCenter?.businessExpenses) ? taxCenter.businessExpenses : [];
@@ -35,6 +48,7 @@ export function bookkeeperTaxCopy(taxCenter, at = new Date().toISOString()) {
     baseCurrency: String(taxCenter?.settings?.baseCurrency || 'CAD'),
     rates: ratesOf(taxCenter),
     at,
+    ...figuresOf(taxCenter),
     businessExpenses: expenses
       .filter(e => e && typeof e === 'object' && typeof e.date === 'string')
       .map(e => Object.fromEntries(EXPENSE_FIELDS.filter(k => e[k] !== undefined && e[k] !== null).map(k => [k, e[k]]))),

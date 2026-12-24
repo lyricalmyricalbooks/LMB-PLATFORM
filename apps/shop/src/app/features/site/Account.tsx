@@ -1,18 +1,13 @@
-import { returnTime } from "./OrderRequests";
 import { historyPage, PAGE_SIZE } from "./orderHistoryPage";
 import { OrderHistorySearch } from "./OrderHistorySearch";
-import { orderChargedTotal, orderGiftCardRows } from "./orderMoney";
 import { homeCountryName } from "../../../lib/shopProfile";
 import { finishEmailLinkSignIn } from "./emailLinkSignIn";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
 import { publicApi } from "../../lib/publicApi";
-import { orderLineNotes } from "./orderLineNotes";
 import { regionProps } from "./storefrontRegions";
-import { getTrackingUrl } from "../../lib/tracking";
 import { accountsEnabled } from "./customerAccounts";
-import { statusCopyKey, statusTone, trackLink } from "./orderStatus";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -37,15 +32,11 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../../../lib/firebase";
-import { 
-  ArrowLeft, LogOut, Package, Heart, MapPin, User as UserIcon, Loader2, 
-  ChevronDown, ChevronUp, Mail, ExternalLink, Download 
-} from "lucide-react";
+import { Loader2, Mail, Package, User as UserIcon } from "lucide-react";
 import { useSEO } from "../../lib/seo";
-import { useWishlist, liveWishlistCount } from "../../lib/wishlist";
+import { useWishlist } from "../../lib/wishlist";
 import { isLiveBook } from "./liveBook";
 import { useSiteData } from "./useSiteData";
-import { cancellationUpdate, accountRequestLine, REQUESTS_ANCHOR } from "./OrderRequests";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { getCopy } from "./storeCopy";
 import { YourDataCard } from "./YourDataCard";
@@ -67,6 +58,16 @@ import toast from "react-hot-toast";
 import { useCart } from "../../CartContext";
 import { reorderPlan } from "./reorder";
 import { inEditorPreview } from "../../lib/trackingGuard";
+import { contentMaxWidth } from "./headerNav";
+import { aspectRatioValue } from "./imageAspect";
+import { useBookingsLive } from "./bookingsLive";
+import { ACCOUNT_CSS } from "./account/accountStyle";
+import { ACCOUNT_PATHS, accountView, firstName, orderTitle, type Copy } from "./account/accountRules";
+import { AccountMenu } from "./account/AccountMenu";
+import { AddressForm } from "./account/AddressForm";
+import { LatestOrder, OrderCards, OrderView } from "./account/AccountOrders";
+import { SavedItems } from "./account/SavedItems";
+import { inAccountPreview, SAMPLE_PROFILE, SAMPLE_USER, sampleOrders, wantsSampleAccount } from "./account/accountPreview";
 
 type CustomerProfile = {
   uid: string;
@@ -93,8 +94,15 @@ export default function AccountPage() {
 }
 
 function AccountContent() {
-  // Under the shop header this title bar is a plain row, not a second <header>.
-  const TitleBar = useInStoreChrome() ? "div" : "header";
+  const inChrome = useInStoreChrome();
+  const bookingsLive = useBookingsLive();
+  const { view, orderId } = accountView(useLocation().pathname);
+  // Studio's preview shows a made-up customer, never the owner's own orders and address (account/accountPreview.ts).
+  const [sampling] = useState(inAccountPreview);
+  // An order opened by its address that isn't among the loaded ones (an old one): read by itself.
+  const [oneOrder, setOneOrder] = useState<{ id: string; order: any } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const shownPath = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
@@ -110,7 +118,6 @@ function AccountContent() {
   const [savingAddress, setSavingAddress] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const buyAgainBusy = useRef(false);
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [digitalItems, setDigitalItems] = useState<Record<string, DigitalEntry[]>>({});
   
   // Auth states
@@ -121,8 +128,6 @@ function AccountContent() {
   // Sign-in link opened on a device that didn't request it: ask for the email on the card.
   const [confirmingLink, setConfirmingLink] = useState(false);
   
-  // Address edit states
-  const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
   // The account whose data is on screen; a slow load for a previous account is dropped.
   const activeUid = useRef<string | null>(null);
@@ -130,21 +135,10 @@ function AccountContent() {
   const { ids: wishedIds } = useWishlist();
   const { settings, books } = useSiteData();
   const { addToCart } = useCart();
-  const wishlistCount = liveWishlistCount(wishedIds, books, isLiveBook);
   const { formatPrice } = useCurrency();
   // Sign-in toasts run after awaits (and from mount effects): read the latest Text & labels, not the first render's.
   const designRef = useRef<any>(settings?.design);
   designRef.current = settings?.design;
-  // Order amounts are stored in CAD; show them in the shopper's chosen currency like the rest of the store.
-  // An order paid in another currency is shown in that currency, like the tracking page.
-  const money = (v: number | undefined, o?: any) => {
-    const n = Number(v) || 0;
-    if (o?.checkoutCurrency && o?.exchangeRate) {
-      const symbols: Record<string, string> = { CAD: "CA$ ", USD: "$ ", EUR: "€ " };
-      return `${symbols[o.checkoutCurrency] || "$ "}${(n * o.exchangeRate).toFixed(2)}`;
-    }
-    return formatPrice(n);
-  };
 
   useSEO({ title: getCopy(settings?.design, "seoAccountTitle"), description: getCopy(settings?.design, "seoAccountDescription") });
 
@@ -197,7 +191,9 @@ function AccountContent() {
 
   // Auth state listener
   useEffect(() => {
+    if (wantsSampleAccount()) { showSample(); return; }
     const unsub = onAuthStateChanged(auth, async u => {
+      if (u && sampling) { showSample(); return; }
       // Signing out, or another customer signing in on a shared device, must never show the
       // previous customer's orders, downloads or address (or save that address to the new account).
       if (activeUid.current !== (u?.uid || null)) {
@@ -209,8 +205,7 @@ function AccountContent() {
         setOrders([]);
         setProfile(null);
         setDigitalItems({});
-        setExpandedOrderId(null);
-        setIsEditingAddress(false);
+        setOneOrder(null);
         setAddressForm(EMPTY_ADDRESS);
       }
       setUser(u);
@@ -221,6 +216,41 @@ function AccountContent() {
     });
     return () => unsub();
   }, []);
+
+  function showSample() {
+    activeUid.current = SAMPLE_USER.uid;
+    setUser(SAMPLE_USER);
+    setProfile(SAMPLE_PROFILE);
+    setAddressForm({ ...SAMPLE_PROFILE.defaultAddress, phone: "", name: SAMPLE_PROFILE.name });
+    setAuthLoading(false);
+  }
+  // The sample's orders follow the shop's own products, so they appear with the catalog.
+  useEffect(() => {
+    if (user === SAMPLE_USER) setOrders(sampleOrders(books));
+  }, [user, books]);
+
+  // Signing out of the sample only shows the sign-in page; the owner stays signed in to their admin.
+  const leave = () => { if (sampling) { activeUid.current = null; setOrders([]); setUser(null); } else void signOut(auth); };
+
+  // Moving between the account's pages puts a screen reader on the new page's heading.
+  useEffect(() => {
+    const path = `${view}/${orderId || ""}`;
+    if (shownPath.current !== null && shownPath.current !== path) headingRef.current?.focus({ preventScroll: true });
+    shownPath.current = path;
+  }, [view, orderId]);
+
+  useEffect(() => {
+    if (!user || view !== "order" || !orderId || loadingData || oneOrder?.id === orderId) return;
+    if (sampling || orders.some(o => o.id === orderId || o.orderId === orderId)) { setOneOrder({ id: orderId, order: null }); return; }
+    const uid = user.uid;
+    // The rules let a customer read only orders placed with their own, verified email.
+    getDoc(doc(db, "orders", orderId)).then(snap => {
+      const order: any = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+      if (activeUid.current !== uid) return;
+      setOneOrder({ id: orderId, order: order && order.isTest !== true ? order : null });
+      if (order) void checkDigitalAssets([order], uid, historyVersion.current);
+    }).catch(() => { if (activeUid.current === uid) setOneOrder({ id: orderId, order: null }); });
+  }, [user, view, orderId, loadingData, orders, oneOrder]);
 
   async function loadCustomerData(u: User) {
     setLoadingData(true);
@@ -402,22 +432,6 @@ function AccountContent() {
     }
   }
 
-  // Put the address form back to the saved address (Cancel / Abort / Close keep nothing typed).
-  function resetAddressForm() {
-    setAddressForm({
-      street: profile?.defaultAddress?.street || "",
-      city: profile?.defaultAddress?.city || "",
-      state: profile?.defaultAddress?.state || "",
-      zip: profile?.defaultAddress?.zip || "",
-      country: profile?.defaultAddress?.country || homeCountryName(),
-      phone: profile?.phone || "",
-      name: profile?.name || user?.displayName || "",
-    });
-  }
-  function closeAddressForm() {
-    resetAddressForm();
-    setIsEditingAddress(false);
-  }
 
   function buyAgain(o: any) {
     // A double click must not put every line in the bag twice.
@@ -436,7 +450,7 @@ function AccountContent() {
 
   async function handleSaveAddress(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || savingAddress) return;
+    if (!user || savingAddress || sampling) return;
     setSavingAddress(true);
     try {
       const updatedProfile: CustomerProfile = {
@@ -454,7 +468,6 @@ function AccountContent() {
       };
       await setDoc(doc(db, "customers", user.uid), updatedProfile);
       setProfile(updatedProfile);
-      setIsEditingAddress(false);
       toast.success(getCopy(settings?.design, "accountAddressSaved"));
     } catch (err: any) {
       toast.error(getCopy(settings?.design, "accountAddressError"));
@@ -638,541 +651,124 @@ function AccountContent() {
     );
   }
 
+  const design = settings?.design;
+  const copy: Copy = (key, vars) => getCopy(design, key, vars);
+  const saved = books.filter(b => wishedIds.includes(b.id) && isLiveBook(b as any));
+  const [latest, ...earlier] = orders;
+  const allLoaded = !cursor && !remaining.length;
+  const shownOrder = view === "order" ? orders.find(o => o.id === orderId || o.orderId === orderId) || (oneOrder && oneOrder.id === orderId ? oneOrder.order : undefined) : undefined;
+  const name = firstName(profile, user);
+  const heading = view === "order" ? (shownOrder ? orderTitle(shownOrder, copy) : copy("accountOrdersMenu"))
+    : view === "home" ? (name ? copy("accountGreeting", { name }) : copy("accountTitle"))
+    : copy({ orders: "accountHistory", saved: "accountWishlist", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
+  const shape = aspectRatioValue((design as any)?.storefront?.imageAspectRatio ?? (design as any)?.imageAspectRatio, "4 / 5");
+  const waiting = <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountHistoryLoading")}</p>;
+  const failed = (
+    <div role="alert" className="fm-acct-sec fm-acct-empty">
+      <p>{copy("accountHistoryError")}</p>
+      <button type="button" onClick={() => loadCustomerData(user)} className="fm-track-btn">{copy("accountHistoryRetry")}</button>
+    </div>
+  );
+  const none = (
+    <div {...regionProps("accountOrders")} className="fm-acct-sec fm-acct-empty">
+      <p className="fm-acct-soft">{copy("accountHistoryEmpty")}</p>
+      <Link to="/" className="fm-track-btn">{copy("accountBackToStore")}</Link>
+    </div>
+  );
+
   return (
-    <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white relative overflow-hidden pb-24">
-      <StorefrontThemeStyle design={settings?.design} />
-      {/* Background glow */}
-      <div {...regionProps("accountGlow")} className="fixed top-0 right-0 w-[600px] h-[600px] blur-[120px] rounded-full pointer-events-none -mr-64 -mt-64" style={{ backgroundColor: "rgba(var(--accent-rgb), 0.05)" }} />
-      <div className="fixed bottom-0 left-0 w-[400px] h-[400px] bg-cyan-600/5 blur-[100px] rounded-full pointer-events-none" />
-
-      <TitleBar {...regionProps("accountHeader")} className="border-b border-white/5 px-8 py-6 flex items-center justify-between backdrop-blur-xl relative z-20" style={{ backgroundColor: "rgba(var(--overlay-rgb), 0.2)" }}>
-        <Link to="/" className="flex items-center gap-3 text-[10px] font-black tracking-[0.3em] text-white/40 hover:text-white transition-colors group uppercase">
-          <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> {getCopy(settings?.design, "accountStorefront")}
-        </Link>
-        <span className="text-[9px] font-black tracking-[0.4em] text-white/60 uppercase">{getCopy(settings?.design, "accountPortal")}</span>
-        <button
-          onClick={() => signOut(auth)}
-          className="flex items-center gap-3 text-[10px] font-black tracking-[0.3em] text-white/40 hover:text-rose-400 transition-colors uppercase"
-        >
-          <LogOut size={14} /> {getCopy(settings?.design, "accountSignOut")}
-        </button>
-      </TitleBar>
-
-      {/* The account cards (bookings, membership, your data) use the order slip's buttons. */}
-      <style>{TRACKING_CSS}</style>
-      <main className="fm-track max-w-4xl mx-auto px-6 pt-16 relative z-10 space-y-12">
-        
-        {/* Customer Header Info */}
-        <section {...regionProps("accountProfile")} className="glass-card rounded-[2.5rem] border border-white/5 p-8 flex items-center gap-6">
-          {user.photoURL ? (
-            <img loading="lazy" decoding="async" src={user.photoURL} className="w-16 h-16 rounded-full border border-white/10" alt="" />
-          ) : (
-            <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-xl font-black uppercase" style={{ color: "var(--accent)" }}>
-              {(user.displayName || user.email || "?")[0]}
-            </div>
-          )}
-          <div>
-            <h1 className="text-3xl font-black tracking-tighter uppercase italic">{user.displayName || profile?.name || getCopy(settings?.design, "accountTitle")}</h1>
-            <p className="text-[10px] tracking-widest uppercase fm-muted font-mono mt-1">{user.email}</p>
-          </div>
-        </section>
-
-        {/* Dashboard Vitals Grid */}
-        <section {...regionProps("accountVitals")} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link {...regionProps("accountSaved")} to="/wishlist" className="glass-card border border-white/5 rounded-[2rem] p-8 hover:bg-white/[0.02] transition-colors flex flex-col gap-3 group">
-            <Heart size={20} className="text-rose-400 group-hover:scale-110 transition-transform" />
-            <div>
-              <p className="text-[9px] font-black tracking-widest uppercase fm-muted">{getCopy(settings?.design, "accountWishlist")}</p>
-              <p className="text-3xl font-black tracking-tight mt-1">{getCopy(settings?.design, "accountSaved", { count: wishlistCount })}</p>
-            </div>
-          </Link>
-
-          <div {...regionProps("accountOrders")} className="glass-card border border-white/5 rounded-[2rem] p-8 flex flex-col gap-3">
-            <Package size={20} style={{ color: "var(--accent)" }} />
-            <div>
-              <p className="text-[9px] font-black tracking-widest uppercase fm-muted">{getCopy(settings?.design, "accountOrders")}</p>
-              <p className="text-3xl font-black tracking-tight mt-1">{getCopy(settings?.design, "accountTransacted", { count: orders.length })}</p>
-            </div>
+    <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="fm-acct fm-track min-h-screen fm-page" style={{ "--acct-shape": shape } as React.CSSProperties}>
+      <StorefrontThemeStyle design={design} />
+      {/* The account cards (bookings, membership, your data) use the order slip's buttons, calmed by ACCOUNT_CSS. */}
+      <style>{TRACKING_CSS}{ACCOUNT_CSS}</style>
+      <div className="fm-acct-wrap" style={{ maxWidth: contentMaxWidth({ ...(design || {}), ...((design as any)?.storefront || {}) }) }}>
+        <AccountMenu design={design} onSignOut={leave} />
+        <main className="fm-acct-page">
+          <div {...regionProps("accountProfile")}>
+            {!inChrome && <Link to="/" className="fm-acct-u">{copy("accountBackToStore")}</Link>}
+            {(view === "order" || view === "orders") && <Link to={view === "order" ? ACCOUNT_PATHS.orders : ACCOUNT_PATHS.home} className="fm-acct-u">{view === "order" ? copy("accountHistory") : copy("accountTitle")}</Link>}
+            <h1 ref={headingRef} tabIndex={-1} className={`fm-acct-h1${view === "order" ? " fm-acct-h1-long" : ""}`}>{heading}</h1>
           </div>
 
-          <div {...regionProps("accountAddress")} className="glass-card border border-white/5 rounded-[2rem] p-8 flex flex-col gap-3 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/[0.02] to-transparent pointer-events-none" />
-            <MapPin size={20} className="text-cyan-400" />
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-[9px] font-black tracking-widest uppercase fm-muted">{getCopy(settings?.design, "accountShipping")}</p>
-                <p className="text-[11px] font-bold text-white/75 leading-relaxed mt-2 uppercase tracking-wide">
-                  {profile?.defaultAddress?.city
-                    ? `${profile.defaultAddress.city}, ${profile.defaultAddress.country}`
-                    : getCopy(settings?.design, "accountUnconfigured")}
-                </p>
-              </div>
-              <button 
-                onClick={() => (isEditingAddress ? closeAddressForm() : setIsEditingAddress(true))}
-                className="text-[9px] font-black tracking-[0.25em] text-cyan-400 hover:text-cyan-300 uppercase shrink-0"
-              >
-                {getCopy(settings?.design, isEditingAddress ? "accountClose" : "accountManage")}
-              </button>
-            </div>
-          </div>
-        </section>
+          {view === "home" && <>
+            {loadingData && !orders.length ? waiting
+              : ordersError && !orders.length ? failed
+              : latest ? <LatestOrder order={latest} design={design} books={books} onBuyAgain={buyAgain} />
+              : bookingsLive ? null : none}
+            {earlier.length > 0 && (
+              <section {...regionProps("accountHistory")} aria-labelledby="fm-acct-earlier" className="fm-acct-sec">
+                <div className="fm-acct-bar">
+                  <h2 id="fm-acct-earlier" className="fm-acct-h2">{copy("accountEarlier")}</h2>
+                  {(earlier.length > 3 || !allLoaded) && <Link to={ACCOUNT_PATHS.orders} className="fm-acct-u">{allLoaded ? copy("accountSeeAllCount", { count: orders.length }) : copy("accountSeeAll")}</Link>}
+                  {allLoaded && earlier.length === 3 && <Link to={ACCOUNT_PATHS.orders} className="fm-acct-u md:hidden">{copy("accountSeeAllCount", { count: orders.length })}</Link>}
+                </div>
+                <OrderCards first orders={earlier.slice(0, 3)} design={design} books={books} formatPrice={formatPrice} onBuyAgain={buyAgain} />
+              </section>
+            )}
+            <AccountBookings design={design} user={user} brief quiet={orders.length > 0} />
+            <AccountMembership design={design} user={user} />
+            {/* Library (Digital D1b): every download from every paid order, in one place. */}
+            <AccountLibrary design={design} orders={orders} entriesByOrder={digitalItems} onDownload={handleDownloadDigitalAsset}
+              onPlay={(item) => {
+                if (!item.order.downloadToken || !item.media) { toast.error(copy("accountDownloadError")); return; }
+                setPlaying({ order: item.order, itemId: item.itemId, variantId: item.variantId, file: item.file, title: item.title, kind: item.media });
+              }} />
+            {playing && (
+              <Suspense fallback={null}>
+                <MediaPlayer design={design} target={playing} onClose={() => setPlaying(null)} />
+              </Suspense>
+            )}
+            <SavedItems design={design} items={saved} limit={4} />
+            <AccountLoyaltyHub design={design} loyaltySettings={(settings as any)?.loyalty} formatPrice={formatPrice} />
+            {(settings as any)?.referrals?.on === true && <div className="fm-acct-sec"><FriendShare design={design} settings={settings} email={user.email || ""} user={sampling ? null : user} region="accountFriend" /></div>}
+          </>}
 
-        {/* Address configuration form (drawer-like) */}
-        {isEditingAddress && (
-          <section {...regionProps("accountAddressForm")} className="glass-card border border-white/5 rounded-[2.5rem] p-10 animate-in fade-in slide-in-from-top-4 duration-300">
-            <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/5">
-              <h3 className="text-xs font-black tracking-[0.4em] uppercase text-cyan-400">{getCopy(settings?.design, "accountAddressTitle")}</h3>
-              <button onClick={closeAddressForm} className="text-[9px] font-black tracking-widest fm-muted hover:text-white uppercase">{getCopy(settings?.design, "accountAbort")}</button>
-            </div>
-
-            <form onSubmit={handleSaveAddress} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label htmlFor="account-field-name" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldName")}</label>
-                  <input
-                    id="account-field-name"
-                    autoComplete="name"
-                    type="text"
-                    required
-                    value={addressForm.name}
-                    onChange={(e) => setAddressForm({ ...addressForm, name: e.target.value })}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all font-semibold"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="account-field-phone" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldPhone")}</label>
-                  <input
-                    id="account-field-phone"
-                    autoComplete="tel"
-                    type="text"
-                    value={addressForm.phone}
-                    onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })}
-                    placeholder={getCopy(settings?.design, "accountPhonePlaceholder")}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="account-field-street" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldStreet")}</label>
-                <input
-                    id="account-field-street"
-                    autoComplete="street-address"
-                  type="text"
-                  required
-                  placeholder={getCopy(settings?.design, "accountStreetPlaceholder")}
-                  value={addressForm.street}
-                  onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
-                  className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label htmlFor="account-field-city" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldCity")}</label>
-                  <input
-                    id="account-field-city"
-                    autoComplete="address-level2"
-                    type="text"
-                    required
-                    value={addressForm.city}
-                    onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="account-field-state" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldState")}</label>
-                  <input
-                    id="account-field-state"
-                    autoComplete="address-level1"
-                    type="text"
-                    required
-                    value={addressForm.state}
-                    onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="account-field-zip" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldZip")}</label>
-                  <input
-                    id="account-field-zip"
-                    autoComplete="postal-code"
-                    type="text"
-                    required
-                    value={addressForm.zip}
-                    onChange={(e) => setAddressForm({ ...addressForm, zip: e.target.value })}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all font-mono"
-                  />
-                </div>
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label htmlFor="account-field-country" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldCountry")}</label>
-                  <input
-                    id="account-field-country"
-                    autoComplete="country-name"
-                    type="text"
-                    required
-                    value={addressForm.country}
-                    onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })}
-                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 px-6 text-xs text-white outline-none focus:border-cyan-500/50 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 flex gap-4">
-                <button
-                  type="submit"
-                  disabled={savingAddress}
-                  aria-busy={savingAddress}
-                  className="disabled:opacity-60 bg-cyan-600 hover:bg-cyan-500 text-white px-8 py-4 rounded-xl text-[9px] font-black tracking-[0.3em] uppercase transition-all shadow-lg shadow-cyan-600/10"
-                >
-                  {getCopy(settings?.design, "accountSaveAddress")}
+          {view === "orders" && (
+            <section {...regionProps("accountHistory")} className="fm-acct-sec">
+              {loadingData && !orders.length ? waiting : ordersError && !orders.length ? failed : !orders.length && allLoaded ? none : (
+                <OrderHistorySearch key={user.uid} orders={orders} design={design}>{matches =>
+                  <OrderCards orders={matches} design={design} books={books} formatPrice={formatPrice} onBuyAgain={buyAgain} />
+                }</OrderHistorySearch>
+              )}
+              {!loadingData && !allLoaded && <div className="fm-acct-under">
+                {moreState === "error" && <p role="alert">{copy("accountHistoryMoreError")}</p>}
+                <button type="button" disabled={moreState === "loading"} onClick={loadOlderOrders} className="fm-track-btn fm-track-btn-ghost">
+                  {moreState === "loading" ? copy("accountHistoryLoading") : copy("accountHistoryOlder")}
                 </button>
-                <button
-                  type="button"
-                  onClick={closeAddressForm}
-                  className="px-6 py-4 text-[9px] font-black tracking-widest fm-muted hover:text-white uppercase"
-                >
-                  {getCopy(settings?.design, "accountCancel")}
-                </button>
-              </div>
-            </form>
-          </section>
-        )}
-
-        {/* Library (Digital D1b): every download from every paid order, in one place. */}
-        <AccountLibrary design={settings?.design} orders={orders} entriesByOrder={digitalItems} onDownload={handleDownloadDigitalAsset}
-          onPlay={(item) => {
-            if (!item.order.downloadToken || !item.media) { toast.error(getCopy(settings?.design, "accountDownloadError")); return; }
-            setPlaying({ order: item.order, itemId: item.itemId, variantId: item.variantId, file: item.file, title: item.title, kind: item.media });
-          }} />
-        {playing && (
-          <Suspense fallback={null}>
-            <MediaPlayer design={settings?.design} target={playing} onClose={() => setPlaying(null)} />
-          </Suspense>
-        )}
-
-        {/* Order History Details View */}
-        <section {...regionProps("accountHistory")} className="glass-card border border-white/5 rounded-[2.5rem] p-4 sm:p-10">
-          <h2 className="text-xs font-black tracking-[0.5em] text-white/60 uppercase mb-8">{getCopy(settings?.design, "accountHistory")}</h2>
-          {loadingData ? (
-            <div className="py-20 flex flex-col items-center justify-center space-y-4">
-              <Loader2 className="animate-spin" style={{ color: "var(--accent)" }} size={24} />
-              <p className="text-[9px] font-black tracking-[0.3em] fm-muted uppercase">{getCopy(settings?.design, "accountHistoryLoading")}</p>
-            </div>
-          ) : ordersError && orders.length === 0 ? (
-            <div role="alert" className="py-16 text-center space-y-4">
-              <p className="text-white/60 text-xs font-bold tracking-widest uppercase">{getCopy(settings?.design, "accountHistoryError")}</p>
-              <button type="button" onClick={() => user && loadCustomerData(user)} className="text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline">
-                {getCopy(settings?.design, "accountHistoryRetry")}
-              </button>
-            </div>
-          ) : orders.length === 0 && !cursor && !remaining.length ? (
-            <div className="py-16 text-center space-y-3">
-              <Package size={32} className="mx-auto fm-muted" strokeWidth={1.2} />
-              <p className="text-white/40 text-xs font-bold tracking-widest uppercase">{getCopy(settings?.design, "accountHistoryEmpty")}</p>
-            </div>
-          ) : (
-            <OrderHistorySearch key={user?.uid} orders={orders} design={settings?.design}>{matches => (
-            <ul className="space-y-6">
-              {matches.map(o => {
-                const isExpanded = expandedOrderId === o.id;
-                const orderDigitalAssets = digitalItems[o.id] || [];
-                
-                return (
-                  <li key={o.id} className="glass-card border border-white/5 rounded-[2rem] overflow-hidden transition-all duration-300 hover:border-white/10">
-                    {/* Collapsed header row */}
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      aria-expanded={isExpanded}
-                      onClick={() => setExpandedOrderId(isExpanded ? null : o.id)}
-                      onKeyDown={event => {
-                        if (event.key !== "Enter" && event.key !== " ") return;
-                        event.preventDefault();
-                        setExpandedOrderId(isExpanded ? null : o.id);
-                      }}
-                      className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-6">
-                        <div
-                          className={`p-3 rounded-xl ${o.paymentStatus === 'paid' ? '' : 'bg-amber-500/5 text-amber-400'}`}
-                          style={
-                            o.paymentStatus === 'paid'
-                              ? { backgroundColor: "rgba(var(--success-rgb), 0.05)", color: "var(--success)" }
-                              : undefined
-                          }
-                        >
-                          <Package size={18} />
-                        </div>
-                        <div>
-                          <p className="text-xs font-black tracking-widest text-white">{o.orderId || o.id}</p>
-                          <p className="text-[9px] tracking-widest fm-muted uppercase mt-1">
-                            {new Date(o.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {(() => { const copies = (o.items || []).reduce((n: number, i: any) => n + (i.amount ? 1 : (Number(i.quantity) || 1)), 0); return getCopy(settings?.design, copies === 1 ? "accountBookCountOne" : "accountBookCountMany", { count: copies }); })()}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-6 self-stretch md:self-auto justify-between border-t md:border-t-0 border-white/5 pt-4 md:pt-0">
-                        <div className="flex items-center gap-3">
-                          {(() => {
-                            const tone = statusTone(o);
-                            return (
-                              <span
-                                className={`text-[8px] font-black tracking-widest uppercase px-3.5 py-1.5 rounded-xl border ${
-                                  tone === "success"
-                                    ? ""
-                                    : tone === "info"
-                                    ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                                    : tone === "danger"
-                                    ? "bg-red-500/10 text-red-400 border-red-500/20"
-                                    : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                }`}
-                                style={
-                                  tone === "success"
-                                    ? {
-                                        backgroundColor: "rgba(var(--success-rgb), 0.1)",
-                                        color: "var(--success)",
-                                        borderColor: "rgba(var(--success-rgb), 0.2)",
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {getCopy(settings?.design, statusCopyKey(o))}
-                              </span>
-                            );
-                          })()}
-                          <span
-                            className={`text-[8px] font-black tracking-widest uppercase px-3.5 py-1.5 rounded-xl border ${
-                              o.paymentStatus === 'paid'
-                                ? ''
-                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                            }`}
-                            style={
-                              o.paymentStatus === 'paid'
-                                ? {
-                                    backgroundColor: "rgba(var(--success-rgb), 0.1)",
-                                    color: "var(--success)",
-                                    borderColor: "rgba(var(--success-rgb), 0.2)",
-                                  }
-                                : undefined
-                            }
-                          >
-                            {getCopy(settings?.design, o.paymentStatus === "paid" ? "accountPaid" : o.paymentStatus === "refunded" ? "accountRefunded" : o.paymentStatus === "partially_refunded" ? "accountPartiallyRefunded" : "accountUnpaid")}
-                          </span>
-                        </div>
-                        
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm font-black text-white font-mono">{orderChargedTotal(o, formatPrice)}</span>
-                          {isExpanded ? <ChevronUp size={14} className="fm-muted" /> : <ChevronDown size={14} className="fm-muted" />}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Expanded details container */}
-                    {isExpanded && (
-                      <div className="p-8 border-t border-white/5 bg-white/[0.01] space-y-8 animate-in fade-in duration-300">
-                        <Link
-                          {...regionProps("accountTrackOrder")}
-                          to={trackLink(o)}
-                          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline"
-                        >
-                          {getCopy(settings?.design, "accountTrackOrder")} →
-                        </Link>
-                        {(o.items?.length || 0) > 0 && (
-                          <button
-                            type="button"
-                            {...regionProps("accountBuyAgain")}
-                            onClick={() => buyAgain(o)}
-                            className="ml-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline"
-                          >
-                            {getCopy(settings?.design, "accountBuyAgain")}
-                          </button>
-                        )}
-                        
-                        {(() => {
-                          // Self-serve returns: how a return is going, or one tap to the order page's request box.
-                          if (o.partShipments?.length && !accountRequestLine(o, settings?.returns)) {
-                            return <Link to={trackLink(o)} className="inline-flex items-center gap-2 text-sm fm-accent-text hover:underline">
-                              {getCopy(settings?.design, "trackPartsTitle")} · {o.partShipments.length} →
-                            </Link>;
-                          }
-                          const reviewed = cancellationUpdate(o);
-                          const line = accountRequestLine(o, settings?.returns);
-                          if (!line) return null;
-                          const to = `${trackLink(o)}#${REQUESTS_ANCHOR}`;
-                          return (
-                            <div {...regionProps("accountRequests")} className="space-y-3">
-                              {line.kind === "ask" && reviewed && <p className="text-sm">{getCopy(settings?.design, reviewed)}</p>}
-                              {line.kind === "ask" ? (
-                                <>
-                                  <div className="flex flex-wrap gap-6">
-                                    {line.return && <Link to={to} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline">{getCopy(settings?.design, "trackReqReturn")} →</Link>}
-                                    {line.cancel && <Link to={to} className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] fm-accent-text hover:underline">{getCopy(settings?.design, "trackReqCancel")} →</Link>}
-                                  </div>
-                                  {line.deadline && <p className="text-[10px] fm-muted">{getCopy(settings?.design, "trackReqReturnUntil").replace("{date}", returnTime(line.deadline))}</p>}
-                                </>
-                              ) : (
-                                <p role="status" className="text-[11px] text-white/75 leading-relaxed">{getCopy(settings?.design, line.key)} <Link to={to} className="fm-accent-text hover:underline">{getCopy(settings?.design, "accountTrackOrder")} →</Link></p>
-                              )}
-                            </div>
-                          );
-                        })()}
-
-                        {/* E-book downloads section */}
-                        {orderDigitalAssets.length > 0 && o.paymentStatus === 'paid' && (
-                          <div {...regionProps("accountDownloads")}
-                            className="border p-6 rounded-2xl space-y-4"
-                            style={{ backgroundColor: "rgba(var(--accent-rgb), 0.08)", borderColor: "rgba(var(--accent-rgb), 0.2)" }}
-                          >
-                            <div>
-                              <h4 className="text-xs font-black tracking-[0.3em] uppercase" style={{ color: "var(--accent)" }}>{getCopy(settings?.design, "accountDigitalTitle")}</h4>
-                              <p className="text-[10px] fm-muted mt-1 leading-relaxed">{getCopy(settings?.design, "accountDigitalText")}</p>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {orderDigitalAssets.map((item) => {
-                                // One download per book and edition (box-set parts included).
-                                return (
-                                  <div key={`${item.itemId}|${item.variantId}|${item.file}`} className="fm-surface-2 border border-white/5 rounded-xl p-4 flex justify-between items-center">
-                                    <div className="truncate pr-4">
-                                      <p className="text-[10px] font-bold text-white uppercase truncate">{item.title}</p>
-                                      <p className="text-[8px] fm-muted uppercase tracking-widest mt-1">{getCopy(settings?.design, "accountEbook")}</p>
-                                    </div>
-                                    <button
-                                      onClick={() => handleDownloadDigitalAsset(o, item.itemId, item.variantId, item.file)}
-                                      className="text-white p-2.5 rounded-lg transition-all flex items-center justify-center shrink-0 active:scale-95"
-                                      style={{ backgroundColor: "var(--accent)" }}
-                                      title={getCopy(settings?.design, "accountDownload")}
-                                      aria-label={getCopy(settings?.design, "accountDownload")}
-                                    >
-                                      <Download size={12} />
-                                    </button>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Line items details */}
-                        <div className="space-y-4">
-                          <h4 className="text-[9px] font-black tracking-widest fm-muted uppercase">{getCopy(settings?.design, "accountItems")}</h4>
-                          <div className="space-y-3">
-                            {o.items?.map((item: any, idx: number) => (
-                              <div key={idx} className="flex gap-4 items-center">
-                                <div className="w-10 aspect-[3/4] fm-surface rounded-md overflow-hidden border border-white/5 shrink-0">
-                                  <img loading="lazy" decoding="async" src={item.photoUrl} alt="" className="w-full h-full object-cover" />
-                                </div>
-                                <div className="flex-grow min-w-0">
-                                  <p className="text-[11px] font-black text-white uppercase tracking-wider truncate">{item.title}</p>
-                                  {orderLineNotes(item, (k, v) => getCopy(settings?.design, k, v), "account").length > 0 && (
-                                    <ul {...regionProps("accountLineDetails")} className="list-none p-0 m-0 mt-1">
-                                      {orderLineNotes(item, (k, v) => getCopy(settings?.design, k, v), "account").map((note, n) => <li key={n} className="text-[9px] fm-muted font-mono">{note}</li>)}
-                                    </ul>
-                                  )}
-                                  <p className="text-[9px] fm-muted font-mono mt-1">{getCopy(settings?.design, "qtyLine", { qty: item.quantity })} × {money(item.price, o)}</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Delivery logistics tracking details */}
-                        {o.trackingNumber && (
-                          <div {...regionProps("accountShipment")} className="bg-cyan-950/20 border border-cyan-500/15 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                            <div>
-                              <p className="text-[9px] font-black tracking-[0.3em] text-cyan-400 uppercase">{getCopy(settings?.design, "accountDispatch")}</p>
-                              <p className="text-xs font-mono fm-muted mt-2">
-                                {getCopy(settings?.design, "carrierLabel")} {o.trackingCarrier} <span className="mx-2 fm-muted">|</span> {getCopy(settings?.design, "trackingCodeLabel")} {o.trackingNumber}
-                              </p>
-                            </div>
-                            <a 
-                              href={getTrackingUrl(o.trackingCarrier, o.trackingNumber, o.trackingUrl)} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="px-6 py-3 fm-active hover:bg-slate-200 text-[9px] font-black tracking-widest uppercase rounded-xl transition-all flex items-center gap-2 shadow-lg"
-                            >
-                              {getCopy(settings?.design, "accountTrackPackage")} <ExternalLink size={12} />
-                            </a>
-                          </div>
-                        )}
-
-                        {/* Order breakdown summary */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-white/5 text-[11px] fm-muted">
-                          <div className="space-y-1">
-                            <p className="text-[9px] font-black tracking-widest fm-muted uppercase">{getCopy(settings?.design, "accountShipTo")}</p>
-                            <p className="text-xs text-white/60 font-bold uppercase leading-relaxed mt-1">
-                              {o.customer?.name}<br/>
-                              {o.customer?.address?.street}<br/>
-                              {o.customer?.address?.city}, {o.customer?.address?.state} {o.customer?.address?.zip}<br/>
-                              {o.customer?.address?.country}
-                            </p>
-                          </div>
-
-                          <div className="space-y-3 font-semibold fm-muted">
-                            <div className="flex justify-between">
-                              <span className="uppercase text-[9px] tracking-widest fm-muted">{getCopy(settings?.design, "summarySubtotal")}</span>
-                              <span className="font-mono text-white/80">{money(o.subtotal, o)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="uppercase text-[9px] tracking-widest fm-muted">{getCopy(settings?.design, "accountLogisticsFee")}</span>
-                              <span className="font-mono text-white/80">{money(o.shipping, o)}</span>
-                            </div>
-                            {o.discount > 0 && (
-                              <div className="flex justify-between fm-success-text">
-                                <span className="uppercase text-[9px] tracking-widest">{getCopy(settings?.design, "summaryDiscount")}</span>
-                                <span className="font-mono">-{money(o.discount, o)}</span>
-                              </div>
-                            )}
-                            {o.tax > 0 && (
-                              <div className="flex justify-between">
-                                <span className="uppercase text-[9px] tracking-widest fm-muted">{getCopy(settings?.design, "summaryTax")}</span>
-                                <span className="font-mono text-white/80">{money(o.tax, o)}</span>
-                              </div>
-                            )}
-                            {orderGiftCardRows(o).map((card, n) => (
-                              <div key={`gc-${n}`} className="flex justify-between">
-                                <span className="uppercase text-[9px] tracking-widest fm-muted">{getCopy(settings?.design, "coGiftCardSummary", { last4: card.last4 })}</span>
-                                <span className="font-mono text-white/80">-{money(card.cad, o)}</span>
-                              </div>
-                            ))}
-                            <div className="flex justify-between border-t border-white/5 pt-3 text-white font-black">
-                              <span className="uppercase text-[9px] tracking-widest text-white/60">{getCopy(settings?.design, "summaryTotal")}</span>
-                              <span className="font-mono text-base">{orderChargedTotal(o, formatPrice)}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            )}</OrderHistorySearch>
+              </div>}
+            </section>
           )}
-          {!loadingData && (cursor || remaining.length > 0) && <div className="mt-5 text-center">
-            {moreState === "error" && <p role="alert">{getCopy(settings?.design, "accountHistoryMoreError")}</p>}
-            <button type="button" disabled={moreState === "loading"} onClick={loadOlderOrders} className="min-h-[44px] underline">
-              {getCopy(settings?.design, moreState === "loading" ? "accountHistoryLoading" : "accountHistoryOlder")}
-            </button>
-          </div>}
-        </section>
 
-        {user && (
-          <AccountLoyaltyHub
-            design={settings?.design}
-            loyaltySettings={(settings as any)?.loyalty}
-            formatPrice={formatPrice}
-          />
-        )}
-        {user && <FriendShare design={settings?.design} settings={settings} email={user.email || ""} user={user} region="accountFriend" />}
-        {user && <AccountBookings design={settings?.design} user={user} />}
-        {user && <AccountMembership design={settings?.design} user={user} />}
-        {user && <YourDataCard design={settings?.design} user={user} />}
-      </main>
+          {view === "order" && (shownOrder ? (
+            <OrderView key={shownOrder.id} order={shownOrder} design={design} books={books} formatPrice={formatPrice} returns={settings?.returns}
+              downloads={digitalItems[shownOrder.id] || []} onDownload={handleDownloadDigitalAsset} onBuyAgain={buyAgain} />
+          ) : loadingData || oneOrder?.id !== orderId ? waiting : ordersError ? failed : (
+            <div className="fm-acct-sec fm-acct-empty">
+              <p className="fm-acct-soft">{copy("accountOrderMissing")}</p>
+              <Link to={ACCOUNT_PATHS.orders} className="fm-track-btn">{copy("accountHistory")}</Link>
+            </div>
+          ))}
 
-      <TemplateSections design={settings?.design} templateId="accountPage" books={books} />
-      <GlobalSections design={settings?.design} books={books} />
+          {view === "saved" && <SavedItems design={design} items={saved} />}
+
+          {view === "details" && <>
+            <section className="fm-acct-sec fm-acct-part" aria-labelledby="fm-acct-address">
+              <div {...regionProps("accountAddress")}>
+                <h2 id="fm-acct-address" className="fm-acct-h2">{copy("accountAddressTitle")}</h2>
+                <p className="fm-acct-soft" data-clarity-mask="true">{user.email}</p>
+              </div>
+              {loadingData && !profile ? waiting : <AddressForm design={design} value={addressForm} busy={savingAddress} onChange={setAddressForm} onSave={handleSaveAddress} />}
+            </section>
+            <YourDataCard design={design} user={user} />
+          </>}
+
+          {view === "bookings" && <AccountBookings design={design} user={user} />}
+          {view === "membership" && <AccountMembership design={design} user={user} />}
+        </main>
+      </div>
+
+      <TemplateSections design={design} templateId="accountPage" books={books} />
+      <GlobalSections design={design} books={books} />
     </div>
   );
 }

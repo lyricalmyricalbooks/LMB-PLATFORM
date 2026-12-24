@@ -506,11 +506,23 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "close-a-month",
+    topic: "Selling",
+    question: "How do I close a month in my books?",
+    answer: [
+      "Open Tax & Bookkeeping and pick a month under Your year, month by month. It lists what the month still needs, such as receipts or a payout that doesn't match. When you're happy, press Close and confirm.",
+      "A closed month stays as it is: costs, sales and payments in it can't be added, changed or removed by mistake. Website orders that arrive late still come in, and the month then says it changed since you closed it.",
+      "Need to fix something? Press Open it again, make the change, then close it. The month keeps a note of who closed or opened it and when.",
+    ],
+    where: ["Tax & Bookkeeping › Overview"],
+    plans: ["shop"],
+  },
+  {
     id: "sales-tax-states",
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",
     answer: [
-      "Once your sales or orders shipped to a state pass that state's line. For most states that's $100,000 in a year, and some also count 200 orders. The Tax centre shows the states you're nearing, Needs you lists any you've passed, and the Monday 8am email tells you once.",
+      "Once your sales or orders shipped to a state pass that state's line. For most states that's $100,000 in a year, and some also count 200 orders. The Tax centre shows the states you're nearing, Do these next lists any you've passed, and the Monday 8am email tells you once.",
       "Get the state's sales tax permit, then add it in Settings › Sales tax. Checkout charges the full rate for each buyer's address, city and county included, in the states that publish their rates, and the state's own rate everywhere else.",
       "A shop that buys your books to resell can give you a resale certificate. Add its number on the stockist's page and invoices to them carry no tax until it expires.",
     ],

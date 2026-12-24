@@ -1,4 +1,5 @@
 import { SHOP_CURRENCY } from "../moneySign";
+import { isAutoLine } from "./cardFees";
 // Tax centre › Ledger: the changes a line logged as a business expense allows (the old Tax Centre's category picker and
 // delete). Sales and an item's own costs live elsewhere, so only `businessExpense` lines change here.
 type Row = Record<string, any>;
@@ -6,7 +7,7 @@ type Row = Record<string, any>;
 const expensesOf = (tc: Row | null): Row[] => (Array.isArray(tc?.businessExpenses) ? tc!.businessExpenses : []);
 
 /** A ledger line that this card may change. */
-export const isEditableLine = (line: { sourceType?: string; itemId?: unknown }) => line.sourceType === "businessExpense" && line.itemId != null && line.itemId !== "";
+export const isEditableLine = (line: { sourceType?: string; itemId?: unknown }) => line.sourceType === "businessExpense" && line.itemId != null && line.itemId !== "" && !isAutoLine(line);
 
 /** The Tax centre with one business expense filed under another category; unchanged when it is gone or already there. */
 export function changeCategory(tc: Row | null, id: unknown, cat: string): Row {

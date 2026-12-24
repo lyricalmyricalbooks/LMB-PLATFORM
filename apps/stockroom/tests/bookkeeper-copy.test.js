@@ -27,6 +27,16 @@ describe("the bookkeeper's copy", () => {
     expect(copy.baseCurrency).toBe('CAD');
   });
 
+  it('carries the drives without their addresses, the car and the tax pot, so profit matches the owner\'s', () => {
+    const more = bookkeeperTaxCopy({ ...TAX_CENTER, mileage: { unit: 'km', method: 'share' }, carYears: { 2026: { total: 1000, unit: 'km', costs: 500 } }, taxPot: { percent: 22 },
+      drives: [{ id: 'd1', date: '2026-03-01', from: '12 Home Street', to: 'Fair hall', purpose: 'Fair', distance: 10, unit: 'km', roundTrip: true }, { id: 'd2', date: '2026-03-02', distance: 5, voided: true }] });
+    expect(more.drives).toEqual([{ id: 'd1', date: '2026-03-01', purpose: 'Fair', distance: 10, unit: 'km', roundTrip: true }]);
+    expect(more.taxPot).toEqual({ percent: 22 });
+    expect(JSON.stringify(more)).not.toContain('Home Street');
+    const closed = bookkeeperTaxCopy({ ...TAX_CENTER, closedMonths: [{ id: '2026-03', at: '2026-04-02T10:00:00.000Z', in: 10, out: 4, note: 'x' }] });
+    expect(closed.closedMonths).toStrictEqual([{ id: '2026-03', at: '2026-04-02T10:00:00.000Z', in: 10, out: 4 }]);
+  });
+
   it('only changes when what the bookkeeper sees changes', () => {
     const later = bookkeeperTaxCopy({ ...TAX_CENTER, settings: { ...TAX_CENTER.settings, geminiKey: 'new' } }, '2026-06-01T00:00:00.000Z');
     expect(bookkeeperCopyKey(later)).toBe(bookkeeperCopyKey(copy));

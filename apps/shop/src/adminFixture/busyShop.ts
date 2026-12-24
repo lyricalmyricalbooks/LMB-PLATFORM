@@ -8,6 +8,10 @@ const at = (daysAgo: number, hour = 14) => { const d = new Date(Date.now() - day
 const day = (daysAgo: number) => (daysAgo < 0 ? new Date(Date.now() - daysAgo * DAY).toISOString() : at(daysAgo)).slice(0, 10);
 
 /** `?long=1`: long names, big prices and a few products with no photo, the way a real shop fills them in. */
+// ?pot=1: Tax & Bookkeeping with a share of the profit picked and some of it put aside.
+// ?closed=1: every month before last closed (stockroom/closedMonths.ts).
+const CLOSED = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("closed") === "1";
+const POT = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pot") === "1";
 const LONG = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("long") === "1";
 const longer = (text: string, i: number) => (!LONG ? text : i % 3 === 0 ? `${text}, hand finished in small batches with a natural undyed trim` : i % 3 === 1 ? `Extraordinarily${text.replace(/ /g, "")}SpecialEdition` : text);
 type P = [id: string, title: string, price: number, stock: number, photo: string, category: string, made: number];
@@ -121,13 +125,17 @@ export function busyRecords(records: any): any {
     Object.assign(at, { author, productionCost: 0, profitTiers: [{ revenueUpTo: null, artistPct }] });
     states[id].artistPayouts = (i > 2 ? [2600] : [90, 160, 130, 210].slice(i % 2)).map((n, k) => ({ id: `pay${i}${k}`, date: day(40 + (3 - k) * 365), amount: n, settlement: { heldSales: [], expenses: [], cur: code, priorPayoutIds: Array.from({ length: k }, (_, j) => `pay${i}${j}`), balance: { direction: "to-artist", amount: n } } }));
   }
+  // What each product cost to make, about a fifth of its price, so profit has a "Making it" step.
+  for (const b of books as any[]) if (!b.productionCost && b.maxPrint > 0) b.productionCost = Math.round(b.maxPrint * (Number(b.listPrice) || 0) * 0.22);
   // Paid orders still on the shelf by the door, and three that cost more to post than the buyer paid.
   const post = (item: string, num: string, who: number, ago: number, qty: number, more: any = {}) => states[`item-${item}`].hist.push({ num, chan: "Website", qty, price: product(item)[2], date: day(ago), shipName: PEOPLE[who], shipCity: PLACES[who % 5][0], shipCountry: PLACES[who % 5][2], ...more });
   post("bowls", "P-310", 4, 9, 1); post("cardigan", "P-314", 2, 7, 1); post("mug", "P-318", 6, 5, 2); post("print", "OLD-7", 9, 4, 1); post("tea", "P-322", 11, 3, 3);
   const dear: Array<[string, string, number, number, number]> = [["stool", "S-101", 4, 12, 41.2], ["plates", "S-107", 9, 14, 27.5], ["towels", "S-112", 3, 9, 15.8]];
   dear.forEach(([item, num, who, paid]) => post(item, num, who, 20, 1, { shippingPaid: paid, shipped: true }));
   const businessExpenses = [...(records.taxCenter?.businessExpenses || []), ...dear.map(([, num, , , cost]) => ({ id: `ship-${num}`, cat: "Shipping & Postage", desc: "Parcel", amount: cost, baseAmount: cost, date: day(19), shippingOrderNumber: num, shippingMatchStatus: "matched" }))];
-  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses } };
+  const thisYear = Number(day(0).slice(0, 4)), monthNow = Number(day(0).slice(5, 7));
+  const closedRows = Array.from({ length: Math.max(0, monthNow - 2) }, (_, i) => ({ id: `${thisYear}-${String(i + 1).padStart(2, "0")}`, at: new Date(Date.UTC(thisYear, i + 1, 3, 15)).toISOString(), by: "Fern Avery" }));
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
 }
 
 /** Product pages opened each day, by this shop's own products. */

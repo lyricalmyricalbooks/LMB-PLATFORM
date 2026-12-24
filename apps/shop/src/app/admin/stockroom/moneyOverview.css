@@ -1,0 +1,99 @@
+/* Tax & Bookkeeping › Overview (round two, 24 December 2026). Colours are the admin's tokens only (riso/adminThemes.css). */
+.rp-ov-top { display: grid; grid-template-columns: minmax(0, 64fr) minmax(0, 36fr); gap: 16px; }
+.rp-ov-top[data-alone] { grid-template-columns: minmax(0, 1fr); }
+.rp-ov-top > .rp-btile { min-height: 0; }
+.rp-ov-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-space-4); align-items: stretch; }
+.rp-ov-aside { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+
+/* You sold → Profit → Yours to use: each block hangs where the one before it ended. */
+.rp-ov-steps { --ov-solid: var(--rp-chart); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 10px; margin: 22px 0 0; padding: 0; list-style: none; grid-template-rows: auto auto auto; }
+.rp-ov-steps li { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; text-align: center; font-size: var(--rp-text-sm); line-height: 1.3; }
+.rp-ov-plot { position: relative; display: block; height: 190px; }
+.rp-ov-plot i { position: absolute; left: 0; right: 0; max-width: 132px; margin-inline: auto; bottom: calc(var(--from) * 100%); height: max(4px, calc(var(--size) * 100%)); border-radius: 7px; background: var(--rp-surface); }
+.rp-ov-steps li[data-look="total"] i { background: var(--ov-solid); }
+.rp-ov-steps li[data-look="tax"] i { background: repeating-linear-gradient(115deg, var(--ov-solid) 0 5px, transparent 5px 10px); }
+.rp-ov-label { display: flex; align-items: flex-start; justify-content: center; margin-top: 8px; }
+.rp-ov-steps li:is([data-key="profit"], [data-key="yours"]) .rp-ov-label { font-weight: 600; }
+.rp-ov-steps b { margin-top: 4px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-ov-more { align-self: flex-start; margin: 14px 0 0; padding: 4px 0; border: 0; background: none; color: inherit; font: 600 13px/1.4 var(--rp-font-body); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.rp-ov-more:hover { text-decoration-color: currentColor; }
+.rp-ov-sub { margin: 22px 0 12px; font: 600 15px/1.35 var(--rp-font-body); }
+
+/* Do these next */
+.rp-ov-jobs { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
+.rp-ov-jobs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 0; }
+.rp-ov-jobs li + li { border-top: 1px solid color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.rp-ov-jobs strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+.rp-ov-jobs small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; opacity: 0.82; }
+.rp:not(.studio-editor) .rp-ov-jobs .rp-btn { min-width: 58px; padding-inline: 14px; }
+.rp-ov-caught { margin: auto 0 !important; }
+
+/* The year, a button for each month */
+.rp-ov-year { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.rp-ov-year button { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 12px 4px 11px; border: 0; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; cursor: pointer; transition: background-color 0.15s ease; }
+.rp-ov-year button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--rp-surface-inset); }
+.rp-ov-year button[aria-pressed="true"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp-ov-year button:disabled { cursor: default; color: var(--rp-text-muted); }
+.rp-ov-year button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; }
+.rp-ov-year b { font-size: 13px; font-weight: 600; }
+.rp-ov-bars { display: flex; align-items: flex-end; justify-content: center; gap: 4px; width: 100%; height: 104px; }
+.rp-ov-bars i { flex: 0 1 16px; min-width: 0; border-radius: 4px; }
+.rp-ov-bars i[data-look="in"] { background: var(--rp-chart-mint); }
+.rp-ov-bars i[data-look="out"] { background: color-mix(in srgb, var(--rp-chart-apricot) 72%, var(--rp-surface)); }
+.rp-ov-state { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--rp-on-tile); }
+.rp-ov-state:is([data-state="ready"], [data-state="ok"]) { background: var(--rp-tile-mint); }
+.rp-ov-state[data-state="todo"] { background: var(--rp-tile-apricot); }
+.rp-ov-state[data-state="running"] { border: 2px dotted currentColor; opacity: 0.5; }
+.rp-ov-month { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .rp-ov-month h3 { margin: 0; font: 600 19px/1.3 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; }
+.rp-ov-month dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 0; }
+.rp-ov-month dt { font-size: 13px; color: var(--rp-text-muted); }
+.rp-ov-month dd { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rp-ov-state[data-state="closed"] { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp-ov-side { display: grid; align-content: start; gap: 16px; }
+.rp-ov-close { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--rp-text-muted); }
+.rp-ov-say { margin: 0 0 18px; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.rp-ov-checks { display: grid; align-content: start; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rp-ov-checks li { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; }
+.rp-ov-checks li > :nth-child(2) { flex: 1; }
+
+/* What each way of selling keeps, and the tax pot */
+.rp-ov-ways { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rp-ov-ways li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; font-size: 14px; }
+.rp-ov-ways small { color: var(--rp-text-muted); font-size: 13px; }
+.rp-ov-ways b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-ov-track { grid-column: 1 / -1; display: block; height: 9px; overflow: hidden; border-radius: 999px; background: var(--rp-surface-inset); }
+.rp-ov-track[data-thick] { height: 16px; }
+.rp-ov-track i { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart-mint); }
+.rp-ov-ways + .rp-money-note { margin-top: 18px; }
+.rp-ov-pot { display: flex; flex: 1; flex-direction: column; gap: 12px; }
+.rp-ov-pair > .rp-card:has(.rp-ov-pot), .rp-ov-pair > .rp-card:has(.rp-ov-pot) > :last-child { display: flex; flex-direction: column; }
+.rp-ov-pair > .rp-card:has(.rp-ov-pot) > :last-child, .rp-ov-pair > .rp-card:has(.rp-ov-pot) .rp-card-body { flex: 1; }
+.rp-ov-pair .rp-card-body:has(> .rp-ov-pot) { display: flex; }
+.rp-ov-pot .rp-tileart { width: 132px; height: 94px; margin: auto 0 0 auto; }
+.rp-ov-amount { margin: 0; font-size: 16px; }
+.rp-ov-amount b { font-size: 30px; font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.rp-ov-ask { max-width: 46ch; margin: 0; font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+.rp-ov-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.rp-ov-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-ov-pills button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); cursor: pointer; }
+.rp-ov-pills button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--rp-surface-inset); }
+.rp-ov-pills button[aria-pressed="true"] { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp-ov-pills button:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; }
+@media (pointer: coarse) { .rp-ov-pills button { min-height: var(--rp-touch); } }
+
+@media (max-width: 1099px) { .rp-ov-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .rp-ov-top, .rp-ov-pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rp-ov-steps { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 9px; }
+  .rp-ov-steps li { display: grid; grid-row: auto; grid-template: none / 104px minmax(0, 1fr) 64px; gap: 10px; align-items: center; text-align: left; }
+  .rp-ov-plot { grid-column: 2; grid-row: 1; height: 22px; }
+  .rp-ov-plot i { top: 0; right: auto; max-width: none; margin: 0; bottom: 0; left: calc(var(--from) * 100%); width: max(4px, calc(var(--size) * 100%)); height: auto; border-radius: 5px; }
+  .rp-ov-label { grid-column: 1; grid-row: 1; justify-content: flex-start; min-height: 0; margin: 0; }
+  .rp-ov-steps b { grid-column: 3; margin: 0; text-align: right; }
+  .rp-ov-year { grid-template-columns: repeat(12, 62px); overflow-x: auto; margin-inline: -4px; padding: 4px; scrollbar-width: none; }
+  .rp-ov-month { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rp-ov-month dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 12px; }
+  .rp-ov-month dd { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .rp-ov-year button { transition: none; } }

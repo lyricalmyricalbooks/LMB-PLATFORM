@@ -1307,7 +1307,7 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
     return { ...records, states: { ...records.states, ...fresh.states }, invoiceSettings: fresh.invoiceSettings ?? records.invoiceSettings ?? null };
   };
   const writer = async () => createStockroomWriter((await ready()).device({ offline }));
-  stockroomWriteApi.saveBookState = async (bookId, mutate) => (await writer()).saveBookState(bookId, mutate);
+  stockroomWriteApi.saveBookState = async (bookId, mutate, opts) => (await writer()).saveBookState(bookId, mutate, opts);
   stockroomWriteApi.commitBookState = async (pending) => createStockroomWriter((await ready()).device()).commitBookState(pending);
   // The Tax centre's own record isn't in this memory until its first save, which then starts from what the page shows.
   stockroomWriteApi.updateSetting = async (key, mutate) => {
@@ -1523,7 +1523,18 @@ const known: Record<string, (...a: any[]) => any> = {
   digitalUpdate: async (op: string) => (op === "send"
     ? { ok: true, latest: { id: "u1", status: "queued", audience: 12, sent: 0, failed: 0, createdAt: new Date().toISOString(), finishedAt: "", lastError: "" } }
     : { buyers: 12, latest: null }),
-  newsletterAdmin: async (op: string) => (op === "audience" ? { audience: 412 } : op === "results" ? {} : { ok: true, to: "owner@example.com", audience: 42 }),
+  newsletterAdmin: async (op: string, payload: Record<string, any> = {}) => {
+    const counts = { list: 412, buyers: 236, everyone: 540 };
+    const groups = [
+      { id: "g1", name: "Newsletter regulars", audience: 64, leftOut: 0, names: ["Noor Haddad", "Ben Okafor", "June Park", "Lea Roy"] },
+      { id: "g2", name: "Best customers", audience: 38, leftOut: 9, names: ["June Park", "Ann Lee", "Ravi Shah", "Mia Cole"] },
+      { id: "g3", name: "Quiet for a while", audience: 57, leftOut: 21, names: ["Tom Wells", "Ida Berg", "Sam Ito"] },
+      { id: "g4", name: "Wholesale", audience: 0, leftOut: 6, names: [] },
+    ];
+    if (op === "audiences") return { counts, groups };
+    if (op === "audience") return payload.to === "group" ? groups.find((g) => g.id === payload.group) || { audience: 0 } : { audience: counts[(payload.to || "list") as keyof typeof counts] };
+    return op === "results" ? {} : { ok: true, to: "owner@example.com", audience: 42 };
+  },
 };
 // Lists answer with an empty list and everything else with nothing, as an offline shop would.
 const quiet = (key: string) => async () => (/^(get|list)\w*(s|Orders|List)$/.test(key) || /^(getShippingProfiles|getDiscounts|getGiftCards)$/.test(key) ? [] : null);
@@ -2929,9 +2940,12 @@ if (!helperShown) {
   await import("../main");
 }
 
-// Customers › Saved groups keep to this page in the fixture (one sample group).
+// Customers › Saved groups keep to this page in the fixture (a few sample groups).
 {
-  let groups: any[] = [{ id: "g1", name: "Newsletter regulars", seg: "returning", q: "", consent: "subscribed", tag: "", country: "", sort: "recent" }];
+  let groups: any[] = [{ id: "g1", name: "Newsletter regulars", seg: "returning", q: "", consent: "subscribed", tag: "", country: "", sort: "recent" },
+    { id: "g2", name: "Best customers", seg: "vip", q: "", consent: "all", tag: "", country: "", sort: "spent" },
+    { id: "g3", name: "Quiet for a while", seg: "at-risk", q: "", consent: "all", tag: "", country: "", sort: "recent" },
+    { id: "g4", name: "Wholesale", seg: "all", q: "", consent: "all", tag: "wholesale", country: "", sort: "recent" }];
   customerGroupsStore.load = async () => groups;
   customerGroupsStore.save = async (next) => { groups = next; };
 }

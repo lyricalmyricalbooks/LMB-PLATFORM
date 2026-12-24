@@ -2,6 +2,8 @@
 // brought in (serviceSales.ts), packs of visits included, and gifts from the Support page (money in, never sales). Bookings are read from the shop's own folder (admin read, no server call). A shop that
 // never took a booking reads an empty list; a read that fails (a team member the rules refuse, no connection) leaves
 // bookings out rather than failing the page, since the stockroom's own figures still stand.
+import { getOrdersCached } from "../ordersCache";
+import { cardFeeRows } from "./cardFees";
 import { bookingsAdmin, readBookingsBetween, type PackRow } from "../bookingsApi";
 import { SHOP_CURRENCY } from "../moneySign";
 import { shopDayKey } from "../../lib/shopDay";
@@ -51,8 +53,14 @@ async function loadPacks(): Promise<PackRow[]> {
   return answer.packs || [];
 }
 
-/** The stockroom's records with the service sales added. */
+/** The website orders' card fees as cost lines. Orders that can't be read leave them out, as the bookings above. */
+async function readCardFees() {
+  try { return cardFeeRows(await getOrdersCached()); }
+  catch (error) { console.warn("Orders could not be read for the card fees", error); return []; }
+}
+
+/** The stockroom's records with the service sales and the card fees added. */
 export async function loadMoneyRecords(load: () => Promise<StockroomRecords> = stockroomApi.load): Promise<StockroomRecords> {
-  const [records, sales] = await Promise.all([load(), readServiceSales()]);
-  return sales.length ? { ...records, serviceSales: sales } : records;
+  const [records, sales, fees] = await Promise.all([load(), readServiceSales(), readCardFees()]);
+  return { ...records, ...(sales.length ? { serviceSales: sales } : {}), ...(fees.length ? { cardFees: fees } : {}) };
 }
