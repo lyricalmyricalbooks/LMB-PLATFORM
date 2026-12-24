@@ -13,7 +13,7 @@ export type AreaTone = EmptyTone;
 /** Apricot: orders and what needs sending. Mint: money and ways to sell. Sky: products and stock. Lilac: people. */
 const TONES: Record<string, AreaTone> = {
   overview: "mint", helper: "lilac", analytics: "sky", orders: "apricot", customers: "lilac", messages: "lilac",
-  inventory: "sky", catalog: "sky", collections: "sky", reviews: "lilac",
+  inventory: "sky", catalog: "sky", collections: "sky", launches: "lilac", reviews: "lilac",
   bookings: "mint", takePayment: "mint", events: "lilac", classes: "sky", giving: "lilac", memberships: "mint", rentals: "apricot",
   discounts: "mint", giftCards: "lilac", newsletter: "sky", tellFriend: "lilac", bringBack: "apricot", socialPosts: "sky", searchCheck: "mint", channels: "apricot",
   alerts: "apricot", design: "lilac", help: "sky", settings: "mint", [REORDER_TAB]: "apricot", [SALES_TAB]: "mint",

@@ -38,6 +38,16 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Get it now",
     "off": true
   },
+  "launch_joined": {
+    "subject": "You're on the list",
+    "body": "{{item_title}} will be on sale {{launch_date}}. We'll write to you then.\n\n{{items_table}}",
+    "buttonText": "Have another look"
+  },
+  "launch_out": {
+    "subject": "On sale now: {{item_title}}",
+    "body": "You asked us to tell you, so here it is.\n\n{{items_table}}",
+    "buttonText": "Get yours"
+  },
   "first_hello": {
     "subject": "Thank you for your first order, {{customer_name}}",
     "body": "It means a lot to have you with us. Here's what you chose, if you'd like another look at it.\n\n{{items_table}}",
@@ -193,6 +203,8 @@ const ROWS = [
   ["price-drop", "It's cheaper now", "customers", "The shop lowers a price and presses Save and tell, once it turns this on", "shopper", { template: "price_drop", kinds: ["price-drop"] }],
   ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
   ["missed-you", "We've missed you", "customers", "Once, after a subscriber hasn't ordered for a while, once the shop turns it on", "shopper", { template: "missed_you", kinds: ["missed-you"] }],
+  ["launch-joined", "You're on the list", "customers", "A shopper joins the list for something not on sale yet", "shopper", { template: "launch_joined", kinds: ["launch-joined"] }],
+  ["launch-out", "It's on sale now", "customers", "Something a shopper joined the list for goes on sale", "shopper", { template: "launch_out", kinds: ["launch-out"] }],
   ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],
 
   ["new-order", "New order", "team", "A shopper pays, or orders to pay later", "team", { alert: "newOrder", kinds: ["shop-new-order", "shop-pending-order"] }],

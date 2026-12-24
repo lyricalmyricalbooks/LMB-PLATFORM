@@ -47,6 +47,9 @@ export type NotificationSettings = {
   still_thinking: TemplateFields & StillThinkingTimes;
   /** Off unless switched on; the owner lowers a price and tells the people who saved it (functions/priceDrop.js). */
   price_drop: TemplateFields & PriceDropRules;
+  /** Products › Launches (functions/launches.js), both on. */
+  launch_joined: TemplateFields;
+  launch_out: TemplateFields;
   /** Marketing › Bring people back (functions/bringBack.js), both off unless switched on. */
   first_hello: TemplateFields & { delayDays?: number };
   missed_you: TemplateFields & { afterDays?: number };
@@ -218,6 +221,21 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     dropPercent: 10,
     everyDays: 30
   },
+  // These two mirror functions/launches.js.
+  launch_joined: {
+    subject: "You're on the list",
+    body: "{{item_title}} will be on sale {{launch_date}}. We'll write to you then.\n\n{{items_table}}",
+    buttonText: "Have another look",
+    signoff: "The {{shop_name}} team",
+    enabled: true
+  },
+  launch_out: {
+    subject: "On sale now: {{item_title}}",
+    body: "You asked us to tell you, so here it is.\n\n{{items_table}}",
+    buttonText: "Get yours",
+    signoff: "The {{shop_name}} team",
+    enabled: true
+  },
   // These two mirror functions/bringBack.js.
   first_hello: {
     subject: "Thank you for your first order, {{customer_name}}",
@@ -241,7 +259,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 export const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "price_drop", "first_hello", "missed_you"]);
+export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "price_drop", "launch_joined", "launch_out", "first_hello", "missed_you"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
 export const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that greet by first name. */
@@ -249,7 +267,9 @@ export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "first_hello", "
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
 export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
-export const PRODUCT_EMAILS = new Set<string>(NEEDS_ADDRESS);
+export const PRODUCT_EMAILS = new Set<string>([...NEEDS_ADDRESS, "launch_joined", "launch_out"]);
+/** Emails about a launch: the product's photo and name, no price. */
+export const LAUNCH_EMAILS = new Set<string>(["launch_joined", "launch_out"]);
 /** The greeting name in a sample. */
 export const sampleName = (templateId: string): Record<string, string> => (FIRST_NAME_EMAILS.has(templateId) ? { customer_name: "Ann" } : {});
 export type WordField = typeof WORD_FIELDS[number];
@@ -273,7 +293,7 @@ export const SAMPLE_PRODUCT: PreviewProduct = { title: "Canvas tote bag", price:
 function productsTable(templateId: TemplateKey, products: PreviewProduct[], theme?: string) {
   if (templateId === "missed_you") return previewProductRow(products.slice(0, 3), theme);
   if (templateId === "price_drop") return previewProductCard({ was: sampleDrop(products[0]).was, ...products[0] }, theme);
-  return previewProductCard(templateId === "first_hello" ? { ...products[0], price: "" } : products[0], theme);
+  return previewProductCard(templateId === "first_hello" || LAUNCH_EMAILS.has(templateId) ? { ...products[0], price: "" } : products[0], theme);
 }
 
 export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", products: PreviewProduct[] = [SAMPLE_PRODUCT], more: Record<string, string> = {}) {

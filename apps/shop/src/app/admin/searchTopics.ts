@@ -125,6 +125,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "collections" },
   },
   {
+    id: "topic-launches",
+    label: "Launches · Waiting lists for something new",
+    group: "Settings",
+    keywords: ["launch", "waitlist", "waiting list", "coming soon", "early access", "release"],
+    target: { kind: "page", page: "launches" },
+  },
+  {
     id: "topic-fair-mode",
     label: "Stockroom · Fair mode & in-person Till",
     group: "Settings",

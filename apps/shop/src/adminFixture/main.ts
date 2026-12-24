@@ -2921,6 +2921,14 @@ if (new URLSearchParams(location.search).get("busy")) {
   }
 }
 
+// Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
+// `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
+if (new URLSearchParams(location.search).get("page") === "launches") {
+  const { launchesApi } = await import("../app/admin/launches/launchesApi");
+  const { sampleLaunches } = await import("./sampleLaunches");
+  Object.assign(launchesApi, sampleLaunches(new URLSearchParams(location.search).get("launches") || ""));
+}
+
 // ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).
 if (new URLSearchParams(location.search).get("setup")) { ORDERS.splice(0); await import("./setupShop"); }
 

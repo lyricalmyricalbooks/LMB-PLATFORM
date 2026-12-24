@@ -7,6 +7,8 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
   { title: "Before they buy", emails: [
     { id: "still_thinking", label: "Still thinking", when: "1 day after they looked at something" },
     { id: "price_drop", label: "It's cheaper now", when: "When you lower a price" },
+    { id: "launch_joined", label: "On the list", when: "When someone joins the list for a launch" },
+    { id: "launch_out", label: "It's on sale now", when: "The moment a launch goes on sale" },
     { id: "abandoned_cart", label: "Left in the cart", when: "1 hour after they leave" },
   ] },
   { title: "When they order", emails: [
@@ -61,12 +63,13 @@ const TOKEN_LABELS: Record<string, string> = {
   customer_name: "Customer name", order_id: "Order number", order_url: "Order link", items_list: "What's in the parcel", total_price: "Total",
   shipping_method: "Shipping method", delivery_estimate: "When it should arrive", tracking_carrier: "Carrier", tracking_number: "Tracking number",
   tracking_url: "Tracking link", cart_url: "Cart link", payment_method: "How they'll pay", expires_on: "Closing date", note: "Your note", email: "Their email",
-  status: "Delivery status", request: "What they asked for", book_titles: "What they bought", item_title: "Product name", item_price: "Price", price_off: "How much less",
+  status: "Delivery status", request: "What they asked for", book_titles: "What they bought", item_title: "Product name", item_price: "Price", launch_date: "When it goes on sale", price_off: "How much less",
   recipient_name: "Who it's for", sender_name: "Who sent it", amount: "Amount", code: "Gift card code", message: "Their message", expires: "When it expires",
   shop_url: "Shop link", shop_name: "Shop name",
 };
 export function tokenLabel(name: string, templateId?: string): string {
   if (name === "items_table" && templateId === "first_hello") return "What they bought, with its photo";
+  if (name === "items_table" && (templateId === "launch_joined" || templateId === "launch_out")) return "The product, with its photo";
   if (name === "items_table" && templateId === "missed_you") return "Your three newest products";
   if (name === "items_table") return templateId === "still_thinking" || templateId === "price_drop" ? "The product, with its photo and price" : "The order, with photos and prices";
   return TOKEN_LABELS[name] || name.replace(/_/g, " ");

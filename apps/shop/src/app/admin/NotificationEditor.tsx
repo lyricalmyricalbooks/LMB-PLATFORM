@@ -4,7 +4,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { orderPreviewVars, previewProducts, sampleDrop, type PreviewProduct } from "./emailPreviewData";
-import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
+import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, LAUNCH_EMAILS, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
 import { BringBackWait } from "./BringBackWait";
 import { PriceDropSettings } from "./PriceDropSettings";
 import { StillThinkingSettings } from "./StillThinkingSettings";
@@ -510,12 +510,14 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const lineFor = (id: TemplateKey) => (waiting.includes(id) ? <span className="es-line-warn">Waiting for your postal address</span>
     : allProblems[id] ? <span className="es-line-warn">Check the words</span> : whenLine(id, data[id] as any));
 
+  // Emails with a "When it goes" choice of their own; the rest say when under their name.
+  const hasTiming = (PRODUCT_EMAILS.has(activeTab) && !LAUNCH_EMAILS.has(activeTab)) || activeTab === "review_request";
   if (writing && view === "email-templates") {
     const save = <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>;
     const test = <SecondaryButton onClick={() => { void sendTest(activeTab, editLanguage); }} disabled={sendingTest}>{sendingTest ? "Sending…" : "Send me a test"}</SecondaryButton>;
     return (
       <div className="es-page es-write" data-side={side}>
-        <PageHead title={templateLabel} description={PRODUCT_EMAILS.has(activeTab) || activeTab === "review_request" ? undefined : `${whenLine(activeTab)}.`} back={{ label: cameFrom?.label || "Emails", onClick: () => { void closeEmail(); } }} />
+        <PageHead title={templateLabel} description={hasTiming ? undefined : `${whenLine(activeTab)}.`} back={{ label: cameFrom?.label || "Emails", onClick: () => { void closeEmail(); } }} />
         <PageActions>
           <span className="es-on">
             <span id="es-on-label">{enabled ? "On" : "Off"}</span>
@@ -533,7 +535,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             {NEEDS_ADDRESS.includes(activeTab) && !hasAddress && (
               <p className="es-note es-need" data-tone="warn" role="status"><strong>Waiting for your postal address.</strong> <a href="#settings/general/address">Add it</a> {activeTab === "price_drop" ? "and you can send this." : "and this starts going out."}</p>
             )}
-            {(PRODUCT_EMAILS.has(activeTab) || activeTab === "review_request") && (
+            {hasTiming && (
               <section className="es-card es-when" aria-labelledby="es-when">
                 <h2 className="es-h" id="es-when">When it goes</h2>
                 {activeTab === "still_thinking" ? (

@@ -145,6 +145,18 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     buttonText: "En profiter",
     signoff: "L'équipe {{shop_name}}",
   },
+  launch_joined: {
+    subject: "Vous êtes sur la liste",
+    body: "{{item_title}} : en vente {{launch_date}}. Nous vous écrirons à ce moment-là.\n\n{{items_table}}",
+    buttonText: "Revoir",
+    signoff: "L'équipe {{shop_name}}",
+  },
+  launch_out: {
+    subject: "En vente maintenant : {{item_title}}",
+    body: "Vous nous aviez demandé de vous prévenir : voilà!\n\n{{items_table}}",
+    buttonText: "Obtenir le mien",
+    signoff: "L'équipe {{shop_name}}",
+  },
   first_hello: {
     subject: "Merci pour votre première commande, {{customer_name}}",
     body: "C'est un plaisir de vous compter parmi nous. Voici ce que vous avez choisi, si vous voulez y jeter un autre coup d'œil.\n\n{{items_table}}",
