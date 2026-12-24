@@ -5,10 +5,10 @@ const DAY = 86400000;
 const parts = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: SHOP_TZ, ...opts }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
 
-/** "10 am", "2:30 pm" */
+/** "10 am", "2:30 pm", kept on one line. */
 export function clockWords(iso: string): string {
   const p = parts(iso, { hour: "numeric", minute: "2-digit", hour12: true });
-  return `${p.hour}${p.minute === "00" ? "" : `:${p.minute}`} ${String(p.dayPeriod).toLowerCase()}`;
+  return `${p.hour}${p.minute === "00" ? "" : `:${p.minute}`}\u00a0${String(p.dayPeriod).toLowerCase()}`;
 }
 /** "Friday, January 15", with the year when it isn't this one's or the next few months'. */
 export function dayWords(iso: string, now = Date.now()): string {

@@ -192,7 +192,7 @@ test("products, round two: kinds, collections, tags, launches, limits and table 
   const products = [
     { title: "Tee", standardKind: { id: "aa-1", auto: true }, tags: ["Summer", " summer "], maxPerOrder: 2 },
     { title: "Mug", standardKind: { id: "hg-2" }, relatedBookIds: ["x"], lowStockAt: 3, variants: [{ id: "v1" }] },
-    { title: "Zine", comingSoon: true, launchAt: ago(-5), variants: [{ id: "v1", maxPerOrder: 1 }] },
+    { title: "Zine", comingSoon: true, launchAt: ago(-5), early: { round: "r1", minutes: 1440 }, variants: [{ id: "v1", maxPerOrder: 1 }] },
     { title: "Old", comingSoon: true, launchAt: ago(2) },
   ];
   const website = { collections: [
@@ -201,11 +201,12 @@ test("products, round two: kinds, collections, tags, launches, limits and table 
     { id: "c", name: "Empty", productIds: [], hidden: true },
   ] };
   const history = [{ type: "table_edit", createdAt: ago(3) }, { type: "table_edit", createdAt: ago(1) }, { type: "quick_edit", createdAt: ago(1) }];
-  const s = productsRound2Summary(products, website, history, now);
+  const launches = [{ launchedAt: ago(9), waited: 145, early: { openedAt: ago(10) } }, { launchedAt: ago(30), waited: 3 }, { bookId: "zine", plan: { who: "best" } }];
+  const s = productsRound2Summary(products, website, history, now, launches);
   assert.deepEqual(
     { ...s, nextLaunch: s.nextLaunch?.title },
     { products: 4, withKind: 2, kindPicked: 1, collections: 3, selfFilling: 1, hiddenCollections: 1, emptyCollections: 1, tagged: 1, tags: 1, goesWellWithPicked: 1,
-      launchesAhead: 1, nextLaunch: "Zine", launchesPassed: 1, limited: 2, ownLowPoint: 1, tableSaves: 2, quickSaves: 1, lastTableSave: ago(1) },
+      launchesAhead: 1, nextLaunch: "Zine", launchesPassed: 1, earlyAhead: 1, launched: 2, launchedEarly: 1, mostWaited: 145, limited: 2, ownLowPoint: 1, tableSaves: 2, quickSaves: 1, lastTableSave: ago(1) },
   );
 
   const { shopData, desk } = await world();
@@ -222,8 +223,9 @@ test("product features across shops (products round two, step 18): admins only, 
   await w.shopData.set(SHOP, "books/b3", { title: "Mug", standardKind: { id: "hg-2" }, comingSoon: true, launchAt: ago(-3) });
   await w.shopData.set(SHOP, "settings/website", { collections: [{ id: "a", name: "New in", productIds: ["b3"] }] });
   await w.shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 1 product in the table.", createdAt: ago(1) });
+  await w.shopData.set(SHOP, "launches/b1", { title: "Print", launchedAt: ago(4), waited: 12, early: { openedAt: ago(5) } });
   const { totals, unread } = await w.desk.productFeatures(ADMIN);
-  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, limits: 0, table: 1, tags: 0 });
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0 });
   assert.equal(unread.length, 0);
   await assert.rejects(w.desk.productFeatures(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");

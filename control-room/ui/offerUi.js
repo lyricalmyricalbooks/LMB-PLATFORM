@@ -189,6 +189,7 @@ export function renderProductFeatures({ el, totals: t, unread }) {
       { words: "Collections", n: t.collections, of: t.shops },
       { words: "Product table", n: t.table, of: t.shops },
       { words: "A launch day coming up", n: t.launches, of: t.shops },
+      { words: "Early access before a launch", n: t.early, of: t.shops },
       { words: "Tags", n: t.tags, of: t.shops },
       { words: "A limit per order", n: t.limits, of: t.shops },
       { words: "Products with a kind picked", n: t.withKind, of: t.products, end: t.products ? `${t.withKind} of ${plural(t.products, "product")}` : "No products yet" },

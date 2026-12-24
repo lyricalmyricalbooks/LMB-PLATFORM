@@ -6,6 +6,7 @@ import { studioHash } from "../../lib/studioLocation";
 import { Board, BoardTile, Bars, FilterTabs, ListCard, longWord, Photo, StepTrack } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
 import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, useConfirm, type MenuAction } from "../riso/components";
+import { MONEY_SIGN } from "../moneySign";
 import { plainError } from "../plainError";
 import { saveTable } from "../xlsxWriter";
 import { ChangeDate, PlanLaunch } from "./PlanLaunch";
@@ -14,6 +15,7 @@ import { launchesApi, peopleCsv, type ComingLaunch, type LaunchList, type PastLa
 import { joinBars, takeReopened } from "./launchBits";
 import { clockWords, dayWords, untilWords } from "./launchDates";
 import { beforeWords, whoWords } from "./earlyWords";
+import { takingsWords } from "./resultWords";
 import "../emailSender.css";
 import "../bringBack.css";
 import "./launches.css";
@@ -43,7 +45,7 @@ export function Launches({ settings }: { settings: any }) {
     try { await work(); toast.success(done); again(); return true; } catch (err) { toast.error(plainError(err, failure)); return false; }
   };
 
-  const download = async (l: Handled) => {
+  const download = async (l: { id: string; title: string }) => {
     try {
       const { people } = await launchesApi.one(l.id);
       if (!people.length) { toast("Nobody has joined this list yet."); return; }
@@ -74,7 +76,7 @@ export function Launches({ settings }: { settings: any }) {
       {confirmNode}
     </>
   );
-  if (openId) return <><OneLaunchPage key={openId} id={openId} round={round} settings={settings} onBack={() => setOpenId("")} onAddDate={setDating} onSaved={again} actionsFor={actionsFor} />{extras}</>;
+  if (openId) return <><OneLaunchPage key={openId} id={openId} round={round} settings={settings} onBack={() => setOpenId("")} onDownload={(l) => { void download(l); }} onAddDate={setDating} onSaved={again} actionsFor={actionsFor} />{extras}</>;
   if (failed) return <ErrorState title="Your launches couldn't be loaded" description="Nothing has been changed. Check your connection, then try again." onRetry={() => { void load(); }} />;
   if (!list) return <LoadingState label="Loading…" />;
 
@@ -114,9 +116,9 @@ export function Launches({ settings }: { settings: any }) {
         </BoardTile>
         {last ? (
           <BoardTile title="Last launch" tone="mint" art="coins">
-            <p className="rp-btile-big" data-size="name" data-long={longWord(last.title)}>{last.title}</p>
-            <p className="rp-btile-note">{dayWords(last.launchedAt)}</p>
-            <div className="rp-btile-foot"><SecondaryButton onClick={() => setOpenId(last.id)}>See who waited</SecondaryButton></div>
+            <p className="rp-btile-big" data-size="money">{takingsWords(last.firstDay, MONEY_SIGN)}</p>
+            <p className="rp-btile-note">{last.title}, first day</p>
+            <div className="rp-btile-foot"><SecondaryButton onClick={() => setOpenId(last.id)}>See how it went</SecondaryButton></div>
           </BoardTile>
         ) : (
           <BoardTile title="Last launch" tone="mint" art="coins"><p className="rp-btile-note">Your first one shows here once it's on sale.</p></BoardTile>
@@ -134,9 +136,9 @@ export function Launches({ settings }: { settings: any }) {
                 <li key={l.id}>
                   <Photo src={l.photo} name={l.title} size={56} />
                   <button type="button" className="lm-name" onClick={() => setOpenId(l.id)}><strong>{l.title}</strong><em>{at ? `${dayWords(at)}${coming ? `, ${clockWords(at)}` : ""}` : "No date yet"}</em></button>
-                  <span className="lm-note">{coming ? (at ? untilWords(at) : "Add one when you know it") : ""}</span>
+                  <span className="lm-note">{coming ? (at ? untilWords(at) : "Add one when you know it") : people ? `${people.toLocaleString("en-US")} ${people === 1 ? "was" : "were"} waiting` : ""}</span>
                   <StepTrack of={coming?.early ? 3 : 2} step={!coming ? 2 : coming.early && Date.parse(coming.early.at) <= Date.now() ? 2 : 1} text={!coming ? "On sale" : coming.early && Date.parse(coming.early.at) <= Date.now() ? "Early access is open" : "Gathering names"} />
-                  <span className="lm-num">{people === null ? null : <><b>{people.toLocaleString("en-US")}</b>{coming ? "waiting" : people === 1 ? "was waiting" : "were waiting"}</>}</span>
+                  <span className="lm-num">{coming ? <><b>{coming.waiting.toLocaleString("en-US")}</b>waiting</> : <><b>{takingsWords(gone!.firstDay, MONEY_SIGN)}</b>first day</>}</span>
                   <MoreMenu label={`More for ${l.title}`} actions={actionsFor({ id: l.id, title: l.title, launchAt: coming?.launchAt || "", waiting: people || 0, upcoming: !!coming })} />
                 </li>
               );

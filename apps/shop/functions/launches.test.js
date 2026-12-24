@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { launchWhen, launchEmailValues, onLaunchSignup, recordRelease, joinedByWeek, leaveAction, peopleOf, launchActions } = require("./launches");
+const { launchWhen, launchEmailValues, onLaunchSignup, recordRelease, joinedByWeek, leaveAction, peopleOf, launchActions, waitingFor } = require("./launches");
 
 const ZONE = "America/Los_Angeles";
 const DAY = 86400000;
@@ -16,7 +16,7 @@ function fakeDb(docs) {
   const put = (path, data, merge) => store.set(path, merge ? { ...store.get(path), ...data } : data);
   const ref = (path) => ({ path, get: async () => snap(path), delete: async () => store.delete(path), set: async (d, o) => put(path, d, o?.merge), update: async (d) => put(path, d, true) });
   const query = (coll, tests = [], order = null, max = 1e9) => ({
-    where: (f, op, v) => query(coll, [...tests, (d) => (op === "in" ? v.includes(d[f]) : d[f] === v)], order, max),
+    where: (f, op, v) => query(coll, [...tests, (d) => (op === "in" ? v.includes(d[f]) : op === ">=" ? String(d[f]) >= v : d[f] === v)], order, max),
     orderBy: (f, dir) => query(coll, [...tests, (d) => d[f] !== undefined], [f, dir], max),
     limit: (n) => query(coll, tests, order, n), select: () => query(coll, tests, order, max), doc: (id) => ref(`${coll}/${id}`),
     get: async () => {
@@ -114,7 +114,7 @@ describe("keeping who was waiting", () => {
     const args = { db, bookId: "vase", book: vase, optOutId: (e) => e.split("@")[0], at: Date.parse(vase.launchAt) + 9 * 60000,
       docs: docs([alert("Ann@example.com", "vase", { variantId: "s" }), alert("ann@example.com", "vase", { createdAt: "2026-12-01T00:00:00.000Z" }), alert("bo@example.com")]) };
     await recordRelease(args); await recordRelease(args);
-    expect(db.store.get("launches/vase")).toEqual({ bookId: "vase", title: "Tall vase", launchedAt: vase.launchAt, waited: 2 });
+    expect(db.store.get("launches/vase")).toEqual({ bookId: "vase", title: "Tall vase", launchedAt: vase.launchAt, waited: 2, firstDay: null, early: null, plan: null });
     expect(db.store.get("launchPeople/vase__ann")).toEqual({ bookId: "vase", email: "ann@example.com", joinedAt: "2026-12-01T00:00:00.000Z", launch: vase.launchAt });
     expect([...db.store.keys()].filter((k) => k.startsWith("launchPeople/"))).toHaveLength(2);
   });
@@ -141,6 +141,7 @@ describe("the page", () => {
     "launchPeople/mug__z": { bookId: "mug", email: "zed@example.com", joinedAt: "2025-12-01T00:00:00.000Z", launch: "2025-12-04T18:00:00.000Z" },
     "stockAlerts/1": alert("ann@example.com"), "stockAlerts/2": alert("ann@example.com", "vase", { variantId: "s" }), "stockAlerts/3": alert("bo@example.com"), "stockAlerts/4": alert("cy@example.com", "mug"),
     "orders/1": { customer: { name: "Ann Leduc", email: "ann@example.com" }, total: 40, paymentStatus: "paid", createdAt: "2026-12-01T00:00:00.000Z" },
+    "orders/2": { customer: { email: "eve@example.com" }, items: [{ id: "mug", quantity: 2, price: 38 }], paymentStatus: "paid", createdAt: "2026-12-04T19:00:00.000Z" },
   });
   const ask = async (body, admin = true) => {
     let out;
@@ -153,6 +154,20 @@ describe("the page", () => {
     expect(data.upcoming.map((l) => [l.id, l.waiting])).toEqual([["vase", 2], ["bowl", 0]]);
     expect(data.past.map((l) => [l.id, l.waited])).toEqual([["mug", 2], ["old", null]]);
     expect(data.weeks.reduce((n, x) => n + x.n, 0)).toBe(2);
+  });
+  test("what a past launch took on its first day is counted once and kept", async () => {
+    const took = async () => (await ask({})).data.past.map((l) => [l.id, l.firstDay]);
+    expect(await took()).toEqual([["mug", 76], ["old", 0]]);
+    expect(db.store.get("launches/mug").firstDay).toEqual({ launchedAt: "2026-12-04T18:00:00.000Z", money: 76 });
+    expect(db.store.has("launches/old")).toBe(false);
+    const { results } = (await ask({ op: "one", id: "mug" })).data;
+    expect(results).toMatchObject({ over: true, money: 76, list: { of: 1, people: 0 }, others: { people: 1 }, waiting: 1 });
+    expect((await ask({ op: "one", id: "vase" })).data.results).toBeNull();
+  });
+  test("Write to them reaches this launch's list, less anyone who bought", async () => {
+    expect(await waitingFor(db, "mug")).toEqual({ name: "", emails: ["ann@example.com"] });
+    expect(await waitingFor(db, "vase")).toBeNull();
+    expect(await waitingFor(db, "../x")).toBeNull();
   });
   test("one launch names who it knows, and a past one keeps to its own list", async () => {
     const soon = (await ask({ op: "one", id: "vase" })).data;

@@ -1488,7 +1488,7 @@ const known: Record<string, (...a: any[]) => any> = {
     ? { ok: true, latest: { id: "u1", status: "queued", audience: 12, sent: 0, failed: 0, createdAt: new Date().toISOString(), finishedAt: "", lastError: "" } }
     : { buyers: 12, latest: null }),
   newsletterAdmin: async (op: string, payload: Record<string, any> = {}) => {
-    const counts = { list: 412, buyers: 236, everyone: 540 };
+    const counts = { list: 412, buyers: 236, everyone: 540, launch: 145 };
     const groups = [
       { id: "g1", name: "Newsletter regulars", audience: 64, leftOut: 0, names: ["Noor Haddad", "Ben Okafor", "June Park", "Lea Roy"] },
       { id: "g2", name: "Best customers", audience: 38, leftOut: 9, names: ["June Park", "Ann Lee", "Ravi Shah", "Mia Cole"] },
