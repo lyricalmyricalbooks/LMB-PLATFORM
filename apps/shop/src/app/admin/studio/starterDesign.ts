@@ -29,7 +29,7 @@ export function applyStarter(design: any, theme: any, meta: SectionMetaLookup, w
   const applied = applyPresetSections(applyLook(design || {}, theme), theme, meta, w, samples, { general: !opts.sample, place: opts.place });
   // The made-up brand's own words go only into its sample shop (demo, picker preview); a real shop keeps general words
   // and gets the starter's lines as ideas in Studio (plan "Starters on a real shop", part 1, 1 December 2026).
-  return opts.sample ? withStarterShopWords({ ...applied, ...sampleShopKeys(theme) }, theme) : applied;
+  return opts.sample ? withStarterShopWords({ ...applied, ...sampleShopKeys(theme), ...(theme?.content?.sampleMenus || {}) }, theme) : applied;
 }
 
 

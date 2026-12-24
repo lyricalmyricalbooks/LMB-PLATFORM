@@ -64,9 +64,9 @@ export function buildNavItems(categories: any[], pages: any[], order?: string[],
   return [...items].sort((a, b) => rank(a.key) - rank(b.key));
 }
 
-/** Style › Header layout › "Shop link in the menu": off (default), a link, or a drop-down holding the categories. */
-export const shopLinkMode = (design: any): "off" | "link" | "menu" =>
-  design?.navShopLink === "link" || design?.navShopLink === "menu" ? design.navShopLink : "off";
+/** Style › Header layout › "Shop link in the menu": off (default), a link, a drop-down holding the categories, or a link in their place ("only": they stay on the shop page). */
+export const shopLinkMode = (design: any): "off" | "link" | "menu" | "only" =>
+  design?.navShopLink === "link" || design?.navShopLink === "menu" || design?.navShopLink === "only" ? design.navShopLink : "off";
 
 /**
  * The header bar with the Shop link first (shoppers on Shopify-style shops look for it there). In "menu" mode the
@@ -78,7 +78,7 @@ export function withShopLink(items: NavItem[], design: any, label: string): NavI
   const cats = items.filter((i): i is NavItem & { kind: "category" } => i.kind === "category");
   const children = mode === "menu" ? cats.map((c) => ({ ...(typeof c.category === "object" ? c.category : {}), id: c.key.slice(4), name: c.label })) : [];
   const shop: NavItem = { kind: "link", key: "shop", label, to: "/collections/all", children };
-  return [shop, ...(mode === "menu" ? items.filter((i) => i.kind !== "category") : items)];
+  return [shop, ...(mode === "menu" || mode === "only" ? items.filter((i) => i.kind !== "category") : items)];
 }
 
 /** What the owner changed about one link of the menu: another word for it, or hidden (`design.navLinkOverrides`, by key). */
@@ -103,7 +103,7 @@ export function oneListItems(design: any, categories: any[], pages: any[], shopL
   const under = mode === "menu" ? cats.map((c) => ({ ...(typeof c.category === "object" ? c.category : {}), id: c.key.slice(4), name: catName(c.category), navLabel: c.label })) : [];
   const list: NavItem[] = [
     ...(mode === "off" ? [] : [{ kind: "link" as const, key: "shop", label: shopLabel, to: "/collections/all", children: under }]),
-    ...items.filter((i) => i.kind !== "category" || mode !== "menu"),
+    ...items.filter((i) => i.kind !== "category" || (mode !== "menu" && mode !== "only")),
     ...((design?.menus?.header || []) as MenuItem[]).map((item) => ({ kind: "own" as const, key: menuKey(item), label: item.label, to: resolveHref(item), item, children: item.children || [] })),
   ].filter((i) => shown(i.key));
   const order: string[] = Array.isArray(design?.navOrder) ? design.navOrder : [];

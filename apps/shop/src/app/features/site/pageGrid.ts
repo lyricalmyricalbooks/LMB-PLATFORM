@@ -28,6 +28,17 @@ export function pageGridPhone({ side, gap, row, space }: ReturnType<typeof pageG
 
 const vars = (v: ReturnType<typeof pageGridValues>) => `--page-side:${v.side}px;--page-gap:${v.gap}px;--page-row:${v.row}px;--page-space:${v.space}px;`;
 
+/**
+ * Style › Header layout › "Header height" and Header › "Search and bag size" (24 December 2026): how tall the header's row is
+ * (phones about three quarters of it) and how big its plain words are. Unset draws the header as before.
+ */
+export function headerSizesCss(d: any): string {
+  const S = "[data-fm-header]";
+  const height = num(d?.headerRowHeight, 0, 160), words = num(d?.headerWordsSize, 0, 28);
+  return (height ? `${S} .fm-hdr-row.fm-hdr-row{min-height:${height}px;padding-block:0;}@media${UP_TO.mobile}{${S} .fm-hdr-row.fm-hdr-row{min-height:${Math.max(52, Math.round(height * .73))}px;}}` : "")
+    + (words ? `${S} .fm-hdr-word{font-size:${words}px;font-weight:inherit;letter-spacing:0;opacity:1;}@media${UP_TO.mobile}{${S} .fm-hdr-word{font-size:${Math.max(13, words - 1)}px;}}` : "");
+}
+
 /** The columns of a section that sit inside the page's sides (parts that fill the screen have none of these). */
 const COLUMN = ":is(.px-6,.fm-mc-plain,.fm-names-in,.fm-notes,.fm-story-in)";
 
@@ -43,9 +54,14 @@ export function pageGridCss(d: any): string {
     + `${S} [data-fm-footer] > .px-6{padding-inline:var(--page-side);}`
     + `${P} [data-studio-spacing]${COLUMN}{max-width:none;padding-inline:var(--page-side);}`
     + `${P} ~ [data-section-id] [data-studio-spacing]${COLUMN}{padding-top:var(--page-space);padding-bottom:0;}`
+    // A part that fills the screen has no space of its own, so the one above it leaves it (a page's own title sits closer).
+    + `${P}:has([data-studio-spacing]${COLUMN}):not(${coloured}):is(:not(:has(.fm-story-in)),:has(.fm-story-photo),:has(.fm-half-body)) + [data-section-id]:not([data-page-part]):not(:has([data-studio-spacing]${COLUMN})){margin-top:var(--page-space);}`
     + `${P}:last-child [data-studio-spacing]${COLUMN},${P}${coloured} [data-studio-spacing]${COLUMN}{padding-bottom:var(--page-space);}`
     + `${P} .fm-showcase-plain.fm-showcase-plain .grid{gap:var(--page-row) var(--page-gap);}`
     + `${P} .fm-showcase-plain.fm-showcase-plain :is(.fm-showcase-head,.fm-showcase-meta,.fm-card-swatches){padding-inline:0;}`
+    // Goes with, on a product's page: the same columns and heading size as a product row on any other page.
+    + `${S} .fm-related.fm-related{margin:0;border:0;}${S} .fm-related .fm-related-in{padding:var(--page-space) var(--page-side);}${S} .fm-related .fm-related-rule{display:none;}${S} .fm-related .fm-related-in > :first-child{margin-bottom:28px;}${S} .fm-related .fm-related-photo{margin:0;border:0;}`
+    + `${S} .fm-related .fm-related-grid.fm-related-grid{gap:var(--page-row) var(--page-gap);}`
     // The shop page: its parts sit inside the sides, its own sections run to the screen edges like anywhere else.
     + `${S} .fm-shop-main.fm-shop-main{max-width:none;padding:0 0 var(--page-space);}`
     + `${S} .fm-shop-main [data-page-part]{padding-inline:var(--page-side);}`

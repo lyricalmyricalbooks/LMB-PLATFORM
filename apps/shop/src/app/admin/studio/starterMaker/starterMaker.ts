@@ -25,6 +25,8 @@ export type Recipe = {
   products: Record<string, unknown>[];
   pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
+  /** The sample shop's own menus (header links, footer groups); a real shop's follow its pages. */
+  menus?: Record<string, unknown>;
   extra?: Record<string, unknown>;
 };
 
@@ -104,7 +106,7 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
     id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
     productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
-    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), ...(r.menus ? { sampleMenus: r.menus } : {}), sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
       ...roles, ...HOUSE, sectionReveal: "", smallPrintCase: "none", smallPrintTracking: 0, smallPrintMinSize: 13, pdpMetaSize: 14, cartLabel: "Bag", soldOutLabel: "Sold out", buttonIcons: false, announcementCase: "none", announcementTracking: 0, announcementWeight: 500, announcementFontSize: 14, catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,

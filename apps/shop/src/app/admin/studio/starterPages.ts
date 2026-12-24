@@ -1,3 +1,4 @@
+import { plainRow } from "./starterMaker/recipeParts";
 // Each starter's own pages (26 November 2026, plan "Starters on par", step 2, owner's yes and pick C): About, Contact and
 // Shipping & returns written for the starter's made-up brand instead of bracketed prompts, an About photo beside the
 // story, a contact form on Contact (and a map for starters with a shop or studio to visit), and the two booking
@@ -175,22 +176,24 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
       contact: page(p("Ask about an order or a product. We answer within one working day.")),
       shipping: page(p("Orders leave within two working days. We email you a tracking link when the parcel is on its way."), p("Delivery is worked out at checkout from your address and the weight of the parcel."), p("You have 30 days to send something back unused. We refund you the day it arrives."), p("If something breaks on the way, keep the pieces, send us a photo and we post another one.")),
     },
-    about: { eyebrow: "", title: "", body: "", photo: "/starters/tilbrook/shelfwide.jpg", alt: "Cups and bowls on a long walnut shelf", ctaText: "", ctaUrl: "" },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/tilbrook/shelfwide.jpg", alt: "Shelves of cups and bowls beside a white panelled wall", ctaText: "", ctaUrl: "" },
     contact: { title: "Contact", subtitle: "Ask about an order or a product. We answer within one working day.", buttonLabel: "Send message" },
     sections: {
       "page:about": [
         { type: "PageContentSection", settings: { design: "story", titleOverride: "We sell twelve things and use all of them", showTitle: true, showBody: false } },
-        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, paddingTop: 0, items: [{ title: "", imageUrl: "/starters/tilbrook/room.jpg", alt: "The room the photographs were taken in" }] } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, paddingTop: 0, items: [{ title: "", imageUrl: "/starters/tilbrook/shelfwide.jpg", alt: "Shelves of cups and bowls beside a white panelled wall" }] } },
         { type: "PageContentSection", settings: { design: "story", showTitle: false, showBody: true, imageUrl: "/starters/tilbrook/armchair.jpg", imageAlt: "Coffee on a tray, on the seat of an armchair" } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, photoHeightPhone: 520, items: [{ title: "", imageUrl: "/starters/tilbrook/room.jpg", alt: "A walnut sideboard and a woven chair" }, { title: "", imageUrl: "/starters/tilbrook/light.jpg", alt: "Afternoon light on a white wall" }] } },
+        plainRow("From the shop", "Shop all", "/collections/all", { headingSize: 40, productSource: "manual", manualSlugs: "dipped-mug, walnut-bowl, pleated-vase, speckled-tumbler", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       ],
       "page:contact": [
         { type: "ContactFormSection", settings: { layout: "photo", title: "Contact", subtitle: "Ask about an order or a product. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@tilbrook.example", imageUrl: "/starters/tilbrook/chair.jpg", imageAlt: "A vase of leaves on a sideboard beside a chair" } },
       ],
-      "page:shipping": [
+      "page:shipping-returns": [
         { type: "PageContentSection", settings: { design: "half", titleOverride: "Delivery and returns", showTitle: true, showBody: true, linkText: "Ask us something else", linkUrl: "/page/contact", imageUrl: "/starters/tilbrook/cup-books.jpg", imageAlt: "A clay tumbler on a pile of books" } },
       ],
     },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}" },
   },
   "starter-residence": {
     words: {

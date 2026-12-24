@@ -37,6 +37,8 @@ export type PresetContent = {
   sampleTeam?: { name: string; bio: string }[];
   /** The starter's own Text & labels words (starterPages.ts `shopWords`), filled under the shop's own by `applyStarter`. */
   shopWords?: Record<string, string>;
+  /** Menu settings of the sample shop only (header links, footer groups): a real shop's menus follow its own pages. */
+  sampleMenus?: Record<string, unknown>;
 };
 
 export type StarterSampleProduct = {
@@ -57,6 +59,10 @@ export type StarterSampleProduct = {
   care?: string;
   dimensions?: string;
   specs?: { label: string; value: string }[];
+  /** The order of its facts, as the product editor saves it (features/site/detailRows.ts). */
+  detailRows?: { key: string; label?: string; value?: string }[];
+  /** Titles of the sample products it goes well with, in order (the product editor's "Goes well with"). */
+  goesWith?: string[];
   /** Sold out in the sample shop, so its sold-out page and back-in-stock sign-up can be seen (starter playbook part 2). */
   soldOut?: boolean;
   /**
@@ -109,6 +115,8 @@ export function starterSampleBooks(preset: any, now = Date.now()): any[] {
       ...(p.care ? { care: p.care } : {}),
       ...(p.dimensions ? { dimensions: p.dimensions } : {}),
       ...(Array.isArray(p.specs) && p.specs.length ? { extraDetails: p.specs } : {}),
+      ...(p.detailRows ? { detailRows: p.detailRows } : {}),
+      ...(p.goesWith ? { relatedBookIds: p.goesWith.map((t) => `starter-sample-${list.findIndex((x) => x.title === t) + 1}`) } : {}),
       ...(options.length ? { options, variants } : {}),
       ...(options.length && swatches ? { swatches } : {}),
       ...(sizeGuide && options.some((o) => /^size$/i.test(o.name)) ? { sizeChart: sizeGuide } : {}),

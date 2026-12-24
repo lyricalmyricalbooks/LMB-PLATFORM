@@ -26,6 +26,7 @@ import { PickSetLine } from "./PickSetLine";
 import { payLaterKey } from "./payLater";
 import { useSiteData } from "./useSiteData";
 import { StoreHeader } from "./StoreHeader";
+import { pageGridOn } from "./pageGrid";
 import { contentMaxWidth } from "./headerNav";
 import { StoreFooter } from "./StoreFooter";
 import { TemplateSections, GlobalSections } from "../../components/sectionRender";
@@ -1153,9 +1154,9 @@ export default function BookDetail() {
   const descriptionPart = () => bk.description && regionVisible(regionDesign, "productDescription") && (
                       productDescriptionStyle === "designed" ? (
                         <div {...regionProps("productDescription")} className="w-full">
-                          <p className="fm-pdp-meta mb-3" style={{ color: "var(--accent, #e8402a)" }}>
+                          {getCopy(settings?.design, "productDescriptionLabel").trim() && <p className="fm-pdp-meta mb-3" style={{ color: "var(--accent, #e8402a)" }}>
                             {getCopy(settings?.design, "productDescriptionLabel")}
-                          </p>
+                          </p>}
                           <div className={`fm-pdp-desc-text${ruledCls} text-[15px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>
                         </div>
                       ) : (
@@ -1779,7 +1780,8 @@ export default function BookDetail() {
               data-fm-block={inPreview ? "photos" : undefined}
               className={`fm-pdp-photos w-full min-w-0 mx-auto${onTop ? "" : " lg:mx-0 lg:justify-self-end"}${stickyPhotos && !onTop ? " lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]" : ""}`}
               style={{
-                maxWidth: (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
+                // The gallery fills its column unless the owner sets a size (its own rule reads --pdp-photo-max).
+                maxWidth: galleryLayout ? undefined : (onTop ? Math.max(productImageMaxWidth, 760) : productImageMaxWidth) + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0),
                 // A layout that lets the photos fill their column still takes the owner's own Photo size (max width).
                 ...(storefrontDesign.productImageMaxWidth != null && storefrontDesign.productImageMaxWidth !== ""
                   ? { "--pdp-photo-max": `${productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0)}px` } : {}),
@@ -2099,20 +2101,20 @@ export default function BookDetail() {
 
         /* ── Related books ── */
         ProductRelatedSection: otherBooks.length > 0 && (
-          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="relative z-10 mt-16 border-t border-white/[0.06]">
-            <div className="mx-auto px-6 py-20" style={{ maxWidth: pageMaxWidth }}>
+          <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="fm-related relative z-10 mt-16 border-t border-white/[0.06]">
+            <div className="fm-related-in mx-auto px-6 py-20" style={{ maxWidth: pageGridOn(tokenSource) ? undefined : pageMaxWidth }}>
               <div {...regionProps("relatedHeading")} className="flex items-center gap-6 mb-12">
                 <h2
                   className={relatedAsHeading ? "fm-related-title" : "text-[10px] font-black tracking-[0.5em] text-white/30 uppercase"}
                   style={relatedAsHeading
-                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
+                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: pageGridOn(tokenSource) ? "clamp(30px, 2.8vw, 40px)" : "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
                     : { fontFamily: "var(--body-font)" }}
                 >
                   {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}
                 </h2>
-                <div className="flex-1 h-px bg-white/[0.06]" />
+                <div className="fm-related-rule flex-1 h-px bg-white/[0.06]" />
               </div>
-              <div {...regionProps("relatedGrid")} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 lg:gap-8">
+              <div {...regionProps("relatedGrid")} className="fm-related-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 lg:gap-8">
                 {otherBooks.map((rel, i) => {
                   // Link by id when there is no slug (the product page resolves ids too).
                   const relSlug  = (rel as any).slug || rel.id;
@@ -2128,7 +2130,7 @@ export default function BookDetail() {
                       className="fm-card group min-w-0"
                     >
                       <Link to={productHref(relSlug)}>
-                        <div {...regionProps("relatedPhoto")} className={`relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect, ...(relatedCorners == null ? {} : { borderRadius: relatedCorners }) }}>
+                        <div {...regionProps("relatedPhoto")} className={`fm-related-photo relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect, ...(relatedCorners == null ? {} : { borderRadius: relatedCorners }) }}>
                           <img
                             loading="lazy"
                             src={(rel as any).photos?.[0]?.url || placeholderImage(settings?.design, rel)}
@@ -2151,6 +2153,7 @@ export default function BookDetail() {
                           {/* hover shine */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         </div>
+                        <div className="fm-related-meta">
                         <p className="fm-card-title text-[10px] font-black tracking-wider text-white/50 group-hover:text-white transition-colors uppercase leading-tight mb-1" data-studio-target="style:products" data-studio-label="Card title & price">
                           {rel.title}
                         </p>
@@ -2159,6 +2162,7 @@ export default function BookDetail() {
                             {formatBookPrice(rel)}
                           </p>
                         )}
+                        </div>
                       </Link>
                       {relatedQuickAdd && (() => {
                         const needsChoice = (Array.isArray(rel.variants) && rel.variants.length > 1) || (Array.isArray((rel as any).addOns) && (rel as any).addOns.length > 0) || (rel as any).productType === "giftCard" || (Array.isArray((rel as any).bundleItems) && (rel as any).bundleItems.length > 0);

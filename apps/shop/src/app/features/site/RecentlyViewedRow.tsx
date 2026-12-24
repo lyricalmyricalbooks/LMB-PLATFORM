@@ -48,9 +48,9 @@ export default function RecentlyViewedRow({ excludeId, onProductPage }: { exclud
                   />
                   <PhotoToneDefs photo={book.photos?.[0]} />
                 </div>
-                <p className="fm-card-title mt-2 text-[9px] font-black tracking-widest uppercase text-white/40 group-hover:text-white/80 transition-colors leading-tight" data-studio-target="style:products" data-studio-label="Card title & price">
+                <div className="fm-related-meta"><p className="fm-card-title mt-2 text-[9px] font-black tracking-widest uppercase text-white/40 group-hover:text-white/80 transition-colors leading-tight" data-studio-target="style:products" data-studio-label="Card title & price">
                   {book.title}
-                </p>
+                </p></div>
               </Link>
             );
           })}

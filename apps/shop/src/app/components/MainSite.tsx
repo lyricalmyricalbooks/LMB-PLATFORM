@@ -35,7 +35,7 @@ import { pageGridOn } from "../features/site/pageGrid";
 import { SHOP_PHOTO_AFTER, ShopGridPhoto, shopGridPhotoOn } from "../features/site/ShopGridPhoto";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
-import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
+import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, shopFilterBarWords, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
 import { schemeButtonColors } from "../features/site/colorSchemes";
@@ -690,8 +690,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
   // So does the page's heading: a category page is named by its category (Category Header below), never "All gear" above it.
   const namedCategory = onCollectionRoute && !!activeCategory && activeCategory !== "ALL";
-  const catalogTitle = namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
-  const catalogIntro = !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
+  // "Plain words" filters stand on the heading's line everywhere, so there a category page's own name takes that line.
+  const categoryOnLine = namedCategory && onCollectionRoute && shopFilterBarWords(storefrontDesign) && !(activeCategory as any)?.imageUrl;
+  const catalogTitle = categoryOnLine ? catNameForSEO(activeCategory) : namedCategory ? "" : String(storefrontDesign?.catalogHeading || "").trim();
+  const catalogIntro = categoryOnLine ? String(collectionIntro(activeDesign, collectionSlug, activeCategory) || "").trim() : !namedCategory && (!onCollectionRoute || collectionSlug === "all") ? String(storefrontDesign?.catalogIntro || "").trim() : "";
   const filterBarCounts = shopFilterBarCounts(storefrontDesign);
   const filterBarInStock = shopFilterBarInStock(storefrontDesign);
   // Parts with nothing to show stay out (plan "Starters on a real shop", idea 3): with no category to pick, an "All" chip
@@ -812,7 +814,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       // Heading + count, with the filter bar beside them when the buttons follow the title.
       const headingBar = buttonsWithTitle ? filterBar : null;
       const heading = (catalogTitle || storefrontDesign?.showCatalogCount || headingBar || catalogIntro) ? (
-      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
+      <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`fm-catalog-top flex justify-between flex-wrap gap-4 mb-8 ${headingBar ? "items-end" : "items-baseline"}`}>
         {(catalogTitle || storefrontDesign?.showCatalogCount) && (
           <div className="flex items-baseline flex-wrap gap-4">
             {catalogTitle && <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{catalogTitle}</h1>}
@@ -899,7 +901,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 {collectionSlug === "all" && !catalogTitle && !namedCategory && <h1 className="sr-only">{getCopy(activeDesign, "navShopLabel")}</h1>}
                 {piece(p.id, heading, "heading")}
                 {buttonsWithTitle && piece("categories", chips, "chips")}
-                {piece(p.id, categoryHeader, "category")}
+                {!categoryOnLine && piece(p.id, categoryHeader, "category")}
               </Fragment>
             );
           case "categories":

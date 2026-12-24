@@ -652,6 +652,12 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const revealOnScrollUp = sticky && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
+  // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
+  // Height). Anything else keeps its place under the header.
+  const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
+  const overPhoto = !!sf?.transparentHeader && /^\/(en|fr)?\/?$/.test(location.pathname) && !isReferenceCatalog && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
+  const overHeight = useHeight(headerRef, overPhoto);
+
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls).
   const headerScheme = elementScheme(sf, "header");
@@ -733,9 +739,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         data-studio-target="style:header|menus:header-order|copy:Header" data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
+        data-hdr-over={overPhoto ? "" : undefined}
         className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
         data-hdr-floating={floatingHeader ? "" : undefined}
-        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
+        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), ...(overPhoto && overHeight ? { marginBottom: -overHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>

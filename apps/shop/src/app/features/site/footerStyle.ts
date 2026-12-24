@@ -146,7 +146,7 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${t} .fm-footer-signup input::placeholder{color:${text};opacity:.82;}`
         + `${t} .fm-footer-signup .fm-newsletter-btn{min-height:56px;padding:0 0 0 20px;border:0;background:none;box-shadow:none;font-size:${px}px;font-weight:500;letter-spacing:0;text-transform:none;color:${text};}`
         + `${t} .fm-footer-signup .fm-newsletter-btn:hover{text-decoration:underline;text-underline-offset:5px;transform:none;}${t} .fm-footer-signup .fm-newsletter-btn svg{display:none;}`
-        + `${t} .fm-footer-groups{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:40px ${num(d.footerColumnGap, 64, 16, 200)}px;margin-top:${num(d.footerLinksSpace, 120, 24, 300)}px;}`
+        + `${t} .fm-footer-groups{display:flex;flex-wrap:wrap;justify-self:stretch;justify-content:flex-start;gap:40px ${num(d.footerColumnGap, 64, 16, 200)}px;margin-top:${num(d.footerLinksSpace, 120, 24, 300)}px;}`
         + `${t} .fm-footer-groups nav{min-width:0;}`
         + `${t} .fm-footer-rule{border:0;}`
         + `${t} .fm-footer-bar{padding:64px 0 40px;}${t} .fm-footer-legal.fm-footer-bar{padding:32px 0 0;}`

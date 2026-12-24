@@ -1191,7 +1191,7 @@ const fitChars = (text: unknown) => ({ "--fit-chars": Math.max(1, ...String(text
 
 /** Where the words sit over a photo and how tall the part is, shared by the photo, slideshow and video openings. */
 const placeClasses = (s: any) => (/^(top|center|bottom)-(left|center|right)$/.test(s.wordsAt || "") ? ` fm-po-at fm-po-at-${s.wordsAt.replace("-", " fm-po-at-x-")}` : "")
-  + (s.height === "short" || s.height === "medium" ? ` fm-po-h-${s.height}` : "");
+  + (s.height === "short" || s.height === "medium" || s.height === "full" ? ` fm-po-h-${s.height}` : "");
 /** A slideshow or video drawn like the photo opening: light words on a shaded picture (`wordsLook: "photo"`, 24 December 2026). */
 function LitOpening({ settings, media, shade, animate, words, names, edit, children, ...rest }: any) {
   return (
@@ -1215,7 +1215,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const shade = settings.shadeOpacity ?? 0.65;
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
   // clear first click, and room for a second one.
-  const buttons = settings.linkStyle === "buttons";
+  const buttons = settings.linkStyle === "buttons" || settings.linkStyle === "shop";
   // "Coloured card" (23 December 2026): the words sit on a solid block in the photo's lower corner. CSS `.fm-po-card*`.
   const card = settings.layout === "card";
   // "Plain side" (23 December 2026): a photo with an empty right half, and the words straight on it with no shade. On
@@ -1254,7 +1254,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   // Where the words sit and how tall it is (24 December 2026): unset draws as before. CSS `.fm-po-at-*`, `.fm-po-h-*`.
   const place = placeClasses(clear ? { height: settings.height } : settings);
   return (
-    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.linkStyle === "shop" ? " fm-po-shop" : ""}${settings.phoneImageUrl && !words ? " fm-po-has-phone" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
+      {settings.phoneImageUrl && !words && <div className="fm-po-img fm-po-img-phone"><StyledImage src={settings.phoneImageUrl} settings={settings} fieldKey="phoneImageUrl" loading="eager" decoding="async" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {settings.imageUrl && !words && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {!card && !clear && !words && <div className="fm-po-shade" style={{ opacity: shade }} />}
       <div className="fm-po-copy" data-studio-spacing="" style={{ ...spacingStyle(settings), ...(card && settings.cardColor ? { background: settings.cardColor } : {}) }}>

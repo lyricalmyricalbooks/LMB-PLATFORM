@@ -53,7 +53,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
         }
         return (
           <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
-            <span id={labelId} className="fm-pdp-meta">
+            <span id={labelId} className={asPhotos ? "sr-only" : "fm-pdp-meta"}>
               {option.name}{picks[option.name] ? `: ${picks[option.name]}` : ""}
             </span>
             <div role="group" aria-labelledby={labelId} className={`flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}`}>

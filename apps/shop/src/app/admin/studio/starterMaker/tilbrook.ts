@@ -5,7 +5,8 @@ import { plainRow } from "./recipeParts";
 const at = (n: string) => `/starters/tilbrook/${n}.jpg`;
 const CUPS = "Cups", BOWLS = "Bowls and plates", VASES = "Vases", SERVING = "Serving";
 const p = (title: string, file: string, category: string, price: number, description: string, dimensions: string, holds: string, material: string, more: Record<string, unknown> = {}) => ({
-  title, category, price, photo: at(file), morePhotos: [], description, dimensions, material, details: { ...(holds ? { Holds: holds } : {}), Delivery: "Leaves within two working days", Care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry" }, ...more,
+  title, category, price, photo: at(file), morePhotos: [], description, kind: "other", dimensions, material, care: material === "Stoneware" ? "Dishwasher and microwave safe" : "Wash by hand, then dry",
+  detailRows: [{ key: "specDimensions" }, ...(holds ? [{ key: "custom:holds", label: "Holds", value: holds }] : []), { key: "specMaterial" }, { key: "specCare" }, { key: "custom:delivery", label: "Delivery", value: "Leaves within two working days" }], ...more,
 });
 
 export const TILBROOK: Recipe = {
@@ -18,7 +19,7 @@ export const TILBROOK: Recipe = {
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "", shopHeading: "Shop", shopIntro: "",
   products: [
-    p("Clay tumbler", "tumbler-clay", CUPS, 24, "A straight-sided cup with no handle and a rough, unglazed outside. The inside is glazed, so coffee doesn't stain it. It sits well in the hand and two will stack.", "9 cm tall, 8 cm across", "280 ml", "Stoneware", { morePhotos: [at("cup-vase"), at("cup-books"), at("cup-chair"), at("topdown")], options: [{ name: "Finish", values: ["Clay", "Speckled"] }] }),
+    p("Clay tumbler", "tumbler-clay", CUPS, 24, "A straight-sided cup with no handle and a rough, unglazed outside. The inside is glazed, so coffee doesn't stain it. It sits well in the hand and two will stack.", "9 cm tall, 8 cm across", "280 ml", "Stoneware", { morePhotos: [at("cup-vase"), at("cup-books"), at("cup-chair"), at("topdown"), at("tumbler-white")], options: [{ name: "Finish", values: ["Clay", "Speckled"] }], choicePhotos: { Clay: [at("tumbler-clay")], Speckled: [at("tumbler-white")] }, goesWith: ["Teapot", "Round board", "Pasta bowl", "Ribbed carafe"] }),
     p("Tall vase", "vase-tall", VASES, 58, "Wide enough at the neck for a branch or a whole bunch. It's heavy at the bottom, so it doesn't tip.", "31 cm tall, 14 cm across", "2 litres", "Stoneware"),
     p("Breakfast bowl", "bowls", BOWLS, 22, "Deep enough for cereal, shallow enough for eggs. The foot is left bare so it doesn't slide.", "15 cm across, 7 cm tall", "600 ml", "Stoneware"),
     p("Stoneware jug", "jug", SERVING, 62, "Pours without dripping, which took us four tries. We use it for water at lunch and flowers after.", "22 cm tall", "1.4 litres", "Stoneware"),
@@ -33,19 +34,30 @@ export const TILBROOK: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "buttons", title: "Cups, bowls and vases we use ourselves", body: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A vase of dark red leaves on a walnut sideboard" } },
-      plainRow("New in", "See everything", "/collections/all", { headingSize: 40, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "Cups, bowls and vases we use ourselves", body: "", captionLeft: "", captionRight: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A vase of dark red leaves on a walnut sideboard" } },
+      plainRow("New in", "See everything", "/collections/all", { headingSize: 40, paddingTop: 88, mobilePaddingTop: 56, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, items: [
         { title: "Vases", imageUrl: at("dark"), alt: "A vase of leaves in a shaft of light", linkUrl: "/collections/vases", tileTextColor: "#ffffff" },
         { title: "Cups", imageUrl: at("stacks"), alt: "Three pairs of stacked cups on a shelf", linkUrl: "/collections/cups" } ] } },
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", headingSize: 40, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "Cups, bowls and a jug on three walnut shelves", leadLinkUrl: "/collections/all", productSource: "all", productLimit: 8 } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", headingSize: 40, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "Cups, bowls and a jug on three walnut shelves", leadLinkUrl: "/collections/all", productSource: "manual", manualSlugs: "clay-tumbler, speckled-tumbler, dipped-mug, stoneware-jug, breakfast-bowl, pasta-bowl, walnut-bowl, teapot", productLimit: 8 } },
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [{ title: "", imageUrl: at("flatlay"), alt: "Bowls, cups and round boards seen from above", linkUrl: "" }] } },
-      { type: "MulticolumnSection", settings: { cardStyle: "notes", title: "", subtitle: "", columns: 3, align: "left", items: [
+      { type: "MulticolumnSection", settings: { cardStyle: "notes", paddingTop: 88, paddingBottom: 88, mobilePaddingTop: 56, mobilePaddingBottom: 56, title: "", subtitle: "", columns: 3, align: "left", items: [
         { title: "Delivery", body: "Orders leave within two working days, wrapped in paper and card." },
         { title: "Returns", body: "You have 30 days to change your mind. Send it back unused and we refund you." },
         { title: "Breakages", body: "If something arrives broken, send us a photo and we post another one." } ] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, showAnnouncement: false, pageGrid: true, productImageLayout: "grid", productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpSwatchStyle: "photos", shopDrawingUrl: "/starters/tilbrook/branch.svg", shopDrawingOneColour: true, footerDrawing: true, footerDrawingSize: 760, notFoundDrawing: true, notFoundDesign: "large", mobileNavStyle: "icon", phoneMenuFullScreen: true, phoneMenuWord: true, phoneMenuFooterColours: true, phoneMenuLinkSize: 52, headerActionsAsWords: true, phoneMenuDrawing: true, shopPhotoUrl: at("table"), shopPhotoAlt: "A table laid with bowls and cups", showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, pageTitleSizePx: 88, pageTitleSizePxMobile: 48, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
+  menus: {
+    navOneList: true, navOrder: ["shop", "page:demo-about", "menu:delivery", "page:demo-contact"],
+    menus: {
+      header: [{ id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" }],
+      footer: [
+        { id: "footer-shop", label: "Shop", type: "url", value: "/collections/all", footerGroup: "explore" }, { id: "footer-page-demo-about", label: "About", type: "page", value: "about", footerGroup: "explore" }, { id: "footer-page-demo-contact", label: "Contact", type: "page", value: "contact", footerGroup: "explore" },
+        { id: "footer-page-demo-shipping-returns", label: "Delivery", type: "page", value: "shipping-returns", footerGroup: "connect" }, { id: "returns", label: "Returns", type: "page", value: "shipping-returns", footerGroup: "connect" }, { id: "bag", label: "Bag", type: "url", value: "/cart", footerGroup: "connect" }, { id: "footer-track", label: "Track order", type: "url", value: "/track", footerGroup: "connect", hidden: true },
+      ],
+    },
+    footerGroups: [{ id: "explore", heading: "" }, { id: "connect", heading: "" }],
+  },
+  extra: { hideNewsletter: false, showNotFoundSearch: false, showNotFoundProducts: false, showPdpTaxNote: false, showPdpWishlist: false, pdpShowBreadcrumb: false, pdpShowStock: false, showCollectionMeta: false, showCatalogControls: false, shopControlsStyle: "plain", cartDrawerShowCount: false, cartDrawerShowDeliveryNote: false, cartDrawerShowShippingPreview: false, showFreeShipBar: false, cartDrawerShowCheckoutArrow: false, hideHeaderAccount: true, navShopLink: "only", showShopFilterBar: true, shopFilterBarLook: "words", shopFilterBarInStock: false, shopFilterBarCounts: false, showCategoryChips: false, pdpViewerButtonShape: "photo", footerLinksSpace: 190, footerColumnGap: 80, footerPaddingY: 112, footerPaddingYMobile: 72, regions: { productReviewsVisible: false }, showFooterAccentLine: false, showPaymentBadges: false, showSocialInFooter: false, footerTextSize: 17, pdpStickyPhoneOnly: true,  pageTitleUppercase: false, showAnnouncement: false, pageGrid: true, productImageLayout: "grid", productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpSwatchStyle: "photos", shopDrawingUrl: "/starters/tilbrook/branch.svg", shopDrawingOneColour: true, footerDrawing: true, footerDrawingSize: 760, notFoundDrawing: true, notFoundDesign: "large", mobileNavStyle: "icon", phoneMenuFullScreen: true, phoneMenuWord: true, phoneMenuFooterColours: true, phoneMenuLinkSize: 52, headerActionsAsWords: true, headerWordsSize: 17, headerRowHeight: 88, phoneMenuDrawing: true, shopPhotoUrl: at("table"), shopPhotoAlt: "A table laid with bowls and cups", showQuickView: false, contentWidthMode: "margins", contentSideMargin: 3, navCentred: true, transparentHeader: true, pageTitleSizePx: 88, pageTitleSizePxMobile: 48, catalogHeadingSize: 88, catalogHeadingSizeMobile: 48, cardTitleSize: 17, cardTitleWeight: "400", cardPriceSize: 17, cardPriceWeight: "400", navLinkSize: 17, navLinkWeight: "400", navLinkOpacity: 1, pdpTitleSize: 64, pdpPriceSize: 24, pdpDescSize: 17, buttonColor: "#4d1812", buttonHoverBgColor: "#35100c", buttonRadius: 0, baseFontSize: 17 },
 };
