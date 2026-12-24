@@ -33,7 +33,7 @@ const quiet = () => {};
 /** The platform owner's notes go to PLATFORM_ADMIN_EMAIL, else to the alert address. */
 const ownerOf = (env) => controlRoomPeople(env).adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null);
 // The server's own platform project (PLATFORM_PROJECT), never the default one baked into the command-line runs.
-const health = (parts, job) => realHealth({ job, env: parts.env, fetch: parts.fetch, token: parts.token, projectId: parts.projectId, print: quiet });
+const health = (parts, job) => realHealth({ job, env: parts.env, fetch: parts.fetch, token: parts.token, projectId: parts.projectId, waiting: waitingJobs(parts.env), print: quiet });
 
 export const RUNNERS = Object.freeze({
   "health-checks": ({ parts }) => () => health(parts, "checks"),

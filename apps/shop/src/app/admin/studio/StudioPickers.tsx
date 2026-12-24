@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { isOwnFont, type OwnFont } from "../../features/site/ownFonts";
+import { FieldName } from "./fieldName";
 import { withOwnFonts } from "./fontFile";
 import { useShopWords } from "../shopWords";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "lucide-react";
@@ -27,8 +28,8 @@ export function StudioPickerProvider({ value, children }: { value: StudioPickerD
 }
 export const useStudioPickerData = () => useContext(PickerData);
 
-function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
-  return <label htmlFor={htmlFor} className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">{children}</label>;
+function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: string }) {
+  return <div className="studio-field-picker-name"><FieldName label={children} htmlFor={htmlFor} /></div>;
 }
 
 /** Searchable list shown inside the field (never a floating pop-over the inspector could clip). */

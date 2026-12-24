@@ -14,7 +14,7 @@ export default function PdpBulkQuote({ design, title, edition }: { design: any; 
   const [form, setForm] = useState({ name: "", email: "", quantity: "", note: "", website: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "invalid" | "failed">("idle");
   const set = (k: keyof typeof form) => (e: any) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const field = "fm-pdp-alert-input w-full rounded-xl border border-white/[0.12] bg-transparent px-4 py-3 text-sm outline-none focus:border-white/40";
+  const field = "fm-pdp-alert-input w-full rounded-xl border border-current/35 bg-transparent px-4 py-3 text-sm outline-none focus:border-current/70";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

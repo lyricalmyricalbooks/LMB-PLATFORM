@@ -126,7 +126,7 @@ import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/shar
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
 import { createSloDesk, sloRoutes } from "../control-room/slo.js";
 import { createSecretsDesk, secretsRoutes } from "../control-room/secrets.js";
-import { runnerFor } from "./jobs.js";
+import { runnerFor, waitingJobs } from "./jobs.js";
 import { createShopNotes, notesRoutes } from "../control-room/notes.js";
 import { createSetupDesk, setupRoutes } from "../control-room/setupPresses.js";
 import { createSetupClock } from "../signup/setupClock.js";
@@ -532,7 +532,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const business = createBusinessRoom({ registry, incomeHistory, admins, billing, activity, now });
   const timeline = createTimeline({ admins, registry, activity, supportStore, emailLog: sentLog, shopData, now });
   const jobRuns = firestoreJobRuns(platform);
-  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, now });
+  const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, waiting: waitingJobs(env), now });
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
   letters = createLetters({ store: firestoreLetters(platform), photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, activity, admins, settings, now });
