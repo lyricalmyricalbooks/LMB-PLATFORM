@@ -14,7 +14,7 @@
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
 // SocialApiError; `lost` marks a token that no longer works (the press must connect again).
-import { META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
+import { EBAY, META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
 
 export class SocialApiError extends Error {
   constructor(network, status, message, { lost = false, code = null } = {}) {
@@ -473,9 +473,61 @@ export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   };
 }
 
+export function createEbayClient({ fetch, app, now = () => Date.now() }) {
+  const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
+  let own = null; // the platform's own access, for what needs no shop
+  async function ex(url, { method = "GET", token, query, json, language } = {}) {
+    const { status, ok, answer } = await send(fetch, "ebay", withQuery(url, query), {
+      method, timeoutMs: 30000,
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(language ? { "Content-Language": language, "Accept-Language": language } : {}), ...(json ? { "Content-Type": "application/json" } : {}) },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    if (ok) return answer;
+    const first = answer.errors?.[0] ?? {};
+    const err = new SocialApiError("ebay", status, first.longMessage || first.message || "eBay refused the call.", { lost: status === 401, code: first.errorId ?? null });
+    err.errors = answer.errors ?? [];
+    throw err;
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "ebay", EBAY.token, {
+      method: "POST", headers: { Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form(fields),
+    });
+    if (!ok || !answer.access_token) throw new SocialApiError("ebay", ok ? 400 : status, String(answer.error_description || answer.error || "eBay refused the sign-in."), { lost: fields.grant_type === "refresh_token" && refused(status) });
+    return answer;
+  }
+  const kept = (answer, refreshToken) => ({
+    accessToken: answer.access_token, refreshToken: answer.refresh_token ?? refreshToken ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in),
+    ...(answer.refresh_token_expires_in ? { refreshExpiresAt: secondsFrom(now(), answer.refresh_token_expires_in) } : {}),
+  });
+  return {
+    network: "ebay",
+    /** One call as the shop, for the marketplaces service (services/marketplaces/ebay.js). */
+    api: (tokens, path, options) => ex(`${EBAY.api}${path}`, { ...options, token: tokens.accessToken }),
+    /** One call as the platform itself: checking that a notice really came from eBay. */
+    async appApi(path, options) {
+      if (!own || own.accessExpiresAt - now() < 60_000) own = kept(await tokenCall({ grant_type: "client_credentials", scope: EBAY.appScope }));
+      return ex(`${EBAY.api}${path}`, { ...options, token: own.accessToken });
+    },
+    authorizeUrl: ({ state }) => withQuery(EBAY.authorize, { client_id: app.id, response_type: "code", redirect_uri: app.ruName, scope: EBAY.scopes.join(" "), state }),
+    exchangeCode: async ({ code }) => kept(await tokenCall({ grant_type: "authorization_code", code, redirect_uri: app.ruName })),
+    refresh: async (tokens) => ({ ...tokens, ...kept(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken, scope: EBAY.scopes.join(" ") }), tokens.refreshToken) }),
+    async places(tokens) {
+      const me = await ex(EBAY.identity, { token: tokens.accessToken });
+      const name = me.username || "eBay account";
+      return { accountName: name, places: me.userId ? [{ id: `ebay:${me.userId}`, kind: "seller", name }] : [], placeTokens: {} };
+    },
+    publish: noPosts("ebay"),
+    async revoke(tokens) {
+      if (!tokens.refreshToken) return;
+      await send(fetch, "ebay", EBAY.revoke, { method: "POST", headers: { Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form({ token: tokens.refreshToken, token_type_hint: "refresh_token" }) });
+    },
+  };
+}
+
 const MAKERS = {
   meta: (deps, config) => createMetaClient({ ...deps, version: config.metaVersion || undefined }),
   pinterest: createPinterestClient, tiktok: createTikTokClient, tiktokads: createTikTokAdsClient, snapchat: createSnapchatClient, reddit: createRedditClient,
+  ebay: createEbayClient,
 };
 
 /** One client for each network whose keys are set. */

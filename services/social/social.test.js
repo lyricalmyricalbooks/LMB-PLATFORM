@@ -58,8 +58,9 @@ async function setup({ env = ENV } = {}) {
 
 test("settings: off by default, keys go in pairs, a token key and an answer address come with keys", () => {
   assert.equal(readSocialConfig({}).enabled, false);
-  assert.deepEqual(Object.values(readSocialConfig({}).apps), [null, null, null, null, null, null]);
+  assert.deepEqual(Object.values(readSocialConfig({}).apps), [null, null, null, null, null, null, null]);
   assert.throws(() => readSocialConfig({ META_APP_ID: "1" }), /go together/);
+  assert.throws(() => readSocialConfig({ ...ENV, EBAY_APP_ID: "a", EBAY_CERT_ID: "b" }), /EBAY_RUNAME/);
   assert.throws(() => readSocialConfig({ ...ENV, SOCIAL_TOKEN_KEY: "" }), /SOCIAL_TOKEN_KEY/);
   assert.throws(() => readSocialConfig({ ...ENV, SOCIAL_REDIRECT_BASE: "http://x.example" }), /https/);
   assert.equal(readSocialConfig(ENV).redirectUrl("meta"), "https://social.platform.example/meta/oauth");
@@ -91,7 +92,7 @@ test("while off, status says so and nothing else runs", async () => {
 test("a network without keys is not offered", async () => {
   const { call } = await setup({ env: { ...ENV, TIKTOK_CLIENT_KEY: "", TIKTOK_CLIENT_SECRET: "" } });
   const status = await call("social.status");
-  assert.deepEqual(status.body.networks.map((n) => [n.network, n.available]), [["meta", true], ["pinterest", true], ["tiktok", false], ["tiktokads", true], ["snapchat", true], ["reddit", true]]);
+  assert.deepEqual(status.body.networks.map((n) => [n.network, n.available]), [["meta", true], ["pinterest", true], ["tiktok", false], ["tiktokads", true], ["snapchat", true], ["reddit", true], ["ebay", false]]);
   assert.equal((await call("social.connectLink", { network: "tiktok", returnUrl: `${SITE}/admin` })).body.error.code, "network_off");
 });
 

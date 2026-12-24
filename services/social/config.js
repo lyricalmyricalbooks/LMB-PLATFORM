@@ -10,6 +10,8 @@
 //   TIKTOK_ADS_APP_ID / TIKTOK_ADS_APP_SECRET the TikTok for Business app (product catalogs), not the one above
 //   SNAPCHAT_CLIENT_ID / SNAPCHAT_CLIENT_SECRET the app in Snapchat's Business Manager
 //   REDDIT_APP_ID / REDDIT_APP_SECRET       the Reddit app
+//   EBAY_APP_ID / EBAY_CERT_ID              the eBay app (its App ID and Cert ID)
+//   EBAY_RUNAME                             that app's redirect name; eBay wants the name where others want the address
 //   SOCIAL_REDIRECT_BASE                    this service's https address; each network's sign-in answer comes back to
 //                                           <base>/<network>/oauth, listed exactly so in that network's app
 //   SOCIAL_TOKEN_KEY                        32 random bytes in Base64: seals each press's tokens (../payments/tokenSeal.js)
@@ -29,6 +31,7 @@ const KEYS = Object.freeze({
   tiktokads: ["TIKTOK_ADS_APP_ID", "TIKTOK_ADS_APP_SECRET"],
   snapchat: ["SNAPCHAT_CLIENT_ID", "SNAPCHAT_CLIENT_SECRET"],
   reddit: ["REDDIT_APP_ID", "REDDIT_APP_SECRET"],
+  ebay: ["EBAY_APP_ID", "EBAY_CERT_ID"],
 });
 
 function app(env, network) {
@@ -37,7 +40,10 @@ function app(env, network) {
   const secret = text(env[secretName]);
   if (!id && !secret) return null;
   if (!id || !secret) throw new Error(`${idName} and ${secretName} go together`);
-  return Object.freeze({ id, secret });
+  if (network !== "ebay") return Object.freeze({ id, secret });
+  const ruName = text(env.EBAY_RUNAME);
+  if (!/^[A-Za-z0-9_-]{5,120}$/.test(ruName)) throw new Error("EBAY_RUNAME is needed with eBay's keys: the redirect name in eBay's developer page");
+  return Object.freeze({ id, secret, ruName });
 }
 
 /** The secrets the platform's server reads (server/deploy.js): every one optional, so the server starts without them. */
@@ -54,6 +60,8 @@ export const SOCIAL_SECRETS = Object.freeze([
   { env: "SNAPCHAT_CLIENT_SECRET", secret: "snapchat-client-secret", api: true, jobs: true },
   { env: "REDDIT_APP_ID", secret: "reddit-app-id", api: true, jobs: true },
   { env: "REDDIT_APP_SECRET", secret: "reddit-app-secret", api: true, jobs: true },
+  { env: "EBAY_APP_ID", secret: "ebay-app-id", api: true, jobs: true },
+  { env: "EBAY_CERT_ID", secret: "ebay-cert-id", api: true, jobs: true },
   { env: "SOCIAL_TOKEN_KEY", secret: "social-token-key", api: true, jobs: true },
 ]);
 

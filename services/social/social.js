@@ -114,7 +114,7 @@ export function createSocialService({ clients, registry, auditLog, connections, 
         places: linked ? (conn.places ?? []).map(({ id, kind, name }) => ({ id, kind, name })) : [],
         catalog: conn?.catalog?.feedId ? { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl, ...(conn.catalog.placeId ? { placeId: conn.catalog.placeId } : {}) } : null,
         canSendCatalog: NETWORK_CAN[network].catalog,
-        canPost: NETWORK_CAN[network].posts,
+        canPost: NETWORK_CAN[network].posts, ...(NETWORK_CAN[network].sells ? { sells: true } : {}),
         connectedAt: linked ? conn.connectedAt ?? null : null,
       });
     }
@@ -284,8 +284,13 @@ export function createSocialService({ clients, registry, auditLog, connections, 
   };
 
   return {
-    // For the ads service: the same tokens, refreshed and marked lost the same way.
+    // For the ads and marketplaces services: the same tokens, refreshed and marked lost the same way.
     withTokens, offered,
+    /** One call as the platform itself, with no shop signed in, where a network has such a thing (eBay). */
+    appCall: async (network, path, options) => {
+      if (!clients[network]?.appApi) throw new SocialError(409, "network_off", `${nameOf(network)} isn't available yet.`);
+      return clients[network].appApi(path, options);
+    },
     status, connectLink, sendCatalog, publish, disconnect,
 
     /** The shop's door: `X-Shop-Id` + `Authorization: Bearer <service key>`, body { op, args }. */
