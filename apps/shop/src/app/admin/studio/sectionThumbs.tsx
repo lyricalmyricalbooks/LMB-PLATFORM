@@ -120,6 +120,8 @@ function shapes(kind: string, o: Draw) {
       return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 6 : 66, 5, 48, 62], { size: 11, lines: 3, at: "center" })];
     }
     case "books": {
+      if (o.s.gridStyle === "names") return [b(0, 0, 46, 72, true, "photo"), words(o, [54, 6, 60, 14], { size: 9, lines: 1, at: "top", more: false }),
+        ...[0, 1, 2, 3].flatMap(i => [line(54, 25 + i * 11, [40, 46, 34, 42][i], true, `n${i}`), line(106, 26 + i * 11, 8, false, `p${i}`)])];
       // As many products across as the layout has, so a two-across and a four-across never look the same.
       const gap = 6, w = (108 - gap * (d.across - 1)) / d.across, h = d.across === 2 ? 40 : d.across === 3 ? 34 : 30;
       return [line(placed(6, 108, 40, d), 6, 40, true), ...Array.from({ length: d.across }, (_, i) => i).flatMap(i => {
@@ -140,6 +142,7 @@ function shapes(kind: string, o: Draw) {
       ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
     case "intro": return [words(o, [7, 8, 62, 56], { size: 17, lines: 3, at: "center", more: false }), ...[40, 46, 52, 58].map((y, i) => line(78, y, [34, 32, 34, 20][i]))];
     case "columns": {
+      if (o.s.cardStyle === "notes") return [0, 1, 2].flatMap(i => [line(8 + i * 37, 24, 22, true, `n${i}`), ...[33, 39, 45].map((y, r) => line(8 + i * 37, y, [30, 28, 18][r], false, `n${i}${r}`))]);
       const n = d.across, gap = 6, w = (104 - gap * (n - 1)) / n, h = n === 2 ? 36 : n === 3 ? 26 : 20, top = n === 2 ? 14 : 18;
       // Highlights are words with a small sign; columns carry a photo.
       return [line(placed(8, 104, 40, d), 6, 40, true), ...Array.from({ length: n }, (_, i) => 8 + i * (w + gap)).flatMap((x, i) => [
@@ -154,9 +157,12 @@ function shapes(kind: string, o: Draw) {
       if (d.align !== "left") return [line(40, 10, 40, true), ...[0, 1].flatMap(i => [line(8 + i * 56, 28, 46, false, `t1${i}`), line(12 + i * 56, 35, 38, false, `t2${i}`), line(20 + i * 56, 46, 22, true, `t3${i}`)])];
       return [<text key="q" x="10" y="30" fontSize="26" fill={o.accent}>“</text>, line(28, 20, 80, true), line(28, 30, 70), line(28, 38, 60), line(28, 52, 30)];
     }
-    case "text": return [words(o, [10, 6, 100, 16], { size: 11, lines: 1, align: d.align, more: false }), ...[30, 38, 46, 54].map((y, i) => { const w = [100, 94, 100, 80][i] * (o.s.maxWidth === "narrow" ? 0.55 : 1); return line(placed(10, 100, w, d), y, w, false, `tx${i}`); })];
+    case "text": if (o.s.design === "half") return [b(60, 0, 60, 72, true, "photo"), words(o, [7, 8, 46, 24], { size: 10, lines: 2, at: "top", more: false }), ...[40, 46, 52, 58].map((y, i) => line(7, y, [44, 40, 44, 26][i]))];
+      if (o.s.design === "story") return [b(72, 8, 42, 56, true, "photo"), words(o, [7, 8, 56, 56], { size: 13, lines: 4, at: "center", more: false })];
+      return [words(o, [10, 6, 100, 16], { size: 11, lines: 1, align: d.align, more: false }), ...[30, 38, 46, 54].map((y, i) => { const w = [100, 94, 100, 80][i] * (o.s.maxWidth === "narrow" ? 0.55 : 1); return line(placed(10, 100, w, d), y, w, false, `tx${i}`); })];
     case "code": return [box(6, 8, 108, 56), <text key="c" x="40" y="44" fontSize="18" fill="currentColor" fillOpacity="0.6">{"</>"}</text>];
-    case "form": return [headline(10, 100, 20, o, 11), line(placed(10, 100, 68, d), 26, 68), box(14, 38, 62, 12), <rect key="go" x="80" y="38" width="26" height="12" rx="1.5" fill={o.accent} />];
+    case "form": if (o.s.layout === "photo") return [b(60, 0, 60, 72, true, "photo"), words(o, [7, 6, 46, 14], { size: 10, lines: 1, at: "top", more: false }), ...[24, 35, 46].map(y => box(7, y, 44, 8)), button(7, 59, 22, o)];
+      return [headline(10, 100, 20, o, 11), line(placed(10, 100, 68, d), 26, 68), box(14, 38, 62, 12), <rect key="go" x="80" y="38" width="26" height="12" rx="1.5" fill={o.accent} />];
     case "popup": return [box(2, 2, 116, 68, true), box(22, 12, 76, 48), line(32, 22, 40, true), line(32, 30, 56), box(32, 40, 38, 10), button(72, 41, 18, o)];
     case "list": if (o.s.layout === "ruled") return [words(o, [7, 8, 44, 40], { size: 10, at: "top", more: false }), ...[0, 1, 2, 3].flatMap(i => [line(58, 14 + i * 15, 40, true, `r${i}`), <rect key={`u${i}`} x="58" y={23 + i * 15} width="55" height="0.8" fill="currentColor" fillOpacity="0.35" />])];
       return [line(placed(8, 104, 50, d), 8, 50, true), ...[0, 1, 2, 3].flatMap(i => [box(8, 18 + i * 13, 104, 10, false, `r${i}`), line(12, 22 + i * 13, 50, false, `rl${i}`)])];
@@ -168,7 +174,8 @@ function shapes(kind: string, o: Draw) {
       const n = Number(o.s.columns) || 3, w = (108 - 4 * (n - 1)) / n, h = n === 2 ? 60 : n === 3 ? 28 : 18, rows = n === 2 ? 1 : n === 3 ? 2 : 3;
       return Array.from({ length: rows * n }, (_, i) => b(6 + (i % n) * (w + 4), 6 + Math.floor(i / n) * (h + 4), w, h, true, `gl${i}`));
     }
-    case "collage": if (o.s.layout === "strip") return [0, 1, 2, 3].map(i => b(i * 30, 18, 30, 38, true, `st${i}`));
+    case "collage": if (o.s.layout === "joined") return [b(0, 4, 60, 64, true, "j0"), b(60, 4, 60, 64, true, "j1"), ...[0, 1].map(i => <text key={`jw${i}`} x={6 + i * 60} y="19" fontSize="11" fontWeight="600" fill={o.lit ? "#fff" : "currentColor"} style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined }}>{["One", "Two"][i]}</text>)];
+      if (o.s.layout === "strip") return [0, 1, 2, 3].map(i => b(i * 30, 18, 30, 38, true, `st${i}`));
       if (o.s.layout === "stagger") return [0, 1, 2, 3].map(i => b(6 + i * 28, i % 2 ? 20 : 6, 24, 44, true, `sg${i}`));
       return [b(8, 8, 52, 56, true), b(64, 8, 24, 26, true), b(92, 8, 20, 26, true), b(64, 38, 48, 26, true)];
     case "video": return [b(14, 8, 92, 56, true), <circle key="vc" cx="60" cy="36" r="10" fill="#000" fillOpacity="0.45" />, <path key="v" d="M56 30 L66 36 L56 42 Z" fill="#fff" />];

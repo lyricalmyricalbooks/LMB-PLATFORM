@@ -659,9 +659,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const overHeight = useHeight(headerRef, overPhoto);
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
-  // (a transparent header stays see-through until the page scrolls).
+  // (a transparent header stays see-through until the page scrolls). Over the opening photo it takes that photo's words' colour.
   const headerScheme = elementScheme(sf, "header");
-  const headerTextColor = headerScheme ? "var(--text-color)" : isHeaderTransparent ? storefrontText : (sf?.headerColor || storefrontText);
+  const headerTextColor = headerScheme ? "var(--text-color)" : isHeaderTransparent ? ((overPhoto && opening.settings.textColor) || storefrontText) : (sf?.headerColor || storefrontText);
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
   const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   // A category is current when it is picked in place, or when its page is on screen.

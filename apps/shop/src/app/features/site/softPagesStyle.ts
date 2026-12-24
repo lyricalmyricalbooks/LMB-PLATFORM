@@ -407,7 +407,7 @@ function openPagesCss(): string {
     `${A} button{${button}}${A} label{${label}}${A} input{${input}height:48px;padding-left:32px;}${A} input:focus{${inputOn}}${A} form .relative svg{left:0;}`,
     `${A} form button[type=submit]{min-height:56px;margin-top:24px;}${A} > .text-center:last-child{text-align:left;}`,
     // The saved list.
-    `${H}{max-width:none;padding:36px ${side} 0;}${H} > a{display:none;}${H} [data-store-region=wishlistTitle][data-store-region]{${title}font-size:clamp(48px, 6.1vw, 88px) !important;}${WIDE}{${H}{padding-top:64px;}}`,
+    `${H}{max-width:none;padding:36px ${side} 0;}${H} > a{display:none;}${H} [data-store-region=wishlistTitle][data-store-region]{${title}font-size:clamp(48px, 6.1vw, 88px);}${WIDE}{${H}{padding-top:64px;}}`,
     `${X} [data-store-region=wishlistGrid]{max-width:none;padding:56px ${side} var(--page-space, 96px);gap:var(--page-row, 36px) var(--page-gap, 16px);}${X} [data-store-region=wishlistPhoto]{border:0;aspect-ratio:4/5;}`,
     `${X} [data-store-region=wishlistShareBar]{max-width:none;padding-inline:${side};}`,
     `${E}{${bare}align-items:flex-start;max-width:none;margin:0;padding:28px ${side} 96px;gap:32px;}${E} > div:first-child{display:none;}${E} p{${small}font-size:20px;text-align:left;}${E} :is(a,button){${button}}`,

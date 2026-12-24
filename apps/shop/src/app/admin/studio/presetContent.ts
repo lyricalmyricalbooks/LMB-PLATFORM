@@ -37,7 +37,7 @@ export type PresetContent = {
   sampleTeam?: { name: string; bio: string }[];
   /** The starter's own Text & labels words (starterPages.ts `shopWords`), filled under the shop's own by `applyStarter`. */
   shopWords?: Record<string, string>;
-  /** Menu settings of the sample shop only (header links, footer groups): a real shop's menus follow its own pages. */
+  /** Settings of the sample shop only: its menus (a real shop's follow its own pages), its shop page photo and the parts it hides. */
   sampleMenus?: Record<string, unknown>;
   /** The order of the sample shop's categories, when it isn't the order its products come in. */
   sampleShelves?: string[];
@@ -288,6 +288,8 @@ function generalSettings(type: string, settings: any, place = ""): any | null {
   if (type === "MapSection" && settings.address) return place ? { ...settings, address: place } : null;
   if (type === "BookingHoursSection" && settings.address) return { ...settings, address: place };
   if (type === "ContactFormSection" && settings.visitAddress) return { ...settings, visitAddress: place };
+  // A made-up address must never be where a real shop's customers write.
+  if (type === "ContactFormSection" && /@[\w.-]*\.example$/.test(String(settings.note || ""))) return { ...settings, note: "" };
   if (type !== "MarqueeSection" || typeof settings.text !== "string") return settings;
   const text = generalBannerText(settings.text, settings.separator || "·");
   return text ? { ...settings, text } : null;

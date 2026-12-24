@@ -66,7 +66,9 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
 - `brunton/`: 7718648 to 7718653, 7718655 to 7718658, 7718660 to 7718662, 7718664 to 7718667.
 - `tilbrook/`, all by Cup of Couple: 6963767 to 6963772, 6963774, 6963778, 6963782, 6963785, 6963787, 6963789, 6963790, 6963801, 6963803, 6963805,
   6963806, 6963808, 6963809, 6963811 to 6963814, 6963816, 6963817, 6963819, 6963820 (added 24 December 2026). A few were cleaned up: marks
-  on the wall taken out and the wall made one even white. `branch.svg` is a print traced from the leaves in `hero.jpg`.
+  on the wall taken out and the wall made one even white.
+
+- `drawings/`: drawings any shop may use (Style › Your drawing). `branch.svg` is a print traced from the leaves in `tilbrook/hero.jpg`.
 
 The older folders (`slow-season/`, `catalogue/`, `larder/`, `halden-row/` and the like) stay: shops that started earlier may still show them.
 

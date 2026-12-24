@@ -30,20 +30,24 @@ export type StyleGroup = { id: string; title: string; hint?: string; fields: Sty
  * announcement bar). Studio says so beside the control and offers to turn the switch on; the control audit counts a
  * control whose switch is off as waiting, not broken.
  */
-const NEEDS: { match: RegExp; key: string; label: string }[] = [
+const NEEDS: { match: RegExp; key: string; label: string; /** The switch is off until the owner turns it on. */ offByDefault?: true }[] = [
   { match: /^announcementSpeed$/, key: "announcementScrolling", label: "Scrolling ticker" },
   { match: /^announcement/, key: "showAnnouncement", label: "Show announcement bar" },
   { match: /^footerSocialPlace$/, key: "showSocialInFooter", label: "Show your social media icons" },
   { match: /^cartDrawerShow(Secure|Tracked|Returns)Badge$/, key: "showCartTrustBadges", label: "Secure / Tracked / Returns badges" },
   { match: /^backToTopPosition$/, key: "showBackToTop", label: "Show a “Back to top” button once shoppers scroll down" },
   { match: /^pdpShowBackArrow$/, key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb" },
+  { match: /^pageGrid(Side|Gap|Row|Space)$/, key: "pageGrid", label: "One grid for the whole page", offByDefault: true },
+  { match: /^footerDrawingSize$/, key: "footerDrawing", label: "Show it in the corner of the footer", offByDefault: true },
+  { match: /^phoneMenu(FooterColours|LinkSize|Drawing)$/, key: "phoneMenuFullScreen", label: "Menu button opens a full-screen panel", offByDefault: true },
+  { match: /^pdpDeliveryLink$/, key: "pdpDeliveryLine", label: "A delivery line under every product's details", offByDefault: true },
 ];
 /** The switch a control waits for, if any. */
 export const needFor = (key: string) => NEEDS.find((n) => n.match.test(key)) || null;
 /** The switch a control waits for, when that switch is off in `design`; else null. */
 export function unmetNeed(key: string, design: any): { key: string; label: string } | null {
   const need = needFor(key);
-  return need && design?.[need.key] === false ? { key: need.key, label: need.label } : null;
+  return need && (design?.[need.key] ?? (need.offByDefault ? false : undefined)) === false ? { key: need.key, label: need.label } : null;
 }
 
 /** "No scheme": the part keeps the theme's own colours. */

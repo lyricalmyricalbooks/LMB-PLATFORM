@@ -166,8 +166,8 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Sticker pills", keys: ["navPillRadius", "navPillRotate", "navPillActivePalette"] },
   ],
   footer: [
-    { title: "Footer layout", keys: ["footerDesign", "footerGiantSize", "footerCardRadius", "footerNameFit", "footerSignup", "footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
-    { title: "Footer spacing", keys: ["footerPaddingY", "footerPaddingYMobile", "footerBarPaddingY", "footerColumnGap", "footerLinkGap"] },
+    { title: "Footer layout", keys: ["footerDesign", "footerSignupSize", "footerGiantSize", "footerCardRadius", "footerNameFit", "footerSignup", "footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
+    { title: "Footer spacing", keys: ["footerPaddingY", "footerPaddingYMobile", "footerBarPaddingY", "footerLinksSpace", "footerColumnGap", "footerLinkGap"] },
     { title: "Footer text & lines", keys: ["footerTextSize", "footerTextColor", "footerHeadingColor", "footerLinkHoverColor", "showFooterDividers", "footerDividerColor"] },
     { title: "Footer accent", keys: ["showFooterAccentLine", "footerAccentLineWidth", "footerAccentColor", "footerGroupHeadingsAccent"] },
     { title: "Footer logo", keys: ["footerLogo", "footerLogoUrl", "footerLogoWidth"] },
@@ -464,6 +464,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Save for later", match: /^cartSave/ },
     { title: "Sale savings", match: /^cartYouSave/ },
     { title: "Trust badges", match: /^trust/ },
+    { title: "The bag as a page, and the closed bag", match: /^cart(PagePicksHeading|TabReminder)/ },
   ],
   Reviews: [
     { title: "Summary & filters", match: /^reviews(Heading|Loading|Empty|LoadError|Retry|None|Count|Featured|Verified|Filter|Sort|Helpful)/ },

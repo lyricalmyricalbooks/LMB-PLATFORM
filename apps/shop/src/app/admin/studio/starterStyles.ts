@@ -161,7 +161,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
   "starter-homeware": [
     { id: "wine", name: "Wine", swatches: ["#ffffff", "#1f1613", "#4d1812"], feels: ["calm", "classic"] },
     { id: "olive", name: "Olive", swatches: ["#ffffff", "#1a1d14", "#39401f"], feels: ["calm"],
-      global: { ...palette({ bg: "#ffffff", text: "#1a1d14", accent: "#39401f", second: "#eae9e0", surface: "#eae9e0", muted: "#5f6253", border: "#d8d8cb", button: "#39401f", buttonText: "#ffffff", hover: "#1a1d14", hoverText: "#ffffff", footer: "#39401f", footerText: "#f3f2e6", footerHeading: "#cfd0b8", announce: "#39401f", announceText: "#ffffff" }), navLinkActiveColor: "#1a1d14" } },
+      global: { ...palette({ bg: "#ffffff", text: "#1a1d14", accent: "#39401f", second: "#eae9e0", surface: "#eae9e0", muted: "#5f6253", border: "#d8d8cb", button: "#39401f", buttonText: "#ffffff", hover: "#1a1d14", hoverText: "#ffffff", footer: "#39401f", footerText: "#f3f2e6", footerHeading: "#cfd0b8", announce: "#39401f", announceText: "#ffffff" }), navLinkActiveColor: "#1a1d14", headingFont: "Newsreader", headingWeight: 400, bodyFont: "Albert Sans" } },
     { id: "harbour", name: "Blue", swatches: ["#ffffff", "#141a22", "#1b3550"], feels: ["classic"],
       global: { ...palette({ bg: "#ffffff", text: "#141a22", accent: "#1b3550", second: "#e8eaec", surface: "#e8eaec", muted: "#56606b", border: "#d3d8dd", button: "#1b3550", buttonText: "#ffffff", hover: "#141a22", hoverText: "#ffffff", footer: "#1b3550", footerText: "#eef3f7", footerHeading: "#bccbd8", announce: "#1b3550", announceText: "#ffffff" }), navLinkActiveColor: "#141a22" } },
     { id: "night", name: "Dark", swatches: ["#191412", "#f4eee9", "#d9a08f"], feels: ["bold"],

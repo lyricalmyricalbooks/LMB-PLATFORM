@@ -8,14 +8,14 @@
 //     `elementSchemes`, every part has its "Parts of the shop that follow a scheme" control;
 //   - `palettePreset`: a palette Studio lists;
 //   - section lists (presetContent.ts): every section is one Studio can add, and every setting is one of its own
-//     fields, its block list, or a field on its Style, Layout or Visibility tabs;
+//     fields, its block list, or a field on its Style, Layout or Visibility tabs (the Spacing card included);
 //   - starter pages: ids Studio › Pages offers.
 import { COPY_SCHEMA } from "../../features/site/storeCopy";
 import { CUSTOM_BLOCKS, isBuiltIn, isRequired } from "../../features/site/productBlocks";
 import { getBlocksKey, getSectionFields, getSectionMeta } from "../ThemeEditorExtensions";
 import { PAGE_STARTERS } from "./pageStarters";
 import { PRESET_SECTION_TEMPLATES, presetSections } from "./presetContent";
-import { sectionStyleFields } from "./sectionStyleSchema";
+import { sectionStyleFields, SPACING_CARD_KEYS } from "./sectionStyleSchema";
 import { STYLE_GROUPS } from "./styleSchema";
 import { PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 
@@ -34,7 +34,7 @@ function controls() {
     cache = {
       style: new Set(STYLE_GROUPS.flatMap(g => g.fields.map(f => f.key))),
       copy: new Set(COPY_SCHEMA.flatMap(g => g.fields.map(f => f.key))),
-      sectionStyle: new Set(sectionStyleFields().map(f => f.key)),
+      sectionStyle: new Set([...sectionStyleFields().map(f => f.key), ...SPACING_CARD_KEYS]),
     };
   }
   return cache;
