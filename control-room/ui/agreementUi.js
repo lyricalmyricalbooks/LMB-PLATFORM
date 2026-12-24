@@ -36,11 +36,11 @@ export function renderProof({ el, history, when, agreement, changes, bannedScan 
   const flags = bannedScan?.flags ?? [];
   if (flags.length) {
     parts.push(el("h3", { className: "cr-section", textContent: `Products to look at (${flags.length})` }));
-    parts.push(el("p", { className: "rp-hint", textContent: "Words from the can't-be-sold list. Nothing was hidden: clear a flag that's fine, or write to the press." }));
+    parts.push(el("p", { className: "rp-hint", textContent: "Their words are on the can’t-be-sold list. Nothing was hidden: say it’s fine, or write to the owner." }));
     for (const f of flags) {
       const words = (f.found ?? []).map((g) => `${g.group}: ${g.words.join(", ")}`).join("; ");
       parts.push(el("div", { className: "cr-flag" },
-        el("span", { textContent: `${f.title} · ${words}` }),
+        el("span", {}, el("b", { textContent: f.title }), el("small", { textContent: words })),
         ...(onClear ? [el("button", { type: "button", className: "rp-btn rp-btn-secondary rp-btn-sm", textContent: "It's fine", onclick: (event) => onClear(f.key, event.currentTarget) })] : [])));
     }
   }

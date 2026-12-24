@@ -20,6 +20,18 @@ function look(items: DiffItem[]): string[] {
   return out;
 }
 
+/** A part swapped for another of its kind is one change to an owner, not one removed and one added. */
+function swapped(list: DiffItem[]): DiffItem[] {
+  const out = [...list];
+  for (const gone of list.filter(i => i.change === "removed")) {
+    const at = out.findIndex(i => i.change === "added" && plain(i.label) === plain(gone.label));
+    if (at < 0) continue;
+    out[at] = { ...out[at], change: "changed" };
+    out.splice(out.indexOf(gone), 1);
+  }
+  return out;
+}
+
 /** The row under the pictures. `max` fit; the last one counts the rest. */
 export function changeChips(items: DiffItem[], max = 6): string[] {
   const name = items.filter(i => i.restore.kind === "path" && /^(copy\.siteName|logoText|wordmark(Primary|Secondary))$/.test(i.restore.path));
@@ -28,7 +40,8 @@ export function changeChips(items: DiffItem[], max = 6): string[] {
   const chips = [...(name.length ? ["Your shop name"] : []), ...(logo.length ? ["Your logo"] : [])];
   const pages = new Map<string, DiffItem[]>();
   for (const i of rest.filter(x => x.restore.kind === "section")) pages.set(i.area, [...(pages.get(i.area) || []), i]);
-  for (const [area, list] of pages) {
+  for (const [area, all] of pages) {
+    const list = swapped(all);
     const where = area.replace(/^Shared sections · /, "");
     if (list.length > 3) chips.push(`${where}: ${count(list.length, "part")} changed`);
     else chips.push(...list.map(i => `${/^home/i.test(where) ? "" : `${where}: `}${plain(i.label)} ${DID[i.change]}`));

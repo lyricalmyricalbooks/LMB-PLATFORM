@@ -17,6 +17,10 @@ describe("what Publish says will change", () => {
     expect(chips[5]).toBe("and 3 more");
     expect(changeChips(["1", "2", "3", "4"].map(n => part("Home", `Text ${n}`)))).toEqual(["Home: 4 parts changed"]);
   });
+  it("calls a part swapped for another of its kind one change", () => {
+    expect(changeChips([part("Above the footer", "Newsletter “Join us”", "removed"), part("Above the footer", "Newsletter “Stay close”", "added")])).toEqual(["Above the footer: Newsletter changed"]);
+    expect(changeChips([part("Home", "Newsletter", "removed"), part("Home", "Text", "added")])).toEqual(["Newsletter removed", "Text added"]);
+  });
   it("says where", () => {
     expect(whereChanged([part("Home", "Text")])).toBe("The Home page changed.");
     expect(whereChanged([part("Home", "Text"), setting("accent", "Style · Colors", "Accent color")])).toBe("The Home page changed, and every page gets the new look.");

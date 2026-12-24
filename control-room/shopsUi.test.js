@@ -55,5 +55,5 @@ test("the board says how far along each shop is", () => {
   assert.equal(boardWords({ column: "open", days: 9 }), "Joined 9 days ago");
   assert.equal(boardWords({ column: "sold", days: 0 }), "The day it joined");
   assert.equal(boardWords({ column: "setup", shopId: "a", step: 3, steps: 4, next: "Setting up getting paid" }), "Step 3 of 4. Setting up getting paid.");
-  assert.equal(boardWords({ column: "setup", stuck: true, quiet: 12, next: "Press details" }), "Stuck for 12 days. Press details.");
+  assert.equal(boardWords({ column: "setup", stuck: true, quiet: 12, next: "Shop details" }), "Stuck for 12 days. Shop details.");
 });

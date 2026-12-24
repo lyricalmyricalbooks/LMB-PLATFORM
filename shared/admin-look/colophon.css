@@ -88,6 +88,19 @@
   --cl-on-dark-tile: #efede8;
   --cl-on-dark-tile-2: rgba(239, 237, 232, 0.7);
   --cl-dark-chip: rgba(239, 237, 232, 0.08);
+  /* Drawings and small charts: fixed colours that read on a tile by day and by night. */
+  --cl-soft: rgba(255, 255, 255, 0.58);
+  --cl-art-ink: #1f1e1b;
+  --cl-art-paper: #ffffff;
+  --cl-art-mint: #a9e8c6;
+  --cl-art-apricot: #ffcca2;
+  --cl-art-sky: #b0dcff;
+  --cl-art-lilac: #f0c7f9;
+  --cl-bar-mint: #6fcf9d;
+  --cl-bar-apricot: #f2a765;
+  --cl-bar-sky: #6db6ee;
+  --cl-bar-lilac: #c98bd8;
+  --cl-ring: #57b98a;
 
   /* Type and shape (pressroom.css reads these) */
   --rp-font-display: "Archivo", "Helvetica Neue", system-ui, sans-serif;
@@ -162,5 +175,6 @@
   --cl-stripe-a: #2a2925;
   --cl-stripe-b: #24231f;
   --cl-dark-tile: #0f0e0d;
+  --cl-soft: rgba(239, 237, 232, 0.13);
 }
 

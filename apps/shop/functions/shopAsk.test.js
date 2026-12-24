@@ -248,6 +248,17 @@ describe("a deposit and a pack, said about a service", () => {
     expect(read("Take a $20 deposit for colours", "product.detail", { products: "colour", detail: "price", value: "20" })).toEqual({ action: "booking.service_change", service: "colour", deposit: "20" });
     expect(read("The mug is $20 now", "product.detail", { products: "mug", detail: "price", value: "20" }).action).toBe("product.detail");
   });
+  it("keeps the owner's dollars and hours", () => {
+    expect(read("Take a $20 deposit for colours", "booking.service_change", { service: "colour", deposit: "20%" }).deposit).toBe("20");
+    expect(read("Take a 20% deposit for colours", "booking.service_change", { service: "colour", deposit: "20%" }).deposit).toBe("20%");
+    expect(read("Keep 1 to 2 free tomorrow for lunch", "booking.block", { day: "2026-12-23", hours: "12 to 1" }).hours).toBe("1 to 2");
+    expect(read("Keep the morning of December 28 to 30 free", "booking.block", { day: "2026-12-28", hours: "9 to 12" }).hours).toBe("9 to 12");
+  });
+  it("shows the visitors when it only named the card", () => {
+    const look = (words, more) => readAnswer(answer({ kind: "look", looks: [more] }), new Date("2026-12-22T17:00:00Z"), words);
+    expect(look("How many people came to my site last week?", { what: "more", find: "visitors.show", from: "2026-12-14" }).open).toEqual({ action: "visitors.show", period: "last week" });
+    expect(look("Refund order 1042", { what: "more", find: "order.refund" }).open).toBeUndefined();
+  });
   it("keeps what a pack holds and what it costs beside the offer", () => {
     expect(read("Sell a pack of 5 cuts for the price of 4", "offer.create", { title: "Pack", type: "buy_get", products: "cut" }).pack).toBe("5 for 4");
     expect(read("Buy 4 get 1 free", "offer.create", { title: "Pack", type: "buy_get", products: "cut" }).pack).toBeUndefined();

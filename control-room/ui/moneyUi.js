@@ -3,6 +3,7 @@
 // passes in; the figures come from moneyMonth.js and the desks named in app.js.
 import { shopPicture } from "../shopPicture.js";
 import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { bar, barLines, figureTile, mark, noteTile, split } from "./tiles.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "9.95": a figure whose currency is already said beside it. */
@@ -114,23 +115,53 @@ export function renderBills({ el, money, data, day, onOpen }) {
   const choices = [{ id: "all", words: "All", n: data.bills.length }, { id: "unpaid", words: "Not paid yet", n: count("unpaid") }, { id: "paid", words: "Paid", n: count("paid") }];
   if (count("closed")) choices.push({ id: "closed", words: "Closed", n: count("closed") });
   draw("all");
-  return [picks({ el }, choices, "all", draw, "Which bills"), host, data.more ? el("p", { className: "cr-foot-note", textContent: "Only the newest 500 bills show here. Older ones are on each shop’s own page." }) : null].filter(Boolean);
+  return [billTotals({ el, money, bills: data.bills }), picks({ el }, choices, "all", draw, "Which bills"), host, data.more ? el("p", { className: "cr-foot-note", textContent: "Only the newest 500 bills show here. Older ones are on each shop’s own page." }) : null].filter(Boolean);
+}
+
+/** Two figures over the bills: what is still to come in, and what has, month by month. */
+function billTotals({ el, money, bills }) {
+  const sum = (list) => { const totals = {}; for (const b of list) totals[b.currency] = (totals[b.currency] ?? 0) + b.totalCents; return totals; };
+  const say = (totals) => Object.entries(totals).map(([code, cents]) => money(cents, code)).join(" and ") || money(0, "CAD");
+  const unpaid = bills.filter((b) => b.state === "unpaid"), paid = bills.filter((b) => b.state === "paid");
+  const names = [...new Set(unpaid.map((b) => b.name))];
+  const months = new Map();
+  for (const b of paid) months.set(b.date.slice(0, 7), [...(months.get(b.date.slice(0, 7)) ?? []), b]);
+  const newest = [...months].slice(0, 4);
+  // Bars only when every bill is in one currency: two currencies can't share a scale.
+  const one = Object.keys(sum(paid)).length === 1;
+  return el("div", { className: "cr-cards" },
+    figureTile({ el }, { title: "Not paid yet", figure: say(sum(unpaid)), lead: unpaid.length ? `${plural(unpaid.length, "bill")}, for ${names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(names.length > 2 ? ", " : " and ")}.` : "Every bill is paid.", tint: unpaid.length ? "apricot" : "sky", art: "card" }),
+    figureTile({ el }, { title: "Paid so far", figure: say(sum(paid)), lead: paid.length ? null : "The first one shows here.", tint: "mint" },
+      one ? barLines({ el }, newest.map(([month, list]) => { const cents = list.reduce((n, b) => n + b.totalCents, 0); return { words: monthName(month), n: cents, end: money(cents, list[0].currency) }; }), { tint: "ink", label: "Paid, month by month" }) : null));
 }
 
 // ── Costs ──
 const gb = (n) => (n === null || n === undefined ? "Not measured yet" : n > 0 && n < 0.01 ? "under 0.01 GB" : `${Number(n.toFixed(2)).toLocaleString("en")} GB`);
 const count = (n) => (n === null || n === undefined ? "Not measured yet" : Number(n).toLocaleString("en"));
-/** What each shop used in one month, the dearest first; each row folds out to what it is made of. */
-export function renderUse({ el, money, report, siteOf, picker, onOpen }) {
-  const home = "CAD";
+const USE_TINTS = ["sky", "apricot", "lilac", "ink"];
+const usedCents = (r) => r.costCents ?? r.soFarCents ?? 0;
+const byUse = (shops) => [...shops].sort((a, b) => (b.costCents ?? b.soFarCents ?? -1) - (a.costCents ?? a.soFarCents ?? -1));
+/** The month in one figure, split between the shops: the four dearest by name, the rest together. */
+export function renderUseTotal({ el, money, report, picker }) {
   const name = monthName(report.month);
-  const list = [...report.shops].sort((a, b) => (b.costCents ?? b.soFarCents ?? -1) - (a.costCents ?? a.soFarCents ?? -1));
-  const lead = report.reconciled ? `${name} came to ${money(report.totals.costCents, home)}, shared out by what each shop used.`
-    : report.totals.soFarCents ? `${money(report.totals.soFarCents, home)} so far${report.totals.monthEndCents ? `, about ${money(report.totals.monthEndCents, home)} by the end of the month` : ""}.` : `Nothing measured in ${name} yet.`;
-  return board({ el }, { title: "What each shop used", aside: picker, lead },
+  const list = byUse(report.shops).filter((r) => usedCents(r) > 0);
+  const five = list.length <= 5 ? list : list.slice(0, 4);
+  const parts = five.map((r, i) => ({ words: r.pressName, n: usedCents(r), tint: USE_TINTS[i] ?? "paper" }));
+  if (list.length > five.length) parts.push({ words: `${list.length - five.length} more`, n: list.slice(five.length).reduce((sum, r) => sum + usedCents(r), 0), tint: "paper" });
+  const total = report.reconciled ? report.totals.costCents : report.totals.soFarCents;
+  const lead = report.reconciled ? "Shared out by what each shop used, and back on their next bills." : !total ? `Nothing measured in ${name} yet.` : report.totals.monthEndCents ? `About ${money(report.totals.monthEndCents, "CAD")} by the end of the month, all of it back on their next bills.` : "All of it goes back on their next bills.";
+  return figureTile({ el }, { title: report.reconciled ? name : `${name} so far`, aside: picker, figure: money(total ?? 0, "CAD"), lead, tint: "mint" }, parts.length ? split({ el }, parts, `${name}, split between ${list.length} shops`) : null);
+}
+/** What each shop used in one month, the dearest first; each row folds out to what it is made of. */
+export function renderUse({ el, money, report, siteOf, onOpen }) {
+  const home = "CAD";
+  const list = byUse(report.shops);
+  const top = Math.max(1, ...list.map((r) => Math.max(usedCents(r), r.costCents === null ? r.monthEndCents ?? 0 : 0)));
+  return board({ el }, { title: "What each shop used", aside: report.reconciled ? "At cost" : "So far, then by the end of the month" },
     list.length ? rows({ el }, list.map((r) => ({
       shop: { name: r.pressName, website: siteOf(r.shopId) }, title: r.pressName,
       sub: !r.measured ? "Nothing measured yet" : r.costCents === null && r.monthEndCents !== null ? `About ${money(r.monthEndCents, home)} by the end of the month` : null,
+      tag: r.measured ? el("div", { className: "cr-row-bar" }, bar({ el }, (usedCents(r) / top) * 100, { ghost: r.costCents === null && r.monthEndCents ? (r.monthEndCents / top) * 100 : null })) : null,
       end: r.costCents !== null ? money(r.costCents, home) : r.soFarCents !== null ? money(r.soFarCents, home) : "",
       more: r.measured ? [facts({ el }, [
         ["Visits and saves handled", count(r.invocations)], ["Pages and pictures sent", gb(r.egressGb)], r.fileGb ? ["Of that, files shoppers bought", gb(r.fileGb)] : null, ["Files kept", gb(r.storageGb)], ["Emails sent", count(r.emails)],
@@ -146,7 +177,7 @@ function openShop({ el }, shopId, onOpen) {
 
 /** Google's bill for the month: the total, any shop costing more than it pays, and what the rest is. */
 export function renderGoogle({ el, money, report, onOpen }) {
-  if (report.empty) return board({ el }, { title: "Google’s bill" }, nothing({ el }, "Not here yet", "It shows once Google has sent its first day of costs."));
+  if (report.empty) return noteTile({ el }, { mark: "clock", tint: "sky", title: "Google’s bill", words: "Shows here once Google has sent its first day of costs." });
   const losing = report.shops.filter((s) => s.losing);
   const own = report.shops.filter((s) => s.googleCents > 0);
   return board({ el }, { title: "Google’s bill", lead: "Everything the shops and Colophon run on, this month so far." },
@@ -160,12 +191,16 @@ export function renderGoogle({ el, money, report, onOpen }) {
 /** The helper's ceiling for all shops together. `onSave(cents)` keeps it. */
 export function renderCeiling({ el, money, report, onSave }) {
   const used = report.totals.helperCents ?? 0;
-  const input = el("input", { id: "helper-ceiling", className: "rp-input", type: "number", min: "0", step: "1", inputMode: "numeric", value: String(report.helperCeilingCents / 100) });
-  const save = el("button", { type: "submit", className: "rp-btn cr-outline", textContent: "Save" });
-  const form = el("form", { className: "cr-ceiling" }, el("label", { className: "rp-field", htmlFor: "helper-ceiling" }, el("span", { className: "rp-label", textContent: "The most it may cost a month, CA$" }), input), save);
+  const limit = report.helperCeilingCents;
+  const input = el("input", { id: "helper-ceiling", className: "rp-input", type: "number", min: "0", step: "1", inputMode: "numeric", value: String(limit / 100) });
+  const save = el("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "Save" });
+  const form = el("form", { className: "cr-ceiling", hidden: true }, el("label", { className: "rp-field", htmlFor: "helper-ceiling" }, el("span", { className: "rp-label", textContent: "The most it may cost a month, CA$" }), input), save);
   form.addEventListener("submit", async (event) => { event.preventDefault(); save.disabled = true; try { await onSave(Math.round(Number(input.value) * 100)); } finally { save.disabled = false; } });
-  return board({ el }, { title: "The shop helper", lead: `${money(used, "CAD")} used this month, all shops together. Past the limit it waits until next month.` },
-    el("div", { className: "cr-meter", role: "img", ariaLabel: `${money(used, "CAD")} of ${money(report.helperCeilingCents, "CAD")} used` }, el("i", { style: `width: ${report.helperCeilingCents ? Math.min(100, (used / report.helperCeilingCents) * 100) : 100}%` })), form);
+  const change = el("button", { type: "button", className: "rp-btn rp-btn-secondary", textContent: "Change the limit" });
+  change.addEventListener("click", () => { form.hidden = false; change.hidden = true; input.focus(); input.select(); });
+  return figureTile({ el }, { title: "The shop helper", figure: money(used, "CAD"), small: true, lead: `of ${money(limit, "CAD").replace(/\.00$/, "")} this month, all shops together`, aside: mark({ el }, "spark", "lilac") },
+    bar({ el }, limit ? Math.max(1.5, (used / limit) * 100) : 100, { tint: "lilac", label: `${money(used, "CAD")} of ${money(limit, "CAD")} used` }),
+    el("p", { className: "cr-foot-note", textContent: "At the limit it waits until next month." }), change, form);
 }
 
 // ── Tax ──
@@ -177,24 +212,31 @@ const STATES = "Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colora
 export const stateName = (code) => STATES.split(",").find((line) => line.endsWith(` ${code}`))?.slice(0, -3) ?? code;
 /** One line per place that taxes you: how far along its line the last 12 months of sales are. */
 export function renderTax({ el, money, data }) {
-  const line = ({ title, sub, total, limit, level, currency, next }) => el("li", { className: "cr-tax" },
+  const line = ({ title, sub, total, limit, level, currency, next, tint = "sky" }) => el("li", { className: "cr-tax" }, mark({ el }, "pin", level === "over" ? "alert" : level === "amber" ? "apricot" : tint),
     el("div", { className: "cr-row-words" }, el("h3", { textContent: title }), el("p", { textContent: next ? `${sub}. ${next}` : sub })),
     el("div", { className: "cr-tax-meter" }, el("div", { className: "cr-meter", ariaHidden: "true", dataset: { level: TAX[level][0] } }, el("i", { style: `width: ${total ? Math.min(100, Math.max(1.5, (total / limit) * 100)) : 0}%` })),
       el("p", { textContent: `${money(total, currency).replace(/\.\d\d$/, "")} of ${money(limit, currency).replace(/\.\d\d$/, "")}` })),
     el("span", { className: "cr-state" }, el("span", { className: "cr-dot", dataset: { tone: TAX[level][0] }, ariaHidden: "true" }), TAX[level][1]));
   const unknown = data.states.find((s) => s.state === "unknown");
   const states = data.states.filter((s) => s.state !== "unknown");
+  const places = [...data.lines.map((l) => ({ name: (TAX_NAMES[l.id] ?? [l.label])[0], part: l.limit ? l.total / l.limit : 0, level: l.state })), ...states.map((s) => ({ name: stateName(s.state), part: s.limit ? s.total / s.limit : 0, level: s.level }))].sort((a, b) => b.part - a.part);
+  const over = places.filter((p) => p.level === "over"), near = places.filter((p) => p.level === "amber");
+  const top = places[0];
   return [
+    top ? el("div", { className: "cr-tax-top" }, figureTile({ el }, {
+      title: over.length ? "Time to register" : near.length ? "Getting close" : "Nowhere to register yet", figure: `${top.part > 0 && top.part < 0.01 ? "Under 1" : Math.round(top.part * 100)}%`,
+      lead: over.length ? `${over.map((p) => p.name).join(", ")}: past the line.` : top.part ? `of the way there in the closest place, ${top.name}.` : "of the way there. Nothing sold yet that counts.",
+      tint: over.length ? "alert" : near.length ? "apricot" : "mint", art: "safe" })) : null,
     board({ el }, { title: "Canada", aside: "Last 12 months" }, el("ul", { className: "cr-tax-list" }, ...data.lines.map((l) => {
       const [title, sub] = TAX_NAMES[l.id] ?? [l.label, ""];
-      return line({ title, sub, total: l.total, limit: l.limit, level: l.state, currency: "CAD", next: TAX_NEXT[l.state] });
+      return line({ title, sub, tint: { qc: "lilac", bc: "mint" }[l.id], total: l.total, limit: l.limit, level: l.state, currency: "CAD", next: TAX_NEXT[l.state] });
     }))),
     board({ el }, { title: "United States", aside: "Last 12 months" },
       states.length ? el("ul", { className: "cr-tax-list" }, ...states.map((s) => line({ title: stateName(s.state), sub: "Sales to shops there", total: s.total, limit: s.limit, level: s.level, currency: "USD", next: s.level === "ok" ? null : "Check the state’s exact line in Stripe." })))
         : nothing({ el }, "No sales to US shops yet", "Each state shows here with its first sale."),
       unknown ? el("p", { className: "cr-foot-note", textContent: `${money(unknown.total, "USD")} more came from US shops whose state isn’t known yet.` }) : null),
     el("p", { className: "cr-foot-note", textContent: "Counts what shops paid Colophon, before tax. A guide to when to look, not tax advice." }),
-  ];
+  ].filter(Boolean);
 }
 
 // ── Prices and offers ──

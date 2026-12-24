@@ -2,6 +2,7 @@
 // board, and the shops that closed. Pure DOM through the `el` the page passes in; the words for a shop come from the
 // functions at the top, tested without a page (shopsUi.test.js).
 import { shopPicture } from "../shopPicture.js";
+import { board, rows } from "./rows.js";
 import { icon } from "./todayUi.js";
 
 const DAY = 86_400_000;
@@ -94,12 +95,12 @@ export function renderClosed({ el, shops, when, asWords }) {
     if (l?.stage === "closed") return `Closed${l.at ? ` on ${when(l.at)}` : ""}${l.deleteAfter ? `, kept until ${when(l.deleteAfter)}` : ""}`;
     return `Closed by you${shop.closed?.at ? ` on ${when(shop.closed.at)}` : ""}`;
   };
-  return el("ul", { className: "cr-tile cr-todo-list cr-closed-shops" }, ...shops.map((shop) => {
+  return board({ el }, { title: "Closed and closing" }, rows({ el }, shops.map((shop) => {
     const name = shop.pressName ?? shop.shopId;
-    return el("li", { className: "cr-todo-row" }, shopPicture({ name, website: shop.website, off: shop.leaving?.stage !== "closing" }),
-      el("div", { className: "cr-todo-words" }, el("h3", { className: "cr-todo-title", textContent: name }), el("p", { className: "cr-todo-why", textContent: (asWords ?? words)(shop) })),
-      el("a", { className: "rp-btn cr-todo-go cr-outline", href: `#shop/${encodeURIComponent(shop.shopId)}`, ariaLabel: `Open ${name}` }, el("span", { textContent: "Open" }), icon("chevron")));
-  }));
+    const closing = shop.leaving?.stage === "closing";
+    return { shop: { name, website: shop.website, off: !closing }, title: name, sub: (asWords ?? words)(shop), level: closing ? "warn" : "none", words: closing ? "Closing" : shop.leaving?.stage === "deleted" ? "Deleted" : "Closed",
+      action: el("a", { className: "rp-btn cr-outline cr-row-btn", href: `#shop/${encodeURIComponent(shop.shopId)}`, ariaLabel: `Open ${name}`, textContent: "Open" }) };
+  }), { label: "Closed shops" }));
 }
 
 // ── The Getting started board: four columns, a shop moving one to the right each time it gets further. ──

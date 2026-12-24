@@ -48,6 +48,7 @@ import { mediaKey } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
 import { placeholderImage } from "../features/site/constants";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
+import { roomForBar } from "../features/site/roomForBar";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
@@ -2326,6 +2327,19 @@ function cardSizes(book: any): string {
   return size ? size.values.slice(0, 8).join("\u2002") : "";
 }
 
+/** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
+function EmptyProductRow({ settings }: any) {
+  if (!inStudioPreview() || (window as any).__studioPreviewOnly) return null;
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        {settings.title && <h2 className="text-2xl tracking-tight" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        <p className="mt-3 text-sm fm-muted">No products here yet. Shoppers see this row once it has one.</p>
+      </div>
+    </section>
+  );
+}
+
 export function ProductShowcaseGridSection({ settings, books, onProductClick, enableAnimations }: any) {
   const sc = useSectionCopy();
   const design = useSectionDesign() || {};
@@ -2364,6 +2378,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
 
   const openBook = (book: any) => onProductClick?.(book);
 
+  if (!items.length && !lead) return <EmptyProductRow settings={settings} />;
   return (
     <section className={plain ? "fm-showcase-plain" : undefined} style={bgStyle(settings)}>
       <style>{`
@@ -2383,14 +2398,17 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                   </p>
                 )}
                 {settings.title && (
-                  <h2 className={plain ? "fm-plain-head" : "text-3xl md:text-4xl tracking-tight"} style={hStyle(settings)} data-theme-field="title">
+                  <h2 className={plain ? "fm-plain-head" : "text-3xl md:text-4xl tracking-tight"} style={hStyle(settings)} data-theme-field={settings.__standIn ? undefined : "title"}>
                     {settings.title}
                   </h2>
+                )}
+                {settings.__standIn && inStudioPreview() && !(window as any).__studioPreviewOnly && (
+                  <p className="mt-2 text-sm fm-muted">Your shop has nothing in “{settings.__standIn}” yet, so shoppers see your newest products here. Choose a shop category for this row to change it.</p>
                 )}
               </div>
               {settings.linkText && (
                 <a href={siteHref(settings.linkUrl || "/collections/all")} className="fm-showcase-link text-[13px] underline underline-offset-4 decoration-1 whitespace-nowrap">
-                  <span data-theme-field="linkText">{settings.linkText}</span>
+                  <span data-theme-field={settings.__standIn ? undefined : "linkText"}>{settings.linkText}</span>
                 </a>
               )}
             </div>
@@ -4911,6 +4929,7 @@ export function StickyAddToBagSection({ settings }: any) {
   return (
     <section aria-label={book.title} className={settings.showOnPhonesOnly ? "lg:hidden" : ""}>
       <div
+        ref={show ? roomForBar : undefined}
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 transition-transform duration-300 ${show ? "translate-y-0" : "translate-y-full"}`}
         style={{ background: "var(--bg-color, Canvas)", ...bgStyle(settings) }}
         aria-hidden={!show || undefined}

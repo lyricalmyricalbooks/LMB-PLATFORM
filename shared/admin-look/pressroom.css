@@ -1284,6 +1284,8 @@ div.rp-listcard-main { cursor: default; }
   .rp-status-btn svg { display: none; }
   .rp-status-menu { right: auto; left: 50%; transform: translateX(-50%); position: fixed; top: calc(var(--rp-topbar-h) + 6px); }
 }
+/* A tablet's bar is tight and has no keys to press. */
+@media (max-width: 1023px) { .rp .rp-search-kbd { display: none; } .rp:not(.studio-editor) .rp-search-box .rp-search .rp-input { padding-right: 12px; text-overflow: ellipsis; } }
 @media (pointer: coarse) { .rp-status-btn { min-height: var(--rp-touch); } .rp .rp-search-kbd { display: none; } }
 /* Alerts above every page: urgent first, glyph + word, close button; past two they fold. */
 .rp-alerts { display: grid; gap: 8px; margin-bottom: var(--rp-space-5); }
@@ -2009,8 +2011,10 @@ div.rp-listcard-main { cursor: default; }
 .rp-store-menu { left: 0; right: 0; min-width: 0; width: auto; border-radius: 18px; }
 .rp-store-menu a.rp-menu-item { text-decoration: none; }
 
-/* Top bar "Open to shoppers · N steps" while the shop is private: one word where the bar is tight. */
+/* Top bar "Open to shoppers · N steps" while the shop is private: "Open shop" where the bar is tight, and as tall as the
+   buttons beside it. */
 .rp-open-shop-short { display: none; }
+.rp:not(.studio-editor) .rp-topbar-actions .rp-open-shop .rp-btn-primary { height: 40px; min-height: 40px; padding: 0 18px; white-space: nowrap; }
 @media (max-width: 1100px) {
   .rp-topbar-actions .rp-open-shop .rp-btn-primary { width: auto; padding: 0 14px; }
   .rp-open-shop-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -953,13 +953,11 @@ Plan https://claude.ai/artifact/RAGCAzCvap1KAaXtWr1Jnj. `starter-gallery`, `star
 
 ## Starter library on the platform site (25 November 2026, round three phase 2b)
 
-`/demo/starters/` (all offered starters, filters Things to sell / Appointments and classes / Books and prints) and
-`/demo/starters/<id>` (live desktop and phone frames, the style picker, Use this starter, See it live), drawn by
-`src/demoShop/libraryPage.ts` (plain DOM, Colophon look) from `src/demoShop/starterLibrary.ts` (data and rules; a new
-starter needs a `STARTER_INFO` entry, its test fails otherwise). The demo page routes by address (`libraryRoute`); frames
-carry `frame=1` so the sample bar stays out. The list follows the control room through the public
-`GET /api/starters/offered` (control-room/starterSites.js `starterSitesPublicRoutes`); if it can't be read in 2.5 s the
-ready starters show. The front page's "See one live" row links to All starters.
+`/demo/starters/<id>` is one website's own page, drawn by `src/demoShop/libraryPage.ts` from `src/demoShop/starterLibrary.ts`
+(data and rules; a new starter needs a `STARTER_INFO` entry, its test fails otherwise). Its look and the end of the old list:
+`studio/2026-12-24-one-websites-own-page.md`. The demo page routes by address (`libraryRoute`); frames carry `frame=1` so the
+sample bar stays out. What is offered follows the control room through the public `GET /api/starters/offered`
+(control-room/starterSites.js `starterSitesPublicRoutes`); if it can't be read in 2.5 s the ready starters show.
 
 ## Make it yours (25 November 2026, round three phase 3)
 

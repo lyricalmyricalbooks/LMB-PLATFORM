@@ -110,6 +110,7 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
 import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, titleFitSize } from "./productPageStyle";
+import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
 
@@ -2181,6 +2182,7 @@ export default function BookDetail() {
         {/* ── Sticky add-to-bag bar ── */}
         {stickyBar && book && !isOutOfStock && !isComingSoon && buyGone && (
           <div
+            ref={roomForBar}
             className={`fm-pdp-sticky${stickyPhoneOnly ? " fm-pdp-sticky-phone" : ""}`}
             role="region"
             aria-label={book.title}

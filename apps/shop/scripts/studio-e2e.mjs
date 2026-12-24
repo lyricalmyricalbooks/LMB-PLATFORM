@@ -1524,6 +1524,8 @@ await check("Add shows the shop's own page in its pictures, and a part arrives a
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   const library = page.locator("[data-studio-library]");
+  // Until a picture is ready its drawing holds no photo: a sample one looked like someone else's shop.
+  if (await library.locator(".studio-section-thumb image").count()) throw new Error("the drawings show sample photos");
   await library.getByRole("textbox", { name: "Find a part" }).fill("praise");
   const item = library.locator("[data-library-type=PraiseQuotesSection]");
   await item.scrollIntoViewIfNeeded();
@@ -1865,6 +1867,22 @@ await check("Products on the shop page: pieces move, hide and get added, cards c
     throw new Error(`cards not saved: ${JSON.stringify([look.cardPriceLayout, look.imageAspectRatio, look.productColumnsDesktop, look.showCatalogControls])}`);
 }, "#designer?t=storefront");
 
+await check("the bar that follows a shopper leaves room below the page, so its last line can be read", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = previewFrame(page), end = () => frame.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await frame.locator("footer").first().waitFor({ timeout: 15000 });
+  await frame.locator(".fm-pdp-card, .fm-pdp-buy").first().waitFor({ timeout: 15000 });
+  // The page may still be growing: scroll until the bar is there, then to the new end.
+  for (let i = 0; i < 20 && !(await frame.locator(".fm-pdp-sticky").count()); i++) { await end(); await page.waitForTimeout(400); }
+  await frame.locator(".fm-pdp-sticky").waitFor({ timeout: 2000 });
+  await frame.waitForFunction(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    const bar = document.querySelector(".fm-pdp-sticky").getBoundingClientRect(), foot = [...document.querySelectorAll("footer")].at(-1).getBoundingClientRect();
+    return bar.height > 40 && foot.bottom <= bar.top + 1;
+  }, undefined, { timeout: 5000 }).catch(() => { throw new Error("the bar covers the end of the page"); });
+  if (shots) await page.screenshot({ path: `${shots}/room-for-bar.png` });
+}, "?starter=starter-warehouse&starterPages=1#designer?tab=sections&t=productPage");
+
 await check("Products on the shop page: each of the four layouts draws the cards its own way", desktop, async page => {
   await openProducts(page);
   const frame = previewFrame(page);
@@ -1880,6 +1898,12 @@ await check("Products on the shop page: each of the four layouts draws the cards
     }, layout, { timeout: 8000 }).catch(() => { throw new Error(`${layout}: the cards are in the wrong place`); });
     if (shots) await page.screenshot({ path: `${shots}/shop-layout-${layout}.png` });
   }
+  // A list keeps photos small: the cards say so and lead out, instead of showing nothing about size.
+  await page.locator("[data-shop-layout-choice=list]").click();
+  await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  await page.getByText("Photos stay small in a list.").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Show a grid" }).click();
+  await page.locator("[data-studio-pills=row]").waitFor({ timeout: 5000 });
 }, "#designer?t=storefront");
 
 await check("a section goes above the products and shows on the shop page, on category pages, or on both", desktop, async page => {

@@ -33,7 +33,7 @@ import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
 import { currentStorefrontData, fetchStorefrontDataFile } from "./storefrontDataFile";
 import { inThemePreview, loadThemePreview } from "./themePreview";
-import { withShopStartFor } from "../../admin/sells";
+import { withShopStartFor, withShopWordsFor } from "../../admin/sells";
 import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
 import { setProductSells } from "../../lib/productHref";
@@ -340,7 +340,9 @@ export function useSiteData() {
  */
 export function readCachedDesign(): Record<string, any> {
   const previewDesign = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
-  const design = (previewDesign || readSiteCache()?.settings?.design) as Record<string, any> | undefined;
+  const settings = readSiteCache()?.settings as Record<string, any> | undefined;
+  // In the same words as the pages around it: the shop's own name, and what it sells now.
+  const design = (previewDesign ? withShopWordsFor(previewDesign) : settings?.design && withShopStartFor(settings, shopProfile.name).design) as Record<string, any> | undefined;
   const base = design && typeof design === "object" ? design : RISO_NOIR_TOKENS;
   return withRisoNoirDefault(base) || RISO_NOIR_TOKENS;
 }
@@ -361,7 +363,7 @@ export function useLiveDesign(): Record<string, any> {
   }, []);
   useEffect(() => {
     if (!isPreviewUrl()) return;
-    const stop = subscribePreview((preview) => setDesign(withRisoNoirDefault(preview.design) || preview.design));
+    const stop = subscribePreview((preview) => setDesign(withRisoNoirDefault(withShopWordsFor(preview.design)) || preview.design));
     // A snapshot that arrived between the first render and this effect is already on window.
     setDesign(readCachedDesign());
     return stop;

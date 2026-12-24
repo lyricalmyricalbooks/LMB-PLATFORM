@@ -56,8 +56,6 @@ const WRITTEN: Record<string, string> = {
   historyBody: "{name} is an independent shop. We make and choose every piece with care, from the first idea to the parcel at your door.",
   historySubtext: "Independent, small-batch and made to last.",
   loadingSub: "Shop / new arrivals",
-  ucTag: "Workshop is busy",
-  ucFootnote: "{name} — made with care",
   secondaryNavigationAria: "Shop information",
   collectionIntroPublications: "Everything from {name} in one place.",
   collectionIntroBooks: "",
@@ -142,14 +140,24 @@ export function withStarterWords<T extends Record<string, any>>(design: T, answe
   return { ...design, copy: { ...words, ...(design?.copy || {}) } };
 }
 
+/** Starter words of ours that a design may still carry, replaced on 24 December 2026: they read as today's words. */
+const RETIRED: Record<string, string> = { ucTag: "Workshop is busy", ucFootnote: "{name} — made with care" };
+const withoutRetired = <T extends Record<string, any>>(design: T): T => {
+  const copy = design.copy;
+  if (!copy || typeof copy !== "object" || !Object.keys(RETIRED).some(key => copy[key] === RETIRED[key])) return design;
+  return { ...design, copy: Object.fromEntries(Object.entries(copy).filter(([key, text]) => RETIRED[key] !== text)) };
+};
+
 /**
  * The design shoppers read, in the words of what the shop sells now (settings/website `sells`, which the server copies
  * from Settings › What you sell and the sign-up answer). A shop that sells something else gets the starter words under
  * its own; a shop that sells books again drops the starter words an earlier answer left (they are ours, not the
  * owner's: a word the owner changed is kept). No answer (an older shop the server hasn't copied yet) changes nothing.
  */
-export function withShopWordsFor<T extends Record<string, any> | null | undefined>(design: T, answer?: string | null): T {
-  if (!design || !answer) return design;
+export function withShopWordsFor<T extends Record<string, any> | null | undefined>(saved: T, answer?: string | null): T {
+  if (!saved) return saved;
+  const design = withoutRetired(saved as Record<string, any>) as T & object;
+  if (!answer) return design;
   if (!sellsBooks(answer)) return withStarterWords(design as Record<string, any>, answer) as T;
   const copy = (design as Record<string, any>).copy;
   if (!copy || typeof copy !== "object") return design;

@@ -62,6 +62,14 @@ async function services(ctx) {
   return Promise.all(snap.docs.map(async (d) => ({ id: d.id, ...(await ctx.read(`bookingServices/${d.id}`)).data })));
 }
 
+const wordsOf = (name) => lower(name).split(/[^\p{L}]+/u).map((word) => word.replace(/s$/, "")).filter((word) => word.length > 2 && !["pack", "bundle", "visit", "session", "service", "test", "the", "for", "and", "off"].includes(word));
+/** The one service a pack's name is about: "Pack of 5 haircuts" is for "Test cut". Null when none fits, or two fit as well. */
+function packFor(all, name) {
+  const said = wordsOf(name);
+  const scored = all.map((s) => ({ s, fits: (lower(name).includes(lower(s.name)) ? 100 + s.name.length : 0) + wordsOf(s.name).filter((word) => said.some((w) => w.includes(word) || word.includes(w))).length })).sort((a, b) => b.fits - a.fits);
+  return scored[0]?.fits && scored[0].fits !== scored[1]?.fits ? scored[0].s : null;
+}
+
 async function serviceAdd(ctx, request) {
   const all = await services(ctx);
   // The first service also switches the website's "Book a time" link on, which is the Bookings page's to do.
@@ -69,7 +77,9 @@ async function serviceAdd(ctx, request) {
   if (all.length >= MAX_SERVICES) refuse(`A shop can have up to ${MAX_SERVICES} services.`);
   const name = text(request.name, 80);
   // A pack is part of its service: "Cut, pack of 5" beside "Cut" goes on Cut, or a client would find two of them.
-  const visits = given(request.pack_visits) && all.filter((s) => lower(name) === lower(s.name) || (/\bpack\b/i.test(name) && lower(name).includes(lower(s.name)))).sort((a, b) => b.name.length - a.name.length)[0];
+  const pack = given(request.pack_visits) && /\b(pack|bundle)\b/i.test(name);
+  const visits = given(request.pack_visits) && (all.find((s) => lower(name) === lower(s.name)) || (pack && packFor(all, name)));
+  if (pack && !visits) refuse(`Which service is the pack for? You have ${listed(all.map((s) => text(s.name, 80)))}.`);
   if (visits) return serviceChange(ctx, { service: visits.id, pack_visits: request.pack_visits, pack_price: given(request.pack_price) ? request.pack_price : request.price, pack_days: request.pack_days });
   if (all.some((s) => lower(s.name) === lower(name))) refuse(`You already have a service called ${name}.`);
   const price = given(request.price) ? money(request.price) : null;

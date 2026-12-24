@@ -155,6 +155,22 @@ export function sectionBookQuery(settings: any, categories?: any[]): BookQuery {
   };
 }
 
+/** Sections that put the shop's products on a page. */
+const PRODUCT_ROWS = new Set(["ProductShowcaseGridSection", "ProductGridHeaderSection", "ProductCoverCarouselSection"]);
+
+/**
+ * A website's rows ask for its sample shop's categories ("Candles"), which the shop that chose it may not have. When that
+ * leaves the home page with none of the shop's products, its first row shows the newest ones until a category matches.
+ * `__standIn` carries the category it was waiting for, so Studio can say so.
+ */
+export function withProductsOnHome(sections: any[], books: any[] | null | undefined, categories: any[] | undefined, words: { title: string; link: string }): any[] {
+  if (!books?.length) return sections;
+  const rows = sections.filter((s) => PRODUCT_ROWS.has(s.type));
+  const waiting = rows.find((s) => s.type === "ProductShowcaseGridSection" && s.settings?.productSource === "category");
+  if (!waiting || rows.some((s) => selectBooks(books, sectionBookQuery(s.settings, categories)).length)) return sections;
+  return sections.map((s) => (s !== waiting ? s : { ...s, settings: { ...s.settings, productSource: "newest", productCategory: "", productSort: "", eyebrow: "", title: words.title, linkText: words.link, linkUrl: "/collections/all", __standIn: s.settings.productCategory } }));
+}
+
 /** Featured product: the saved book id, else its slug (or an id the picker saved there), else the first book. */
 export function pickBook<T = any>(books: T[] | null | undefined, settings: { productId?: string; productSlug?: string } = {}): T | undefined {
   const list = (books || []) as any[];

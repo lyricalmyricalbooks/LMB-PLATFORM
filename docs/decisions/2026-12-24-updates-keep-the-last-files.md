@@ -9,5 +9,6 @@ shops there are, the longer it lasts.
 last build's files go out beside the new ones, one generation only. A deploy clears Google's copies, so one is
 enough. It never stops a release. The first update after this one only writes the list; the guard works from the second.
 
-**Also.** The release check knew a home page only by its product cards. Websites that lead with words and links to
-collections have none, so a healthy shop stopped the update. It now also accepts a visible link into the shop.
+**Also.** The release check knew a home page only by its product cards. A home page without any (a shop with no products yet, or
+one an owner built from words and links) is healthy too, so the check now also accepts a visible link into the shop. The
+candle website on Test Press US showed none for another reason: its rows asked for categories that shop doesn't have (#1565).

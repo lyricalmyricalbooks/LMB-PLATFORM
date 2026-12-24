@@ -118,7 +118,7 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
   bookings. The small picker model left those out. Add a word there before writing longer rules.
 - A goal needs a day the owner gave (`DAY_SAID`). A sale that is already on by then is left out of a goal's plan.
 - Tracking for a parcel not marked as sent becomes sending it, which also needs a yes from someone who may send.
-- To try a few asks cheaply: Actions, "Shop helper test", `only` (words split by `|`). Only a full run counts as a pass.
+- To try a few asks cheaply: Actions, "Shop helper test", `only` (words split by `|`). Only a full run counts as a pass. Every run needs the owner's yes first (24 December 2026).
 - **At a loss, once more.** An answer with no action, no product or "I can't" is asked again once with every part spelled out (`atALoss` in `shopAsk.js`). It costs one longer question, so better `HINTS` come first.
 - **Days without a year** are the next one (`nextTime`): only days that have to be ahead, only when more than half a year past, never when the owner typed a year.
 - **Store credit makes a card.** `giftcard.balance` is only for a card the owner names. Don't accept a top-up in `askTasks.mjs`: a customer without a card would get nothing.
