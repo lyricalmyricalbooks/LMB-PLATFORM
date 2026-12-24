@@ -26,6 +26,7 @@ import { chitChatsNote } from "../control-room/chitChatsNote.js";
 import { controlRoomPeople } from "../control-room/people.js";
 import { NOT_CONNECTED, NotConnected, notConnectedFn } from "./notConnected.js";
 import { runConnectionCheck } from "../control-room/connectionsDesk.js";
+import { askForDrill } from "../services/health/drillRequest.js";
 import { isCronDue } from "./schedules.js";
 
 const quiet = () => {};
@@ -98,7 +99,8 @@ export const RUNNERS = Object.freeze({
   "weekly-summary": ({ parts }) => async ({ byHand = false } = {}) => weeklySummary({ byHand, registry: parts.registry, email: parts.email, to: ownerOf(parts.env), settings: await parts.live(), shopData: parts.shopData ?? null, now: parts.now }),
   "switch-note": ({ parts }) => () => switchNote({ registry: parts.registry, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
   "chitchats-note": ({ parts }) => () => chitChatsNote({ stores: parts.chitchatsStores, registry: parts.registry, email: parts.email, to: ownerOf(parts.env), now: parts.now }),
-  "restore-drill": ({ parts }) => () => health(parts, "drill"),
+  // Only asked for here: it needs to make and remove a database, which the server's account may not (drillRequest.js).
+  "restore-drill": ({ parts }) => () => askForDrill({ state: parts.platformState, now: parts.now }),
 });
 
 /**

@@ -3967,10 +3967,10 @@ async function loadBackups() {
     fill(host, ...renderBackups({
       el, data, siteOf, onOpen: inspectShop,
       onTry: async () => {
-        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It can run once a month for each shop.", { yes: "Try one" }))) return;
+        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It starts within a few hours and costs a few cents.", { yes: "Try one" }))) return;
         try {
           const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
-          status.textContent = run.ok ? "Done. The page shows what it found." : run.error || run.summary || "It didn’t work.";
+          status.textContent = run.ok ? "Asked for. The answer shows here once it’s done." : run.error || run.summary || "It didn’t work.";
           await loadBackups();
         } catch (failure) { status.textContent = failure.message; }
       },

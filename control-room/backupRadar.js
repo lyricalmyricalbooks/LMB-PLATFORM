@@ -1,13 +1,15 @@
 // Nightly backup status and monthly restore-drill compliance radar (P2).
 
 import { BACKUP_MAX_HOURS } from "../services/health/checks.js";
+import { drillOnItsWay } from "../services/health/drillRequest.js";
+import { drillMonth } from "../services/health/restoreDrill.js";
 import { appsOf } from "../setup/later-steps.js";
 
 export const STALE_BACKUP_HOURS = BACKUP_MAX_HOURS;
 const HOUR_MS = 3_600_000;
 
 /** Summarizes backup freshness and monthly restore-drill status across live non-deleted shops. */
-export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
+export function summarizeBackupRadar({ rows = [], drillRequest = null, now = new Date() } = {}) {
   const nowMs = now.getTime();
   const shops = [];
   let lastDrill = null;
@@ -63,8 +65,12 @@ export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
   const rank = (s) => (!s.backupOk ? 0 : s.drillOk === false ? 1 : !s.drillAt ? 2 : 3);
   shops.sort((a, b) => rank(a) - rank(b) || a.pressName.localeCompare(b.pressName));
 
+  const passed = shops.filter((s) => s.drillOk).map((s) => drillMonth(new Date(s.drillAt)));
   return {
     lastDrill,
+    // Asked for and not back yet, or already passed this month (one a month is enough): no button then.
+    drillAsked: drillOnItsWay(drillRequest, { lastAt: lastDrill?.at, now }),
+    drillDone: passed.includes(drillMonth(now)),
     asOf: now.toISOString(),
     maxHours: STALE_BACKUP_HOURS,
     counts: {

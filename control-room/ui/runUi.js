@@ -337,7 +337,9 @@ export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const last = data.lastDrill;
   const proof = board({ el }, { title: "Does a copy really open?" },
     para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${last.pressName}’s copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
-    el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
+    data.drillAsked ? para({ el }, "A new try is on its way. It starts by itself within a few hours, and the answer shows here.")
+      : data.drillDone ? para({ el }, "The next one opens on the 1st.")
+        : el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
   if (!data.shops.length) return [blank({ el }, { art: "boxes", tint: "apricot", title: "No open shops to copy yet", words: "Each one is copied from its first night." })];
   const wrong = (s) => !s.backupOk || s.drillOk === false;
   const shops = [...data.shops].sort((a, b) => wrong(b) - wrong(a) || Boolean(a.testShop) - Boolean(b.testShop) || a.pressName.localeCompare(b.pressName));

@@ -65,6 +65,19 @@ test("P2: summarizeBackupRadar tracks fresh, stale, and restore-drill history", 
   assert.equal(out.shops[0].shopId, "stale");
 });
 
+test("the backups page knows when a try is on its way, and when this month's is done", () => {
+  const now = new Date("2026-12-24T20:00:00Z");
+  const rows = (at, ok) => [{ shopId: "a", pressName: "A", status: "live", restoreDrill: { at, ok } }];
+  const look = (row, drillRequest = null) => { const { drillAsked, drillDone } = summarizeBackupRadar({ now, rows: row, drillRequest }); return [drillAsked, drillDone]; };
+  const failed = rows("2026-12-01T09:00:00Z", false);
+  assert.deepEqual(look(failed), [false, false], "a failed one can be tried again");
+  assert.deepEqual(look(failed, { id: "r", at: "2026-12-24T19:00:00Z", state: "waiting" }), [true, false]);
+  assert.deepEqual(look(failed, { id: "r", at: "2026-12-24T19:00:00Z", state: "started", startedAt: "2026-12-24T19:30:00Z" }), [true, false]);
+  assert.deepEqual(look(failed, { id: "r", at: "2026-12-24T09:00:00Z", state: "started", startedAt: "2026-12-24T10:00:00Z" }), [false, false], "one that never reported back frees the button");
+  assert.deepEqual(look(rows("2026-12-24T19:40:00Z", true), { id: "r", at: "2026-12-24T19:00:00Z", state: "started", startedAt: "2026-12-24T19:30:00Z" }), [false, true]);
+  assert.deepEqual(look(rows("2026-11-01T09:00:00Z", true)), [false, false]);
+});
+
 test("P3: summarizeDeliverability computes 7-day rates and ranks paused/at-risk shops first", async () => {
   const out = await summarizeDeliverability({
     rows: [
