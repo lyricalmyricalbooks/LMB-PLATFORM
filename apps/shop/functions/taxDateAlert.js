@@ -47,7 +47,9 @@ async function sendTaxDateReminders({ db, readTaxCenter, country, now, send, lin
   const websiteSnap = await db.collection("settings").doc("website").get();
   const salesTax = salesTaxSetupOf(websiteSnap.exists ? websiteSnap.data() : {});
   if (!taxCenter && !salesTax?.registered) return 0;
-  const near = taxDates({ country: country === "US" ? "US" : "CA", taxCenter, salesTax, now });
+  // Someone paid royalties or for their work needs a year-end slip (yearSlips.ts); makers paid only for goods don't.
+  const slips = Object.values(taxCenter?.makers || {}).some((m) => m?.kind === "royalty" || m?.kind === "work");
+  const near = taxDates({ country: country === "US" ? "US" : "CA", taxCenter, salesTax, slips, now });
   if (!near.some((d) => d.daysLeft >= 0 && d.daysLeft <= 7)) return 0;
   const ref = db.collection("systemStatus").doc("taxDates");
   const snap = await ref.get();

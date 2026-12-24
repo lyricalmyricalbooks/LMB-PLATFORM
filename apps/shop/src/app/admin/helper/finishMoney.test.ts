@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { assembleParts, stitchState } from "@stockroom/merge-state.js";
 import { MemoryStockroom } from "../stockroom/stockroomMemory";
 
-const { it: world } = vi.hoisted(() => ({ it: { sells: "books", orders: [] as any[], settings: {} as any } }));
-vi.mock("../api", () => ({ adminApi: { getAllBooks: async () => [], getSettings: async () => world.settings, getFirstWeek: async () => ({ sells: world.sells }) } }));
+const { it: world } = vi.hoisted(() => ({ it: { sells: "books", orders: [] as any[], settings: {} as any, turnedOn: null as unknown } }));
+vi.mock("../api", () => ({ adminApi: { getAllBooks: async () => [], getSettings: async () => world.settings, getFirstWeek: async () => ({ sells: world.sells }), updateFirstWeek: async (change: unknown) => { world.turnedOn = change; } } }));
 vi.mock("../ordersCache", () => ({ getOrdersCached: async () => world.orders, invalidateOrders: () => {} }));
 vi.mock("../../lib/reviews", () => ({ reviewsApi: {} }));
 vi.mock("../messagesApi", () => ({ messagesData: {} }));
@@ -170,13 +170,13 @@ describe("the cards for the books", () => {
     await off.yes(); expect(state("mug").stock).toBe(95); expect(costs().some((e: any) => e.inventoryAdjustment)).toBe(true);
     expect((await ask("stock.write_down", { product: "mug", how_many: 500, thrown_away: "yes", why: "Fire", proof: "Photos" })).saw.stop).toBeTruthy();
   });
-  it("settles an author's whole share, never another amount, and only in a shop with books", async () => {
+  it("settles an author's whole share, never another amount, in any kind of shop", async () => {
     const c = await ask("share.paid", { who: "ada lovelace" });
     expect(c.saw.stop).toBeUndefined(); expect(c.row("You paid them")).toMatch(/20\.00/);
     expect((await ask("share.paid", { who: "ada lovelace", amount: 5 })).saw.stop).toMatch(/comes to .*20\.00/);
     await c.yes(); expect((await ask("share.paid", { who: "night zine" })).saw.stop).toContain("settled already");
     await c.undo(); expect((await ask("share.paid", { who: "night zine" })).saw.stop).toBeUndefined();
-    world.sells = "clothing"; expect((await ask("share.paid", { who: "ada" })).saw.stop).toContain("sells books");
+    world.sells = "clothing"; expect((await ask("share.paid", { who: "ada" })).saw.stop).toBeUndefined();
   });
   it("sets what someone gets of each sale, and puts the old share back", async () => {
     const c = await ask("share.set", { product: "night zine", percent: "12.5%", who: "Bo Diaz" });
@@ -186,7 +186,8 @@ describe("the cards for the books", () => {
     expect((await ask("share.set", { product: "night zine", percent: 12.5 })).saw.stop).toContain("already");
     await c.undo(); expect(book()).toEqual({ ...was, author: was.author ?? "", profitTiers: was.profitTiers ?? [] });
     await expect(ask("share.set", { product: "night zine" })).rejects.toThrow("percentage");
-    world.sells = "clothing"; expect((await ask("share.set", { product: "night zine", percent: 10, who: "Bo" })).saw.stop).toContain("sells books");
+    world.sells = "clothing"; const other = await ask("share.set", { product: "night zine", percent: 10, who: "Bo" });
+    expect(world.turnedOn).toBeNull(); await other.yes(); expect(world.turnedOn).toEqual({ sellsMakers: true });
   });
   it("shows every view the chat can ask for, with nothing to say yes to", async () => {
     expect(Object.keys(VIEWS)).toEqual(money.VIEWS);

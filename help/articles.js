@@ -554,6 +554,30 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "pay-makers",
+    topic: "Selling",
+    question: "How do I pay the people whose work I sell?",
+    answer: [
+      "Open Shares and royalties under Tax & Bookkeeping. If you can't see it, turn on Other people's work in Settings › Your shop, under What you offer. Press Add a maker, pick what they made and say what part of each sale is theirs.",
+      "The page then keeps count of what each person earned and what you owe. Send the money the way you usually do, press Pay, and write down the day. The payment goes into your records as a cost by itself. Press Send statements to email everyone what sold and what is owed. Nothing about your buyers is in it.",
+      "At the end of the year, press See the slips. It says who needs a tax slip, which box the amount goes in and whose address is missing. You fill in the slip on the tax office's own site. Tax numbers are never kept in the app.",
+    ],
+    where: ["Tax & Bookkeeping › Shares and royalties", "Settings › Your shop"],
+    plans: ["shop"],
+  },
+  {
+    id: "reports-and-tax-pack",
+    topic: "Selling",
+    question: "Where are my reports, and what is the tax pack?",
+    answer: [
+      "Open Reports under Tax & Bookkeeping and pick one from the list, such as Profit and loss, What you own and owe, or Full ledger. It opens on the page. Press Print or Spreadsheet to take it with you, and pick another year at the top.",
+      "Get the tax pack puts the whole year in one file: every report, every sale and cost, your sales tax returns, and each receipt named by its date and amount. The window first tells you what is missing, such as costs without a receipt.",
+      "Someone with the Accountant role in Settings › Team sees the main reports too, as they stood the last time you opened this page. They can read and download, never change.",
+    ],
+    where: ["Tax & Bookkeeping › Reports", "Settings › Team"],
+    plans: ["shop"],
+  },
+  {
     id: "sales-tax-states",
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",

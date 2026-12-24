@@ -8,14 +8,14 @@ import { adminApi } from "./api";
 import { currentSells } from "./sells";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { inventoryLinkApi } from "./inventoryLinkApi";
-import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT } from "./shopWords";
+import { SELLS_CHANGED_EVENT, SELLS_MAKERS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT } from "./shopWords";
 import { SecondaryButton, SectionCard, TextField, Toggle, useConfirm } from "./riso/components";
 import { ChangeShopTypeDialog } from "./ChangeShopTypeDialog";
 import { shopTypeData } from "./shopTypeApi";
 import { switchBackOf, switchBackUntil, switchBackWrite, typeName } from "./shopTypeChange";
 import { FormField } from "./riso/FormKit";
 import {
-  BookOpen, Check, Coffee, Disc3, Download, Flower2, Footprints, Gem, House, Package, Palette, PawPrint, Plus, Scissors, Shirt, ShoppingBag, SmilePlus, Smartphone, ToyBrick, X,
+  BookOpen, HandCoins, Check, Coffee, Disc3, Download, Flower2, Footprints, Gem, House, Package, Palette, PawPrint, Plus, Scissors, Shirt, ShoppingBag, SmilePlus, Smartphone, ToyBrick, X,
   type LucideIcon,
 } from "lucide-react";
 import { TYPE_GROUPS, sellsGroups, typeById, type TypeGroupId } from "../../shared/productTypes";
@@ -202,6 +202,7 @@ export function WhatYouSellCard({ bare }: { bare?: boolean } = {}) {
       setDoc({ ...(doc ?? {}), ...change } as FirstWeekDoc);
       if (change.sells) { setJustSaved(true); window.dispatchEvent(new CustomEvent(SELLS_CHANGED_EVENT, { detail: change.sells })); }
       if (change.sellsProducts !== undefined) window.dispatchEvent(new CustomEvent(SELLS_PRODUCTS_CHANGED_EVENT, { detail: change.sellsProducts }));
+      if (change.sellsMakers !== undefined) window.dispatchEvent(new CustomEvent(SELLS_MAKERS_CHANGED_EVENT, { detail: change.sellsMakers }));
       if (change.leadSide) window.dispatchEvent(new CustomEvent(LEAD_SIDE_CHANGED_EVENT, { detail: change.leadSide }));
       toast.success(done);
     } catch {
@@ -279,6 +280,15 @@ export function WhatYouSellCard({ bare }: { bare?: boolean } = {}) {
           <span className="rp-hint" style={{ margin: 0 }}>Authors, ISBNs and royalties. Only shops that sell books see this.</span>
         </span>
         <Toggle label={bookTools ? "On" : "Off"} checked={bookTools} disabled={!!busy} onChange={(on) => { void setBookTools(on); }} />
+      </div>
+    )}
+    {!bookTools && (
+      <div data-makers-switch style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", padding: "14px 16px", border: "1px solid var(--rp-border)", borderRadius: "var(--rp-radius-lg)" }}>
+        <span style={{ display: "grid", gap: 2 }}>
+          <strong style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}><HandCoins size={16} aria-hidden />Other people's work</strong>
+          <span className="rp-hint" style={{ margin: 0 }}>Makers, artists or consignors who get a share of each sale. Adds a Shares tab to Tax &amp; Bookkeeping.</span>
+        </span>
+        <Toggle label={doc?.sellsMakers ? "On" : "Off"} checked={!!doc?.sellsMakers} disabled={!!busy} onChange={(on) => { void save("makers", { sellsMakers: on }, on ? "Shares is in Tax & Bookkeeping now." : "Shares is out of your menu. Nothing was deleted."); }} />
       </div>
     )}
     {type !== "services" && <OwnTypesList />}

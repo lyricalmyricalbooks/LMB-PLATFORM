@@ -132,8 +132,12 @@ export function busyRecords(records: any): any {
     const at = books.find((b) => b.id === id) as any;
     if (!at) continue;
     Object.assign(at, { author, productionCost: 0, profitTiers: [{ revenueUpTo: null, artistPct }] });
-    states[id].artistPayouts = (i > 2 ? [2600] : [90, 160, 130, 210].slice(i % 2)).map((n, k) => ({ id: `pay${i}${k}`, date: day(40 + (3 - k) * 365), amount: n, settlement: { heldSales: [], expenses: [], cur: code, priorPayoutIds: Array.from({ length: k }, (_, j) => `pay${i}${j}`), balance: { direction: "to-artist", amount: n } } }));
+    states[id].artistPayouts = (i > 2 ? [2600] : [90, 160, 130, 210].slice(i % 2)).map((n, k, all) => ({ id: `pay${i}${k}`, date: day(40 + (all.length - 1 - k) * 365), amount: n, settlement: { heldSales: [], expenses: [], cur: code, priorPayoutIds: Array.from({ length: k }, (_, j) => `pay${i}${j}`), balance: { direction: "to-artist", amount: n } } }));
   }
+  const makerNotes = {
+    "wren abara": { kind: "royalty", email: "wren@example.com", address: "14 Larch Lane\nPeterborough ON K9H 1A1" }, "ines moreau": { kind: "royalty", email: "ines@example.com" },
+    "theo lindqvist": { kind: "work", email: "theo@example.com" }, "hana ito": { kind: "goods" },
+  };
   // What each product cost to make, about a fifth of its price, so profit has a "Making it" step.
   for (const b of books as any[]) if (!b.productionCost && b.maxPrint > 0) b.productionCost = Math.round(b.maxPrint * (Number(b.listPrice) || 0) * 0.22);
   // Paid orders still on the shelf by the door, and three that cost more to post than the buyer paid.
@@ -148,7 +152,7 @@ export function busyRecords(records: any): any {
   const homeYears = { [thisYear]: { way: "share", unit: "rooms", room: 1, home: 5, hours: 0, months: 12, costs: { rent: 14400, power: 1860, insurance: 420, tax: 0, upkeep: 0, other: 0 } } };
   // The saved count each item carries, which stock value and the year-end count read.
   for (const b of books as any[]) if (states[b.id] && states[b.id].stock == null) states[b.id].stock = deriveOnHand(states[b.id], b);
-  return { ...records, books, states, taxCenter: { ...records.taxCenter, costLimits, homeYears, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(FILED ? filedYear() : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, costLimits, homeYears, businessExpenses, makers: makerNotes, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(FILED ? filedYear() : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
 }
 
 /** A year of a small maker's spending: rent, clay, fairs, one thing logged twice and a kiln claimed as a big purchase. */

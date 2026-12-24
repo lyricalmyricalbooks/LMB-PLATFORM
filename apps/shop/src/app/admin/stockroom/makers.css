@@ -1,0 +1,94 @@
+/* Tax & Bookkeeping › Shares and royalties (round two, 24 December 2026). Colours are the admin's tokens only (riso/adminThemes.css). */
+.rp-board.rp-mk-top { align-items: stretch; }
+.rp-mk-owes .rp-btile-big { font-size: clamp(34px, 4vw, 50px); }
+.rp-mk-bar { display: flex; gap: 3px; height: 34px; margin-top: 18px; }
+.rp-mk-bar i { min-width: 6px; border-radius: 7px; background: var(--rp-chart-lilac); }
+:is(.rp-mk-bar i, .rp-mk-names li::before)[data-n="1"], .rp-mk-names [data-n="1"]::before { background: color-mix(in srgb, var(--rp-chart-lilac) 70%, var(--rp-tile-lilac)); }
+.rp-mk-bar [data-n="2"], .rp-mk-names [data-n="2"]::before { background: color-mix(in srgb, var(--rp-chart-lilac) 46%, var(--rp-tile-lilac)); }
+.rp-mk-bar [data-n="3"], .rp-mk-names [data-n="3"]::before { background: color-mix(in srgb, var(--rp-chart-lilac) 28%, var(--rp-tile-lilac)); }
+.rp-mk-names { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 14px 0 0; padding: 0; list-style: none; }
+.rp-mk-names li { position: relative; display: grid; gap: 1px; min-width: 0; padding-left: 17px; }
+.rp-mk-names li::before { content: ""; position: absolute; top: 5px; left: 0; width: 10px; height: 10px; border-radius: 3px; background: var(--rp-chart-lilac); }
+.rp-mk-names button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13.5px; line-height: 1.4; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.rp-mk-names button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rp-mk-names b { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rp-mk-slipstile { display: flex; flex-direction: column; }
+.rp-mk-slipstile .rp-ov-checks { margin-top: 16px; }
+.rp:not(.studio-editor) .rp-mk-slipstile .rp-btn-secondary, .rp:not(.studio-editor) .rp-mk-heads .rp-btn-secondary, .rp:not(.studio-editor) .rp-mk-do .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+
+/* The list */
+.rp-mk-heads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp-listcard-head .rp-mk-heads { margin-left: auto; }
+.rp-ex-row.rp-mk-row { grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.1fr) 76px minmax(110px, auto); }
+.rp-mk-open { display: block; padding: 0; border: 0; background: none; color: inherit; font: 600 14px/1.35 var(--rp-font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.rp-mk-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rp-mk-prog { display: grid; gap: 6px; min-width: 0; }
+.rp-mk-prog small { font-size: 13px; line-height: 1.35; color: var(--rp-text-muted); }
+.rp-mk-track { display: block; height: 10px; overflow: hidden; border-radius: 5px; background: var(--rp-surface-inset); }
+.rp-mk-track i { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart-lilac); }
+.rp-mk-do { justify-self: end; }
+.rp-ex-sum small[data-tone="error"], .rp-mk-acts small[data-tone="error"], .rp-mk-send small[data-tone="error"] { color: var(--rp-danger); }
+
+/* One maker */
+.rp-mk-note { margin: 14px 0 0 !important; }
+.rp-mk-owed { margin: 16px 0 22px; padding: 20px; border-radius: 18px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp-mk-owed strong { font-size: 32px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rp-mk-owed p { margin: 2px 0 14px; font-size: 14px; line-height: 1.45; }
+.rp-mk-owed .rp-mk-track { background: color-mix(in srgb, var(--rp-surface) 58%, transparent); }
+.rp-mk-owed small { display: block; margin-top: 7px; font-size: 13px; }
+.rp-mk-owed ul { margin: 12px 0 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.45; }
+.rp-ex-sum .rp-mo-link { min-height: 24px; font-size: 13px; }
+.rp-mk-wide { grid-column: 2 / -1; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp-mk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.rp-mk-edit { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; grid-column: 1 / -1; padding-bottom: 8px; }
+.rp-mk-edit > .rp-fk-field { flex: 1 1 100%; }
+.rp-mk-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.rp-mk-page { display: grid; gap: 14px; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--rp-divider); }
+.rp-dialog-body > .rp-mk-form { padding-top: 4px; }
+.rp-ftabs + .rp-mk-form, .rp-ftabs + .rp-ex-list { margin-top: 16px; }
+
+/* Windows */
+.rp-mk-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.rp-mk-pick, .rp-mk-products, .rp-mk-send, .rp-mk-slips, .rp-mk-left { margin: 0; padding: 0; list-style: none; }
+.rp-mk-pick li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.rp-mk-pick li + li, .rp-mk-send li + li, .rp-mk-slips li + li, .rp-mk-left li + li { border-top: 1px solid var(--rp-divider); }
+.rp-mk-pick b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-mk-left li { display: grid; gap: 2px; padding: 10px 0; font-size: 14px; }
+.rp-mk-left span { color: var(--rp-danger); }
+.rp-mk-send li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 62px; gap: 8px 14px; align-items: center; min-height: 64px; padding: 10px 0; }
+:is(.rp-mk-send, .rp-mk-products) :is(b, small) { display: block; font-size: 14px; line-height: 1.35; }
+:is(.rp-mk-send, .rp-mk-products) b { font-weight: 600; overflow-wrap: anywhere; }
+:is(.rp-mk-send, .rp-mk-products) small { font-size: 13px; color: var(--rp-text-muted); }
+.rp-mk-letter { grid-column: 1 / -1; margin: 0; padding: 16px 18px; border-radius: 14px; background: var(--rp-surface-2); font: 400 14px/1.5 var(--rp-font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rp-mk-slips li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.15fr) 128px 104px; gap: 8px 16px; align-items: center; min-height: 66px; padding: 10px 0; }
+.rp-mk-slips [data-ask] .rp-select { border-color: var(--rp-chart-apricot); }
+.rp-mk-box { justify-self: start; padding: 5px 11px; border-radius: 999px; background: var(--rp-surface-2); font-size: 13px; font-weight: 600; line-height: 1.35; }
+.rp-mk-box[data-on] { background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp-mk-slips + .rp-money-note { margin-top: 14px; }
+.rp-mk-products { max-height: 292px; margin-top: 8px; padding: 4px 12px; overflow-y: auto; border: 1px solid var(--rp-divider); border-radius: 14px; }
+.rp-mk-products .rp-check { min-height: 52px; }
+.rp-mk-products .rp-check > :last-child { display: flex; align-items: center; gap: 12px; }
+.rp-mk-products [data-off] { opacity: 0.62; }
+:is(.rp-mk-names button, .rp-mk-open):focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; border-radius: 6px; }
+
+@media (max-width: 767px) {
+  .rp-listcard-head .rp-mk-heads { margin-left: 0; }
+  .rp-mk-names { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .rp-mk-names li { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .rp-mk-names li::before { top: 50%; margin-top: -5px; }
+  .rp-mk-names li { align-items: center; }
+  .rp-ex-list > .rp-ex-row.rp-mk-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 0; }
+  .rp-mk-row.rp-ex-row > .rp-ex-what { grid-column: 2; grid-row: 1; }
+  .rp-mk-row.rp-ex-row > .rp-ex-sum { grid-column: 3; grid-row: 1; }
+  .rp-ex-list > .rp-mk-row.rp-ex-row:not([data-side]) > .rp-mk-prog { grid-column: 1 / 3; grid-row: 2; }
+  .rp-mk-row.rp-ex-row > .rp-mk-do { grid-column: 3; grid-row: 2; }
+  .rp-mk-row .rp-mk-open { min-height: 0; }
+  .rp-mk-send li { grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-mk-send li > .rp-input { grid-column: 1 / -1; grid-row: 2; }
+  .rp-mk-slips li { grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-mk-slips li > .rp-ex-sum { grid-column: 2; grid-row: 1; }
+  .rp-mk-slips li > .rp-select { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) { .rp-mk-names button { min-height: var(--rp-touch, 44px); } }
+.rp .rp-mk-line { display: flex; align-items: flex-end; gap: 10px; }
+.rp .rp-mk-line > :first-child { flex: 1; min-width: 0; }

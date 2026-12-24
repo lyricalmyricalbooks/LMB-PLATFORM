@@ -139,6 +139,11 @@ function incomeDates(country: TaxCountry, s: IncomeTaxSetup, y: number): Named[]
   return out;
 }
 
+/** The day the rule names for the slips of people paid in `year`: the last day of February, or January 31 in the US. */
+const slipsNamed = (country: TaxCountry, year: number) => (country === "US" ? key(year + 1, 1, 31) : key(year + 1, 2, lastDay(year + 1, 2)));
+/** The working day those slips are due. */
+export const slipsDue = (country: TaxCountry, year: number): string => nextOpenDay(slipsNamed(country, year), country);
+
 /**
  * Everything still to do in the next twelve months, soonest first, with what is late at the front. `slips`: the shop paid
  * makers, so year-end slips are due. A return ticked or filed is left out.
@@ -149,7 +154,7 @@ export function taxDates({ country, taxCenter, salesTax, slips = false, now }: {
   const today = shopCalendarDay(now), y = Number(today.slice(0, 4));
   const s = incomeTaxSetupOf(taxCenter);
   const list: Named[] = [y - 2, y - 1, y, y + 1].flatMap((n) => incomeDates(country, s, n));
-  if (slips) for (const n of [y - 1, y]) list.push({ id: `slips:${n}`, named: country === "US" ? key(n + 1, 1, 31) : key(n + 1, 2, lastDay(n + 1, 2)), kind: "slips", title: `Year-end slips for the people you paid in ${n}`, detail: "" });
+  if (slips) for (const n of [y - 1, y]) list.push({ id: `slips:${n}`, named: slipsNamed(country, n), kind: "slips", title: `Year-end slips for the people you paid in ${n}`, detail: "" });
   if (salesTax?.registered) {
     const saved: Row = taxCenter?.salesTaxReturns && typeof taxCenter.salesTaxReturns === "object" ? taxCenter.salesTaxReturns : {};
     const first = String(salesTax.periodStart || salesTax.doneAt || "").slice(0, 10);

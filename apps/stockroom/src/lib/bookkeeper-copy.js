@@ -39,6 +39,9 @@ function figuresOf(taxCenter) {
   for (const k of FIGURE_KEYS) if (taxCenter?.[k] && typeof taxCenter[k] === 'object') out[k] = taxCenter[k];
   // Which months are closed, and what they added up to then (the shop admin's closedMonths.ts).
   if (Array.isArray(taxCenter?.closedMonths) && taxCenter.closedMonths.length) out.closedMonths = taxCenter.closedMonths.filter(m => m && m.id).map(m => Object.fromEntries(['id', 'at', 'by', 'in', 'out'].filter(k => m[k] !== undefined && m[k] !== null).map(k => [k, m[k]])));
+  // Who the makers are for the year-end slips: a name and what they are paid for. Never an email or a home address.
+  const makers = Object.entries(taxCenter?.makers && typeof taxCenter.makers === 'object' ? taxCenter.makers : {}).filter(([, m]) => m && typeof m === 'object');
+  if (makers.length) out.makers = Object.fromEntries(makers.map(([key, m]) => [key, Object.fromEntries(['name', 'kind', 'kindName', 'away'].filter(k => m[k] !== undefined && m[k] !== null).map(k => [k, m[k]]))]));
   const drives = (Array.isArray(taxCenter?.drives) ? taxCenter.drives : []).filter(d => d && typeof d === 'object' && !d.voided && d.date);
   if (drives.length) out.drives = drives.map(d => Object.fromEntries(DRIVE_FIELDS.filter(k => d[k] !== undefined && d[k] !== null).map(k => [k, d[k]])));
   return out;

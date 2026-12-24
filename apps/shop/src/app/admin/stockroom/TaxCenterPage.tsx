@@ -4,7 +4,6 @@
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
-import { BookOpenText, Car, Percent, Tags, TrendingUp } from "lucide-react";
 import { useHandOver } from "../helper/handOver";
 import type { ExpenseForm } from "./taxExpense";
 import { useEffect, useMemo, useState } from "react";
@@ -12,7 +11,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
-import { DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, Tabs } from "../riso/components";
+import { DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, PrimaryButton, SectionCard, StatusBadge, Tabs } from "../riso/components";
 import { dialogMark } from "../riso/dialogMark";
 import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools, sellsBooks } from "../../../shared/shopSells";
@@ -24,27 +23,29 @@ import { taxDates, type TaxCountry } from "../../../shared/taxDates";
 import { TaxCentreView } from "./TaxCentreView";
 import { stockistRecord } from "./invoiceMake";
 import { resaleCertificate } from "./invoiceTax";
-import { homeProvince, permitWatch, returnsCsv, salesTaxNeeds, salesTaxReturns } from "./salesTaxReturns";
+import { homeProvince, permitWatch, salesTaxNeeds, salesTaxReturns } from "./salesTaxReturns";
 import { US_STATE_RATES, salesTaxSetupOf } from "../../../shared/salesTaxSetup";
+import { shopNameFromSettings } from "../../../shared/shopIdentity";
 import { usePublicSettings } from "./shopSettingsHook";
 import { taxPeriods, yearPeriods } from "./taxPeriods";
 import { MoneyPeriodMenu, YearMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
-import { RowPic } from "../riso/board";
 import { InOutBars, MoneyKey } from "./MoneyBars";
 import { ExpensesView } from "./ExpensesView";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
 import type { WaitingReceipt } from "./receiptInboxApi";
-import { ArtistPayouts, artistRows } from "./ArtistPayouts";
+import { makerList } from "./makers";
+import { MakersView } from "./MakersView";
+import { slipsComing } from "./yearSlips";
 import { setPageCount } from "../pageCounts";
 import { sortedPending } from "./taxPending";
 import { openMismatches } from "./taxGaps";
 import { MoneyInOut } from "./MoneyInOut";
 import { accountViews, bankMonth } from "./bankAccounts";
 import { bankFeedApi } from "./bankFeedApi";
-import { yearFigures, yearReportCsv } from "./yearReport";
+import { yearFigures } from "./yearReport";
 import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
 import { loadMoneyRecords } from "./moneyRecords";
@@ -55,25 +56,20 @@ import { PendingExpensesCard } from "./PendingExpenses";
 import { RecurringSubscriptionsCard } from "./RecurringSubscriptions";
 import { SortingRulesCard } from "./SortingRules";
 import { ReceiptsVaultCard } from "./ReceiptsVault";
-import { TaxSeasonCard } from "./TaxSeasonCard";
-import { StockValueCard } from "./StockValueCard";
-import { ReportsView } from "./ReportsPage";
+import { ReportsView } from "./ReportsView";
 import { TripsCard, type TripRow } from "./TripsCard";
 import { MileageCard } from "./MileageCard";
-import { drivesCsv, mileageYear } from "./mileage";
 import { buildStockists } from "./stockists";
 import { GapsCard } from "./GapsCard";
 import { gapTitle } from "./needsYouList";
 import { BookkeeperQuestions, hasQuestions, NeedsYou } from "./NeedsYou";
 import { openBills } from "./moneyDue";
 import { confirmPrefill } from "./taxPending";
-import { YearReportCard } from "./YearReportCard";
-import { CardFeesCard } from "./CardFeesCard";
 import { cardFeeRows } from "./cardFees";
 import { MoneyOverview } from "./MoneyOverview";
 import { closedMonthsOf } from "./closedMonths";
 import { channelProfit, monthViews, type MonthBank } from "./overviewFigures";
-import { categoriesCsv, expensesModel, ledgerCsvFile, monthFlow, sourcesOf, taxCenterModel } from "./moneyReports";
+import { expensesModel, ledgerCsvFile, monthFlow, sourcesOf, taxCenterModel } from "./moneyReports";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./money.css";
@@ -96,13 +92,14 @@ const STATUS_WORD = { active: "Active", scheduled: "Scheduled", paused: "Paused"
  * "expenses", "receipts" and "artists" are Bookkeeping's tabs (riso/nav.ts). The older v4 parts stay for "all", which
  * draws everything on one page (the tests).
  */
-export type TaxPart = "all" | "money" | "costs" | "salestax" | "rates" | "filings" | "yearend"
+export type TaxPart = "all" | "money" | "costs" | "salestax" | "rates" | "filings"
   | "tax" | "overview" | "transactions" | "expenses" | "receipts" | "artists" | "reports";
 const BOOK_PARTS: TaxPart[] = ["overview", "transactions", "expenses", "receipts", "artists", "reports"];
-const YEAR_PARTS: TaxPart[] = ["money", "yearend"];
+const YEAR_PARTS: TaxPart[] = ["money"];
 
-export function TaxCenterView({ records, now, onTaxCenter, onState, orders: givenOrders, part = "all", onOpen }: {
+export function TaxCenterView({ records, now, onTaxCenter, onState, onBooks, orders: givenOrders, part = "all", onOpen }: {
   records: StockroomRecords; part?: TaxPart; now?: Date; onOpen?: NativePageProps["onOpen"]; onTaxCenter?: (taxCenter: Record<string, unknown>) => void; onState?: (bookId: string, state: Record<string, unknown>) => void;
+  /** Products a save changed (a maker's share), by id. */ onBooks?: (changes: Record<string, Record<string, unknown>>) => void;
   /** The shop's orders (tests and the fixture pass them; otherwise read through the shared copy). */
   orders?: Record<string, any>[];
 }) {
@@ -159,13 +156,13 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const [emailReceipt, setEmailReceipt] = useState<WaitingReceipt | null>(null);
   const ownPage = (part === "costs" || BOOK_PARTS.includes(part)) && !!onTaxCenter;
   // Tax & Bookkeeping (plan v3): the whole year, or one quarter of it when the owner narrows the picker.
-  const span = onePage ? periodKey(year, quarter) : year;
+  // Reports are always a whole year: none of them has a quarter.
+  const span = onePage && part !== "reports" ? periodKey(year, quarter) : year;
   const model = useMemo(() => narrowModel(taxCenterModel(sources, year, now), span, categorySummary), [sources, year, span, now]);
   const cur = model.baseCurrency;
   const money = (n: number) => fmt(n, cur);
   const stockistNames = useMemo(() => { try { return buildStockists(records).stockists.map((k) => k.name).filter(Boolean); } catch { return []; } }, [records]);
   const tcRec = records.taxCenter as Record<string, any> | null;
-  const drivesYear = useMemo(() => mileageYear(tcRec, year, cur), [tcRec, year, cur]);
   const s = model.summary;
   const [categoryName, setCategory] = useState<string | null>(null);
   const openCategory = categoryName ? model.categories.list.find((c) => c.name === categoryName) : undefined;
@@ -173,7 +170,12 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   const receiptCounts = receiptsModel(expensesModel(rec).lines, span);
   const [several, setSeveral] = useState(false);
   const [showNeed, setShowNeed] = useState<{ kind: "receipt"; n: number } | undefined>(undefined);
-  const owing = useMemo(() => artistRows(records).filter((r) => r.direction === "to-artist"), [records]);
+  const owing = useMemo(() => makerList(records).filter((m) => m.owed > 0), [records]);
+  // What a payment to a maker came to in the shop's own currency, as the ledger counts it.
+  const toHome = useMemo(() => {
+    const by = new Map(allRows.filter((r: Record<string, any>) => r.sourceType === "artistPayout").map((r: Record<string, any>) => [`${r.sourceId}|${r.itemId}`, Number(r.baseAmount) || 0]));
+    return (p: { bookId: string; id: string }, _currency: string, amount: number) => by.get(`${p.bookId}|${p.id}`) ?? amount;
+  }, [allRows]);
   // The tabs' counts (mockup, 5 December 2026): costs to check and notes waiting, receipts missing. Not on the desk.
   useEffect(() => {
     if (!onTaxCenter) return;
@@ -228,14 +230,6 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 
   if (BOOK_PARTS.includes(part)) {
     const exportAll = () => { const file = ledgerCsvFile(model.rows, cur, now); downloadCsv(file.text, file.name); };
-    // Reports › Sales tax returns (plan step 10): the last two years of returns, for a registered shop once orders load.
-    const taxSetup = shopSettings?.taxes?.setup;
-    const exportReturns = taxSetup?.registered && Array.isArray(loaded) ? () => {
-      const all = salesTaxReturns({ setup: taxSetup, home: homeProvince(shopSettings), services: servicesShop,
-        orders: loaded as Record<string, any>[], ledgerRows: allRows, states: records.states as Record<string, Record<string, any>>,
-        taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }, 24).filter((r) => r.state !== "upcoming");
-      downloadCsv(returnsCsv(all), `Sales_tax_returns_${new Date(nowMs).toISOString().slice(0, 10)}.csv`);
-    } : null;
     // Sales tax returns due or unpaid, and states past their limit (plan step 8), once orders have loaded.
     function salesTaxRows() {
       const setup = salesTaxSetupOf(shopSettings);
@@ -256,7 +250,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       return [...salesTaxNeeds(returns, watch, cents), ...resale];
     }
     // Income tax dates late or within a month, once the owner said what they run (Tax centre).
-    const incomeRows = taxDates({ country: SHOP_COUNTRY as TaxCountry, taxCenter: tcRec, now: nowMs }).filter((d) => d.daysLeft <= 30)
+    const incomeRows = taxDates({ country: SHOP_COUNTRY as TaxCountry, taxCenter: tcRec, slips: slipsComing({ books: records.books as Record<string, any>[], states: records.states as Record<string, Record<string, any>>, taxCenter: tcRec }, SHOP_COUNTRY as TaxCountry, Number(thisYear)), now: nowMs }).filter((d) => d.daysLeft <= 30)
       .map((d) => ({ id: d.id, title: d.title, detail: `${d.late ? "Was due" : "Due"} ${shortDay(d.due, thisYear)}`, amount: null }));
     const needsInput = {
       receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps.map((g) => ({ ...g, title: gapTitle(g.title, sellsBooks(sells)) })),
@@ -266,7 +260,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
     };
     return (
       <div className="rp-money" data-one-job={billOpen ? "" : undefined}>
-        {!billOpen && <PageActions>
+        {!billOpen && part !== "reports" && <PageActions>
           {yearMenu}
           {onTaxCenter ? <>
             {part !== "expenses" && <MoreMenu actions={[
@@ -286,7 +280,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
             categories={[...model.categories.list].sort((x, y) => y.spent - x.spent).slice(0, 8).filter((c) => c.spent > 0)} onCategory={setCategory}
             taxCenter={tcRec} onTaxCenter={onTaxCenter} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} w={w} today={today}
             onReceipts={onTaxCenter ? () => setShowNeed((v) => ({ kind: "receipt", n: (v?.n || 0) + 1 })) : undefined}
-            next={onTaxCenter ? <NeedsYou bankApi={bankOnce} show={showNeed} onEmailed={(e) => { setEmailReceipt(e); setAdding(true); }} input={needsInput} owing={owing.map((r) => ({ name: r.artist || r.title, owed: r.owed, currency: r.currency }))} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
+            next={onTaxCenter ? <NeedsYou bankApi={bankOnce} show={showNeed} onEmailed={(e) => { setEmailReceipt(e); setAdding(true); }} input={needsInput} owing={owing.map((m) => ({ name: m.name || m.products[0].title, owed: m.owed, currency: m.currency }))} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
               onOpen={onOpen ? (pg) => onOpen(pg) : undefined} onLogCost={() => setAdding(true)}
               onConfirmNoted={(item) => setConfirming({ noteId: item.id, form: confirmPrefill(item, today) })} />
               : hasQuestions(tcRec) ? <BookkeeperQuestions taxCenter={tcRec} /> : undefined} />
@@ -299,31 +293,11 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           onExport={onTaxCenter && model.rows.length > 0 ? exportAll : undefined} />}
         {part === "receipts" && <ReceiptsGrid records={records} year={span} onSaved={onTaxCenter}
           onPhoto={onTaxCenter ? (file) => { setPhotoFile(file); setAdding(true); } : undefined} />}
-        {part === "reports" && <>
-          {/* Tax & Bookkeeping (5 December 2026): every download lives here. */}
-          <ReportsView records={rec} orders={loaded} embedded>
-          <SectionCard title="Your records" description={`Spreadsheets for ${year}.`} collapsible={false}>
-            <ul className="rp-bk-reports">
-              <li><RowPic icon={TrendingUp} tone="mint" /><div><strong>Profit and loss</strong><span>Sales, cost of goods, expenses and profit for {year}.</span></div>
-                <SecondaryButton size="sm" onClick={() => { const f = yearReportCsv(taxInput, year); downloadCsv(f.text, f.name); }}>Spreadsheet</SecondaryButton></li>
-              <li><RowPic icon={BookOpenText} tone="sky" /><div><strong>General ledger</strong><span>Every sale and cost in {year}.</span></div>
-                <SecondaryButton size="sm" onClick={exportAll} disabled={!model.rows.length}>Spreadsheet</SecondaryButton></li>
-              {exportReturns && <li><RowPic icon={Percent} tone="apricot" /><div><strong>Sales tax returns</strong><span>Every return with its lines, due dates, filings and payments.</span></div>
-                <SecondaryButton size="sm" onClick={exportReturns}>Spreadsheet</SecondaryButton></li>}
-              <li><RowPic icon={Tags} tone="lilac" /><div><strong>Expense by category</strong><span>Spent and deductible, by category.</span></div>
-                <SecondaryButton size="sm" disabled={!model.categories.list.length} onClick={() => downloadCsv(categoriesCsv(model.categories.list), `Expenses_by_category_${year}.csv`)}>Spreadsheet</SecondaryButton></li>
-              <li><RowPic icon={Car} tone="apricot" /><div><strong>Drive log</strong><span>Every business drive in {year}, {drivesYear.deduction > 0 ? `with ${money(drivesYear.deduction)} to claim` : "with the distance"}.</span></div>
-                <SecondaryButton size="sm" disabled={!drivesYear.drives.length} onClick={() => { const f = drivesCsv(drivesYear.drives, year, cur); downloadCsv(f.text, f.name); }}>Spreadsheet</SecondaryButton></li>
-            </ul>
-          </SectionCard>
-          </ReportsView>
-          <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }} onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />
-          {/* Year-end: the stock's worth and the card fees to log (kept from before the mockup, below its cards). */}
-          <StockValueCard books={records.books as Record<string, any>[]} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
-            fxRateCache={sources.fxRateCache} onTaxCenter={onTaxCenter} onState={onState} />
-          {Array.isArray(loaded) && <CardFeesCard orders={loaded} year={year} />}
-        </>}
-        {part === "artists" && <ArtistPayouts records={records} year={year} profit={yearFigures(taxInput, year).profit} onOpenBook={onOpen ? (bookId) => onOpen("dashboard", { bookId }) : undefined} />}
+        {part === "reports" && <ReportsView records={rec} sources={sources} input={taxInput} model={model} allRows={allRows} orders={loaded} settings={shopSettings} services={servicesShop}
+          year={year} years={years} onYear={(y) => { setQuarter(""); setMoneyYear(y); }} today={today} now={now} currency={cur} missing={receiptCounts.needsCount}
+          onCategory={setCategory} onTaxCenter={onTaxCenter} onState={onState} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} />}
+        {part === "artists" && <MakersView records={records} year={year} today={today} currency={cur} country={SHOP_COUNTRY as TaxCountry} shop={shopSettings ? shopNameFromSettings(shopSettings) : ""} toHome={toHome} notes={rateNote}
+          onTaxCenter={onTaxCenter} onState={onState} onBooks={onBooks} onOpenBook={onOpen ? (bookId) => onOpen("dashboard", { bookId }) : undefined} />}
         {onTaxCenter && <Dialog open={several} onClose={() => setSeveral(false)} title="Log several at once" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too." size="lg">
           <LogSeveralCard bare taxCenter={records.taxCenter} onSaved={onTaxCenter} />
         </Dialog>}
@@ -422,13 +396,6 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 
       </>}
 
-      {on("yearend") && <>
-      <StockValueCard books={records.books as Record<string, any>[]} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
-        fxRateCache={sources.fxRateCache} onTaxCenter={onTaxCenter} onState={onState} />
-      {Array.isArray(loaded) && <CardFeesCard orders={loaded} year={year} />}
-      <YearReportCard input={taxInput} year={year} money={money} />
-      <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} />
-      </>}
       {on("costs") && <ReceiptsVaultCard rows={model.rows} money={money} onSaved={onTaxCenter} taxCenter={records.taxCenter as Record<string, unknown> | null} />}
     </div>
   );
@@ -452,5 +419,6 @@ export const MoneyReportsPage = taxPage("reports");
 function TaxCenterLive({ initial, part, onOpen }: { initial: StockroomRecords; part: TaxPart; onOpen?: NativePageProps["onOpen"] }) {
   const [records, setRecords] = useRatedRecords(initial);
   return <TaxCenterView part={part} records={records} onOpen={onOpen} onTaxCenter={(taxCenter) => setRecords((r) => ({ ...r, taxCenter }))}
-    onState={(id, state) => setRecords((r) => ({ ...r, states: { ...r.states, [id]: state } }))} />;
+    onState={(id, state) => setRecords((r) => ({ ...r, states: { ...r.states, [id]: state } }))}
+    onBooks={(changes) => setRecords((r) => ({ ...r, books: (r.books as Record<string, any>[]).map((b) => (changes[b.id] ? { ...b, ...changes[b.id] } : b)) as typeof r.books }))} />;
 }

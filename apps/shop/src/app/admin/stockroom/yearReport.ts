@@ -93,7 +93,7 @@ export function yearFigures(input: TaxSeasonInput, year: number | string): YearF
 export function yearReportCsv(input: TaxSeasonInput, year: number | string): { text: string; name: string; waiting: number } {
   const y = String(year);
   const fin = yearFigures(input, y);
-  let csv = "Date,Type,Book/Source,Category,Description,Receipt URL,Revenue,COGS,Expense,Artist Payout,Net\n";
+  let csv = "Date,Type,Book/Source,Category,Description,Receipt URL,Revenue,COGS,Expense,Maker Payout,Net\n";
   for (const book of input.books) {
     // Sale rows come off the History mirrors, so bring a corrected consignment sale in first (on a copy).
     const s = structuredClone(stateOf(input, book));
@@ -133,7 +133,7 @@ export function yearReportCsv(input: TaxSeasonInput, year: number | string): { t
   for (const bs of fin.bookStats) {
     if ((bs.title === "Bookings" || bs.title === SHIPPING_ROW) && !bs.cogs && !bs.shares) continue;
     csv += csvRow([`${y}-12-31`, "COGS Summary", bs.title, "COGS", "Inventory Recovery", "", 0, bs.cogs.toFixed(2), 0, 0, -bs.cogs.toFixed(2)]) + "\n";
-    csv += csvRow([`${y}-12-31`, "Artist Share", bs.title, "Royalty", "Tiered Payout", "", 0, 0, 0, bs.shares.toFixed(2), -bs.shares.toFixed(2)]) + "\n";
+    csv += csvRow([`${y}-12-31`, "Maker Share", bs.title, "Royalty", "Tiered Payout", "", 0, 0, 0, bs.shares.toFixed(2), -bs.shares.toFixed(2)]) + "\n";
   }
   if (drives.deduction) csv += csvRow([`${y}-12-31`, "TAX RETURN ONLY", "", "Vehicle", `${drives.deduction.toFixed(2)} of car use to claim on the return. It is not in the lines above.`, "", 0, 0, 0, 0, 0]) + "\n";
   if (fin.fxWaitingCount) {
