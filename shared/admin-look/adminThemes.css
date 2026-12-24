@@ -210,6 +210,8 @@
 :root[data-admin-look="colophon"] .admin-reso:not([data-admin-theme="dark"]) {  --rp-canvas: #efede8;
   /* The bento's coloured tiles (Colophon mockup): one headline tile per screen at most. */
   --rp-show: #141311; --rp-show-2: #36342f; --rp-show-text: #ffffff; --rp-show-muted: #cfcac0; /* the dark room a website is shown in, day and night */
+  /* A sheet of paper drawn on screen (a bill): the same day and night, like the paper it prints on. */
+  --rp-sheet: #ffffff; --rp-on-sheet: #1f1e1b; --rp-sheet-line: #e6e4dd; --rp-sheet-mark: #a9e8c6;
   --rp-tile-mint: #a9e8c6; --rp-tile-apricot: #ffcca2; --rp-tile-sky: #b0dcff; --rp-tile-lilac: #f0c7f9; --rp-tile-alert: #ffd9d1; --rp-on-tile: #1f1e1b;
   /* Charts, rings and progress: the deep shade of each tile's colour, 3:1 on its own tile and on white. */
   --rp-chart-mint: #13805a; --rp-chart-apricot: #c4570f; --rp-chart-sky: #2470c8; --rp-chart-lilac: #9a45b8;

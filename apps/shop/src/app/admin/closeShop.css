@@ -47,5 +47,5 @@
 .rp-cs-close[data-stage="cancelled"] { --rp-corner-on: var(--rp-tile-apricot); --rp-chart: var(--rp-chart-apricot); }
 .rp-cs-tile > .rp-tileart { top: 20px; bottom: auto; width: 126px; height: 90px; }
 :is(.rp-cs-take, .rp-cs-close) { min-height: 236px; }
-:is(.rp-cs-take, .rp-cs-close) > .rp-cs-title { margin-top: 44px; }
+:is(.rp-cs-take, .rp-cs-close) > :is(.rp-cs-title, .rp-cs-head) { margin-top: 44px; }
 @media (max-width: 767px) { :is(.rp-cs-take, .rp-cs-close) { min-height: 0; } .rp-cs-tile > .rp-tileart { width: 84px; height: 60px; top: 16px; right: 16px; } :is(.rp-cs-take, .rp-cs-close) > .rp-cs-title { margin-top: 20px; } }

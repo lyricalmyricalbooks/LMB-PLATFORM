@@ -89,7 +89,7 @@ function NextBillTile({ data, next, onOpen }: { data: PlanBilling; next: NextBil
         </>
       ) : failed.bill && bill === undefined ? <ErrorState title="Next bill not loaded" description={failed.bill} onRetry={() => void data.loadParts()} />
         : bill === undefined ? <LoadingState label="Working out your next bill…" />
-        : !next ? <p className="pb-text">{b.paymentWay === "payAsYouSell" ? "You pay as you sell: a small share comes out of each website sale, so there's no monthly bill." : ended ? "Your shop is closed, so no bill is coming. You can open it again below." : "No bill is coming."}</p>
+        : !next ? <p className="pb-text">{b.paymentWay === "payAsYouSell" ? "You pay as you sell: a small share comes out of each website sale, so there's no monthly bill." : ended ? "Your shop is closed, so no bill is coming." : "No bill is coming."}</p>
         : <>
           <div className="pb-lead">
             <p className="pb-big">{next.total}</p>
@@ -449,7 +449,8 @@ export function PlanBillingPage({ plan }: { plan: HubPlan }) {
   return (
     <div className="pb" data-billing-hub="">
       <Notices data={data} cardBack={cardBack} onAdd={addCard} askPlan={askPlan} />
-      <div className="pb-top"><NextBillTile data={data} next={next} onOpen={show} /><PaidWithTile data={data} onOpen={show} onAdd={addCard} /></div>
+      {/* A closed shop has no next bill: the card above says how to open again (PlanParts.tsx), and its card sits by the address. */}
+      {!ended && <div className="pb-top"><NextBillTile data={data} next={next} onOpen={show} /><PaidWithTile data={data} onOpen={show} onAdd={addCard} /></div>}
       {!ended && <PayingForTile data={data} onOpen={show} askPlan={askPlan} />}
       {/* Shown when the control room lets shops choose how they pay; with one way there is nothing to say. */}
       {way && (way.button || way.note) && (
@@ -462,6 +463,7 @@ export function PlanBillingPage({ plan }: { plan: HubPlan }) {
       <BillsTile data={data} onOpen={show} />
       <div className="pb-half">
         <DetailsTile data={data} onOpen={show} />
+        {ended && <PaidWithTile data={data} onOpen={show} onAdd={addCard} />}
         {!ended && !billing.seasonPause && !billing.cancelAtPeriodEnd && (
           <Tile id="quiet" title={billing.pauseOffer ? "Need a quiet month?" : "Leaving?"} tone="sky">
             <p className="pb-text">{billing.pauseOffer ? `Pause for ${billing.pauseOffer.price} a month plus running costs. Your address, products and orders all stay.` : "Download everything, then close. You have 90 days to change your mind."}</p>

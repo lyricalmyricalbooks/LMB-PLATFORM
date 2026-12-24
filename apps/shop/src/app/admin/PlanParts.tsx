@@ -89,8 +89,10 @@ export function PlanDesk({ plan, email, appearance }: { plan: PlatformPlan; emai
         />
         <div className="rp-stack" style={{ gap: 16 }}>
           <PlanBannerBar plan={plan} />
+          {/* A closed shop's first question is how to open again, so that card comes before the bills. */}
+          {closed && <CloseShopCard plan={plan} />}
           {hubReady(plan) ? <PlanBillingPage plan={plan} /> : <PlanCard plan={plan} />}
-          <CloseShopCard plan={plan} />
+          {!closed && <CloseShopCard plan={plan} />}
           <BackupsExportCard />
           {email && <p className="rp-hint" style={{ margin: 0 }}>Signed in as {email}.</p>}
         </div>
