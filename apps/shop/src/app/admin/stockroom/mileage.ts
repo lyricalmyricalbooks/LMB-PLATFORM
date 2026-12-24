@@ -172,6 +172,19 @@ export function driveToForm(tc: Row | null, id: string | null, today: string): D
   };
 }
 
+/** The drives made most, newest first when even, so one that comes round again is a tap. Only in the unit used now. */
+export function usualDrives(tc: Row | null, unit: string): Array<{ key: string; from: string; to: string; purpose: string; distance: string; roundTrip: boolean; stockist: string }> {
+  const seen = new Map<string, { n: number; last: string; d: Drive }>();
+  for (const d of drivesOf(tc)) {
+    if (!d.to || !(Number(d.distance) > 0) || (d.unit && d.unit !== unit)) continue;
+    const key = [d.from, d.to, d.distance, !!d.roundTrip].join("|").toLowerCase();
+    const had = seen.get(key);
+    seen.set(key, { n: (had?.n || 0) + 1, last: had && had.last > d.date ? had.last : d.date, d: had && had.last > d.date ? had.d : d });
+  }
+  return [...seen].sort(([, a], [, b]) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 4)
+    .map(([key, { d }]) => ({ key, from: d.from || "", to: d.to, purpose: d.purpose || "", distance: String(d.distance), roundTrip: !!d.roundTrip, stockist: d.stockist || "" }));
+}
+
 /** What's wrong with the form, or "". */
 export function driveProblem(form: DriveForm): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return "Pick the day of the drive.";

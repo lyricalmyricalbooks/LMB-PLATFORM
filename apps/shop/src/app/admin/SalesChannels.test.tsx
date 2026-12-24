@@ -190,8 +190,12 @@ describe("Social posts", () => {
     fakeService(world);
     await mount(h(SocialPosts, { onOpen: vi.fn(), startWithBook: "nm" }));
     expect(text()).toContain("New post");
-    const product = document.querySelector("select") as HTMLSelectElement;
-    expect([...product.options].map((o) => o.textContent)).toEqual(["Choose a product…", "Night Moths"]);
+    // Only products with a photo are offered, and picking the same one again brings it back.
+    await click("Change");
+    const offered = [...document.querySelectorAll<HTMLButtonElement>(".rp-pop-picks button")];
+    expect(offered).toHaveLength(1);
+    expect(offered[0].textContent).toContain("Night Moths");
+    await act(async () => { offered[0].click(); });
     const words = document.querySelector("textarea") as HTMLTextAreaElement;
     expect(words.value).toContain("Night Moths");
     expect(words.value).toContain("$24.00");

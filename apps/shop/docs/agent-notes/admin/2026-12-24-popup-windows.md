@@ -23,3 +23,13 @@ Julian approved four stages: bookings, money, long forms, then every other windo
 - `riso/makeWindow.tsx`: `StartWindow` (start fresh or copy one; the very first one opens straight on the empty form), `MakeCols` (form left, side right), `SeenCard` (what customers will see), `StillToAdd` (jumps to the field by its label), `MakeFoot`, `PickOr` (pills + Something else). Keep every part of a form in view on the one page; never fold parts away.
 - `EventWindows.tsx`, `RentalWindow.tsx`, `PlanWindow.tsx`, `ServiceWindow.tsx` (services and classes) hold the windows; the pages keep the lists. `ProductPicks.tsx` picks products by photo.
 - A copied event is a draft, a copied rental item is hidden, and every copy gets ids of its own. A copied course keeps its times but not its old dates.
+
+## Every other window (stage 4)
+
+- `ProductPicks` with `tick` picks or unpicks instead of counting: collections, set offers, launches, the gift in a discount, social posts, QR codes. `onMany` adds Pick all, `locked` stops one.
+- `NewCollectionWindow.tsx`: a collection can start by hand or by a rule (`fillRules`).
+- `stockroom/NewCodeWindow.tsx`: what a QR code opens. Only pages this shop has on are offered; "Something else" takes any link.
+- `stockroom/CashCount.tsx`: the drawer typed or counted. Only the total is kept. Sums are in cents.
+- `stockroom/recentFairs.ts`: the last five places sold at, on this device only.
+- `usualDrives` (`mileage.ts`): past drives offered again. `CheckInDialog` lists who is still to come today.
+- Starting words for member posts and giver updates mark gaps with "…"; neither can be sent while one is left in.

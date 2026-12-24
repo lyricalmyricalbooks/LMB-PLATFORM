@@ -13,7 +13,9 @@ import { smallPhotoUrl } from "../features/site/photoSources";
 import { validateDiscountDraft } from "./discountValidation";
 import { MONEY_SIGN } from "./moneySign";
 import { FormChoice, FormField, FormRow } from "./riso/FormKit";
-import { Checkbox, Dialog, PageActions, PageHead, PrimaryButton, SearchField, SecondaryButton, useConfirm } from "./riso/components";
+import { Dialog, PageActions, PageHead, PrimaryButton, SecondaryButton, useConfirm } from "./riso/components";
+import { FootSum, Pan } from "./riso/popup";
+import { PickedRow, ProductPicks } from "./ProductPicks";
 import { useShopWords } from "./shopWords";
 
 const NUMBERS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five" };
@@ -154,29 +156,23 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
 }
 
 function ShelfDialog({ books, chosen, size, onClose, onDone }: { books: any[]; chosen: string[]; size: number; onClose: () => void; onDone: (ids: string[]) => void }) {
-  const w = useShopWords();
   const [ids, setIds] = useState(chosen);
-  const [find, setFind] = useState("");
-  const q = find.trim().toLowerCase();
-  const can = books.filter((b) => canBeInSet(b));
-  const list = can.filter((b) => !q || String(b.title || "").toLowerCase().includes(q));
+  const can = useMemo(() => books.filter((b) => canBeInSet(b)), [books]);
   const flip = (id: string) => setIds((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]));
+  const inOrder = ids.map((id) => can.find((b) => b.id === id)).filter(Boolean);
+  const prices = inOrder.map(ownPrice);
+  const low = Math.min(...prices), high = Math.max(...prices);
   return (
-    <Dialog open onClose={onClose} title="What's on the shelf" description="Pick things close in price. When something comes in several editions, the lowest-priced ones can go in a set."
+    <Dialog open onClose={onClose} title="What's on the shelf" size="lg" unsaved={ids.join() !== chosen.join()}
+      description="Pick things close in price. When something comes in several editions, the lowest-priced ones can go in a set."
+      footerStart={<FootSum title={`${ids.length} chosen${ids.length < size ? `, ${size - ids.length} more to go` : ""}`}>{prices.length ? `${span(low, high)} on their own` : undefined}</FootSum>}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={() => onDone(ids)}>{ids.length ? `Use these ${ids.length}` : "Done"}</PrimaryButton></>}>
-      <div className="rp-stack">
-        <SearchField label={w("Find books")} value={find} onChange={(e) => setFind(e.target.value)} placeholder={w("Search by title")} />
-        <div className="so-pick">
-          {list.map((b) => (
-            <div key={b.id} className="so-pick-row">
-              <Cover book={b} width={44} />
-              <Checkbox checked={ids.includes(b.id)} onChange={() => flip(b.id)} label={b.title} />
-              <span>{money(ownPrice(b))}</span>
-            </div>
-          ))}
-          {!list.length && <p className="rp-hint">{q ? `Nothing matches “${find}”.` : w("No books in the catalog yet.")}</p>}
-        </div>
-        <p className="rp-hint" role="status">{ids.length} chosen{ids.length < size ? `, ${size - ids.length} more to go` : ""}.</p>
+      <div className="rp-pop">
+        <Pan>
+          <ProductPicks books={can} tick where="on the shelf" inIt={(id) => (ids.includes(id) ? 1 : 0)} onPick={(b) => flip(b.id)} note={(b) => money(ownPrice(b))}
+            onMany={(list, on) => setIds((all) => (on ? [...new Set([...all, ...list.map((b) => b.id)])] : all.filter((id) => !list.some((b) => b.id === id))))} />
+        </Pan>
+        {ids.length > 0 && <Pan title="On the shelf"><PickedRow books={inOrder} onTake={flip} empty="" /></Pan>}
       </div>
     </Dialog>
   );

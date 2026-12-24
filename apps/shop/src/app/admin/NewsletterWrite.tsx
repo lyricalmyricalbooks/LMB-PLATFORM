@@ -1,4 +1,6 @@
 // Marketing › Newsletter › write one: the words and products on the left with the email beside them, then when it should go.
+import { priceNote, ProductPicks } from "./ProductPicks";
+import { Pan } from "./riso/popup";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -8,7 +10,7 @@ import { draftProblem, peopleText, readersText, type NewsletterGroup, type Newsl
 import { clock, dayOf, fromLocal, longDay, onDay, shortWhen, toLocal, weekDays, whenChoices, whenWords, zoneName, type WhenId } from "./newsletterTimes";
 import { NewsletterAudience, type Reach } from "./NewsletterAudience";
 import { postPhotos } from "./socialChannels";
-import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField, useConfirm } from "./riso/components";
+import { PageActions, PageHead, PrimaryButton, SecondaryButton, TextArea, TextField, useConfirm } from "./riso/components";
 
 type Draft = { subject: string; body: string; buttonText: string; buttonUrl: string; items: NewsletterItem[]; to: NewsletterTo; group?: NewsletterGroup | null };
 const EMPTY: Draft = { subject: "", body: "", buttonText: "", buttonUrl: "", items: [], to: "list" };
@@ -182,11 +184,10 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
               </div>
             ))}
             {draft.items.length < MAX_ITEMS && left.length > 0 && (
-              <SelectField label={draft.items.length ? "Add another product" : "Show products (optional)"} value="" hint="Up to three. Each photo opens its page."
-                onChange={(e) => { const b = books.find((x) => x.id === e.target.value); if (b) setDraft((d) => ({ ...d, items: [...d.items, { id: b.id, title: b.title, photo: postPhotos(b)[0] }] })); }}>
-                <option value="">Choose a product…</option>
-                {left.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-              </SelectField>
+<div className="rp-pop"><Pan title={draft.items.length ? "Add another product" : "Show products (optional)"}>
+                <ProductPicks books={left} tick where="in it" inIt={() => 0} note={priceNote} onPick={(b) => setDraft((d) => ({ ...d, items: [...d.items, { id: b.id, title: b.title, photo: postPhotos(b)[0] }] }))} />
+                <p className="rp-hint">Up to three. Each photo opens its page.</p>
+              </Pan></div>
             )}
           </div>
           <div className="nl-pair">
