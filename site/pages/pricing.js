@@ -38,7 +38,7 @@ export function pricingPage(tools) {
 <div class="whole" aria-hidden="true">${bill.rows.map(({ id, cents: c }) => `<i data-part="${id}" style="--c:${c};--bg:${rows[id][2]}"></i>`).join("")}</div>
 <dl>${bill.rows.map(({ id, cents: c, used }) => {
     const line = rows[id][1];
-    return `<div><i style="--bg:${rows[id][2]}"></i><dt>${rows[id][0]}<small>${used ? line(`<span data-used="${id}">${used}</span>`) : line}</small></dt><dd data-cents="${id}">${money(c, cents)}</dd></div>`;
+    return `<div style="--bg:${rows[id][2]}"><dt>${rows[id][0]}<small>${used ? line(`<span data-used="${id}">${used}</span>`) : line}</small></dt><dd data-cents="${id}">${money(c, cents)}</dd></div>`;
   }).join("")}</dl>
 <p class="sum" aria-live="polite"><span>${t("A month, before tax", "Par mois, avant taxes")}</span>${total}</p>
 <div class="pick" role="group" aria-label="${t("Currency", "Devise")}" data-live hidden><button type="button" data-currency="CAD" aria-pressed="true">${t("Canadian dollars", "Dollars canadiens")}</button><button type="button" data-currency="USD" aria-pressed="false">${t("US dollars", "Dollars américains")}</button></div></div>`;
