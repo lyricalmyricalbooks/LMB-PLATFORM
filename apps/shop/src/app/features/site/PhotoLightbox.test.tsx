@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 import { act, createElement as h } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { PhotoLightbox } from "./PhotoLightbox";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-afterEach(() => { document.body.innerHTML = ""; });
+let root: Root;
+afterEach(async () => { await act(async () => { root.unmount(); }); document.body.innerHTML = ""; });
 
 const labels = { close: "Close", prev: "Prev", next: "Next", dialog: "Photo", count: "{n} / {total}" };
 
@@ -16,7 +17,8 @@ it("opens in <body> inside a theme wrapper, not inside the product page", async 
   page.style.transform = "translateY(0)";
   document.body.append(page);
   await act(async () => {
-    createRoot(page).render(h(PhotoLightbox, { photos: [{ url: "a.jpg", alt: "Cover" }], start: 0, labels, onClose: () => {} }));
+    root = createRoot(page);
+    root.render(h(PhotoLightbox, { photos: [{ url: "a.jpg", alt: "Cover" }], start: 0, labels, onClose: () => {} }));
   });
   const viewer = document.querySelector("[data-fm-lightbox]")!;
   expect(viewer).toBeTruthy();
