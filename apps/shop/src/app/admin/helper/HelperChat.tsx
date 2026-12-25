@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { studioHash } from "../../lib/studioLocation";
-import { ArrowRight, ArrowUp, CalendarClock, CalendarDays, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowRight, ArrowUp, CalendarClock, CalendarDays, Check, Copy, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { TileArt, type TileArtName } from "../riso/tileArt";
 import { HelperLogo, type Mood } from "./HelperLogo";
-import { addPhotos, takeFiles, takeStep, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
-import { dayText, Skipped } from "./changes";
+import { addPhotos, takeFiles, takeStep, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, askAgain, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { dayText, Skipped, valueText } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
 import { OpenCard } from "./FinishCard";
@@ -20,7 +20,7 @@ import { FileCardView, ListWindow } from "./FileIn";
 import { useBookingsOn } from "../bookingsApi";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import { SearchReview } from "./searchReview";
-import { Answer, Lead, PlanRows, PlanTiles, Tiles } from "./tiles";
+import { Answer, Lead, Oops, PlanRows, PlanTiles, Tiles, Waiting } from "./tiles";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
@@ -59,6 +59,11 @@ export function useSkills(): Skill[] {
   return useMemo(() => (bookings ? [SKILLS[0], BOOKED, ...SKILLS.slice(1)] : SKILLS), [bookings]);
 }
 
+/** What one made change came to: the summary only counts it. */
+const nowSays = ({ make, changes: [one, ...others] }: NonNullable<HelperMessage["change"]>) => {
+  const to = one && !make && !others.length ? one.show?.to ?? valueText(one.field, one.to) : "";
+  return to && to.length <= 40 ? `${one.product}: ${one.label.toLowerCase()} is now ${to}` : undefined;
+};
 function ChangeCard({ message }: { message: HelperMessage }) {
   const change = message.change!;
   const made = change.status === "done" || change.status === "partly";
@@ -66,8 +71,8 @@ function ChangeCard({ message }: { message: HelperMessage }) {
   if (["search.words", "photo.describe"].includes(change.action) && change.status === "proposed") return <SearchReview message={message} />;
   const inStudio = change.action.startsWith("site.");
   return (
-    <div className="hp-card" data-status={change.status}>
-      <Lead tone={made ? "mint" : change.status === "proposed" ? "apricot" : "plain"} done={made} title={`${made ? "Done: " : change.status === "undone" ? "Put back: " : ""}${change.summary}`}>
+    <div className="hp-card" data-status={change.status} data-strip={made && !change.skipped.length && !message.error ? "done" : undefined}>
+      <Lead tone={made ? "mint" : change.status === "proposed" ? "apricot" : "plain"} done={made} kicker={change.status === "proposed" ? "Needs your yes" : undefined} note={made ? nowSays(change) : undefined} title={`${change.status === "undone" ? "Put back: " : ""}${made ? change.summary.replace(/^Change /, "Changed ") : change.summary}`}>
         {made && inStudio && <span className="rp-hint">It’s in your draft. Shoppers see it when you publish.</span>}
         {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
@@ -79,6 +84,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
         {change.status === "proposed" && <>
           {change.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
+          {!change.needsOwner && <span className="rp-hint hp-aside">You can undo it after.</span>}
         </>}
         {made && inStudio && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in the designer</button>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
@@ -91,7 +97,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
 function SiteDone({ site }: { site: NonNullable<HelperMessage["site"]> }) {
   if (site.status === "replaced" || !site.edits.length) return null;
   return (
-    <div className="hp-card" data-status={site.status === "kept" ? "done" : undefined}>
+    <div className="hp-card" data-status={site.status === "kept" ? "done" : undefined} data-strip={site.status === "kept" ? "done" : undefined}>
       <Lead tone={site.status === "kept" ? "mint" : site.status === "back" ? "plain" : "apricot"} done={site.status === "kept"} title={`${site.status === "kept" ? "Kept in your draft: " : site.status === "back" ? "Put back: " : "Waiting for you: "}${site.edits.map((e) => e.label).join(", ")}`} />
       {site.status !== "back" && <div className="hp-acts"><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in the designer</button></div>}
     </div>
@@ -109,7 +115,7 @@ function JobCard({ message }: { message: HelperMessage }) {
   const today = shopDate(new Date());
   return (
     <div className="hp-card" data-status={job.status}>
-      <Lead tone={job.status === "done" ? "mint" : proposed || running ? "lilac" : "plain"} done={job.status === "done"} title={job.title}>
+      <Lead tone={job.status === "done" ? "mint" : proposed || running ? "lilac" : "plain"} done={job.status === "done"} kicker={proposed ? "Needs your yes" : undefined} title={job.title}>
         {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
       </Lead>
@@ -145,7 +151,7 @@ function Remember({ message }: { message: HelperMessage }) {
   const card = message.remember!;
   const busy = message.busy;
   return (
-    <div className="hp-card" data-status={card.status}>
+    <div className="hp-card" data-status={card.status} data-strip={card.status === "done" && !message.error ? "done" : undefined}>
       <Lead tone={card.status === "done" ? "mint" : card.status === "proposed" ? "lilac" : "plain"} done={card.status === "done"} title={card.status === "done" ? "I'll remember" : "Should I remember this?"}>
         <ul className="hp-rules">{card.rules.map((r) => <li key={`${r.kind}-${r.productId || r.text}`}>{r.text}</li>)}</ul>
       </Lead>
@@ -182,7 +188,7 @@ function StockDelivery({ message }: { message: HelperMessage }) {
   const found = card.lines.filter((l) => l.bookId);
   return (
     <div className="hp-card" data-status={card.status}>
-      <Lead tone={card.status === "done" ? "mint" : card.status === "proposed" ? "sky" : "plain"} done={card.status === "done"} title={`Delivery${card.supplier ? ` from ${card.supplier}` : ""}`} />
+      <Lead tone={card.status === "done" ? "mint" : card.status === "proposed" ? "sky" : "plain"} done={card.status === "done"} kicker={card.status === "proposed" ? "Needs your yes" : undefined} title={`Delivery${card.supplier ? ` from ${card.supplier}` : ""}`} />
       <ul className="hp-lines hb-tile">
         {card.lines.map((l, i) => (
           <li key={i}>
@@ -220,7 +226,7 @@ function Reply({ message }: { message: HelperMessage }) {
   const body = card.draft;
   return (
     <div className="hp-card">
-      <blockquote className="hb-lead" data-tone="lilac"><div><span>{card.name} wrote</span>{card.theirs}</div></blockquote>
+      <blockquote className="hb-lead" data-tone="lilac"><div><span>{card.name} wrote</span><p>{card.theirs}</p></div></blockquote>
       <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.name}`} value={body} readOnly={card.sent} rows={6} onChange={(e) => editReply(message.id, e.target.value)} />
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
@@ -229,6 +235,27 @@ function Reply({ message }: { message: HelperMessage }) {
           <span className="rp-hint">Nothing is sent until you press Send.</span>
         </>}
       </div>
+    </div>
+  );
+}
+
+/** The quiet line under an answer: where it came from, the way to say it was wrong, and a copy of it. */
+function Under({ message: m, busy, onCloser }: { message: HelperMessage; busy: boolean; onCloser: () => void }) {
+  const [copied, setCopied] = useState<"" | "Copied" | "Your browser didn’t allow copying">("");
+  const from = m.looked?.length ? m.looked.join("; ") : m.report?.from || (m.help ? `Help: ${m.help.entry.question}` : "");
+  // Only what is an answer: a card waiting for a yes says nothing worth keeping.
+  const copies = !!(m.text || m.report?.groups.length || m.help || /^show/.test(m.open?.finish?.run || ""));
+  const copy = (button: HTMLElement) => {
+    const said = [...(button.closest(".hp-msg-body")?.querySelectorAll<HTMLElement>(".hp-card > *") || [])].filter((el) => !el.matches(".hp-acts, .hp-help-more")).map((el) => el.innerText.trim()).filter(Boolean).join("\n");
+    void Promise.resolve(navigator.clipboard?.writeText(said) ?? Promise.reject()).then(() => setCopied("Copied"), () => setCopied("Your browser didn’t allow copying"));
+  };
+  if (!from && !copies && !m.asked && !m.quick) return null;
+  return (
+    <div className="hp-under">
+      {from && <p className="hp-looked">From {from}</p>}
+      {m.quick ? <button type="button" className="hp-skip hp-miss" disabled={busy} onClick={onCloser}>Not what you meant? Let me look closer</button> : m.asked && <NotRight message={m} />}
+      {copies && <button type="button" className="hp-copy" aria-label="Copy this answer" title="Copy this answer" onClick={(e) => copy(e.currentTarget)}>{copied === "Copied" ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}</button>}
+      <span className="hp-copied" role="status">{copied}</span>
     </div>
   );
 }
@@ -279,7 +306,7 @@ export const moodOf = (m: HelperMessage): Mood => {
   return m.error || states.some((s) => s === "failed" || s === "unsure" || s === "interrupted") ? "oops" : m.reply?.sent || states.some((s) => s === "done" || s === "kept") ? "done" : "hello";
 };
 /** Who is speaking, on its own line, so what it says has the whole width. */
-const Who = ({ mood, says }: { mood?: Mood; says?: ReactNode }) => <div className="hp-who"><HelperLogo size={34} mood={mood} />{says || <span>Helper</span>}</div>;
+const Who = ({ mood }: { mood?: Mood }) => <div className="hp-who"><HelperLogo size={34} mood={mood} /><span>Helper</span></div>;
 
 /** How many of the things that need the owner show before "More". */
 const FIRST_NOTICES = 3;
@@ -398,7 +425,6 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.write && <Written message={m} />}
               {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void say(words, find)} />}
               {!!m.next?.length && m.id === newest && <div className="hp-next" role="group" aria-label="What usually comes next"><span aria-hidden>Next, maybe</span>{m.next.map((step) => <button key={step.label} type="button" disabled={thinking} onClick={() => void takeStep(m.id, step)}>{step.label}<ArrowRight size={14} aria-hidden /></button>)}</div>}
-              {m.quick && <button type="button" className="hp-quick" disabled={thinking} onClick={() => void ask(m.quick!, find)}>Not what you meant? Let me look closer</button>}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs hb-tile" aria-label="Messages waiting">
@@ -411,12 +437,12 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
                   ))}
                 </ul>
               )}
-              {!m.change && !m.job && !m.remember && !m.stock && !m.reply && !m.file && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
-              {(m.looked?.length || (m.asked && !m.quick)) && <div className="hp-under">{m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}{m.asked && !m.quick && <NotRight message={m} />}</div>}
+              {!m.change && !m.job && !m.remember && !m.stock && !m.reply && !m.file && m.error && <Oops again={m.retry && !thinking ? () => void askAgain(m.id, find) : undefined}>{m.error}</Oops>}
+              {m.from === "helper" && <Under message={m} busy={thinking} onCloser={() => void ask(m.quick!, find)} />}
             </div>
           </div>
         ))}
-        {thinking && <div className="hp-msg" data-from="helper"><Who mood="thinking" says={<span className="hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></span>} /></div>}
+        {thinking && <div className="hp-msg" data-from="helper"><Who mood="thinking" /><div className="hp-msg-body"><Waiting /></div></div>}
       </div>
       <div className="hp-foot">
         {typing.list}

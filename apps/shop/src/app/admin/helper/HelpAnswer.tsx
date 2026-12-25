@@ -3,7 +3,8 @@
 import { askWith, wherePage, type HelpEntry } from "../helpAnswers";
 import { useShopWords } from "../shopWords";
 import { guideForAnswer, type Guide } from "../guides/guides";
-import { Lead } from "./tiles";
+import { saidParts } from "./tileRules";
+import { Lead, Steps } from "./tiles";
 
 export type HelperHelp = {
   combined: boolean; sells: string | null; kind: "products" | "services" | "both" | null;
@@ -20,13 +21,13 @@ export function HelpAnswer({ entry, help, busy, onStart, onElse }: { entry: Help
   const page = (entry.where || []).map((path) => ({ path, page: wherePage(path, { combined: help.combined }) })).find((p) => p.page);
   const job = JOBS[entry.id];
   const guide = help.onGuide ? guideForAnswer(entry.id) : undefined;
+  // The answer comes first; what was asked is on the quiet line under the card.
+  const said = saidParts(entry.answer[0] || ""), rest = [said.rest, ...entry.answer.slice(1)].filter(Boolean);
   return (
     <div className="hp-card hp-help">
-      <Lead tone="sky" title={entry.question} />
-      <div className="hb-tile hp-help-words">
-        {entry.answer.map((line) => <p key={line}>{line}</p>)}
-        {entry.steps?.length ? <ol>{entry.steps.map((s) => <li key={s}>{s}</li>)}</ol> : null}
-      </div>
+      <Lead tone="white" title={said.title || entry.question} />
+      {rest.map((line) => <p key={line} className="hb-words">{line}</p>)}
+      {!!entry.steps?.length && <Steps steps={entry.steps} />}
       <div className="hp-acts">
         {page?.page && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => help.onOpen(page.page!)}>Go to {page.path}</button>}
         {guide && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => help.onGuide!(guide)}>Show me</button>}

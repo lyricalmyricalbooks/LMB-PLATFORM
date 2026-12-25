@@ -71,13 +71,13 @@ export function SearchReview({ message }: { message: HelperMessage }) {
   const photos = pages.some((p) => p.photo !== undefined);
   return (
     <div className="hp-card sr" data-status={change.status}>
-      {photos ? <Lead tone="apricot" title={pages.length === 1 ? "A description for one photo" : `Descriptions for ${pages.length} photos`} note="Google and screen readers read these. Untick a photo to leave it as it is." />
-        : <Lead tone="apricot" title={`New words on Google for ${pages.length === 1 ? pages[0].name : `${pages.length} pages`}`} note="Untick a page to leave it as it is. Tap any words to change them." />}
+      {photos ? <Lead tone="apricot" kicker="Needs your yes" title={pages.length === 1 ? "A description for one photo" : `Descriptions for ${pages.length} photos`} note="Google and screen readers read these. Untick a photo to leave it as it is." />
+        : <Lead tone="apricot" kicker="Needs your yes" title={`New words on Google for ${pages.length === 1 ? pages[0].name : `${pages.length} pages`}`} note="Untick a page to leave it as it is. Tap any words to change them." />}
       <ul className="sr-pages">
         {pages.map((page) => {
           const off = review.off.includes(page.key);
           return (
-            <li key={page.key} className="hb-tile" data-off={off || undefined}>
+            <li key={page.key} data-off={off || undefined}>
               <label className="sr-page">
                 <input type="checkbox" checked={!off} disabled={busy} onChange={() => reviewWords(message.id, { off: off ? review.off.filter((k) => k !== page.key) : [...review.off, page.key] })} />
                 {page.photo && <img src={page.photo} alt="" loading="lazy" />}

@@ -45,7 +45,7 @@ export function FileCardView({ message, busy, onOpenTab }: { message: HelperMess
   if (file.status && !file.sheet) return null;
   const what = file.kind && WHAT[file.kind];
   return (
-    <div className="hp-card" data-status={file.status === "in" ? "done" : undefined}>
+    <div className="hp-card" data-status={file.status === "in" ? "done" : undefined} data-strip={file.status === "in" ? "done" : undefined}>
       <Lead tone={file.status === "in" ? "mint" : file.status ? "plain" : file.kind ? "sky" : "apricot"} done={file.status === "in"} title={file.status === "in" ? `Brought in: ${file.name}` : what ? `${/^an? /.test(what) ? "This is" : "These are"} ${what}` : "I can’t tell what this is"} note={file.status === "in" ? undefined : `${plainName(file.name)}${file.lines ? `, ${file.lines.toLocaleString("en")} line${file.lines === 1 ? "" : "s"}` : ""}`} />
       {open && file.kind && <p className="hp-file-next">{NEXT[file.kind]}</p>}
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}

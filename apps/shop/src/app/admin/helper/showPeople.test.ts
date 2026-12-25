@@ -9,7 +9,7 @@ vi.mock("../ordersCache", () => ({ getOrdersCached: async () => shop.orders, inv
 vi.mock("../bookingsApi", () => ({ readBookingsBetween: async () => shop.bookings, bookingsAdmin: async () => ({}) }));
 vi.mock("../api", () => ({ adminApi: { listCustomerNotes: async () => [], getOrderById: async (id: string) => shop.orders.find((o) => o.id === id) || null } }));
 
-import { showCustomers, showOrder } from "./showPeople";
+import { orderShown, showCustomers, showOrder } from "./showPeople";
 
 const rows = async (args: any) => ((await showCustomers.check(args)) as any).rows as [string, string][];
 beforeEach(() => {
@@ -50,5 +50,14 @@ describe("who the customers are, in the owner's browser", () => {
     const seen = Object.fromEntries(((await showOrder.check({ orderId: "1" })) as any).rows);
     expect(seen).toMatchObject({ Who: "Ada Lovelace, ada@example.com", "Going to": "1 Main St, Toronto, Canada", "Where it stands": "Needs attention" });
     expect(seen.Total).toMatch(/40\.00.*paid/);
+  });
+  it("says how far along an order is, and draws no steps where nothing travels", () => {
+    const o = (over: object) => orderShown({ paymentStatus: "paid", status: "paid", total: 40, items: [{ id: "mug", title: "Mug", quantity: 2, price: 20 }], ...over });
+    expect(o({ fulfillmentStatus: "delivered" })).toMatchObject({ says: "It has arrived", at: 3 });
+    expect(o({ fulfillmentStatus: "shipped" })).toMatchObject({ says: "On its way", at: 2 });
+    expect(o({ paymentStatus: "unpaid" })).toMatchObject({ says: "Not paid yet", at: -1 });
+    expect(o({ fulfillmentSelection: { method: "pickup" }, fulfillmentStatus: "ready_for_pickup" })).toMatchObject({ says: "Ready to be collected", steps: ["Paid", "Ready", "Collected"], at: 1 });
+    expect(o({ status: "cancelled" }).steps).toBeUndefined(); expect(o({ paymentStatus: "refunded" })).toMatchObject({ says: "Refunded" });
+    expect(o({}).items[0]).toMatchObject({ title: "Mug", detail: "2 of these" }); expect(o({}).items[0].price).toMatch(/40\.00/);
   });
 });

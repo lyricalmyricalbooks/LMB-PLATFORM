@@ -42,6 +42,12 @@ describe("the answers", () => {
     expect(salesReport([], "today", { now: NOW }).groups[0].rows[0]).toMatchObject({ title: "No orders yet", detail: "Nothing sold the same day last week" });
     expect(salesReport(orders, "today", { now: NOW, counter: true }).groups[0].rows[0].detail).toContain("sold in person");
   });
+  it("draws the days or months the figure sits in, and none when there is nothing to compare", () => {
+    const week = salesReport(orders, "this week", { now: NOW }).spark!, today = salesReport(orders, "today", { now: NOW }).spark;
+    expect(week).toHaveLength(7); expect(week.filter((b) => b.on)).toHaveLength(1); expect(week.reduce((n, b) => n + b.value, 0)).toBe(70);
+    if (today) expect(today.map((b) => !!b.on)).toEqual([false, false, false, false, false, false, true]);
+    expect(salesReport([], "this month", { now: NOW }).spark).toBeUndefined(); expect(salesReport(orders, "in the last 30 days", { now: NOW }).spark).toBeUndefined();
+  });
   it("ranks by how many sold", () => {
     expect(bestReport(orders, "in the last 30 days", { now: NOW }).groups[0].rows[0]).toEqual({ title: "Blue Mug", figure: "6 sold" });
     expect(bestReport([], "today", { now: NOW }).title).toBe("Nothing sold today");

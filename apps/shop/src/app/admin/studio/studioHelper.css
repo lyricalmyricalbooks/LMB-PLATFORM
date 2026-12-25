@@ -15,7 +15,6 @@
 .studio-editor .sh-panel input.hp-input { padding: 0 0 0 12px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 
 .sh-list { display: grid; margin: 0; list-style: none; }
-.sh-list.hb-tile { padding-block: 2px; }
 .sh-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rp-border); }
 .sh-list li[data-plain] { grid-template-columns: minmax(0, 1fr) auto; }
 .sh-list li:first-child { border-top: 0; }
@@ -25,7 +24,7 @@
 .rp .sh-list button:focus-visible { outline: none; border-radius: 8px; box-shadow: var(--rp-focus-ring); }
 .sh-pic { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border: 1px solid var(--rp-border); border-radius: 12px; overflow: hidden; }
 .sh-pic img { grid-column: 1 / -1; width: 100%; height: 100%; object-fit: cover; }
-.rp .sh-same { margin-block: 4px 0; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp .hp-card > .sh-same { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
 .sh-facts { display: grid; gap: 12px; margin: 0; }
 .sh-facts dt { font-size: 13px; color: var(--rp-text-muted); }
 .sh-facts dd { margin: 2px 0 0; line-height: 1.45; overflow-wrap: anywhere; }

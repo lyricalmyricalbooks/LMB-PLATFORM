@@ -204,6 +204,8 @@
 
 /* The helper's face (helper/HelperLogo.tsx) is a mark: the same colours day and night. */
 :root { --rp-face: #f0c7f9; --rp-face-tile: #a9e8c6; --rp-face-blush: #ffcca2; --rp-face-ink: #1f1e1b; --rp-face-glint: #ffffff; }
+/* What a total is made of, in the helper's answers (helper/tiles.css): the parts keep their colours day and night. */
+:root { --rp-part-a: #a9e8c6; --rp-part-b: #b0dcff; --rp-part-c: #f0c7f9; --rp-part-d: #ffcca2; }
 
 /* ── Colophon · the admin's one look (Julian, 10 November 2026): warm paper, white tiles, ink pill buttons, a light rail ── */
 :root[data-admin-look="colophon"] .rp:not([data-rp-appearance="dark"]),

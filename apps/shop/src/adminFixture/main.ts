@@ -2789,6 +2789,9 @@ let helperShown = false;
       if (body.op === "ask") {
         // A lower price, with what usually comes next once it is made.
         if (/candle.* to .?18/i.test(body.words)) return { change: (current = plan("Change 1 product", { action: "product.update", changes: [{ ...line("Cedar and smoke candle", "retailPrice", "Price", 24, 18), productId: "c" }] })) };
+        if (/compare/i.test(body.words)) return { say: "The mug keeps the most of its price.\n| Product | Price | Costs you | Kept |\n| --- | --- | --- | --- |\n| Studio mug | $38.00 | $11.20 | $26.80 |\n| Round bud vase | $32.00 | $12.40 | $19.60 |\n| Linen tea towel | $14.00 | $6.10 | $7.90 |", looked: ["your prices and what each one costs you"] };
+        if (/wrap/i.test(body.words)) return { say: "Wrap a vase in three layers, with the neck packed first.\n1. Fill the neck with crumpled paper.\n2. Roll it twice in bubble wrap and tape the seam.\n3. Leave a hand’s width of paper on every side of the box.\nWrite Fragile on two sides.", looked: ["your packing notes"] };
+        if (/break/i.test(body.words)) throw new Error("I couldn’t reach your shop’s records just now.");
         if (/best sell/i.test(body.words)) return { say: "Your best sellers in the last 30 days:\nStoneware mug: 42 sold\nBeeswax candle, set of two: 31 sold\nTea towel: 18 sold\nBotanical print: 9 sold\nPress shirt: 4 sold\nThe mugs are close to running out.", looked: ["sales, last 30 days"] };
         if (/how did november/i.test(body.words)) return { say: "November was your best month since June.\nSales: $1,284\nOrders: 31\nMore than October: $212, up 19.8%", looked: ["sales, November 2026 and October 2026"] };
         if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
@@ -2897,6 +2900,9 @@ let helperShown = false;
       { id: "m", title: "Studio mug", trackInventory: true, variants: [{ id: "moss", name: "Moss", stockLevel: 6 }, { id: "sand", name: "Sand", stockLevel: 9 }] },
       ...[["c", "Cedar and smoke candle"], ["t", "Linen tea towel"], ["p", "Winter print, A3"]].map(([id, title]) => ({ id, title, status: "published", photoUrl: `https://photos.example/${id}.jpg` })),
     ];
+    // Their photos, as the lists in an answer show them.
+    { const all = (adminApi as any).getAllBooks, pics = { v: "home/bowls", m: "home/mug", c: "home/candle-tins", t: "home/towels", p: "books/rose-print" } as Record<string, string>;
+      (adminApi as any).getAllBooks = async (...a: any[]) => [...((await all?.(...a)) || []), ...(await helperData.products()).map((b: any) => ({ ...b, photoUrl: `/samples/${pics[b.id]}.webp` }))]; }
     helperData.off = async () => [];
     helperData.live = async (ids) => ids;
     { const book = (adminApi as any).getBook; (adminApi as any).getBook = async (id: string) => (await book(id)) || (await helperData.products()).find((b) => b.id === id) || null; }
