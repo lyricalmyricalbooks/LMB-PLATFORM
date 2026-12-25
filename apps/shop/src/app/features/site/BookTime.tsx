@@ -29,6 +29,7 @@ import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocati
 import { DEMO_CONTACT, isBookingPreview, isShopDemo, previewBookings } from "./bookTimePreview";
 import { latestPreview, subscribePreview } from "./previewTab";
 import { hitBookingChannelOnce } from "./bookingVisit";
+import { tappedLink } from "../../lib/linkPageTap";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { daysInMonth, monthNames, twoDigits } from "./birthdayChoices";
 import { timeZoneWords } from "./shopTime";
@@ -382,7 +383,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
       const from = bookingFrom(window.location.search, embedded);
       const held = service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : {};
       const usePerk = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0);
-      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: (redeemIncluded || prepaid) && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
+      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: (redeemIncluded || prepaid) && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...tappedLink(), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
       if (answer.url) { goToPayment(answer.url, embedded); return; }
       navigate(`/book?booking=${encodeURIComponent(answer.id)}&key=${answer.key}`, { replace: true });
     } catch (err: any) {

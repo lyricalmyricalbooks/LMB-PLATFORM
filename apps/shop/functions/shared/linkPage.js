@@ -1,7 +1,7 @@
 // GENERATED from src/shared/linkPage.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.newLinkCard = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
+exports.isOlderCardId = exports.isLinkCardId = exports.LINK_RESULT_DAYS = exports.LINK_PLACES = exports.newLinkCard = exports.linkedEventId = exports.cardDays = exports.NEXT_DATES = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
 exports.linkCardTo = linkCardTo;
 exports.readLinkInput = readLinkInput;
 exports.linkCard = linkCard;
@@ -9,12 +9,14 @@ exports.cleanLinkPage = cleanLinkPage;
 exports.starterLinkPage = starterLinkPage;
 exports.linkPageFrom = linkPageFrom;
 exports.linkPageShown = linkPageShown;
+exports.linkPlace = linkPlace;
+exports.linkTap = linkTap;
 // The link page (/links): one page for the shop's Instagram or TikTok bio (plan of 25 December 2026). The owner builds it at
 // Marketing › Links; it is kept in settings/website `linkPage`, written only by adminApi.saveLinkPage. A card holds the
 // owner's words and picks, never a price, a time or a stock count: the page reads those from the shop each time it opens.
 // Shops that used the older bookings-only page keep it until they save here (`linkPageFrom`, from bookingSettings `links`).
 const campaignLinks_1 = require("./campaignLinks");
-exports.LINK_CARD_KINDS = ["top", "products", "services", "link", "gifts", "social", "hours", "text"];
+exports.LINK_CARD_KINDS = ["top", "products", "services", "events", "classes", "signup", "link", "gifts", "social", "hours", "text"];
 exports.LINK_LAYOUTS = ["list", "tiles", "photo"];
 exports.MAX_LINK_CARDS = 24;
 /** Taps thin out after this many, so the editor says so once. */
@@ -24,6 +26,7 @@ exports.LINK_WORDS = { intro: 200, title: 60, note: 200, button: 24, address: 20
 /** How many show when the owner picked none. */
 exports.NEWEST_PRODUCTS = 4;
 exports.FIRST_SERVICES = 6;
+exports.NEXT_DATES = 4;
 const line = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const lines = (v, max) => (typeof v === "string" ? v.replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
 /** A card's address made safe: a page inside the shop, a secure website, an email or a phone number; "" for anything else. */
@@ -61,6 +64,16 @@ function readLinkInput(typed, siteUrl) {
     return linkCardTo(/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("/") ? raw : `https://${raw}`);
 }
 const photo = (v) => { const url = line(v, 2000); return /^(https:\/\/|\/(?!\/))/.test(url) ? url : ""; };
+const day = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : "");
+/** Whether a card's days have come, are now, or are over. `today` is the shop's own day; both days count. */
+const cardDays = (card, today) => card.until && today > card.until ? "over" : card.from && today < card.from ? "soon" : "now";
+exports.cardDays = cardDays;
+/** The event a card opens ("/events?event=…"), or "". */
+const linkedEventId = (to) => {
+    const [path, query = ""] = to.split("#")[0].split("?");
+    return path === "/events" ? new URLSearchParams(query).get("event") || "" : "";
+};
+exports.linkedEventId = linkedEventId;
 /** One saved card, cleaned; null when it isn't one. */
 function linkCard(raw, index = 0) {
     if (!raw || typeof raw !== "object" || !exports.LINK_CARD_KINDS.includes(raw.kind))
@@ -70,6 +83,7 @@ function linkCard(raw, index = 0) {
         id, kind: raw.kind, title: line(raw.title, exports.LINK_WORDS.title), note: lines(raw.note, exports.LINK_WORDS.note), photo: photo(raw.photo), to: linkCardTo(raw.to),
         button: line(raw.button, exports.LINK_WORDS.button), address: line(raw.address, exports.LINK_WORDS.address),
         items: [...new Set((Array.isArray(raw.items) ? raw.items : []).filter((i) => typeof i === "string" && !!i && i.length <= 120))].slice(0, exports.MAX_CARD_ITEMS),
+        from: day(raw.from), until: day(raw.until),
         off: raw.off === true,
     };
 }
@@ -94,12 +108,12 @@ const newLinkCard = (kind, taken = [], more = {}) => {
     let n = 1;
     while (used.has(`${kind}-${n}`))
         n += 1;
-    return { id: `${kind}-${n}`, kind, title: "", note: "", photo: "", to: "", button: "", address: "", items: [], off: false, ...more };
+    return { id: `${kind}-${n}`, kind, title: "", note: "", photo: "", to: "", button: "", address: "", items: [], from: "", until: "", off: false, ...more };
 };
 exports.newLinkCard = newLinkCard;
 /** The page a shop starts with: its own products and services, ready to turn on. */
-function starterLinkPage({ products, services }) {
-    const kinds = [...(services ? ["services"] : []), ...(products ? ["products"] : []), "gifts", "link", "social", ...(services ? ["hours"] : [])];
+function starterLinkPage({ products, services, events, classes, signup }) {
+    const kinds = [...(services ? ["services"] : []), ...(classes ? ["classes"] : []), ...(events ? ["events"] : []), ...(products ? ["products"] : []), "gifts", "link", ...(signup ? ["signup"] : []), "social", ...(services ? ["hours"] : [])];
     return { on: false, intro: "", photo: "", layout: "list", cards: kinds.map((kind) => (0, exports.newLinkCard)(kind, [], kind === "link" ? { to: "/" } : {})) };
 }
 /** The older bookings page, card for card: it was on for every shop that takes bookings, so it stays on. */
@@ -129,4 +143,29 @@ function linkPageShown(settings, old) {
     if (settings?.bookingsLive !== true)
         return null;
     return old === undefined ? "loading" : linkPageFrom(old);
+}
+// ── What it brought in (functions/linkPageStats.js counts, admin/linkPageResults.ts adds the orders) ─────────────────
+/** Where somebody opened the page from. Anything else is "other"; no answer is "direct" (many apps don't say). */
+exports.LINK_PLACES = { instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", youtube: "YouTube", pinterest: "Pinterest", threads: "Threads", x: "X", google: "Google", qr: "QR code", email: "Email", other: "Somewhere else", direct: "Couldn't tell" };
+const PLACE_WORDS = [
+    ["threads", /threads/], ["instagram", /instagram|^ig$/], ["tiktok", /tiktok/], ["facebook", /facebook|^fb$|messenger/], ["youtube", /youtube|youtu\.be/], ["pinterest", /pinterest|pin\.it/],
+    ["x", /^x$|twitter|^x\.com$|^t\.co$/], ["google", /google/], ["qr", /^qr$/], ["email", /mail|newsletter/],
+];
+/** A tag, a referring site or a saved source, as one of the places above. */
+function linkPlace(said) {
+    const word = typeof said === "string" ? said.trim().toLowerCase().slice(0, 200) : "";
+    if (!word || word === "direct" || word === "link_page")
+        return "direct";
+    return PLACE_WORDS.find(([, is]) => is.test(word))?.[0] || "other";
+}
+/** The page's results cover this many days, today included. */
+exports.LINK_RESULT_DAYS = 28;
+const isLinkCardId = (id) => typeof id === "string" && /^[\w-]{1,40}$/.test(id);
+exports.isLinkCardId = isLinkCardId;
+/** The older bookings page has no saved cards; these are the names its cards go by. */
+const isOlderCardId = (id) => /^(services|link|gifts|hours|own)-\d{1,2}$/.test(id);
+exports.isOlderCardId = isOlderCardId;
+/** What a tap leaves on a booking or a ticket order (kept in memory by the page, never on the shopper's device). */
+function linkTap(raw) {
+    return raw && typeof raw === "object" && (0, exports.isLinkCardId)(raw.card) ? { card: raw.card, place: Object.hasOwn(exports.LINK_PLACES, raw.place) ? raw.place : "direct" } : null;
 }

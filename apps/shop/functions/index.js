@@ -211,6 +211,7 @@ const { shopConfig, functionLink } = require("./shopConfig");
 const { shopCurrency, shopSign, shopCountry } = require("./shopMoney");
 const { PUBLIC_BOOKING_ACTIONS } = require("./bookings");
 const { PUBLIC_EVENT_ACTIONS } = require("./events");
+const { linkPageStats, PUBLIC_LINK_PAGE_ACTIONS } = require("./linkPageStats");
 const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
 const { repeatActions, repeatLine, PUBLIC_REPEAT_ACTIONS } = require("./repeatOrders");
@@ -2489,6 +2490,9 @@ const bookingDesk = require("./bookings").bookingActions({
   },
 });
 
+// The link page's visits, taps and what they became (linkPageStats.js).
+const linkPageDesk = linkPageStats({ db, requireAdmin, hitLimit, LIMITS, zone: () => shopTimeZone(), increment: (n) => admin.firestore.FieldValue.increment(n) });
+
 // Events and tickets (beta, events.js): shoppers buy tickets from /events; on only while the platform allows it for
 // the shop and the owner switched it on. Tax on tickets is worked out like tax on a service.
 const eventDesk = require("./events").eventActions({
@@ -2936,6 +2940,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
   eventsAdmin: (req, res) => eventDesk.handleAdmin(req, res),
+  linkPageAdmin: (req, res) => linkPageDesk.handleAdmin(req, res),
   rentalsAdmin: (req, res) => rentalDesk.handleAdmin(req, res),
   givingAdmin: (req, res) => givingDesk.handleAdmin(req, res),
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
@@ -5494,6 +5499,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (typeof req.body?.action === "string" && PUBLIC_BOOKING_ACTIONS.includes(req.body.action)) return bookingDesk.handlePublic(req, res);
   // Events and tickets (beta): the events page's own actions (events.js, rate limited there).
   if (typeof req.body?.action === "string" && PUBLIC_EVENT_ACTIONS.includes(req.body.action)) return eventDesk.handlePublic(req, res);
+  if (PUBLIC_LINK_PAGE_ACTIONS.includes(req.body?.action)) return linkPageDesk.handlePublic(req, res); // The link page's visits and taps
   if (typeof req.body?.action === "string" && PUBLIC_RENTAL_ACTIONS.includes(req.body.action)) return rentalDesk.handlePublic(req, res);
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)

@@ -222,6 +222,7 @@ export function renderMarketingFeatures({ el, view }) {
       row("More than one cart reminder", view.tools.reminders),
       row("Welcome offer", view.tools.welcome),
       row("Campaign links", view.tools.links),
+      row("Link page", view.tools.linkpage),
     ]),
     view.unread.length ? el("p", { className: "cr-board-lead", textContent: `${namesLine(view.unread.map((u) => u.pressName))} couldn’t be read, so ${view.unread.length === 1 ? "it isn’t" : "they aren’t"} counted.` }) : null),
   places.length ? board({ el }, { title: "Places shops added", aside: "Added by hand on Channels" },

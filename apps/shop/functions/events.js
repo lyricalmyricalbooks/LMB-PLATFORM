@@ -32,6 +32,7 @@ const {
 } = require("./shared/eventTickets");
 const { waysOn } = require("./shared/waysToSell");
 const { closedToNew } = require("./shared/featureSwitches");
+const { linkTap } = require("./shared/linkPage");
 const { markPagesChanged } = require("./catalogVersion");
 const { watchReads, worthWaiting } = require("./cardPages");
 const { ownerMessages, readMessage, notesOf } = require("./ownerMessage");
@@ -582,6 +583,8 @@ function eventActions({
             ...(price.feeMinor ? { feeMinor: price.feeMinor } : {}),
             ...(price.discount ? { discount: price.discount, listMinor: order.totalMinor } : {}),
             ...(taxMinor ? { taxMinor, taxLines: price.taxLines } : {}),
+            // Bought from the link page: which card (linkPageStats.js reads them by `linkAt`).
+            ...(linkTap(req.body?.linkTap) ? { linkTap: linkTap(req.body.linkTap), linkAt: at } : {}),
             chargedMinor: price.chargedMinor, currency: currency(), mode, keyHashes: [hash(key)], sessions: [], createdAt: at, updatedAt: at,
             ...(free
               ? { status: "paid", paidAt: at, holdUntil: null, tickets, ticketCodes: tickets.map((t) => t.code) }

@@ -6,9 +6,10 @@ import { deliverPreviewState } from "./studio/studioWorkflow";
 
 const WIDE = 390;
 
-export function LinkPhone({ state, name }: { state: any; name: string }) {
+export function LinkPhone({ state, name, look }: { state: any; name: string; /** The card being changed: the picture scrolls to it. */ look?: string | null }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null);
   const [fit, setFit] = useState({ scale: 0, height: 0 });
+  const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
@@ -33,7 +34,7 @@ export function LinkPhone({ state, name }: { state: any; name: string }) {
     const t = setTimeout(() => {
       deliverPreviewState(win, state, window.location.origin);
       // The shop opens on its front page; the link page follows once it knows there is one.
-      setTimeout(() => {
+      const arrive = (tries: number) => {
         try {
           win.document.documentElement.style.scrollbarWidth = "none";
           const want = `${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/links?preview=true`;
@@ -42,12 +43,23 @@ export function LinkPhone({ state, name }: { state: any; name: string }) {
             win.dispatchEvent(new PopStateEvent("popstate"));
             win.scrollTo(0, 0);
           }
+          // On a slow computer the shop can still be starting, and its own first page wins: ask again until the link page is there.
+          if (!win.document.querySelector(".fm-lp main") && tries < 12) { again.current = setTimeout(() => arrive(tries + 1), 250); return; }
         } catch { /* the frame is being replaced */ }
         setDrawn(true);
-      }, drawn ? 0 : 300);
+      };
+      again.current = setTimeout(() => arrive(0), drawn ? 0 : 300);
     }, drawn ? 200 : 0);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(again.current); };
   }, [ready, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!drawn || !look) return;
+    const t = setTimeout(() => {
+      const win = frame.current?.contentWindow, group = win?.document.querySelector(`[data-cards="${look}"]`), card = group?.firstElementChild;
+      if (win && card) win.scrollTo({ top: card.getBoundingClientRect().top + win.scrollY - 24, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [look, drawn]);
   return (
     <div className="lp-phone" data-ready={drawn || undefined}>
       <div ref={box} className="lp-screen">

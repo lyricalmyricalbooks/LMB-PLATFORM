@@ -3319,14 +3319,40 @@ if (new URLSearchParams(location.search).get("page") === "link-page") {
     newLinkCard("top", [], { to: `/products/${books[0]?.slug || books[0]?.id}`, note: "The first of the winter pieces.", button: "See it" }),
     newLinkCard("services"), newLinkCard("products"),
     newLinkCard("link", [], { title: "How it's made", to: "https://example.com/film" }), newLinkCard("link", ["link-1"], { to: "/" }),
+    ...(asked.get("ways")?.includes("classes") ? [newLinkCard("classes")] : []), ...(asked.get("ways")?.includes("events") ? [newLinkCard("events")] : []), ...(asked.get("ways") ? [newLinkCard("signup")] : []),
     newLinkCard("social"), newLinkCard("hours", [], { note: "Tuesday to Saturday, 11 to 6" }),
   ] });
+  // With `&ways=events,classes`: what the shop's own pages would answer, from the designer's samples.
+  if (asked.get("ways")) {
+    const { previewEventsAnswer } = await import("../app/features/site/eventsPreview"), { previewTimetable } = await import("../app/features/site/classesPreview"), real = window.fetch.bind(window);
+    window.fetch = async (to, init) => {
+      const body = typeof init?.body === "string" && /"(eventsInfo|classTimetable)"/.test(init.body) ? JSON.parse(init.body) : null;
+      return body ? new Response(JSON.stringify(body.action === "eventsInfo" ? previewEventsAnswer("eventsInfo") : previewTimetable(body)), { headers: { "Content-Type": "application/json" } }) : real(to, init);
+    };
+  }
   const social = { instagram: "https://www.instagram.com/example", tiktok: "https://www.tiktok.com/@example", youtube: "https://www.youtube.com/@example" };
   // `&look=starter-gallery`: the website it follows; `&bookings=live`: the shop takes bookings.
   const look = asked.get("look"), looks = look ? (await import("../app/admin/shopInTheme")).shopInTheme((await import("../app/admin/websiteChoice")).starterTheme(look, asked.get("style")), { kind: "products" }, { design: {}, info: { name: "Fern & Kiln" } }, "other", books) : null;
   api.getSettings = async () => { const s = await read(); return { ...s, ...(looks ? { design: { ...looks.design, copy: { ...looks.design?.copy, siteName: s?.info?.name } } } : {}), ...(asked.get("bookings") === "live" ? { bookingsLive: true } : {}), social: { ...s?.social, ...social }, ...(page ? { linkPage: page } : {}) }; };
   if (asked.get("link") === "error") api.getPages = async () => { throw new Error("offline"); };
   api.saveLinkPage = async (next: any) => (page = cleanLinkPage(next));
+  // Four weeks of visits, taps, bookings and orders (`&results=none`: nobody has opened it yet, `&results=error`).
+  const { linkPageData } = await import("../app/admin/linkPageResults"), kind = asked.get("results");
+  const dayKey = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+  linkPageData.counts = async (): Promise<import("../app/admin/linkPageResults").LinkCounts> => {
+    if (kind === "error") throw new Error("offline");
+    if (kind === "none") return { days: [], sales: { count: 0, soldMinor: 0, cards: {}, places: {} } };
+    return {
+      days: Array.from({ length: 27 }, (_, i) => { const n = 9 + ((i * 7) % 11) + Math.max(0, 14 - i); return { day: dayKey(i), visits: n, taps: Math.round(n * 0.7), cards: { "services-1": Math.round(n * 0.3), "top-1": Math.round(n * 0.2), "products-1": Math.round(n * 0.12), "link-1": Math.round(n * 0.05), "text-9": i % 5 ? 0 : 1 }, places: { instagram: Math.round(n * 0.7), tiktok: Math.round(n * 0.15), qr: 1, direct: n - Math.round(n * 0.7) - Math.round(n * 0.15) - 1 } }; }),
+      sales: { count: 14, soldMinor: 91000, cards: { "services-1": { count: 14, soldMinor: 91000 } }, places: { instagram: { count: 12, soldMinor: 78000 }, direct: { count: 2, soldMinor: 13000 } } },
+    };
+  };
+  if (!kind) {
+    const listed = api.getFulfillmentOrders.bind(api);
+    api.getFulfillmentOrders = async () => [...await listed(), ...[["top-1", 48], ["top-1", 96], ["products-1", 34], ["products-1", 120], ["top-1", 48]].map(([card, total], i) => ({
+      id: `link-order-${i}`, orderId: `LP-${i}`, paymentStatus: "paid", total, createdAt: new Date(Date.now() - (i * 4 + 1) * 86_400_000).toISOString(), items: [], customer: {}, acquisition: JSON.stringify({ source: i === 3 ? "tiktok" : "instagram", medium: "social", content: card, landingPage: "/links", firstSeenAt: new Date().toISOString() }),
+    }))];
+  }
 }
 
 // Marketing › Campaign links: five links with four weeks of visits, and the orders they brought (`?campaigns=none`: no links

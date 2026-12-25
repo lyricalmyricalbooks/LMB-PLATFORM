@@ -19,6 +19,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { EVENTS_CSS } from "./eventsStyle";
 import { regionProps } from "./storefrontRegions";
 import { askEvents } from "./eventsAsk";
+import { tappedLink } from "../../lib/linkPageTap";
 import { restoredUser } from "../../../lib/authSession";
 import { isBookingPreview } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
@@ -300,7 +301,7 @@ function OneEvent({ event, zone, currency, codes, c, headingRef, onStale }: {
     try {
       // Members book first: the sign-in on this browser (if any) goes along, so the server can find the membership.
       const user = event.membersUntil ? await restoredUser(4000).catch(() => null) : null;
-      const answer = await askEvents("eventStart", { eventId: event.id, name: form.name.trim(), email: form.email.trim(), locale: document.documentElement.lang || navigator.language || "en", tickets: cart.tickets, ...(Object.keys(added.extras).length ? { extras: added.extras } : {}), ...(applied ? { code: applied.code } : {}) }, user);
+      const answer = await askEvents("eventStart", { eventId: event.id, name: form.name.trim(), email: form.email.trim(), locale: document.documentElement.lang || navigator.language || "en", tickets: cart.tickets, ...(Object.keys(added.extras).length ? { extras: added.extras } : {}), ...(applied ? { code: applied.code } : {}), ...tappedLink() }, user);
       if (answer.on === false) { setBusy(false); setError(c("eventsSalesClosed")); return; }
       if (answer.url) { window.location.href = answer.url; return; }
       navigate(within(`order=${encodeURIComponent(answer.orderId)}&key=${answer.key}`));

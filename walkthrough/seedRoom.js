@@ -240,12 +240,12 @@ export async function seedRoom(world) {
   // part-way; both morning emails are on with two books low; one order went out in two parts.
   await world.shopData.set("kestrel", "newsletterIssues/n1", { subject: "Autumn books are here", status: "sent", createdAt: daysAgo(20), finishedAt: daysAgo(20), sent: 212, skipped: 4, failed: 0 });
   await world.shopData.set("kestrel", "newsletterIssues/n2", { subject: "Fair weekend", status: "paused", createdAt: daysAgo(2), sent: 80, skipped: 1, failed: 26, lastError: "Too many emails bounced, so sending stopped." });
-  // The newer marketing tools (control room, Features › In use): Kestrel uses three, Lantern one.
+  // The newer marketing tools (control room, Features › In use): Kestrel uses four, Lantern one.
   await world.shopData.set("kestrel", "newsletterIssues/n3", { subject: "A first look, for you", to: "group", group: { id: "g1", name: "Best customers" }, status: "sent", createdAt: daysAgo(6), finishedAt: daysAgo(6), sent: 38, skipped: 0, failed: 0 });
   await world.shopData.set("kestrel", "campaignLinks/winter-market", { name: "Winter market poster", place: "poster", opens: "home", path: "/", createdAt: daysAgo(12), visits: 212, days: {} });
   await world.shopData.set("lantern-zines", "settings/notifications", { ...(world.doc("lantern-zines", "settings/notifications") ?? {}), welcome_offer: { enabled: true, offer: { kind: "percent", value: 10 } } });
   // Its website wears Marquee, picked in Choose your look, with Atlas being tried in Studio's draft.
-  await world.shopData.set("kestrel", "settings/website", { ...(world.doc("kestrel", "settings/website") ?? {}), design: { themeStyle: "marquee", themeBase: { id: "marquee", name: "Marquee", look: {}, sig: "seed" } }, designPublishedAt: daysAgo(30) });
+  await world.shopData.set("kestrel", "settings/website", { ...(world.doc("kestrel", "settings/website") ?? {}), linkPage: { on: true, cards: [] }, design: { themeStyle: "marquee", themeBase: { id: "marquee", name: "Marquee", look: {}, sig: "seed" } }, designPublishedAt: daysAgo(30) });
   await world.shopData.set("kestrel", "themes/workspace", { draft: { themeBase: { id: "atlas", name: "Atlas", look: {}, sig: "seed" } }, rev: 4 });
   // A week's starter scores (control-room/starterScores.js), as Google's test would leave them; Larder under the speed bar.
   const scorePages = (speed, access) => ["home", "shop"].flatMap((page, p) => ["mobile", "desktop"].map((device, d) => ({ page, device, speed: Math.min(100, speed + d * 22 - p * 3), access: Math.min(100, access + d) })));

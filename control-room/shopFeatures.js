@@ -21,7 +21,7 @@ import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { PLANS } from "../setup/steps.js";
 import { dayKey } from "./incomeHistory.js";
 
-export const MARKETING_TOOLS = Object.freeze(["groups", "reminders", "welcome", "links"]);
+export const MARKETING_TOOLS = Object.freeze(["groups", "reminders", "welcome", "links", "linkpage"]);
 /** The places a shop can sell, with where each one's ad code is saved (the shop's admin/channels/placeIds.ts and lib/adPixels.ts; the test holds them together). */
 export const CHANNEL_PLACES = Object.freeze([
   ["google", "Google", "googleAdsTag"], ["meta", "Facebook & Instagram", "metaPixelId"], ["pinterest", "Pinterest", "pinterestTagId"], ["tiktok", "TikTok", "tiktokPixelId"],
@@ -498,7 +498,7 @@ export function createShopFeatures({ admins, registry, shopData, ads = null, now
 
     /**
      * The marketing tools of 24 December 2026 across every live shop with a website: which shops send newsletters to a
-     * group, send more than one cart reminder, give a welcome offer and have a campaign link, and the places
+     * group, send more than one cart reminder, give a welcome offer, have a campaign link and use the link page, and the places
      * their owners added by hand on Channels (the ones connected in one tap are on each shop's own page). Settings and one record of
      * each kind only: never a customer, a name on a link or a figure.
      */
@@ -525,6 +525,7 @@ export function createShopFeatures({ admins, registry, shopData, ads = null, now
             reminders: emails?.abandoned_cart_step2?.enabled === true || emails?.abandoned_cart_step3?.enabled === true,
             welcome: emails?.welcome_offer?.enabled === true,
             links: links.length > 0,
+            linkpage: website?.linkPage?.on === true,
           };
           for (const id of MARKETING_TOOLS) if (uses[id]) tools[id].push(pressName);
           const sells = channelsSummary(website);

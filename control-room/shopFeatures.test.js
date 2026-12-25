@@ -242,17 +242,17 @@ test("product features across shops (products round two, step 18): admins only, 
 
 test("marketing tools across shops: admins only, by the shops' own settings, without anything about a customer", async () => {
   const w = await world();
-  assert.deepEqual((await w.desk.marketingFeatures(ADMIN)).tools, { groups: [], reminders: [], welcome: [], links: [] });
+  assert.deepEqual((await w.desk.marketingFeatures(ADMIN)).tools, { groups: [], reminders: [], welcome: [], links: [], linkpage: [] });
   await w.shopData.set(SHOP, "settings/notifications", { abandoned_cart: { enabled: true }, abandoned_cart_step3: { enabled: true }, welcome_offer: { enabled: true } });
   await w.shopData.set(SHOP, "newsletterIssues/g1", { subject: "A first look", to: "group", group: { name: "Best customers" }, status: "sent" });
   await w.shopData.set(SHOP, "campaignLinks/winter-market", { name: "Winter market poster", path: "/" });
-  await w.shopData.set(SHOP, "settings/website", { channelPlaces: { google: "2026-12-24T10:00:00Z", reddit: "2026-12-24T10:00:00Z" }, analytics: { redditPixelId: "t2_secretcode" } });
+  await w.shopData.set(SHOP, "settings/website", { linkPage: { on: true, cards: [] }, channelPlaces: { google: "2026-12-24T10:00:00Z", reddit: "2026-12-24T10:00:00Z" }, analytics: { redditPixelId: "t2_secretcode" } });
   const view = await w.desk.marketingFeatures(ADMIN);
   assert.deepEqual(view.channels.filter((c) => c.added.length || c.ads).map((c) => [c.name, c.added.length, c.ads]), [["Google", 1, 0], ["Reddit", 1, 1]]);
   assert.doesNotMatch(JSON.stringify(view), /secretcode/);
   assert.deepEqual((await w.desk.forShop(ADMIN, { shopId: SHOP })).features.channels, { added: ["Google", "Reddit"], ads: ["Reddit"] });
   assert.equal(view.shops, 1);
-  assert.deepEqual(Object.values(view.tools).map((names) => names.length), [1, 1, 1, 1]);
+  assert.deepEqual(Object.values(view.tools).map((names) => names.length), [1, 1, 1, 1, 1]);
   assert.doesNotMatch(JSON.stringify(view), /Best customers|Winter market/);
   await assert.rejects(w.desk.marketingFeatures(PRESS));
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/marketing-features"/);
