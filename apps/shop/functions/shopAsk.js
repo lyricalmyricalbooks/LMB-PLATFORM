@@ -13,7 +13,8 @@ const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
 const { createShopGoals, MEASURES } = require("./shopGoals");
 const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
-const { hasFor } = require("./shopDo/has");
+const { hasFor, FEATURE_NAMES } = require("./shopDo/has");
+const { EXTRA_FEATURES } = require("./shared/extraFeatures");
 const shopDo = require("./shopDo");
 const { reader } = require("./shopDo/common");
 const { NEW_DETAILS } = require("./shopDo/productMoves");
@@ -115,7 +116,10 @@ Pick every part that could be meant: one too many does no harm. For a whole proj
 const others = (parts, has) => {
   const left = parts ? shopDo.partsFor(has).filter(({ part }) => !parts.includes(part)) : [];
   const off = (has?.off || []).length ? `\n\nSwitched off in this shop: ${has.off.join(", ")} (giving is donations and tips). When the owner wants one of these (an event with tickets, members who pay every month, something to rent out), use "do" with "way.switch" and nothing else: never make a product, a class or an offer of it.` : "";
-  return off + (left.length ? `\n\nYou can also do things in these parts, but their instructions aren't shown here. When the request needs one, never say it can't be done: answer "look" with what "more" and find the part's name.\n${left.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}` : "");
+  const extras = (has?.extrasOff || []).length ? `\n\nExtra features this shop hasn't switched on: ${EXTRA_FEATURES.filter((f) => has.extrasOff.includes(f.id)).map((f) => `${f.id} (${f.label.toLowerCase()})`).join(", ")}. When the owner wants one, switch it on with "do" and "feature.switch".` : "";
+  const gone = (has?.gone || []).map((id) => FEATURE_NAMES[id]).filter(Boolean);
+  const without = gone.length ? `\n\nThis shop doesn't have: ${gone.join(", ")}. When the owner asks for one, say so plainly and do nothing in its place.` : "";
+  return off + extras + without + (left.length ? `\n\nYou can also do things in these parts, but their instructions aren't shown here. When the request needs one, never say it can't be done: answer "look" with what "more" and find the part's name.\n${left.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}` : "");
 };
 // Read with the rest of the shop, but told only where the words may promise it.
 const FACTS_FOR = { "shipping and returns": ["website", "posts", "shipping", "emails", "settings", "reviews"] };
@@ -143,6 +147,11 @@ const HINTS = [
   [/\b(ready to (open|sell|launch)|set ?up|left to do|before (I|we) (can )?open|do first|open (the|my) (shop|store))\b/i, "settings"],
   [/\breviews?\b/i, "reviews"],
   [/\bmember(s|ship|ships)?\b/i, "members"],
+  [/\b(checkout question|ask (people|shoppers|customers|everyone|them)|(add|set) a rule|automatically|extra features?)\b/i, "settings"],
+  [/\b(repeat deliver\w*|every (week|month)|(swap|take .+ (out of|off)|add .+ to) .*\border)\b/i, "orders"],
+  [/\b(points|birthday|trade (prices?|accounts?|shops?)|wholesale|resell\w*)\b/i, "customers"],
+  [/\b(filters?|in (us|american|australian) dollars|in (euros|pounds)|prices? (in|for) (the )?(us|usa|america\w*|states|uk|europe|australia))\b/i, "products"],
+  [/\b(welcome (offer|code)|(short|campaign) link|link for (a|the|my)|note (that|down)|what happened)\b/i, "marketing"],
   [/\b(missed you|win .+ back|(stop|cancel) .*\bpost)\b/i, "marketing"],
 ];
 const withHints = (parts, words) => PART_NAMES.filter((part) => parts.includes(part) || HINTS.some(([said, named]) => named === part && said.test(words)));

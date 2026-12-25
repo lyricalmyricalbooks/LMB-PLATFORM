@@ -209,6 +209,7 @@ export const LATER = {
   ...later(async () => (await import("./finishDelivery")).DELIVERY, { changeRate: back, addRate: back, deleteRate: gone, addPlaces: back, removePlaces: gone, shippingRules: back, addShippingGroup: { busy: "Adding…" }, moveToShippingGroup: back, deleteShippingGroup: deleting, liveRates: back, setPickup: back, setDeliveryArea: back, deleteLocal: gone, setReturns: back, showShipping: {} }),
   ...later(async () => (await import("./finishSettings")).SETTINGS, { shopDoors: back, taxSetup: back, taxRate: back, deleteTaxRate: gone, duties: back, showTax: {} }),
   ...later(async () => (await import("./finishEmails")).EMAILS, { emailSwitch: back, emailWords: back, emailTiming: back, emailSender: back, ownerEmail: back, testEmail: sending, showEmails: {} }),
+  ...later(async () => (await import("./finishExtras")).EXTRAS, { repeatChange: { busy: "Saving…", undo: ({ what }: any) => what === "pause" || what === "resume" }, tradeShop: { busy: "Saving…", undo: ({ what }: any) => what !== "approve" }, tradeAdd: { busy: "Adding…" }, filterSet: back, filtersOn: { busy: "Turning them on…" }, orderChange: { busy: "Saving…" } }),
 };
 
 export const FINISHERS: Record<string, Finisher> = { ...LATER, refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };

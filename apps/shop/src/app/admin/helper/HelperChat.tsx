@@ -280,12 +280,17 @@ export const moodOf = (m: HelperMessage): Mood => {
 /** Who is speaking, on its own line, so what it says has the whole width. */
 const Who = ({ mood, says }: { mood?: Mood; says?: ReactNode }) => <div className="hp-who"><HelperLogo size={34} mood={mood} />{says || <span>Helper</span>}</div>;
 
+/** How many of the things that need the owner show before "More". */
+const FIRST_NOTICES = 3;
 function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   const { notices } = useChat();
+  const [all, setAll] = useState(false);
   if (!notices.length) return null;
+  // The most pressing few; one more alone is shown rather than hidden behind a button.
+  const most = all || notices.length <= FIRST_NOTICES + 1 ? notices.length : FIRST_NOTICES;
   return (
     <ul className="hp-card hp-jobs hb-tile" aria-label="What needs you">
-      {notices.map((n) => (
+      {notices.slice(0, most).map((n) => (
         <li key={n.id}>
           <div><strong>{n.title}</strong><span>{n.why}</span></div>
           {n.prepare || n.remember || n.report || n.asks ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
@@ -293,6 +298,7 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
           <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>{n.done ? "Got it" : "Not now"}</button>
         </li>
       ))}
+      {most < notices.length && <li className="hp-jobs-more"><button type="button" onClick={() => setAll(true)}>{notices.length - most} more</button></li>}
     </ul>
   );
 }
@@ -387,7 +393,8 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.remember && <Remember message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
-              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void ask(words, find, true)} />}
+              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void say(words, find)} />}
+              {m.quick && <button type="button" className="hp-quick" disabled={thinking} onClick={() => void ask(m.quick!, find)}>Not what you meant? Let me look closer</button>}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs hb-tile" aria-label="Messages waiting">
@@ -401,7 +408,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
                 </ul>
               )}
               {!m.change && !m.job && !m.remember && !m.stock && !m.reply && !m.file && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
-              {(m.looked?.length || m.asked) && <div className="hp-under">{m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}{m.asked && <NotRight message={m} />}</div>}
+              {(m.looked?.length || (m.asked && !m.quick)) && <div className="hp-under">{m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}{m.asked && !m.quick && <NotRight message={m} />}</div>}
             </div>
           </div>
         ))}

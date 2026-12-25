@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperLine, type HelperNotice, type HelperRule } from "../shopHelper";
+import { bestReport, leftReport, needsReport, quickAsk, reportSaid, salesReport } from "./quickAsks";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { needsDescribing } from "../photoStartAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
@@ -44,6 +45,8 @@ export type HelperMessage = {
   open?: HelperOpen;
   /** What is left for the owner to finish after the change above (a project's last steps). */
   finish?: HelperOpen[];
+  /** Answered from the shop's records with no AI (quickAsks.ts): the words, for asking the AI after all. */
+  quick?: string;
   /** What it looked at for the answer. */
   looked?: string[];
   /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
@@ -158,9 +161,24 @@ export async function say(words: string, find?: FindHelp) {
   const report = reportFor(text);
   if (report) { await start(report, text); return; }
   add({ from: "you", text });
+  const quick = await quickAnswer(text);
+  if (quick) { add({ from: "helper", ...quick, asked: text, quick: text }); return; }
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
   await ask(text, find);
+}
+
+/** An everyday question, answered from the shop's own records. Null when it isn't one, or they can't be read: the AI is asked. */
+async function quickAnswer(text: string): Promise<{ report: Report } | null> {
+  const asked = quickAsk(text);
+  if (!asked) return null;
+  thinking = true; emit();
+  try {
+    if (asked.kind === "needs") return { report: needsReport((await shopActionsApi.call({ op: "notices" })).items || []) };
+    if (asked.kind === "left") { const report = leftReport(await helperData.books(), asked.name); return report && { report }; }
+    const orders = await helperData.orders(), counter = helperData.counter();
+    return { report: asked.kind === "sales" ? salesReport(orders, asked.span, { counter }) : bestReport(orders, asked.span, { counter }) };
+  } catch { return null; } finally { thinking = false; emit(); }
 }
 
 const FINISHED = { done: "Done, the owner said yes", failed: "Did not go through", unsure: "May not have gone through", undone: "Done, then undone", dismissed: "Turned down" } as const;
@@ -177,7 +195,7 @@ export function beforeThis(list: HelperMessage[]) {
     got: m.site ? `${m.text || ""} Website, ${seen[m.site.status]}: ${m.site.edits.map((e) => e.label).join("; ")}`.slice(0, 700) : m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
       : m.job ? `${m.job.goal ? `Goal (${m.job.goal.aim} by ${m.job.goal.by})` : "Job"}, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
         : m.open ? told(m.open).slice(0, 700)
-        : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
+        : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.quick && m.report ? reportSaid(m.report) : m.text || "").slice(0, 700),
   }));
 }
 
@@ -381,10 +399,12 @@ export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot" | "
 const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?", search: "What should I do for Google this week?", whyNot: "Why am I not on Google?", links: "Which links lead nowhere?", ideas: "What should I write about?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
 export function reportFor(words: string): ReportDoes | null {
-  const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
+  const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim().replace(/^((hey|hi|hello|ok|okay|so|please) )+/, "").replace(/( (please|thanks|thank you|right now))+$/, "");
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
+  if (/^what am i (low on|running (low on|out of))$|^(what|which products?) (is|are) (low|running (low|out)|(low|short) on stock)$|^whats (low|running out)$|^what (do i need to|should i) order$/.test(said)) return "restock";
+  if (/^what (do i (need|have) to|should i|needs to be) (ship|send|pack|send out|shipped|sent|packed)( out)?( today)?$|^(is there )?anything to (ship|send|pack)( today)?$|^(which|what) orders (do i (need|have) to|should i) (ship|send|pack)( today)?$|^(which|what) orders are (late|waiting)$|^(show me )?(late orders|orders to (ship|send|pack))$/.test(said)) return "orders";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
-  if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
+  if (/^how was (my|last|the) week$|^how did (my|last|the) week go$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
   if (/^(what should i do for google( this week)?|how am i doing on google|(show me )?(my )?weekly (look at google|google look))$/.test(said)) return "search";
   if (/^(why|am|is|are|cant|does)\b.*\bgoogle$/.test(said) && !/\b(ads?|analytics|calendar|reviews?|sign|pay|shopping|maps?|drive|mail)\b/.test(said)) return "whyNot";
   if (/^(which|what) (links|addresses|pages) (are broken|lead nowhere)$|^(show me |find |check |fix )?(my |the )?(broken|dead) links$|^(do i have|are there)( any)? (broken|dead) links$/.test(said)) return "links";

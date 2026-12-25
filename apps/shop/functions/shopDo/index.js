@@ -17,21 +17,22 @@
 //   facts(ctx)   what the AI is told about this part, by name; productFacts(book) the same for one product.
 //     undo     "remove" (only while it is exactly as made), or (data) -> { patch } or { left: why }
 "use strict";
-const { EVERYTHING } = require("./has");
+const { EVERYTHING, missing } = require("./has");
+const { areas: extras } = require("./extras");
 // Each part, and what the AI is told it is for when it picks where to look (shopAsk.js pickParts). Only the parts it
 // picks are spelled out to it, so the helper can learn more without every question costing more.
 const PARTS = [
-  { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, a product's details (category, weight, codes, cost and so on), publishing one, archiving or hiding one, telling people who saved or bought it", areas: [require("./products"), require("./productMoves")] },
+  { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, a product's details (category, weight, codes, cost and so on), publishing one, archiving or hiding one, telling people who saved or bought it; shop filters; prices in another country", areas: [require("./products"), require("./productMoves"), extras.products] },
   { part: "posts", about: "blog posts; newsletters to write, send or plan; deleting a product, a collection or a post", areas: [require("./content")] },
-  { part: "orders", about: "one order: show it, notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
+  { part: "orders", about: "one order: show it, notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns; changing what is in a paid order; repeat deliveries", areas: [require("./orders"), require("./orderMoves"), extras.orders] },
   { part: "reviews", about: "product reviews, and messages from customers", areas: [require("./reviews")] },
-  { part: "customers", about: "who they are: best, new, quiet, who bought what; groups; one customer: notes, tags, the newsletter list, their data", areas: [require("./customers")] },
+  { part: "customers", about: "who they are: best, new, quiet, who bought what; groups; one customer: notes, tags, the newsletter list, their data; points, birthday treats, trade prices", areas: [require("./customers"), extras.customers] },
   { part: "bookings", about: "the calendar and appointments: booking someone in, moving, cancelling, checking in, missed ones, fees; services and weekly classes, opening hours, days off, holidays, time kept free, the team and their shifts, booking rules, the waiting list, packs, loyalty points, texts to clients, away replies", areas: [require("./bookings"), require("./bookingMoves"), require("./bookingSetup")] },
   { part: "events", about: "events people buy tickets for: adding, changing, calling off; one guest's tickets", areas: [require("./events")] },
   { part: "rentals", about: "things the shop rents out, what is out or late, repairs; one rental: handing over, taking back, cancelling, fees", areas: [require("./rentals")] },
   { part: "donations", about: "donations, fundraisers, updates to givers, thank-yous, monthly gifts, tips at the checkout", areas: [require("./giving")] },
   { part: "members", about: "memberships people join, their perks, ending one, posts only members see", areas: [require("./memberships")] },
-  { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop", areas: [require("./marketing")] },
+  { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop; the newsletter's welcome code; short links for posters; notes on a day", areas: [require("./marketing"), extras.marketing] },
   { part: "gift cards", about: "selling them; making, sending, topping up, switching off one; store credit", areas: [require("./giftCards")] },
   { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects"), require("./search")] },
   { part: "stock", about: "copies in the stockroom: what is on hand and where, copies that came in, places, sales made in person or elsewhere, taking one back, ordering from suppliers and their deliveries", areas: [require("./stockroom")] },
@@ -41,14 +42,14 @@ const PARTS = [
   { part: "tax", about: "the sales tax the checkout charges and its rates, import tax for buyers abroad (not tax returns)", areas: [require("./taxes")] },
   { part: "emails", about: "the emails the shop sends by itself: which, when, their words, who they are from; the ones the owner gets", areas: [require("./emails")] },
   { part: "downloads", about: "any list or report as a spreadsheet; the tax pack", areas: [require("./downloads")] },
-  { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, what is left, checkout limits, counting the stock, what is running low to reorder, visitors, switching a way to sell on, opening any page", areas: [require("./settings"), require("./ways")] },
+  { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, what is left, checkout limits, counting the stock, what is running low to reorder, visitors, switching a way to sell or an extra feature on; checkout questions; rules (when this happens, do that); opening any page", areas: [require("./settings"), require("./ways"), extras.settings] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
 
 const actions = Object.assign({}, ...AREAS.map((area) => area.actions));
 const makes = Object.assign({}, ...AREAS.map((area) => area.makes || {}));
 const opens = Object.assign({}, ...AREAS.map((area) => area.opens || {}));
-const offered = (has = {}) => Object.entries({ ...actions, ...opens }).filter(([, a]) => a.ai && (!a.needs || has[a.needs]));
+const offered = (has = {}) => Object.entries({ ...actions, ...opens }).filter(([name, a]) => a.ai && !missing(has, name, a.needs));
 
 const NAMES = offered(EVERYTHING).map(([name]) => name);
 /** Every area's facts. One that can't be read is left out: the rest can still be answered. */

@@ -112,17 +112,25 @@ const FILLS = {
     "stockroom/reconcile", "stockroom/payouts", "stockroom/expenses", "stockroom/artists"],
 };
 
-async function placeOpen(_ctx, request) {
+/** A page that isn't in this shop's menu: the platform has its feature off, or the owner hasn't switched it on. */
+function shown(has, id, name) {
+  if ((has?.noPages || []).includes(id)) refuse(`Your shop doesn't have ${name} just now.`);
+  if (["countries", "languages"].includes(id) && (has?.extrasOff || []).includes(id)) refuse(`${name} is off. Ask me to switch it on first.`);
+}
+
+async function placeOpen(ctx, request) {
   const place = String(request.place ?? "").trim();
   const [name] = Object.hasOwn(PLACES, place) ? PLACES[place] : refuse("I can't open that page. Use the menu.");
+  shown(ctx.has, place, name);
   const words = text(request.fill, 600), people = FILLS.people.includes(place);
   if (!words || !(people || FILLS.boxes.includes(place))) return { tab: place, title: name, button: `Open ${name}`, hint: "You do this one on its own page.", rows: [] };
   return { tab: place, title: `Fill it in on ${name}`, button: `Open ${name} and fill it in`, hint: "You watch, check it, and press Save yourself.", rows: [["I'll put in", words]], work: { page: name, words, people } };
 }
 
-async function pageOpen(_ctx, request) {
+async function pageOpen(ctx, request) {
   const page = String(request.page ?? "").trim().toLowerCase();
   const name = Object.hasOwn(PAGES, page) ? PAGES[page] : refuse("I can't open that page. Use the menu.");
+  shown(ctx.has, `settings/${page}`, name);
   return { tab: `settings/${page}`, title: name, button: `Open ${name}`, hint: "You change this one yourself.", rows: [] };
 }
 

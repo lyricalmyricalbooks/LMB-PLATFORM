@@ -22,7 +22,7 @@
 "use strict";
 const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
-const { hasFor } = require("./shopDo/has");
+const { hasFor, missing } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { newDetails } = require("./shopDo/productMoves");
 const { sell: sellGiftCard } = require("./shopDo/giftCards");
@@ -223,6 +223,8 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   async function planFor(request, at, assume = []) {
     const action = Object.hasOwn(ACTIONS, request.action || "") ? ACTIONS[request.action]
       : refuse(Object.hasOwn(shopDo.opens, request.action || "") ? "You finish that one yourself, so ask the shop's helper for it on its own." : "The helper can't make that change.");
+    const gone = missing(await hasFor(db, assume), request.action, action.needs);
+    if (gone) refuse(gone);
     const get = (ref) => ref.get();
     const plan = await action.plan({ db, get, assume, now: at, links: await stockLinks(get), ...reader({ db, get, assume }) }, bothNames(request));
     if (!plan.lines.length && !plan.make) refuse(NOTHING);
@@ -240,8 +242,9 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     const get = (ref) => ref.get();
     if (!Object.hasOwn(shopDo.opens, request.action)) refuse("The helper can't do that.");
     const { needs, plan: planOf } = shopDo.opens[request.action];
-    if (needs && !(await hasFor(db))[needs]) refuse("That part of your shop isn't switched on.");
-    const plan = await planOf({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
+    const has = await hasFor(db), gone = missing(has, request.action, needs);
+    if (gone) refuse(gone);
+    const plan = await planOf({ db, get, now: now(), has, ...reader({ db, get }) }, bothNames(request));
     return plan.finish ? { ...plan, finish: { ...plan.finish, id: records().doc().id, request, kinds: [...new Set([...kindsOf(request), ...(plan.finish.also || [])])] } } : plan;
   }
 
@@ -413,7 +416,9 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       let result = { writes: [], done: [], skipped: [] };
       if (record.make) {
         if (record.make.type === "discount" && await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
-        madeId = `helper-${id}`;
+        // A few things are kept under a name of their own (a campaign link's is its address), so it has to be free still.
+        madeId = record.make.id || `helper-${id}`;
+        if (record.make.id && (await tx.get(db.collection(makeOf(record).collection).doc(madeId))).exists) refuse("Something else took that name since. Ask me again.");
         const read = async (path) => { const snap = await tx.get(at_(path)); return snap.exists ? snap.data() : null; };
         const slug = (title) => `${slugOf(title)}-${id.slice(0, 5).toLowerCase()}`;
         const { data, also = [] } = await makeOf(record).document(record.make, { at, id: madeId, slug, read, by });

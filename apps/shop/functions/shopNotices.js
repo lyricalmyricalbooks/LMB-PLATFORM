@@ -6,6 +6,7 @@
 "use strict";
 const { lowStockLine, lowStockRows } = require("./lowStockAlert");
 const { readRules } = require("./shopRules");
+const { waiting, waitingReads } = require("./shopWaiting");
 const { shopDate } = require("./shared/preorder");
 const { saleActive } = require("./shared/promotions");
 
@@ -65,15 +66,16 @@ function trouble({ books, orders, costs = {} }, at) {
     found.push({
       id: "below-cost", title: below.length === 1 ? `${below[0].title} sells for less than it cost` : `${below.length} products sell for less than they cost`,
       why: below.length === 1 ? `It sells for ${cash(priced(below[0]))} and cost you ${cash(costs[below[0].id])}.` : `${names(below.map((b) => b.title))}.`,
-      ...(bySale.length === below.length ? { prepare: { action: "sale.end", productIds: below.slice(0, 50).map((b) => b.id) }, prepareLabel: "See ending the sale" } : { tab: "books" }),
+      ...(bySale.length === below.length ? { prepare: { action: "sale.end", productIds: below.slice(0, 50).map((b) => b.id) }, prepareLabel: "See ending the sale" } : { tab: "catalog" }),
     });
   }
   return found;
 }
 
 /** The items, most pressing first. Pure. */
-function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [], search = [] }, at) {
-  const found = [];
+function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [], search = [], reads = {} }, at) {
+  const waits = waiting({ books, orders, ...reads }, at), later = waits.filter((i) => i.later).map(({ later: _, ...item }) => item);
+  const found = waits.filter((i) => !i.later);
   // The weekly note, from Monday until it is read (the chat works it out: helper/reports.ts). Quiet until there has been an order.
   const real = orders.filter(paid);
   const monday = mondayOf(at);
@@ -85,7 +87,7 @@ function notices({ books, orders, messages, settings, rules = [], changes = [], 
   const unread = messages.filter((m) => UNREAD.includes(m.status));
   if (unread.length) found.push({ id: "messages", title: `${many(unread.length, "message")} not read`, why: "Someone is waiting to hear from you.", tab: "messages" });
 
-  found.push(...trouble({ books, orders, costs }, at), ...goals, ...results, ...search);
+  found.push(...later, ...trouble({ books, orders, costs }, at), ...goals, ...results, ...search);
 
   // "Keep at least N" is a low point of its own: low below N.
   const keep = new Map(rules.filter((r) => r.kind === "keep_stock").map((r) => [r.productId, r.keep - 1]));
@@ -93,7 +95,7 @@ function notices({ books, orders, messages, settings, rules = [], changes = [], 
   const low = lowStockRows(books.map((b) => (keep.has(b.id) ? { ...b, lowStockAt: keep.get(b.id) } : b)), lowStockLine(settings));
   if (low.length) {
     const titles = [...new Set(low.map((row) => (row.edition ? `${row.title} (${row.edition})` : row.title)))];
-    found.push({ id: "restock", title: `${many(titles.length, "item")} running low or sold out`, why: names(titles), tab: "books" });
+    found.push({ id: "restock", title: `${many(titles.length, "item")} running low or sold out`, why: names(titles), tab: "catalog" });
   }
 
   const published = books.filter((b) => b.status === "published" && b.productType !== "giftCard");
@@ -138,7 +140,7 @@ function notices({ books, orders, messages, settings, rules = [], changes = [], 
   }
 
   const bare = published.filter((b) => !String(b.description || "").trim());
-  if (bare.length) found.push({ id: "descriptions", title: `${many(bare.length, "product")} with no description`, why: names(bare.map((b) => b.title)), tab: "books" });
+  if (bare.length) found.push({ id: "descriptions", title: `${many(bare.length, "product")} with no description`, why: names(bare.map((b) => b.title)), tab: "catalog" });
   return found;
 }
 
@@ -151,7 +153,7 @@ function createShopNotices({ db, now = () => new Date() }) {
   const extra = (name, work) => work().catch((error) => { console.error(`shopNotices: ${name} could not be read`, error); return []; });
 
   async function list() {
-    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals, search] = await Promise.all([
+    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals, search, reads] = await Promise.all([
       rows(db.collection("books").limit(1000)),
       rows(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS)),
       rows(db.collection("contactMessages").orderBy("createdAt", "desc").limit(100)),
@@ -163,9 +165,10 @@ function createShopNotices({ db, now = () => new Date() }) {
       extra("results", require("./shopResults").createShopResults({ db, now }).list),
       extra("goals", require("./shopGoals").createShopGoals({ db, now }).notices),
       extra("search", require("./searchLook").createSearchLook({ db, now }).notices),
+      waitingReads(db, now().getTime()),
     ]);
     const at = now().getTime();
-    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results, search }, at).filter((item) => !(hidden[item.id] > at));
+    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results, search, reads }, at).filter((item) => !(hidden[item.id] > at));
   }
 
   async function skip(id) {
