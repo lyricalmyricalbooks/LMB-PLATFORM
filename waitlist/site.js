@@ -1,6 +1,6 @@
 // The public website's one script (site/pages/ draws the pages). The pages read right without it: it puts the prices
 // right if the control room's differ from the built ones, swaps the last tile for the waitlist while sign-up is closed,
-// says so when making new shops is paused, and works the menu, the Helper's examples and the bill estimator.
+// says so when making new shops is paused, and works the menu and the Helper's examples.
 import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
 import { countVisit } from "./visit.js";
 import { EMAIL } from "./frontPage.js";
@@ -55,12 +55,11 @@ if (PLANS_URL && SIGNUP_URL) loadPlans({ fetch, url: PLANS_URL }).then((plans) =
 
 function showPrices(plans) {
   const { words, shares } = amounts(plans, french);
+  // The pages with sliders work their own totals out from the same fee.
+  document.dispatchEvent(new CustomEvent("colophon:plans", { detail: plans }));
   for (const spot of document.querySelectorAll("[data-price]")) if (words[spot.dataset.price]) spot.textContent = words[spot.dataset.price];
   for (const bar of document.querySelectorAll("[data-bar]")) if (shares[bar.dataset.bar] !== undefined) bar.style.setProperty("--r", shares[bar.dataset.bar]);
   if (Number.isInteger(plans.trialDays) && plans.trialDays > 0) for (const spot of document.querySelectorAll("[data-days]")) spot.textContent = plans.trialDays;
-  if ($("estimate") && plans.fees) import("./estimate.js").then(({ mountEstimate }) => {
-    $("own").hidden = !mountEstimate($("estimate"), plans.fees, french ? "fr-CA" : "en-CA", { currency: plans.currency, examples: plans.usage?.examples });
-  });
 }
 
 // ── The waitlist, while sign-up is closed ──

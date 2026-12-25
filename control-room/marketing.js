@@ -11,7 +11,7 @@
 // campaign's link is one more on that day. An ad account is never connected; the owner types in what was spent.
 //
 // Stored in the platform project, which no browser can read (letters' store, clients/platformStores.js):
-//   campaigns/<name>     { id, title, place, placeOther, audience, starter, style, headline, line, until, limitCents,
+//   campaigns/<name>     { id, title, place, placeOther, audience, starter, style, headline, line, opens: website | pricing, until, limitCents,
 //                          spent: [{ id, cents, on, daily? }], perDayCents, perDaySince, state: running | stopped,
 //                          days: { [day]: presses }, toldAt, createdAt, by }
 //   shopStories/<shopId> { id, key, state: asked | yes | no, askedAt, words, person, place, answeredAt, onSite }
@@ -146,6 +146,7 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       const fields = {
         title, audience: audience.id, ...website, until, limitCents,
         place: RUNS_ON.some((p) => p.id === asked.place) ? asked.place : was?.place ?? "other", placeOther: oneLine(asked.placeOther ?? was?.placeOther, 40),
+        opens: (asked.opens ?? was?.opens) === "pricing" ? "pricing" : "website",
         headline: oneLine(asked.headline ?? was?.headline, 70) || audience.headline, line: oneLine(asked.line ?? was?.line, 160) || DEFAULT_LINE,
       };
       if (was) {
@@ -216,8 +217,10 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       if (!look && reader && !NOT_A_PERSON.test(reader)) {
         const day = dayOf(nowMs());
         await quietly(() => campaigns.update(campaign.id, (row) => (row ? { ...row, days: { ...row.days, [day]: (row.days?.[day] ?? 0) + 1 } } : null)));
-        await quietly(() => visits?.add(day, "campaign"));
+        // The pricing page counts its own visit when it opens.
+        if (campaign.opens !== "pricing") await quietly(() => visits?.add(day, "campaign"));
       }
+      if (campaign.opens === "pricing") return { status: 302, headers: { Location: look ? "/pricing" : `/pricing?go=${campaign.id}`, "Cache-Control": "no-store" }, html: "" };
       const shownNow = await starters();
       const starter = shownNow.find((s) => s.id === campaign.starter) ?? shownNow[0] ?? starterOf(campaign.starter);
       const style = starter.styles.some((x) => x.id === campaign.style) ? campaign.style : starter.styles[0].id;

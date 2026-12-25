@@ -67,6 +67,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   payAsYouSell: Object.freeze({ on: false, basisPoints: 200 }),
   // Refer a shop (services/billing/referralOffer.js): what each side gets, and the most one shop earns in a year.
   referrals: Object.freeze({ ...DEFAULT_OFFER, on: true }),
+  // The email three days before a trial ends says what a month would cost, from the trial's own use (billing.js).
+  trialEstimate: true,
 });
 
 // The one plan is called Shop (Julian, 25 December 2026; it was "Shop and stockroom"). The two older plans nobody can
@@ -184,6 +186,7 @@ export function platformSettings(env = process.env) {
     payAsYouSell: { on: yesNo("PAY_AS_YOU_SELL", DEFAULT_SETTINGS.payAsYouSell.on), basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
     // Changed only in the control room (Marketing › Refer a shop), so there is no environment value to read.
     referrals: { ...DEFAULT_SETTINGS.referrals },
+    trialEstimate: DEFAULT_SETTINGS.trialEstimate,
   };
   if (problems.length) throw new Error(`The platform settings have problems: ${problems.join("; ")}`);
   return settings;
@@ -223,6 +226,7 @@ export const EDITABLE = Object.freeze({
   "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale" },
   // Refer a shop: hidden here because Marketing › Refer a shop shows and saves them (control-room/referralDesk.js).
   // On or off: What shops get › Features (control-room/featureFlags.js).
+  trialEstimate: { kind: "yesNo", label: "The trial email says what a month would cost", hidden: true },
   "referrals.on": { kind: "yesNo", label: "Shops can invite another shop", hidden: true },
   "referrals.months": { kind: "whole", ...LIMITS["referrals.months"], label: "Refer a shop: free months each side gets", hidden: true },
   "referrals.cents": { kind: "cents", ...LIMITS["referrals.cents"], label: "Refer a shop: a set amount instead of months (0 uses months)", hidden: true },

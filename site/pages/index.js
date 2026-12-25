@@ -3,7 +3,9 @@
 // price is never typed into a page; waitlist/site.js puts them right if the control room's price has changed since.
 import { platformSettings } from "../../services/settings.js";
 import { DEFAULT_ALERT_CENTS, examples } from "../../services/billing/runningCost.js";
-import { planList } from "../../services/billing/plans.js";
+import { monthUse, useCost } from "../../waitlist/bill.js";
+import { feeIn } from "../../services/billing/currencies.js";
+import { PLAN, planList } from "../../services/billing/plans.js";
 import { frontPage } from "./front.js";
 import { helperPage } from "./helper.js";
 import { kindPage } from "./kinds.js";
@@ -21,7 +23,11 @@ const DRAW = {
 /** The amounts on the pages, in cents, from the platform's settings. */
 export function pagePrices(settings = platformSettings({})) {
   const feeCents = Math.min(...planList(settings).map((plan) => plan.amount));
-  return { feeCents, alertCents: DEFAULT_ALERT_CENTS, trialDays: settings.trialDays, examples: examples(feeCents).map(({ id, runningCents, totalCents }) => ({ id, runningCents, totalCents })) };
+  const visit = monthUse({ visits: 1_000 });
+  const idle = monthUse();
+  const thousandCents = useCost(Object.fromEntries(Object.entries(visit).map(([kind, n]) => [kind, n - idle[kind]]))).cents;
+  const fees = { CAD: feeIn(PLAN, settings, "CAD"), USD: feeIn(PLAN, settings, "USD") };
+  return { feeCents, fees, thousandCents, alertCents: DEFAULT_ALERT_CENTS, trialDays: settings.trialDays, examples: examples(feeCents).map(({ id, runningCents, totalCents }) => ({ id, runningCents, totalCents })) };
 }
 
 /** Published file -> page. `demo` adds the links into the sample shops, `helper` the Helper's page and places. */

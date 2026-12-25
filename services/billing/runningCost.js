@@ -13,27 +13,30 @@
 // - EXAMPLE_SHOPS / examples(settings): a quiet, a typical and a busy shop, priced the same way, for the pricing page.
 //   The page's numbers come from here, so they move with the prices.
 // - projectedCents(...): where a month is heading from its cost so far (a straight line), when only cents are known.
+// - trialMonthCents(...): what a month would cost going by a free trial, for the email three days before it ends.
 // - monthPace(...): so far and month end from a meter record, sizes kept apart from counts: the tracker and the email.
 //
-// Prices are in millionths of a dollar in the plan currency (CAD) per unit: Google's list prices for the region the
-// shops run in (US dollars at 1.38), and a per-email share of the Google Workspace mailbox that sends
-// the platform's email (services/email/gmail.js). Check them against Google's current
-// price list before going live (docs/start-real-accounts.md).
+// Prices are in millionths of a dollar in the plan currency (CAD) per unit: Google's list prices for Montréal, where the
+// shops run, and a per-email share of the Google Workspace mailbox that sends the platform's email
+// (services/email/gmail.js). They, the exchange rate and the formula behind the examples live in waitlist/bill.js, so the
+// pricing page's calculator and these examples can never disagree. Check them against Google's current price list
+// before going live (docs/start-real-accounts.md).
+import { MICROS, MONTHS, monthUse } from "../../waitlist/bill.js";
 
 const DAY = 86_400_000;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** What each kind of use costs, in millionths of a dollar per unit, with the words a press sees. */
 export const UNIT_PRICES = Object.freeze({
-  reads: Object.freeze({ micros: 0.83, words: "Database reads" }),
-  writes: Object.freeze({ micros: 2.48, words: "Database saves" }),
-  deletes: Object.freeze({ micros: 0.28, words: "Database deletes" }),
-  firestoreGb: Object.freeze({ micros: 248_400, words: "Database storage" }),
-  storageGb: Object.freeze({ micros: 35_880, words: "Photo and file storage" }),
-  egressGb: Object.freeze({ micros: 207_000, words: "Web traffic" }),
-  invocations: Object.freeze({ micros: 0.55, words: "Background jobs" }),
-  computeGbSeconds: Object.freeze({ micros: 10, words: "Background job time" }),
-  emails: Object.freeze({ micros: 600, words: "Emails sent" }),
+  reads: Object.freeze({ micros: MICROS.CAD.reads, words: "Database reads" }),
+  writes: Object.freeze({ micros: MICROS.CAD.writes, words: "Database saves" }),
+  deletes: Object.freeze({ micros: MICROS.CAD.deletes, words: "Database deletes" }),
+  firestoreGb: Object.freeze({ micros: MICROS.CAD.firestoreGb, words: "Database storage" }),
+  storageGb: Object.freeze({ micros: MICROS.CAD.storageGb, words: "Photo and file storage" }),
+  egressGb: Object.freeze({ micros: MICROS.CAD.egressGb, words: "Web traffic" }),
+  invocations: Object.freeze({ micros: MICROS.CAD.invocations, words: "Background jobs" }),
+  computeGbSeconds: Object.freeze({ micros: MICROS.CAD.computeGbSeconds, words: "Background job time" }),
+  emails: Object.freeze({ micros: MICROS.CAD.emails, words: "Emails sent" }),
 });
 export const METER_KEYS = Object.freeze(Object.keys(UNIT_PRICES));
 
@@ -124,15 +127,32 @@ export function monthPace({ meters, now, month }) {
   return { soFarCents: Math.round((counts + sizes * gone) / 10_000), monthEndCents: Math.round((counts / gone + sizes) / 10_000) };
 }
 
+/** Fewer days than this say too little about a month. */
+const TRIAL_DAYS_NEEDED = 3;
+
+/**
+ * What a month would cost to run going by a free trial, in cents, or null when too little is known. A trial can cross
+ * into a new month, so `records` holds the meters of each month it touched, oldest first: counts are added up and
+ * spread over the days since `from`, sizes are the newest month's average.
+ */
+export function trialMonthCents({ records, from, now }) {
+  const known = (records ?? []).filter(hasMeters);
+  const days = (now - Date.parse(from ?? "")) / DAY;
+  if (!known.length || !(days >= TRIAL_DAYS_NEEDED)) return null;
+  let micros = 0;
+  for (const kind of METER_KEYS) {
+    const used = SIZE_KEYS.includes(kind) ? amountOf(known.at(-1)[kind]) : (known.reduce((sum, meters) => sum + amountOf(meters[kind]), 0) / days) * (365 / 12);
+    micros += used * UNIT_PRICES[kind].micros;
+  }
+  return Math.round(micros / 10_000);
+}
+
 /** Three shops priced the same way, for the pricing page and help: what a month of each costs to run. */
 export const EXAMPLE_SHOPS = Object.freeze([
-  Object.freeze({ id: "quiet", name: "A quiet shop", line: "About 500 visits a month",
-    meters: Object.freeze({ reads: 150_000, writes: 10_000, deletes: 1_000, firestoreGb: 0.05, storageGb: 0.5, egressGb: 1, invocations: 20_000, computeGbSeconds: 5_000, emails: 100 }) }),
-  Object.freeze({ id: "typical", name: "A typical shop", line: "About 2,000 visits and 40 orders a month",
-    meters: Object.freeze({ reads: 600_000, writes: 50_000, deletes: 5_000, firestoreGb: 0.2, storageGb: 2, egressGb: 6, invocations: 80_000, computeGbSeconds: 20_000, emails: 500 }) }),
-  Object.freeze({ id: "busy", name: "A busy shop", line: "About 15,000 visits and 300 orders a month",
-    meters: Object.freeze({ reads: 3_000_000, writes: 250_000, deletes: 20_000, firestoreGb: 1, storageGb: 8, egressGb: 40, invocations: 400_000, computeGbSeconds: 100_000, emails: 3_000 }) }),
-]);
+  ["quiet", "A quiet shop", "About 500 visits a month"],
+  ["typical", "A typical shop", "About 2,000 visits and 40 orders a month"],
+  ["busy", "A busy shop", "About 15,000 visits and 300 orders a month"],
+].map(([id, name, line]) => Object.freeze({ id, name, line, meters: Object.freeze(monthUse(MONTHS[id])) })));
 
 /** Each example shop's month: { id, name, line, runningCents, feeCents, totalCents } at the plan fee `feeCents`. */
 export const examples = (feeCents) => EXAMPLE_SHOPS.map(({ id, name, line, meters }) => {

@@ -47,7 +47,7 @@ const ROWS = [
   ["waitlist-invite", "Waitlist invite", "signing-up", "You press Invite on the waitlist", "person", { link: L, trialDays: 14 }],
   ["invite", "Invite to a shop's team", "signing-up", "An owner invites someone to their team", "person", { pressName: "Moth Press", invitedBy: "Sam Reyes", roleWords: "staff", link: L, days: 7 }],
 
-  ["trial-ending", "Trial ending", "bills", "3 days before the free trial ends", "owner", { planName: "Shop", price: "$5", date: day(3), link: L, hasCard: false }],
+  ["trial-ending", "Trial ending", "bills", "3 days before the free trial ends", "owner", { planName: "Shop", price: "$5.00", date: day(3), link: L, hasCard: false, estimate: "$5.62", running: "$0.62" }],
   ["card-needed", "Shop paused, card needed", "bills", "The trial ended with no card", "owner", { link: L }],
   ["payment-failed", "Payment didn't go through", "bills", "A monthly payment is declined", "owner", { price: "$7.40", nextTry: day(3), link: L }],
   ["payment-needs-confirming", "Bank wants a payment confirmed", "bills", "The bank asks the owner to confirm this month's payment", "owner", { price: "$7.40", link: L }],

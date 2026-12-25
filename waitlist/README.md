@@ -6,7 +6,10 @@ and `/fr/…`; there is no `.html` in this folder.
 
 - `site.css`: the whole look of those pages, separate from `shared/admin-look`.
 - `site.js`: the menu, the prices put right from `/api/plans`, the waitlist's email box while sign-up is closed, the
-  "New shops are paused" line, and the estimator on the pricing page (`estimate.js`). With no answer the page stays as built.
+  "New shops are paused" line. With no answer the page stays as built.
+- `bill.js`: what a month of a shop costs from its visits, orders, things for sale and newsletters. The one home of
+  Google's prices and the exchange rate; `services/billing/runningCost.js` reads them from here.
+- `estimate.js`: the pricing page's calculator. `site/pages/pricing.js` draws the page with the same functions.
 - `pricing.js`: what `site.js` does with the plans answer, proven by `pricing.test.js`.
 - `seeShop.js`: the "See your own shop" box on the Websites page.
 - `offeredWebsites.js`: takes a website off the Websites page while the control room isn't showing it to shops.

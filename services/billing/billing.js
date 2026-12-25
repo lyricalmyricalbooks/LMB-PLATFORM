@@ -68,7 +68,7 @@ import { cardWords } from "./cards.js";
 import { withRetries } from "./stripeRetry.js";
 import { createBillingHub, invoiceTax } from "./hub.js";
 import { siteUrlOf } from "../domains/names.js";
-import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents } from "./runningCost.js";
+import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents, trialMonthCents } from "./runningCost.js";
 import { costReasons, monthsBefore, trackerAnswer, trackerFigures } from "./costTracker.js";
 import { PAY_AS_YOU_SELL_PLANS } from "../payments/payAsYouSell.js";
 
@@ -241,7 +241,7 @@ export class BillingError extends Error {
   }
 }
 
-export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, presses = null, live = null, exchange = null, sleep, now = () => Date.now() }) {
+export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, presses = null, live = null, exchange = null, meters = null, sleep, now = () => Date.now() }) {
   if (mode !== "test" && mode !== "live") throw new Error('billing mode must be "test" or "live"');
   // Money in words: "$5.00" in Canadian dollars, "US$5.00" in US dollars (currencies.js).
   const moneyText = (cents, currency) => moneyWords(cents, currency, settings);
@@ -409,6 +409,33 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       idempotencyKey: `billing/${key}`,
       data: { pressName: row.pressName || shopId, planName: price?.name ?? "", price: price?.priceText ?? "", link: accountLink(shopId), ...data },
     });
+  }
+
+  /**
+   * A month of this shop, going by its trial so far, for the trial-ending email: { estimate, running } in the shop's
+   * own money, or {} (the email's plain words) with the switch off (Features › Bill estimate in the trial email), no
+   * use measured yet, or anything that can't be read. The email itself never waits on this.
+   */
+  async function trialEstimate(shopId, trialStart) {
+    try {
+      if (!meters || !Number.isFinite(trialStart)) return {};
+      if ((live ? (await live()) : settings)?.trialEstimate === false) return {};
+      const row = await subscriptions.get(shopId);
+      if (!row?.plan) return {};
+      const month = at().slice(0, 7);
+      const from = new Date(trialStart * 1000).toISOString();
+      const months = [...new Set([from.slice(0, 7), monthsBefore(month, 1)[0], month])].filter((m) => m >= from.slice(0, 7)).sort();
+      const cents = trialMonthCents({ records: await Promise.all(months.map((m) => meters.get(shopId, m))), from, now: now() });
+      if (cents === null) return {};
+      const home = homeCurrency(settings);
+      const rate = cur(row) === home ? 1 : await exchange?.rate({ from: home, to: cur(row), month });
+      if (!(Number.isFinite(rate) && rate > 0)) return {};
+      const running = Math.round(cents * rate);
+      return { estimate: moneyText(ownPrice(row).amount + running, cur(row)), running: moneyText(running, cur(row)) };
+    } catch (failure) {
+      console.warn("The trial email's estimate couldn't be worked out, so it goes without one:", failure?.message || failure);
+      return {};
+    }
   }
 
   async function sync(shopId, sub, what, lastEvent = null) {
@@ -1650,7 +1677,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // Paying as they sell: the subscription ending is the switch itself, and no card is asked for.
         if (saved.paymentWay === "payAsYouSell") return saved.status;
         if (event.type === "customer.subscription.trial_will_end") {
-          await notify(shopId, "trial-ending", { date: dateText(saved.trialEnd), hasCard: saved.hasCard }, event.id);
+          await notify(shopId, "trial-ending", { date: dateText(saved.trialEnd), hasCard: saved.hasCard, ...(await trialEstimate(shopId, object.trial_start)) }, event.id);
         } else if (event.type === "customer.subscription.paused") {
           await notify(shopId, "card-needed", {}, event.id);
         } else if (event.type === "customer.subscription.deleted") {

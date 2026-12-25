@@ -20,9 +20,9 @@ test("a month's bill is split by use, and the shares add up to it exactly", () =
   const split = reconcile({ meters: { a: { invocations: 100 }, b: { invocations: 300 }, c: {} }, invoiceCents: 1001 });
   assert.deepEqual(split, { a: 250, b: 751, c: 0 });
   // Storage, traffic and emails all weigh by Google's list price.
-  const mixed = reconcile({ meters: { a: { storageGb: 1 }, b: { emails: 60 } }, invoiceCents: 100 });
+  const mixed = reconcile({ meters: { a: { storageGb: 1 }, b: { emails: 55 } }, invoiceCents: 100 });
   assert.equal(mixed.a + mixed.b, 100);
-  assert.ok(Math.abs(mixed.a - mixed.b) <= 1, "a GB-month of files costs about what 60 emails do");
+  assert.ok(Math.abs(mixed.a - mixed.b) <= 1, "a GB-month of files costs about what 55 emails do");
   // Nothing measured: split evenly.
   assert.deepEqual(reconcile({ meters: { a: {}, b: {}, c: {} }, invoiceCents: 10 }), { a: 4, b: 3, c: 3 });
   assert.deepEqual(reconcile({ meters: {}, invoiceCents: 10 }), {});

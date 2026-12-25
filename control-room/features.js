@@ -88,6 +88,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("services", "Services shops", "Salons, studios and lessons can sign up.", "calendar", "Services shops already made stay as they are.", own("servicesShops")),
     f("payg", "Pay as you sell", "A share of each sale in place of the fee.", "chart", "A shop already on it keeps its terms.", own("payAsYouSell.on")),
     f("refer", "Refer a shop", "Both shops get a free month.", "gift", "Free months already earned are kept.", own("referrals.on")),
+    f("trialbill", "Bill estimate in the trial email", "What a month would cost, before the trial ends.", "mail", "The email still goes, without the estimate.", own("trialEstimate")),
   ] },
 ].map((g) => Object.freeze({ ...g, features: Object.freeze(g.features.map((x) => Object.freeze({ ...x, group: g.name, tint: g.tint }))) })));
 

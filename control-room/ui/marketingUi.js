@@ -20,6 +20,7 @@ const place = (name, tint, words, href) => ({ name, tint, words, href });
 
 /** The website a campaign or a story shows, or a drawing when there is no picture of it. */
 export function sitePicture({ el }, website, { src = null, alt = "" } = {}) {
+  if (website?.opens === "pricing") return el("span", { className: "cr-mk-site cr-mk-nosite" }, el("img", { src: artSrc("coins", "apricot"), alt: "" }));
   const found = src ?? pictureOf(website)?.src ?? null;
   return found ? el("img", { className: "cr-mk-site", src: found, alt, loading: "lazy" }) : el("span", { className: "cr-mk-site cr-mk-nosite" }, el("img", { src: artSrc("store", "mint"), alt: "" }));
 }
@@ -54,7 +55,7 @@ function workingTile({ el }, { view, money, onNew }) {
   const paper = ["flyer", "market"].includes(best.place);
   return shell(bestWords(best, say), best.shops ? (others.some((c) => c.shops) ? "Nothing else has brought in shops for less." : others.length ? "No other campaign has brought a shop yet." : "") : "No shop from it yet.",
     [el("a", { className: "rp-btn rp-btn-primary", href: `#posts/${best.id}`, textContent: paper ? "Print more" : "Make its pictures" }), el("a", { className: "rp-btn rp-btn-secondary cr-on-tint", href: `#campaigns/${best.id}`, textContent: "See the campaign" })],
-    el("div", { className: "cr-mk-flyer", ariaHidden: "true" }, sitePicture({ el }, best), el("div", {}, el("b", { textContent: best.headline }), codeOf({ el }, best.link, 78))));
+    el("div", { className: "cr-mk-flyer", ariaHidden: "true" }, sitePicture({ el }, best), el("div", {}, el("b", { textContent: best.opens === "pricing" ? "Work out your own bill" : best.headline }), codeOf({ el }, best.link, 78))));
 }
 
 function costTile({ el }, { view, money, now }) {
@@ -135,8 +136,8 @@ export function renderCampaign({ el, view, campaign: c, money, now, on }) {
         el("div", { className: "cr-mk-acts" }, press({ el }, "Add what you spent", "ink", on.spend), c.spent.length || c.perDayCents ? press({ el }, "Every amount", "paper", on.amounts) : null))),
     el("div", { className: "cr-mk-pair" },
       el("section", { className: "cr-tile cr-mk-pageof" }, el("div", { className: "cr-board-head" }, el("h2", { textContent: "The page it opens" }), el("div", { className: "cr-mk-acts" }, el("a", { className: "cr-link-btn", href: `${c.link}?look=1`, target: "_blank", rel: "noopener", textContent: "Open it" }), press({ el }, "Change it", "outline", on.edit))),
-        style ? null : el("p", { className: "cr-steps-note", textContent: "The website you chose isn’t offered to shops now, so the page shows another." }),
-        el("div", { className: "cr-mk-preview", ariaHidden: "true" }, el("div", {}, el("span", { className: "cr-mk-wm", textContent: "Colophon" }), el("b", { textContent: c.headline }), el("p", { textContent: c.line }), el("i", { textContent: "Start with this website" })), sitePicture({ el }, style || !starters.length ? c : { starter: starters[0].id, style: starters[0].styles[0]?.id }))),
+        style || c.opens === "pricing" ? null : el("p", { className: "cr-steps-note", textContent: "The website you chose isn’t offered to shops now, so the page shows another." }),
+        el("div", { className: "cr-mk-preview", ariaHidden: "true" }, el("div", {}, el("span", { className: "cr-mk-wm", textContent: "Colophon" }), ...(c.opens === "pricing" ? [el("b", { textContent: "The pricing page" }), el("p", { textContent: "People set how busy their shop is and see their own bill." })] : [el("b", { textContent: c.headline }), el("p", { textContent: c.line }), el("i", { textContent: "Start with this website" })])), sitePicture({ el }, c.opens === "pricing" || style || !starters.length ? c : { starter: starters[0].id, style: starters[0].styles[0]?.id }))),
       el("section", { className: "cr-tile cr-mk-link" }, el("h2", { textContent: "Its own link" }), el("div", {}, codeOf({ el }, c.link, 124), el("p", {}, el("b", { textContent: `/go/${c.id}` }), "For a post, a flyer or a table card")), el("div", { className: "cr-mk-acts" }, press({ el }, "Copy link", "ink", on.copy), press({ el }, "Save the code", "outline", on.code)))),
     !c.pressed && !c.spent.length ? el("div", {}, press({ el }, "Throw this campaign away", "outline", on.remove)) : null,
   ];

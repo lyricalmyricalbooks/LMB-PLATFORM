@@ -25,6 +25,7 @@ test("defaults: Colophon, a $5 CAD platform fee a month on every plan, 14-day tr
     openCountries: ["CA", "US"],
     payAsYouSell: { on: false, basisPoints: 200 },
     referrals: { on: true, months: 1, cents: 0, yearlyCap: 12 },
+    trialEstimate: true,
   });
 });
 

@@ -11,7 +11,7 @@ const reader = (costs) => ({ configured: true, read: async () => costs });
 test("meters win, then the shop's own project's CAD cost; a shop with neither is left for a later day", async () => {
   const exported = { projects: [{ projectId: "demo-moth", currency: "CAD", netCents: 999 }, { projectId: "demo-late", currency: "CAD", netCents: 140 }] };
   const costs = await costsFor({ rows, month: "2026-11", meters, reader: reader(exported) });
-  assert.deepEqual(costs, { "moth-press": 207, "late-press": 140 });
+  assert.deepEqual(costs, { "moth-press": 215, "late-press": 140 });
   assert.deepEqual(await costsFor({ rows, month: "2026-11" }), {}, "nothing connected: nothing known, never zero");
   const usd = await costsFor({ rows, month: "2026-11", reader: reader({ projects: [{ projectId: "demo-late", currency: "USD", netCents: 100 }] }) });
   assert.deepEqual(usd, {}, "a cost in another currency isn't billed as dollars of ours");
@@ -44,7 +44,7 @@ test("a bill waits for the shared system's reconciled total; heads-ups use the m
   const records = { "moth-press": { egressGb: 10 }, "late-press": { egressGb: 10, reconciled: true, costCents: 250 } };
   const m = { get: async (shopId) => records[shopId] ?? null };
   assert.deepEqual(await costsFor({ rows, month: "2026-11", meters: m, final: true }), { "late-press": 250 });
-  assert.deepEqual(await costsFor({ rows, month: "2026-11", meters: m }), { "moth-press": 207, "late-press": 207 });
+  assert.deepEqual(await costsFor({ rows, month: "2026-11", meters: m }), { "moth-press": 215, "late-press": 215 });
 });
 
 test("heads-ups get each metered shop's month end at the tracker's pace", async () => {
@@ -66,6 +66,6 @@ test("each metered shop's files kept go to the files note every day (Digital D3b
   const billing = { ...fakeBilling(), storageNotes: async (args) => { notes.push(args); return ["moth-press"]; } };
   const m = { get: async (shopId, month) => (shopId === "moth-press" && month === "2026-12" ? { storageGb: 160.24 } : shopId === "late-press" ? { egressGb: 1 } : null) };
   const run = await runRunningCosts({ billing, registry, meters: m, now: () => new Date("2026-12-02T03:00:00Z") });
-  assert.deepEqual(notes, [{ month: "2026-12", storage: { "moth-press": { gb: 160.24, cents: 575 } } }]);
+  assert.deepEqual(notes, [{ month: "2026-12", storage: { "moth-press": { gb: 160.24, cents: 528 } } }]);
   assert.match(run.summary, /files notes 1$/);
 });

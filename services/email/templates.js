@@ -328,7 +328,19 @@ export const TEMPLATES = dressed({
   // ── Billing (services/billing), sent to the person who pays. `data`: { pressName, planName, price, date, link }. ──
 
   /** Three days before the trial ends. With no card yet, it asks for one; with a card, it says when the first charge is. */
-  "trial-ending": ({ planName, price, date, link, hasCard }, { settings, pressName }) => layout({
+  "trial-ending": ({ planName, price, date, link, hasCard, estimate, running }, { settings, pressName }) => estimate ? layout({
+    subject: `${pressName} would cost about ${estimate} a month`,
+    greeting: "Hello,",
+    paragraphs: [
+      `That is ${price} for the ${planName} plan and about ${running} to run your shop, going by your trial so far. We don't take part of your sales.`,
+      hasCard
+        ? `Your free trial ends on ${date}. Your card is charged ${price} then, and each month's running cost comes on the next bill. You can cancel at any time before.`
+        : `Your free trial ends on ${date}. Add a card to stay open. You pay ${price} then, and each month's running cost comes on the next bill.`,
+      ...(hasCard ? [] : ["Or do nothing: your shop pauses, free. Everything is kept for 60 days, and adding a card opens it again."]),
+    ],
+    buttons: [[hasCard ? "Manage your plan" : "Keep my shop open", safeLink(link)]],
+    footer: signOff(settings),
+  }) : layout({
     subject: hasCard ? `Your ${settings.platformName} trial ends on ${date}` : `Add a card to keep ${pressName} open after ${date}`,
     greeting: "Hello,",
     paragraphs: hasCard

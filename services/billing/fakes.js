@@ -182,7 +182,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
       const id = `sub_${next++}`;
       const sub = {
         id, object: "subscription", customer: p.customer, price: p["items[0][price]"], itemId: `si_${next++}`,
-        status: trialDays ? "trialing" : "incomplete", trial_end: trialEndAt ?? (trialDays ? clock() + trialDays * 86400 : null),
+        status: trialDays ? "trialing" : "incomplete", trial_start: trialDays ? clock() : null, trial_end: trialEndAt ?? (trialDays ? clock() + trialDays * 86400 : null),
         periodEnd: trialEndAt ?? clock() + (trialDays || 30) * 86400, cancel_at_period_end: false, default_payment_method: null,
         metadata: { lmb_shop_id: p["metadata[lmb_shop_id]"], lmb_plan: p["metadata[lmb_plan]"], lmb_account_id: p["metadata[lmb_account_id]"] },
         missingCard: p["trial_settings[end_behavior][missing_payment_method]"] ?? null,

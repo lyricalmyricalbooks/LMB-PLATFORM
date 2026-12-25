@@ -41,11 +41,11 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
   /** Shows a field only while a pick-list says Other. */
   const otherOf = (list, input, words) => { const row = field(words, input); const turnOn = () => { row.hidden = list.value !== "other"; }; list.addEventListener("change", turnOn); turnOn(); return row; };
 
-  function campaignForm(c = null) {
+  function campaignForm(c = null, ready = {}) {
     const audience = select(FOR.map((a) => [a.id, a.words]), c?.audience ?? "makers");
     const start = FOR.find((a) => a.id === audience.value) ?? FALLBACK;
-    const title = text(c?.title, { maxLength: 60, placeholder: "Potters, on Instagram" });
-    const where = select(RUNS_ON.map((p) => [p.id, p.words]), c?.place ?? "instagram");
+    const title = text(c?.title ?? ready.title, { maxLength: 60, placeholder: "Potters, on Instagram" });
+    const where = select(RUNS_ON.map((p) => [p.id, p.words]), c?.place ?? ready.place ?? "instagram");
     const other = text(c?.placeOther, { maxLength: 40 });
     const headline = text(c?.headline ?? start.headline, { maxLength: 70 });
     const line = el("textarea", { className: "rp-textarea", rows: 2, maxLength: 160, value: c?.line ?? DEFAULT_LINE });
@@ -75,17 +75,23 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
       setSite(next.starter, next.style);
       was = next;
     });
+    const opens = select([["website", "A website to start from"], ["pricing", "The pricing page"]], c?.opens ?? ready.opens ?? "website");
+    const pageOf = el("fieldset", { className: "cr-mk-group" }, el("legend", { textContent: "The page it opens" }), field("The big words", headline), field("The line under them", line), shot, field("Website to start from", site), styleRow);
+    const showPage = () => { pageOf.hidden = opens.value === "pricing"; };
+    opens.addEventListener("change", showPage);
+    showPage();
     const until = text(c?.until ?? "", { type: "date", min: today() });
     const limit = text(c?.limitCents ? String(c.limitCents / 100) : "", { inputMode: "decimal", placeholder: "150" });
     return form(c ? "Change this campaign" : "New campaign", [
       field("Its name, for you", title), field("Where you’ll put it", where), otherOf(where, other, "Where is that?"), field("Who it’s for", audience),
-      el("fieldset", { className: "cr-mk-group" }, el("legend", { textContent: "The page it opens" }), field("The big words", headline), field("The line under them", line), shot, field("Website to start from", site), styleRow),
+      field("What it opens", opens), pageOf,
       field("Last day, if it has one", until), field("Most you want to spend", limit, "You get an email when you reach it. Leave it empty if it’s free."),
     ], c ? "Save" : "Make its link", async () => {
       const limitCents = limit.value.trim() ? centsOf(limit.value) : 0;
       if (limitCents === null) throw new Error("Write the limit as an amount, like 150.");
-      const { id } = await post("campaigns/save", { ...(c ? { id: c.id } : {}), title: title.value, place: where.value, placeOther: other.value, audience: audience.value, starter: site.value, style: style.value, headline: headline.value, line: line.value, until: until.value || null, limitCents });
+      const { id } = await post("campaigns/save", { ...(c ? { id: c.id } : {}), title: title.value, ...(c ? {} : { link: ready.link }), opens: opens.value, place: where.value, placeOther: other.value, audience: audience.value, starter: site.value, style: style.value, headline: headline.value, line: line.value, until: until.value || null, limitCents });
       say(c ? "Saved." : "Its link and page are ready.");
+      if (ready.link) { location.hash = `posts/${id}`; return; }
       if (location.hash === `#campaigns/${id}`) await open(); else location.hash = `campaigns/${id}`;
     });
   }
@@ -159,7 +165,7 @@ export function createMarketingPage({ el, api, money, askYes, openDrawer, closeD
       if (at === "campaigns" && id && !one) { history.replaceState(null, "", "#campaigns"); }
       draw(host, Boolean(one), one ? renderCampaign({ el, view, campaign: one, money, now, on: onCampaign(one) })
         : at === "campaigns" ? renderCampaigns({ el, view, money, now, onNew: () => campaignForm() })
-          : at === "posts" ? buildPostMaker({ el, view, start: id, say })
+          : at === "posts" ? buildPostMaker({ el, view, start: id, say, onLink: (post) => campaignForm(null, { title: `Price post, ${post.name.toLowerCase()}`, link: post.id, opens: "pricing", place: post.card ? "market" : "instagram" }) })
             : at === "shop-stories" ? renderStories({ el, view, now, on: onStory })
               : at === "reach" ? renderReach({ el, view, now, onOpen: personForm, onAdd: () => personForm() })
                 : renderGrowthPage({ el, view, money, now, onNew: () => campaignForm() }));
