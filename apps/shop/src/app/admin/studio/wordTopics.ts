@@ -318,7 +318,6 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Reviews of visits", "star", /^bookTimeReview/],
     ],
     "In other places": [
-      ["Link-in-bio page", "link", /^bookTimeLinks/],
       ["Opening hours", "clock", /^bookTimeHours/],
       ["Sample bookings", "eye", /^bookTimeDemo/],
       ["On another website", "layout", /^bookTimeEmbed/],

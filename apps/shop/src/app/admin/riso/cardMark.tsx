@@ -46,7 +46,7 @@ const MARKS: Record<string, [LucideIcon, Tone]> = {
   "Ask clients to confirm": [BadgeCheck, "mint"], "Away reply": [Moon, "lilac"], "Text reminders": [MessageCircle, "sky"], "Promo texts": [Megaphone, "apricot"],
   Tips: [HandCoins, "mint"], "After the visit": [Star, "lilac"], "Keep in touch": [Heart, "apricot"], "Loyalty points": [Gift, "lilac"], "Forms before a visit": [ClipboardCheck, "sky"],
   "Emails and texts to clients": [Mail, "sky"], "Pickup times": [PackageCheck, "apricot"], "Your calendar": [CalendarClock, "sky"], "Other calendars": [CalendarClock, "lilac"],
-  "Link-in-bio page (/links)": [Link, "mint"], "Send bookings to other apps": [Plug, "lilac"], Locations: [MapPin, "sky"], "Month by month": [CalendarClock, "mint"], "Busiest days": [Sun, "apricot"], "Most booked": [Star, "lilac"], "Rooms and equipment": [DoorOpen, "sky"],
+  "Link page": [Link, "mint"], "Send bookings to other apps": [Plug, "lilac"], Locations: [MapPin, "sky"], "Month by month": [CalendarClock, "mint"], "Busiest days": [Sun, "apricot"], "Most booked": [Star, "lilac"], "Rooms and equipment": [DoorOpen, "sky"],
   "Coming up": [CalendarClock, "mint"], "How your team did": [Users, "lilac"], "No-shows": [UserX, "apricot"], "Where bookings came from": [Globe, "sky"],
 };
 

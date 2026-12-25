@@ -782,7 +782,7 @@ export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "tikto
     "In Instagram, tap Edit profile, then Links, then Add external link. Paste it and call it Book a time.",
     "In a story, add a Link sticker with the same link, so people can book straight from it.",
   ] },
-  { from: "tiktok", name: "TikTok", where: "Put your Link-in-bio page in your TikTok profile:", steps: [
+  { from: "tiktok", name: "TikTok", where: "Put your link page in your TikTok profile:", steps: [
     "Copy your TikTok link below.",
     "In TikTok, tap Edit profile, then Website, and paste the link.",
   ] },
@@ -790,7 +790,7 @@ export const SOCIAL_PLACES: { from: Extract<BookingChannel, "instagram" | "tikto
   { from: "google", name: "Google", where: "In your Business Profile, Edit profile, then Booking links. Paste the link so it shows on Search and Maps." },
 ];
 
-/** The shop's /links mobile Link-in-bio URL, optionally tagged with `from=<channel>`. */
+/** The shop's link page (/links), optionally tagged with `from=<channel>`. */
 export function linksHubUrl(bookPageUrl: string, from?: BookingChannel): string {
   const url = new URL(bookPageUrl);
   url.pathname = url.pathname.replace(/\/book\/?$/, "/links");

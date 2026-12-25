@@ -345,6 +345,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Change it or end it", text: "The menu at the end of a row changes the daily amount or last day, or ends the ad.", at: [TABLE] },
     ],
   },
+  linkPage: {
+    intro: "One page for the link in your Instagram or TikTok bio. Prices, stock and free times on it stay right by themselves.",
+    parts: [
+      { title: "Your link", text: "Turn the page on, then copy its address into your bio.", at: ["Your link", "Not on yet"] },
+      { title: "On your page", text: "Everything on it, top to bottom. Open one to change it, move it with the arrows, or switch it off.", at: ["On your page"] },
+      { title: "Add something", text: "Products, things to book, links, your hours and more.", at: ["Add something"] },
+      { title: "Top and layout", text: "Your photo, a line about the shop, and how everything is laid out.", at: ["Top and layout"] },
+    ],
+  },
   campaignLinks: {
     intro: "A short link and QR code for each place people see your shop, so you know which ones sell.",
     parts: [

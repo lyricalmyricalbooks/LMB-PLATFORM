@@ -24,6 +24,7 @@ import { themeWrite } from "./themeWrite";
 import { changeThemeSchedule, scheduledDesign, tryoutApi } from "./tryoutApi";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
 import { shopFilterSettings, type ShopFilterSettings } from "../features/site/catalogFilters";
+import { cleanLinkPage, type LinkPage } from "../../shared/linkPage";
 import { campaignLink, campaignSlug, type CampaignLink } from "../../shared/campaignLinks";
 import { welcomeOnWebsite, welcomeWords, type WelcomeChoice, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
 import { MONEY_SIGN } from "./moneySign";
@@ -879,8 +880,8 @@ export const adminApi = {
     // form holding an older copy must never put either back. `returns` is written only by Settings › Shipping › Returns
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
-    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { featuresOff: _ownedByThePlatform, waysClosed: _alsoThePlatform, channelPlaces: _ownedByChannels, countryPrices: _ownedByCountriesPage, languages: _ownedByLanguagesPage, extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `linkPage` only by saveLinkPage, `liveRateCountries` only by functions/liveRateHint.js.
+    const { featuresOff: _ownedByThePlatform, waysClosed: _alsoThePlatform, channelPlaces: _ownedByChannels, countryPrices: _ownedByCountriesPage, languages: _ownedByLanguagesPage, extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, linkPage: _ownedByLinkPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -947,6 +948,13 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "website"), { checkoutQuestions }, { mergeFields: ["checkoutQuestions"] });
     await adminApi.recordAuditLog("settings", "Changed the checkout questions").catch(error => console.warn("Checkout questions saved; audit log unavailable", error));
     return checkoutQuestions;
+  },
+  /** Marketing › Links: only this writes `linkPage` (shared/linkPage.ts), so an older settings form never brings one back. */
+  saveLinkPage: async (page: LinkPage): Promise<LinkPage> => {
+    const linkPage = cleanLinkPage(page);
+    await setDoc(doc(db, "settings", "website"), { linkPage }, { mergeFields: ["linkPage"] });
+    await adminApi.recordAuditLog("settings", `Changed the link page (${linkPage.on ? "on" : "off"})`).catch(error => console.warn("Link page saved; audit log unavailable", error));
+    return linkPage;
   },
   /** The email of everyone with an account here (lowercase): the first sign-in makes the record (Account.tsx). */
   getAccountEmails: async (): Promise<Set<string>> => {

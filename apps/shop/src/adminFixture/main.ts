@@ -3308,6 +3308,27 @@ if (new URLSearchParams(location.search).get("page") === "launches") {
 // ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).
 if (new URLSearchParams(location.search).get("setup")) { ORDERS.splice(0); await import("./setupShop"); }
 
+// Marketing › Links: a page in use (`?link=new`: never opened, so filled in and off; `?link=error`: it can't be read; add
+// `&layout=tiles|photo`). Changes stay in memory.
+if (new URLSearchParams(location.search).get("page") === "link-page") {
+  const asked = new URLSearchParams(location.search), api = adminApi as any, read = api.getSettings;
+  const { cleanLinkPage, newLinkCard } = await import("../shared/linkPage");
+  const books: any[] = await api.getAllBooks();
+  const photo = asked.get("photo") || "";
+  let page = asked.get("link") === "new" ? null : cleanLinkPage({ on: true, intro: "Handmade in small batches. New pieces every Friday.", photo, layout: asked.get("layout") || "list", cards: [
+    newLinkCard("top", [], { to: `/products/${books[0]?.slug || books[0]?.id}`, note: "The first of the winter pieces.", button: "See it" }),
+    newLinkCard("services"), newLinkCard("products"),
+    newLinkCard("link", [], { title: "How it's made", to: "https://example.com/film" }), newLinkCard("link", ["link-1"], { to: "/" }),
+    newLinkCard("social"), newLinkCard("hours", [], { note: "Tuesday to Saturday, 11 to 6" }),
+  ] });
+  const social = { instagram: "https://www.instagram.com/example", tiktok: "https://www.tiktok.com/@example", youtube: "https://www.youtube.com/@example" };
+  // `&look=starter-gallery`: the website it follows; `&bookings=live`: the shop takes bookings.
+  const look = asked.get("look"), looks = look ? (await import("../app/admin/shopInTheme")).shopInTheme((await import("../app/admin/websiteChoice")).starterTheme(look, asked.get("style")), { kind: "products" }, { design: {}, info: { name: "Fern & Kiln" } }, "other", books) : null;
+  api.getSettings = async () => { const s = await read(); return { ...s, ...(looks ? { design: { ...looks.design, copy: { ...looks.design?.copy, siteName: s?.info?.name } } } : {}), ...(asked.get("bookings") === "live" ? { bookingsLive: true } : {}), social: { ...s?.social, ...social }, ...(page ? { linkPage: page } : {}) }; };
+  if (asked.get("link") === "error") api.getPages = async () => { throw new Error("offline"); };
+  api.saveLinkPage = async (next: any) => (page = cleanLinkPage(next));
+}
+
 // Marketing › Campaign links: five links with four weeks of visits, and the orders they brought (`?campaigns=none`: no links
 // yet, `?campaigns=new`: one nobody has opened, `?campaigns=error`: they can't be read). Changes stay in memory.
 if (new URLSearchParams(location.search).get("page") === "campaign-links") {

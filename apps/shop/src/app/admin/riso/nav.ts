@@ -6,7 +6,7 @@ import {
   Shapes, Layers, ListFilter,
   Database,
   DoorClosed,
-  ArrowDownToLine, QrCode, Repeat, Handshake, Globe, Languages,
+  ArrowDownToLine, Link2, QrCode, Repeat, Handshake, Globe, Languages,
 } from "lucide-react";
 import { HelperIcon } from "../helper/HelperIcon";
 import type { NavEntry } from "./components";
@@ -39,6 +39,8 @@ export const NAV: NavEntry[] = [
   { id: "newsletter", label: "Newsletter", icon: Newspaper },
   { id: "tellFriend", label: "Tell a friend", icon: UserRoundPlus },
   { id: "bringBack", label: "Bring people back", icon: UserRoundCheck },
+  // One page for the link in an Instagram or TikTok bio (LinkPageEditor.tsx). It shares its tab with Campaign links.
+  { id: "linkPage", label: "Links", icon: Link2 },
   // A short address and QR code for each poster, parcel card or post, and what it sold (CampaignLinks.tsx).
   { id: "campaignLinks", label: "Campaign links", icon: QrCode },
   { id: "reviews", label: "Reviews", icon: Star },
@@ -125,7 +127,7 @@ export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels", "ads"] },
   { label: "Design", icon: Palette, pages: ["design", "languages"] },
@@ -153,7 +155,7 @@ export const WEBSITE_SIDE: Menu = [
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   // QuickBooks moved to the stockroom's Bookkeeping (v3).
@@ -244,7 +246,7 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Sales", icon: Receipt, pages: ["orders", "repeats", SALES_TAB], labels: { orders: "Website sales" } },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "linkPage", "socialPosts", "searchCheck"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SERVICES_SETTINGS, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
@@ -265,7 +267,7 @@ export const SERVICES_MENU: Menu = [
   // Simpler admin, change 6: every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["events", "classes", "giving", "memberships", "rentals"] },
   { label: "Clients", icon: Users, pages: ["customers", "messages"] },
-  { label: "Sales", icon: Receipt, pages: ["orders", "repeats", "discounts", "giftCards", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
+  { label: "Sales", icon: Receipt, pages: ["orders", "repeats", "discounts", "giftCards", "linkPage", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
   { label: "Design", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: SERVICES_SETTINGS },
 ];
@@ -285,7 +287,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
@@ -299,13 +301,13 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
@@ -429,6 +431,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   newsletter: { title: "Newsletter", description: "Write to people who asked for your news, now or later, and see what it sold." },
   tellFriend: { title: "Tell a friend", description: "Customers share a link, a friend saves, and the sharer earns a gift card." },
   bringBack: { title: "Bring people back", description: "Emails that go by themselves: about a cart left behind, and after an order." },
+  linkPage: { title: "Link page", description: "One page for the link in your Instagram or TikTok bio." },
   campaignLinks: { title: "Campaign links", description: "One link or QR code for each poster, parcel or post, and what each one sold." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
   launches: { title: "Launches", description: "People sign up for something new, and your best customers buy first." },

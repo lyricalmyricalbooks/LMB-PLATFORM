@@ -55,6 +55,7 @@ exports.FEATURE_SWITCHES = {
     reports: { settings: (s) => ({ ...s, extras: { ...s.extras, reports: false } }) },
     bringback: { pages: ["bringBack"] },
     welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
+    linkpage: { pages: ["linkPage"], settings: (s) => ({ ...s, linkPage: { ...s.linkPage, on: false } }) },
     campaign: { pages: ["campaignLinks"] },
     social: { pages: ["socialPosts"] },
     // An ad already running keeps going, and keeps its page (admin/featuresApi.ts); functions/adsLink.js starts no new one.
