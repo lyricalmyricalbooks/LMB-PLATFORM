@@ -24,9 +24,10 @@ type Props = {
   place: Place; state: PlaceState; check: PlaceCheck; sales: ChannelSales | null | "failed"; onSalesRetry: () => void; busy: string | null; notice: ReactNode; settings: any; siteUrl: string;
   onBack: () => void; onOpen: (page: string) => void; onOpenBook: (id: string) => void; onConnect: (network?: SocialNetwork) => void;
   onSend: (n: NetworkStatus, placeId?: string) => void; onDisconnect: (n: NetworkStatus) => void; onAdded: (on: boolean) => void;
+  /** There once this place takes ads from Colophon. */ onMakeAd?: () => void;
 };
 
-export function PlacePage({ place, state, check, sales, onSalesRetry, busy, notice, settings, siteUrl, onBack, onOpen, onOpenBook, onConnect, onSend, onDisconnect, onAdded }: Props) {
+export function PlacePage({ place, state, check, sales, onSalesRetry, busy, notice, settings, siteUrl, onBack, onOpen, onOpenBook, onConnect, onSend, onDisconnect, onAdded, onMakeAd }: Props) {
   const w = useShopWords();
   const link = `${siteUrl}/${place.file}`;
   const [live, setLive] = useState<boolean | null>(null);
@@ -71,6 +72,7 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
   const lead = state.canConnect
     ? <PrimaryButton disabled={!!busy} onClick={() => onConnect(place.network)}>{connecting ? "Opening the sign-in page…" : state.lost ? "Connect again" : `Connect ${place.name}`}</PrimaryButton>
     : connected && n?.canSendCatalog && !n.catalog ? <PrimaryButton disabled={!!busy} onClick={() => onSend(n, businesses.length > 1 ? business?.id : undefined)}>{sending ? "Sending…" : w("Send my products")}</PrimaryButton>
+    : connected && onMakeAd ? <PrimaryButton onClick={onMakeAd}>Make an ad</PrimaryButton>
     : connected && productsOnly ? <a className="rp-btn rp-btn-secondary" href={place.open.url} target="_blank" rel="noopener noreferrer">Open {place.name} <ExternalLink size={15} aria-hidden /></a>
     : connected && n ? <SecondaryButton onClick={() => onOpen("socialPosts")}>Create a post</SecondaryButton>
     : connected ? <SecondaryButton onClick={() => onOpen("google")}>Open Google settings</SecondaryButton>

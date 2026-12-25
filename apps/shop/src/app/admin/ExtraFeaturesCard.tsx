@@ -2,16 +2,17 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Repeat, Star, type LucideIcon } from "lucide-react";
+import { Handshake, Repeat, Star, Target, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { featureOn } from "../../shared/featureSwitches";
 import { adminApi } from "./api";
+import { useAdsOn } from "./ads/adsOn";
 import { extrasData } from "./extrasApi";
 import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], ads: [Target, "sky"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();
@@ -38,6 +39,8 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
   useEffect(() => {
     for (const id of ["trade", "points"] as const) extrasData.leftover(id).then((some) => { if (some) setHad((was) => [...was, id]); }, () => {});
   }, []);
+  // Ads has a switch only once some place takes them from here.
+  const adsOffered = useAdsOn(true);
   const isOn = (id: ExtraId) => extraChoice(settings, id) ?? had.includes(id);
   const set = async (feature: ExtraFeature, on: boolean) => {
     setBusy(feature.id);
@@ -50,7 +53,7 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
     } finally { setBusy(null); }
   };
   // One the platform has switched off isn't offered (featureSwitches.ts).
-  const offered = EXTRA_FEATURES.filter((f) => featureOn(settings, f.id));
+  const offered = EXTRA_FEATURES.filter((f) => featureOn(settings, f.id) && (f.id !== "ads" || adsOffered));
   if (!offered.length) return null;
   return (
     <FormSection title="Extra features" description="Turn on only what you'd use. The rest stays out of your way.">

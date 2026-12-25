@@ -9,8 +9,13 @@ import { PRODUCT_LIST_FILE } from "../features/site/merchantFeed.mjs";
 import { productSegment } from "../lib/productHref";
 import { typeById } from "../../shared/productTypes";
 import { BrandLogo } from "../components/brand/BrandLogo";
+import { useKnownAds } from "./ads/adsOn";
+import type { AdPlaceId } from "./ads/adsView";
 import { adminApi } from "./api";
 import { channelSales, salesWindow, type ChannelSales } from "./channels/channelSales";
+import { MARKETS, marketById, type Market, type MarketStatus } from "./channels/market";
+import { MarketPage } from "./channels/MarketPage";
+import { PlaceLogo } from "./channels/PlaceLogo";
 import { PlacePage } from "./channels/PlacePage";
 import { PLACES, addedPlaces, checkPlace, listedProducts, placeById, type AddedPlaces, type Place, type PlaceId } from "./channels/places";
 import { usePhotoSides } from "./channels/usePhotoSides";
@@ -21,7 +26,7 @@ import { getOrdersCached } from "./ordersCache";
 import { priceInfo } from "./catalogList";
 import { plainError } from "./plainError";
 import { Board, BoardTile, Meter, PhotoStack } from "./riso/board";
-import { ErrorState, LoadingState, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
+import { ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { connectOutcome, socialError, type NetworkStatus, type SocialNetwork, type SocialStatus } from "./socialChannels";
 import { useShopWords } from "./shopWords";
 import "./marketing.css";
@@ -36,6 +41,7 @@ type Props = {
   place?: string; onPlace?: (id: string | undefined) => void;
   settings?: any; onSettingsChange?: (patch: any) => void;
   onOpenBook?: (id: string) => void;
+  /** Starts a new ad, at one place or any. */ onMakeAd?: (place?: AdPlaceId) => void;
 };
 
 /** Takes `?social=…&network=…` off the address after reading it, so a reload doesn't say it again. */
@@ -65,22 +71,27 @@ export function placeState(place: Place, status: SocialStatus | null, added: Add
   return { on: connected || lost || !!added[place.id] || !!posting?.connected || posting?.problem === "lost", how: connected ? "connected" : added[place.id] ? "added" : "off", lost, network, posting, canConnect };
 }
 
-export function SalesChannels({ onOpen, openSignIn = (url) => window.location.assign(url), place: placeId, onPlace, settings, onSettingsChange, onOpenBook = () => {} }: Props) {
+export function SalesChannels({ onOpen, openSignIn = (url) => window.location.assign(url), place: placeId, onPlace, settings, onSettingsChange, onOpenBook = () => {}, onMakeAd }: Props) {
   const [status, setStatus] = useState<SocialStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>("load");
   const [notice, setNotice] = useState<{ tone: "success" | "warning" | "danger"; text: string } | null>(null);
   const [books, setBooks] = useState<any[] | null>(null);
   const [sales, setSales] = useState<ChannelSales | null | "failed">(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [markets, setMarkets] = useState<MarketStatus | null | "failed">(null);
   // The page works on its own (a test, a fixture) when the shell gives it no address of its own.
   const [ownPlace, setOwnPlace] = useState<string | undefined>();
   const [ownAdded, setOwnAdded] = useState<AddedPlaces | null>(null);
   const w = useShopWords();
   const [confirm, confirmNode] = useConfirm();
   const google = useGoogleConnect();
+  const ads = useKnownAds(!!onMakeAd);
+  const takesAds = (id?: PlaceId) => !!onMakeAd && !!ads?.enabled && (id ? ads.places.some((p) => p.place === id) : ads.places.length > 0);
   const sides = usePhotoSides(books);
 
   const place = placeById(onPlace ? placeId : ownPlace);
+  const market = marketById(onPlace ? placeId : ownPlace);
   const goTo = (id: string | undefined) => { (onPlace || setOwnPlace)(id); document.querySelector("main")?.scrollTo?.({ top: 0 }); };
   const added = ownAdded || addedPlaces(settings?.channelPlaces);
 
@@ -92,9 +103,11 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   const loadSales = () => {
     setSales(null);
     const { from, to } = salesWindow();
-    Promise.all([getOrdersCached(), adminApi.getDailyAnalyticsBetween(from, to)]).then(([orders, daily]) => setSales(channelSales(orders, daily)), () => setSales("failed"));
+    Promise.all([getOrdersCached(), adminApi.getDailyAnalyticsBetween(from, to)]).then(([all, daily]) => { setOrders(all); setSales(channelSales(all, daily)); }, () => setSales("failed"));
   };
+  const loadMarkets = () => { adminApi.marketplaces("status").then(setMarkets, () => setMarkets("failed")); };
   useEffect(() => {
+    loadMarkets();
     setNotice(readOutcome());
     void load();
     loadSales();
@@ -116,7 +129,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   };
   const connect = (network: SocialNetwork) => run(`connect-${network}`, async () => {
     try {
-      const { url } = await adminApi.social("connect", { network, returnUrl: `${window.location.origin}${window.location.pathname}#channels${place ? `/${place.id}` : ""}` });
+      const { url } = await adminApi.social("connect", { network, returnUrl: `${window.location.origin}${window.location.pathname}#channels${place || market ? `/${(place || market)!.id}` : ""}` });
       if (url) openSignIn(url);
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, "open the sign-in page") }); }
   });
@@ -130,7 +143,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, `send your products to ${placeOf(n)}`) }); }
   });
   const disconnect = async (n: NetworkStatus) => {
-    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
+    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: MARKETS.some((m) => m.network === n.network) ? "Your listings there come down first, and new orders stop arriving here." : n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
     await run(`disconnect-${n.network}`, async () => {
       try { await adminApi.social("disconnect", { network: n.network }); setNotice({ tone: "success", text: `${n.name} is disconnected.` }); await load(); }
       catch (err) { setNotice({ tone: "danger", text: socialError(err, `disconnect ${n.name}`) }); }
@@ -161,11 +174,25 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     <>
       <PlacePage key={place.id} place={place} state={stateOf(place)} check={checks.get(place.id)!} sales={sales} onSalesRetry={loadSales} busy={busy} notice={noticeNode} settings={settings} siteUrl={site()}
         onBack={() => goTo(undefined)} onOpen={onOpen} onOpenBook={onOpenBook} onConnect={(network) => (network ? void connect(network) : onOpen("google"))}
-        onSend={sendCatalog} onDisconnect={(n) => { void disconnect(n); }} onAdded={(on) => { void setAdded(place.id, on); }} />
+        onSend={sendCatalog} onDisconnect={(n) => { void disconnect(n); }} onAdded={(on) => { void setAdded(place.id, on); }}
+        onMakeAd={takesAds(place.id) ? () => onMakeAd!(place.id as AdPlaceId) : undefined} />
       {confirmNode}
     </>
   );
 
+  const networkOf = (m: Market) => status?.networks.find((n) => n.network === m.network);
+  if (market) return (
+    <>
+      <MarketPage key={market.id} market={market} network={networkOf(market)} status={markets} onStatus={setMarkets} onRetry={() => { loadMarkets(); }} sales={sales} onSalesRetry={loadSales} orders={orders} books={books} price={money}
+        busy={busy} notice={noticeNode} onBack={() => goTo(undefined)} onOpenBook={onOpenBook} onConnect={() => { void connect(market.network); }} onDisconnect={() => { const n = networkOf(market); if (n) void disconnect(n); }} />
+      {confirmNode}
+    </>
+  );
+
+  // A marketplace shows once Colophon can connect it: unlike the others, it can't be added by hand.
+  const joined = MARKETS.filter((m) => networkOf(m)?.connected || networkOf(m)?.problem === "lost");
+  const offered = MARKETS.filter((m) => !joined.includes(m) && status?.enabled && networkOf(m)?.available);
+  const listedAt = (m: Market) => (markets && markets !== "failed" ? markets.listings.filter((l) => l.place === m.id && l.state === "on").length : null);
   const on = PLACES.filter((p) => stateOf(p).on);
   const more = PLACES.filter((p) => !stateOf(p).on);
   // What needs the owner: at the places the shop is on, or anywhere while it is on none.
@@ -181,11 +208,12 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
 
   return (
     <div className="ch" data-testid="sales-channels">
+      {takesAds() && <PageActions><PrimaryButton onClick={() => onMakeAd!()}>Make an ad</PrimaryButton></PageActions>}
       {noticeNode}
       <Board label="At a glance">
         <BoardTile title="Sold from other places" aside="Last 4 weeks" tone="mint" className="ch-sold" media={topSold.length ? (
           <ul className="ch-rank">{topSold.map((r) => (
-            <li key={r.place.id}><BrandLogo id={r.place.logos[0]} /><span>
+            <li key={r.place.id}><PlaceLogo id={r.place.logos[0]} /><span>
               <span><b>{r.place.name}</b><em>{r.sold ? money(r.sold) : plural(r.visits, "visit", "visits")}</em></span>
               <Meter value={r.sold} of={most} label={`${r.place.name}: ${money(r.sold)}`} /></span></li>))}</ul>
         ) : <ul className="ch-logos" aria-hidden="true">{PLACES.flatMap((p) => p.logos.slice(0, 2)).slice(0, 9).map((id) => <li key={id}><BrandLogo id={id} size="lg" /></li>)}</ul>}>
@@ -194,7 +222,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
             <div className="rp-btile-foot"><SecondaryButton onClick={loadSales}>Try again</SecondaryButton></div>
           </> : !sold ? <p className="rp-btile-big">…</p> : sold.orders ? <>
             <p className="rp-btile-big">{money(sold.sold)}</p>
-            <p className="rp-btile-line">{plural(sold.orders, "order", "orders")} from people who came from there.</p>
+            <p className="rp-btile-line">{plural(sold.orders, "order", "orders")} from there.</p>
           </> : <>
             <p className="rp-btile-big" data-size="words">Nothing sold from other places yet</p>
             <p className="rp-btile-line">Add a place below. What it sells shows here by itself.</p>
@@ -214,11 +242,29 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
         )}
       </Board>
 
-      {on.length > 0 && <>
+      {on.length + joined.length > 0 && <>
         <h2 className="ch-h">Selling on</h2>
-        <ul className="ch-on" aria-label="Selling on" data-n={on.length}>{on.map((p, i) => {
+        <ul className="ch-on" aria-label="Selling on" data-n={on.length + joined.length}>{joined.map((m) => {
+          const n = listedAt(m), lost = networkOf(m)?.problem === "lost";
+          const item = samples[0];
+          return (
+            <li key={m.id} data-channel={m.id}>
+              <button type="button" className="ch-card" onClick={() => goTo(m.id)}>
+                <span className="sc-place" data-tone={m.tone} data-of={m.id} aria-hidden="true"><span className="sc-post">
+                  {item ? <img src={item.photo} alt="" loading="lazy" /> : <span className="sc-post-blank"><PlaceLogo id={m.logos[0]} size="lg" /></span>}
+                  {item ? <span className="sc-post-words"><b>{item.title}</b><span>{priceOf(item.id)}</span></span> : <span className="sc-post-lines"><i /><i /></span>}
+                </span></span>
+                <span className="ch-card-words">
+                  <span className="ch-card-logos"><PlaceLogo id={m.logos[0]} />{lost && <StatusBadge tone="warning" glyph={false}>Connection lost</StatusBadge>}</span>
+                  <strong>{m.name}</strong>
+                  <span>{lost ? "Connect it again to keep selling there" : n === null ? "Connected" : n ? `${plural(n, "product", "products")} listed` : "Connected, nothing listed yet"}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}{on.map((p, i) => {
           const s = stateOf(p);
-          const item = samples.length ? samples[i % samples.length] : undefined;
+          const item = samples.length ? samples[(i + joined.length) % samples.length] : undefined;
           const ready = checks.get(p.id)!.ready.length;
           return (
             <li key={p.id} data-channel={p.id}>
@@ -238,10 +284,10 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
         })}</ul>
       </>}
 
-      {more.length > 0 && <>
-        <h2 className="ch-h">{on.length ? "Add a place" : "Where to sell next"}</h2>
-        <ul className="ch-more" aria-label="Add a place" data-n={more.length}>{more.map((p) => (
-          <li key={p.id} data-channel={p.id}><BrandLogo id={p.logos[p.id === "meta" ? 1 : 0]} size="lg" /><span><strong>{p.name}</strong><em>{p.does}</em></span>
+      {more.length + offered.length > 0 && <>
+        <h2 className="ch-h">{on.length + joined.length ? "Add a place" : "Where to sell next"}</h2>
+        <ul className="ch-more" aria-label="Add a place" data-n={more.length + offered.length}>{[...offered, ...more].map((p) => (
+          <li key={p.id} data-channel={p.id}><PlaceLogo id={p.logos[p.id === "meta" ? 1 : 0]} size="lg" /><span><strong>{p.name}</strong><em>{p.does}</em></span>
             <SecondaryButton size="sm" aria-label={`Add ${p.name}`} onClick={() => goTo(p.id)}>Add</SecondaryButton></li>))}
         </ul>
       </>}

@@ -56,6 +56,8 @@ export const FEATURE_SWITCHES = {
   welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
   campaign: { pages: ["campaignLinks"] },
   social: { pages: ["socialPosts"] },
+  // An ad already running keeps going, and keeps its page (admin/featuresApi.ts); functions/adsLink.js starts no new one.
+  ads: { pages: ["ads"], settings: (s) => ({ ...s, extras: { ...s.extras, ads: false } }) },
   channels: { pages: ["channels"] },
   searchcheck: { pages: ["searchCheck"] },
   stockists: { pages: ["stockroom/consignment"] },

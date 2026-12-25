@@ -13,6 +13,7 @@ exports.returnSettingsProblem = returnSettingsProblem;
 exports.returnDeadline = returnDeadline;
 exports.returnRequestProblem = returnRequestProblem;
 exports.requestedItems = requestedItems;
+const marketplaceSale_1 = require("./marketplaceSale");
 const returnReview_1 = require("./returnReview");
 exports.RETURN_WINDOW_DEFAULT = 30;
 exports.RETURN_WINDOW_MAX = 365;
@@ -69,7 +70,8 @@ function returnRequestProblem(order, settings, now = Date.now()) {
     if (!settings.enabled)
         return "returns_off";
     // A past order brought over from the old shop (plan 23.7) is history only: the old shop's terms covered it.
-    if (order?.source === "import")
+    // One sold on a marketplace is sent back through the marketplace, which holds the money.
+    if (order?.source === "import" || (0, marketplaceSale_1.isMarketplaceOrder)(order))
         return "closed";
     const status = String(order?.status || "").toLowerCase();
     const payment = String(order?.paymentStatus || "").toLowerCase();

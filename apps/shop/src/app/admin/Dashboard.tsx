@@ -73,7 +73,7 @@ import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { pageLook, productsIcon } from "./riso/areas";
 import { HelperMark } from "./helper/HelperLogo";
-import { useAdminFeatures } from "./featuresApi";
+import { NONE_RUNNING, RUNNING_ADS, useAdminFeatures } from "./featuresApi";
 import { NotesLine } from "./riso/calm";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
@@ -94,6 +94,8 @@ import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
 import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
+import { useAdsOn, useAdsRunning } from "./ads/adsOn";
+import { leaveSeed } from "./ads/adsView";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
 import { useExtrasShown } from "./extrasApi";
@@ -117,6 +119,7 @@ const Giving = lazy(() => import("./Giving").then(m => ({ default: m.Giving })))
 const Members = lazy(() => import("./Members").then(m => ({ default: m.Members })));
 const Rentals = lazy(() => import("./Rentals").then(m => ({ default: m.Rentals })));
 const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.TakePayment })));
+const Ads = lazy(() => import("./Ads").then(m => ({ default: m.Ads })));
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
@@ -402,6 +405,7 @@ export function Dashboard() {
   const ADMIN_MENU = adminMenu(COMBINED, menuKind, leadSide);
   // Bookings (beta): shown only once the platform's control room turned it on for this shop (platform/features).
   const bookingsOn = useBookingsOn(!!user);
+  const adsOn = useAdsOn(!!user);
   // Ways to sell (beta): a page shows once the platform turned its way on and the owner switched it on in Settings.
   const waysOn = useWaysOn(!!user);
   // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
@@ -418,13 +422,16 @@ export function Dashboard() {
   const repeatsOn = extrasShown.includes("repeats");
   const tradeOn = extrasShown.includes("trade");
   const pointsOn = extrasShown.includes("points");
-  // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts).
-  const features = useAdminFeatures(!!user);
+  const adsRunning = useAdsRunning();
+  const adsShown = extrasShown.includes("ads") || adsRunning;
+  // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts). An ad still running
+  // keeps its page, so it can always be paused or ended.
+  const features = useAdminFeatures(!!user, adsRunning ? RUNNING_ADS : NONE_RUNNING);
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
@@ -1123,6 +1130,9 @@ export function Dashboard() {
     const extrasButton = <PrimaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</PrimaryButton>;
     // Opened from a link or a bookmark while the control room has it off.
     if (features.hidden.has(openPageId)) return <EmptyState title="This page is away for now" description="Colophon has switched it off. Everything you made with it is safe, and comes back with it." action={<PrimaryButton onClick={() => { void goTo("overview"); }}>Back to Home</PrimaryButton>} />;
+    // Starting an ad is asking for the feature: it switches Ads on, so the server takes the ad and the page stays in the menu.
+    const wantAds = () => { if (!extrasShown.includes("ads")) adminApi.setExtraFeature("ads", true).catch(() => toast.error("Ads couldn't be switched on. Check your connection and try again.")); };
+    const adsClosed = features.off.includes("ads");
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
@@ -1147,7 +1157,10 @@ export function Dashboard() {
       case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "ads": return !adsShown && subTab !== "ads-new" ? <EmptyState title="Ads is switched off" description="Switch it on to advertise your products from here." action={extrasButton} /> : <Ads closed={adsClosed} making={subTab === "ads-new" && !adsClosed} onMaking={(on) => { if (on) wantAds(); openSubTab(on ? "ads-new" : "ads"); }} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
+      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={adsClosed ? undefined : (id) => {
+        wantAds();
+        leaveSeed(id ? { place: id } : null); void goTo("ads"); openSubTab("ads-new", "ads"); }} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
@@ -1213,7 +1226,7 @@ export function Dashboard() {
 
   // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
   const ownMasthead = activeTab === "overview" && !selectedOrder;
-  const pageAlerts = features.paused.has(openPageId) && !showEditor ? <div className="rp-paused-note"><NotesLine notes={["New sales here are paused by Colophon. What you already sold carries on as before."]} /></div> : null;
+  const pageAlerts = features.paused.has(openPageId) && !showEditor ? <div className="rp-paused-note"><NotesLine notes={[openPageId === "ads" ? "New ads are paused by Colophon. The ones you have keep going until you end them." : "New sales here are paused by Colophon. What you already sold carries on as before."]} /></div> : null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
   const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);

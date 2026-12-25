@@ -13,6 +13,7 @@ exports.EXTRA_FEATURES = [
     { id: "trade", label: "Trade accounts", line: "Other shops buy from you at trade prices.", kept: "Your trade shops are kept, and pay your normal prices for now." },
     // Its switch is also the one that earns (functions/pointsDesk.js): the shop's points rules came before this list did.
     { id: "points", label: "Points", line: "Customers earn points when they buy, then money off.", kept: "The points people have are kept for when it's on again." },
+    { id: "ads", label: "Ads", line: "Advertise your products on the places you connect.", kept: "Ads already running keep going until you end them." },
 ];
 /** What the owner chose: on, off, or null when they never touched the switch. Off whenever the control room has it off. */
 function extraChoice(settings, id) {
