@@ -17,6 +17,9 @@ import type { SearchRow } from "./googleAnalytics";
 import { readSearchPlaces } from "./searchPlaces";
 import { useHelperChat } from "./shopHelper";
 import { SEARCH_WORDS_CHANGED, seoKey, seoPlan } from "./helper/seo";
+import { canWrite, sameTitleAs, wordsPage, wordsPatch } from "./googleWords";
+import { SearchWords, type GoogleWords, type WordsPage } from "./SearchWords";
+import { productSegment } from "../lib/productHref";
 import "./search.css";
 
 type Props = {
@@ -78,6 +81,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   const [searched, setSearched] = useState<SearchRow[] | null>(null);
   // Pages Google shows and hardly anyone opens are worth new words too; the count says so once Google has answered.
   useEffect(() => { if (helper) void import("./helper/data").then(({ helperData }) => helperData.searched()).then(setSearched, () => {}); }, [helper]);
+  /** The pages being written, as they were when the window opened: a page that is fixed leaves the list behind it. */
+  const [writing, setWriting] = useState<{ pages: WordsPage[]; start: number } | null>(null);
   const [kind, setKind] = useState<CheckKind | "all">("all");
 
   const load = async (fresh?: any) => {
@@ -156,6 +161,27 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
     await load();
   };
 
+  const write = (item: CheckItem, among: CheckItem[]) => {
+    if (!data) return;
+    const site = { name: shopNameFromSettings(settings), host: window.location.host, products: productSegment() };
+    const pages = among.filter(canWrite).map((i) => { const page = wordsPage(i, data, site); return page && { ...page, photo: i.kind === "product" ? photoOf({ id: i.id, title: i.title }) : undefined }; }).filter((p) => !!p) as WordsPage[];
+    const start = pages.findIndex((p) => p.item.id === item.id && p.item.kind === item.kind);
+    setNotice(null);
+    if (start >= 0) setWriting({ pages, start });
+  };
+  /** Saves one page's words; answers with what went wrong, or "". */
+  const saveWords = async ({ item }: WordsPage, words: GoogleWords): Promise<string> => {
+    if (!data) return "";
+    const patch = wordsPatch(item, words), product = item.kind === "product", list = product ? "books" as const : "pages" as const;
+    try {
+      if (product) await adminApi.updateBook(item.id, patch, data.books.find((b) => String(b.id) === item.id), { quiet: true });
+      else await adminApi.updatePage(item.id, { ...patch, title: item.title });
+    } catch (err) { return plainError(err, "Couldn't save that. Try again"); }
+    setData((d) => d && { ...d, [list]: d[list].map((x: any) => (String(x.id) === item.id ? { ...x, ...patch } : x)) });
+    setNotice({ tone: "success", text: "Saved. Google shows new words once it reads the page again, usually within a few days." });
+    return "";
+  };
+
   const showOnGoogle = async (item: CheckItem) => {
     const loaded = data?.books.find((b) => String(b.id) === item.id);
     setBusy(item.id);
@@ -222,6 +248,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   return (
     <div className="rp-stack rp-search" data-testid="search-page">
       {confirmNode}
+      {writing && <SearchWords pages={writing.pages} start={writing.start} site={shopNameFromSettings(settings)} onClose={() => setWriting(null)} onSave={saveWords}
+        sameTitle={(page, title) => sameTitleAs(page, title, data!)} onOpen={(page) => { setWriting(null); if (page.item.kind === "product") onOpenBook(page.item.id, "seo"); else open(page.item); }} />}
       {tabs}
 
       {notice && (
@@ -283,7 +311,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
                   <span className="rp-row-name">{item.title}</span>
                   <span className="rp-row-sub">{item.kind === "product" ? "" : `${item.kind === "home" ? "" : `${w(KIND_WORDS[item.kind])} · `}`}{problemText(item)}{!item.fill && !writable.has(seoKey(item)) && needsWords(item) ? " · Needs a few words from you" : ""}</span>
                 </button>
-                {writable.has(seoKey(item)) ? <StatusBadge tone="info" glyph={false}>Helper can write</StatusBadge> : item.kind === "home" ? (
+                {canWrite(item) ? <SecondaryButton size="sm" onClick={() => write(item, listed)} disabled={!!busy} aria-label={`Write the Google words for ${item.title}`}>Write it</SecondaryButton>
+                : writable.has(seoKey(item)) ? <StatusBadge tone="info" glyph={false}>Helper can write</StatusBadge> : item.kind === "home" ? (
                   <span className="rp-search-home">
                     {item.problems.some((p) => HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={openHomeTitle}>Change the title</SecondaryButton>}
                     {item.problems.some((p) => !HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={onOpenSettings}>Change the description</SecondaryButton>}

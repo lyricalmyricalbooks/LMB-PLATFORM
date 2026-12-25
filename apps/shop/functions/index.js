@@ -2710,6 +2710,8 @@ async function launchWaitingRows(group) {
   return (found?.emails || []).map(email => ({ id: email, data: { email, status: "buyer" } }));
 }
 async function listNewsletterSubscribers(afterId, limit, to = "list", group = null) {
+  // The people who missed an earlier one: walked as that one was, then checked against who opened it (newsletterMissed.js).
+  if (to === "unopened") return listNewsletterSubscribers(afterId, limit, group?.of?.to || "list", group?.of?.group || null);
   if (to === "list") {
     let query = db.collection("newsletter").orderBy("__name__");
     if (afterId) query = query.startAfter(afterId);
@@ -2761,9 +2763,14 @@ async function newsletterAudiences() {
   const count = to => audienceCount(recipientRows(rows, bought, to).map(r => r.data), optedOut, optOutId);
   return { counts: { list: count("list"), buyers: count("buyers"), everyone: count("everyone") }, groups: await newsletterGroupsNow(saved, { list: list.docs, optedOut, orderDocs: orders.docs }) };
 }
+const newsletterMissedBy = (issueId, emails) => require("./newsletterMissed").missedBy({ db, optOutId }, issueId, emails);
 async function newsletterAudience(to = "list", group = null) {
   if (to === "group") return group ? (await newsletterGroupsNow([group]))[0].audience : 0;
   const optedOut = await newsletterOptedOutIds();
+  if (to === "unopened") {
+    const rows = await listNewsletterSubscribers("", 20000, to, group);
+    return (await newsletterMissedBy(group.id, rows.map(r => mailable(r.data, optedOut, optOutId)))).size;
+  }
   if (to === "launch") return audienceCount((await launchWaitingRows(group)).map(r => r.data), optedOut, optOutId);
   if (to === "list") {
     const subscribers = await db.collection("newsletter").limit(20000).get();
@@ -6533,7 +6540,7 @@ exports.unpaidPaymentSweep = onSchedule(
         db, optOutId, compileEmailTemplate, escapeHtml,
         notificationSettings: await loadNotificationSettings(),
         unsubscribeUrl: await newsletterUnsubscribeLink(),
-        countAudience: newsletterAudience, groupEmails: async group => (await newsletterGroupMembers([group]))[0].emails, track: await newsletterTracker(),
+        countAudience: newsletterAudience, missed: newsletterMissedBy, groupEmails: async group => (await newsletterGroupMembers([group]))[0].emails, track: await newsletterTracker(),
         listSubscribers: listNewsletterSubscribers, optedOutIds: newsletterOptedOutIds,
         sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
       });

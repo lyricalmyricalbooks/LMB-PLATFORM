@@ -1563,7 +1563,7 @@ const known: Record<string, (...a: any[]) => any> = {
     return [
       { id: "n5", subject: "Three new books", body: "Mina Cole wrote Salt Hours on a ferry over one winter. We printed it in two blues.", buttonText: "Read the first pages", buttonUrl: "https://example.com/books/salt", items, to: "list", status: "scheduled", sendAt: nine.toISOString(), audience: 412, sent: 0, tracked: true, createdAt: day(-0.1) },
       ...(kind === "paused" ? [{ id: "n4", subject: "Where to find us", status: "paused", audience: 42, sent: 18, tracked: true, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: day(-0.2) }] : []),
-      { id: "n3", subject: "Spring list is here", buttonText: "Read the first pages", buttonUrl: "https://example.com/a", items, status: "sent", audience: 412, sent: 412, tracked: true, createdAt: day(-9), startedAt: day(-9), finishedAt: day(-9),
+      { id: "n3", subject: "Spring list is here", body: "Three books, two prints and a very good tote bag. Everything ships from the studio this week.", to: "list", buttonText: "Read the first pages", buttonUrl: "https://example.com/a", items, status: "sent", audience: 412, sent: 412, tracked: true, createdAt: day(-9), startedAt: day(-9), finishedAt: day(-9),
         results: { opened: 231, clicked: 64, bought: 21, sold: 486, items: [{ id: items[0].id, title: items[0].title, quantity: 9, amount: 216 }, { id: items[1].id, title: items[1].title, quantity: 6, amount: 150 }, { id: "gone", title: "Tote bag", quantity: 4, amount: 120 }], links: [{ label: items[0].title, count: 38 }, { label: "“Read the first pages”", count: 17 }, { label: "Fair dates", count: 9 }] } },
       { id: "n2", subject: "The winter fair, and a box set", status: "sent", audience: 398, sent: 398, tracked: true, createdAt: day(-40), startedAt: day(-40), finishedAt: day(-40), results: { opened: 243, clicked: 48, bought: 11, sold: 312.5, items: [], links: [] } },
       { id: "n1", subject: "Winter sale", status: "sent", audience: 40, sent: 40, createdAt: "2026-10-01T15:00:00Z", finishedAt: "2026-10-01T15:30:00Z" },
@@ -1608,6 +1608,7 @@ const known: Record<string, (...a: any[]) => any> = {
       { id: "g3", name: "Quiet for a while", audience: 57, leftOut: 21, names: ["Tom Wells", "Ida Berg", "Sam Ito"] },
       { id: "g4", name: "Wholesale", audience: 0, leftOut: 6, names: [] },
     ];
+    if (payload.to === "unopened" && op === "audience") return { audience: 176, name: "Spring list is here" };
     if (op === "audiences") return { counts, groups };
     if (op === "audience") return payload.to === "group" ? groups.find((g) => g.id === payload.group) || { audience: 0 } : { audience: counts[(payload.to || "list") as keyof typeof counts] };
     return op === "results" ? {} : { ok: true, to: "owner@example.com", audience: 42 };
