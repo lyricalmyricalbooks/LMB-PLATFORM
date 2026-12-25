@@ -46,7 +46,7 @@ function externalDispatchProblem(order, operations = {}) {
  if (shippingMethod(order) !== "shipping") return "Pickup and local delivery orders aren't sent by a carrier.";
  if (alreadyDispatched(order)) return "This order has already shipped.";
  if (order.customerRequest?.type === "return" && order.customerRequest.status === "open") return "Finish the open return before shipping the order.";
- if (order.customerRequest?.status === "open") return "The customer asked to cancel this order. Answer their request in the website's Orders before shipping.";
+ if (order.customerRequest?.status === "open") return "The customer asked to cancel this order. Answer their request on the order before shipping.";
  if (disputeOpen(order)) return `This payment is disputed. Don't ship until the customer's bank decides.`;
  if (order.paymentStatus === "paid" && order.refund?.status === "failed") return "The refund for this order failed at the bank, so the customer was not refunded. Refund again or contact them before packing.";
  { const review = reviewProblem(order, operations); if (review) return review; }
