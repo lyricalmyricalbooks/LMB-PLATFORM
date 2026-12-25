@@ -689,3 +689,19 @@ describe("monthly gifts (M3d)", () => {
     expect((await t.adm({ op: "endPledge", pledgeId: "gift0001" })).body.pledge.status).toBe("ended");
   });
 });
+
+describe("closed by the control room", () => {
+  test("nobody new can give, while a gift on its way is confirmed and thanked and the owner still sees it", async () => {
+    const t = setup();
+    await t.seed();
+    await t.give();
+    t.pay(0);
+    await t.db.collection("platform").doc("features").set({ ways: { giving: true }, closed: { giving: true } });
+    expect((await t.pub({ action: "givingInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "giftStart", amountMinor: 2500, giver: GIVER })).body).toEqual({ on: false });
+    expect(t.opened).toHaveLength(1);
+    await t.desk.sweep();
+    expect((await t.doc("gifts", "gift0001")).status).toBe("paid");
+    expect((await t.adm({ op: "list" })).statusCode).toBe(200);
+  });
+});

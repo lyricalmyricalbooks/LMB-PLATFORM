@@ -14,3 +14,8 @@ Stage 4 of the approved Shopify level plan, designs https://claude.ai/artifact/J
 - Saved in admin-only `adminPrefs/reports` and `adminPrefs/dayNotes`, never `settings/*`, which anyone can read. Each change
   reads what is saved first, so two open windows don't wipe each other.
 - Sample: `admin-fixture.html?page=analytics/reports&busy=1` and `analytics/notes&busy=1`; without `busy` nothing is saved yet.
+
+**Control room switch.** Prices by country, More languages and Reports and notes each have a line in `control-room/features.js`
+and `src/shared/featureSwitches.ts`. `countryPriceFor` and `otherLanguages` ask `extraOn`, so the website and the server agree
+the moment one goes off. English and French side by side (`design.bilingual`) is older and stays. Reports are tabs, not a
+page, so `Dashboard` hides them itself.

@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import { shopDocumentsBase } from './shopProfile.mjs';
+import { createRequire } from 'node:module';
 import { feedTimeZone, saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
+
+// The server's copy of src/shared/featureSwitches.ts.
+const { featureOn, soldHere, withFeaturesOff } = createRequire(import.meta.url)('../functions/shared/featureSwitches.js');
 
 export function decodeValue(value = {}) {
   if ('mapValue' in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([key, child]) => [key, decodeValue(child)]));
@@ -18,7 +22,8 @@ export async function readPublicStorefront() {
   // The shop's own folder (the shared system): shops/<shopId>/books, …/settings/website.
   const endpoint = `${await shopDocumentsBase()}/`;
   const [books, pages, settings, reviews] = await Promise.all([readPublishedBooks(endpoint), readPublishedPages(endpoint), publicRead(endpoint + 'settings/website').then(decodeDocument), readApprovedReviews(endpoint)]);
-  return { books, pages, settings, reviews };
+  // A feature the platform's control room has off is left out of the drawn pages, the site map and the feeds too.
+  return { books: books.filter(book => soldHere(settings, book)), pages: featureOn(settings, 'blog') ? pages : pages.filter(page => page.kind !== 'post'), settings: withFeaturesOff(settings), reviews: featureOn(settings, 'reviews') ? reviews : [] };
 }
 // firestore.rules let the public read only books whose status is "published" (private fields live in books/{id}/private/admin),
 // so an unfiltered listing is refused: ask for exactly those, a page of `size` at a time by document name.

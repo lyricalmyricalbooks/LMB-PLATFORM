@@ -17,9 +17,12 @@ import { createHash } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { PLANS } from "../setup/steps.js";
+import { closeOnWebsite, stillThere, withClosed } from "./lookedAfter.js";
 
 /** Where the shop's feature switches live in its own folder (admin-only, like platform/plan). */
 export const FEATURES_DOC = "platform/features";
+/** Bookings is on: switched on, and not only open to look after what was booked before it was switched off. */
+const openIn = (saved) => saved?.bookings === true && saved?.closed?.bookings !== true;
 const DAY = 86_400_000;
 /** The use shown: bookings in the last and next 30 days. */
 export const USE_DAYS = 30;
@@ -122,7 +125,7 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
         return {
           shopId,
           bookings: {
-            on: features?.bookings === true,
+            on: openIn(features),
             changedAt: features?.bookingsChangedAt ?? null,
             changedBy: features?.bookingsChangedBy ?? null,
             use: bookingsUse(services, bookings, nowMs),
@@ -197,18 +200,21 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
      * while the control room has "Services shops can sign up" on (`open`, read live), or for a test shop. Never turns
      * it off: a shop that changes back keeps its services and bookings, hidden by its menu. Safe to repeat.
      */
-    async ownerOpen({ shopId, by, open = false } = {}) {
+    async ownerOpen({ shopId, by, open = false, stopped = false } = {}) {
       const row = typeof shopId === "string" && shopId ? await registry.getShop(shopId) : null;
       if (!row) throw new ControlError(404, "There's no shop with that id.");
       const words = notHere(row);
       if (words) throw new ControlError(409, "Your shop can't take bookings yet. Ask us from Help.");
       const saved = (await shopData.get(shopId, FEATURES_DOC)) ?? {};
-      if (saved.bookings === true) return { shopId, on: true, changed: false };
+      if (openIn(saved)) return { shopId, on: true, changed: false };
+      // Switched off in the control room (What shops get › Features): the owner can't open it over that.
+      if (stopped || saved.bookings === false || saved.closed?.bookings === true) throw new ControlError(409, "Bookings isn't open right now. Ask us from Help and we'll let you know when it is.");
       if (!open && row.testShop !== true) throw new ControlError(409, "Services aren't open yet. Ask us from Help and we'll let you know when they are.");
       if (!(await auditLog.ready(shopId))) throw new ControlError(409, "Your shop's records aren't ready yet. Try again in a minute.");
       const stamp = at();
       const who = typeof by === "string" && by ? by : "owner";
       await shopData.set(shopId, FEATURES_DOC, { ...saved, bookings: true, bookingsChangedAt: stamp, bookingsChangedBy: who });
+      await closeOnWebsite(shopData, shopId, "bookings", false);
       await registry.updateShop(shopId, { bookingsBeta: true });
       await log(shopId, "bookings-opened-by-owner", { by: who, to: true });
       return { shopId, on: true, changed: true };
@@ -232,9 +238,13 @@ export function createBookingsBeta({ admins, registry, auditLog, shopData, activ
       if (words) throw new ControlError(409, words);
       if (!(await auditLog.ready(shopId))) throw new ControlError(409, "The shop's records aren't ready yet.");
       const saved = (await shopData.get(shopId, FEATURES_DOC)) ?? {};
-      if ((saved.bookings === true) === on && row.bookingsBeta === on) return { shopId, on, changed: false };
+      if (openIn(saved) === on && row.bookingsBeta === on) return { shopId, on, changed: false };
       const stamp = at();
-      await shopData.set(shopId, FEATURES_DOC, { ...saved, bookings: on, bookingsChangedAt: stamp, bookingsChangedBy: by });
+      // Times already booked are looked after: the shop keeps Bookings to see them through, and nobody new can book.
+      const keep = !on && saved.bookings === true && (await stillThere(shopData, shopId, "bookings"));
+      await shopData.set(shopId, FEATURES_DOC, { ...withClosed(saved, "bookings", keep), bookings: on || keep, bookingsChangedAt: stamp, bookingsChangedBy: by });
+      // Before the registry row, so a website that couldn't be told is tried again.
+      await closeOnWebsite(shopData, shopId, "bookings", !on);
       await registry.updateShop(shopId, { bookingsBeta: on });
       await log(shopId, "bookings-set", { by, to: on });
       return { shopId, on, changed: true };

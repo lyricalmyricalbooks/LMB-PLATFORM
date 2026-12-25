@@ -2,13 +2,14 @@
 // the lines the order emails show. The questions are read here from settings/website; the page's copy is never trusted.
 "use strict";
 
+const { featureOn } = require("./shared/featureSwitches");
 const { answerWords, checkAnswers, cleanQuestions, orderAnswers, questionsFor } = require("./shared/checkoutQuestions");
 
 const escape = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /** The order fields for a draft's answers: `{ answers }`, or nothing. Throws `question_answers` naming what to fix. */
 function answersOf(draft, website, today) {
-  const questions = cleanQuestions(website?.checkoutQuestions);
+  const questions = featureOn(website, "questions") ? cleanQuestions(website?.checkoutQuestions) : [];
   if (!questions.length) return {};
   const ids = (Array.isArray(draft?.items) ? draft.items : []).map((item) => String(item?.id || ""));
   // Something to send or pick up always comes with a way to get it; pricing refuses the order when it doesn't.

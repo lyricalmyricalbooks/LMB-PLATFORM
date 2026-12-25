@@ -55,6 +55,7 @@ const PATHS = {
   press: ["M4 8h16v8H4zM9 12h6"],
   shop: ["M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"],
   bin: ["M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"],
+  refresh: ["M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"],
   copy: ["M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9"],
 };
 /** A line icon from the set above. */

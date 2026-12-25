@@ -5,6 +5,7 @@
 // One rule for the shop and the server (`priceOrder`): `priceBookFor` gives the product a shop-currency price that
 // converts to exactly the price the owner chose. So bags, discounts, tax, emails and the books all carry on in the shop's
 // own currency, and what is recorded for a sale is what it was really worth. Pure: no Firebase, no page.
+import { extraOn } from "./extraFeatures";
 import { isGiftCardProduct } from "./promotions";
 import { shopCurrencyOf } from "./shopCurrency";
 import { soldAmount } from "./soldByAmount";
@@ -45,7 +46,7 @@ export function cleanCountryPrice(raw: any): CountryPrice {
 /** The rule for shoppers in this currency, or null when they pay the shop's own prices at the day's rate. */
 export function countryPriceFor(settings: any, currency: unknown, home: unknown): CountryPrice | null {
   const code = String(currency || "").toUpperCase() as CountryCurrency;
-  if (settings?.extras?.countries !== true || code === shopCurrencyOf(home) || !COUNTRY_CURRENCIES.includes(code)) return null;
+  if (!extraOn(settings, "countries") || code === shopCurrencyOf(home) || !COUNTRY_CURRENCIES.includes(code)) return null;
   const raw = settings.countryPrices?.[code];
   return raw?.on === true ? cleanCountryPrice(raw) : null;
 }

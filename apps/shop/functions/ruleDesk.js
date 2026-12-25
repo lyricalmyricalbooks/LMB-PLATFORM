@@ -7,6 +7,7 @@
 //   customerNotes/{hash}      tags gets the group a returning customer joins
 //   books/{id}.hiddenSoldOut  when a rule hid it; it comes back by itself once it is in stock
 "use strict";
+const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { cleanOwnerRules, countsForRules, ruleMatches, soldOutStep } = require("./shared/ownerRules");
 
@@ -17,7 +18,8 @@ const noteId = (email) => crypto.createHash("sha256").update(email).digest("hex"
 function ruleDesk({ db, remove, home, today, countryName, emailBigOrder, now = () => new Date() }) {
   const book = () => db.collection("ruleBook").doc("main");
   const runs = () => db.collection("ruleBook").doc("runs");
-  const rules = async () => { const snap = await book().get(); return cleanOwnerRules(snap.exists ? snap.data() : null); };
+  // Switched off in the platform's control room, every rule reads as off; the owner's own choices stay saved.
+  const rules = async () => { const [snap, on] = await Promise.all([book().get(), shopHas(db, "rules")]); return cleanOwnerRules(on && snap.exists ? snap.data() : null); };
 
   /** The month's counts with these rules added; the caller writes them. */
   const counted = (data, ids) => {

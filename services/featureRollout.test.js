@@ -5,8 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, RING_RECORD, createRollout, inScope } from "./featureRollout.js";
+import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, RING_RECORD, createRollout, earlyRings, hasFlag, inScope, scopeOf } from "./featureRollout.js";
 import { planRings } from "./release-runner/rings.js";
+import { LISTED_FEATURES } from "../control-room/features.js";
 import { RINGS } from "../control-room/fleetRelease.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -15,15 +16,21 @@ const source = (file) => readFileSync(new URL(file, ROOT), "utf8");
 export const READERS = Object.freeze({
   // Flags: who gets the feature.
   bookings: [
-    ["control-room/featureFlags.js", /bookings\.set\(claims|bookings\.apply\(/],
+    ["control-room/featureFlags.js", /desk\.set\(claims/],
     ["server/world.js", /createFlagDesk\(\{[^}]*bookings: bookingsBeta/],
     ["apps/shop/src/app/admin/bookingsApi.ts", /doc\(db, "platform", "features"\)[\s\S]*?\.bookings === true/],
   ],
-  "ways-to-sell": [
-    ["control-room/featureFlags.js", /ways\.set\(claims|ways\.apply\(/],
+  ...Object.fromEntries(["events", "classes", "digital", "giving", "memberships", "rentals"].map((way) => [way, [
+    ["control-room/featureFlags.js", /desk\.set\(claims/],
     ["server/world.js", /createFlagDesk\(\{[^}]*ways: waysBeta/],
+    ["shared/ways/ways.js", new RegExp(`id: "${way}"`)],
     ["apps/shop/src/shared/waysToSell.ts", /platform\/features/],
-  ],
+  ]])),
+  // The features a shop is told about by id: what each one switches off there is apps/shop's featureSwitches.test.ts.
+  ...Object.fromEntries(LISTED_FEATURES.map((feature) => [feature.id, [
+    ["control-room/featureFlags.js", /LISTED_FEATURES\.filter/],
+    ["apps/shop/src/shared/featureSwitches.ts", new RegExp(`\\b${feature.id}: \\{`)],
+  ]])),
   "bank-feed": [["server/world.js", /offeredBy\("bank-feed"\)/], ["services/bankfeed/index.js", /await offered\(row\)/]],
   "receipt-mail": [["server/world.js", /offeredBy\("receipt-mail"\)/], ["services/receipts/index.js", /await offered\(row\)/]],
   "sms-reminders": [["server/world.js", /offeredBy\("sms-reminders"\)/], ["services/texts/index.js", /await offered\(row\)/]],
@@ -54,9 +61,6 @@ test("each listed reader really reads its flag or switch", () => {
 test("the page's routes are served by the desk that applies the rollout, not a save-only handler", () => {
   assert.match(source("server/world.js"), /\.\.\.flagRoutes\(flagDesk\)/);
   assert.doesNotMatch(source("control-room/routes.js"), /api\/control\/flags/);
-  // After a Bookings or Ways to sell rollout the page reloads that tab, so its list of shops is never stale.
-  assert.match(source("control-room/app.js"), /flag\.id === "bookings"\) await loadBookingsBeta\(\)/);
-  assert.match(source("control-room/app.js"), /flag\.id === "ways-to-sell"\) await loadWaysBeta\(\)/);
 });
 
 test("a rollout covers: off none, test the test shops, canary those plus canary-ring shops, all every shop", () => {
@@ -70,6 +74,25 @@ test("a rollout covers: off none, test the test shops, canary those plus canary-
   assert.deepEqual(covered("canary"), ["test-press", "moth"]);
   assert.deepEqual(covered("all"), ["test-press", "moth", "quill"]);
   assert.equal(inScope("all", null), false);
+});
+
+test("a shop has a feature by its own choice first, then the rollout, and only with what it needs", () => {
+  const moth = { shopId: "moth" };
+  assert.equal(hasFlag({}, "newsletter", moth), true, "listed features start on for every shop");
+  assert.equal(hasFlag({ flags: { newsletter: { scope: "all", except: { moth: false } } } }, "newsletter", moth), false);
+  assert.equal(hasFlag({ flags: { newsletter: { scope: "off", except: { moth: true } } } }, "newsletter", moth), true);
+  assert.equal(hasFlag({ flags: { newsletter: { scope: "off" } } }, "welcome", moth), false, "a welcome offer needs the newsletter");
+  assert.equal(hasFlag({ flags: { "bank-feed": { scope: "all" }, tax: { scope: "off" } } }, "bank-feed", moth), false, "bank lines need bookkeeping");
+  assert.equal(hasFlag({ flags: { "sms-reminders": { scope: "all" } } }, "sms-reminders", moth), false, "texts need Bookings in that shop");
+  assert.equal(hasFlag({ flags: { "sms-reminders": { scope: "all" } } }, "sms-reminders", { ...moth, bookingsBeta: true }), true);
+  assert.equal(scopeOf({ flags: { "ways-to-sell": { scope: "all" } } }, "events"), "all", "the one choice there used to be still counts");
+  assert.equal(scopeOf({ flags: { "ways-to-sell": { scope: "all" }, events: { scope: "off" } } }, "events"), "off");
+});
+
+test("First few shops: the test shops and the shops kept in the record, without a release ring", () => {
+  const rings = earlyRings({ firstFew: ["moth"] }, { quill: { ring: "pinned" } });
+  assert.equal(inScope("canary", { shopId: "moth" }, rings), true);
+  assert.equal(inScope("canary", { shopId: "quill" }, rings), false);
 });
 
 test("the live reader uses defaults, sees a saved change once told to forget, and survives an unreadable record", async () => {

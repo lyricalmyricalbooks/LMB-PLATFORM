@@ -79,6 +79,7 @@ import PdpInBag from "./extras/pdp-in-bag/PdpInBag";
 import RepeatChoice from "./extras/pdp-repeat/RepeatChoice";
 import { repeatOfferFor, repeatUnitPrice } from "../../../shared/repeatDeliveries";
 import { extraOn } from "../../../shared/extraFeatures";
+import { featureOn } from "../../../shared/featureSwitches";
 import PayWhatYouWant from "./extras/pdp-pay-what-you-want/PayWhatYouWant";
 import MemberFree from "./extras/pdp-member-free/MemberFree";
 import { returnsPromise } from "../../../shared/returnRequests";
@@ -241,8 +242,8 @@ export default function BookDetail() {
   const showSoldOutBadge       = storefrontDesign.showSoldOutBadge       ?? true;
   const showSocialShare        = storefrontDesign.showSocialShare        ?? true;
   const showPdpWishlist        = storefrontDesign.showPdpWishlist        ?? true;
-  const showBackInStock        = storefrontDesign.showBackInStock        ?? true;
-  const showComingSoonSignup   = storefrontDesign.showComingSoonSignup   ?? true;
+  const showBackInStock        = (storefrontDesign.showBackInStock ?? true) && featureOn(settings, "backinstock");
+  const showComingSoonSignup   = (storefrontDesign.showComingSoonSignup ?? true) && featureOn(settings, "launches");
   const showPdpPickup          = storefrontDesign.showPdpPickup === true;
   const showPdpFreeShipping    = storefrontDesign.showPdpFreeShipping === true;
   const showPdpShipBy          = storefrontDesign.showPdpShipBy === true;
@@ -494,15 +495,17 @@ export default function BookDetail() {
 
   // Approved reviews feed the search-result star rating; the snapshot waits for this read.
   const [seoReviews, setSeoReviews] = useState<{ bookId: string; list: any[]; summary: { count: number; average: number } | null } | null>(null);
+  const reviewsOn = featureOn(settings, "reviews");
   useEffect(() => {
     if (!book?.id) return;
+    if (!reviewsOn) { setSeoReviews({ bookId: book.id, list: [], summary: null }); return; }
     let cancelled = false;
     // The newest reviews give the snippets; Firestore's own count/average give the star rating over all of them.
     Promise.all([reviewsApi.listApproved(book.id), reviewsApi.summary(book.id).catch(() => null)])
       .then(([list, summary]) => { if (!cancelled) setSeoReviews({ bookId: book.id, list, summary }); })
       .catch(() => { if (!cancelled) setSeoReviews({ bookId: book.id, list: [], summary: null }); });
     return () => { cancelled = true; };
-  }, [book?.id]);
+  }, [book?.id, reviewsOn]);
   const reviewsReady = !!book && seoReviews?.bookId === book.id;
 
   // Shipping rules (Settings › Shipping) give the search listing what one copy costs to ship within the shop's

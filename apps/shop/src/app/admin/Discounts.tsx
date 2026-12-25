@@ -1,3 +1,4 @@
+import { useAdminFeatures } from "./featuresApi";
 import { priceNote, ProductPicks } from "./ProductPicks";
 import { productPhoto } from "./productPhoto";
 import { Photo } from "./riso/board";
@@ -169,7 +170,8 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
     : form.expiryDate && form.expiryDate < day ? "Ended" : form.expiryDate ? `Until ${shopDayLabel(form.expiryDate, false)}` : "Active";
   const pageTitle = isEdit ? `Edit ${discountName(initial) || "discount"}` : "New discount";
   const pageLine = automatic ? "An offer that applies by itself when the order qualifies" : "A code shoppers type at checkout";
-  const typeOptions = TYPE_OPTIONS.filter(t => (!t.automaticOnly || automatic) && !(t.id === "set" && isEdit)).map(t => ({ value: t.id, label: t.label }));
+  const setsOff = useAdminFeatures().off.includes("pickthree");
+  const typeOptions = TYPE_OPTIONS.filter(t => !(t.id === "set" && setsOff) && (!t.automaticOnly || automatic) && !(t.id === "set" && isEdit)).map(t => ({ value: t.id, label: t.label }));
 
   return (
     <>

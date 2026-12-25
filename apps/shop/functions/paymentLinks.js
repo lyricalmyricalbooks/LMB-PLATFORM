@@ -14,6 +14,7 @@
 // record left behind by a deleted order can't price another order made at the same id), and the order's lines are the
 // ones agreed. No discount applies on top; tax is worked out as for any order. A paid order can't be paid again for the
 // same reasons any order can't, and cancelling the order (Orders › order › Cancel) closes its link.
+const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { isPhysicalItem } = require("./shared/localFulfillment");
@@ -264,6 +265,8 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       if (err instanceof LinkInputError) return res.status(400).json({ error: err.message });
       throw err;
     }
+    // Payment links is switched off: no new ones, though items can still be added to an order and links already sent paid.
+    if (!input.shipsWith && !(await shopHas(db, "paylinks"))) return res.status(409).json({ error: "Payment links are off for your shop right now. Links you already sent can still be paid." });
     try {
       let parent = null;
       if (input.shipsWith) {

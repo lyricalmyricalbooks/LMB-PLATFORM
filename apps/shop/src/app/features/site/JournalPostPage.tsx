@@ -18,6 +18,7 @@ import { shopOrigin } from "../../lib/canonicalUrl";
 import { blogPostingData, breadcrumbData } from "../../lib/bookSeo";
 import { publicApi } from "../../lib/publicApi";
 import type { JournalPost } from "../../../shared/journalPosts";
+import { featureOn } from "../../../shared/featureSwitches";
 import type { Book } from "./types";
 import { productHref } from "../../lib/productHref";
 import { dateLocale, readingLanguage } from "./shopLanguage";
@@ -28,6 +29,7 @@ export function JournalPostPage() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
   const { settings, books } = useSiteData();
+  const blogOn = featureOn(settings, "blog");
   const design = settings?.design;
   const links = journalLinks();
   const { formatPrice } = useCurrency();
@@ -92,7 +94,7 @@ export function JournalPostPage() {
     description: seoDescription || undefined,
     image: post?.coverImage,
     type: "article",
-    noindex: post === null,
+    noindex: post === null || !blogOn,
     jsonLd: articleLd,
   });
 
@@ -101,7 +103,7 @@ export function JournalPostPage() {
   ) : null;
   const look = journalPostLook(design);
   // Only a post that isn't there keeps the missing page's own words, in the page of its own.
-  if (post === null && !failed) return <StoreChrome surface="page404"><NotFoundContent design={design} /></StoreChrome>;
+  if ((post === null && !failed) || !blogOn) return <StoreChrome surface="page404"><NotFoundContent design={design} /></StoreChrome>;
 
   return (
     <StoreChrome surface="journalPage">

@@ -3219,6 +3219,17 @@ describe("loyalty points (plan 4, 5.5)", () => {
     expect((await t.pub({ action: "bookingView", id: r.body.id, key: r.body.key })).body.points).toBeUndefined();
   });
 
+  test("nobody earns while the control room has points off, and what they had is kept", async () => {
+    const t = setup();
+    await seedPoints(t);
+    expect(await t.desk.tillPointsFor("ada@example.com", "sale-one", 2500)).toBe(25);
+    await t.db.collection("settings").doc("website").set({ featuresOff: ["points"] }, { merge: true });
+    expect(await t.desk.tillPointsFor("ada@example.com", "sale-two", 2500)).toBe(0);
+    expect(await t.desk.tillPointsOf("ada@example.com")).toBeNull();
+    expect(await t.desk.sweepLoyalty()).toEqual({ visits: 0, orders: 0, rewards: 0 });
+    expect(account(t).points).toBe(25);
+  });
+
   test("the rules keep every setting inside its limits", () => {
     const s = cleanLoyalty({ on: true, perDollar: 99, rewardPoints: 5, rewardDays: 7, bonusWeeks: [{ from: "2026-02-30", to: "2026-03-01" }, { from: "2026-03-01", to: "2026-03-07", times: 9 }] });
     expect(s).toMatchObject({ perDollar: 1, rewardPoints: 100, rewardDays: 180, bonusWeeks: [{ from: "2026-03-01", to: "2026-03-07", times: 2 }] });
@@ -5372,5 +5383,20 @@ describe("multiple locations (plan 5, phase 6)", () => {
     const story = await t.adm({ op: "storySlots" });
     expect(story.statusCode).toBe(200);
     expect(story.body.slots.length).toBeGreaterThan(0);
+  });
+});
+
+describe("closed by the control room", () => {
+  test("nobody new can book, while a time already booked still opens and can be cancelled, and the owner keeps the page", async () => {
+    const t = setup();
+    await t.seed();
+    const { body } = await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-17", "10:00"), ...CUSTOMER });
+    await t.db.collection("platform").doc("features").set({ bookings: true, closed: { bookings: true } });
+    expect((await t.pub({ action: "bookingInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-17", "13:00"), name: "Bo", email: "bo@example.com" })).statusCode).toBeGreaterThanOrEqual(400);
+    expect([...t.db.store.keys()].filter((k) => k.startsWith("bookings/"))).toEqual(["bookings/booking001"]);
+    expect((await t.pub({ action: "bookingView", id: body.id, key: body.key })).statusCode).toBe(200);
+    expect((await t.pub({ action: "bookingCancel", id: body.id, key: body.key })).statusCode).toBe(200);
+    expect((await t.adm({ op: "saveSettings", settings: {} })).statusCode).not.toBe(403);
   });
 });

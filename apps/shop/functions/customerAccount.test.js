@@ -71,6 +71,9 @@ describe("a customer's account", () => {
     expect((await call("handleAccountHome", { ...docs })).body.points).toBeNull();
     const on = await call("handleAccountHome", { ...docs, "bookingSettings/main": { loyalty: { on: true } } });
     expect(on.body.points).toEqual({ balance: 40, toNext: 60, rewardMinor: 1000, rewards: [{ code: "THX-1", minor: 1000, until: "2027-01-30" }] });
+    // The control room has points off: neither the points nor the birthday treat shows, and nothing is deleted.
+    const off = await call("handleAccountHome", { ...docs, "bookingSettings/main": { loyalty: { on: true } }, "settings/website": { featuresOff: ["points"] }, "settings/notifications": { birthday_treat: { enabled: true, value: 5, days: 14 } } });
+    expect([off.body.points, off.body.birthday]).toEqual([null, undefined]);
   });
 
   it("asks for a birthday only while the shop gives a treat, and keeps a day and a month", async () => {

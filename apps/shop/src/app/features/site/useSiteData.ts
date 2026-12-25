@@ -39,7 +39,9 @@ import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
 import { currentStorefrontData, fetchStorefrontDataFile } from "./storefrontDataFile";
 import { inThemePreview, loadThemePreview } from "./themePreview";
+import { isPost } from "./blogPosts";
 import { withTryout } from "./tryout";
+import { featureOn, soldHere, withFeaturesOff } from "../../../shared/featureSwitches";
 import { withShopStartFor, withShopWordsFor } from "../../admin/sells";
 import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
@@ -119,14 +121,18 @@ export function useSiteData() {
   const [cached] = useState(() => typeof window !== "undefined" ? readSiteCache() || preloadedSiteData() : null);
   const snap = previewSnapshot();
   const [books, setBooks] = useState<Book[]>(snap?.books || cached?.books || []);
-  const [settings, setSettings] = useState<SiteSettings>(() => {
+  const [saved, setSettings] = useState<SiteSettings>(() => {
     const base = { ...(cached?.settings || DEFAULT_SETTINGS), ...(snap?.settings || {}) };
     const preview = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
     return preview ? { ...base, design: preview } : base;
   });
+  // A feature the control room has off reads as one the shop never set up (shared/featureSwitches.ts).
+  const settings = useMemo(() => withFeaturesOff(saved), [saved]);
   // The language choice in the header and footer reads the shop's other languages from here (shopLanguage.ts).
   noteOtherLanguages(otherLanguages(settings));
-  const [pages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
+  const [savedPages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
+  // No post opens anywhere while the blog is off.
+  const pages = useMemo(() => (featureOn(settings, "blog") ? savedPages : savedPages.filter((page) => !isPost(page))), [savedPages, settings]);
   // Sections that list pages (Blog posts) read the newest list from here (sitePages.ts).
   useEffect(() => { shareSitePages(pages); }, [pages]);
   // App blocks (plan phase 4.5) read the shop's list of blocks from here (appBlocks.ts).
@@ -305,9 +311,9 @@ export function useSiteData() {
     const now = new Date().toISOString();
     const visible = studioPreview ? books : books.filter(book => isLiveBook(book as any, now));
     // Box sets show the stock their books allow (parts are read from the whole catalog, drafts included, like the server).
-    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy)
+    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(settings, book))
       .map(book => (countryOn ? priceBookFor(book, (book as any).id, settings, shopper!.currency, shopper!.rate, home) : book));
-  }, [books, studioPreview, forCountry, countryOn && (settings as any)?.countryPrices]);
+  }, [books, studioPreview, settings, forCountry]);
 
   // Shoppers read the shop's own name and the words of what it sells now (admin/sells.ts withShopStartFor), under the
   // owner's own words.
@@ -357,7 +363,7 @@ export function useSiteData() {
  */
 export function readCachedDesign(): Record<string, any> {
   const previewDesign = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
-  const settings = readSiteCache()?.settings as Record<string, any> | undefined;
+  const settings = withFeaturesOff(readSiteCache()?.settings as Record<string, any> | undefined);
   // In the same words as the pages around it: the shop's own name, and what it sells now.
   const design = (previewDesign ? withShopWordsFor(previewDesign) : settings?.design && withShopStartFor(settings, shopProfile.name).design) as Record<string, any> | undefined;
   const base = design && typeof design === "object" ? design : RISO_NOIR_TOKENS;

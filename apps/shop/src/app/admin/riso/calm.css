@@ -53,6 +53,7 @@
 }
 
 .rp-notes-line { margin: 0; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
+.rp-paused-note { margin: 0 0 16px; }
 .rp-notes-dot { color: var(--rp-text-subtle); }
 /* A step inside the notes line (Try again, Copy link, Turn off) reads as a link in the sentence. */
 .rp-notes-line button { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

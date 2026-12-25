@@ -1,98 +1,196 @@
-// Features & flags (8 December 2026): a rollout change reaches the shops. Bookings and Ways to sell are switched on in
-// every shop the rollout covers (new shops too), and narrowing it turns off only what the rollout itself turned on.
+// What shops get › Features (24 December 2026): one switch for every feature. A choice reaches the shops it covers, a
+// shop's own choice wins, off and on again gives back who had it, and what customers already have is looked after.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFlagDesk, flagRoutes } from "./featureFlags.js";
+import { createFlagDesk, firstFewOf, flagRoutes } from "./featureFlags.js";
 import { fakePlatformState } from "./fakes.js";
-import { FLAG_RECORD, RING_RECORD } from "../services/featureRollout.js";
+import { FLAG_RECORD } from "../services/featureRollout.js";
+import { FEATURES } from "./features.js";
 
-const NOW = new Date("2026-12-08T05:00:00Z");
+const NOW = new Date("2026-12-24T23:00:00Z");
 const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(NOW.getTime() / 1000), firebase: { sign_in_provider: "google.com" } };
-const WAYS = [{ id: "events", built: true }, { id: "classes", built: true }, { id: "rentals", built: false }];
 
-function world() {
+function world({ docs = {}, own = { referrals: { on: true }, signupOpen: false, servicesShops: false, payAsYouSell: { on: false } } } = {}) {
   const rows = new Map([
-    ["test-press", { shopId: "test-press", status: "live", testShop: true }],
-    ["test-goods", { shopId: "test-goods", status: "live", testShop: true }],
-    ["moth", { shopId: "moth", status: "live" }],
-    ["fern", { shopId: "fern", status: "live" }],
-    ["making", { shopId: "making", status: "making" }],
+    ["test-press", { shopId: "test-press", pressName: "Test Press", status: "live", testShop: true, plan: "both", bookingsBeta: true }],
+    ["moth", { shopId: "moth", pressName: "Moth Books", status: "live", plan: "both", createdAt: "2026-11-02" }],
+    ["fern", { shopId: "fern", pressName: "Fern Studio", status: "live", plan: "both", createdAt: "2026-11-01", bookingsBeta: true }],
+    ["shelf", { shopId: "shelf", pressName: "Shelf", status: "live", plan: "stockroom", createdAt: "2026-12-01" }],
+    ["making", { shopId: "making", status: "making", plan: "both" }],
   ]);
-  const registry = { listShops: async () => [...rows.values()], getShop: async (id) => rows.get(id) ?? null };
-  const bookingsOn = new Map();
-  const waysOn = new Map();
-  const calls = [];
-  const flip = (map, key, on) => { const changed = (map.get(key) === true) !== on; map.set(key, on); return changed; };
+  const registry = { listShops: async () => structuredClone([...rows.values()]), getShop: async (id) => structuredClone(rows.get(id) ?? null), updateShop: async (id, fields) => void rows.set(id, { ...rows.get(id), ...fields }) };
+  const store = new Map(Object.entries(docs));
+  const broken = new Set();
+  const shopData = {
+    get: async (shopId, path) => store.get(`${shopId} ${path}`) ?? null,
+    find: async (shopId, collection) => (store.get(`${shopId} ${collection}`) ?? []).map((data, i) => ({ id: String(i), data })),
+    set: async (shopId, path, data, { fields } = {}) => {
+      if (broken.has(shopId)) throw new Error("no answer");
+      assert.ok(fields?.length, "only the fields named may change");
+      store.set(`${shopId} ${path}`, { ...store.get(`${shopId} ${path}`), ...data });
+    },
+  };
   const bookings = {
-    set: async (claims, { shopId, on }) => { calls.push(["bookings.set", shopId, on, claims.email]); if (shopId === "fern" && on) throw new Error("The shop's records aren't ready yet."); return { shopId, on, changed: flip(bookingsOn, shopId, on) }; },
-    apply: async ({ shopId, on, by }) => { calls.push(["bookings.apply", shopId, on, by]); return { shopId, on, changed: flip(bookingsOn, shopId, on) }; },
+    apply: async ({ shopId, on }) => { if (broken.has(shopId)) throw new Error("no answer"); rows.set(shopId, { ...rows.get(shopId), bookingsBeta: on }); return { changed: true }; },
+    set: async (claims, change) => bookings.apply({ ...change, by: claims.email }),
   };
   const ways = {
-    set: async (claims, { shopId, way, on }) => { calls.push(["ways.set", shopId, way, on]); return { changed: flip(waysOn, `${shopId}/${way}`, on) }; },
-    apply: async ({ shopId, way, on, by }) => { calls.push(["ways.apply", shopId, way, on, by]); return { changed: flip(waysOn, `${shopId}/${way}`, on) }; },
+    apply: async ({ shopId, way, on }) => { const has = new Set(rows.get(shopId).waysBeta ?? []); if (on) has.add(way); else has.delete(way); rows.set(shopId, { ...rows.get(shopId), waysBeta: [...has] }); return { changed: true }; },
+    set: async (claims, change) => ways.apply({ ...change, by: claims.email }),
   };
+  const controls = { saveSettings: async (claims, { values }) => { for (const [path, value] of Object.entries(values)) { const [a, b] = path.split("."); if (b) own[a] = { ...own[a], [b]: value }; else own[a] = value; } } };
   const platformState = fakePlatformState();
   const activity = { entries: [], record: async (e) => void activity.entries.push(e) };
   let forgot = 0;
-  const desk = createFlagDesk({ admins: ["owner@example.com"], platformState, registry, activity, bookings, ways, wayList: WAYS, rollout: { forget: () => (forgot += 1) }, now: () => NOW });
-  return { rows, desk, platformState, bookingsOn, waysOn, calls, activity, forgot: () => forgot };
+  const desk = createFlagDesk({ admins: ["owner@example.com"], platformState, registry, shopData, activity, bookings, ways, controls, settings: async () => structuredClone(own), rollout: { forget: () => (forgot += 1) }, now: () => NOW });
+  const pick = (page, id) => page.features.find((x) => x.id === id);
+  return { rows, store, broken, desk, platformState, own, activity, pick, set: (ask) => desk.setFlag(ADMIN, ask), forgot: () => forgot };
 }
 
-test("a rollout switches Bookings on in every shop it covers, reports what it couldn't, and is logged", async () => {
+test("the page starts with things as they are: every feature, the live shops, and nothing to put right", async () => {
   const w = world();
-  await w.platformState.set(RING_RECORD, { shops: { moth: { ring: "canary" } } });
-  const out = await w.desk.setFlag(ADMIN, { id: "bookings", scope: "canary" });
-  assert.deepEqual(out.turnedOn.sort(), ["moth", "test-goods", "test-press"]);
-  assert.deepEqual(out.problems, []);
-  assert.equal(w.bookingsOn.get("fern"), undefined, "fern isn't in the canary ring");
-  assert.equal(w.bookingsOn.has("making"), false, "a shop not live yet is left for the shop maker");
-  assert.ok(w.calls.every(([kind, , , who]) => kind !== "bookings.set" || who === "owner@example.com"), "each change carries the admin's own sign-in");
-  assert.equal(out.flags.find((f) => f.id === "bookings").scope, "canary");
-  assert.equal(w.forgot(), 1, "the live reader is told at once");
+  const page = await w.desk.flags(ADMIN);
+  assert.deepEqual(page.features.map((x) => x.id), FEATURES.map((x) => x.id));
+  assert.deepEqual(page.shops.map((s) => s.name), ["Fern Studio", "Moth Books", "Shelf", "Test Press"], "real shops first, never one still being made");
+  assert.deepEqual(w.pick(page, "newsletter"), { id: "newsletter", scope: "all", except: {} });
+  assert.deepEqual(w.pick(page, "bookings"), { id: "bookings", scope: "test", except: { fern: true } }, "a shop that has Bookings already shows as having it");
+  assert.deepEqual(w.pick(page, "events").except, { "test-press": false });
+  assert.deepEqual(w.pick(page, "refer"), { id: "refer", on: true });
+  assert.deepEqual([page.behind, page.last], [[], null]);
+});
+
+test("off for everyone: each shop is told, one that is unreachable is named, and told on the next try", async () => {
+  const w = world();
+  w.broken.add("moth");
+  const page = await w.set({ id: "newsletter", on: false });
+  assert.deepEqual(w.pick(page, "newsletter"), { id: "newsletter", scope: "off", except: {} });
+  assert.deepEqual(w.store.get("fern platform/features").off, ["newsletter", "welcome"], "the welcome offer needs it, so it goes too");
+  assert.deepEqual(w.store.get("fern settings/website").featuresOff, ["newsletter", "welcome"]);
+  assert.equal(w.store.has("shelf settings/website"), false, "a plan with no website gets no website record");
+  assert.deepEqual(page.problems, [{ shopId: "moth", name: "Moth Books", problem: "no answer" }]);
+  assert.deepEqual(page.behind, [{ shopId: "moth", name: "Moth Books" }]);
+  assert.ok(w.forgot() > 0, "the live reader is told at once");
   assert.equal(w.activity.entries.at(-1).what, "flag-changed");
-
-  const all = await w.desk.setFlag(ADMIN, { id: "bookings", scope: "all" });
-  assert.deepEqual(all.problems.map((p) => p.shopId), ["fern"]);
-  assert.match(all.problems[0].problem, /records aren't ready/);
-  assert.equal((await w.platformState.get(FLAG_RECORD)).flags.bookings.lastApply.problems, 1);
+  w.broken.clear();
+  const again = await w.set({ again: true });
+  assert.deepEqual([again.problems, again.behind], [[], []]);
+  assert.equal(again.last.id, "newsletter", "trying again is not a change");
 });
 
-test("narrowing a rollout turns off only the shops the rollout turned on", async () => {
+test("on again gives it back to whoever had it, and Undo puts the last change back", async () => {
   const w = world();
-  w.bookingsOn.set("moth", true); // turned on by hand in Shops › moth (or by its owner) before the rollout
-  await w.desk.setFlag(ADMIN, { id: "bookings", scope: "all" });
-  assert.equal(w.bookingsOn.get("test-press"), true);
-  const off = await w.desk.setFlag(ADMIN, { id: "bookings", scope: "off" });
-  assert.deepEqual(off.turnedOff.sort(), ["test-goods", "test-press"]);
-  assert.equal(w.bookingsOn.get("moth"), true, "a shop turned on by hand keeps it");
-  assert.deepEqual((await w.platformState.get(FLAG_RECORD)).flags.bookings.applied, []);
+  await w.set({ id: "blog", scope: "canary" });
+  await w.set({ id: "blog", shopId: "shelf", on: false });
+  await w.set({ id: "blog", on: false });
+  let page = await w.set({ id: "blog", on: true });
+  assert.deepEqual(w.pick(page, "blog"), { id: "blog", scope: "canary", except: { shelf: false } });
+  page = await w.set({ undo: true });
+  assert.equal(w.pick(page, "blog").scope, "off");
+  page = await w.set({ undo: true });
+  assert.equal(w.pick(page, "blog").scope, "canary", "Undo twice is where you were");
+  await assert.rejects(world().set({ undo: true }), /nothing to undo/);
 });
 
-test("Ways to sell: every built way in each covered shop; an unbuilt one is never switched", async () => {
+test("off twice still remembers who had it", async () => {
   const w = world();
-  const out = await w.desk.setFlag(ADMIN, { id: "ways-to-sell", scope: "test" });
-  assert.deepEqual(out.turnedOn.sort(), ["test-goods", "test-press"]);
-  assert.deepEqual([...w.waysOn.keys()].sort(), ["test-goods/classes", "test-goods/events", "test-press/classes", "test-press/events"]);
+  await w.set({ id: "blog", scope: "test" });
+  await w.set({ id: "blog", on: false });
+  await w.set({ id: "blog", on: false });
+  assert.equal(w.pick(await w.set({ id: "blog", on: true }), "blog").scope, "test");
 });
 
-test("a new shop gets every per-shop feature its rollout covers, remembered so narrowing can undo it", async () => {
+test("one shop's own choice stays when who has it changes; Nobody means nobody", async () => {
   const w = world();
-  await w.desk.setFlag(ADMIN, { id: "bookings", scope: "all" });
-  await w.desk.setFlag(ADMIN, { id: "ways-to-sell", scope: "test" });
-  w.rows.set("owl", { shopId: "owl", status: "live" });
-  const made = await w.desk.applyToNewShop("owl");
-  assert.deepEqual(made, { shopId: "owl", turnedOn: ["bookings"], problems: [] });
-  assert.ok(w.calls.some(([kind, shopId, , by]) => kind === "bookings.apply" && shopId === "owl" && by === "rollout"));
-  assert.ok((await w.platformState.get(FLAG_RECORD)).flags.bookings.applied.includes("owl"));
+  await w.set({ id: "reviews", shopId: "moth", on: false });
+  let page = await w.set({ id: "reviews", scope: "canary" });
+  assert.deepEqual(w.pick(page, "reviews").except, { moth: false });
+  assert.deepEqual(w.rows.get("moth").featuresOff, ["reviews"]);
+  page = await w.set({ id: "reviews", shopId: "moth", on: true });
+  assert.deepEqual(w.pick(page, "reviews").except, {}, "the same as everyone needs no line of its own");
+  page = await w.set({ id: "reviews", scope: "off" });
+  assert.deepEqual(w.pick(page, "reviews").except, {});
+  await assert.rejects(w.set({ id: "reviews", shopId: "nobody", on: true }), /no live shop/);
+});
+
+test("Bookings: flipped in the shops themselves; a wider choice reaches every shop with a website", async () => {
+  const w = world();
+  let page = await w.set({ id: "bookings", scope: "all" });
+  assert.deepEqual(w.pick(page, "bookings"), { id: "bookings", scope: "all", except: {} });
+  assert.equal(w.rows.get("moth").bookingsBeta, true);
+  assert.equal(w.rows.get("shelf").bookingsBeta, undefined, "no website, no Bookings");
+  page = await w.set({ id: "bookings", scope: "test" });
+  assert.deepEqual([w.rows.get("moth").bookingsBeta, w.rows.get("test-press").bookingsBeta], [false, true]);
+  await w.set({ undo: true });
+  assert.equal(w.rows.get("moth").bookingsBeta, true);
+  await assert.rejects(w.set({ id: "bookings", shopId: "shelf", on: true }), /no website/);
+
+  w.broken.add("moth");
+  page = await w.set({ id: "bookings", on: false });
+  assert.deepEqual(page.problems.map((p) => p.shopId), ["moth"]);
+  assert.deepEqual(w.pick(page, "bookings").except, { moth: true }, "the page says what is true, not what was asked");
+});
+
+test("a shop that turned Bookings on for itself keeps it when the rollout changes, until Nobody", async () => {
+  const w = world();
+  let page = await w.set({ id: "bookings", scope: "canary" });
+  page = await w.set({ id: "bookings", scope: "test" });
+  assert.equal(w.pick(page, "bookings").except.fern, undefined, "First few covered it, so it was not a choice of its own any more");
+  const x = world();
+  await x.set({ id: "bookings", scope: "test" });
+  assert.equal(x.rows.get("fern").bookingsBeta, true);
+  await x.set({ id: "bookings", scope: "off" });
+  assert.equal(x.rows.get("fern").bookingsBeta, false);
+});
+
+test("repeats and gift cards customers already have are kept open for the owner", async () => {
+  const w = world({ docs: { "moth repeats": [{ state: "on" }] } });
+  await w.set({ id: "repeats", on: false });
+  assert.deepEqual(w.store.get("moth platform/features"), { off: ["repeats"], kept: ["repeats"] });
+  assert.deepEqual(w.store.get("fern platform/features").kept, []);
+});
+
+test("the platform's own settings: saved with the others, and shops hear about Refer a shop", async () => {
+  const w = world();
+  let page = await w.set({ id: "payg", on: true });
+  assert.equal(w.pick(page, "payg").on, true);
+  assert.equal(w.own.payAsYouSell.on, true);
+  page = await w.set({ id: "refer", on: false });
+  assert.deepEqual(w.rows.get("moth").featuresOff, ["refer"]);
+  page = await w.set({ undo: true });
+  assert.equal(w.pick(page, "refer").on, true);
+  assert.deepEqual(w.rows.get("moth").featuresOff, []);
+});
+
+test("a new shop: gets what the page says, keeps the Bookings it was made with, unless nobody has it", async () => {
+  const w = world();
+  await w.set({ id: "events", scope: "all" });
+  await w.set({ id: "blog", on: false });
+  w.rows.set("owl", { shopId: "owl", status: "live", plan: "both", createdAt: "2026-12-24", bookingsBeta: true });
+  assert.deepEqual(await w.desk.applyToNewShop("owl"), { shopId: "owl", turnedOn: ["events"], problems: [] });
+  assert.deepEqual([w.rows.get("owl").waysBeta, w.rows.get("owl").bookingsBeta, w.rows.get("owl").featuresOff], [["events"], true, ["blog"]]);
   assert.deepEqual((await w.desk.applyToNewShop("owl")).turnedOn, [], "safe to repeat");
   assert.deepEqual((await w.desk.applyToNewShop("making")).turnedOn, [], "never before the shop is live");
+  await w.set({ id: "bookings", on: false });
+  w.rows.set("wren", { shopId: "wren", status: "live", plan: "both", bookingsBeta: true });
+  await w.desk.applyToNewShop("wren");
+  assert.equal(w.rows.get("wren").bookingsBeta, false);
+});
+
+test("First few shops: the oldest five, and a shop stays one of them", () => {
+  const rows = ["a", "b", "c", "d", "e", "f"].map((shopId, i) => ({ shopId, createdAt: `2026-11-0${6 - i}` }));
+  assert.deepEqual(firstFewOf({}, [...rows, { shopId: "t", testShop: true, createdAt: "2026-01-01" }]), ["f", "e", "d", "c", "b"]);
+  assert.deepEqual(firstFewOf({ firstFew: ["a", "gone"] }, rows), ["a", "f", "e", "d", "c"]);
 });
 
 test("emergency switches save and are logged; a stranger can't change anything", async () => {
   const w = world();
-  const out = await w.desk.setFlag(ADMIN, { id: "bulk-email", paused: true });
-  assert.equal(out.killSwitches.find((k) => k.id === "bulk-email").paused, true);
+  const page = await w.set({ id: "bulk-email", paused: true });
+  assert.equal(page.killSwitches.find((k) => k.id === "bulk-email").paused, true);
+  assert.equal(page.last, null, "an emergency switch isn't a feature");
+  assert.equal(w.activity.entries.length, 1);
   await assert.rejects(w.desk.setFlag({ ...ADMIN, email: "someone@example.com" }, { id: "bulk-email", paused: false }), /platform admins only/);
-  await assert.rejects(w.desk.setFlag(ADMIN, { id: "bookings", scope: "most" }), /off, test, canary or all/);
+  await assert.rejects(w.set({ id: "bookings", scope: "most" }), /off, test, canary or all/);
+  await assert.rejects(w.set({ id: "ways-to-sell", scope: "all" }), /no feature with that id/);
+  assert.deepEqual((await w.platformState.get(FLAG_RECORD)).killSwitches["bulk-email"].paused, true);
   assert.deepEqual(Object.keys(flagRoutes(w.desk)).sort(), ["GET /api/control/flags", "POST /api/control/flags/set"]);
 });

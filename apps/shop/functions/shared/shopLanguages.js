@@ -16,6 +16,7 @@ exports.inLanguage = inLanguage;
 // - the website's words are one short list per language, `settings/words-<lang>` { words: [{ from, to }], fields },
 //   matched by the original text: a heading used twice is written once, and one the owner changes reads as unwritten.
 // Pure: no Firebase, no page.
+const extraFeatures_1 = require("./extraFeatures");
 exports.SHOP_LANGUAGES = ["en", "fr", "es", "de"];
 /** Each language in its own words, for the shopper's choice. */
 exports.LANGUAGE_NAMES = { en: "English", fr: "Français", es: "Español", de: "Deutsch" };
@@ -32,7 +33,7 @@ exports.primaryLanguage = primaryLanguage;
 /** The languages a shopper can choose besides the shop's own. */
 function otherLanguages(settings) {
     const primary = (0, exports.primaryLanguage)(settings?.design);
-    const on = settings?.extras?.languages === true ? settings?.languages || {} : {};
+    const on = (0, extraFeatures_1.extraOn)(settings, "languages") ? settings?.languages || {} : {};
     return exports.SHOP_LANGUAGES.filter((lang) => lang !== primary
         && (on[lang] === true || (settings?.design?.bilingual === true && (lang === "en" || lang === "fr"))));
 }

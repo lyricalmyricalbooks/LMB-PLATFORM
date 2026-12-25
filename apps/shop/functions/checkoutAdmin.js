@@ -3,6 +3,7 @@
 // none creates or marks a payment. Moved out of index.js as is (functions/CLAUDE.md › Cloud Functions › Action table):
 // index.js passes in its own db, payments module (functions/payments), secrets and guards, so the vm-based handler tests' fakes still apply.
 
+const { shopHas } = require("./featureGate");
 const { pressName } = require("./shared/shopIdentity");
 const { shopCurrency, shopSign } = require("./shopMoney");
 const { shopConfig } = require("./shopConfig");
@@ -88,6 +89,7 @@ function checkoutAdminActions({
     const now = new Date().toISOString();
     try {
       if (body.op === "issue") {
+        if (!(await shopHas(db, "giftcards"))) return res.status(409).json({ error: "New gift cards are off for your shop right now. Cards already out there can still be spent." });
         const amountMinor = Math.floor(Number(body.amountMinor));
         if (!Number.isFinite(amountMinor) || amountMinor < 100 || amountMinor > 1000000) return res.status(400).json({ error: `Enter an amount between ${shopSign()}1 and ${shopSign()}10,000.` });
         const recipientEmail = String(body.recipientEmail || "").trim().toLowerCase().slice(0, 320);

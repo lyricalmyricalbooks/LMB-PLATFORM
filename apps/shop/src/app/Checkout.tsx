@@ -44,6 +44,7 @@ import { AppVerificationError } from "../lib/appVerification";
 import { StorefrontThemeStyle } from "./features/site/StorefrontThemeStyle";
 import { ExpressCheckoutBar } from "./components/ExpressCheckoutBar";
 import { accountsEnabled } from "./features/site/customerAccounts";
+import { withFeaturesOff } from "../shared/featureSwitches";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
 import { sellerName, soldByWords } from "./features/site/sellerLine";
 import { shopName } from "./features/site/shopIdentity";
@@ -394,7 +395,9 @@ export function Checkout() {
           // Same ID-ordered reader as the shop, so books saved without createdAt are not missing here.
           loadCatalog((size, cursor) => adminApi.getStorefrontBooks(size, cursor))
         ]);
-        const [bookList, siteSettings] = await inShopperLanguage([ownBooks as any[], ownSettings, []], publicApi.getWebsiteWords);
+        const [bookList, readSettings] = await inShopperLanguage([ownBooks as any[], ownSettings, []], publicApi.getWebsiteWords);
+        // Features the control room has off read as ones the shop never set up.
+        const siteSettings = withFeaturesOff(readSettings);
         setShippingProfiles(profiles);
         setTaxRates(activeTaxRates(siteSettings));
         setBooks(bookList);

@@ -8,6 +8,7 @@
 // Rules shared with the page: shared/customerLists.ts. Money is only read here; checkout prices gift cards as before.
 const crypto = require("crypto");
 const { applySaved, cleanAddresses, cleanSaved } = require("./shared/customerLists");
+const { shopHas } = require("./featureGate");
 const { cleanBirthday } = require("./shared/bookingTimes");
 const { birthdayChoice, birthdayValues } = require("./shared/birthdayTreat");
 const { cleanLoyalty, pointsToNext } = require("./shared/loyalty");
@@ -61,7 +62,7 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
 
   async function points(email) {
     const settings = cleanLoyalty((await db.collection("bookingSettings").doc("main").get()).data()?.loyalty);
-    if (!settings.on) return null;
+    if (!settings.on || !(await shopHas(db, "points"))) return null;
     const ref = db.collection("loyalty").doc(hash(email));
     const [account, rows] = await Promise.all([ref.get(), ref.collection("entries").orderBy("at", "desc").limit(50).get()]);
     const balance = Math.max(0, Math.floor(Number(account.data()?.points) || 0));
@@ -91,7 +92,7 @@ function customerAccountActions({ db, hitLimit, LIMITS, orderRequestIdentity, sh
   /** Their birthday and what it gets them, or null while the shop gives no birthday treat. */
   async function birthday(lists, french) {
     const treat = birthdayChoice((await db.collection("settings").doc("notifications").get()).data()?.birthday_treat);
-    return treat.enabled ? { day: cleanBirthday(lists?.birthday), offer: birthdayValues(treat, "", "", sign(), french).offer } : null;
+    return treat.enabled && (await shopHas(db, "points")) ? { day: cleanBirthday(lists?.birthday), offer: birthdayValues(treat, "", "", sign(), french).offer } : null;
   }
 
   // A part that can't be read is left out of the page; it never takes the rest down with it.

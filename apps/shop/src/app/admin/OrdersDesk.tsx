@@ -1,3 +1,4 @@
+import { useAdminFeatures } from "./featuresApi";
 import { PaymentReview } from "./PaymentReview";
 import { LinkedOrders } from "./LinkedOrders";
 import { ReturnsQueue } from "./ReturnsQueue";
@@ -84,6 +85,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const sort: GridSort = "newest";
   const [filter, setFilter] = useState<ListFilter>("all");
   const [makingLink, setMakingLink] = useState(false);
+  const linksOff = useAdminFeatures().off.includes("paylinks");
   // Bring past orders over (plan 23.7), on the page a press lands on, not only in the Table layout (plan 23.22).
   const [bringingPast, setBringingPast] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -440,7 +442,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             { label: "Bring past orders over", onSelect: () => setBringingPast(true) },
           ]} />
           {/* The black button is the next order's, in the wide tile; with nothing to send, making an order is the main step. */}
-          {next ? <SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton> : <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>}
+          {linksOff ? null : next ? <SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton> : <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>}
         </PageActions>
         {board(openInStation)}
         <PaymentReview orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />

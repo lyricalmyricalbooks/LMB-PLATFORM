@@ -36,6 +36,7 @@ import { cleanShift, clockState, clockStep, forgotten, shiftMinutes, type ClockS
 import { cardTaken, DEFAULT_BOOKING_SETTINGS, addDays, cleanBlocks, dayOf, zonedTime, type BookingService, type BookingSettings } from "../shared/bookingTimes";
 import { shopTimeZone } from "../shared/shopTimeZone";
 import { waysData } from "../app/admin/waysApi";
+import { featuresData } from "../app/admin/featuresApi";
 import { extrasData } from "../app/admin/extrasApi";
 import { EXTRA_FEATURES } from "../shared/extraFeatures";
 import { startersData } from "../app/admin/platformStarters";
@@ -138,11 +139,19 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
   waysData.watchChosen = (onChange) => { onChange(allowed); return () => {}; };
 }
 
+// ── What the platform's control room has switched off: `?off=reviews,till` takes those pages away, `?kept=giftcards` keeps the
+// page with its "nobody new" line, `?closed=events` does the same for a way to sell. Nothing is off without them. ──
+{
+  const list = (name: string) => (new URLSearchParams(window.location.search).get(name) || "").split(",").filter(Boolean);
+  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
+  featuresData.watch = (onChange) => { onChange(features); return () => {}; };
+}
+
 // ── Settings › General › Extra features: all on, so each page shows; `?extras=none` is a new shop, `?extras=trade` just that one. ──
 {
   const asked = new URLSearchParams(window.location.search).get("extras");
   const extras = Object.fromEntries(EXTRA_FEATURES.map((f) => [f.id, asked === null || asked.split(",").includes(f.id)]));
-  extrasData.watch = (onChange) => { onChange({ extras }); return () => {}; };
+  extrasData.watch = (onChange) => { onChange({ extras, featuresOff: (new URLSearchParams(window.location.search).get("off") || "").split(",") }); return () => {}; };
   extrasData.leftover = async () => false;
 }
 
