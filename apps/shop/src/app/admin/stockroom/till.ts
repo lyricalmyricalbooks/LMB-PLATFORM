@@ -4,6 +4,7 @@
 // stockroomWrite.ts (WRITING.md). A sale is recorded the moment it is charged: it waits here, never lost, when the
 // connection drops, and is stored when it comes back.
 import { bookCurrencyCode } from "@stockroom/currency-migration.js";
+import { fmt } from "@stockroom/money.js";
 import { localDay } from "@stockroom/calendar-day.js";
 
 import type { BookState } from "./planSave";
@@ -132,10 +133,8 @@ export function totalsOf(lines: Array<{ cur: string; amount: number }>): Array<{
   return [...t.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([cur, amount]) => ({ cur, amount }));
 }
 
-export function money(amount: number, cur: string): string {
-  try { return new Intl.NumberFormat("en-CA", { style: "currency", currency: cur, currencyDisplay: "narrowSymbol" }).format(amount); }
-  catch { return `${cur} ${amount.toFixed(2)}`; }
-}
+/** Written like every other amount in the admin ("CA$12.00"); a bare "$" is the shop's own dollars. */
+export const money = (amount: number, cur: string): string => fmt(amount, cur === "$" ? SHOP_CURRENCY : cur);
 export const totalText = (totals: Array<{ cur: string; amount: number }>) => totals.length ? totals.map((t) => money(t.amount, t.cur)).join(" + ") : money(0, SHOP_CURRENCY);
 
 // ── A sale and its queue ──────────────────────────────────────────────────────────────────────────────────────────

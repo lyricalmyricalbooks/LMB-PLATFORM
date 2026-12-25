@@ -66,7 +66,7 @@ describe("a customer at the till", () => {
     const [sale] = readQueue();
     expect(sale.lines.reduce((n, l) => n + Math.round(l.qty * l.price * 100), 0)).toBe(3400);
     expect(sale).toMatchObject({ paidMinor: 1400, customer: { email: "priya@example.com" }, tenders: [{ method: "Card", cents: 1400 }, { method: "Store credit", cents: 2000 }] });
-    expect(host.querySelector(".rp-till-sold")!.textContent).toContain("Sold to Priya · $34.00");
+    expect(host.querySelector(".rp-till-sold")!.textContent).toContain("Sold to Priya · CA$34.00");
     expect(readOutbox()).toEqual([]);
     clock.t += 9000;
     await online();
@@ -109,7 +109,7 @@ describe("a customer at the till", () => {
     await click(named("Undo"));
     expect(tillCounterApi.back).toHaveBeenCalledWith(vi.mocked(tillCounterApi.spend).mock.calls[0][0]);
     expect(readQueue()).toEqual([]);
-    expect(document.querySelector(".rp-till-total")!.textContent).toContain("$44.00");
+    expect(document.querySelector(".rp-till-total")!.textContent).toContain("CA$44.00");
     expect(document.querySelector(".rp-till-who")!.textContent).toContain("Priya Shah");
   });
 });
@@ -120,11 +120,11 @@ describe("holding a sale and who sold it", () => {
     await click(document.querySelector(".rp-till-hold"));
     await type(document.querySelector(".rp-dialog input")!, "Blue coat");
     await click(named("Hold it"));
-    expect(document.querySelector(".rp-till-total")!.textContent).toContain("$0.00");
+    expect(document.querySelector(".rp-till-total")!.textContent).toContain("CA$0.00");
     await add("Jam");
     await click(document.querySelector(".rp-till-held button"));
-    expect(document.querySelector(".rp-till-total")!.textContent).toContain("$22.00");
-    expect(document.querySelector(".rp-till-held")!.textContent).toContain("$11.00");
+    expect(document.querySelector(".rp-till-total")!.textContent).toContain("CA$22.00");
+    expect(document.querySelector(".rp-till-held")!.textContent).toContain("CA$11.00");
     expect(JSON.parse(localStorage.getItem("lm-admin-till-held")!)).toHaveLength(1);
   });
 

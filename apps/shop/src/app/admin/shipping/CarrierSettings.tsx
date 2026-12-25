@@ -147,7 +147,7 @@ function LiveRateExtraField({ config, onSave }: { config: any; onSave: (extra: {
         <button type="button" role="switch" className="rp-toggle-track" aria-checked={enabled} aria-label="Add an extra amount to every live rate" onClick={() => setEnabled(!enabled)} />
       </div>
       {enabled && (
-        <TextField label="Extra per order ($)" type="number" min={0} max={MAX_LIVE_RATE_EXTRA} step="0.01" inputMode="decimal" value={amount}
+        <TextField label={`Extra per order (${MONEY_SIGN})`} type="number" min={0} max={MAX_LIVE_RATE_EXTRA} step="0.01" inputMode="decimal" value={amount}
           error={invalid ? `Enter an amount from 0 to ${MAX_LIVE_RATE_EXTRA}.` : undefined}
           onChange={(e) => setAmount(e.target.value)} style={{ maxWidth: 160 }} />
       )}

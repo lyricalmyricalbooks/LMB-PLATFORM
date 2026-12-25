@@ -103,7 +103,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
               </button>
             ))}
           </div>
-          <div className="es-row" style={{ flex: "1 1 240px", justifyContent: "flex-end" }}>
+          <div className="es-row" style={{ flex: "1 1 240px", justifyContent: "flex-end", flexWrap: "nowrap" }}>
             <input className="es-search" type="search" placeholder="Search by email or address" aria-label="Search by email or address" value={search} onChange={(e) => setSearch(e.target.value)} />
             <GhostButton size="sm" onClick={onRefresh}>Refresh</GhostButton>
           </div>
@@ -133,7 +133,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
         ) : (
           <table className="es-table">
             <caption className="rp-sr-only">Recent emails, newest first</caption>
-            <colgroup><col style={{ width: 84 }} /><col style={{ width: "26%" }} /><col /><col style={{ width: 108 }} /><col /><col style={{ width: 92 }} /></colgroup>
+            <colgroup><col style={{ width: 84 }} /><col style={{ width: "23%" }} /><col style={{ width: "26%" }} /><col style={{ width: 100 }} /><col /><col style={{ width: 92 }} /></colgroup>
             <thead><tr><th scope="col">Time</th><th scope="col">To</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Detail</th><th scope="col"><span className="rp-sr-only">Fix</span></th></tr></thead>
             <tbody>
               {shown.map((row) => {

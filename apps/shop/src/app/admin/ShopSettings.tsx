@@ -648,7 +648,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
   const [removingKey, setRemovingKey] = useState<null | "live" | "test">(null);
   const [registeringDomain, setRegisteringDomain] = useState(false);
   const removeStoredKey = async (mode: "live" | "test") => {
-    if (!(await askConfirm({ title: `Remove the stored ${mode} secret key?`, message: mode === "live" ? "Live checkout will use the key set in Firebase Functions (if any) until you enter a new one." : "Test (sandbox) checkout won't work until you enter a new test key.", confirmLabel: "Remove key" }))) return; // Own-account shops only: Stripe keys are hidden on Colophon shops
+    if (!(await askConfirm({ title: `Remove the saved ${mode} Secret key?`, message: mode === "live" ? "Live checkout will use the key set up on the server (if any) until you enter a new one." : "Test checkout won't work until you enter a new test key.", confirmLabel: "Remove key" }))) return; // Own-account shops only: Stripe keys are hidden on Colophon shops
     setRemovingKey(mode);
     try {
       await adminApi.removeStripeSecretKey(mode);
@@ -658,7 +658,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
       setSettings(patchOf);
       setOriginalSettings?.(patchOf);
       setSecretFieldsKey((k) => k + 1);
-      toast.success(`Stored ${mode} secret key removed`); // Own-account shops only: Stripe keys are hidden on Colophon shops
+      toast.success(`Saved ${mode} Secret key removed`); // Own-account shops only: Stripe keys are hidden on Colophon shops
     } catch (err: any) {
       toast.error(friendlyError(err, "remove the key")); // Own-account shops only: Stripe keys are hidden on Colophon shops
     } finally {
@@ -668,7 +668,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
 
   const [removingPaypal, setRemovingPaypal] = useState<null | "live" | "test">(null);
   const removePaypalSecret = async (mode: "live" | "test") => {
-    if (!(await askConfirm({ title: `Remove the stored ${mode} PayPal client secret?`, message: mode === "live" ? "Live PayPal will use the credentials set in Firebase Functions (if any) until you enter a new secret." : "Test (sandbox) PayPal won't work until you enter a new sandbox secret.", confirmLabel: "Remove secret" }))) return; // Own-account shops only: PayPal is hidden on Colophon shops
+    if (!(await askConfirm({ title: `Remove the stored ${mode} PayPal client secret?`, message: mode === "live" ? "Live PayPal will use the credentials set up on the server (if any) until you enter a new secret." : "Test PayPal won't work until you enter a new sandbox secret.", confirmLabel: "Remove secret" }))) return; // Own-account shops only: PayPal is hidden on Colophon shops
     setRemovingPaypal(mode);
     try {
       await adminApi.removePaypalSecret(mode);
@@ -885,7 +885,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                   </div>
                   <div className="rp-card" style={{ padding: 16, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
                     <div className="rp-sect">Apple Pay &amp; Google Pay</div>
-                    <p className="rp-hint" style={{ marginTop: 0 }}>
+                    <p className="rp-hint" style={{ margin: "0 0 10px" }}>
                       {/* Stripe shops only */}Wallet buttons only show in the card form once this site's address is registered with Stripe. Save your Stripe keys first.
                     </p>
                     <SecondaryButton size="sm" disabled={registeringDomain} onClick={async () => {
@@ -978,7 +978,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
         </SettingsAnchor>
         <SettingsAnchor id="pay-review">
           <SectionCard title="Check big orders" description="Hold large card orders until you look at them.">
-            <AmountField label="Hold card orders of at least (optional)" placeholder="500"
+            <AmountField label={`Hold card orders of at least, ${MONEY_SIGN} (optional)`} placeholder="500"
               value={Number(settings.payments?.reviewAbove) || 0}
               onValue={(reviewAbove) => setSettings({ ...settings, payments: { ...settings.payments, reviewAbove } })}
               hint="An order this size or larger waits in Needs attention until you press It looks fine. Leave empty to turn it off." />
@@ -988,7 +988,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
 
       <SettingsGroup id="pay-more" active={view === "pay-more"}>
         <SettingsAnchor id="pay-icons">
-          <SectionCard title="Footer payment icons" description="Payment icons set in the designer win."
+          <SectionCard title="Footer payment icons" description="Icons you choose in the designer come first."
             actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ leftTab: "style" }); }}>Open designer</SecondaryButton>}>
             <div className="st-badges">
               {[

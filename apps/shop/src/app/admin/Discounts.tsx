@@ -539,7 +539,7 @@ export function Discounts() {
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "New pick any three", onSelect: () => { setEditing(null); setNewSet(true); } }, { label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "New “Pick any three” offer", onSelect: () => { setEditing(null); setNewSet(true); } }, { label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
 
       {discounts.length === 0 ? (
         <SectionCard>

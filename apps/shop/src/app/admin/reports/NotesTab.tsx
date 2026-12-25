@@ -85,6 +85,8 @@ function Chart({ takings, notes, span, onSpan, onOpen, onAdd }: { takings: Map<s
   };
   const marks = [0, 1, 2, 3, 4].map((n) => days[Math.round((n / 4) * (days.length - 1))]);
   const label = SPANS.find((s) => s.id === span)?.label ?? "";
+  // A pin stands above the busiest day near it, not just its own, so its name never covers the line.
+  const near = Math.ceil(days.length * .07), peak = (i: number) => Math.max(...values.slice(Math.max(0, i - near), i + near + 1));
   return (
     <section className="rr-chart" aria-label={`Sales, ${label.toLowerCase()}: ${money(total)}`}>
       <header><div><span>Sales</span><h2>{money(total)}</h2></div>
@@ -96,7 +98,7 @@ function Chart({ takings, notes, span, onSpan, onOpen, onAdd }: { takings: Map<s
         {pinsFor(notes, days).map(({ note, at: i, up, named }) => {
           const [Icon, tone] = LOOK[note.kind];
           return <button key={note.id} type="button" className="rr-pin" data-tone={tone} data-named={named || undefined} data-side={i < days.length * .1 ? "start" : i > days.length * .9 ? "end" : undefined}
-            style={{ left: `${x(i)}%`, top: `calc(${y(values[i])}% - ${up * 40}px)` }} aria-label={`${note.title}, ${dayWords(note.day)}`} onClick={() => onOpen(note)}><em>{note.title}</em><i><Icon size={19} aria-hidden /></i></button>;
+            style={{ left: `${x(i)}%`, top: `calc(${y(peak(i))}% - ${up * 40}px)` }} aria-label={`${note.title}, ${dayWords(note.day)}`} onClick={() => onOpen(note)}><em>{note.title}</em><i><Icon size={19} aria-hidden /></i></button>;
         })}
       </div>
       <footer aria-hidden="true">{marks.map((d) => <span key={d}>{dayWords(d)}</span>)}</footer>

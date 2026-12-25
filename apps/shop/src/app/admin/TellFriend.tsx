@@ -10,7 +10,7 @@ import { getCopy } from "../features/site/storeCopy";
 import { adminApi } from "./api";
 import { FriendSharers } from "./FriendSharers";
 import { friendOrders, sharerCards, sharersOf, type Sharer } from "./friendSharersOf";
-import { HOME_SIGN } from "./moneySign";
+import { HOME_SIGN, MONEY_SIGN } from "./moneySign";
 import { getOrdersCached } from "./ordersCache";
 import { FormChoice, FormToggle } from "./riso/FormKit";
 import { Board, BoardTile } from "./riso/board";
@@ -20,9 +20,9 @@ import "./tellFriend.css";
 const FRIEND: { value: FriendReward; label: string }[] = [
   { value: "percent5", label: "5% off" }, { value: "percent10", label: "10% off" }, { value: "percent15", label: "15% off" }, { value: "freeship", label: "Free shipping" },
 ];
-const SHARER = [300, 500, 1000].map((cents) => ({ value: String(cents), label: `${HOME_SIGN}${cents / 100}` }));
+const SHARER = [300, 500, 1000].map((cents) => ({ value: String(cents), label: `${MONEY_SIGN}${cents / 100}` }));
 
-const money = (amount: number) => `${HOME_SIGN}${amount.toLocaleString("en-CA", Number.isInteger(amount) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (amount: number, sign = MONEY_SIGN) => `${sign}${amount.toLocaleString("en-CA", Number.isInteger(amount) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export type FriendMonth = { customers: number; sold: number; given: number };
 
@@ -40,7 +40,7 @@ export function friendMonth(orders: any[]): FriendMonth {
 /** The shopper's card in the shop's own colours and words, so the choices can be seen before saving. */
 function Preview({ design, program }: { design: any; program: ReferralProgram }) {
   const friend = program.friendReward === "freeship" ? getCopy(design, "referralFreeShip") : getCopy(design, "referralPercent", { percent: program.friendReward.replace("percent", "") });
-  const words = { friend, reward: money(program.rewardCents / 100) };
+  const words = { friend, reward: money(program.rewardCents / 100, HOME_SIGN) }; // as shoppers read it
   const css = useMemo(() => `.tf-shop{${buildStorefrontTokenVars(design || {})}--tf-bg:${design?.backgroundColor || "var(--rp-ink)"};--tf-ink:rgb(var(--fg-rgb));}`, [design]);
   return (
     <figure className="tf-preview">

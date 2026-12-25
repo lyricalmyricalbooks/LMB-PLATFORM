@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { cleanCountryPrice, MAX_OWN_PRICES, MAX_PERCENT, MIN_PERCENT, PRICE_ENDINGS, conversionPercent, endPrice, reachesYou, type CountryCurrency, type CountryPrice, type PriceEnding } from "../../../shared/countryPrices";
 import { loadRates, type Rates } from "../../features/site/exchangeRates";
 import { adminApi } from "../api";
-import { amountText, HOME_SIGN, MONEY_NAME, SHOP_CURRENCY } from "../moneySign";
+import { amountText, MONEY_NAME, MONEY_SIGN, SHOP_CURRENCY } from "../moneySign";
 import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
 import { Photo } from "../riso/board";
@@ -17,7 +17,7 @@ import "./countries.css";
 
 const PAGE = 12;
 const FRESH: CountryPrice = { on: true, percent: 0, ending: "none", own: {} };
-const home = (n: number) => `${HOME_SIGN}${amountText(n)}`;
+const home = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 type PhotoOf = ReturnType<typeof usePhotoFinder>;
 
 function Sample({ row, price, photo }: { row?: PriceRow; price: string; photo: PhotoOf }) {

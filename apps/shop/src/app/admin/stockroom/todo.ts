@@ -55,9 +55,22 @@ export function buildTodo(records: StockroomRecords, opts: {
     today: localToday(opts.now || new Date()),
   });
   const dismissed = opts.dismissed || {};
-  const signals = raw.signals.filter((s) => !dismissed[s.id]);
+  const signals = raw.signals.filter((s) => !dismissed[s.id]).map((s) => inAdminWords(s, opts.booksShop !== false));
   const byGroup = Object.fromEntries(SIGNAL_GROUPS.map((group) => [group, signals.filter((s) => s.group === group)]));
   return { signals, byGroup, total: signals.length, urgent: signals.filter((s) => s.status === "blocked" || s.status === "warn").length, hidden: raw.signals.length - signals.length };
+}
+
+/** The engine's words name the old stockroom's pages; here the pages are Parcels and Stockists, and a shop that
+ *  doesn't sell books calls the people it shares with makers. */
+function inAdminWords(signal: Signal, booksShop: boolean): Signal {
+  const fix = signal.fix?.label === "Open Shipping" ? { ...signal.fix, label: "Open Parcels" }
+    : signal.fix?.label === "Open consignment" ? { ...signal.fix, label: "Open Stockists" } : signal.fix;
+  let label = signal.label === "A store owes you money" ? "A stockist owes you money" : signal.label;
+  if (!booksShop) label = label.replace(/^Artist's share/, "Maker's share");
+  // "1 copy of 12 printed" is a book's: the engine turns "copies" into "items" but leaves these.
+  const detail = booksShop || typeof signal.detail !== "string" ? signal.detail
+    : signal.detail.replace(/\b1 copy\b/g, "1 item").replace(/( of [\d,]+) printed\b/, "$1 made");
+  return { ...signal, label, detail, ...(fix ? { fix } : {}) };
 }
 
 /** Signals that are the same job (same words, same urgency) on different books, kept together in the list's order. */

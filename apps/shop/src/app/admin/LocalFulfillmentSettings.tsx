@@ -9,7 +9,7 @@ import { LocalBoard } from './shippingBoards';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
 import { useShopWords } from "./shopWords";
-import { SHOP_CURRENCY } from "./moneySign";
+import { MONEY_SIGN } from "./moneySign";
 
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--rp-border)' } as const;
 const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', alignItems: 'start' } as const;
@@ -175,7 +175,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
             <option value="custom">{L.custom}</option>
           </SelectField>
           {area === 'custom' && <CodesField label={L.areas} rows={2} hint={L.areasHint(near || nearArea(L.sample, home.country), exampleArea(record.address.zip || home.zip, L.sample))} error={emptyList(record.id, areas) ? 'List at least one area, or choose Everyone.' : undefined} value={areas} onCodes={codes => { setAreaModes(current => ({ ...current, [record.id]: 'custom' })); patch('pickupLocations', record.id, { postalPrefixes: codes }); }} />}
-          <TextField label={`Pickup fee (${SHOP_CURRENCY})`} hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
+          <TextField label={`Pickup fee (${MONEY_SIGN})`} hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
           <div className="rp-sect" style={{ margin: '8px 0 0' }}>Where shoppers collect it</div>
           <div style={{ ...GRID, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' }}>{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: L.state, zip: L.zip, country: 'Country' }[field]} error={field === 'state' && record.enabled && !record.address.state.trim() ? `Add the ${L.region}. It sets the tax.` : undefined} value={record.address[field]} onChange={e => editAddress(field, e.target.value)} />)}</div>
           <TextArea label="Opening hours" rows={2} value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
@@ -193,8 +193,8 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       <div className="rp-stack">
         <Toggle label="Offer this delivery zone at checkout" checked={record.enabled} onChange={enabled => patch('deliveryZones', record.id, { enabled })} />
         <TextField label="Name shoppers see" value={record.name} onChange={e => patch('deliveryZones', record.id, { name: e.target.value })} />
-        <div style={GRID}><TextField label={`Delivery fee (${SHOP_CURRENCY})`} hint="Use 0 for free delivery." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('deliveryZones', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
-        <TextField label={`Minimum physical merchandise subtotal (${SHOP_CURRENCY})`} hint={w("Printed books, after discounts. 0 = none.")} type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
+        <div style={GRID}><TextField label={`Delivery fee (${MONEY_SIGN})`} hint="Use 0 for free delivery." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('deliveryZones', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
+        <TextField label={`Minimum physical merchandise subtotal (${MONEY_SIGN})`} hint={w("Printed books, after discounts. 0 = none.")} type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
         <CodesField label={L.prefixes} rows={2} hint={L.prefixesHint} value={record.postalPrefixes} onCodes={postalPrefixes => patch('deliveryZones', record.id, { postalPrefixes })} />
         <CodesField label={L.codes} rows={2} hint="Comma or line separated." value={record.postalCodes} onCodes={postalCodes => patch('deliveryZones', record.id, { postalCodes })} />
         <TextArea label="Delivery instructions shoppers see" value={record.instructions ?? ''} onChange={e => patch('deliveryZones', record.id, { instructions: e.target.value })} />
@@ -205,9 +205,9 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     <SectionCard title={L.tryTitle} description="What a shopper there would see.">
       <div style={GRID}>
         <TextField label={L.tryLabel} placeholder={home.zip || L.sample} value={postal} onChange={e => setPostal(e.target.value)} />
-        <TextField label={`Discounted physical merchandise subtotal (${SHOP_CURRENCY})`} type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
+        <TextField label={`Order total after discounts (${MONEY_SIGN})`} type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
       </div>
-      <p role="status" className="rp-hint" style={{ margin: '12px 0 0', padding: 12, border: '1px solid var(--rp-border)', background: 'var(--rp-surface-sunken)' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: ${SHOP_CURRENCY} ${q.price.toFixed(2)}`).join(' · ')}</> : L.none}</p>
+      <p role="status" className="rp-hint" style={{ margin: '12px 0 0', padding: 12, borderRadius: 12, background: 'var(--rp-surface-sunken)' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: ${MONEY_SIGN}${q.price.toFixed(2)}`).join(' · ')}</> : L.none}</p>
     </SectionCard>
     {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--rp-danger)' }}>{errors.map(error => <li key={error}>✕ {error}</li>)}</ul></SectionCard>}
     <p role="status" className="rp-hint" style={notice ? { margin: 0, padding: 12, border: `1px solid var(${noticeOk ? '--rp-success' : '--rp-danger'})`, background: `var(${noticeOk ? '--rp-success-tint' : '--rp-danger-tint'})`, color: 'var(--rp-text)' } : { margin: 0 }}>{notice ? `${noticeOk ? '✓' : '✕'} ${notice}` : ''}</p>

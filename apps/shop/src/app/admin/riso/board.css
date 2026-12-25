@@ -21,6 +21,8 @@
 .rp-btile[data-tone="lilac"] { background: var(--rp-tile-lilac); }
 .rp-btile-body { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 .rp-btile-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* Beside a picture the words take half the tile: a note on the far side of them would float mid-tile. */
+.rp-btile[data-media] .rp-btile-top { justify-content: flex-start; flex-wrap: wrap; row-gap: 2px; }
 .rp:not(.studio-editor) .rp-btile h2 { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; color: inherit; }
 .rp-btile-aside, .rp-btile-note { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
 .rp-btile[data-tone] :is(.rp-btile-aside, .rp-btile-note, .rp-tilelist-note) { color: inherit; opacity: 0.82; }

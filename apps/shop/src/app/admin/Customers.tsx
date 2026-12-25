@@ -342,17 +342,17 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
           ]} />
         <SearchField label="Search customers" placeholder={phone ? "Search" : "Name, email or city"} value={q} onChange={(e) => setQ(e.target.value)} />
         <ActionMenu label="Filter customers" text={extraFilters ? `Filter · ${extraFilters}` : "Filter"} pressed={extraFilters > 0} actions={[
-          ...(counts["vip-lapsed"] ? [{ label: `Best customers drifting away (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
-          ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
-          ...(counts.booked ? [{ label: `${segLabel("booked")} (${counts.booked})`, checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
-          ...(counts["in-person"] ? [{ label: `${segLabel("in-person")} (${counts["in-person"]})`, checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
-          ...(withAccount || onlyAccounts ? [{ label: `Has an account (${withAccount})`, checked: onlyAccounts, onSelect: () => setOnlyAccounts(!onlyAccounts) }] : []),
+          ...(counts["vip-lapsed"] ? [{ label: "Best customers drifting away", hint: String(counts["vip-lapsed"]), checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
+          ...(counts.moved ? [{ label: segLabel("moved"), hint: String(counts.moved), checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
+          ...(counts.booked ? [{ label: segLabel("booked"), hint: String(counts.booked), checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
+          ...(counts["in-person"] ? [{ label: segLabel("in-person"), hint: String(counts["in-person"]), checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
+          ...(withAccount || onlyAccounts ? [{ label: "Has an account", hint: String(withAccount), checked: onlyAccounts, onSelect: () => setOnlyAccounts(!onlyAccounts) }] : []),
           ...(["subscribed", "none", "opted-out"] as const).map((v) => ({
             label: v === "subscribed" ? "Newsletter: subscribed" : v === "none" ? "Newsletter: not subscribed" : "Newsletter: opted out",
             checked: consentFilter === v, onSelect: () => setConsentFilter(consentFilter === v ? "all" : v),
           })),
           ...allTags.map((t) => ({ label: `Tag: ${t}`, checked: tagFilter === t, onSelect: () => setTagFilter(tagFilter === t ? "" : t) })),
-          ...(countries.length > 1 ? countries.map((c) => ({ label: `Country: ${c.country} (${c.count})`, checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
+          ...(countries.length > 1 ? countries.map((c) => ({ label: `Country: ${c.country}`, hint: String(c.count), checked: country === c.country, onSelect: () => setCountry(country === c.country ? "" : c.country) })) : []),
           ...groups.map((g) => ({ label: `Group: ${g.name}`, checked: currentGroup?.id === g.id, onSelect: () => (currentGroup?.id === g.id ? clearFilters() : applyGroup(g.id)) })),
           ...(filtered && !currentGroup && !onlyAccounts ? [{ label: "Save these filters as a group", onSelect: () => setNaming("") }] : []),
           ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
