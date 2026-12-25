@@ -3319,8 +3319,17 @@ if (new URLSearchParams(location.search).get("page") === "link-page") {
     newLinkCard("top", [], { to: `/products/${books[0]?.slug || books[0]?.id}`, note: "The first of the winter pieces.", button: "See it" }),
     newLinkCard("services"), newLinkCard("products"),
     newLinkCard("link", [], { title: "How it's made", to: "https://example.com/film" }), newLinkCard("link", ["link-1"], { to: "/" }),
+    ...(asked.get("ways")?.includes("classes") ? [newLinkCard("classes")] : []), ...(asked.get("ways")?.includes("events") ? [newLinkCard("events")] : []), ...(asked.get("ways") ? [newLinkCard("signup")] : []),
     newLinkCard("social"), newLinkCard("hours", [], { note: "Tuesday to Saturday, 11 to 6" }),
   ] });
+  // With `&ways=events,classes`: what the shop's own pages would answer, from the designer's samples.
+  if (asked.get("ways")) {
+    const { previewEventsAnswer } = await import("../app/features/site/eventsPreview"), { previewTimetable } = await import("../app/features/site/classesPreview"), real = window.fetch.bind(window);
+    window.fetch = async (to, init) => {
+      const body = typeof init?.body === "string" && /"(eventsInfo|classTimetable)"/.test(init.body) ? JSON.parse(init.body) : null;
+      return body ? new Response(JSON.stringify(body.action === "eventsInfo" ? previewEventsAnswer("eventsInfo") : previewTimetable(body)), { headers: { "Content-Type": "application/json" } }) : real(to, init);
+    };
+  }
   const social = { instagram: "https://www.instagram.com/example", tiktok: "https://www.tiktok.com/@example", youtube: "https://www.youtube.com/@example" };
   // `&look=starter-gallery`: the website it follows; `&bookings=live`: the shop takes bookings.
   const look = asked.get("look"), looks = look ? (await import("../app/admin/shopInTheme")).shopInTheme((await import("../app/admin/websiteChoice")).starterTheme(look, asked.get("style")), { kind: "products" }, { design: {}, info: { name: "Fern & Kiln" } }, "other", books) : null;

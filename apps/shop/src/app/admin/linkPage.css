@@ -32,6 +32,7 @@
 .lp-edit { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 6px 24px 22px 100px; }
 .lp-edit > .lp-fields { width: 100%; max-width: 480px; }
 .lp-fields { display: flex; flex-direction: column; gap: 16px; }
+.lp-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .lp-hint { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .lp-none { margin: 0; padding: 12px 24px 18px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .lp-picks li { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--rp-surface-2); }

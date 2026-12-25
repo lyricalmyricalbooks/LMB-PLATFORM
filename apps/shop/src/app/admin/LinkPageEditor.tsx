@@ -6,16 +6,25 @@ import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Plus, X } from "lu
 import toast from "react-hot-toast";
 import { shopProfile } from "../../lib/shopProfile";
 import { shopNameFromSettings } from "../../shared/shopIdentity";
-import { EASY_LINK_CARDS, LINK_WORDS, MAX_CARD_ITEMS, MAX_LINK_CARDS, cleanLinkPage, linkPageFrom, newLinkCard, readLinkInput, starterLinkPage, type LinkCard, type LinkCardKind, type LinkPage } from "../../shared/linkPage";
+import { EASY_LINK_CARDS, LINK_WORDS, MAX_CARD_ITEMS, MAX_LINK_CARDS, cardDays, cleanLinkPage, linkPageFrom, linkedEventId, newLinkCard, readLinkInput, starterLinkPage, type LinkCard, type LinkCardKind, type LinkPage } from "../../shared/linkPage";
 import { shopCollections } from "../features/site/categoryMembership.mjs";
 import { isLiveBook } from "../features/site/liveBook";
 import { isGiftCardProduct } from "../features/site/promotions";
 import { shopSocialLinks } from "../features/site/socialAccounts";
+import { askTimetable } from "../features/site/classesAsk";
+import type { TimetableInfo } from "../features/site/classesRules";
+import { askEvents } from "../features/site/eventsAsk";
+import type { EventsInfo } from "../features/site/eventsRules";
+import { cardClasses, cardEvents, eventIsOn, linkedProduct, productNow } from "../features/site/linkPageCards";
+import { addDays, dayOf } from "../../shared/bookingTimes";
+import { getCopy } from "../features/site/storeCopy";
+import { featureOn } from "../../shared/featureSwitches";
+import { shopTimeZone } from "../../shared/shopTimeZone";
 import { adminApi } from "./api";
 import { readBookingSetup, useBookingsOn } from "./bookingsApi";
 import { copyText } from "./clipboard";
 import { isExampleProduct } from "./exampleProducts";
-import { KINDS, KIND_ORDER, LAYOUTS, cardName, cardProblem, movedCard, placeOf } from "./linkPageKinds";
+import { KINDS, KIND_ORDER, LAYOUTS, cardName, cardProblem, cardWhen, movedCard, placeOf } from "./linkPageKinds";
 import { LinkPhone } from "./LinkPhone";
 import { PhotoField } from "./PhotoField";
 import { plainError } from "./plainError";
@@ -31,8 +40,16 @@ import { useWaysOn } from "./waysApi";
 import "./linkPage.css";
 
 type Named = { id: string; name: string };
-type Shop = { books: any[]; pages: any[]; collections: any[]; services: Named[]; saved: LinkPage; mine: boolean };
+type Shop = { books: any[]; pages: any[]; collections: any[]; services: Named[]; /** As the website sees them; null when the shop has none or they can't be read. */ events: EventsInfo | null; weeks: TimetableInfo[] | null; saved: LinkPage; mine: boolean };
 const OTHER_SITE = "another-website";
+/** This week's classes and next week's, as the page itself asks for them. */
+const twoWeeks = async (): Promise<TimetableInfo[] | null> => {
+  const first = await askTimetable();
+  if (!first.on || !first.from) return null;
+  const after = addDays(first.from, 7);
+  const second = first.lastDay && after <= first.lastDay ? await askTimetable(after).catch(() => null) : null;
+  return second ? [first, second] : [first];
+};
 const linkAddress = () => `${shopProfile.siteUrl}/links`;
 
 export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; onSaved: (page: LinkPage) => void; onOpen: (page: "social" | "giftCards") => void }) {
@@ -51,20 +68,22 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   const load = async () => {
     setFailed(false);
     try {
-      const [books, pages, collections, setup] = await Promise.all([adminApi.getAllBooks(), adminApi.getPages(), adminApi.getCollections(), bookings ? readBookingSetup() : null]);
+      const [books, pages, collections, setup, events, weeks] = await Promise.all([adminApi.getAllBooks(), adminApi.getPages(), adminApi.getCollections(), bookings ? readBookingSetup() : null,
+        // Only for choosing and for the picture: the page still opens without them.
+        ways.includes("events") ? askEvents("eventsInfo").then((r) => (r.on ? r as EventsInfo : null), () => null) : null, ways.includes("classes") ? twoWeeks().catch(() => null) : null]);
       const own = (books as any[]).filter((b) => !isExampleProduct(b));
       const services = (setup?.services || []).filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }));
       const mine = !!settings?.linkPage && Array.isArray(settings.linkPage.cards);
       // Never saved here: a shop whose older bookings page is showing carries on from it; anyone else gets a page filled in and off.
-      const saved = mine ? cleanLinkPage(settings.linkPage) : settings?.bookingsLive === true ? linkPageFrom(setup?.settings.links) : starterLinkPage({ products: own.some((b) => isLiveBook(b)), services: services.length > 0 });
-      setShop({ books: own, pages, collections, services, saved, mine });
+      const saved = mine ? cleanLinkPage(settings.linkPage) : settings?.bookingsLive === true ? linkPageFrom(setup?.settings.links) : starterLinkPage({ products: own.some((b) => isLiveBook(b)), services: services.length > 0, events: ways.includes("events"), classes: ways.includes("classes"), signup: featureOn(settings, "newsletter") });
+      setShop({ books: own, pages, collections, services, events, weeks, saved, mine });
       const before = last.current;
       last.current = JSON.stringify(saved);
       setDraft((d) => (d && JSON.stringify(d) !== before ? d : saved));
     } catch { setFailed(true); }
   };
-  // Whether the shop takes bookings arrives a moment after the page opens.
-  useEffect(() => { void load(); }, [bookings]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whether the shop takes bookings, and what else it sells, arrives a moment after the page opens.
+  useEffect(() => { void load(); }, [bookings, ways]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !!shop && !!draft && JSON.stringify(draft) !== JSON.stringify(shop.saved);
   useSettingsDirty("linkPage", dirty);
@@ -76,12 +95,13 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
       ...all.filter((o) => o.id.startsWith("fixed:") && on[o.value] !== false).map((o) => ({ ...o, group: "Your shop", label: o.value === "/" ? "Your home page" : o.label })),
       ...(ways.includes("memberships") ? [{ id: "way:members", value: "/membership", label: "Memberships", group: "Your shop" }] : []),
       ...(ways.includes("rentals") ? [{ id: "way:rentals", value: "/rentals", label: "Rentals", group: "Your shop" }] : []),
+      ...(shop?.events?.events || []).filter((e) => eventIsOn(e, Date.now())).map((e) => ({ id: `event:${e.id}`, value: `/events?event=${encodeURIComponent(e.id)}`, label: e.title, group: "Events" })),
       ...all.filter((o) => o.id.startsWith("book:") && o.hint !== "Not on sale yet"),
       ...shopCollections(shop?.collections || []).filter((c) => !c.hidden).map((c) => ({ id: `col:${c.id}`, value: `/collections/${c.slug}`, label: c.name, group: "Collections" })),
       ...all.filter((o) => o.id.startsWith("cat:")), ...all.filter((o) => o.id.startsWith("page:")),
     ];
   }, [shop, settings, bookings, ways]);
-  const state = useMemo(() => shop && draft ? buildPreviewState({ ...settings, linkPage: { ...draft, on: true }, ...(sampled ? { previewBookings: sampled } : {}) }, settings?.design || {}, shop.pages, shop.books) : null, [shop, draft, settings, sampled]);
+  const state = useMemo(() => shop && draft ? buildPreviewState({ ...settings, linkPage: { ...draft, on: true }, ...(sampled ? { previewBookings: sampled } : {}), ...(shop.events ? { previewEvents: shop.events } : {}), ...(shop.weeks ? { previewWeeks: shop.weeks } : {}) }, settings?.design || {}, shop.pages, shop.books) : null, [shop, draft, settings, sampled]);
 
   if (failed && !shop) return <ErrorState title="Your link page couldn't be loaded" description="It still works for anyone who opens it. Check your connection, then try again." onRetry={() => void load()} />;
   if (!shop || !draft) return <LoadingState label="Loading…" />;
@@ -109,10 +129,21 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
     setAdding(false);
   };
   const opensOf = (card: LinkCard) => placeOf(card.to, places)?.label || (/^https:/.test(card.to) ? card.to.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "") : card.to.replace(/^(mailto|tel):/, ""));
-  const isGone = (card: LinkCard) => /^\/(products|books)\//.test(card.to) && !placeOf(card.to, places);
+  const nowMs = Date.now(), zone = shopTimeZone(), today = dayOf(nowMs, zone);
+  const isGone = (card: LinkCard) => (/^\/(products|books)\//.test(card.to) || (!!linkedEventId(card.to) && !!shop.events)) && !placeOf(card.to, places);
+  /** Why a card that is ready isn't on the page right now. */
+  const hiddenNow = (card: LinkCard) => {
+    if (card.kind === "events" && shop.events && !cardEvents(card, shop.events.events || [], nowMs).length) return "Hidden until an event is on sale";
+    if (card.kind === "classes" && shop.weeks && !cardClasses(card, shop.weeks, zone, nowMs).length) return "Hidden until a class has places";
+    const product = card.kind === "link" || card.kind === "top" ? linkedProduct(card.to, shop.books) : null;
+    return product && productNow(product).soldOut ? "Hidden while it's sold out" : "";
+  };
   const shown = draft.cards.filter((c) => !c.off).length;
   const products = shop.books.filter((b) => isLiveBook(b) && !isGiftCardProduct(b)).map((b) => ({ id: b.id, name: b.title || "No name yet" }));
-  const pickable = KIND_ORDER.filter((k) => (k !== "services" || shop.services.length > 0) && (k !== "products" || products.length > 0) && !(KINDS[k].once && draft.cards.some((c) => c.kind === k)));
+  const eventNames = (shop.events?.events || []).filter((e) => eventIsOn(e, nowMs)).map((e) => ({ id: e.id, name: `${e.title}, ${new Date(e.start).toLocaleDateString(undefined, { timeZone: zone, day: "numeric", month: "short" })}` }));
+  const classNames = [...(shop.weeks?.[0]?.classes || []), ...(shop.weeks?.[0]?.courses || [])].map((k) => ({ id: k.id, name: k.name }));
+  const sellsNow: Partial<Record<LinkCardKind, boolean>> = { events: ways.includes("events"), classes: ways.includes("classes"), signup: featureOn(settings, "newsletter") };
+  const pickable = KIND_ORDER.filter((k) => sellsNow[k] !== false && (k !== "services" || shop.services.length > 0) && (k !== "products" || products.length > 0) && !(KINDS[k].once && draft.cards.some((c) => c.kind === k)));
 
   return (
     <div className="lp-page">
@@ -136,7 +167,7 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
             {draft.cards.length ? (
               <ul className="lp-cards">
                 {draft.cards.map((card, i) => {
-                  const kind = KINDS[card.kind], title = cardName(card, opensOf(card)), problem = cardProblem(card, isGone(card)), isOpen = open === card.id;
+                  const kind = KINDS[card.kind], title = cardName(card, opensOf(card)), problem = cardProblem(card, isGone(card)) || (cardDays(card, today) === "over" ? cardWhen(card, today) : ""), when = hiddenNow(card) || cardWhen(card, today), isOpen = open === card.id;
                   return (
                     <li key={card.id} data-off={card.off || undefined} data-open={isOpen || undefined}>
                       <div className="lp-row">
@@ -146,14 +177,15 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
                         </span>
                         <button type="button" className="lp-open" aria-expanded={isOpen} aria-controls={`lp-${card.id}`} onClick={() => setOpen(isOpen ? null : card.id)}>
                           <RowPic icon={kind.icon} tone={kind.tone} />
-                          <span className="lp-name"><strong>{title}</strong>{(problem || title !== kind.name) && <em data-problem={problem ? "" : undefined}>{problem || kind.name}</em>}</span>
+                          <span className="lp-name"><strong>{title}</strong>{(problem || when || title !== kind.name) && <em data-problem={problem ? "" : undefined}>{problem || when || kind.name}</em>}</span>
                           <ChevronDown size={18} aria-hidden className="lp-chevron" />
                         </button>
                         <button type="button" role="switch" aria-checked={!card.off} aria-label={`Show ${title}`} className="rp-toggle-track" onClick={() => setCard(card.id, { off: !card.off })} />
                       </div>
                       {isOpen && (
                         <div className="lp-edit" id={`lp-${card.id}`}>
-                          <CardForm card={card} places={places} products={products} services={shop.services} settings={settings} w={w} set={(patch) => setCard(card.id, patch)} onOpen={onOpen} />
+                          <CardForm card={card} places={places} products={products} services={shop.services} events={eventNames} classes={classNames} settings={settings} w={w} set={(patch) => setCard(card.id, patch)} onOpen={onOpen} />
+                          <Days card={card} today={today} set={(patch) => setCard(card.id, patch)} />
                           <GhostButton onClick={() => { change({ cards: draft.cards.filter((c) => c.id !== card.id) }); setOpen(null); }}>Take it off the page</GhostButton>
                         </div>
                       )}
@@ -183,8 +215,8 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
           </SectionCard>
         </div>
         <aside className="lp-look" aria-label="How it looks">
-          <LinkPhone state={state} name={name} />
-          {draft.cards.some((c) => c.kind === "services" && !c.off) && <p className="lp-hint">The free times here are examples. Your page shows real ones.</p>}
+          <LinkPhone state={state} name={name} look={open} />
+          {draft.cards.some((c) => !c.off && c.kind === "services") && <p className="lp-hint">The free times here are examples. Your page shows real ones.</p>}
         </aside>
       </div>
       <SaveBar dirty={dirty} saving={saving} onSave={() => void save(draft)} onDiscard={() => { setDraft(saved); setOpen(null); }} />
@@ -197,8 +229,8 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   );
 }
 
-function CardForm({ card, places, products, services, settings, w, set, onOpen }: {
-  card: LinkCard; places: PickOption[]; products: Named[]; services: Named[]; settings: any; w: (text: string) => string; set: (patch: Partial<LinkCard>) => void; onOpen: (page: "social" | "giftCards") => void;
+function CardForm({ card, places, products, services, events, classes, settings, w, set, onOpen }: {
+  card: LinkCard; places: PickOption[]; products: Named[]; services: Named[]; events: Named[]; classes: Named[]; settings: any; w: (text: string) => string; set: (patch: Partial<LinkCard>) => void; onOpen: (page: "social" | "giftCards") => void;
 }) {
   const title = (label: string, usual: string, hint?: string) => <TextField label={label} value={card.title} maxLength={LINK_WORDS.title} placeholder={usual} hint={hint} onChange={(e) => set({ title: e.target.value })} />;
   if (card.kind === "social") {
@@ -216,6 +248,9 @@ function CardForm({ card, places, products, services, settings, w, set, onOpen }
   }
   if (card.kind === "products") return <div className="lp-fields">{title("Heading", "New in")}<Picks list={products} items={card.items} usual="The newest four" own="Ones I pick" add={w("Add a book")} set={(items) => set({ items })} /></div>;
   if (card.kind === "services") return <div className="lp-fields">{title("Heading", "Book a time")}<Picks list={services} items={card.items} usual="The first six" own="Ones I pick" add="Add a service" set={(items) => set({ items })} /></div>;
+  if (card.kind === "events") return <div className="lp-fields">{title("Heading", "What's on")}<Picks list={events} items={card.items} usual="The next four" own="Ones I pick" add="Add an event" byDate set={(items) => set({ items })} /></div>;
+  if (card.kind === "classes") return <div className="lp-fields">{title("Heading", "Classes")}<Picks list={classes} items={card.items} usual="All of them, next four dates" own="Ones I pick" add="Add a class" byDate set={(items) => set({ items })} /></div>;
+  if (card.kind === "signup") return <div className="lp-fields">{title("Heading", getCopy(settings?.design, "newsletterHeading"))}<TextArea label="Words (optional)" value={card.note} rows={2} maxLength={LINK_WORDS.note} hint="Leave both empty to use the words on your website's sign-up box." onChange={(e) => set({ note: e.target.value })} /></div>;
   if (card.kind === "hours") return (
     <div className="lp-fields">
       {title("Heading", "Hours & location")}
@@ -232,6 +267,25 @@ function CardForm({ card, places, products, services, settings, w, set, onOpen }
       <TextField label="A line under it (optional)" value={card.note} maxLength={LINK_WORDS.note} onChange={(e) => set({ note: e.target.value })} />
       {card.kind === "top" && <TextField label="Button" value={card.button} maxLength={LINK_WORDS.button} placeholder="Open" onChange={(e) => set({ button: e.target.value })} />}
       {photo}
+    </div>
+  );
+}
+
+/** Always on the page, or only on some days. */
+function Days({ card, today, set }: { card: LinkCard; today: string; set: (patch: Partial<LinkCard>) => void }) {
+  const [some, setSome] = useState(!!(card.from || card.until));
+  const wrong = !!card.from && !!card.until && card.until < card.from;
+  return (
+    <div className="lp-fields">
+      <SelectField label="When does it show?" value={some ? "some" : "always"} onChange={(e) => { const on = e.target.value === "some"; setSome(on); set(on ? { from: today } : { from: "", until: "" }); }}>
+        <option value="always">Always</option><option value="some">Only on some days</option>
+      </SelectField>
+      {some && (
+        <div className="lp-days">
+          <TextField label="First day" type="date" value={card.from} onChange={(e) => set({ from: e.target.value })} />
+          <TextField label="Last day (optional)" type="date" value={card.until} min={card.from || undefined} error={wrong ? "This is before the first day." : undefined} onChange={(e) => set({ until: e.target.value })} />
+        </div>
+      )}
     </div>
   );
 }
@@ -256,7 +310,7 @@ function Opens({ to, places, w, set }: { to: string; places: PickOption[]; w: (t
 }
 
 /** The newest (or first) ones by themselves, or the ones the owner picks, in their order. */
-function Picks({ list, items, usual, own, add, set }: { list: Named[]; items: string[]; usual: string; own: string; add: string; set: (items: string[]) => void }) {
+function Picks({ list, items, usual, own, add, byDate, set }: { list: Named[]; items: string[]; usual: string; own: string; add: string; /** They show by date, so there is no order to choose. */ byDate?: boolean; set: (items: string[]) => void }) {
   const [picking, setPicking] = useState(items.length > 0);
   const left = list.filter((o) => !items.includes(o.id));
   return (
@@ -268,7 +322,7 @@ function Picks({ list, items, usual, own, add, set }: { list: Named[]; items: st
         <ul className="lp-picks">
           {items.map((id, i) => { const name = list.find((o) => o.id === id)?.name || "No longer in your shop"; return (
             <li key={id}><span>{name}</span>
-              <button type="button" className="lp-icon" disabled={i === 0} aria-label={`Move ${name} up`} onClick={() => set(movedCard(items, i, -1))}><ArrowUp size={15} aria-hidden /></button>
+              {!byDate && <button type="button" className="lp-icon" disabled={i === 0} aria-label={`Move ${name} up`} onClick={() => set(movedCard(items, i, -1))}><ArrowUp size={15} aria-hidden /></button>}
               <button type="button" className="lp-icon" aria-label={`Take off ${name}`} onClick={() => set(items.filter((x) => x !== id))}><X size={15} aria-hidden /></button></li>
           ); })}
         </ul>

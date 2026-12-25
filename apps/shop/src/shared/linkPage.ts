@@ -4,7 +4,7 @@
 // Shops that used the older bookings-only page keep it until they save here (`linkPageFrom`, from bookingSettings `links`).
 import { campaignPath } from "./campaignLinks";
 
-export const LINK_CARD_KINDS = ["top", "products", "services", "link", "gifts", "social", "hours", "text"] as const;
+export const LINK_CARD_KINDS = ["top", "products", "services", "events", "classes", "signup", "link", "gifts", "social", "hours", "text"] as const;
 export type LinkCardKind = (typeof LINK_CARD_KINDS)[number];
 export const LINK_LAYOUTS = ["list", "tiles", "photo"] as const;
 export type LinkLayout = (typeof LINK_LAYOUTS)[number];
@@ -20,8 +20,10 @@ export type LinkCard = {
   button: string;
   /** "Hours and place": the address people can get directions to. */
   address: string;
-  /** Products or services picked by hand, in order; none picked = the newest products, the first services. */
+  /** Products, services, events or classes picked by hand, in order; none picked = the newest products, the first services, what is on next. */
   items: string[];
+  /** The first and last day it shows, on the shop's calendar ("2026-12-27"); "" = no start, no end. */
+  from: string; until: string;
   off: boolean;
 };
 export type LinkPage = { on: boolean; intro: string; photo: string; layout: LinkLayout; cards: LinkCard[] };
@@ -34,6 +36,7 @@ export const LINK_WORDS = { intro: 200, title: 60, note: 200, button: 24, addres
 /** How many show when the owner picked none. */
 export const NEWEST_PRODUCTS = 4;
 export const FIRST_SERVICES = 6;
+export const NEXT_DATES = 4;
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const lines = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
@@ -65,6 +68,18 @@ export function readLinkInput(typed: string, siteUrl: string): string {
 
 const photo = (v: unknown) => { const url = line(v, 2000); return /^(https:\/\/|\/(?!\/))/.test(url) ? url : ""; };
 
+const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : "");
+
+/** Whether a card's days have come, are now, or are over. `today` is the shop's own day; both days count. */
+export const cardDays = (card: Pick<LinkCard, "from" | "until">, today: string): "soon" | "now" | "over" =>
+  card.until && today > card.until ? "over" : card.from && today < card.from ? "soon" : "now";
+
+/** The event a card opens ("/events?event=…"), or "". */
+export const linkedEventId = (to: string): string => {
+  const [path, query = ""] = to.split("#")[0].split("?");
+  return path === "/events" ? new URLSearchParams(query).get("event") || "" : "";
+};
+
 /** One saved card, cleaned; null when it isn't one. */
 export function linkCard(raw: any, index = 0): LinkCard | null {
   if (!raw || typeof raw !== "object" || !LINK_CARD_KINDS.includes(raw.kind)) return null;
@@ -73,6 +88,7 @@ export function linkCard(raw: any, index = 0): LinkCard | null {
     id, kind: raw.kind, title: line(raw.title, LINK_WORDS.title), note: lines(raw.note, LINK_WORDS.note), photo: photo(raw.photo), to: linkCardTo(raw.to),
     button: line(raw.button, LINK_WORDS.button), address: line(raw.address, LINK_WORDS.address),
     items: [...new Set((Array.isArray(raw.items) ? raw.items : []).filter((i: unknown): i is string => typeof i === "string" && !!i && i.length <= 120))].slice(0, MAX_CARD_ITEMS) as string[],
+    from: day(raw.from), until: day(raw.until),
     off: raw.off === true,
   };
 }
@@ -96,12 +112,12 @@ export const newLinkCard = (kind: LinkCardKind, taken: Iterable<string> = [], mo
   const used = new Set(taken);
   let n = 1;
   while (used.has(`${kind}-${n}`)) n += 1;
-  return { id: `${kind}-${n}`, kind, title: "", note: "", photo: "", to: "", button: "", address: "", items: [], off: false, ...more };
+  return { id: `${kind}-${n}`, kind, title: "", note: "", photo: "", to: "", button: "", address: "", items: [], from: "", until: "", off: false, ...more };
 };
 
 /** The page a shop starts with: its own products and services, ready to turn on. */
-export function starterLinkPage({ products, services }: { products: boolean; services: boolean }): LinkPage {
-  const kinds: LinkCardKind[] = [...(services ? ["services" as const] : []), ...(products ? ["products" as const] : []), "gifts", "link", "social", ...(services ? ["hours" as const] : [])];
+export function starterLinkPage({ products, services, events, classes, signup }: { products?: boolean; services?: boolean; events?: boolean; classes?: boolean; signup?: boolean }): LinkPage {
+  const kinds: LinkCardKind[] = [...(services ? ["services" as const] : []), ...(classes ? ["classes" as const] : []), ...(events ? ["events" as const] : []), ...(products ? ["products" as const] : []), "gifts", "link", ...(signup ? ["signup" as const] : []), "social", ...(services ? ["hours" as const] : [])];
   return { on: false, intro: "", photo: "", layout: "list", cards: kinds.map((kind) => newLinkCard(kind, [], kind === "link" ? { to: "/" } : {})) };
 }
 

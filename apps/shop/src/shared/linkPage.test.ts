@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cleanLinkPage, linkCardTo, linkPageFrom, linkPageShown, readLinkInput, starterLinkPage } from "./linkPage";
+import { cardDays, cleanLinkPage, linkCardTo, linkPageFrom, linkPageShown, linkedEventId, readLinkInput, starterLinkPage } from "./linkPage";
 
 it("keeps only addresses that are safe to send a shopper to", () => {
   expect(linkCardTo("/products/mug?size=l")).toBe("/products/mug?size=l");
@@ -48,4 +48,17 @@ it("starts with the shop's own things, off until the owner turns it on", () => {
   expect(starterLinkPage({ products: true, services: false })).toMatchObject({ on: false });
   expect(starterLinkPage({ products: true, services: false }).cards.map((c) => c.kind)).toEqual(["products", "gifts", "link", "social"]);
   expect(starterLinkPage({ products: false, services: true }).cards[0].kind).toBe("services");
+});
+
+it("shows a card on its own days, both included", () => {
+  const days = { from: "2026-12-27", until: "2026-12-31" };
+  expect(["2026-12-26", "2026-12-27", "2026-12-31", "2027-01-01"].map((d) => cardDays(days, d))).toEqual(["soon", "now", "now", "over"]);
+  expect(cardDays({ from: "", until: "" }, "2026-12-26")).toBe("now");
+  expect(cleanLinkPage({ cards: [{ kind: "text", from: "tomorrow", until: "2026-13-45" }] }).cards[0]).toMatchObject({ from: "", until: "" });
+});
+
+it("knows which event a card opens", () => {
+  expect(linkedEventId("/events?event=evt-launch")).toBe("evt-launch");
+  expect(linkedEventId("/events")).toBe("");
+  expect(linkedEventId("/book?event=x")).toBe("");
 });
