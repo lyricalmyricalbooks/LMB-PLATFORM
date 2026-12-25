@@ -48,6 +48,8 @@ import { combinedAdmin } from "./combined";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import type { InventoryLinks } from "./inventoryLink";
 import { productHref } from "../lib/productHref";
+import { isLiveBook } from "../features/site/liveBook";
+import { putOnLinkPage, useLinkPageOn } from "./putOnLinkPage";
 import { stockText } from "../../shared/soldByAmount";
 
 interface BookCatalogProps {
@@ -209,6 +211,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const quickCell = (b: any, text: string, what: string) => quickable(b)
     ? <button type="button" className="bk-quick" title={`Change the ${what.toLowerCase()}`} aria-label={`${what} of ${b.title || "Untitled"}: ${text}. Change it`} onClick={(e) => { e.stopPropagation(); setQuick(b); }}>{text}</button>
     : text;
+  const linkPageOn = useLinkPageOn();
   const actionsOf = (b: any) => (
     <ActionMenu label={`Actions for ${b.title}`} actions={[
       { label: "Edit", onSelect: () => onEdit(b) },
@@ -218,6 +221,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       { label: "View listing", onSelect: () => window.open(listingUrl(b), "_blank", "noopener") },
       // Social posts' composer, started with this product (plan 27.6).
       ...(b.slug ? [{ label: "Post to social", onSelect: () => { window.location.hash = `#social-posts/book/${encodeURIComponent(b.id)}`; } }] : []),
+      ...(linkPageOn && b.slug && isLiveBook(b) ? [{ label: "Put on link page", onSelect: () => { void putOnLinkPage(b); } }] : []),
       { label: "Delete", tone: "danger", onSelect: () => setDeleting(b) },
     ]} />
   );

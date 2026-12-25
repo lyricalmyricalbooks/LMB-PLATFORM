@@ -1,7 +1,7 @@
 // GENERATED from src/shared/linkPage.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isOlderCardId = exports.isLinkCardId = exports.LINK_RESULT_DAYS = exports.LINK_PLACES = exports.newLinkCard = exports.linkedEventId = exports.cardDays = exports.NEXT_DATES = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
+exports.linkAddressFor = exports.isOlderCardId = exports.isLinkCardId = exports.LINK_RESULT_DAYS = exports.LINK_PLACES = exports.newLinkCard = exports.linkedEventId = exports.cardDays = exports.NEXT_DATES = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
 exports.linkCardTo = linkCardTo;
 exports.readLinkInput = readLinkInput;
 exports.linkCard = linkCard;
@@ -11,6 +11,7 @@ exports.linkPageFrom = linkPageFrom;
 exports.linkPageShown = linkPageShown;
 exports.linkPlace = linkPlace;
 exports.linkTap = linkTap;
+exports.putOnTop = putOnTop;
 // The link page (/links): one page for the shop's Instagram or TikTok bio (plan of 25 December 2026). The owner builds it at
 // Marketing › Links; it is kept in settings/website `linkPage`, written only by adminApi.saveLinkPage. A card holds the
 // owner's words and picks, never a price, a time or a stock count: the page reads those from the shop each time it opens.
@@ -168,4 +169,20 @@ exports.isOlderCardId = isOlderCardId;
 /** What a tap leaves on a booking or a ticket order (kept in memory by the page, never on the shopper's device). */
 function linkTap(raw) {
     return raw && typeof raw === "object" && (0, exports.isLinkCardId)(raw.card) ? { card: raw.card, place: Object.hasOwn(exports.LINK_PLACES, raw.place) ? raw.place : "direct" } : null;
+}
+/** The page's address for one place, so a visit from there says so even when the app doesn't. */
+const linkAddressFor = (siteUrl, place) => `${siteUrl.replace(/\/+$/, "")}/links${place && place !== "direct" && place !== "other" ? `?from=${place}` : ""}`;
+exports.linkAddressFor = linkAddressFor;
+/** A product (or any page of the shop) made the big card at the top. The one that was there stays, as a link just below;
+ *  a link that already opened the same thing makes room. Null when the page is full. */
+function putOnTop(page, to, now = {}) {
+    // A product may have been saved under either of the shop's two product addresses.
+    const key = (at) => at.replace(/^\/(?:products|books)\//, "/products/").replace(/\/+$/, "");
+    const same = (a, b) => key(a) === key(b);
+    const old = page.cards.find((c) => c.kind === "top");
+    const rest = page.cards.filter((c) => c !== old && !(c.kind === "link" && same(c.to, to)));
+    const top = old && same(old.to, to) ? { ...old, off: false, from: "", until: "" } : (0, exports.newLinkCard)("top", page.cards.map((c) => c.id), { to, photo: now.photo || "" });
+    const below = old && old.to && !same(old.to, to) && !old.off && !rest.some((c) => c.kind === "link" && same(c.to, old.to)) ? [(0, exports.newLinkCard)("link", page.cards.map((c) => c.id), { to: old.to, title: old.title, note: old.note, photo: old.photo, from: old.from, until: old.until })] : [];
+    const cards = [top, ...below, ...rest];
+    return cards.length > exports.MAX_LINK_CARDS ? null : { ...page, cards };
 }

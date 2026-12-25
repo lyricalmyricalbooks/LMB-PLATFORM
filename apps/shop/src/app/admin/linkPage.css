@@ -100,3 +100,45 @@
 .lp-lines b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .lp-lines .rp-meter { grid-column: 1 / -1; grid-row: 2; height: 8px; }
 @media (max-width: 640px) { .lp-results { padding: 18px; } .lp-results > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Share it (ShareLinkPage.tsx): one place at a time, words on the left, its picture on the right. */
+.lp-share { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.lp-share .rp-pop-chip:not([aria-pressed="true"]) { background: var(--rp-surface-2); }
+.lp-share p { margin: 0; line-height: 1.5; text-wrap: pretty; }
+.lp-share figure { margin: 0; }
+.lp-share-two { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; min-height: 330px; }
+.lp-share-two[data-code] { grid-template-columns: 260px minmax(0, 1fr); align-items: center; }
+.lp-share-two[data-story] { grid-template-columns: minmax(0, 1fr) 236px; }
+.lp-steps { display: grid; gap: 18px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; }
+.lp-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; line-height: 1.5; counter-increment: step; }
+.lp-steps li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 14px; font-weight: 600; }
+.lp-steps li > div { padding-top: 4px; min-width: 0; }
+.lp-steps b { font-weight: 600; }
+.lp-take { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--rp-surface-2); }
+.lp-take > span { min-width: 0; overflow-wrap: anywhere; font-size: var(--rp-text-sm); }
+.lp-take > .rp-btn { flex-shrink: 0; }
+.rp .lp-take > .rp-btn-secondary { background: var(--rp-surface); }
+.lp-share-phone { display: grid; justify-items: center; gap: 12px; padding: 18px; border-radius: 22px; background: var(--rp-surface-2); text-align: center; }
+.lp-share-phone img { width: 132px; height: 132px; border-radius: 12px; image-rendering: pixelated; }
+.lp-share-phone figcaption, .lp-share-story figcaption { font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); text-wrap: pretty; }
+.lp-share-code { display: grid; place-items: center; aspect-ratio: 1; border-radius: 26px; background: var(--rp-tile-mint); }
+.lp-share-code img { width: 76%; border-radius: 14px; image-rendering: pixelated; }
+.lp-share-say, .lp-share-make, .lp-share-other { display: grid; gap: 20px; align-content: start; }
+.lp-share-other { max-width: 560px; }
+.lp-share-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.lp-share-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.lp-share-photos button { aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-text); font: 500 12px/1.2 var(--rp-font-body); cursor: pointer; }
+.lp-share-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-share-photos button[aria-pressed="true"] { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+.lp-share-photos button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.lp-share-then { padding-top: 18px; border-top: var(--rp-hair) solid var(--rp-divider); font-size: var(--rp-text-sm); }
+.lp-share-story { display: grid; gap: 10px; }
+.lp-share-story img { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 22px; background: var(--rp-surface-2); }
+@media (max-width: 640px) {
+  .lp-share-two, .lp-share-two[data-code], .lp-share-two[data-story] { grid-template-columns: minmax(0, 1fr); gap: 22px; min-height: 0; }
+  .lp-share .rp-pop-chips { flex-wrap: nowrap; margin: 0 -24px; padding: 0 24px 2px; overflow-x: auto; scrollbar-width: none; }
+  .lp-share .rp-pop-chip { flex: none; }
+  .lp-share-phone { display: none; }
+  .lp-share-story, .lp-share-code { width: 220px; justify-self: center; }
+  .lp-share-story { order: -1; width: 170px; }
+}
