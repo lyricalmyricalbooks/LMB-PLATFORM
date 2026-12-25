@@ -17,7 +17,7 @@ import { classFigures, classFill, classTimesText, classWeek, personTag, sessionP
 import { copyService, EMPTY_SERVICE, ServiceDialog } from "./ServiceWindow";
 import { StartWindow } from "./riso/makeWindow";
 import { AddToClassDialog } from "./BookingWindows";
-import { WritePeople } from "./WritePeople";
+import { WritePeople } from "./WritePeople.tsx";
 import { peopleWithEmail, visitIdeas } from "./writePeople";
 import { useWriteOn } from "./featuresApi";
 import { copyText } from "./clipboard";

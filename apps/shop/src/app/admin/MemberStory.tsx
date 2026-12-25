@@ -5,7 +5,7 @@ import { CreditCard, Send } from "lucide-react";
 import { membersAdmin, type AdminMember, type MemberPayment } from "./membersApi";
 import { everyText, memberPayments, memberSince, nextText, stateBadge } from "./membersView";
 import { dayText } from "./givingView";
-import { WritePeople } from "./WritePeople";
+import { WritePeople } from "./WritePeople.tsx";
 import { memberIdeas } from "./writePeople";
 import { Drawer, ErrorState, LoadingState, PrimaryButton, SecondaryButton } from "./riso/components";
 import { RowPic } from "./riso/board";

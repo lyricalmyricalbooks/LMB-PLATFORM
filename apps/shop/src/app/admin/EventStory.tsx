@@ -8,7 +8,7 @@ import { arrivedCount, eventState, moneyText, whenParts } from "./eventsView";
 import { useWriteOn } from "./featuresApi";
 import { copyText } from "./clipboard";
 import { peopleWithEmail, sentNotes, type Idea } from "./writePeople";
-import { WritePeople } from "./WritePeople";
+import { WritePeople } from "./WritePeople.tsx";
 import { ActionMenu, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton } from "./riso/components";
 import { Bars, RankBars, RowPic } from "./riso/board";
 import { Heads } from "./riso/popup";

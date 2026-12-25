@@ -12,7 +12,7 @@ import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
 import { ItemWindow } from "./RentalWindow";
 import { useWriteOn } from "./featuresApi";
-import { WritePeople } from "./WritePeople";
+import { WritePeople } from "./WritePeople.tsx";
 import { rentalIdeas } from "./writePeople";
 import { StartWindow } from "./riso/makeWindow";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";

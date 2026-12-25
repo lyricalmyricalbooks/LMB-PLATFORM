@@ -12,7 +12,7 @@ import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, Gh
 import { Donut, Meter, RankBars } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { EventEditor, NewEvent } from "./EventWindows";
-import { EventStory, WriteGuests } from "./EventStory";
+import { EventStory, WriteGuests } from "./EventStory.tsx";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
   arrivedCount, blankForm, extrasText, countsOfCodes, eventFigures, eventState, findGuests, formFromEvent, guestCsv, moneyText, soldLine, splitEvents, STATE_WORDS,

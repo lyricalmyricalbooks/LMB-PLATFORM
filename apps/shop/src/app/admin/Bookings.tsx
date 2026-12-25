@@ -35,7 +35,7 @@ import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { copyText } from "./clipboard";
 import { ArrivalAction } from "./ArrivalAction";
 import { useWriteOn } from "./featuresApi";
-import { WritePeople } from "./WritePeople";
+import { WritePeople } from "./WritePeople.tsx";
 import { peopleWithEmail, visitIdeas } from "./writePeople";
 import { arrivalList, weekMoneyBars, withHeldPlaces, type ArrivalFilter } from "./bookingsView";
 import { daySheetHtml, printDaySheet } from "./bookingsDaySheet";
