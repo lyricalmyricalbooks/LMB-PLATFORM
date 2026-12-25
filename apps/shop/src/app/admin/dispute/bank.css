@@ -1,9 +1,9 @@
 /* Orders › an order: the customer's bank took the money back (BankCard), and what they bought under it. */
-.rp .bk-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px; border-radius: 28px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
-.rp .bk-card[data-tone=sky] { background: var(--rp-tile-sky); }
-.rp :is(.bk-card, .bk-talk, .bk-kinds) :is(h2, p, ul, ol), .rp :is(.bk-talk, .bk-kinds) { margin: 0; padding: 0; list-style: none; border: 0; }
-.rp .bk-card h2 { font: 600 32px/1.12 var(--rp-font-body); letter-spacing: -.04em; text-transform: none; max-width: 17ch; } .rp .bk-card[data-tone=sky] h2 { max-width: none; }
-.rp .bk-card h2 + p { margin-top: 10px; font: 400 16px/1.45 var(--rp-font-body); max-width: 46ch; }
+.rp .bank-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px; border-radius: 28px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp .bank-card[data-tone=sky] { background: var(--rp-tile-sky); }
+.rp :is(.bank-card, .bk-talk, .bk-kinds) :is(h2, p, ul, ol), .rp :is(.bk-talk, .bk-kinds) { margin: 0; padding: 0; list-style: none; border: 0; }
+.rp .bank-card h2 { font: 600 32px/1.12 var(--rp-font-body); letter-spacing: -.04em; text-transform: none; max-width: 17ch; } .rp .bank-card[data-tone=sky] h2 { max-width: none; }
+.rp .bank-card h2 + p { margin-top: 10px; font: 400 16px/1.45 var(--rp-font-body); max-width: 46ch; }
 .rp .bk-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
 .rp .bk-leaf { display: grid; justify-items: center; width: 116px; padding-bottom: 12px; border-radius: 22px; overflow: hidden; background: var(--rp-surface); color: var(--rp-text); font: 500 14px/1.3 var(--rp-font-body); }
 .rp .bk-leaf span { width: 100%; padding: 7px 0; text-align: center; background: var(--rp-inverse); color: var(--rp-on-inverse); font-weight: 600; } .rp .bk-leaf b { font: 600 52px/1.1 var(--rp-font-body); letter-spacing: -.05em; } .rp .bk-leaf em { font-style: normal; }
@@ -43,7 +43,7 @@
 .rp .bk-bought strong { display: block; font: 600 17px/1.3 var(--rp-font-body); overflow-wrap: anywhere; } .rp .bk-bought em { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); } .rp .bk-bought b { font: 600 17px/1.3 var(--rp-font-body); }
 
 @media (max-width: 767px) {
-  .rp .bk-card { gap: 18px; padding: 18px; border-radius: 24px; } .rp .bk-card h2 { font-size: 25px; } .rp .bk-top { gap: 12px; }
+  .rp .bank-card { gap: 18px; padding: 18px; border-radius: 24px; } .rp .bank-card h2 { font-size: 25px; } .rp .bk-top { gap: 12px; }
   .rp .bk-leaf { width: 88px; } .rp .bk-leaf b { font-size: 38px; } .rp .bk-leaf :is(span, em) { font-size: 14px; }
   .rp .bk-proof { grid-template-columns: 1fr 1fr; } .rp .bk-proof li, .rp .bk-proof li[data-add] button { padding: 14px; } .rp .bk-proof li[data-add] { padding: 0; }
   .rp .bk-acts :is(.rp-btn, .bk-quiet) { flex: 1 0 100%; min-height: 50px; } .rp .bk-acts p { flex-basis: 100%; text-align: center; }

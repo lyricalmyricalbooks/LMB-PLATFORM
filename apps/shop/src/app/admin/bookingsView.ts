@@ -5,6 +5,7 @@ import { cleanCheckInCode, cleanCommissionSteps, commissionFor, visitName, type 
 import { addDays, blockOn, hoursOnDay, personHoursOn, balanceDue, cardAsk, cardTaken, commissionOf, dayOf, moneyKept, moneyTaken, processingStretch, taxIn, tipTaken, weekdayOf, zonedTime, bookingChannel, CHANNEL_NAMES, type BookingChannel, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type TimeBlock } from "../../shared/bookingTimes";
 import type { Booking, PackRow, Waiting } from "./bookingsApi";
 import { shopMoney } from "../../shared/shopCurrency";
+import { SHOP_CURRENCY } from "./moneySign";
 
 /** One card in a day's column: a single booking, or a group class with everyone booked into it. */
 export type DaySlot = { kind: "one"; booking: Booking } | { kind: "class"; key: string; serviceId: string; start: string; serviceName: string; places: number; people: Booking[] };
@@ -289,6 +290,15 @@ export function weekBars(rows: readonly Booking[], monday: string, today: string
     const day = addDays(monday, i);
     const value = live.filter((d) => d === day).length;
     return { key: day, value, axis, tip: `${dayText(day)}: ${value} booked`, strong: day === today };
+  });
+}
+
+/** Money taken by card for each day's bookings, Monday first. */
+export function weekMoneyBars(rows: readonly Booking[], monday: string, today: string, zone: string): ReturnType<typeof weekBars> {
+  return weekBars(rows, monday, today, zone).map((bar) => {
+    const mine = rows.filter((b) => b.status === "confirmed" && dayOf(Date.parse(b.start), zone) === bar.key);
+    const value = mine.reduce((n, b) => n + moneyTaken(b), 0);
+    return { ...bar, value, tip: `${dayText(bar.key)}: ${moneyText(value, mine[0]?.currency || SHOP_CURRENCY)}` };
   });
 }
 

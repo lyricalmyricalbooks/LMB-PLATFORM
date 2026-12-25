@@ -86,6 +86,16 @@ export function classFigures(week: readonly ClassDay[]): ClassFigures {
   };
 }
 
+/** How full each class is in the week shown: its times, places booked and places, by service id. */
+export function classFill(week: readonly ClassDay[]): Map<string, { times: number; booked: number; places: number }> {
+  const out = new Map<string, { times: number; booked: number; places: number }>();
+  for (const s of week.flatMap((d) => d.sessions)) {
+    const was = out.get(s.serviceId) || { times: 0, booked: 0, places: 0 };
+    out.set(s.serviceId, { times: was.times + 1, booked: was.booked + s.people.length, places: was.places + s.places });
+  }
+  return out;
+}
+
 /** A weekly time ("18:30") the way the timetable writes clock times ("6:30 PM" or "18:30", by the reader's own habit). */
 const clock = (time: string): string => {
   const [h, m] = time.split(":").map(Number);

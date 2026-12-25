@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Archive, ArchiveRestore, CalendarPlus, Link2, ListChecks, Mail, MailOpen, Send, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, CalendarPlus, Link2, ListChecks, Mail, MailOpen, Trash2 } from "lucide-react";
 import { messagesData, type MessagesCursor } from "./messagesApi";
-import { plainError } from "./plainError";
 import { adminApi } from "./api";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
 import { quoteRequestOf, type QuoteRequest } from "./paymentLinks";
@@ -9,11 +8,14 @@ import { useBookingsOn } from "./bookingsApi";
 import type { BookAgain } from "./BookingWindows";
 import { canBookFrom, noteFromMessage } from "./bookFromMessage";
 import {
-  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, GhostButton, InkButton, LoadingState, PrimaryButton,
-  PageActions, SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, useRisoToast,
+  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, GhostButton, InkButton, LoadingState,
+  PageActions, SearchField, SecondaryButton, StatusBadge, ToastProvider, useRisoToast,
 } from "./riso/components";
 import { MoreMenu } from "./riso/calm";
 import { Bars, Board, BoardTile, Donut, FilterTabs, Initials, ListCard } from "./riso/board";
+import { hasReplied, isUnread, toDate, type ContactMessage } from "./messageState";
+import { CustomerBrief, useOrdersOf } from "./customers/CustomerBrief";
+import { ReplyBox } from "./messages/ReplyBox";
 import "./messages.css";
 
 // Book from a message (plan 4, 3.6): the New booking window, read only when used.
@@ -25,27 +27,10 @@ function sentAt(d: Date): string {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export type ContactMessage = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  subject?: string;
-  message: string;
-  page?: string;
-  /** Sent from a Studio form: its name and each question's answer (blank ones too, in order). */
-  form?: string;
-  answers?: Array<{ label: string; value: string }>;
-  status?: "new" | "emailed" | "read" | "archived" | "replied";
-  replies?: Array<{ at: string; body: string; by?: string }>;
-  createdAt?: any;
-};
+export { hasReplied, isUnread, type ContactMessage } from "./messageState";
 export type Filter = "inbox" | "unread" | "replied" | "archived";
 
 const PAGE = 100;
-export const isUnread = (m: ContactMessage) => m.status === "new" || m.status === "emailed" || !m.status;
-export const hasReplied = (m: ContactMessage) => m.status === "replied" || (Array.isArray(m.replies) && m.replies.length > 0);
-const toDate = (v: any): Date | null => (v?.toDate ? v.toDate() : v ? new Date(v) : null);
 
 export function filterMessages(list: ContactMessage[], filter: Filter, q: string) {
   const needle = q.trim().toLowerCase();
@@ -71,8 +56,6 @@ export const restoredStatus = (m: ContactMessage): ContactMessage["status"] => (
 let linkBooks: Promise<any[] | null> | null = null;
 const loadLinkBooks = () => (linkBooks ||= adminApi.getAllBooks({ includePrivate: false }).catch(() => { linkBooks = null; return null; }));
 
-type OrderSummary = { count: number; latestId: string | null; more: boolean };
-
 const DAY = 86_400_000;
 /** Messages on each of the last seven days, today last. */
 export function lastSevenDays(list: ContactMessage[], now = new Date()): Array<{ day: Date; count: number }> {
@@ -93,7 +76,7 @@ function waited(d: Date, now = new Date()): string {
   return days <= 0 ? "Came in today" : days === 1 ? "Came in yesterday" : `Waiting ${days} days`;
 }
 
-function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void }) {
+function Inbox({ onOpenOrder }: { onOpenOrder?: (id: string) => void }) {
   const toast = useRisoToast();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [cursor, setCursor] = useState<MessagesCursor | null>(null);
@@ -108,9 +91,9 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
   const [deleting, setDeleting] = useState<ContactMessage[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // The open message's sender: their orders, shown beside the reply.
+  const who = useOrdersOf(messages.find((m) => m.id === open)?.email);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [sending, setSending] = useState<string | null>(null);
-  const [orders, setOrders] = useState<Record<string, OrderSummary | "loading" | "error">>({});
   // A bulk-price request being turned into a payment link (code plan 21.4).
   const [linkFrom, setLinkFrom] = useState<QuoteRequest | null>(null);
   // Book from a message (plan 4, 3.6): the client being booked in, and the message it came from.
@@ -165,39 +148,15 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
     });
   };
 
-  const lookUpOrders = async (email: string) => {
-    const key = email.trim().toLowerCase();
-    if (!key || orders[key]) return;
-    setOrders((o) => ({ ...o, [key]: "loading" }));
-    try {
-      const found = await messagesData.ordersFor(key);
-      const docs = found.docs.filter((o) => o.isTest !== true);
-      const latest = docs.sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0))[0];
-      setOrders((o) => ({ ...o, [key]: { count: docs.length, latestId: latest?.id || null, more: found.full } }));
-    } catch { setOrders((o) => ({ ...o, [key]: "error" })); }
-  };
-
   const toggleOpen = (m: ContactMessage) => {
     const opening = open !== m.id;
     setOpen(opening ? m.id : null);
-    if (opening) { lookUpOrders(m.email); if (isUnread(m)) setStatuses([m], "read"); }
+    if (opening && isUnread(m)) setStatuses([m], "read");
   };
 
-  const sendReply = async (m: ContactMessage) => {
-    const body = (drafts[m.id] || "").trim();
-    if (!body) { toast("Write a reply first.", { tone: "err" }); return; }
-    setSending(m.id);
-    try {
-      const reply = await messagesData.reply(m.id, body);
-      setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, status: "replied", replies: [...(x.replies || []), reply] } : x)));
-      setDrafts((d) => { const { [m.id]: _, ...rest } = d; return rest; });
-      toast(`Reply sent to ${m.email}`, { tone: "ok" });
-      loadTotals();
-    } catch (e: any) {
-      // The server may have sent it before the answer was lost: keep the draft and say so, so it isn't sent twice blindly.
-      toast(`${plainError(e, "The reply may not have been sent")} Open the message and check its replies before sending again.`, { tone: "err" });
-    }
-    finally { setSending(null); }
+  const replied = (m: ContactMessage, reply: NonNullable<ContactMessage["replies"]>[number]) => {
+    setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, status: "replied", replies: [...(x.replies || []), reply] } : x)));
+    loadTotals();
   };
 
   const confirmDelete = async () => {
@@ -290,7 +249,6 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                   const expanded = open === m.id;
                   const panelId = `msg-${m.id}`;
                   const form = formAnswers(m);
-                  const ord = orders[m.email.trim().toLowerCase()];
                   return (
                     <li key={m.id} id={`message-${m.id}`} data-unread={isUnread(m) ? "true" : undefined}>
                       <div className="ms-row">
@@ -331,30 +289,15 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                         </div>
                       </div>
                       {expanded && (
-                        <div id={panelId} className="rp-stack ms-panel">
-                          {ord && ord !== "loading" && ord !== "error" && ord.count > 0 && (
-                            <p className="rp-hint" style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                              <span>{ord.count}{ord.more ? "+" : ""} order{ord.count === 1 ? "" : "s"} from this customer</span>
-                              {ord.latestId && onOpenOrder && <GhostButton size="sm" onClick={() => onOpenOrder(ord.latestId!)}>Open latest order</GhostButton>}
-                              {onOpenCustomers && <GhostButton size="sm" onClick={() => onOpenCustomers(m.email)}>Open Customers</GhostButton>}
-                            </p>
-                          )}
+                        <div id={panelId} className="ms-panel">
+                          <div className="ms-answer">
                           {(m.replies || []).map((r, i) => (
                             <div key={i} className="ms-reply">
                               <div className="rp-hint">You replied · {sentAt(new Date(r.at))}</div>
                               <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.body}</p>
                             </div>
                           ))}
-                          <TextArea label={`Reply to ${m.name}`} rows={4} maxLength={5000} value={drafts[m.id] || ""} disabled={sending === m.id}
-                            hint="Sent from the shop's email to the address above; it's saved here with the message. Press Ctrl/⌘ + Enter to send."
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && sending !== m.id && (drafts[m.id] || "").trim()) { e.preventDefault(); void sendReply(m); }
-                            }}
-                            onChange={(e) => setDrafts((d) => ({ ...d, [m.id]: e.target.value }))} />
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                            <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={sending === m.id || !(drafts[m.id] || "").trim()} onClick={() => sendReply(m)}>
-                              {sending === m.id ? "Sending…" : "Send reply"}
-                            </PrimaryButton>
+                          <ReplyBox message={m} order={who.orders?.[0]} draft={drafts[m.id] || ""} onDraft={(words) => setDrafts((d) => ({ ...d, [m.id]: words }))} onSent={(reply) => replied(m, reply)} more={<>
                             {bookingsOn && canBookFrom(m) && (
                               <SecondaryButton icon={<CalendarPlus size={16} aria-hidden />} onClick={() => setBookFrom({ id: m.id, again: {
                                 serviceId: "", staffId: "", name: m.name || "", email: m.email, phone: m.phone || "",
@@ -372,7 +315,11 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                               href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(`Re: ${m.subject || "your message"}`)}`}>
                               <Mail size={16} aria-hidden /> Use my email app
                             </a>
+                          </>} />
                           </div>
+                          <aside className="ms-who-card" aria-label={`About ${m.name || m.email}`}>
+                            <CustomerBrief email={m.email} name={m.name} orders={who.orders} full={who.full} onOpenOrder={onOpenOrder} />
+                          </aside>
                         </div>
                       )}
                     </li>
@@ -418,6 +365,6 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
   );
 }
 
-export default function Messages(props: { onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void } = {}) {
+export default function Messages(props: { onOpenOrder?: (id: string) => void } = {}) {
   return <ToastProvider><Inbox {...props} /></ToastProvider>;
 }

@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useHandOver } from "./helper/handOver";
-import { Download, History, Minus, PackagePlus, Plus } from "lucide-react";
+import { handOver, useHandOver } from "./helper/handOver";
+import { Download, History, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
+import { combinedAdmin } from "./combined";
 import { adminApi } from "./api";
 import { copyWord, useShopWords } from "./shopWords";
 import { getOrdersCached } from "./ordersCache";
@@ -11,12 +12,12 @@ import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { smallPhotoUrl } from "../features/site/photoSources";
 import { hasStockroom } from "../../lib/shopProfile";
 import {
-  buildInventory, inventoryToCsv, lowStockThreshold, parseCost, parseReceive, parseStock,
+  buildInventory, inventoryToCsv, isSitting, lastsWords, lowStockThreshold, parseCost, parseReceive, parseStock,
   waitingReaders, wakesRestockEmails, ADJUST_REASONS, STATUS_LABELS,
   type AdjustReason, type InventoryRow, type StockChange, type StockStatus,
 } from "./inventoryInsights";
 import {
-  Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
+  ActionMenu, Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
   PageActions, Pagination, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TextField,
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
@@ -31,12 +32,12 @@ const TONE: Record<StockStatus, BadgeTone> = {
 /** Phone rows say a status as glyph + word, like the badges do. */
 const GLYPH: Partial<Record<BadgeTone, string>> = { danger: "✕", warning: "⚠", success: "✓", info: "◷" };
 const PAGE_SIZE = 25;
-type Tab = "all" | "out" | "low" | "reprint" | "ok" | "digital" | "untracked" | "other";
+type Tab = "all" | "sitting" | "out" | "low" | "reprint" | "ok" | "digital" | "untracked" | "other";
 const TAB_LABELS: [Tab, string][] = [
-  ["all", "Everything"], ["out", "Out of stock"], ["low", "Low stock"], ["reprint", "Reprint soon"], ["ok", "In stock"],
+  ["all", "Everything"], ["out", "Out of stock"], ["low", "Low stock"], ["reprint", "Reprint soon"], ["ok", "In stock"], ["sitting", "Not selling"],
   ["digital", "Digital"], ["untracked", "Not tracked"], ["other", "Box sets & gift cards"],
 ];
-const inTab = (r: InventoryRow, t: Tab) => t === "all" || (t === "other" ? r.status === "bundle" || r.status === "giftCard" : r.status === t);
+const inTab = (r: InventoryRow, t: Tab) => t === "all" || (t === "sitting" ? isSitting(r) : t === "other" ? r.status === "bundle" || r.status === "giftCard" : r.status === t);
 const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** In a tile, where cents say nothing. */
 const round = (n: number) => `${MONEY_SIGN}${Math.round(n).toLocaleString("en-US")}`;
@@ -138,8 +139,8 @@ function InventoryPage({ onEditBook }: InventoryProps) {
   const all = useMemo(() => everything.filter((r) => showHidden || (!r.archived && !r.draft)), [everything, showHidden]);
   const hiddenCount = everything.length - everything.filter((r) => !r.archived && !r.draft).length;
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { all: all.length, out: 0, low: 0, reprint: 0, ok: 0, digital: 0, untracked: 0, other: 0 };
-    all.forEach((r) => (["out", "low", "reprint", "ok", "digital", "untracked", "other"] as Tab[]).forEach((t) => { if (inTab(r, t)) c[t]++; }));
+    const c: Record<Tab, number> = { all: all.length, sitting: 0, out: 0, low: 0, reprint: 0, ok: 0, digital: 0, untracked: 0, other: 0 };
+    all.forEach((r) => (["sitting", "out", "low", "reprint", "ok", "digital", "untracked", "other"] as Tab[]).forEach((t) => { if (inTab(r, t)) c[t]++; }));
     return c;
   }, [all]);
   const rows = useMemo(() => {
@@ -374,12 +375,16 @@ function InventoryPage({ onEditBook }: InventoryProps) {
           value={costDrafts[r.bookId] ?? (costs[r.bookId] ? String(costs[r.bookId]) : "")} disabled={bulkSaving}
           onChange={(e) => setCostDrafts((d) => ({ ...d, [r.bookId]: e.target.value }))} />) : "" } as Column<InventoryRow>,
     ] : [
-      { key: "sold", header: "Sold (30d)", numeric: true, render: (r: InventoryRow) => r.sold30 } as Column<InventoryRow>,
-      { key: "cover", header: "Days of cover", numeric: true, render: (r: InventoryRow) => r.coverDays ?? "—" } as Column<InventoryRow>,
+      { key: "sold", header: "Sold in 30 days", numeric: true, render: (r: InventoryRow) => r.sold30 } as Column<InventoryRow>,
+      { key: "cover", header: "Should last", render: (r: InventoryRow) => <span className="iv-lasts">{lastsWords(r)}</span> } as Column<InventoryRow>,
       { key: "value", header: "Stock value", numeric: true, render: (r: InventoryRow) => r.kind === "stock" ? (
         <div>{money(r.value)}{costs[r.bookId] ? <div className="rp-hint">{money(r.stock * costs[r.bookId])} at cost</div> : null}</div>) : "—" } as Column<InventoryRow>,
-      { key: "history", header: "History", render: (r: InventoryRow) => (
-        <IconButton label={`Stock history for ${r.title}`} onClick={() => openHistory(r)}><History size={16} aria-hidden /></IconButton>) } as Column<InventoryRow>,
+      { key: "history", header: "", render: (r: InventoryRow) => (
+        <ActionMenu label={`More for ${rowName(r)}`} actions={[
+          { label: "Stock history", icon: <History size={16} aria-hidden />, onSelect: () => openHistory(r) },
+          ...(r.kind === "stock" && combinedAdmin() ? [{ label: "Order more", icon: <PackagePlus size={16} aria-hidden />, onSelect: () => { handOver("reorder", { title: r.title, edition: r.edition }); window.location.hash = "#reorder"; } }] : []),
+          ...(onEditBook ? [{ label: w("Open the book"), icon: <Pencil size={16} aria-hidden />, onSelect: () => onEditBook(r.book) }] : []),
+        ]} />) } as Column<InventoryRow>,
     ]),
   ];
 

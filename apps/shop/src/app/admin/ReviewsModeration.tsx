@@ -7,6 +7,8 @@ import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
 import { reviewsApi, type PhotoDecision, type Review } from "../lib/reviews";
 import { PENDING_PAGE, reviewQueueData, type QueueDoc } from "./reviewQueue";
+import { reviewReplies } from "./reviewReplies";
+import "./riso/popup.css";
 import { useShopWords } from "./shopWords";
 import { BlogComments } from "./BlogComments";
 import { ReviewDesk, ReviewThumb } from "./ReviewDesk";
@@ -353,6 +355,13 @@ function Queue() {
             ? <><SecondaryButton onClick={() => saveReply(false)}>Save reply</SecondaryButton><PrimaryButton onClick={() => saveReply(true)}>Save &amp; approve</PrimaryButton></>
             : <PrimaryButton onClick={() => saveReply(false)}>Save reply</PrimaryButton>}
         </>}>
+        {replying && (
+          <div className="rv-start">
+            <p><Stars rating={replying.rating} /> <strong>{replying.authorName}</strong></p>
+            {replying.body && <blockquote>{replying.body}</blockquote>}
+            <div className="rv-chips"><span>Start with</span>{reviewReplies(replying).map((r) => <button key={r.name} type="button" className="rp-pop-chip" onClick={() => setReplyText(r.body)}>{r.name}</button>)}</div>
+          </div>
+        )}
         <TextArea label="Your reply" rows={4} maxLength={1000} value={replyText} onChange={(e) => setReplyText(e.target.value)} />
       </Dialog>
 

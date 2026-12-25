@@ -29,6 +29,7 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { markPagesChanged } = require("./catalogVersion");
 const { noSuchPage, watchReads, worthWaiting } = require("./cardPages");
 const crypto = require("crypto");
+const { ownerMessages, readMessage } = require("./ownerMessage");
 const {
   cleanPlan, memberState, mayJoin, planPriceWords, hasPerks, cleanBoxAddress, MAX_PLANS, MAX_MEMBER_PERCENT, BOX_COUNTRIES,
   boxMonth, shopDayOfMonth, shopHour, dayOrdinal, getsBox, paidByCutoff, inStockWarning, boxShortfall, nextBoxMonth, mayPause,
@@ -186,6 +187,7 @@ function membershipActions({
   shopTax = async () => null,
   randomId = () => crypto.randomBytes(12).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 16).padEnd(8, "0"),
 }) {
+  const messages = ownerMessages({ db, sendEmail, emailBrand, shopName, escapeHtml, risoLayout, now });
   const plans = () => db.collection("membershipPlans");
   const members = () => db.collection("memberships");
   const accountUrl = (query = "") => siteLink(`/account/membership${query}`);
@@ -1061,6 +1063,22 @@ function membershipActions({
         const saved = await apply(id, await acc.subscriptions.endNow(m.subscription));
         await members().doc(id).set({ endedBy: adminUser.email || "admin" }, { merge: true });
         return res.status(200).json({ ok: true, member: adminMember(id, saved || m) });
+      }
+      if (op === "writeMember") {
+        // The owner's own words to one member (a payment that failed, a box question): ownerMessage.js.
+        const message = await readMessage(db, req.body);
+        if (message.problem) return fail(res, 400, message.problem);
+        const id = String(req.body?.id || "");
+        const snap = ID.test(id) ? await members().doc(id).get() : null;
+        if (!snap?.exists || snap.data().state === "pending") return fail(res, 404, "Unknown membership.");
+        const m = snap.data();
+        const about = m.plan?.name || m.gift?.plan || shopName() || "your membership";
+        const by = adminUser.email || "admin";
+        if (req.body?.test === true) {
+          await messages.test(by, message, about);
+          return res.status(200).json({ ok: true });
+        }
+        return res.status(200).json({ ok: true, ...(await messages.write([{ ref: members().doc(id), id, to: m.customer?.email, name: m.customer?.name, about, locale: m.locale, data: m }], message, { by })) });
       }
       if (op === "refresh") {
         const id = String(req.body?.id || "");

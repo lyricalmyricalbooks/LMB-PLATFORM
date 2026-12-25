@@ -57,8 +57,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   alerts: {
     intro: "Anything in your shop that needs you, most urgent first. When nothing does, it says All clear.",
     parts: [
-      { title: "The list", text: "Each alert says what's wrong and has a button that takes you straight to the fix.", at: ["All clear", "$.rp-alerts-page"] },
-      { title: "Hide an alert", text: "It hides on every device. An urgent one comes back the next day, others after a week, if still needed." },
+      { title: "The list", text: "What's wrong, the orders, emails or products behind it, and a button that takes you to the fix.", at: ["All clear", "$.rp-alerts-page"] },
+      { title: "Hide an alert", text: "It hides on every device, a day for urgent ones and a week for others. Show now brings it back sooner." },
+      { title: "What gets checked", text: "Payments, orders, stock, emails, backups and your website, and how each one is doing.", at: ["What gets checked"] },
       { title: "The count in the top bar", text: "The number beside the bell is how many alerts are waiting, on every page.", at: ["$.rp-alerts-pill"] },
     ],
   },
@@ -158,7 +159,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     books: "How many copies of each title you have, what's running low, and quick fixes to a count.",
     parts: [
       { title: "On hand", text: "The count right now. Use − and + to fix it, and say why.", at: ["On hand"] },
-      { title: "Days of cover", text: "How long stock lasts at the pace it sells.", at: ["Days of cover"] },
+      { title: "Should last", text: "How long stock lasts at the pace it sells.", at: ["Should last"] },
       { title: "Receive stock", text: "A delivery arrived? More › Receive stock adds it so the counts go up.", at: ["More"] },
       { title: "Count stock", text: "Walk the shelves and type what's there; we show what changed.", at: ["Count stock"] },
     ],
@@ -176,7 +177,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   discounts: {
     intro: "Codes and offers that take money off, now or between dates you pick.",
     parts: [
-      { title: "Your discounts", text: "Colour means it's working now; white means paused or ended. The right side counts how often it was used.", at: ["$.dt-list", "$.rp-page-body ul", "$.rp-page-body table", "Active"] },
+      { title: "Your discounts", text: "Colour means it's working now. Open one for the orders it brought in and its link.", at: ["$.dt-list", "$.rp-page-body ul", "$.rp-page-body table", "Active"] },
       { title: "New discount", text: "Make a code, an automatic offer, or free shipping.", at: ["New discount"] },
       { title: "The ⋯ menu", text: "Pause, copy, share or delete a discount.", at: ["⋯"] },
       { title: "Bring codes over", text: "Moving from another shop? Bring your codes with you. It's in More.", at: ["Bring codes over", "More"] },
@@ -194,7 +195,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Extra groups of products, like Staff picks or Gifts under $40. Each one gets its own page on your website.",
     parts: [
       { title: "New collection", text: "Name it, then add products and drag them into the order shoppers see.", at: ["New collection"] },
-      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["$.cv-list"] },
+      { title: "Your collections", text: "Click one to change its picture, words or products. Sort puts the best sellers first.", at: ["$.cvt-list"] },
       { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
     ],
   },

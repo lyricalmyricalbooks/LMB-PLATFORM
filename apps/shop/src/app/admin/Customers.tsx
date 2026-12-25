@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
@@ -8,12 +8,12 @@ import { groupNameProblem, matchingGroup, removeGroup, saveGroup, type CustomerG
 import { inGroup } from "../../shared/customerGroups";
 import { customerGroupsStore } from "./customerGroupsStore";
 import {
-  agoWords, buildCustomers, withMovedCustomers, withBookings, withInPerson, bookingsLine, clientCard, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS,
+  buildCustomers, withMovedCustomers, withBookings, withInPerson, consentOf, customerCountries, customerStats, customersToCsv, parseTags, SEGMENT_LABELS,
   type Consent, type CustomerRow, type CustomerSegment, type InPersonBuying, type StockroomBuyer,
 } from "./customerInsights";
 import {
-  ActionMenu, DataTable, PageActions, Dialog, EmptyState, ErrorState, LoadingState, Pagination, PrimaryButton, SearchField,
-  SecondaryButton, StatusBadge, TabPanel, Tabs, TextArea, TextField, useConfirm,
+  ActionMenu, PageActions, PageHead, Dialog, EmptyState, ErrorState, GhostButton, LoadingState, Pagination, PrimaryButton, SearchField,
+  SecondaryButton, TextField, useConfirm,
 } from "./riso/components";
 import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, Photo, RowBar } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
@@ -25,19 +25,14 @@ import "./customers.css";
 import { MONEY_SIGN } from "./moneySign";
 import { combinedAdmin } from "./combined";
 import { bookingsAdmin, readBookingsBetween, useBookingsOn, type Booking, type PackRow } from "./bookingsApi";
-import { cardText, moneyText, paymentText, timeText } from "./bookingsView";
+import { moneyText } from "./bookingsView";
 import type { BookAgain } from "./BookingWindows";
 import { useShopSells } from "./shopWords";
 import { sellsServices } from "../../shared/shopSells";
-import { SHOP_CURRENCY } from "./moneySign";
-import "./clientCard.css";
-import { ClientFormFacts } from "./clientForm";
-import { ClientVisits } from "./ClientVisits.tsx";
-import { ClientPoints } from "./ClientPoints.tsx";
-import { ClientFiles } from "./ClientFiles.tsx";
 import { emailHash } from "./emailHash";
-import { dayOf } from "../../shared/bookingTimes";
-import { shopTimeZone } from "../../shared/shopTimeZone";
+import type { CustomerNote } from "./customers/CustomerNotes";
+import { CustomerPage } from "./customers/CustomerPage";
+import { TagDialog } from "./customers/TagDialog";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // Opened rarely, so it loads only when asked for (plan 3.1).
@@ -48,16 +43,6 @@ const PAGE_SIZE = 25;
 type Sort = "spent" | "orders" | "recent" | "name";
 const SORTS: Record<Sort, string> = { spent: "Most spent", orders: "Most orders", recent: "Most recent", name: "Name A to Z" };
 type Note = { note: string; tags: string[]; phone?: string };
-type Draft = { note: string; tags: string; phone: string; loaded: boolean };
-/** Sub tabs of one customer's window. Ids are prefixed: `Tabs` renders `id="rp-tab-<id>"` and the segment tabs use plain ids. */
-export type CustomerTab = "cust-summary" | "cust-orders" | "cust-bookings" | "cust-notes";
-const ZONE = shopTimeZone();
-/** "Fri, Nov 21", with the year when it isn't this year's, in the shop's own time zone. */
-const bookingDay = (iso: string) => {
-  const day = dayOf(Date.parse(iso), ZONE);
-  const sameYear = day.slice(0, 4) === dayOf(Date.now(), ZONE).slice(0, 4);
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
-};
 /** How far back and ahead the Customers page reads bookings: a year back, six months ahead. */
 const BOOKINGS_BACK_DAYS = 365, BOOKINGS_AHEAD_DAYS = 183;
 const shortDate = (at: number | string) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -76,8 +61,13 @@ function inPersonLine(p: InPersonBuying): string {
   return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, [...new Set(p.channels.map(channelWords))].join(", ")].filter(Boolean).join(" · ") + ".";
 }
 
-/** `withAccount`: opened from Settings › Customer accounts (`#customers?has=account`), on the people who have one. */
-export function Customers({ initialQuery, withAccount: startWithAccount = false }: { initialQuery?: string; withAccount?: boolean } = {}) {
+export function Customers({ initialQuery, withAccount: startWithAccount = false, openKey = null, onOpen, onOpenOrder, shopName = "" }: {
+  initialQuery?: string;
+  /** Opened from Settings › Customer accounts (`#customers?has=account`), on the people who have one. */
+  withAccount?: boolean;
+  /** Whose page is open: their email in small letters (`#customers/<email>`), or null for the list. */
+  openKey?: string | null; onOpen: (key: string | null) => void; onOpenOrder: (id: string) => void; shopName?: string;
+}) {
   const phone = usePhone();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,8 +82,10 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
   const [accounts, setAccounts] = useState<Set<string> | null>(null);
   const [onlyAccounts, setOnlyAccounts] = useState(startWithAccount);
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<CustomerRow | null>(null);
-  const [detailTab, setDetailTab] = useState<CustomerTab>("cust-summary");
+  // People ticked on the list, by key. On a phone the boxes show only while picking.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picking, setPicking] = useState(false);
+  const [tagging, setTagging] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [consent, setConsent] = useState<{ subscribed: Set<string>; optedOutHashes: Set<string> | null } | null>(null);
@@ -101,10 +93,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
   const [notes, setNotes] = useState<Map<string, Note>>(new Map());
   // The stored notes as read, for the customers brought over who haven't ordered here yet.
   const [noteRows, setNoteRows] = useState<{ email?: string; name?: string; place?: string; note?: string }[]>([]);
-  // loaded: the stored note for this customer was read, so saving can't replace it with blanks.
-  const [draft, setDraft] = useState<Draft | null>(null);
   const [notesState, setNotesState] = useState<"loading" | "ok" | "failed">("loading");
-  const [savingNote, setSavingNote] = useState(false);
   const [ask, confirmNode] = useConfirm();
   const w = useShopWords();
   // Saved groups: the filters below under a name (customerGroups.ts), kept on the shop's account.
@@ -230,9 +219,11 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
   };
   const clearFilters = () => { setSeg("all"); setQ(""); setConsentFilter("all"); setTagFilter(""); setCountry(""); setOnlyAccounts(false); };
 
+  // The ticked people, or everyone the filters show.
+  const exporting = picked.size ? all.filter((c) => picked.has(c.key)) : rows;
   const exportCsv = () => {
-    if (!rows.length) return toast.error("Nothing to export");
-    const blob = new Blob([customersToCsv(rows, consentFor, (c) => noteFor(c)?.tags || [])], { type: "text/csv;charset=utf-8" });
+    if (!exporting.length) return toast.error("Nothing to export");
+    const blob = new Blob([customersToCsv(exporting, consentFor, (c) => noteFor(c)?.tags || [])], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
@@ -240,43 +231,42 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
     setExportOpen(false);
   };
 
-  const notesReadyFor = (c: CustomerRow) => notesState === "ok" && hashes.has(c.key);
-  const openCustomer = (c: CustomerRow) => {
-    if (open?.key !== c.key) setDetailTab("cust-summary");
-    setOpen(c);
-    const n = noteFor(c);
-    setDraft({ note: n?.note || "", tags: (n?.tags || []).join(", "), phone: n?.phone || "", loaded: notesReadyFor(c) });
+  // A customer opens on a page of their own (customers/CustomerPage.tsx). Someone only just added by a new order or
+  // booking isn't on the list yet, so the page says so instead of staying blank.
+  const openCustomer = (c: CustomerRow) => onOpen(c.key);
+  const one = openKey ? all.find((c) => c.key === openKey.trim().toLowerCase()) || null : null;
+  const storedNote = useMemo((): CustomerNote | null => {
+    if (!one || notesState !== "ok" || !hashes.has(one.key)) return null;
+    const n = noteFor(one);
+    return { note: n?.note || "", tags: n?.tags || [], phone: n?.phone || "" };
+  }, [one, notesState, hashes, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keepNote = async (c: CustomerRow, next: CustomerNote) => {
+    const id = hashes.get(c.key) || await emailHash(c.key);
+    const data = { email: c.key, note: next.note.slice(0, 5000), tags: next.tags, phone: next.phone.trim().slice(0, 40) };
+    await adminApi.saveCustomerNote(id, data);
+    setNotes((m) => new Map(m).set(id, { note: data.note, tags: data.tags, phone: data.phone }));
   };
-  // Notes (or the customer's id) arrived after the panel opened: show the stored note before allowing a save.
-  useEffect(() => {
-    if (!open || !draft || draft.loaded || !notesReadyFor(open)) return;
-    const n = noteFor(open);
-    setDraft({ note: n?.note || "", tags: (n?.tags || []).join(", "), phone: n?.phone || "", loaded: true });
-  }, [open, draft, notesState, hashes, notes]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Closing with an unsaved note asks first, so typed notes are never dropped by accident.
-  const noteChanged = () => {
-    if (!open || !draft || !draft.loaded) return false;
-    const n = noteFor(open);
-    return draft.note !== (n?.note || "") || parseTags(draft.tags).join(",") !== (n?.tags || []).join(",") || draft.phone.trim() !== (n?.phone || "");
-  };
-  const closeCustomer = async () => {
-    if (noteChanged() && !(await ask({ title: "Discard your note changes?", message: w("The private note or tags for this customer have changes that aren't saved."), confirmLabel: "Discard changes" }))) return false;
-    setOpen(null);
-    return true;
-  };
-  // Book again: the client window closes (asking first about an unsaved note) and the New booking window opens filled in.
-  const startBookAgain = async (again: BookAgain) => { if (await closeCustomer()) setBookAgain(again); };
-  const saveNote = async () => {
-    if (!open || !draft || !draft.loaded) return;
-    const id = hashes.get(open.key) || await emailHash(open.key);
-    const data = { email: open.key, note: draft.note.slice(0, 5000), tags: parseTags(draft.tags), phone: draft.phone.trim().slice(0, 40) };
-    setSavingNote(true);
-    try {
-      await adminApi.saveCustomerNote(id, data);
-      setNotes((m) => new Map(m).set(id, { note: data.note, tags: data.tags, phone: data.phone }));
-      toast.success("Note saved");
-    } catch (e) { console.error(e); toast.error("Couldn't save the note — nothing was changed."); }
-    finally { setSavingNote(false); }
+
+  const pickedRows = all.filter((c) => picked.has(c.key));
+  const pick = (keys: string[], on: boolean) => setPicked((s) => { const n = new Set(s); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
+  /** One tag on, or off, everyone ticked. Each person's own note stays as it is. */
+  const tagPicked = async (tag: string, on: boolean, group: boolean) => {
+    const changes = pickedRows.map((c) => {
+      const n = noteFor(c), have = n?.tags || [];
+      const has = have.some((t) => t.toLowerCase() === tag.toLowerCase());
+      if (has === on) return null;
+      return { c, next: { note: n?.note || "", phone: n?.phone || "", tags: on ? parseTags([...have, tag].join(",")) : have.filter((t) => t.toLowerCase() !== tag.toLowerCase()) } };
+    }).filter((x) => x !== null);
+    let failed = 0;
+    for (let i = 0; i < changes.length; i += 20) {
+      const done = await Promise.allSettled(changes.slice(i, i + 20).map((x) => keepNote(x.c, x.next)));
+      failed += done.filter((r) => r.status === "rejected").length;
+    }
+    if (failed) { toast.error(`${failed} of ${pickedRows.length} couldn't be changed. Try again.`); return false; }
+    const people = pickedRows.length === 1 ? "1 customer" : `${pickedRows.length} customers`;
+    if (!on || !group) { toast.success(on ? `Tagged ${people}` : `Took the tag off ${people}`); return true; }
+    const filters: GroupFilters = { seg: "all", q: "", consent: "all", tag, country: "", sort: "spent" };
+    return storeGroups(saveGroup(groups, tag, filters, () => crypto.randomUUID().slice(0, 12)), `Tagged ${people} and kept them as the group “${tag}”`);
   };
 
   const photoOf = usePhotoFinder();
@@ -290,12 +280,31 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
   if (loading) return <LoadingState label="Loading customers…" />;
   if (failed) return <ErrorState title="Customers could not be loaded" onRetry={() => load(true)} />;
 
+  if (openKey) {
+    return (
+      <>
+        {one ? (
+          <CustomerPage key={one.key} customer={one} onBack={() => onOpen(null)} onOpenOrder={onOpenOrder} shopName={shopName} group={segLabel(one.segment)} consent={consentFor(one)} hasAccount={hasAccount(one)}
+            note={storedNote} notesState={notesState} onRetryNotes={loadNotes} onSaveNote={(next) => keepNote(one, next)} knownTags={allTags} photoOf={photoOf}
+            inPerson={one.inPerson ? inPersonLine(one.inPerson) : undefined} bookingsOn={bookingsOn} services={servicesShop} packs={packs} onBook={setBookAgain} />
+        ) : (
+          <>
+            <PageHead title={openKey} back={{ label: w("Customers"), onClick: () => onOpen(null) }} />
+            <EmptyState sketch="rows" title="Not on your list yet" description="People join this list with their first paid order or booking." action={<SecondaryButton onClick={() => onOpen(null)}>See everyone</SecondaryButton>} />
+          </>
+        )}
+        {bookAgain && <Suspense fallback={null}><BookAgainDialog initial={bookAgain} onClose={() => setBookAgain(null)} onBooked={() => setBookingsRead((n) => n + 1)} /></Suspense>}
+      </>
+    );
+  }
+
   return (
     <div className="rp-stack">
       {/* Calmer admin (4 December 2026): one More menu by the title; the tiles are the segment filters (no tab row repeating
           their counts); one toolbar with search, one Filter menu and the sort. */}
       <PageActions>
         <MoreMenu actions={[
+          phone && all.length > 0 && { label: picking ? "Stop picking" : "Pick several", onSelect: () => { setPicking(!picking); setPicked(new Set()); } },
           { label: "Export CSV", onSelect: () => setExportOpen(true) },
           { label: w("Bring customers over"), onSelect: () => setMoveOpen(true) },
         ]} />
@@ -351,15 +360,28 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
         ]} />
         <ActionMenu label="Sort customers" text={phone ? "Sort" : SORTS[sort]} actions={(Object.keys(SORTS) as Sort[]).map((id) => ({ label: SORTS[id], checked: sort === id, onSelect: () => setSort(id) }))} />
       </>}>
+        {picked.size > 0 && (
+          <div className="rp-cust-bulk" role="region" aria-label="Customers you ticked">
+            <strong>{picked.size} ticked</strong>
+            {picked.size < rows.length && <button type="button" className="rp-cust-all" onClick={() => pick(rows.map((c) => c.key), true)}>Tick all {rows.length}</button>}
+            <span>
+              <PrimaryButton size="sm" disabled={notesState !== "ok"} onClick={() => setTagging(true)}>Tag them</PrimaryButton>
+              <SecondaryButton size="sm" onClick={() => { void copyText(pickedRows.map((c) => c.email).join(", "), picked.size === 1 ? "Email address" : "Email addresses"); }}>Copy emails</SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => setExportOpen(true)}>Export</SecondaryButton>
+              <GhostButton size="sm" onClick={() => setPicked(new Set())}>Clear</GhostButton>
+            </span>
+          </div>
+        )}
         {pageRows.length ? (
-          <table className="rp-listtable rp-cust-table">
+          <table className="rp-listtable rp-cust-table" data-picking={picking || undefined}>
             <caption className="rp-sr-only">Customers</caption>
-            <thead className="rp-sr-only"><tr><th scope="col">Initials</th><th scope="col">Customer</th><th scope="col">Orders</th><th scope="col">Share of the most spent</th><th scope="col">Spent</th><th scope="col">Last order</th></tr></thead>
+            <thead className="rp-sr-only"><tr><th scope="col">Tick</th><th scope="col">Initials</th><th scope="col">Customer</th><th scope="col">Orders</th><th scope="col">Share of the most spent</th><th scope="col">Spent</th><th scope="col">Last order</th></tr></thead>
             <tbody>
               {pageRows.map((c) => {
                 const bought = c.lastOrderAt ? lastBought(c) : null;
                 return (
                   <tr key={c.key} data-open="" onClick={() => openCustomer(c)}>
+                    <td className="rp-cust-tick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Tick ${c.name || c.email}`} checked={picked.has(c.key)} onChange={(e) => pick([c.key], e.target.checked)} /></td>
                     <td className="rp-cust-who"><Initials name={c.name || c.email} /></td>
                     <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openCustomer(c); }} aria-label={`View ${c.name || c.email}`}>{c.name || c.email || "No name"}</button>
                       <span className="rp-row-sub"><span className="rp-narrow">{boughtWords(c)}{under(c) ? ", " : ""}</span>{under(c)}</span></td>
@@ -396,244 +418,15 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false 
       {bookAgain && <Suspense fallback={null}><BookAgainDialog initial={bookAgain} onClose={() => setBookAgain(null)} onBooked={() => setBookingsRead((n) => n + 1)} /></Suspense>}
       {moveOpen && <Suspense fallback={null}><CustomerMoveDialog services={servicesShop} onClose={() => setMoveOpen(false)} onDone={() => { loadNotes(); adminApi.getMarketingConsent().then(setConsent).catch(() => {}); }} /></Suspense>}
       <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Export customers"
-        description={`${rows.length} customer${rows.length === 1 ? "" : "s"} in the current view.`}
+        description={`${exporting.length} customer${exporting.length === 1 ? "" : "s"}${picked.size ? " you ticked" : " in the current view"}.`}
         footer={<><SecondaryButton onClick={() => setExportOpen(false)}>Cancel</SecondaryButton><PrimaryButton onClick={exportCsv}>Download CSV</PrimaryButton></>}>
         <p>The file includes a <strong>Consented to marketing</strong> column. Only email marketing (newsletters, offers) to customers marked <strong>Yes</strong> — buying from you is not consent to marketing under Canada's anti-spam law (CASL).</p>
         {!consent && <p className="rp-hint">Newsletter sign-ups couldn't be read, so every customer shows No.</p>}
       </Dialog>
 
-      {open && (
-        <Dialog open size="lg" title={open.name || open.email} mark={{ node: <Initials name={open.name || open.email} size={48} /> }} description={`${open.email} · ${segLabel(open.segment)}${hasAccount(open) ? " · Has an account" : ""} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
-          <CustomerDetail customer={open} tab={detailTab} onTab={setDetailTab} draft={draft} onDraft={setDraft}
-            notesState={notesState} onRetryNotes={loadNotes} savingNote={savingNote} onSaveNote={saveNote} knownTags={allTags} onOpenOrder={() => setOpen(null)} showBookings={bookingsOn}
-            packs={packs} services={servicesShop} onBookAgain={(again) => { void startBookAgain(again); }} />
-        </Dialog>
-      )}
+      {tagging && <TagDialog people={pickedRows.length} known={allTags} worn={[...new Set(pickedRows.flatMap((c) => noteFor(c)?.tags || []))]} onClose={() => setTagging(false)}
+        onSave={async (tag, on, group) => { const ok = await tagPicked(tag, on, group); if (ok) { setTagging(false); setPicked(new Set()); setPicking(false); } return ok; }} />}
       {confirmNode}
     </div>
-  );
-}
-
-/** One customer's window: Summary (with the client card when they booked) · Orders · Bookings · Notes & tags. */
-export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesState, onRetryNotes, savingNote, onSaveNote, knownTags = [], onOpenOrder, showBookings = false, packs = [], services = false, onBookAgain }: {
-  customer: CustomerRow; tab: CustomerTab; onTab: (t: CustomerTab) => void;
-  draft: Draft | null; onDraft: (d: Draft) => void; notesState: "loading" | "ok" | "failed"; onRetryNotes: () => void;
-  savingNote: boolean; onSaveNote: () => void; knownTags?: string[]; onOpenOrder: () => void;
-  /** The shop has Bookings: a Bookings tab lists theirs. */
-  showBookings?: boolean;
-  /** Packs of visits sold (all clients'), for the client card's Packs left. */
-  packs?: PackRow[];
-  /** A services shop: the client card leads the Summary, and notes are the team's. */
-  services?: boolean;
-  onBookAgain?: (again: BookAgain) => void;
-}) {
-  const booked = c.bookings || [];
-  const card = useMemo(() => clientCard(booked, packs, c.key, Date.now()), [booked, packs, c.key]);
-  const phone = draft?.phone || card.phone;
-  const hasCard = booked.length > 0 || (services && showBookings);
-  const bookedLine = bookingsLine(booked, Date.now(), bookingDay);
-  const w = useShopWords();
-  return (
-    <div className="rp-stack">
-      <Tabs variant="page" label="Customer details" value={tab} onChange={onTab}
-        tabs={[
-          { id: "cust-summary", label: "Summary" },
-          { id: "cust-orders", label: "Orders", count: c.orders.length },
-          ...(showBookings || booked.length ? [{ id: "cust-bookings" as const, label: "Bookings", count: booked.length }] : []),
-          { id: "cust-notes", label: services ? "Private notes" : "Notes & tags" },
-        ]} />
-      <TabPanel tabId="cust-summary" active={tab === "cust-summary"}>
-        <div className="rp-stack">
-          {hasCard && <ClientCardView card={card} phone={phone} email={c.email} again={card.again && onBookAgain ? () => onBookAgain({ ...card.again!, name: c.name, email: c.email, phone }) : undefined}
-            bookFirst={!card.again && onBookAgain ? () => onBookAgain({ serviceId: "", staffId: "", name: c.name, email: c.email, phone }) : undefined} />}
-          {hasCard && services && <ClientPoints email={c.key} />}
-          {hasCard && services && <ClientVisits email={c.key} />}
-          {hasCard && services && <ClientFiles email={c.key} />}
-          {(!services || c.orderCount > 0 || !hasCard) && (
-            <>
-              {c.inPerson && (
-                <p className="rp-hint" style={{ margin: 0 }} data-in-person="">
-                  {c.segment === "in-person" ? "Bought in person, with no website order yet: " : "Also bought in person: "}
-                  {inPersonLine(c.inPerson)}
-                </p>
-              )}
-              {(c.segment === "moved" || c.segment === "booked") && (
-                <p className="rp-hint" style={{ margin: 0 }}>
-                  {c.segment === "moved"
-                    ? services ? "Brought over from your old booking tool. Their visits there are in Private notes." : "Brought over from your old shop, with no order here yet. What they bought there is in Notes & tags."
-                    : "Booked a time with you, with no order here yet."}
-                </p>
-              )}
-              <div className="cc-tiles" aria-label="Customer summary">
-                <div className="cc-tile">
-                  <p className="cc-kicker">Orders</p>
-                  <p className="cc-value">{c.orderCount}</p>
-                  <p className="cc-foot">{c.firstOrderAt ? `First ${shortDate(c.firstOrderAt)}` : "None yet"}</p>
-                </div>
-                <div className="cc-tile" data-money>
-                  <p className="cc-kicker">Lifetime spent</p>
-                  <p className="cc-value">{money(c.totalSpent)}</p>
-                  <p className="cc-foot">After refunds</p>
-                </div>
-                <div className="cc-tile">
-                  <p className="cc-kicker">Avg order</p>
-                  <p className="cc-value">{c.orderCount ? money(c.avgOrder) : "—"}</p>
-                  <p className="cc-foot">{[c.city, c.country].filter(Boolean).join(", ") || "No location yet"}</p>
-                </div>
-                <div className="cc-tile">
-                  <p className="cc-kicker">Last order</p>
-                  <p className="cc-value">{c.lastOrderAt ? shortDate(c.lastOrderAt) : "—"}</p>
-                  <p className="cc-foot">{c.lastOrderAt ? agoWords(c.daysSinceLast) : (showBookings || booked.length > 0) && !hasCard ? (bookedLine || "No bookings yet") : "No orders yet"}</p>
-                </div>
-              </div>
-              {draft?.tags && parseTags(draft.tags).length > 0 && (
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} aria-label="Customer tags">
-                  <span className="rp-hint">Tags:</span>
-                  {parseTags(draft.tags).map((t) => (
-                    <StatusBadge key={t} tone="neutral" glyph={false}>{t}</StatusBadge>
-                  ))}
-                </div>
-              )}
-              {c.orders.length > 0 && (
-                <div className="rp-stack" style={{ gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                    <span className="rp-label">Recent orders</span>
-                    {c.orders.length > 3 && (
-                      <button type="button" className="rp-link" onClick={() => onTab("cust-orders")}>
-                        See all {c.orders.length} orders
-                      </button>
-                    )}
-                  </div>
-                  <ul className="rp-list" style={{ margin: 0 }}>
-                    {c.orders.slice(0, 3).map((o: any) => (
-                      <li key={o.id} className="rp-list-row" style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0" }}>
-                        <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a>
-                        <span className="rp-hint">{shortDate(o.createdAt)} · <strong>{money(Number(o.total) || 0)}</strong></span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </>
-          )}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a className="rp-btn rp-btn-secondary" href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`}>{w("Email customer")}</a>
-            {phone && <a className="rp-btn rp-btn-secondary" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>Call</a>}
-            <SecondaryButton onClick={() => { void copyText(c.email, "Email address"); }}>Copy email</SecondaryButton>
-          </div>
-        </div>
-      </TabPanel>
-      <TabPanel tabId="cust-orders" active={tab === "cust-orders"}>
-        <DataTable caption="Order history" rowKey={(o) => o.id}
-          rows={c.orders}
-          columns={[
-            { key: "id", header: "Order", render: (o: any) => <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a> },
-            { key: "date", header: "Date", render: (o: any) => shortDate(o.createdAt) },
-            { key: "status", header: "Payment", phone: "act", render: (o: any) => o.paymentStatus === "refunded" ? <StatusBadge tone="warning">Refunded</StatusBadge> : <StatusBadge tone="success">Paid</StatusBadge> },
-            { key: "items", header: "Copies", numeric: true, render: (o: any) => copiesOf(o) },
-            { key: "total", header: "Total", numeric: true, render: (o: any) => money(Number(o.total) || 0) },
-          ]} />
-      </TabPanel>
-      {(showBookings || booked.length > 0) && (
-        <TabPanel tabId="cust-bookings" active={tab === "cust-bookings"}>
-          <DataTable caption="Bookings" rowKey={(b) => b.id} rows={booked} stackOnPhone
-            empty={<EmptyState inline title="No bookings" description="Their times with you show here, from a year back to six months ahead." />}
-            columns={[
-              { key: "when", header: "When", lead: true, render: (b: Booking) => <span style={{ whiteSpace: "nowrap" }}>{bookingDay(b.start)} · {timeText(b.start, ZONE)}</span> },
-              { key: "service", header: "Service", render: (b: Booking) => b.serviceName },
-              { key: "status", header: "Status", render: (b: Booking) => b.status === "cancelled" ? <StatusBadge tone="neutral">Cancelled</StatusBadge>
-                : b.noShow ? <StatusBadge tone="danger">No-show</StatusBadge>
-                : b.status === "held" ? <StatusBadge tone="warning">Paying now</StatusBadge>
-                : Date.parse(b.end) > Date.now() ? <StatusBadge tone="info">Coming up</StatusBadge> : <StatusBadge tone="success">Done</StatusBadge> },
-              { key: "pay", header: "Payment", render: (b: Booking) => paymentText(b) },
-            ]} />
-          <p className="rp-hint" style={{ margin: "12px 0 0" }}><a href="#bookings" onClick={onOpenOrder}>Open Bookings</a> to move, cancel or add a booking.</p>
-        </TabPanel>
-      )}
-      <TabPanel tabId="cust-notes" active={tab === "cust-notes"}>
-        {draft && (
-          <div className="rp-stack">
-            <TextArea label={services ? "Private notes" : "Private note"} rows={services ? 6 : undefined}
-              hint={services ? "For you and your team: colour formulas, session notes, what they like. Clients never see it. Ctrl (or ⌘) + Enter saves." : w("Only you can see this. Never shown to the customer. Ctrl (or ⌘) + Enter saves.")} value={draft.note} maxLength={5000}
-              onChange={(e) => onDraft({ ...draft, note: e.target.value })}
-              onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && draft.loaded && !savingNote) { e.preventDefault(); onSaveNote(); } }} />
-            <TextField label="Tags" hint={services ? "Separate with commas, e.g. regular, sensitive scalp, mornings only" : w("Separate with commas, e.g. wholesale, author, festival")} value={draft.tags}
-              onChange={(e) => onDraft({ ...draft, tags: e.target.value })} />
-            {(services || showBookings || !!draft.phone) && (
-              <TextField label="Phone" type="tel" autoComplete="off" maxLength={40} value={draft.phone} hint={!draft.phone && card.phone ? `From their bookings: ${card.phone}` : undefined}
-                onChange={(e) => onDraft({ ...draft, phone: e.target.value })} />
-            )}
-            {(() => {
-              const have = parseTags(draft.tags).map((t) => t.toLowerCase());
-              const suggestions = knownTags.filter((t) => !have.includes(t.toLowerCase())).slice(0, 12);
-              if (!suggestions.length) return null;
-              return (
-                <div role="group" aria-label="Tags you've used before" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                  <span className="rp-hint">Used before:</span>
-                  {suggestions.map((t) => (
-                    <SecondaryButton key={t} size="sm" onClick={() => onDraft({ ...draft, tags: [...parseTags(draft.tags), t].join(", ") })}>+ {t}</SecondaryButton>
-                  ))}
-                </div>
-              );
-            })()}
-            {!draft.loaded && (
-              <p className="rp-hint" role="status" style={{ margin: 0 }}>
-                {notesState === "failed"
-                  ? <>Saved notes couldn't be loaded, so saving is off (it would replace this customer's stored note and tags).{" "}
-                      <button type="button" className="rp-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", color: "inherit", font: "inherit" }} onClick={onRetryNotes}>Try again</button></>
-                  : "Loading the saved note…"}
-              </p>
-            )}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <PrimaryButton onClick={onSaveNote} disabled={savingNote || !draft.loaded}>{savingNote ? "Saving…" : "Save note"}</PrimaryButton>
-            </div>
-          </div>
-        )}
-      </TabPanel>
-    </div>
-  );
-}
-
-/**
- * The client card (services plan, phase 5): visits, what they spent on bookings, missed visits and the next one, then
- * the phone, saved card, packs left and their latest answers, with Book again (the last service and person).
- */
-function ClientCardView({ card, phone, email, again, bookFirst }: { card: ReturnType<typeof clientCard>; phone: string; email: string; again?: () => void; bookFirst?: () => void }) {
-  const currency = card.currency || SHOP_CURRENCY;
-  const tile = (label: string, value: React.ReactNode, foot: React.ReactNode, flag?: "next" | "warn") => (
-    <div className="cc-tile" data-next={flag === "next" || undefined} data-warn={flag === "warn" || undefined}>
-      <p className="cc-kicker">{label}</p><p className="cc-value">{value}</p><p className="cc-foot">{foot}</p>
-    </div>
-  );
-  return (
-    <section className="cc" aria-label="Client card">
-      <div className="cc-tiles">
-        {tile("Visits", card.visits, card.lastVisit ? `Last ${bookingDay(card.lastVisit)}` : "None yet")}
-        {tile("Spent", moneyText(card.spentMinor, currency), "On bookings, after refunds")}
-        {tile("No-shows", card.noShows, card.cancelled ? `${card.cancelled} cancelled` : "None cancelled", card.noShows ? "warn" : undefined)}
-        {tile("Next visit", card.next ? bookingDay(card.next.start) : "Not booked",
-          card.next ? `${timeText(card.next.start, ZONE)} · ${card.next.serviceName}${card.next.staffName ? ` with ${card.next.staffName}` : ""}` : "Nothing coming up", "next")}
-      </div>
-      <dl className="cc-facts">
-        <dt>Phone</dt><dd>{phone || "Not given"}</dd>
-        <ClientFormFacts email={email} />
-        <dt>Saved card</dt><dd>{card.card ? cardText(card.card) : "None"}</dd>
-        <dt>Packs left</dt><dd>{card.packs.length
-          ? card.packs.map((p) => `${p.serviceName}: ${p.left} of ${p.visits} visits${p.expiresOn ? `, until ${bookingDay(`${p.expiresOn}T12:00:00Z`)}` : ""}`).join(" · ")
-          : "None"}</dd>
-        {card.answers && <>
-          <dt>Their answers</dt>
-          <dd>
-            <span className="cc-answer-when">{card.answers.serviceName} · {bookingDay(card.answers.start)}</span>
-            {card.answers.list.map((a) => <span key={a.label} className="cc-answer"><strong>{/[?:.!]$/.test(a.label.trim()) ? a.label.trim() : `${a.label.trim()}:`}</strong> {a.answer}</span>)}
-          </dd>
-        </>}
-      </dl>
-      {(again || bookFirst) && (
-        <div className="cc-actions">
-          <PrimaryButton onClick={again || bookFirst}>{again ? "Book again" : "Book a visit"}</PrimaryButton>
-        </div>
-      )}
-    </section>
   );
 }

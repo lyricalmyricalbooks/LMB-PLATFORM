@@ -12,7 +12,7 @@
 .col-photo-now img { width: 160px; height: 100px; object-fit: cover; border-radius: var(--rp-radius, 10px); border: var(--rp-hair) solid var(--rp-divider); }
 .col-toggle-hint { margin: 6px 0 0; }
 
-.col-items { list-style: none; margin: 0; padding: 0; }
+.col-items { list-style: none; margin: 0; padding: 0 0 8px; }
 .col-item { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 10px 20px; border-top: var(--rp-hair) solid var(--rp-divider); background: var(--rp-surface); cursor: grab; }
 .col-item:first-child { border-top: 0; }
@@ -87,3 +87,13 @@
 .nc-page > span { font-size: 13px; color: var(--rp-text-muted); }
 .nc-shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .nc-shelf .rp-photo, .nc-shelf i { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background-color: var(--rp-surface-2); }
+
+/* Where one product goes (CollectionsPage.tsx, PlaceProduct). */
+.col-place { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.col-place button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px 10px 18px; border: 0; border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.col-place button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.col-place button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.col-place button > span { min-width: 0; }
+.col-place button > span > * { display: block; overflow-wrap: anywhere; }
+.col-place strong { font-size: 15px; font-weight: 600; }
+.col-place i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--rp-surface); color: var(--rp-text); }

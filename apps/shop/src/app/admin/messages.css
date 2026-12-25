@@ -23,7 +23,11 @@
 .rp .ms-from { margin: 10px 0 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .ms-acts { display: flex; flex: none; align-items: center; gap: 4px; }
 .rp:not(.studio-editor) .ms-acts .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
-.ms-panel { margin-top: 18px; padding-left: 60px; }
+.ms-panel { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; margin-top: 18px; padding-left: 60px; }
+.ms-answer { display: grid; gap: 12px; min-width: 0; }
+.ms-answer > .ms-write { margin-top: 0; }
+.ms-who-card { min-width: 0; padding: 18px 20px; border-radius: 20px; background: var(--rp-surface-2); }
+@media (max-width: 1100px) { .ms-panel { grid-template-columns: minmax(0, 1fr); } }
 .ms-reply { max-width: 68ch; padding: 14px 18px; border-radius: 16px; background: var(--rp-surface-2); }
 @media (max-width: 767px) {
   .ms-list > li { padding: 16px 8px 16px 14px; }
@@ -34,3 +38,12 @@
   .ms-first { flex-wrap: wrap; }
   .ms-pick { padding-inline: 14px; }
 }
+/* Writing a reply (messages/ReplyBox.tsx): ready-made words above it, on Messages and on a customer's page. */
+.ms-write { display: grid; gap: 12px; margin-top: 12px; min-width: 0; }
+.ms-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.ms-ready > span { margin-right: 4px; }
+.ms-ready .rp-pop-chip { min-height: 34px; padding: 0 13px; background: var(--rp-surface-2); }
+.ms-ready .rp-pop-chip:hover { background: var(--rp-surface-inset); box-shadow: none; }
+.ms-ready .rp-pop-chip:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.ms-send { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp:not(.studio-editor) .ms-send .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }

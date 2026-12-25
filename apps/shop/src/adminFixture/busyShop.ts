@@ -78,7 +78,12 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
   const o: any = {
     id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, 9 + (i % 9)), paidAt: state === "unpaid" ? null : at(ago, 9 + (i % 9)),
     status: state === "unpaid" ? "pending" : sent ? "shipped" : "paid", paymentStatus: state === "unpaid" ? "pending" : state === "refunded" ? "refunded" : "paid",
-    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shippingCost: 9, total: subtotal + 9, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    activity: state === "unpaid" ? [] : [
+      { type: "event", message: "Paid by card", createdAt: at(ago, 9 + (i % 9)) },
+      ...(sent ? [{ type: "event", message: "Packed", createdAt: at(Math.max(0, ago - 1), 10) }, { type: "event", message: "Handed to the carrier, tracking emailed", createdAt: at(Math.max(0, ago - 1), 15) }] : state === "label" ? [{ type: "event", message: "Packed", createdAt: at(1) }, { type: "note", message: "Asked for no plastic, used paper tape.", createdAt: at(1, 16) }] : []),
+      ...(state === "done" ? [{ type: "event", message: "Delivered", createdAt: at(Math.max(0, ago - 3), 13) }] : []),
+    ],
     shippingAddress: { street: state === "address" ? "" : "12 Example St", city, state: st, zip, country },
     fulfillmentStatus: state === "done" ? "delivered" : sent ? "shipped" : state === "label" ? "packed" : "unfulfilled",
     ...(state === "label" ? { status: "packed", packedAt: at(1) } : {}),
@@ -86,6 +91,9 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
     ...(who === 1 ? { locale: "fr-CA" } : {}),
   };
   o.customer.address = o.shippingAddress;
+  // About a third used one of BUSY_DISCOUNTS.
+  const used = i % 4 === 1 ? ["d1", "WINTER10", subtotal * 0.1] : i % 9 === 3 ? ["d2", "HELLO15", subtotal * 0.15] : i % 13 === 6 ? ["d3", "", 8] : null;
+  if (used) Object.assign(o, { appliedDiscount: used[1] ? { id: used[0], code: used[1], type: "percentage" } : { id: used[0], code: null, automatic: true, title: "Two mugs for $48", type: "fixed" }, discount: used[2], total: o.total - Number(used[2]) });
   if (state !== "address") o.operations = { addressReviewed: addressKey(o) };
   if (state === "label") o.operations.packed = packingKey(o);
   return o;
@@ -187,7 +195,7 @@ function spent() {
 export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["jumper", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
 
 export const BUSY_DISCOUNTS = [
-  { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-8), createdAt: at(30) },
+  { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-5), createdAt: at(30) },
   { id: "d2", code: "HELLO15", method: "code", type: "percentage", value: 15, isActive: true, usageCount: 12, createdAt: at(90) },
   { id: "d3", method: "automatic", title: "Two mugs for $48", type: "fixed", value: 8, minQuantity: 2, isActive: true, usageCount: 19, createdAt: at(60) },
   { id: "d4", code: "SHIPFREE", method: "code", type: "freeship", minOrderAmount: 80, isActive: true, usageCount: 7, createdAt: at(45) },
@@ -196,9 +204,9 @@ export const BUSY_DISCOUNTS = [
 ];
 
 export const BUSY_GIFT_CARDS = [
-  { id: "g1", last4: "4F2A", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "order", orderId: "busy12", recipientName: "Cleo Tran", createdAt: at(3) },
-  { id: "g2", last4: "77B1", balanceMinor: 1850, initialMinor: 7500, currency: "CAD", source: "order", orderId: "busy20", recipientName: "Gus Lind", createdAt: at(26) },
-  { id: "g3", last4: "9E04", balanceMinor: 2500, initialMinor: 2500, currency: "CAD", source: "manual", recipientName: "Hana Ito", createdAt: at(34) },
+  { id: "g1", last4: "4F2A", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "order", orderId: "busy12", recipientName: "Cleo Tran", recipientEmail: "cleo@example.com", code: "FERN-7K2M-QX4T-4F2A", createdAt: at(3), history: [{ type: "issued", minor: 5000, orderId: "busy12", at: at(3) }] },
+  { id: "g2", last4: "77B1", balanceMinor: 1850, initialMinor: 7500, currency: "CAD", source: "order", orderId: "busy20", recipientName: "Gus Lind", recipientEmail: "gus@example.com", code: "FERN-2M9P-LD6R-77B1", expiresOn: day(-12), createdAt: at(26), history: [{ type: "issued", minor: 7500, orderId: "busy20", at: at(26) }, { type: "redeemed", minor: 5650, orderId: "busy22", at: at(9) }] },
+  { id: "g3", last4: "9E04", balanceMinor: 2500, initialMinor: 2500, currency: "CAD", source: "manual", recipientName: "Hana Ito", recipientEmail: "hana@example.com", code: "FERN-6T3W-PB8N-9E04", createdAt: at(34), history: [{ type: "issued", minor: 2500, at: at(34) }] },
   { id: "g4", last4: "B810", balanceMinor: 0, initialMinor: 4000, currency: "CAD", source: "order", orderId: "busy30", recipientName: "Kit Alder", createdAt: at(70) },
   { id: "g5", last4: "0C9D", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "manual", enabled: false, createdAt: at(90) },
 ];

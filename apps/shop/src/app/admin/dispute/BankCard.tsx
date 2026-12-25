@@ -30,8 +30,8 @@ export function BankCard({ order, onChanged, onRefund }: { order: any; onChanged
 
   const name = firstName(order), outside = providerDashboardUrl(order, order.disputeId ? `disputes/${order.disputeId}` : `payments/${order.stripePaymentIntentId}`);
   const elsewhere = <a className="rp-btn rp-btn-secondary" href={outside} target="_blank" rel="noopener noreferrer">Open in {providerName()}</a>;
-  if (failed && !q) return <section className="bk-card" aria-label="The customer's bank"><div><h2>{name}'s bank has a question</h2><p>{failed}</p></div><div className="bk-acts"><PrimaryButton onClick={() => void read()}>Try again</PrimaryButton>{elsewhere}</div></section>;
-  if (!q) return <section className="bk-card" aria-busy="true" aria-label="The customer's bank"><div><h2>{name}'s bank has a question</h2><p>Getting it, and what you can show them.</p></div><ul className="bk-proof">{[0, 1, 2].map((i) => <li key={i} className="rp-skeleton" />)}</ul></section>;
+  if (failed && !q) return <section className="bank-card" aria-label="The customer's bank"><div><h2>{name}'s bank has a question</h2><p>{failed}</p></div><div className="bk-acts"><PrimaryButton onClick={() => void read()}>Try again</PrimaryButton>{elsewhere}</div></section>;
+  if (!q) return <section className="bank-card" aria-busy="true" aria-label="The customer's bank"><div><h2>{name}'s bank has a question</h2><p>Getting it, and what you can show them.</p></div><ul className="bk-proof">{[0, 1, 2].map((i) => <li key={i} className="rp-skeleton" />)}</ul></section>;
 
   const money = amount(q.amountMinor, q.currency);
   if (q.withBank) return <WithBank q={q} money={money} name={name} />;
@@ -53,10 +53,10 @@ export function BankCard({ order, onChanged, onRefund }: { order: any; onChanged
       {leaf && !q.late && <div className="bk-leaf" role="group" aria-label={`Answer by ${leaf.month} ${leaf.day}. ${leaf.left}.`}><span>{leaf.month}</span><b>{leaf.day}</b><em>{leaf.left}</em></div>}
     </div>
   );
-  if (!q.canAnswer) return <section className="bk-card" aria-label="The customer's bank">{top}<div className="bk-acts">{elsewhere}</div></section>;
+  if (!q.canAnswer) return <section className="bank-card" aria-label="The customer's bank">{top}<div className="bk-acts">{elsewhere}</div></section>;
 
   return (
-    <section className="bk-card" aria-label="The customer's bank">
+    <section className="bank-card" aria-label="The customer's bank">
       {top}
       <ul className="bk-proof" aria-label="What the bank will see">
         {q.proof.map((p) => {
@@ -133,7 +133,7 @@ function WithBank({ q, money, name }: { q: BankQuestion; money: string; name: st
     ["They decide", q.asking ? "If they agree, no money is taken" : `If you win, ${money} comes back`],
   ];
   return (
-    <section className="bk-card" data-tone="sky" aria-label="The customer's bank">
+    <section className="bank-card" data-tone="sky" aria-label="The customer's bank">
       <div><h2>{name}'s bank has your answer</h2><p>Nothing more to do. We'll email you when they decide.</p></div>
       <ol className="bk-steps">{steps.map(([title, note], i) => <li key={title} data-next={i ? "" : undefined}><i aria-hidden="true">{i ? i + 1 : <Check size={16} strokeWidth={3} />}</i><div><strong>{title}</strong>{note}</div></li>)}</ol>
     </section>

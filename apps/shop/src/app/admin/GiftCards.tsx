@@ -24,7 +24,9 @@ import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
 import { timeZoneWords } from "../features/site/shopTime";
 import { MoreMenu } from "./riso/calm";
-import { FilterTabs, Meter } from "./riso/board";
+import { Board, BoardTile, FilterTabs, Initials, Meter, PartBar, RankBars, TileList, TileRow } from "./riso/board";
+import { giftCardNudge, giftCardNudges, giftCardTotals } from "./giftCardBoard";
+import "./stockroom/boards.css";
 import { Chips, FootSum, Pan } from "./riso/popup";
 import "./marketing.css";
 
@@ -298,10 +300,11 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
     } finally { setBusy(false); }
   };
 
+  const nudge = giftCardNudge(card);
   const facts: Array<[string, React.ReactNode]> = [
     ["Balance", <strong key="b">{formatMinor(card.balanceMinor)} <span className="rp-hint">of {formatMinor(card.initialMinor)}</span></strong>],
     ["Status", <StatusBadge key="s" tone={status.tone}>{status.label}</StatusBadge>],
-    ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(" · ") || "—"],
+    ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(", ") || "—"],
     ["From", card.senderName || card.purchaserEmail || "—"],
     ["Source", <Source key="src" card={card} />],
     ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
@@ -325,6 +328,12 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
           <PrimaryButton disabled={busy} onClick={() => setSub("adjust")}>Adjust balance</PrimaryButton>
         </>}>
         <div className="rp-stack" style={{ gap: 20 }}>
+          {nudge && (
+            <div className="ds-keep">
+              <p><strong>{nudge.note}</strong><span>{nudge.why === "unsent" ? "Send it now, or to another address." : "Emailing the code again is a friendly reminder."}</span></p>
+              <SecondaryButton disabled={busy} onClick={() => setSub("resend")}>{nudge.why === "unsent" ? "Send it now" : "Email it again"}</SecondaryButton>
+            </div>
+          )}
           <div>
             <span className="rp-label">Full code</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 4 }}>
@@ -411,7 +420,10 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
 
   const kindOf = (key: string) => (key === "active" || key === "used" ? key : "stopped");
   const countOf = (k: string) => rows.filter((r) => kindOf(r.status.key) === k).length;
-  const toSpend = rows.reduce((sum, r) => sum + (r.status.key === "active" ? Number(r.card.balanceMinor) || 0 : 0), 0);
+  const totals = useMemo(() => giftCardTotals(cards), [cards]);
+  const nudges = useMemo(() => giftCardNudges(cards), [cards]);
+  const parts = [{ name: "Still to spend", n: totals.left, look: "ink" as const }, { name: "Spent", n: totals.spent, look: "accent" as const }, { name: "Stopped", n: totals.ended, look: "soft" as const }].filter((p) => p.n > 0);
+  const ways = [{ key: "bought", name: "Bought", n: totals.bought }, { key: "given", name: "Given by you", n: totals.given }, { key: "brought", name: "Brought over", n: totals.brought }].filter((x) => x.n > 0);
   const [query, setQuery] = useState("");
   const shownRows = rows.filter((r) => (show === "all" || kindOf(r.status.key) === show) && matchesGiftCard(r.card, query));
 
@@ -435,6 +447,25 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
         </SectionCard>
       ) : (
         <>
+        {ways.length > 0 && (
+          <Board label="Your gift cards at a glance">
+            <BoardTile title="Still to spend" tone="mint" aside={`${totals.open} ${totals.open === 1 ? "card" : "cards"}`}>
+              <p className="rp-btile-big">{formatMinor(totals.left)}</p>
+              <div className="iv-levels">
+                <PartBar tall parts={parts.map((p) => ({ key: p.name, name: p.name, value: p.n / 100, look: p.look }))} />
+                <dl>{parts.map((p) => <div key={p.name} data-look={p.look}><dt>{p.name}</dt><dd>{Math.round((p.n / (totals.left + totals.spent + totals.ended)) * 100)}%</dd></div>)}</dl>
+              </div>
+            </BoardTile>
+            {nudges.length ? (
+              <BoardTile title="Worth a reminder" tone="apricot" phone>
+                <TileList label="Gift cards worth a reminder">{nudges.slice(0, 3).map((n) => { const c = cards.find((x) => x.id === n.id); const name = c.recipientName || c.recipientEmail || "No name"; return <TileRow key={n.id} media={<Initials name={name} plain size={46} />} name={name} note={n.note} onOpen={() => setSelectedId(n.id)} />; })}</TileList>
+              </BoardTile>
+            ) : <BoardTile title="Worth a reminder" tone="lilac" art="gift"><p className="rp-btile-line">None are ending soon or sitting unused.</p></BoardTile>}
+            <BoardTile title="How they came to be">
+              <RankBars label="Gift cards by how they were made" rows={ways.map((x) => ({ key: x.key, name: x.name, value: x.n, text: formatMinor(x.n) }))} />
+            </BoardTile>
+          </Board>
+        )}
         <div className="rp-ftabs-bar">
           <FilterTabs label="Which gift cards" value={show} onChange={setShow} tabs={[
             { id: "all", label: "All", count: rows.length },
@@ -442,7 +473,6 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
             { id: "used", label: "Spent", count: countOf("used") },
             { id: "stopped", label: "Stopped", count: countOf("stopped") },
           ]} />
-          {toSpend > 0 && <p className="gc-total">{formatMinor(toSpend)} still to spend</p>}
           <SearchField label="Search gift cards" placeholder="Name or last four" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         {shownRows.length === 0 ? <SectionCard><EmptyState icon="🎁" title="None like that" description={query ? "Check the spelling, or clear the search." : "Pick another filter to see your other gift cards."} /></SectionCard> :

@@ -1,4 +1,4 @@
-/* The top bar's alerts pill and the Alerts page's urgent tile (Julian, 12 November 2026). Tokens only. */
+/* The top bar's alerts pill and the bell's window (Julian, 12 November 2026). Tokens only. */
 .rp-alerts-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); border: 1px solid var(--rp-hair, var(--rp-border)); color: var(--rp-text); font: 600 var(--rp-text-sm)/1 var(--rp-font-body); white-space: nowrap; text-decoration: none; }
 .rp-alerts-pill:hover { text-decoration: underline; }
 .rp-alerts-pill:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
@@ -7,8 +7,6 @@
 .rp-alerts-pill[data-urgent] .rp-alerts-pill-dot { background: var(--rp-danger); }
 /* Phones: just the dot and the number, so the top bar keeps its room. */
 @media (max-width: 640px) { .rp-alerts-pill-word { display: none; } .rp-alerts-pill { padding: 0 10px; } }
-.rp-todo-tile[data-tone="alert"] { background: var(--rp-tile-alert, var(--rp-danger-tint)); }
-.rp-todo-tile[data-tone="alert"] :is(.rp-todo-title, .rp-todo-body, .rp-todo-kind) { color: var(--rp-on-tile, var(--rp-text)); }
 
 /* Calmer admin (4 December 2026): on a laptop the bell carries the alert count and opens them, so the separate pill
    shows only on phones, where the bell is hidden. */
@@ -19,19 +17,6 @@
   font: 700 11px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--rp-surface);
 }
 .rp .rp-bell-count[data-urgent] { background: var(--rp-danger); }
-
-/* The Alerts page: the most urgent one across the top, the rest two by two, each with its own picture. */
-.rp .al-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rp .al-tiles[hidden] { display: none; }
-.rp .al-tiles > li { min-height: 210px; padding: 24px 26px; border-radius: 26px; }
-.rp .al-tiles > li:first-child { grid-column: 1 / -1; min-height: 250px; }
-.rp .al-tiles .al-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 14px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); }
-.rp .al-tiles [data-tone="plain"] .al-icon { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
-.rp .al-tiles .rp-todo-title { font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; }
-.rp .al-tiles > li:first-child .rp-todo-title { max-width: 22ch; font-size: clamp(28px, 3vw, 40px); line-height: 1.05; letter-spacing: -0.045em; }
-.rp .al-tiles .rp-todo-body { max-width: 60ch; }
-.rp .al-tiles .rp-todo-acts { margin-top: auto; padding-top: 16px; }
-@media (max-width: 560px) { .rp .al-tiles { grid-template-columns: minmax(0, 1fr); } .rp .al-tiles > li, .rp .al-tiles > li:first-child { min-height: 0; padding: 20px; } }
 
 /* The bell's window: what needs you, then what's new. */
 .rp .bw-part + .bw-part { margin-top: 32px; }

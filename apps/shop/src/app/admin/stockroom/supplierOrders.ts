@@ -90,6 +90,10 @@ export function orderables(stockroom: StockroomRecords | null, shopBooks: unknow
   return out.sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/** The product another page asked to order more of: its own size or colour first, then the product by name. */
+export const findOrderable = (all: readonly Orderable[], asked: { title: string; edition?: string }): Orderable | undefined =>
+  (asked.edition ? all.find((o) => same(o.title) === same(`${asked.title}, ${asked.edition}`)) : undefined) || all.find((o) => same(o.title) === same(asked.title));
+
 /** What is still worth ordering once the boxes on their way are counted. */
 export function stillToOrder(low: ReorderRow[], coming: Map<string, number>): Array<ReorderRow & { coming: number }> {
   return low.map((r) => ({ ...r, coming: coming.get(r.key) || 0 })).map((r) => ({ ...r, suggested: Math.max(0, r.suggested - r.coming) }));

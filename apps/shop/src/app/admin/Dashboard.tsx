@@ -19,6 +19,7 @@ import {
 
 import { Login } from "./Login";
 import { ordersNeedingWork, refreshOrdersCache } from "./ordersStore";
+import { hiddenUntil } from "./alertHides";
 import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { shopErrorAlert, shopErrorRows } from "./shopErrors";
@@ -221,6 +222,7 @@ export function Dashboard() {
   const [showEditor, setShowEditor] = useState(false);
   const [studioLocation, setStudioLocation] = useState<(StudioLocation & { key: number }) | null>(boot.studio ? { ...boot.studio, key: 1 } : null);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(boot.orderId ? { id: boot.orderId } : null);
+  const [openCustomer, setOpenCustomer] = useState<string | null>(boot.customerKey || null);
   const [openGiftCard, setOpenGiftCard] = useState<string | null>(boot.giftCardId || null);
   // A post started from a book (`#social-posts/book/<id>`): the composer opens with that product.
   const [postBook, setPostBook] = useState<string | null>(boot.tab === "socialPosts" ? boot.bookId || null : null);
@@ -297,6 +299,7 @@ export function Dashboard() {
       setSubTabState({ page: subTabPage(route), id: route.subTab });
       setSelectedOrder(route.orderId ? { id: route.orderId } : null);
       setOpenGiftCard(route.giftCardId || null);
+      setOpenCustomer(route.customerKey || null);
       if (route.tab === "customers") {
         // Read here: the page loads after the address bar is tidied, so it can't read `?q=` or `?has=account` itself.
         const asked = new URLSearchParams(hash.split("?")[1] || "");
@@ -327,7 +330,7 @@ export function Dashboard() {
   // between orders or sub tabs, or tidying a link that already opened this page, replaces it.
   useEffect(() => {
     if (!user) return;
-    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined });
+    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, customerKey: openCustomer || undefined, orderId: activeTab === "orders" ? selectedOrder?.id : undefined });
     const current = window.location.hash;
     // The Overview keeps its own sub tab after the page name (#overview/visitors/move).
     if (current === next || keepsSubTab(current, next)) { lastHash.current = current; return; }
@@ -338,7 +341,9 @@ export function Dashboard() {
     if (replace) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     lastHash.current = next;
-  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id]);
+  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openCustomer]);
+  // Any other page closes the customer's, so the menu always opens the whole list.
+  useEffect(() => { if (activeTab !== "customers") setOpenCustomer(null); }, [activeTab]);
 
   // Orders waiting on the publisher, shown as a badge on the Orders nav item.
   const [ordersBadge, setOrdersBadge] = useState(0);
@@ -921,16 +926,19 @@ export function Dashboard() {
   const filesCost = storageCostAlert(platformPlan);
   const allAlerts = [...settingsAlerts(originalSettings), ...alerts, ...(headsUp ? [headsUp] : []), ...(filesCost ? [filesCost] : []), ...Object.values(reminderAlerts)];
   const shownAlerts = visibleAlerts(allAlerts, alertHides.hides);
-  const goTo = async (id: string): Promise<boolean> => {
+  const goTo = async (id: string, customer?: string): Promise<boolean> => {
     // Nothing unsaved: switch at once (callers such as What's new set a Settings tab right after).
     if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
     setActiveTab(id);
     setShowEditor(false);
     setSelectedOrder(null);
+    setOpenCustomer(id === "customers" && customer ? customer.trim().toLowerCase() : null);
     if (id === "settings") setSettingsTab("general");
     setSidebarOpen(false);
     return true;
   };
+  /** One customer's page, from an order, a message, the search or a trade account. Words that aren't an address search the list. */
+  const showCustomer = (who: string) => { if (who.includes("@")) void goTo("customers", who); else { setSearchCustomerQuery(who); void goTo("customers"); } };
   /** A page the helper names, one order (`orders/<id>`), a product's page (`products/<id>`), or a settings or stockroom page. */
   const openFromHelper = (place: string) => {
     const product = /^products\/(.+)$/.exec(place)?.[1];
@@ -1153,7 +1161,8 @@ export function Dashboard() {
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} reportsOff={reportsOn ? undefined : features.off.includes("reports") ? awayPage : <EmptyState title="Reports and notes is switched off" description="Switch it on to build your own reports and note what happened on a day." action={extrasButton} />} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
-      case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} />;
+      case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} openKey={openCustomer} onOpen={setOpenCustomer} shopName={shopNameFromSettings(settings)}
+        onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} />;
       case "discounts": return <Discounts />;
       case "help": return <HelpPage combined={COMBINED} sells={sellsAnswer} kind={shopType} askUrl={askPersonPage(platformPlan)}
@@ -1161,7 +1170,9 @@ export function Dashboard() {
         onGuide={setGuide} doneGuides={doneGuides} startAt={helpAnswer} onOpen={(page) => openMenuPage(page)}
         onAskHelper={helperOn ? (words) => { void import("./helper/chat").then((chat) => chat.askInChat(words)); } : undefined}
         onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
-      case "alerts": return <AlertsPage alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length} onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll} ways={alertWays} />;
+      case "alerts": return <AlertsPage alerts={shownAlerts} hidden={allAlerts.filter((a) => !shownAlerts.includes(a)).map((alert) => ({ alert, until: hiddenUntil(alertHides.hides, alert) }))} onDismiss={alertHides.dismiss} onShow={alertHides.show} ways={alertWays}
+          facts={{ orders: peekOrders(), emails: alertInputs.current?.emailLog, low: alertInputs.current?.low, failed: alertInputs.current?.failedParts }} services={menuKind === "services"} checkedAt={checkedAt} checking={checking} onCheck={() => refreshAlertsRef.current()}
+          onOpenProduct={(id) => openBookById.current(id)} onEmails={() => alertWays.onOpenRoute?.({ tab: "settings", settingsTab: "notifications" })} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
@@ -1177,8 +1188,8 @@ export function Dashboard() {
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
-      case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
-      case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
+      case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={showCustomer} />;
+      case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={showCustomer} />;
       case "languages": return !languagesOn ? <EmptyState title="More languages is switched off" description="Switch it on to let people read your shop in Spanish, French or German." action={extrasButton} /> : settings ? <LanguagesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "countries": return !countriesOn ? <EmptyState title="Prices by country is switched off" description="Switch it on to set what people pay in US dollars, euros or pounds." action={extrasButton} /> : settings ? <CountriesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "campaignLinks": return <CampaignLinks settings={settings} />;
@@ -1196,7 +1207,7 @@ export function Dashboard() {
       case "filters": return <Filters onOpenProducts={() => void goTo("catalog")} />;
       case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
       case "repeats": return !repeatsOn ? <EmptyState title="Repeat deliveries is switched off" description="Switch it on to let customers get the same thing again by itself." action={extrasButton} /> : <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;
-      case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;
+      case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} />;
       // Every stockroom page is drawn by the admin itself (stockroom/nativePages.ts).
       case STOCKROOM_TAB:
         return NativeStockroomPage ? (
@@ -1347,7 +1358,7 @@ export function Dashboard() {
             <GlobalSearch destinations={destinations} onOpenBook={handleEditBook} onJob={runSearchJob} waysOffered={waysOffered} shortcut={!showEditor && !(activeTab === "settings" && settingsTab === "designer")}
               appBooks={appSearch.books} appConnected={appSearch.connected} request={searchRequest}
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
-              onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
+              onOpenCustomer={showCustomer} />
             <div className="rp-topbar-actions">
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
               {COMBINED && menuKind !== "services" && !tillOff && (

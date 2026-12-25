@@ -1,9 +1,11 @@
 // Orders, the richer page (23 December 2026): the words and steps each row shows, the wide "next" tile, the orders per
 // day and the parcels on their way. Pure; what an order needs comes from fulfillment.queueOf, as everywhere else.
 import { daysInTransit, fulfillmentMethod, isOverdueInTransit, preorderShipDate } from "./fulfillment";
+import { isMarketplaceOrder } from "../../shared/marketplaceSale";
 import { deskQueue } from "./ordersDesk";
 import { attentionReason, inListFilter, stationQueue } from "./shipStation";
 import { listDate, orderDate, orderTime } from "./orderListHelpers";
+import { orderNextStep } from "./orderNextStep";
 import { addDays, orderDay, shopDayKey } from "../lib/shopDay";
 
 export type OrderProgress = {
@@ -33,6 +35,20 @@ export function orderProgress(o: any): OrderProgress {
   const on = listDate(o?.deliveredAt);
   const how = o?.fulfillmentStatus === "collected" ? "Picked up" : o?.fulfillmentStatus === "delivered" ? "Delivered" : "Done";
   return { step: 4, text: `${how}${on && how !== "Done" ? ` ${on}` : ""}${part}` };
+}
+
+/** The one thing left to do on an order, as a button on its row. "open" goes to the order: an address needs reading, and a
+ *  test label can't ship. The rest use the same steps as ticking the order. */
+export type RowAct = { label: string; act: "open" | "pack" | "label" | "ship" | "deliver" };
+export function rowAct(o: any): RowAct | null {
+  const next = orderNextStep(o, new Set());
+  if (!next || o?.shipsWith) return null;
+  if (next.act === "review") return { label: "Check address", act: "open" };
+  if (next.act === "correct") return { label: "Fix address", act: "open" };
+  if (next.act === "pack") return { label: "Mark packed", act: "pack" };
+  if (next.act === "label") return { label: "Buy label", act: "label" };
+  if (next.act === "dispatch") return { label: "Mark shipped", act: next.blocked || isMarketplaceOrder(o) ? "open" : "ship" }; // a marketplace is told the tracking, so that is done on the order
+  return { label: "Mark delivered", act: "deliver" };
 }
 
 /** What is in an order: "Stoneware mug, Linen napkins" or "Candle tin set and 2 more". */

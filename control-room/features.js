@@ -54,6 +54,7 @@ export const FEATURE_GROUPS = Object.freeze([
   { name: "Marketing", tint: "lilac", features: [
     f("discounts", "Discounts", "Codes and automatic offers.", "tag", "Codes stop working at checkout. Orders already paid stay as they are."),
     f("newsletter", "Newsletter", "Write to everyone who asked for news.", "mail", "The reader list is kept, and people can still leave it."),
+    f("writeall", "Write to everyone coming", "One message to a class, an event or a member.", "mail", "Messages already sent stay on the record."),
     f("friend", "Tell a friend", "Share a link, earn a gift card.", "people", "Gift cards already earned can still be spent."),
     f("points", "Points and birthday treats", "Money off for customers who come back.", "spark", "The points people have are kept. Rewards already sent can still be spent."),
     f("bringback", "Bring people back", "Emails about a bag left behind.", "cart"),

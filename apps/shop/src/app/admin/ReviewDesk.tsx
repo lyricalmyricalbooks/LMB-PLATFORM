@@ -67,7 +67,7 @@ export function ReviewDesk({ list, live, titleOf, coverOf, emails, monthOf, onNe
 
   return (
     <div className="rd">
-      <div className="rd-side">
+      <div className="rdesk-side">
         <ul className="rd-list" aria-label="Waiting reviews">
           {list.map((r) => (
             <li key={r.id}>
@@ -89,7 +89,7 @@ export function ReviewDesk({ list, live, titleOf, coverOf, emails, monthOf, onNe
       </div>
       <section ref={pane} className="rd-one" aria-label={`Review by ${one.authorName}`}>
         {photos.length > 0 && <BigPhoto photo={photos[Math.min(shot, photos.length - 1)]} name={one.authorName} />}
-        {photos.length > 1 && <div className="rd-more" role="group" aria-label="Photos">{photos.map((p, i) => <button key={p.path} type="button" aria-label={`Photo ${i + 1}`} aria-pressed={i === shot} onClick={() => setShot(i)}><ReviewThumb photo={p} /></button>)}</div>}
+        {photos.length > 1 && <div className="rdesk-more" role="group" aria-label="Photos">{photos.map((p, i) => <button key={p.path} type="button" aria-label={`Photo ${i + 1}`} aria-pressed={i === shot} onClick={() => setShot(i)}><ReviewThumb photo={p} /></button>)}</div>}
         <Stars rating={one.rating} size={20} />
         {one.title && <p className="rd-by"><strong>{one.title}</strong></p>}
         <p className="rd-words">{one.body}</p>

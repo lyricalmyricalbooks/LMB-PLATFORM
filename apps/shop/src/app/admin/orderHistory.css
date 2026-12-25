@@ -1,0 +1,18 @@
+/* What happened to an order (OrderHistory.tsx). Tokens only. */
+.oh { min-width: 0; padding: 22px 24px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); }
+.oh > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 8px; }
+.rp:not(.studio-editor) .oh h2 { margin: 0; font: 600 18px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; }
+.oh-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
+.oh-cols > form { display: grid; gap: 12px; justify-items: start; }
+.oh-cols > form > :first-child { width: 100%; }
+.oh-list { margin: 0 0 8px; padding: 0; list-style: none; }
+.oh-list li { display: flex; gap: 14px; padding: 12px 0; }
+.oh-list li + li { border-top: 1px solid var(--rp-divider); }
+.oh-list .rp-rowpic { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+.oh-list li > div { min-width: 0; }
+.rp .oh-list p { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.oh-list time { font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp .oh .oh-soft { margin: 8px 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .oh .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+@media (max-width: 1000px) { .oh-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; } .oh-cols > form { order: -1; } }
+@media (max-width: 767px) { .oh { padding: 20px 18px; } }

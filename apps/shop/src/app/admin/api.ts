@@ -2651,6 +2651,11 @@ export const adminApi = {
     const snap = await getDocs(query(collection(db, "customerNotes"), limit(10000)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() })) as Array<{ id: string; email: string; note: string; tags: string[]; updatedAt: string; name?: string; place?: string; phone?: string }>;
   },
+  /** One customer's note, by the same id; null when nothing is kept on them. */
+  getCustomerNote: async (id: string) => {
+    const snap = await getDoc(doc(db, "customerNotes", id));
+    return snap.exists() ? (snap.data() as { note?: string; tags?: string[]; phone?: string }) : null;
+  },
   // Merges, so saving a note keeps the name and place Bring customers over stored.
   saveCustomerNote: async (id: string, data: { email: string; note: string; tags: string[]; name?: string; place?: string; phone?: string }) => {
     await setDoc(doc(db, "customerNotes", id), { ...data, updatedAt: new Date().toISOString() }, { merge: true });

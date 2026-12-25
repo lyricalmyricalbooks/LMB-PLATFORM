@@ -29,6 +29,9 @@ export function readAdminFeatures(platform: any, running: readonly FeatureId[] =
   return { off, closed, hidden: new Set(pagesOff({ off, kept })), paused: new Set([...kept, ...closed].flatMap((id) => KEPT_PAGES[id] || [])) };
 }
 
+/** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
+export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
+
 export function useAdminFeatures(enabled = true, running: readonly FeatureId[] = NONE_RUNNING): AdminFeatures {
   const [platform, setPlatform] = useState<any>(null);
   useEffect(() => (enabled ? featuresData.watch(setPlatform) : undefined), [enabled]);

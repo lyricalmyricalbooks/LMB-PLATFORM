@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classFigures, classTimesText, classWeek, personTag, sessionPlace } from "./classesView";
+import { classFigures, classFill, classTimesText, classWeek, personTag, sessionPlace } from "./classesView";
 import { DEFAULT_BOOKING_SETTINGS, cleanService, zonedTime, type BookingService } from "../../shared/bookingTimes";
 import type { Booking } from "./bookingsApi";
 
@@ -94,5 +94,13 @@ describe("a course on the timetable", () => {
   });
   it("says what it is on the class card", () => {
     expect(classTimesText(course)).toMatch(/^Course · 2 dates from /);
+  });
+});
+
+describe("how full each class is", () => {
+  it("adds up a class's times in the week shown", () => {
+    const at = (serviceId: string, people: number, places: number) => ({ serviceId, places, people: Array(people).fill({}) });
+    const week = [{ day: "2026-11-16", closed: false, sessions: [at("wheel", 4, 6), at("glaze", 0, 4)] }, { day: "2026-11-19", closed: false, sessions: [at("wheel", 6, 6)] }] as never;
+    expect([...classFill(week)]).toEqual([["wheel", { times: 2, booked: 10, places: 12 }], ["glaze", { times: 1, booked: 0, places: 4 }]]);
   });
 });

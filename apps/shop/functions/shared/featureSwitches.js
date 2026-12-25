@@ -44,6 +44,8 @@ exports.FEATURE_SWITCHES = {
     nearyou: { settings: (s) => ({ ...s, shelf: null }) },
     discounts: { pages: ["discounts"], look: { cartDrawerShowDiscountCode: false }, parts: ["checkoutDiscount"], settings: (s) => ({ ...s, setsLive: false }) },
     newsletter: { pages: ["newsletter"], look: { hideNewsletter: true }, parts: ["newsletterPanel", "constructionSignup"], sections: ["NewsletterSection", "NewsletterPopupSection"], settings: (s) => ({ ...s, welcomeOffer: null }) },
+    // "Write to everyone": functions/ownerMessage.js refuses, admin/featuresApi.ts `useWriteOn` takes the buttons away.
+    writeall: {},
     friend: { pages: ["tellFriend"], parts: ["checkoutFriend", "accountFriend"], settings: (s) => ({ ...s, referrals: { ...s.referrals, on: false } }) },
     points: { pages: ["points"], parts: ["accountPoints", "accountBirthday", "bookingsPoints"], settings: (s) => ({ ...s, extras: { ...s.extras, points: false } }) },
     countries: { pages: ["countries"], settings: (s) => ({ ...s, extras: { ...s.extras, countries: false } }) },

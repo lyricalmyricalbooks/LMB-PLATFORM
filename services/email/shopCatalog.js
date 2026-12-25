@@ -221,6 +221,7 @@ const ROWS = [
   ["event-tickets", "Event tickets", "ways", "Someone buys tickets", "member", { kinds: ["event-tickets"] }],
   ["event-moved", "Event moved", "ways", "The shop moves an event", "member", { kinds: ["event-moved"] }],
   ["event-refund", "Event called off, refund", "ways", "The shop calls off an event or refunds tickets", "member", { kinds: ["event-refund"] }],
+  ["owner-message", "A message from the shop", "ways", "The shop writes to people with a ticket, a booking, a rental or a membership", "member", { kinds: ["owner-message"] }],
   ["membership", "Membership welcome and renewals", "ways", "Someone joins, renews or leaves", "member", { kinds: ["membership"] }],
   ["membership-post", "Members' post", "ways", "The shop posts to its members", "member", { kinds: ["membership-post"] }],
   ["repeat-started", "Repeat delivery set up", "ways", "A shopper starts a repeat delivery", "shopper", { kinds: ["repeat-started"] }],

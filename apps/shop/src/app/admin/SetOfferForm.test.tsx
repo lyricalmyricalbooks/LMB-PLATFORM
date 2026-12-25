@@ -16,7 +16,7 @@ const show = (initial: any, onSave = vi.fn(async () => {})) => { act(() => root.
 
 it("shows what the owner takes and what shoppers save", () => {
   show(saved);
-  expect(host.querySelector(".so-figures")!.textContent).toMatch(/You take at least.*60Cheapest three, one by one.*71Dearest three, one by one.*75Shoppers save.*11 to .*15/);
+  expect(host.querySelector(".p3-figures")!.textContent).toMatch(/You take at least.*60Cheapest three, one by one.*71Dearest three, one by one.*75Shoppers save.*11 to .*15/);
 });
 
 it("saves an edit without switching a paused offer back on", async () => {

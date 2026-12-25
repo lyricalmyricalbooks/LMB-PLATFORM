@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getBookCurrencyCode } from "@stockroom/money.js";
 
 import { adminApi } from "./api";
+import { useHandOver } from "./helper/handOver";
 import { inventoryApi } from "./inventoryApi";
 import { lowStockThreshold } from "./inventoryInsights";
 import { getOrdersCached } from "./ordersCache";
@@ -17,7 +18,7 @@ import { useShopSells, useShopWords } from "./shopWords";
 import { homeCurrency, SHOP_CURRENCY } from "./moneySign";
 import { stockroomApi, type StockroomRecords } from "./stockroom/stockroomData";
 import { OnTheWayTile, OrderArrived, OrderMore, PastOrders, type OrderStart } from "./stockroom/SupplierOrders.tsx";
-import { onTheWay, openOrders, orderables, readDesk, stillToOrder, SUPPLIER_ORDERS_KEY, type Orderable, type SupplierDesk, type SupplierOrder } from "./stockroom/supplierOrders";
+import { findOrderable, onTheWay, openOrders, orderables, readDesk, stillToOrder, SUPPLIER_ORDERS_KEY, type Orderable, type SupplierDesk, type SupplierOrder } from "./stockroom/supplierOrders";
 import { saveTable } from "./xlsxWriter";
 import "./stockroom/sales.css";
 import "./lists.css";
@@ -56,6 +57,18 @@ export function ReorderList() {
   }, []);
   const load = useCallback(() => read(false), [read]);
   useEffect(load, [load]);
+
+  // "Order more" on the Count page: that product, ready in a new order once the page has read everything.
+  const [asked, setAsked] = useState<{ title: string; edition?: string } | null>(null);
+  useHandOver<{ title: string; edition?: string }>("reorder", setAsked);
+  useEffect(() => {
+    if (!asked || !data || !desk) return;
+    setAsked(null);
+    const found = findOrderable(data.all, asked);
+    if (!found) return;
+    const suggested = data.low.find((r) => r.key === found.key)?.suggested || 0;
+    setOpen({ page: "order", start: { lines: [{ key: found.key, title: found.title, qty: suggested ? String(suggested) : "", cost: found.cost == null ? "" : String(found.cost) }] } });
+  }, [asked, data, desk]);
 
   const [view, setView] = useState<View>("all");
   const photoOf = usePhotoFinder();

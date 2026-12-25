@@ -45,6 +45,8 @@ import { typeApprovalData } from "../app/admin/typeApprovalApi";
 import { clientVisitsData } from "../app/admin/clientVisitsApi";
 import { clientFilesData } from "../app/admin/clientFilesApi";
 import { messagesData } from "../app/admin/messagesApi";
+import { savedRepliesStore } from "../app/admin/savedReplies";
+import type { SavedReply } from "../app/admin/savedReplyRules";
 import type { ContactMessage } from "../app/admin/Messages";
 import { clientFileFolder, type ClientFile } from "../app/admin/clientFiles";
 import { emailHash } from "../app/admin/emailHash";
@@ -81,6 +83,20 @@ stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { 
 
 // Read before the page tidies its address: `&newsletters=none` (nothing sent yet) or `paused` (one stopped half way).
 const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters");
+
+/** Writing to everyone, ten a call like the server. "fail" in the subject: one person isn't reached. */
+const writeSome = async (body: Record<string, unknown>, people: number, done: () => void = () => {}) => {
+  await new Promise((r) => setTimeout(r, 500));
+  if (body.test) return { ok: true };
+  const key = String(body.messageId);
+  const before = writeSent.get(key) || 0;
+  const sent = Math.min(10, people - before);
+  writeSent.set(key, before + sent);
+  if (before + sent >= people) done();
+  const miss = /fail/i.test(String(body.subject)) && before === 0;
+  return { ok: true, sent: miss ? sent - 1 : sent, failed: miss ? [{ id: "x", name: "Ben Example" }] : [], left: people - before - sent, people };
+};
+const writeSent = new Map<string, number>();
 
 // ── Settings › Email sender (`?page=settings/notifications`): a morning of deliveries with problems, a spam mark and one
 // email waiting for another try. `&emails=empty`: nothing sent yet; `&emails=error`: the list doesn't load; `&emails=gmail`:
@@ -326,6 +342,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
       const paid = (id: string, plan: string, amountMinor: number, days: number) => ({ id, membershipId: "m1", plan, amountMinor, currency: "CAD", paidAt: at(days), test: false });
       return { currency: "CAD", payments: query === "new" ? [] : [paid("in_f1", "Friends of the press", 1500, -50), paid("in_f2", "Friends of the press", 1500, -20), paid("in_p1", "Patrons", 25000, -40)] };
     }
+    if (op === "writeMember") return writeSome(body, 1);
     if (op === "posts") return { posts: query === "new" ? [] : memberPosts };
     if (op === "savePost") {
       const p = body.post as { title: string; body: string; planIds: string[]; email: boolean };
@@ -384,6 +401,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
       rentals = rentals.map((x) => (x.id === body.id ? { ...x, status, ...(op === "cancel" ? { refundedMinor: x.chargedMinor } : {}) } : x));
       return { ok: true, rental: rentals.find((x) => x.id === body.id) };
     }
+    if (op === "writeRenter") return writeSome(body, 1);
     if (op === "chargeFee" || op === "payLink") return { ok: true, url: "https://pay.example/sample" };
     if (op === "unitState") {
       // Like the server: a unit's coming rentals need another unit; a gone unit with one waits for the owner's say.
@@ -438,6 +456,17 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     ...(i === 0 ? { extras: [{ extraId: "prog", name: "Printed programme", qty: 1, priceMinor: 500 }, { extraId: "drink", name: "Welcome drink", qty: 2, priceMinor: 800 }], extrasMinor: 2100, feeMinor: 200, totalMinor: 5300, chargedMinor: 5300 } : {}),
     ...(i === 2 ? { discount: { code: "EARLY", amountMinor: 900 }, totalMinor: 3600, chargedMinor: 3600 } : {}),
   }));
+  // Forty more tickets sold over the last seven weeks, so an event's own page has something to draw.
+  const FIRST = "Dana Eli Fay Gus Hana Ivo Jun Kit Lea Milo Nora Omar Pia Quin Rosa Sam Tess".split(" ");
+  FIRST.forEach((name, i) => guests.push({
+    ...guests[0], id: `ord-more-${i}`, name: `${name} Example`, email: `${name.toLowerCase()}@example.com`, extras: undefined, extrasMinor: undefined, feeMinor: undefined, discount: null,
+    ...(i % 3 === 1 ? { lines: [{ ticketId: "s", name: "Supporter", qty: 2, priceMinor: 3000 }], ticketCount: 2, totalMinor: 6000, chargedMinor: 6000, tickets: [0, 1].map((n) => ({ code: `W${"ABCDEFGHJKLMNPQRST"[i]}${n}K-7QM2`, ticketId: "s", name: "Supporter" })) }
+      : { lines: [{ ticketId: "g", name: "General", qty: 2, priceMinor: 1500 }], ticketCount: 2, totalMinor: 3000, chargedMinor: 3000, tickets: [0, 1].map((n) => ({ code: `W${"ABCDEFGHJKLMNPQRST"[i]}${n}K-7QM2`, ticketId: "g", name: "General" })) }),
+    createdAt: at(-[48, 45, 41, 39, 33, 30, 26, 24, 20, 17, 13, 11, 9, 6, 4, 3, 1][i], 14), paidAt: at(-[48, 45, 41, 39, 33, 30, 26, 24, 20, 17, 13, 11, 9, 6, 4, 3, 1][i], 14),
+    notes: [{ id: "note-1", at: at(-10, 15), subject: "Doors open at half past six" }],
+  }));
+  // One past event's guests, all let in, for the thank-you note.
+  if (events.some((e) => e.id === "evt-market")) guests.push(...["Uma", "Vic", "Wren"].map((name, i) => ({ ...guests[0], id: `ord-past-${i}`, eventId: "evt-market", name: `${name} Example`, email: `${name.toLowerCase()}@example.com`, extras: undefined, feeMinor: undefined, chargedMinor: 1000, totalMinor: 1000, paidAt: at(-50 + i * 3, 14), tickets: [0, 1].map((n) => ({ code: `P${i}${n}K-7QM2`, ticketId: "g", name: "Entry", usedAt: at(-40, 16) })) })));
   eventsData.admin = async (op, body) => {
     if (op === "list") return { zone: "America/Toronto", currency: "CAD", events };
     if (op === "saveEvent") {
@@ -449,6 +478,10 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     }
     if (op === "deleteEvent") { events = events.filter((x) => x.id !== body.id); return { ok: true }; }
     if (op === "orders") return { orders: guests.filter((g) => g.eventId === body.eventId) };
+    if (op === "writeGuests") {
+      const all = guests.filter((g) => g.eventId === body.eventId && (!body.orderIds || (body.orderIds as string[]).includes(g.id)));
+      return writeSome(body, all.length, () => all.forEach((g) => { g.notes = [...(g.notes || []).filter((n) => n.id !== body.messageId), { id: String(body.messageId), at: new Date().toISOString(), subject: String(body.subject) }]; }));
+    }
     if (op === "moveOrder") {
       const order = guests.find((g) => g.id === body.orderId);
       const target = events.find((e) => e.id === body.toEventId);
@@ -786,6 +819,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     }
     if (op === "removeBlock") { settings = { ...settings, blocks: (settings.blocks || []).filter((b) => b.id !== id) }; return { ok: true, blocks: settings.blocks }; }
     if (op === "accept") rows = rows.map((b) => (b.id === id ? { ...b, status: "confirmed", answerBy: null } : b));
+    if (op === "writePeople") return writeSome(body, (body.ids as string[]).length);
     if (op === "decline") rows = rows.map((b) => (b.id === id ? { ...b, status: "cancelled", declined: true, answerBy: null } : b));
     // Hours worked (plan 4, 4.2): this month's shifts, with one forgotten clock-out.
     if (op === "shifts") return { shifts: shiftRows.filter((x) => (x.day >= String(body.from) && x.day <= String(body.to)) || !x.out).map(shiftOut) };
@@ -1075,11 +1109,22 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     { id: "msg-2", name: "Ola Example", email: "ola@example.com", subject: "Gift card question", message: "Do your gift cards work on the website too?", status: "read", createdAt: ago(26) },
     { id: "msg-3", name: "Sam Example", email: "sam@example.com", subject: "Thank you", message: "Loved the workshop, thank you.", status: "replied", replies: [{ at: ago(40).toISOString(), body: "So glad you came!" }], createdAt: ago(48) },
   ];
+  if (new URLSearchParams(location.search).get("busy")) kept = [
+    { id: "msg-4", name: "Jules Martin", email: "jules@example.com", subject: "Is there a set of four plates?", message: "I love the dinner plates from my last order. Could I get four more in the same glaze, and could they come together?", status: "new", createdAt: ago(20) },
+    { id: "msg-5", name: "Priya Nair", email: "priya@example.com", subject: "Gift wrap", message: "Thank you for wrapping the mugs so nicely!", status: "replied", replies: [{ at: ago(24 * 11).toISOString(), body: "It was a pleasure. Say hello to your sister from us." }], createdAt: ago(24 * 11 + 5) },
+    ...kept,
+  ];
   messagesData.counts = async () => ({ all: kept.length, unread: kept.filter((m) => m.status === "new" || m.status === "emailed").length, archived: kept.filter((m) => m.status === "archived").length });
   messagesData.page = async () => ({ messages: kept, cursor: null, more: false });
   messagesData.setStatus = async (id, status) => { kept = kept.map((m) => (m.id === id ? { ...m, status } : m)); };
   messagesData.erase = async (id) => { kept = kept.filter((m) => m.id !== id); };
-  messagesData.ordersFor = async () => ({ docs: [], full: false });
+  messagesData.from = async (emails) => kept.filter((m) => emails.includes(m.email));
+  messagesData.reply = async (id, body) => { const reply = { at: new Date().toISOString(), body }; kept = kept.map((m) => (m.id === id ? { ...m, status: "replied", replies: [...(m.replies || []), reply] } : m)); return reply; };
+  let replies: SavedReply[] = [{ id: "r-1", name: "Opening hours", body: "Hi {name},\n\nWe're open Wednesday to Sunday, 11 to 6." }];
+  savedRepliesStore.load = async () => replies;
+  savedRepliesStore.save = async (list) => { replies = list; };
+  // Everyone's orders, from the same sample orders the rest of the preview shows.
+  messagesData.ordersFor = async (email) => ({ docs: (await adminApi.getFulfillmentOrders()).filter((o: any) => String(o.customer?.email || "").toLowerCase() === email), full: false });
 }
 
 // Tax & Bookkeeping › Money in and out: the bank's lines (`?bank=…`, see bank.ts).
@@ -3015,6 +3060,15 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getOrders = paged(orders);
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
+  // Their private note and the emails that went out, for the order page.
+  const julesNote = { id: await emailHash("jules@example.com"), email: "jules@example.com", note: "Collects the sage glaze. Leave parcels with the neighbour at 14.", tags: ["wholesale"], updatedAt: new Date().toISOString() };
+  api.listCustomerNotes = async () => [julesNote];
+  api.getCustomerNote = async (id: string) => (id === julesNote.id ? julesNote : null);
+  api.getOrderEmailLog = async (id: string) => {
+    const o = orders.find((x) => x.id === id);
+    if (!o?.paidAt) return [];
+    return [{ id: "em-1", at: o.paidAt, to: o.customer.email, subject: `Order ${o.orderId} is confirmed`, status: "sent" }, ...(o.shippedAt ? [{ id: "em-2", at: o.shippedAt, to: o.customer.email, subject: "Your parcel is on its way", status: "sent" }] : [])];
+  };
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   const { changeApi } = await import("../app/admin/orderChange/changeApi");
   const { sampleChange } = await import("./sampleChange");
