@@ -479,7 +479,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   }
 
   async function removeResendKey() {
-    if (!(await confirm({ title: "Remove the stored Resend key?", message: "The backup sender will use the RESEND_API_KEY set in Firebase Functions (if any) until you enter a new key.", confirmLabel: "Remove key" }))) return; // Own-account shops only: the mail service key is hidden on Colophon shops
+    if (!(await confirm({ title: "Remove the stored Resend key?", message: "The backup sender will use the key set up on the server (if any) until you enter a new one.", confirmLabel: "Remove key" }))) return; // Own-account shops only: the mail service key is hidden on Colophon shops
     setRemovingResend(true);
     try {
       await adminApi.removeResendKey();
@@ -746,7 +746,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               <TextField label="Resend API key" type="password" value={resendDraft} autoComplete="new-password" spellCheck={false}
                 placeholder={resendStored ? "Stored — enter a new key to replace it" : "re_…"}
                 error={resendKeyProblem(resendDraft) || undefined}
-                hint={resendStored ? "✓ A key is stored. It is never shown here." : "Optional if the RESEND_API_KEY Functions secret is set."}
+                hint={resendStored ? "✓ A key is stored. It is never shown here." : "Optional if a key is already set up on the server."}
                 onChange={(e) => {
                   const value = e.target.value;
                   setResendDraft(value);

@@ -105,16 +105,16 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
   if (blocking.length) items.push({ id: "payments", label: blocking[0].label, detail: blocking[0].detail, status: "block", tab: "payments", action: "Open Payments" });
   else if (payments.testMode) items.push({ id: "payments", label: "Payments are in sandbox mode", detail: "Test payments collect no money. Switch to live payments before launch.", status: "warn", tab: "payments", action: "Open Payments" });
   else if (platformCards) items.push({ id: "payments", label: "Payments are live", detail: "Shoppers pay real money. Place one small order, then refund it, to see it work end to end.", status: "ok", tab: "payments", action: "Open Payments" });
-  else items.push({ id: "payments", label: "Live payment configuration is present", detail: "The publishable key is valid. Confirm the server connection and complete a checkout before relying on it.", status: "ok", tab: "payments", action: "Open Payments" });
+  else items.push({ id: "payments", label: "Live payment configuration is present", detail: "Your Publishable key looks right. Press Test connection and try one checkout before relying on it.", status: "ok", tab: "payments", action: "Open Payments" });
 
   if (stripe.connected) {
     const secretStored = payments.testMode ? (stripe.testSecretKeyStored || stripe.testSecretKey) : (stripe.secretKeyStored || stripe.secretKey);
     items.push(secretStored
-      ? { id: "stripe-secret", label: "Stripe secret key is stored privately", detail: "Kept in the admin-only store.", status: "ok", tab: "payments", action: "Open Payments" } // Stripe shops only (own keys)
+      ? { id: "stripe-secret", label: "Your Stripe Secret key is saved", detail: "Only you can read it.", status: "ok", tab: "payments", action: "Open Payments" } // Stripe shops only (own keys)
       : payments.testMode
         // Test mode has no fallback key: sandbox checkout cannot work without one.
-        ? { id: "stripe-secret", label: "Stripe test secret key is missing", detail: "Sandbox checkout fails without it. Add your sk_test_… key in Payments.", status: "block", tab: "payments", action: "Open Payments" } // Stripe shops only (own keys)
-        : { id: "stripe-secret", label: "No Stripe secret key entered here", detail: "Fine only if the STRIPE_SECRET_KEY Functions secret is set — use Payments › Test connection to confirm.", status: "warn", tab: "payments", action: "Open Payments" }); // Stripe shops only (own keys)
+        ? { id: "stripe-secret", label: "Stripe test Secret key is missing", detail: "Test checkout fails without it. Add your sk_test_… key in Payments.", status: "block", tab: "payments", action: "Open Payments" } // Stripe shops only (own keys)
+        : { id: "stripe-secret", label: "No Stripe Secret key entered here", detail: "Fine only if one is set up on the server. Press Test connection in Payments to check.", status: "warn", tab: "payments", action: "Open Payments" }); // Stripe shops only (own keys)
   }
 
   if (services) items.push(...bookingChecks(bookings ?? null));

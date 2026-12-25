@@ -12,6 +12,7 @@ import { MakeCols, MakeFoot, PickOr, SeenCard, StillToAdd } from "./riso/makeWin
 import { Chips, Pan, Stepper } from "./riso/popup";
 import { TileArt } from "./riso/tileArt";
 import { MAX_UNITS } from "../../shared/rentalRules";
+import { dialogMark } from "./riso/dialogMark";
 
 const problemOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -44,7 +45,7 @@ export function ItemWindow({ start, money, onClose, onSaved }: { start: ItemForm
   };
 
   return (
-    <Dialog open onClose={onClose} title={form.id ? `Edit ${start.name}` : "New rental item"} size="wide"
+    <Dialog open onClose={onClose} title={form.id ? `Edit ${start.name}` : "New rental item"} size="wide" mark={dialogMark("rental")}
       footerStart={<MakeFoot problem={problem} title={priceSeen}>{`${units === 1 ? "1 to rent" : `${units} to rent`}, ${form.status === "live" ? "shown on your Rentals page" : "hidden"}`}</MakeFoot>}
       footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save</PrimaryButton></>}>
       <MakeCols side={<>

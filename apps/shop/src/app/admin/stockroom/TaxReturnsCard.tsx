@@ -2,7 +2,7 @@
 // most urgent first, each opening its plain return (with the CRA's line numbers on a switch), Copy, I filed it and I paid
 // it. Changes found after filing say where they go. A shop that doesn't collect tax sees only the watch and one button.
 // Figures from salesTaxReturns.ts; saves through saveTaxCenter (WRITING.md).
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtWhole } from "@stockroom/money.js";
 import { useMemo, useState } from "react";
 import { DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, Toggle, type BadgeTone } from "../riso/components";
 import { US_STATE_RATES, salesTaxSetupOf } from "../../../shared/salesTaxSetup";
@@ -75,8 +75,8 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
       const quarters = pastQuarters(4, now).reverse().map((p) => taxPeriodModel({ orders: orders as Row[], ledgerRows, states, period: p, currency }).salesCents);
       const w = smallSupplierWatch(quarters);
       const share = Math.min(100, Math.round((w.cents / w.limit) * 100));
-      return { share, text: w.over ? `Your sales in the last four quarters are ${money(w.cents)}, over $30,000. You need to register and charge GST/HST.`
-        : `Your sales in the last four quarters are ${money(w.cents)} of $30,000. Past that you'll need to charge GST/HST.` };
+      return { share, text: w.over ? `Your sales in the last four quarters are ${money(w.cents)}, over ${fmtWhole(30000, currency)}. You need to register and charge GST/HST.`
+        : `Your sales in the last four quarters are ${money(w.cents)} of ${fmtWhole(30000, currency)}. Past that you'll need to charge GST/HST.` };
     }
     return null;
   }, [ready, setup, orders, ledgerRows, states, currency, now]);

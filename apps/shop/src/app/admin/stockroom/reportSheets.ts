@@ -73,7 +73,7 @@ export function profitSheet(input: TaxSeasonInput, year: string, today: string, 
     const cols: SheetCol[] = [{ label: "Product" }, { label: "Sold", num: true, wide: true, under: "Sold" }, { label: "Money in", num: true, wide: true }, { label: f.shares ? "Making and shares" : "Making it", num: true, wide: true }, { label: "Left", num: true }];
     return { ...base, cols, notes: ["Running costs belong to the whole shop, so they aren’t taken off here."], empty: shown.length ? undefined : `Nothing sold in ${year}`, file: `Profit_by_product_${year}.csv`,
       rows: [...shown.map((b, i) => ({ id: `${b.title}:${i}`, cells: [b.title === SHIPPING_ROW ? "Delivery customers paid for" : b.title, b.units ? String(b.units) : "", money(b.revenue), signed(money, -(b.cogs + b.shares)), signed(money, b.net)], tone: b.net < -0.005 ? "bad" as const : undefined })),
-        { id: "all", sum: "last", cells: ["All of it", String(shown.reduce((n, b) => n + (b.title === SHIPPING_ROW ? 0 : b.units), 0)), money(f.revenue), signed(money, -(f.cogs + f.shares)), signed(money, f.revenue - f.cogs - f.shares)] }],
+        { id: "all", sum: "last", cells: ["All of it", shown.reduce((n, b) => n + (b.title === SHIPPING_ROW ? 0 : b.units), 0).toLocaleString("en-US"), money(f.revenue), signed(money, -(f.cogs + f.shares)), signed(money, f.revenue - f.cogs - f.shares)] }],
       csv: csvOf([["Product", "Sold", "Money in", "Cost each", "Making it", "Maker's share", "Left"], ...shown.map((b) => [b.title, b.units, plain(b.revenue), plain(b.unitCost), plain(b.cogs), plain(b.shares), plain(b.net)])]) };
   }
   const before = yearFigures(input, last);
@@ -147,7 +147,7 @@ export function stockSheet(items: StockValueItem[], today: string, counted: numb
   const cost = held.reduce((n, i) => n + (i.fxRate ? i.totalCostCAD : 0), 0), units = held.reduce((n, i) => n + i.totalUnsold, 0);
   return { title: "Stock at year end", when: `As it stands on ${longDay(today)}`, csv, file: `Stock_value_${today}.csv`, empty: held.length ? undefined : "Nothing unsold",
     cols: [{ label: "Product" }, { label: "Left", num: true }, { label: "Cost each", num: true, wide: true }, { label: "What it cost", num: true }, { label: "Would sell for", num: true, wide: true }],
-    rows: [...held.map((i) => ({ id: i.id, cells: [i.title, String(i.totalUnsold), i.fxRate ? money(i.unitCost * i.fxRate) : "", i.fxRate ? money(i.totalCostCAD) : "Needs a rate", i.fxRate ? money(i.totalRetailCAD) : ""], note: i.stockConsigned ? `${i.stockConsigned} with stores` : undefined })),
+    rows: [...held.map((i) => ({ id: i.id, cells: [i.title, String(i.totalUnsold), i.fxRate ? money(i.unitCost * i.fxRate) : "", i.fxRate ? money(i.totalCostCAD) : "Needs a rate", i.fxRate ? money(i.totalRetailCAD) : ""], note: i.stockConsigned ? `${i.stockConsigned} at stockists` : undefined })),
       { id: "all", sum: "last", cells: ["All of it", String(units), "", money(cost), money(held.reduce((n, i) => n + (i.fxRate ? i.totalRetailCAD : 0), 0))] }],
     notes: [counted === null ? `Count your stock on December 31 in the Tax centre: your ${year} return uses that count.` : `You counted ${money(counted)} for December 31, ${year}. Your return uses that.`,
       ...(noRate ? [`${noRate} ${noRate === 1 ? "product has" : "products have"} no exchange rate yet and ${noRate === 1 ? "isn’t" : "aren’t"} in the totals.`] : [])] };
@@ -159,7 +159,7 @@ export function ledgerSheet(rows: Row[], year: string, today: string, money: Mon
   return { title: "Full ledger", when: spanWords(year, today), notes: [], csv, file, empty: live.length ? undefined : `Nothing sold or spent in ${year}`,
     cols: [{ label: "Date", short: true }, { label: "What" }, { label: "In", num: true, wide: true }, { label: "Out", num: true, wide: true }, { label: "In or out", num: true, slim: true }],
     rows: [{ id: "all", sum: "last", cells: ["", `${live.length} ${live.length === 1 ? "line" : "lines"}`, money(total(true)), money(total(false)), signed(money, total(true) - total(false))] },
-      ...live.map((r, i) => ({ id: `${i}`, cells: [shortDay(String(r.date), year), String(r.desc || r.cat || ""), r.isIncome ? money(of(r)) : "", r.isIncome ? "" : money(of(r)), r.isIncome ? `+${money(of(r))}` : signed(money, -of(r))], note: r.isIncome ? undefined : String(r.cat || "") || undefined }))] };
+      ...live.map((r, i) => ({ id: `${i}`, cells: [shortDay(String(r.date), year), String(r.desc || r.cat || "").replace(/ \(Qty: (\d+)\)$/, (_, n: string) => (n === "1" ? "" : ` × ${n}`)), r.isIncome ? money(of(r)) : "", r.isIncome ? "" : money(of(r)), r.isIncome ? `+${money(of(r))}` : signed(money, -of(r))], note: r.isIncome ? undefined : String(r.cat || "") || undefined }))] };
 }
 
 export function costsSheet(list: Array<{ name: string; count: number; spent: number; total: number; rate: number }>, year: string, today: string, money: Money, csv: string): Sheet {

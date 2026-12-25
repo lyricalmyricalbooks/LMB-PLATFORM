@@ -17,6 +17,7 @@
 .al-card[data-tone="info"] .al-pic { background: var(--rp-tile-sky); }
 .al-card[data-lead] .al-pic { width: 56px; height: 56px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); }
 .al-words { flex: 1; min-width: 0; }
+.al-card:not([data-lead]) .al-words { align-self: center; }
 .rp .al-words p { max-width: 62ch; margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp .al-card[data-lead] p { color: inherit; }
 .al-urgent { display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 999px; background: var(--rp-danger); color: var(--rp-on-danger, var(--rp-surface)); font: 600 12.5px/1.4 var(--rp-font-body); }

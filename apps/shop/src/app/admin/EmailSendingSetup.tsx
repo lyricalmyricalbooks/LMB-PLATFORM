@@ -43,7 +43,7 @@ export function EmailSendingSetup(p: {
     { id: "platform", on: p.method === "platform", name: "Colophon's address", sub: "Nothing to set up" },
     { id: "gmail", on: p.method === "gmail", name: "Your Gmail", sub: p.method === "gmail" && p.gmailAddress ? p.gmailAddress : "Replies land in your inbox",
       action: p.method === "gmail" ? undefined : <PrimaryButton size="sm" onClick={() => go("#settings/google")}>Connect Google</PrimaryButton> },
-    { id: "domain", on: false, name: "Your own web address", sub: "orders@ your own address · about 10 minutes",
+    { id: "domain", on: false, name: "Your own web address", sub: "From your own address · about 10 minutes",
       action: <SecondaryButton size="sm" className="es-outline" onClick={() => go("#settings/general/details")}>Set up</SecondaryButton> },
   ] : [
     { id: "gmail", on: p.method === "gmail", name: "Your Gmail", sub: p.gmailAddress || "Connect it with an app password below" },
@@ -91,10 +91,10 @@ export function EmailSendingSetup(p: {
             <div className="es-two">
               <TextField label="Sender name" value={p.sender.fromName} placeholder={p.shopNameDefault} error={p.senderIssues.fromName}
                 onChange={(e) => p.setSender({ ...p.sender, fromName: e.target.value })} />
-              <TextField label="Replies go to" type="email" value={p.sender.replyTo} placeholder="you@yourpress.example" error={p.senderIssues.replyTo}
+              <TextField label="Replies go to" type="email" value={p.sender.replyTo} placeholder="you@yourshop.example" error={p.senderIssues.replyTo}
                 hint="Blank = the sending address." onChange={(e) => p.setSender({ ...p.sender, replyTo: e.target.value })} />
               {!p.shared && (
-                <TextField label="Backup sender address" type="email" value={p.sender.fromEmail} placeholder="orders@yourpress.example" error={p.senderIssues.fromEmail}
+                <TextField label="Backup sender address" type="email" value={p.sender.fromEmail} placeholder="orders@yourshop.example" error={p.senderIssues.fromEmail}
                   hint="Only for the backup mail service." onChange={(e) => p.setSender({ ...p.sender, fromEmail: e.target.value })} />
               )}
             </div>
@@ -109,7 +109,7 @@ export function EmailSendingSetup(p: {
           <section className="es-card" aria-labelledby="es-look-title">
             <div className="es-card-head"><h3 className="es-card-title" id="es-look-title">Email look</h3><p className="es-hint">One look for every email.</p></div>
             <div className="es-two">
-              <TextField label="Logo address" value={p.brand.logoUrl || ""} placeholder="https://yourpress.example/logo.png"
+              <TextField label="Logo address" value={p.brand.logoUrl || ""} placeholder="https://…/logo.png"
                 error={p.brand.logoUrl && !safeLogoUrl(p.brand.logoUrl) ? "Use an https:// picture address. Others are left out of emails." : undefined}
                 onChange={(e) => p.onBrand("logoUrl", e.target.value)} />
               <div className="rp-field" style={{ margin: 0 }}>
@@ -154,7 +154,7 @@ export function EmailSendingSetup(p: {
             <div className="es-card-head"><h3 className="es-card-title" id="es-test-title">Send a test</h3></div>
             <form className="es-row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); p.onSendTest(); }}>
               <div className="es-grow" style={{ minWidth: 180 }}>
-                <TextField label="Send to" type="email" value={p.testEmail} placeholder="you@yourpress.example" onChange={(e) => p.setTestEmail(e.target.value)} />
+                <TextField label="Send to" type="email" value={p.testEmail} placeholder="you@yourshop.example" onChange={(e) => p.setTestEmail(e.target.value)} />
               </div>
               <SecondaryButton type="submit" className="es-outline" disabled={p.sendingTest}>{p.sendingTest ? "Sending…" : "Send"}</SecondaryButton>
             </form>

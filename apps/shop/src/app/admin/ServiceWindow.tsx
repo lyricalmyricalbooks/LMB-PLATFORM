@@ -19,6 +19,7 @@ import {
 } from "../../shared/bookingTimes";
 import { paysOnSquare } from "../../lib/shopProfile";
 import "./bookings.css";
+import { dialogMark } from "./riso/dialogMark";
 
 /** Monday first. */
 export const ORDERED_DAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -320,7 +321,7 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
     </Pan>
   </>;
   return (
-    <Dialog open onClose={onClose} title={service.id ? `Edit ${service.name}` : asClass ? "Add a class" : "Add a service"} size="wide"
+    <Dialog open onClose={onClose} title={service.id ? `Edit ${service.name}` : asClass ? "Add a class" : "Add a service"} size="wide" mark={dialogMark(asClass ? "class" : "service")}
       footerStart={<MakeFoot problem={problem} title={form.name.trim() || `A new ${noun}`}>{`${lengthSeen}, ${priceSeen === "Free" ? "free" : priceSeen}`}</MakeFoot>}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={() => void save()} busy={saving}>Save</PrimaryButton></>}>
       <MakeCols side={side}>

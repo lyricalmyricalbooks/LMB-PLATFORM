@@ -638,3 +638,7 @@ ul.fw-problems {
 .fw-paid-total dd { font-size: 24px; letter-spacing: -0.03em; }
 
 .fw-summary + .cb { margin-top: 14px; }
+
+/* The link and its arrow stay on one line. */
+.fw-summary a { white-space: nowrap; }
+.fw-summary a svg { display: inline; vertical-align: -1px; }
