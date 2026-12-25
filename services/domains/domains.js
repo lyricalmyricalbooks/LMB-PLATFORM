@@ -85,9 +85,9 @@ import { isDeepStrictEqual } from "node:util";
 import { serviceKeyMatches } from "../email/http.js";
 import { allowLink, fitTemplate, hostInZone, normalRecord, PURPOSES } from "./domainConnect.js";
 import { guideFor, whereToChange, zoneGuess } from "./sellers.js";
-import { lineReport } from "./lineReport.js";
+import { doubledHosts, lineReport, markSlips } from "./lineReport.js";
 import { asksAboutOldSite, BOUGHT_GRACE_MS, needsOf, padlockHost, prepareLines, prepareRecords, readyToSwitch, reminderDue } from "./moving.js";
-import { searchNames } from "./nameSearch.js";
+import { endingOf, searchNames } from "./nameSearch.js";
 import { profileScript } from "../../profile/profile.js";
 import { domainOrigins, domainProblem, mainAddress, MAX_DOMAINS, normalDomain, ownAddress, siteUrlOf, withExtraOrigins, withSiteUrl } from "./names.js";
 import { cleanHandle, handleProblem, pickFreeAddress, pickedByAnotherPress } from "./freeAddress.js";
@@ -146,6 +146,8 @@ const DAY = 86_400_000;
 export const WATCH_EVERY_MS = DAY;
 /** How long an address must stay off before the owner is emailed, so a passing blip never sends one. */
 export const NOT_POINTING_GRACE_MS = 3_600_000;
+/** A padlock not made after this long is said to be slow. */
+export const SLOW_PADLOCK_MS = DAY;
 /** Days before a domain runs out that the owner is emailed, earliest first. */
 export const EXPIRY_WARNINGS = Object.freeze([30, 7]);
 
@@ -360,6 +362,10 @@ export function createDomainService({
       for (const r of records) if (r.action === "add" && !kept.some((k) => k.host === r.host && k.type === r.type && k.value === r.value)) kept.push({ host: r.host, type: r.type, value: r.value });
       if (kept.length !== (entry.zoneLines ?? []).length) fields.zoneLines = kept;
     }
+    // A padlock usually takes hours. Past a day the page says so, instead of promising "a day at most" for ever.
+    if (state === "securing" && !entry.securingAt) fields.securingAt = iso();
+    else if (state !== "securing" && entry.securingAt) fields.securingAt = null;
+    const slow = state === "securing" && now() - Date.parse(entry.securingAt ?? "") > SLOW_PADLOCK_MS;
     if (state !== entry.state) {
       fields.state = state;
       if (state === "live") {
@@ -511,7 +517,7 @@ export function createDomainService({
         }
       }
     }
-    return { name, state, records, paymentDomain, ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}), ...view.answer };
+    return { name, state, records, paymentDomain, ...(slow ? { slow } : {}), ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}), ...view.answer };
   }
 
   /** The address's lines as they show from outside against what Google asks for, or null when that can't be read. */
@@ -521,13 +527,24 @@ export function createDomainService({
       const seen = await publicLines.look(entry.name, { zone: entry.connect?.zone ?? zoneGuess(entry.name) });
       if (preparing) {
         const padlock = await publicLines.look(padlockHost(entry.name));
-        return lineReport({ name: entry.name, seller: entry.connect?.seller ?? null, ...prepareLines(entry.name, records, entry.lines ?? [], seen, padlock) });
+        return withSlips(entry, seen, lineReport({ name: entry.name, seller: entry.connect?.seller ?? null, ...prepareLines(entry.name, records, entry.lines ?? [], seen, padlock) }));
       }
-      return lineReport({ name: entry.name, asked: records, before: entry.lines ?? [], seen, seller: entry.connect?.seller ?? null });
+      return withSlips(entry, seen, lineReport({ name: entry.name, asked: records, before: entry.lines ?? [], seen, seller: entry.connect?.seller ?? null }));
     } catch (err) {
       console.error(`Looking at ${entry.name} from outside failed:`, err?.message || err);
       return null;
     }
+  }
+
+  // Lines typed nearly right: looked for only while one is missing, and never in the way of the report itself.
+  async function withSlips(entry, seen, report) {
+    const zone = entry.connect?.zone ?? zoneGuess(entry.name);
+    const hosts = doubledHosts(report.lines, zone);
+    if (!hosts.length) return report;
+    try {
+      const doubled = (await Promise.all(hosts.map((h) => publicLines.look(h)))).flatMap((l) => l.records);
+      return { ...report, lines: markSlips(report.lines, { zone, doubled, seen: seen.records }) };
+    } catch { return report; }
   }
 
   // Addresses the daily watch is looking at right now (its check also looks after the sign-in list).
@@ -574,6 +591,43 @@ export function createDomainService({
     return { link, answer: { ...answer, allowedAt: link.allowedAt ?? null, allowUrl, window: { width: connect.sync.width ?? 750, height: connect.sync.height ?? 750 } } };
   }
 
+  // Held by another shop as an address, or still as the address its emails come from (services/email/ownDomain.js).
+  async function needNotHeld(shopId, name) {
+    const holder = (await registry.listShops()).find((other) => other?.shopId !== shopId
+      && (domainsOf(other).some((d) => d.name === name) || other?.emailSender?.domain === name));
+    if (holder) throw new DomainError(409, "in_use", "That address is already connected to another shop.");
+  }
+
+  /**
+   * From the shop's own admin, before connecting `domain`. A name its registry says nobody has is most often a slip of
+   * the keys, and would wait for its lines for ever: said at once, unless the owner is `sure` (bought a minute ago).
+   * `instead`: the unfinished address this one replaces. It goes only once the new one can be taken, and never when it
+   * has worked, is the main one, or sends the shop's emails.
+   */
+  async function readyFor(shopId, domain, { sure = false, instead = "" } = {}) {
+    const name = normalDomain(domain), old = normalDomain(instead);
+    const row = await rowOf(shopId);
+    if (domainProblem(name, { platformDomain })) return; // add() says what is wrong
+    const known = domainsOf(row).some((d) => d.name === name);
+    const sample = isSampleDomain(row, name);
+    if (!sample && !known) {
+      await needNotHeld(shopId, name);
+      const zone = zoneGuess(name), ending = endingOf(zone);
+      // Only a name straight under an ending whose registry we ask: "nobody has it" is certain nowhere else.
+      if (!sure && registries && ending && !zone.slice(0, -ending.length - 1).includes(".") && await registries.ask(zone, { fresh: true }) === "free") {
+        throw new DomainError(409, "not_registered", `Nobody owns ${zone} yet. Check the spelling, or buy it.`);
+      }
+    }
+    if (!old || old === name) return;
+    if (isSampleDomain(row, old)) {
+      if ((row.sampleDomains ?? []).some((d) => d.name === old && d.state !== "live") && row.sampleMainDomain !== old) await remove(shopId, old);
+      return;
+    }
+    const entry = domainsOf(row).find((d) => d.name === old);
+    if (!entry || entry.free || entry.redirectTo || entry.state === "live" || entry.brokeAt || mainAddress(row) === old || row.emailSender?.domain === old) return;
+    await remove(shopId, old);
+  }
+
   async function add(shopId, domain, { redirectTo = null } = {}) {
     const name = normalDomain(domain);
     const problem = domainProblem(name, { platformDomain });
@@ -589,10 +643,7 @@ export function createDomainService({
     const domains = domainsOf(row);
     if (!domains.some((d) => d.name === name)) {
       if (domains.filter((d) => !d.free).length >= MAX_DOMAINS) throw new DomainError(409, "too_many", `A shop can have ${MAX_DOMAINS} addresses of its own.`);
-      // Held by another shop as an address, or still as the address its emails come from (services/email/ownDomain.js).
-      const holder = (await registry.listShops()).find((other) => other?.shopId !== shopId
-        && (domainsOf(other).some((d) => d.name === name) || other?.emailSender?.domain === name));
-      if (holder) throw new DomainError(409, "in_use", "That address is already connected to another shop.");
+      await needNotHeld(shopId, name);
       await claim(row, name, "own");
       await registry.updateShop(shopId, { domains: [...domains, { name, state: "connecting", addedAt: iso(), ...(redirectTo ? { redirectTo } : {}) }] });
       await logChange(shopId, `domain-added-${name}`, { kind: "domains.added", domain: name, ...(redirectTo ? { redirectTo } : {}) });
@@ -1123,7 +1174,7 @@ export function createDomainService({
     "domains.remove": (shopId, args) => remove(shopId, args.domain),
     // From the shop's own admin, as in setup: www comes along, and the address becomes the main one by itself once it
     // works, unless the press already chose another of its own.
-    "domains.connect": async (shopId, args) => (await needOwnDomains(shopId), connect(shopId, args.domain, { main: args.main !== false, www: args.www !== false })),
+    "domains.connect": async (shopId, args) => (await needOwnDomains(shopId), await readyFor(shopId, args.domain, { sure: args.sure === true, instead: args.instead }), connect(shopId, args.domain, { main: args.main !== false, www: args.www !== false })),
     // Find a name to buy, then notice when it is bought. Buying happens at the seller, never here.
     "domains.find": async (shopId, args) => (await needOwnDomains(shopId), find(shopId, args.query)),
     "domains.watchFor": async (shopId, args) => (await needOwnDomains(shopId), watchFor(shopId, args.domain)),

@@ -46,3 +46,20 @@ export function lineReport({ name, asked = [], before = [], seen, seller = null 
   const lingering = lines.some((l) => l.status === "in_the_way");
   return { lines, keep: wanted.slice(0, KEEP_MOST), trouble, wait: lingering && seen.ttl ? estimatePropagation(seen.ttl).bucket : null };
 }
+
+/** The hosts a needed line lands on when its name was typed in full: most sellers add the domain to it once more. */
+export const doubledHosts = (lines, zone) => [...new Set(lines.filter((l) => l.action === "add" && l.status === "needed").map((l) => `${clean(l.host)}.${zone}`))];
+
+/**
+ * A line that isn't in, but nearly is (25 December 2026): `slip` "name" when it shows with the domain twice in its name,
+ * "value" when a proof line for the shop is there with something else in it. `doubled`: the lines on doubledHosts.
+ */
+export function markSlips(lines, { zone, doubled = [], seen = [] }) {
+  return lines.map((l) => {
+    if (l.action !== "add" || l.status !== "needed") return l;
+    if (doubled.some((r) => same(r, { ...l, host: `${clean(l.host)}.${zone}` }))) return { ...l, slip: "name" };
+    const label = /^hosting-site=/i.exec(l.value)?.[0];
+    if (label && seen.some((r) => clean(r.host) === clean(l.host) && r.type === l.type && clean(r.value).startsWith(label))) return { ...l, slip: "value" };
+    return l;
+  });
+}

@@ -30,6 +30,11 @@ function customDomainActions({ url, shopId, serviceKey, requireAdmin, requireOwn
       return;
     }
     const domain = typeof req.body?.domain === "string" ? req.body.domain.slice(0, 260) : undefined;
+    // `sure`: the owner says a name nobody seemed to own is theirs. `instead`: the unfinished address this one replaces.
+    const more = step === "connect" ? {
+      ...(req.body?.sure === true ? { sure: true } : {}),
+      ...(typeof req.body?.instead === "string" ? { instead: req.body.instead.slice(0, 260) } : {}),
+    } : {};
     const key = typeof serviceKey === "function" ? serviceKey() : "";
     if (!key) {
       res.status(503).json({ error: "This shop isn't connected to the platform yet.", code: "not_connected" });
@@ -40,7 +45,7 @@ function customDomainActions({ url, shopId, serviceKey, requireAdmin, requireOwn
       response = await fetch(`${url}/shop`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Shop-Id": typeof shopId === "function" ? shopId() : shopId, Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ op: STEPS[step], args: domain === undefined ? {} : { [ARGS[step] ?? "domain"]: domain } }),
+        body: JSON.stringify({ op: STEPS[step], args: domain === undefined ? {} : { [ARGS[step] ?? "domain"]: domain, ...more } }),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {

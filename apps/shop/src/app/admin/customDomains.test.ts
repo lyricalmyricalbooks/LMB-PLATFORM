@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, describeDomain, describeEntry, domainActions, guideMailto, handTitle, lineTitle, viewOf, wwwPartnerOf, type DomainCheck, type GuideLine } from "./customDomains";
+import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, draftProblem, boughtPartOf, describeDomain, describeEntry, domainActions, guideMailto, handTitle, lineTitle, viewOf, wwwPartnerOf, type DomainCheck, type GuideLine } from "./customDomains";
 
 const line = (action: "add" | "remove", status?: GuideLine["status"], more: Partial<GuideLine> = {}): GuideLine => ({ action, kind: "Address", pick: "A", name: "@", value: "192.0.2.1", status, ...more });
 const checkOf = (lines: GuideLine[], more: Partial<DomainCheck> = {}): DomainCheck => ({
@@ -82,4 +82,18 @@ test("cleans pasted addresses, catches typos and knows the www partner", () => {
   expect(wwwPartnerOf("mothpress.ca")).toBe("www.mothpress.ca");
   expect(wwwPartnerOf("www.mothpress.ca")).toBe("mothpress.ca");
   expect(wwwPartnerOf("shop.mothpress.ca")).toBeNull();
+});
+
+describe("what an owner types", () => {
+  test("an email address points to its own domain, never to a mailbox everyone uses; a bare name gets .com", () => {
+    expect(cleanDomainDraft("Hello@MothPress.example").suggestion).toBe("mothpress.example");
+    expect(cleanDomainDraft(["moth", "gmail.com"].join("@")).suggestion).toBeNull();
+    expect(cleanDomainDraft("Moth Press").suggestion).toBe("mothpress.com");
+    expect(draftProblem(["moth", "gmail.com"].join("@"))).toContain("email address");
+    expect(draftProblem("mothpress.com")).toBe("");
+  });
+  test("knows which part is bought", () => {
+    expect(boughtPartOf("shop.mothpress.com")).toBe("mothpress.com");
+    expect(boughtPartOf("www.moth.co.uk")).toBe("moth.co.uk");
+  });
 });

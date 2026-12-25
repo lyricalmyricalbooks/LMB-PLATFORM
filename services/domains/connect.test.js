@@ -422,3 +422,31 @@ test("connected from Settings: both addresses in one list, each line ticked as i
   assert.equal(row.mainDomain, "mothpress.example");
   assert.ok(!row.domains[0].lines);
 });
+
+test("the big sellers' lines carry the names of their own boxes; a line typed nearly right says how", async () => {
+  const records = [{ action: "add", host: "mothpress.example", type: "A", value: "199.36.158.100" }, { action: "add", host: "mothpress.example", type: "TXT", value: "hosting-site=moth-press" }];
+  const boxes = (seller) => guideFor({ seller, zone: "mothpress.example", domain: "mothpress.example", records }).lines.map((l) => l.boxes);
+  assert.deepEqual(boxes("Cloudflare"), [{ type: "A", name: "Name", value: "IPv4 address" }, { type: "TXT", name: "Name", value: "Content" }]);
+  assert.deepEqual(boxes("Porkbun")[0], { type: "A", name: "Host", value: "Answer", empty: true });
+  assert.equal(boxes("Namecheap")[1].type, "TXT Record");
+  assert.deepEqual(boxes("Hover"), [undefined, undefined]);
+
+  const t = await world({ withConnect: false });
+  const slips = async () => (await t.call("domains.check", { domain: "shop.mothpress.example" })).body.guide.lines.filter((l) => l.action === "add").map((l) => l.slip);
+  await t.call("domains.connect", { domain: "shop.mothpress.example" });
+  assert.deepEqual(await slips(), [undefined]);
+  t.publicLines.show({ host: "shop.mothpress.example.mothpress.example", type: "A", value: "199.36.158.100" });
+  assert.deepEqual(await slips(), ["name"]);
+  t.publicLines.show({ host: "shop.mothpress.example", type: "A", value: "199.36.158.100" });
+  assert.deepEqual(await slips(), [undefined], "in is in");
+});
+
+test("a padlock that takes more than a day is said to be slow", async () => {
+  const t = await world({ withConnect: false });
+  await t.call("domains.connect", { domain: "shop.mothpress.example" });
+  t.hosting.set(SHOP, "shop.mothpress.example", "securing");
+  assert.equal((await t.call("domains.check", { domain: "shop.mothpress.example" })).body.slow, undefined);
+  const row = await t.registry.getShop(SHOP);
+  await t.registry.updateShop(SHOP, { domains: row.domains.map((d) => ({ ...d, securingAt: "2026-10-27T11:00:00Z" })) });
+  assert.equal((await t.call("domains.check", { domain: "shop.mothpress.example" })).body.slow, true);
+});

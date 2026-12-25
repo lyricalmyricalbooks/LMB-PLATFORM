@@ -71,3 +71,11 @@ test("reading from outside: no such line is an answer, a broken server is not, a
   const slow = await publicLinesClient({ timeoutMs: 5, resolver: { ...base, resolveTxt: () => new Promise((r) => setTimeout(r, 50, [])) } }).look(NAME);
   assert.deepEqual(slow.unknown, ["TXT"]);
 });
+
+test("a proof line with something else in it is nearly right; one for another service isn't", async () => {
+  const { markSlips } = await import("./lineReport.js");
+  const lines = [{ action: "add", host: "moth.example", type: "TXT", value: "hosting-site=moth", status: "needed" }];
+  const slip = (value) => markSlips(lines, { zone: "moth.example", seen: [{ host: "moth.example", type: "TXT", value }] })[0].slip;
+  assert.equal(slip("hosting-site=mot"), "value");
+  assert.equal(slip("v=spf1 -all"), undefined);
+});

@@ -11,11 +11,14 @@ export type DomainEntry = { name: string; state: DomainState; addedAt?: string; 
  */
 export type GuideLine = { action: "add" | "remove"; kind: string; pick?: string; name: string; value: string; priority?: number;
   /** What shows from outside right now; left out when it couldn't be read. */ status?: "in" | "needed" | "in_the_way";
+  /** Nearly in: the domain is twice in its name, or something else is in its value. */ slip?: "name" | "value";
+  /** What the seller's own form calls each box. `empty`: its name box stays empty. */ boxes?: { type: string; name: string; value: string; empty?: boolean };
 };
 /** `proxy`: Cloudflare's cloud stands in front of the shop. `locked`: the address only takes another company's padlock. */
 export type DomainTrouble = { kind: "proxy" | "locked"; name: string };
 /** `openUrl`: the seller's own page for a domain's lines, when it is known (the "Open GoDaddy" button). */
-export type DomainGuide = { seller: string | null; zone: string; steps: string[]; lines: GuideLine[]; message: { subject: string; body: string }; openUrl?: string };
+export type DomainGuide = { seller: string | null; zone: string; steps: string[]; lines: GuideLine[]; message: { subject: string; body: string }; openUrl?: string;
+  /** The words to press at the seller, in order. */ path?: string[] };
 /** `allowUrl`: the domain seller's own sign-in-and-Allow window; `guide`: the same by hand (plan 6.15). */
 export type DomainCheck = {
   name: string; state: DomainState; records: DnsRecord[]; paymentDomain?: "registered" | "not_yet" | "failed";
@@ -26,6 +29,7 @@ export type DomainCheck = {
   /** The website at the address now. `ask`: does it stay open meanwhile? `making`, `prepare`: it does, and the padlock comes
    * first. `switch`: the padlock is ready, so the address itself can change. */
   move?: "ask" | "making" | "prepare" | "switch";
+  /** The padlock has taken more than a day. */ slow?: boolean;
   /** How long an old line can linger for some visitors. */ wait?: string;
   /** The www address (or the one without), which sends visitors here: its lines are in the same guide. */ partner?: { name: string; state: DomainState };
 };
@@ -94,11 +98,28 @@ const TLD_TYPOS: Record<string, string> = {
   ent: "net",
 };
 
+const SHARED_MAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|gmx|web)\./;
+/** What is wrong with a typed address, in words; "" when it can be sent. */
+export function draftProblem(cleaned: string): string {
+  if (cleaned.includes("@")) return "That's an email address. Type your web address, like yourshop.com.";
+  return /^[^\s.]+(\.[^\s.]+)+$/.test(cleaned) ? "" : "Type the whole address, like yourshop.com.";
+}
+/** The part of an address that is bought: shop.mothpress.com -> mothpress.com. */
+export function boughtPartOf(address: string): string {
+  const parts = address.split(".");
+  return parts.slice(/^(co|com|org|net)$/.test(parts.at(-2) || "") && parts.length > 2 ? -3 : -2).join(".");
+}
+
 /** Cleans pasted addresses (https://, paths, spaces) and suggests fixes for common typos. */
 export function cleanDomainDraft(raw: string): { cleaned: string; suggestion: string | null } {
   let cleaned = String(raw || "").trim().toLowerCase();
   cleaned = cleaned.replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").replace(/\.+$/, "").replace(/\s+/g, "");
   if (!cleaned) return { cleaned: "", suggestion: null };
+  if (cleaned.includes("@")) {
+    // An email address: its own domain is most likely the one, unless it is a mailbox everyone uses.
+    const at = cleaned.slice(cleaned.lastIndexOf("@") + 1);
+    return { cleaned, suggestion: at.includes(".") && !SHARED_MAIL.test(at) ? at : null };
+  }
   if (cleaned.includes(",")) {
     return { cleaned, suggestion: cleaned.replace(/,/g, ".") };
   }
@@ -107,6 +128,7 @@ export function cleanDomainDraft(raw: string): { cleaned: string; suggestion: st
   if (parts.length >= 2 && Object.prototype.hasOwnProperty.call(TLD_TYPOS, last)) {
     return { cleaned, suggestion: [...parts.slice(0, -1), TLD_TYPOS[last]].join(".") };
   }
+  if (parts.length === 1 && /^[a-z0-9-]{3,63}$/.test(cleaned)) return { cleaned, suggestion: `${cleaned}.com` };
   return { cleaned, suggestion: null };
 }
 
@@ -183,6 +205,14 @@ export function lineTitle(line: GuideLine): string {
   if (line.name.startsWith("_acme-challenge")) return line.name.endsWith(".www") ? "For the padlock, for www" : "For the padlock";
   const what = line.action === "remove" ? "Take out the old address" : ({ Address: "Your shop's address", Alias: "Your shop's address", Text: "Proof it's yours", Mail: "Mail" } as Record<string, string>)[line.kind] ?? line.kind;
   return line.name === "www" ? `${what}, for www` : what;
+}
+
+/** What to put right on a line that is nearly in, or null. */
+export function slipNote(line: GuideLine, zone: string): string | null {
+  const box = line.boxes?.name ?? "Name";
+  if (line.slip === "name") return `It's there, but with ${zone} twice in its name. ${line.boxes?.empty ? `Empty the ${box} box.` : `Change ${box} to just ${line.name}.`}`;
+  if (line.slip === "value") return `There's a line like this with another ${(line.boxes?.value ?? "Value").toLowerCase()}. Add this one too, or correct it.`;
+  return null;
 }
 
 /** The lines that let Google's padlock in, for an address that only takes another company's. */

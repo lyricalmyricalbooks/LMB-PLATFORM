@@ -160,7 +160,7 @@ describe("connecting an address the owner has", () => {
     await type("https://MothPress.example/books");
     await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await settle();
-    expect(api.customDomains).toHaveBeenCalledWith("connect", OWN);
+    expect(api.customDomains).toHaveBeenCalledWith("connect", OWN, {});
     expect(title()).toBe("Add one line at Namecheap");
     expect(flow()!.textContent).toContain("You bought it at GoDaddy, but Namecheap looks after it now");
     const lines = [...flow()!.querySelectorAll("[data-guide-line]")];
@@ -170,9 +170,73 @@ describe("connecting an address the owner has", () => {
     expect(lines[1].textContent).toContain("TypeTXT");
     expect(lines[1].querySelectorAll("[aria-label^=Copy]")).toHaveLength(2);
     expect(flow()!.querySelector<HTMLAnchorElement>("[data-open-seller]")!.href).toBe(GUIDE.openUrl);
+    await press(button("Send this to someone"));
+    expect(button("Copy it")).toBeTruthy();
     expect(flow()!.querySelector<HTMLAnchorElement>("a[href^=mailto]")!.href).toContain("Please%20connect");
     expect(flow()!.textContent).toContain("Leave any mail lines alone");
     expect(flow()!.textContent).not.toMatch(/DNS|record/i);
+  });
+
+  const send = async () => { await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }); await settle(); };
+
+  it("draws the seller's own form, and says what to put right on a line that is nearly in", async () => {
+    connects({ guide: { ...GUIDE, path: ["Domain List", "Manage"], lines: [
+      { ...GUIDE.lines[1], slip: "value", boxes: { type: "TXT Record", name: "Host", value: "Answer", empty: true } },
+      { action: "add", kind: "Alias", pick: "CNAME", name: "www", value: "shops.example", status: "needed", slip: "name" }] } });
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    await mount();
+    await press(button("Finish"));
+    const [first, second] = [...flow()!.querySelectorAll("[data-guide-line]")];
+    expect(first.textContent).toContain("TypeTXT Record");
+    expect(first.textContent).toContain("HostLeave empty");
+    expect(first.querySelectorAll("[aria-label^=Copy]")).toHaveLength(1);
+    expect(first.textContent).toContain("another answer");
+    expect(second.textContent).toContain(`${OWN} twice in its name. Change Name to just www.`);
+    expect(flow()!.querySelector(".rp-wa-path")!.textContent).toBe("Domain ListManage");
+  });
+
+  it("a name nobody owns: buy it, or say it was just bought", async () => {
+    const calls: any[] = [];
+    api.customDomains.mockImplementation(async (step: string, name?: string, more?: any) => {
+      if (step === "list") return listOf();
+      calls.push([step, name, more]);
+      if (!more?.sure) throw Object.assign(new Error("Nobody owns it."), { code: "not_registered" });
+      return waiting();
+    });
+    await mount();
+    await press(button("I have my own"));
+    await type("shop.mothpres.com");
+    await send();
+    expect(flow()!.querySelector("[data-nobody]")!.textContent).toContain("Nobody owns mothpres.com yet");
+    await press(button("It's mine"));
+    expect(calls).toEqual([["connect", "shop.mothpres.com", {}], ["connect", "shop.mothpres.com", { sure: true }]]);
+    expect(title()).toBe("Add one line at Namecheap");
+  });
+
+  it("a mistyped address is swapped for the right one, and Back keeps it", async () => {
+    connects();
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    await mount();
+    await press(button("Finish"));
+    await press(button("Use a different address"));
+    expect(flow()!.querySelector("input")!.value).toBe(OWN);
+    await press(button("Back"));
+    expect(title()).toBe("Add one line at Namecheap");
+    await press(button("Use a different address"));
+    await type("moth.example");
+    await send();
+    expect(api.customDomains).toHaveBeenCalledWith("connect", "moth.example", { instead: OWN });
+  });
+
+  it("a first look that fails can be tried again", async () => {
+    answers.check = () => { throw new Error("offline"); };
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    await mount();
+    await press(button("Finish"));
+    expect(title()).toBe("We couldn't look just now");
+    connects();
+    await press(button("Try again"));
+    expect(title()).toBe("Add one line at Namecheap");
   });
 
   it("asks for a whole address before asking the service", async () => {
@@ -279,6 +343,6 @@ describe("finding and buying a name", () => {
     expect(el.querySelector("[data-domain-wanted]")!.textContent).toContain("It's bought. Is it yours?");
     await press(button("Connect it", el));
     await press(button("Connect it", flow()!));
-    expect(api.customDomains).toHaveBeenCalledWith("connect", "fernkiln.com");
+    expect(api.customDomains).toHaveBeenCalledWith("connect", "fernkiln.com", { sure: true });
   });
 });
