@@ -5,9 +5,10 @@ import { ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import { priceInfo } from "../catalogList";
+import { amountText, MONEY_SIGN } from "../moneySign";
 import { plainError } from "../plainError";
 import { productPhoto as photoOf } from "../productPhoto";
-import { Board, BoardTile, FilterTabs, ListCard, Photo } from "../riso/board";
+import { BigFigure, Board, BoardTile, FilterTabs, ListCard, Photo } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
 import { Dialog, PageActions, PageHead, PrimaryButton, SecondaryButton, TextField, useConfirm } from "../riso/components";
 import { useShopWords } from "../shopWords";
@@ -130,7 +131,7 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
       {connected && (open || rows.on.length > 0) && <Board label="At a glance">
         <BoardTile title={`Sold on ${market.name}`} aside="Last 4 weeks" tone="sky" media={rows.on.some((r) => r.photo) ? rows.on.filter((r) => r.photo).slice(0, 3).map((r) => <Photo key={r.id} src={r.photo} name={r.title} />) : undefined}>
           {sales === "failed" ? <><p className="rp-btile-big" data-size="words">Your sales couldn't be read</p><div className="rp-btile-foot"><SecondaryButton onClick={onSalesRetry}>Try again</SecondaryButton></div></> : <>
-            <p className="rp-btile-big">{row ? price(row.sold) : "…"}</p>
+            <BigFigure text={row ? price(row.sold) : "…"} />
             <p className="rp-btile-line">{!row ? "" : row.orders ? `${row.orders} ${row.orders === 1 ? "order" : "orders"}, ${waiting.length ? `${waiting.length} to pack` : "all packed"}.` : "Orders from there join your Orders by themselves."}</p>
             {waiting.length > 0 && <div className="rp-btile-foot"><SecondaryButton onClick={() => { window.location.hash = waiting.length === 1 ? `#orders/${encodeURIComponent(waiting[0].id)}` : "#orders"; }}>{waiting.length === 1 ? "Open the order" : "Open Orders"}</SecondaryButton></div>}
           </>}
@@ -153,7 +154,7 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
               <li key={r.id}><label><input type="checkbox" checked={ticked.includes(r.id)} disabled={!open} onChange={(e) => setTicked((t) => (e.target.checked ? [...t, r.id] : t.filter((x) => x !== r.id)))} />{body}</label></li>
             ) : tab === "never" ? <li key={r.id}>{body}<SecondaryButton size="sm" aria-label={`Open: ${r.title}`} onClick={() => onOpenBook(r.id)}>Open</SecondaryButton></li> : (
               <li key={r.id}>{body}
-                <span className="mk-fig"><b>{f!.from ? "from " : ""}{price(f!.price)}</b><em>on {market.name}</em></span>
+                <span className="mk-fig"><b>{f!.from ? "from " : ""}{MONEY_SIGN}{amountText(f!.price)}</b><em>on {market.name}</em></span>
                 <span className="mk-fig"><b>{f!.left ? f!.left.toLocaleString("en-CA") : "Sold out"}</b><em>{f!.left ? "for sale" : "there"}</em></span>
                 <MoreMenu label={`More for ${r.title}`} actions={[
                   !!r.listing!.url && { label: `See it on ${market.name}`, onSelect: () => { window.open(r.listing!.url!, "_blank", "noopener"); } },

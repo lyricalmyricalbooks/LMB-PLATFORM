@@ -3,7 +3,7 @@
 import { TileArt, type TileArtName } from "./riso/tileArt";
 import type { ReactNode } from "react";
 import { FileSpreadsheet, Plus } from "lucide-react";
-import { Bars, Board, BoardTile, InitialsStack, longWord, PartBar, Photo, RankBars, type BoardTone } from "./riso/board";
+import { BigFigure, Bars, Board, BoardTile, InitialsStack, longWord, PartBar, Photo, RankBars, type BoardTone } from "./riso/board";
 import { CardMark } from "./riso/cardMark";
 import { SecondaryButton, StatusBadge } from "./riso/components";
 import { dayText, moneyText, packState, specialHoursLine, WEEKDAYS, type PayLine } from "./bookingsView";
@@ -170,7 +170,7 @@ export function PayTop({ pay, month, actions }: { pay: { people: PayLine[]; take
   return (
     <Board label={`Team pay for ${month}`}>
       <BoardTile title="To pay your team" tone="mint" aside={month}>
-        <p className="rp-btile-big">{money(owed)}</p>
+        <BigFigure text={money(owed)} />
         <div className="bkg-pay-ranks"><RankBars label="What each person is due" rows={[...people].sort((a, b) => due(b) - due(a)).slice(0, 4).map((l) => ({ key: l.id, name: l.name, value: due(l), text: money(due(l)), tone: "sky" as const }))} /></div>
         {actions && <div className="rp-btile-foot">{actions}</div>}
       </BoardTile>

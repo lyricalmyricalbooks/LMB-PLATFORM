@@ -42,7 +42,7 @@
 .rp .rr-at[data-side=start] span { left: 0; transform: none; } .rp .rr-at[data-side=end] span { right: 0; left: auto; transform: none; }
 
 .rp .rr-notes > .rr-note { position: relative; display: flex; flex-direction: column; }
-.rp .rr-note header { display: flex; align-items: center; gap: 14px; margin-bottom: auto; } .rp .rr-note header i { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .rr-note header { display: flex; align-items: center; gap: 14px; } .rp .rr-note header i { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rr-note h3 button { padding: 0; border: 0; background: none; color: inherit; font: 600 17px/1.3 var(--rp-font-body); letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; } .rp .rr-note h3 button::after { content: ""; position: absolute; inset: 0; border-radius: 28px; }
 .rp .rr-note h3 button:focus-visible { outline: 0; } .rp .rr-note h3 button:focus-visible::after { outline: 3px solid var(--rp-focus); }
 .rp .rr-note p { color: var(--rp-text-muted); font-size: 15px; } .rp .rr-note header p { font-size: 14px; } .rp .rr-note > strong { margin-top: 26px; font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -.055em; } .rp .rr-note > strong[data-words] { font-size: 30px; }

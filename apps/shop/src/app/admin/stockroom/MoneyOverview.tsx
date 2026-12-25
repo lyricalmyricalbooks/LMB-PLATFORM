@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { fmtD } from "@stockroom/money.js";
 
 import { auth } from "../../../lib/firebase";
-import { BoardTile } from "../riso/board";
+import { BigFigure, BoardTile } from "../riso/board";
 import { ConfirmDialog, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
 import { dialogMark } from "../riso/dialogMark";
 import { TileArt } from "../riso/tileArt";
@@ -59,7 +59,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
     <>
       <div className="rp-ov-top" data-alone={next ? undefined : ""}>
         <BoardTile title={f.profit < 0 ? "Loss so far" : running ? "Profit so far" : `Profit in ${spanText}`} aside={against(f.profit, before, year, running, money)} tone="mint" className="rp-ov-profit">
-          <p className="rp-btile-big">{money(f.profit)}</p>
+          <BigFigure text={money(f.profit)} />
           {empty ? <p className="rp-btile-line">Your sales and costs add up here as they come in.</p> : <>
             <ol className="rp-ov-steps" aria-label="From what you sold to what is yours" style={{ ["--n" as string]: steps.length }}>
               {steps.map((s) => (

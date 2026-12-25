@@ -5,7 +5,7 @@ import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { fmt } from "@stockroom/money.js";
 
 import { dateFormat } from "../../../shared/dateFormats";
-import { BoardTile } from "../riso/board";
+import { BigFigure, BoardTile } from "../riso/board";
 import { balanceDays, daysBetween, totalIn, type AccountView, type DayPoint } from "./bankAccounts";
 
 const W = 600, H = 190, TOP = 14, FLOOR = 26;
@@ -69,7 +69,7 @@ export function BankHero({ accounts, currency, today, picked, onPick, canChange 
   const title = day ? `In your accounts, ${dayWords(day.day)}` : !total ? "Your accounts" : old ? `In your accounts, ${dayWords(total.asOf)}` : "In your accounts today";
   return (
     <BoardTile title={title} tone="mint" className="rp-mo-hero" aside={total && known < all ? `${known} of ${all} accounts` : undefined}>
-      {total ? <p className="rp-btile-big">{moneyOf(day ? day.cents : total.cents, currency)}</p>
+      {total ? <BigFigure text={moneyOf(day ? day.cents : total.cents, currency)} />
         : <p className="rp-btile-line">{canChange ? "Tell us what your bank says is in an account, and we keep count from there." : "No balance written down yet."}</p>}
       {days.length > 1 && <StepChart days={days} onDay={setDay} label={`What was in your accounts from ${dayWords(days[0].day)} to ${dayWords(days.at(-1)!.day)}`} />}
       <div className="rp-mo-accounts" data-n={Math.min(accounts.length, 4)}>
@@ -92,7 +92,7 @@ export function BooksHero({ days, came, went, currency, span }: { days: DayPoint
   const left = Math.round((came - went) * 100);
   return (
     <BoardTile title={day ? `In less out, by ${dayWords(day.day)}` : `In less out, ${span}`} tone="mint" className="rp-mo-hero">
-      <p className="rp-btile-big">{moneyOf(day ? day.cents : left, currency)}</p>
+      <BigFigure text={moneyOf(day ? day.cents : left, currency)} />
       {days.length > 1 && (came || went) ? <StepChart days={days} onDay={setDay} label={`What came in less what went out, ${span}`} /> : <p className="rp-btile-line">Your sales and costs draw a line here as they come in.</p>}
       <dl className="rp-mo-accounts" data-n="2"><div><dt>Came in</dt><dd>{fmt(came, currency)}</dd></div><div><dt>Went out</dt><dd>{fmt(went, currency)}</dd></div></dl>
     </BoardTile>

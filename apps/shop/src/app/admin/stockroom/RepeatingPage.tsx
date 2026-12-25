@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Bars, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow, type Bar } from "../riso/board";
+import { BigFigure, Bars, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow, type Bar } from "../riso/board";
 import { ActionMenu, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
 import { Heads } from "../riso/popup";
 import { Facts, StoryPart } from "../riso/story";
@@ -166,7 +166,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
         {/* Restyle, 23 December 2026: what the schedules bring in, month by month, and who is billed next. */}
         <Board label="Repeating invoices at a glance">
           <BoardTile title="Billed each month" aside={ahead.length ? "The next 6 months" : undefined} tone="mint">
-            <p className="rp-btile-big">{moneyText(monthlyValue(rows)) || "Nothing"}</p>
+            <BigFigure text={moneyText(monthlyValue(rows)) || "Nothing"} />
             {ahead.length > 0 && <Bars tone="ink" label="Billed for you, month by month" bars={ahead} />}
           </BoardTile>
           <BoardTile title="Next to go out" chart="sky">

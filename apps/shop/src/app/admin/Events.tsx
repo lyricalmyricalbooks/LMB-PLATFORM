@@ -78,7 +78,7 @@ export function Events() {
           <p className="bkg-kicker">Next event</p>
           {next && nextWhen ? (<>
             <button type="button" className="bkg-next-body" onClick={() => setGuestsOf({ event: next, door: false })}>
-              <span className="bkg-next-when">{nextWhen.date}<span>{nextWhen.time}</span></span>
+              <span className="bkg-next-when">{nextWhen.date.replace(/ /g, "\u00a0")} <span>{nextWhen.time}</span></span>
               <span className="bkg-next-who">{next.title}</span>
               <span className="bkg-next-what">{soldLine(next).text}{next.venue ? ` · ${next.venue}` : ""}</span>
             </button>

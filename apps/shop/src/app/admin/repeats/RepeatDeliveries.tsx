@@ -9,7 +9,7 @@ import { moneyText } from "../eventsView";
 import { getOrdersCached, invalidateOrders } from "../ordersCache";
 import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
-import { BoardTile, FilterTabs, InitialsStack, ListCard, Photo } from "../riso/board";
+import { BigFigure, BoardTile, FilterTabs, InitialsStack, ListCard, Photo } from "../riso/board";
 import { MoreMenu, NotesLine } from "../riso/calm";
 import { EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, useConfirm } from "../riso/components";
 import { repeatsApi, type RepeatChange, type RepeatList, type RepeatRow } from "./repeatsApi";
@@ -112,7 +112,7 @@ export function RepeatDeliveries({ onOpenOrder, onOpenOrders, onOpenProducts }: 
         </BoardTile>
         <div className="rd-side">
           <BoardTile tone="lilac" title="Coming in each month" art={card.people ? undefined : "coins"} phone>
-            <p className="rp-btile-big">{moneyText(month.minor, list.currency)}</p>
+            <BigFigure text={moneyText(month.minor, list.currency)} />
             <p className="rp-btile-note">From {month.people.length} {month.people.length === 1 ? "person" : "people"}</p>
             {month.people.length > 0 && <div className="rp-btile-foot"><InitialsStack names={month.people} size={40} /></div>}
           </BoardTile>

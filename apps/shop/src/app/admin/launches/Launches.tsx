@@ -20,6 +20,7 @@ import "../emailSender.css";
 import "../bringBack.css";
 import "./launches.css";
 
+const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 type Tab = "all" | "soon" | "past";
 type Handled = { id: string; title: string; launchAt: string; waiting: number; upcoming: boolean };
 
@@ -136,7 +137,7 @@ export function Launches({ settings }: { settings: any }) {
                 <li key={l.id}>
                   <Photo src={l.photo} name={l.title} size={56} />
                   <button type="button" className="lm-name" onClick={() => setOpenId(l.id)}><strong>{l.title}</strong><em>{at ? `${dayWords(at)}${coming ? `, ${clockWords(at)}` : ""}` : "No date yet"}</em></button>
-                  <span className="lm-note">{coming ? (at ? untilWords(at) : "Add one when you know it") : people ? `${people.toLocaleString("en-US")} ${people === 1 ? "was" : "were"} waiting` : ""}</span>
+                  <span className="lm-note">{coming ? (at ? sentence(untilWords(at)) : "Add one when you know it") : people ? `${people.toLocaleString("en-US")} ${people === 1 ? "was" : "were"} waiting` : ""}</span>
                   <StepTrack of={coming?.early ? 3 : 2} step={!coming ? 2 : coming.early && Date.parse(coming.early.at) <= Date.now() ? 2 : 1} text={!coming ? "On sale" : coming.early && Date.parse(coming.early.at) <= Date.now() ? "Early access is open" : "Gathering names"} />
                   <span className="lm-num">{coming ? <><b>{coming.waiting.toLocaleString("en-US")}</b>waiting</> : <><b>{takingsWords(gone!.firstDay, MONEY_SIGN)}</b>first day</>}</span>
                   <MoreMenu label={`More for ${l.title}`} actions={actionsFor({ id: l.id, title: l.title, launchAt: coming?.launchAt || "", waiting: people || 0, upcoming: !!coming })} />

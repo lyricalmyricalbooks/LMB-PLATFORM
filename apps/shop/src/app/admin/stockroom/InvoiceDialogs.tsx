@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { MoreMenu } from "../riso/calm";
-import { Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
+import { BigFigure, Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import "../riso/story.css";
@@ -628,13 +628,13 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
         <Board label="Invoices at a glance">
           {late.length ? (
             <BoardTile title="Late" tone="apricot">
-              <p className="rp-btile-big">{moneyText(summary.overdue)}</p>
+              <BigFigure text={moneyText(summary.overdue)} />
               <TileList label="Late invoices, oldest first">{late.slice(0, 3).map((r) => tileRow(r, dueWords(r).toLowerCase()))}</TileList>
               {writable && remindable.length > 1 && <div className="rp-btile-foot"><SecondaryButton size="sm" busy={acting === "all"} disabled={!!acting} onClick={() => void remindAll()}>{remindable.length === 2 ? "Remind both" : `Remind all ${remindable.length}`}</SecondaryButton></div>}
             </BoardTile>
           ) : notDue.length ? (
             <BoardTile title="On its way to you" tone="mint">
-              <p className="rp-btile-big">{moneyText(summary.outstanding)}</p>
+              <BigFigure text={moneyText(summary.outstanding)} />
               <TileList label="Due next">{notDue.slice(0, 3).map((r) => tileRow(r, dueWords(r).toLowerCase()))}</TileList>
             </BoardTile>
           ) : (

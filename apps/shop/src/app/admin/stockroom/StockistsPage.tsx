@@ -14,7 +14,7 @@ import { stockistIdeas, stockistMonths, stockistNext } from "./moneyStories";
 import { WriteNote } from "./WriteNote";
 
 import { usePhotoFinder } from "../productPhotos";
-import { Bars, Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, Photo, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
+import { BigFigure, Bars, Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, Photo, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
 import { Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
@@ -243,7 +243,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
   if (theirPages && onPages) return <StockistPagesView stockists={view.stockists} pages={pages} onPages={onPages} onRetry={onRetryPages} onBack={() => setTheirPages(false)} />;
   const owedTile = owing.length ? (
     <BoardTile title="They owe you" tone="apricot">
-      <p className="rp-btile-big">{moneyText(summary.owed)}</p>
+      <BigFigure text={moneyText(summary.owed)} />
       <TileList label="Who owes you">{owing.slice(0, 3).map((s) => <TileRow key={s.key} media={<Initials name={s.name} plain />} name={s.name} note={[moneyText(s.owed), lateNote(s)].filter(Boolean).join(", ")} warn={s.overdue.length > 0} onOpen={() => openShop(s)} />)}</TileList>
     </BoardTile>
   ) : (

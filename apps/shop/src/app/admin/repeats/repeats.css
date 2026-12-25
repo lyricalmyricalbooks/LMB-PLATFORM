@@ -4,6 +4,7 @@
 .rp .rd-side { display: grid; grid-auto-rows: 1fr; gap: 16px; }
 .rp .rd-side .rp-btile { min-height: 0; padding: 20px 22px; }
 .rp .rd-side .rp-btile-big { margin-top: 8px; font-size: 38px; }
+.rp:not(.studio-editor) .rd-side .rp-btile-big[data-size="figure"] { font-size: clamp(18px, calc(165cqi / var(--chars)), 38px); }
 
 .rp .rd-week { min-height: 426px; padding: 24px; } .rp .rd-week .rp-btile-body { gap: 0; min-width: 0; }
 .rp .rd-weekhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; } .rp .rd-weekhead .rp-btile-big { margin-top: 6px; }

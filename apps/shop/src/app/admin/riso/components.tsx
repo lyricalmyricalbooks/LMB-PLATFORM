@@ -907,11 +907,13 @@ export function PageSkeleton({ label = "Opening page…" }: { label?: string }) 
 }
 
 export function ErrorState({ title = "Something went wrong", description, onRetry }: { title?: string; description?: string; onRetry?: () => void }) {
+  // plainError starts with what failed, which the title often already says.
+  const more = description?.startsWith(`${title}. `) ? description.slice(title.length + 2) : description;
   return (
     <div className="rp-state" data-tone="danger" role="alert">
       <div className="rp-state-icon" aria-hidden="true">{stateIcon("⚠")}</div>
       <h3 className="rp-state-title">{title}</h3>
-      {description && <p className="rp-state-desc">{description}</p>}
+      {more && <p className="rp-state-desc">{more}</p>}
       {onRetry && <SecondaryButton onClick={onRetry}>Try again</SecondaryButton>}
     </div>
   );

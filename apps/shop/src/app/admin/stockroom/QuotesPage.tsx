@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
+import { BigFigure, Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { InvoiceEditor, invoiceSettingsOf, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
@@ -156,7 +156,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
         {/* Restyle, 23 December 2026: the quote to follow up first, then what was won and how often a quote is. */}
         <Board label="Quotes at a glance">
           <BoardTile title="Waiting on a reply" tone={waiting.length ? "sky" : undefined}>
-            <p className="rp-btile-big" data-size={waiting.length ? undefined : "words"}>{waiting.length ? moneyText(summary.waiting) : "No quote is waiting"}</p>
+            {waiting.length ? <BigFigure text={moneyText(summary.waiting)} /> : <p className="rp-btile-big" data-size="words">No quote is waiting</p>}
             {waiting.length
               ? <TileList label="Waiting on a reply, first to run out">{waiting.slice(0, 3).map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={[fmt(r.total, r.code), daysSinceSent(r, Date.now()) === null ? "" : ago(daysSinceSent(r, Date.now())!).toLowerCase()].filter(Boolean).join(", ")} onOpen={() => view(r)} />)}</TileList>
               : <p className="rp-btile-note">Send one and it waits here until they answer.</p>}

@@ -2,7 +2,7 @@
 // waiting. The counting is the server's (functions/launchResults.js).
 import { MONEY_SIGN } from "../moneySign";
 import { handOver } from "../helper/handOver";
-import { Bars, Board, BoardTile } from "../riso/board";
+import { BigFigure, Bars, Board, BoardTile } from "../riso/board";
 import { PageActions, PageHead, SecondaryButton } from "../riso/components";
 import type { LaunchResults, OneLaunch } from "./launchesApi";
 import { clockWords, dayWords } from "./launchDates";
@@ -21,7 +21,7 @@ export function AfterLaunch({ launch, results, onBack, onDownload }: { launch: O
       {list.of > 0 && <PageActions><SecondaryButton onClick={onDownload}>Download the list</SecondaryButton></PageActions>}
       <Board label="How it went" wide>
         <BoardTile title={results.over ? "Sold by the end of the first day" : "Sold so far"} tone="mint" className="lm-next lm-short" media={launch.photo ? <img className="lm-hero" src={launch.photo} alt="" /> : undefined}>
-          <p className="rp-btile-big">{takingsWords(results.money, MONEY_SIGN)}</p>
+          <BigFigure text={takingsWords(results.money, MONEY_SIGN)} />
           <p className="rp-btile-line">{soldLine(results)}</p>
         </BoardTile>
         <BoardTile title="Still waiting" tone="lilac" phone>

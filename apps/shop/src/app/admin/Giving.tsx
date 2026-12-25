@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, ShieldCheck, Undo2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu, Dialog } from "./riso/components";
-import { Bars, Board, BoardTile, Initials, InitialsStack, ListCard } from "./riso/board";
+import { BigFigure, Bars, Board, BoardTile, Initials, InitialsStack, ListCard } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { givingAdmin, type AdminFundraiser, type AdminGift, type FundraiserUpdate, type GivingList } from "./givingApi";
 import { amountFromText, blankReward, blockedLine, charityFormOf, charityKindText, charityToSave, dayText, fundraiserLines, giftMonths, giverLine, goalFromText, honourText, rewardLine, rewardRowsOf, receiptText, rewardsFromRows, shipToText, updateBusy, updateState, withAmount, type CharityForm, type RewardRow } from "./givingView";
@@ -62,7 +62,7 @@ export function Giving() {
 
       <Board label="At a glance">
         <BoardTile title="Given this month" art={months.length ? undefined : "coins"} tone="mint" aside={months.length ? "The last 6 months" : undefined}>
-          <p className="rp-btile-big">{money(totals.monthMinor)}</p>
+          <BigFigure text={money(totals.monthMinor)} />
           {months.length > 0 ? <Bars tone="ink" label="Given to your shop, month by month" bars={months} /> : <p className="rp-btile-note">Gifts and tips from your Support page add up here.</p>}
         </BoardTile>
         <BoardTile title="People who gave" tone="lilac">

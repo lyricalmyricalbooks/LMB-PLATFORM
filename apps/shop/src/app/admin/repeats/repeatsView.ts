@@ -85,7 +85,7 @@ export function beads(r: RepeatRow, today: string): { done: number; skip: boolea
   const day = r.nextDay ? dayText(r.nextDay, today) : "";
   const retry = soonText(r.dueDay || r.nextDay || today, today);
   if (r.state === "ended") return { done, skip: false, text: "Stopped", warn: false, quiet };
-  if (r.problem?.kind === "card") return { done, skip: false, warn: true, quiet, text: r.state === "paused" ? "Card refused, waiting for a new one" : `Card refused, next try ${retry}` };
+  if (r.problem?.kind === "card") return { done, skip: false, warn: true, quiet, text: r.state === "paused" ? "Card refused, needs a new one" : `Card refused, next try ${retry}` };
   if (r.state === "paused") return { done, skip: false, text: "Paused", warn: false, quiet };
   if (r.problem?.kind === "stock") return { done, skip: false, warn: true, quiet, text: `Out of stock, next try ${retry}` };
   if (r.problem?.kind === "other") return { done, skip: false, warn: true, quiet, text: `Didn't go through, next try ${retry}` };
