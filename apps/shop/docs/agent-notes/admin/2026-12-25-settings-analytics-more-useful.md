@@ -8,12 +8,12 @@ Julian asked for every admin page to answer the next question. Last of the group
   shared rules, never here.
 - `questions/questionAnswers.ts` + `AnswersDrawer.tsx`: the answers paid orders carried, counted per question.
 - `TeamPerson.tsx`: one person's role, what they can and can't do (`ROLE_CAN`; keep it true when a role changes).
-- `accessCheck.ts` + `AccessCheck.tsx`: Security › Who can get in. Quiet after 90 days, an unused invite after 14.
+- `accessPeople.ts` + `AccessCheck.tsx`: Security › Who can get in. Quiet after 90 days, an unused invite after 14.
 - `EmailPerson.tsx`: every recent email to one address, with what to do about a bounce.
 - `activityLog.ts` + `ActivityLogDialog.tsx`: the activity log by day, in plain words, each line opening its page.
 
 **Analytics**
-- `analytics/figureStory.ts` (pure) + `FigureStory.tsx`: the drawer a source, campaign, product, report row, empty search
+- `analytics/storyFigures.ts` (pure) + `FigureStory.tsx`: the drawer a source, campaign, product, report row, empty search
   or the profit tile opens on. Sources open only on the shop's own counts: Google's channels can't be matched to orders.
 - `AnalyticsModel.paid` and `viewsOf` are the same orders and days the tiles count; `ordersBehind` shares `split` with
   `answerReport`, so a row's drawer always holds the orders its figure counts.

@@ -13,7 +13,7 @@ import { ActionMenu, Dialog, LoadingState, PrimaryButton, SecondaryButton, TextF
 import { Chips } from "../riso/popup";
 import { dayTakings, effectWords, NOTE_KINDS, noteDates, noteEffect, pinsFor, type NoteEffect, type DayNote, type NoteKind } from "./dayNotes";
 import { reportsStore } from "./reportsStore";
-import { orderFigures, ordersBetween } from "../analytics/figureStory";
+import { orderFigures, ordersBetween } from "../analytics/storyFigures";
 import { OrderParts } from "../analytics/FigureStory";
 import { Facts } from "../riso/story";
 import "./reports.css";

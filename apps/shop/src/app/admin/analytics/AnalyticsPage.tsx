@@ -16,7 +16,7 @@ import { TileArt } from "../riso/tileArt";
 import { usePhotoFinder } from "../productPhotos";
 import { analyticsModel, change, type AnalyticsModel, type Bar, type Pair, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv, type MarginSummary } from "./analyticsCohorts";
-import { againstOthers, orderFigures, productTips } from "./figureStory";
+import { againstOthers, orderFigures, productTips } from "./storyFigures";
 import { FigureStory, orderFacts, OrderParts } from "./FigureStory";
 import { campaignOfOrder, sourceOf } from "../overview/overviewTraffic";
 import { StoryPart } from "../riso/story";
@@ -300,7 +300,7 @@ function SeenStory({ seen, model, period, orders, books, margins, onClose, onGo 
       facts={[{ label: "Searched", value: fmt(row.value), note: `${row.value === 1 ? "time" : "times"}, ${when.toLowerCase()}` }]}
       steps={[{ key: "add", icon: icon(BookOpen), title: w("Open your books"), note: "Add it, or change one", onClick: () => onGo("catalog") }]}>
       <StoryPart title="What helps"><ul className="rp-storylines">
-        <li><span className="rp-storyline-main"><strong>You sell it under another name</strong><small>{w("Write this word in that book's description, so the next search finds it.")}</small></span></li>
+        <li><span className="rp-storyline-main"><strong>You sell it under another name</strong><small>{w("Add this word to that book's tags, so the next search finds it.")}</small></span></li>
         <li><span className="rp-storyline-main"><strong>You don't sell it yet</strong><small>People came looking for it, so it may be worth adding.</small></span></li>
       </ul></StoryPart>
     </FigureStory>

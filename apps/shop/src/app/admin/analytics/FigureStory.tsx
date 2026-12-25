@@ -1,5 +1,5 @@
 // One figure in Analytics, opened from its name (a place visitors came from, a product, a row of a report, a note):
-// the orders behind it, what was in them and what to do about it. The figures come from figureStory.ts.
+// the orders behind it, what was in them and what to do about it. The figures come from storyFigures.ts.
 import type { ReactNode } from "react";
 import { shopMoney } from "../../../shared/shopCurrency";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -9,7 +9,7 @@ import { Bars, Photo, type Bar } from "../riso/board";
 import { Drawer } from "../riso/components";
 import { NextSteps, type NextStep } from "../riso/popup";
 import { Facts, StoryPart, type Fact } from "../riso/story";
-import type { OrderFigures } from "./figureStory";
+import type { OrderFigures } from "./storyFigures";
 
 const money = (n: number) => shopMoney(n, SHOP_CURRENCY);
 

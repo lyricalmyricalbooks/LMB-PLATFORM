@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessRows, lastSeenWords } from "./accessCheck";
+import { accessRows, lastSeenWords } from "./accessPeople";
 import { activityDays, activityPart, activityWords } from "./activityLog";
 import { deliveryAdvice, emailsTo } from "./emailSenderView";
 import { answerCounts, questionAnswers } from "./questions/questionAnswers";

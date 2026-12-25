@@ -3,7 +3,7 @@
 import { Check, Copy, Mail, X } from "lucide-react";
 import { hasStockroom } from "../../lib/shopProfile";
 import type { TeamRole } from "./adminAccess";
-import { daysSince, lastSeenWords } from "./accessCheck";
+import { daysSince, lastSeenWords } from "./accessPeople";
 import type { TeamMember } from "./teamApi";
 import { Drawer, GhostButton, PrimaryButton, SecondaryButton, SelectField } from "./riso/components";
 import { Heads, NextSteps } from "./riso/popup";

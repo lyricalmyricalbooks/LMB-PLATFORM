@@ -14,7 +14,7 @@ import { ActionMenu, ConfirmDialog, Dialog, LoadingState, PrimaryButton, Seconda
 import { MoreMenu } from "../riso/calm";
 import { answerReport, ordersBehind, BYS, FIRST, MEASURES, PERIODS, READY_MADE, reportCsv, reportLine, reportTitle, sameQuestion, showValue, suggestedName, WHOS, wordsOf, type Question, type ReportRow, type SavedReport } from "./reportModel";
 import { reportsStore } from "./reportsStore";
-import { orderFigures } from "../analytics/figureStory";
+import { orderFigures } from "../analytics/storyFigures";
 import { FigureStory, orderFacts, OrderParts } from "../analytics/FigureStory";
 import "./reports.css";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { againstOthers, orderFigures, ordersBetween, productTips } from "./figureStory";
+import { againstOthers, orderFigures, ordersBetween, productTips } from "./storyFigures";
 import { answerReport, ordersBehind, type Question } from "../reports/reportModel";
 
 const order = (id: string, day: string, email: string, extra: Record<string, unknown> = {}) =>

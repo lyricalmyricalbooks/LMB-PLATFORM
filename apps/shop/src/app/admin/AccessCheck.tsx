@@ -1,9 +1,9 @@
-// Settings › Security › Who can get in: who can change everything, and who may no longer need to come in (accessCheck.ts).
+// Settings › Security › Who can get in: who can change everything, and who may no longer need to come in (accessPeople.ts).
 // Only an owner can read the Team; for anyone else the card stays away.
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { shopOwnerEmail } from "../lib/ownerDevice";
-import { accessRows, type AccessRow } from "./accessCheck";
+import { accessRows, type AccessRow } from "./accessPeople";
 import { Initials } from "./riso/board";
 import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 import { teamApi } from "./teamApi";
