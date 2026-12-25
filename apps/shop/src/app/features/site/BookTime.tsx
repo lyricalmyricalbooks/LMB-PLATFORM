@@ -132,6 +132,18 @@ function BookTimeContent() {
 /** "about": a service's own page (/book/<slug>), between the list and its times. */
 type Step = "service" | "about" | "time" | "details";
 
+/** What a request carries for somebody booking a visit they already paid for: their pack, or their sign-in as a member. */
+type PaidWith = { pack?: string; token?: string };
+/** The signed-in customer's token, or "" for nobody. */
+const memberSignIn = async (): Promise<string> => {
+  if (isBookingPreview()) return "";
+  try {
+    const { auth } = await import("../../../lib/firebase");
+    await auth.authStateReady();
+    return (await auth.currentUser?.getIdToken()) || "";
+  } catch { return ""; }
+};
+
 function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /** The addresses the server keeps (settings/website.servicePages). */ savedPages: unknown; onInfo: (info: BookingInfo) => void }) {
   const embedded = useContext(Embedded);
   const menu = useContext(MenuLayout);
@@ -255,13 +267,23 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
   const course = service?.courseStarts?.length ? service.courseStarts : null;
   useEffect(() => { if (course && step === "time") setStart(course[0]); }, [service?.id, step, course?.[0]]);
 
+  // Bookings can be closed to anybody new while a paid pack, or visits included in a membership, still book.
+  const readInfo = async (): Promise<BookingInfo> => {
+    const first = await ask("bookingInfo", usePack ? { pack: usePack } : {}) as BookingInfo;
+    if (usePack || (first.on && !first.someClosed)) return first;
+    const token = await memberSignIn();
+    if (!token) return first;
+    const again = await ask("bookingInfo", {}, token) as BookingInfo;
+    if (again.services?.some((sv) => sv.prepaid)) setMemberToken(token);
+    return again;
+  };
   const load = () => {
     setLoadFailed(false);
     setInfo(null);
-    ask("bookingInfo").then((answer) => {
-      const next = answer as BookingInfo;
+    readInfo().then((next) => {
       setInfo(next);
-      onInfo(next);
+      // Search engines are told only what anybody can book.
+      onInfo({ ...next, services: next.services?.filter((sv) => !sv.prepaid) });
       // One service: straight to its times.
       const asked = next.on ? next.services?.find((sv) => sv.id === wanted.service) : undefined;
       const offered = wanted.person ? servicesFor(next, wanted.person) : next.services || [];
@@ -336,6 +358,8 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
   const people = service ? peopleFor(info, service.id) : [];
   const chosen = people.find((p) => p.id === staffId);
   const questions = service?.questions || [];
+  const prepaid = !!listed?.prepaid;
+  const paidWith: PaidWith | undefined = prepaid ? (usePack ? { pack: usePack } : { token: memberToken }) : undefined;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -358,7 +382,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
       const from = bookingFrom(window.location.search, embedded);
       const held = service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : {};
       const usePerk = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0);
-      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: redeemIncluded && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
+      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: (redeemIncluded || prepaid) && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
       if (answer.url) { goToPayment(answer.url, embedded); return; }
       navigate(`/book?booking=${encodeURIComponent(answer.id)}&key=${answer.key}`, { replace: true });
     } catch (err: any) {
@@ -372,7 +396,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
       if (err?.code === "staff") { setStaffId(""); setStart(""); setStep("time"); setError(c("bookTimeStaffProblem")); return; }
       if (err?.code === "taken" || err?.code === "started") {
         // A course past its first date (or full) may now start later: show the fresh dates, not the old first one.
-        if (course) ask("bookingInfo").then((a) => { const fresh = (a as BookingInfo).services?.find((sv) => sv.id === service?.id); if (fresh) { setInfo(a as BookingInfo); setListed(fresh); } }).catch(() => {});
+        if (course) readInfo().then((a) => { const fresh = a.services?.find((sv) => sv.id === service?.id); if (fresh) { setInfo(a); setListed(fresh); } }).catch(() => {});
         setStart(""); setStep("time"); setError(c(course ? (err.code === "started" ? "bookTimeCourseStarted" : "bookTimeCourseFull") : "bookTimeTaken")); return; }
       // The code stopped working meanwhile (used up, ended): take it off so the right price shows, and say so.
       if (err?.code === "code") { setApplied(null); setError(c("bookTimeCodeProblem")); return; }
@@ -414,7 +438,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
           {step === "service" || !service ? c("bookTimeTitle") : service.name}
         </h1>
         {step === "service" && <p className="mt-4 text-base leading-7 fm-muted">{c("bookTimeSubtitle")}</p>}
-        {step !== "service" && service && <ServiceMeta service={withCode(service, step === "details" ? applied : null)} currency={currency} c={c} paidWith={step === "details" && pack ? c("bookTimePackPaid") : ""} />}
+        {step !== "service" && service && <ServiceMeta service={withCode(service, step === "details" ? applied : null)} currency={currency} c={c} paidWith={(step === "details" && pack) || (prepaid && usePack) ? c("bookTimePackPaid") : prepaid ? moneyText(0, currency) : ""} />}
       </div>}
 
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
@@ -569,7 +593,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
               {(() => { const bio = people.find((p) => p.id === staffId)?.bio; return bio ? <p className="fm-book-person-bio w-full" aria-live="polite">{bio}</p> : null; })()}
             </div>
           )}
-          {!course && !pack && !usePack && listed && canJoinVisit(listed) && (
+          {!course && !pack && !usePack && !prepaid && listed && canJoinVisit(listed) && (
             <VisitAdder offered={offered} first={listed} also={also} onChange={setAlso} info={info} currency={currency} c={c} />
           )}
           {!course && !pack && !usePack && !also.length && listed?.allowGroup && (
@@ -585,7 +609,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
           )}
           {!course && <TimePicker serviceId={service.id} extras={picked} also={also} length={lengthId} staffId={staffId} guests={guests} locationId={locationId} zone={zone} clock={clock} today={today} lastDay={lastDay} picked={start} onPick={setStart} c={c}
             offer={service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : undefined}
-            waitlist startDay={service.id === wanted.service && wanted.day >= today && wanted.day <= lastDay ? wanted.day : ""} />}
+            waitlist={!prepaid} paidWith={paidWith} startDay={service.id === wanted.service && wanted.day >= today && wanted.day <= lastDay ? wanted.day : ""} />}
           {!course && service.repeats && !pack && !also.length && <RunPicker serviceId={service.id} extras={picked} length={lengthId} staffId={staffId} start={start} run={run} onRun={setRun} onFree={setRunFree} zone={zone} c={c} />}
           <div className="fm-book-actions mt-2">
             <button type="button" className="fm-track-btn" disabled={!start || (!!run && runFree !== true)} onClick={() => { setError(""); setStep("details"); }}>
@@ -605,8 +629,10 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
         const total = isShopDemo() && service.allowGroup ? { ...service, priceMinor: service.priceMinor * guests } : service;
         const priced = withCode(withTax(total), applied);
         const taxMinor = applied ? applied.taxMinor || 0 : service.taxMinor || 0;
-        // What the card page asks for now: what is paid when booked, less any gift card; nothing with a pack.
-        const payNow = pack ? 0 : gift ? gift.payNowMinor : upFrontMinor(priced);
+        // What the card page asks for now: what is paid when booked, less any gift card; nothing with a pack or a visit
+        // included in a membership.
+        const included = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && memberBenefit.includedLeft > 0 && (redeemIncluded || prepaid);
+        const payNow = pack || included ? 0 : gift ? gift.payNowMinor : upFrontMinor(priced);
         // Ask me first (plan 4, 2.5): the shop answers before it is booked. The server decides the same way.
         const asksFirst = !!service.approval && !pack && !also.length && !run;
         // A first-visit price is decided by the server from the email (an applied code's quote already has it), so the
@@ -615,7 +641,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
         // and the ticked extras still cost what they cost on top.
         const ownPrice = listed ? asPerson(listed, peopleFor(info, listed.id).find((p) => p.id === staffId)).priceMinor : service.priceMinor;
         const extrasMoney = Math.max(0, service.priceMinor - ownPrice);
-        const maybeIntro = !!service.introPriceMinor && service.introPriceMinor < ownPrice && !pack && !applied;
+        const maybeIntro = !!service.introPriceMinor && service.introPriceMinor < ownPrice && !pack && !included && !applied;
         return (
         <div className="grid gap-8 lg:grid-cols-[1fr_280px] items-start">
           <form {...regionProps("bookingsForm")} onSubmit={submit} noValidate className="fm-track-card p-6 sm:p-8 space-y-5">
@@ -623,7 +649,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
               <div className="fm-track-notice" role="status">
                 {memberBenefit.includedLeft > 0 ? (
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" checked={redeemIncluded} onChange={(e) => setRedeemIncluded(e.target.checked)} />
+                    <input type="checkbox" checked={redeemIncluded || prepaid} disabled={prepaid} onChange={(e) => setRedeemIncluded(e.target.checked)} />
                     <span>
                       {c("bookTimeMemberIncluded", { plan: memberBenefit.planName, left: String(memberBenefit.includedLeft), zero: moneyText(0, currency) })}
                     </span>
@@ -729,19 +755,19 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
                   onChange={(e) => setForm({ ...form, note: e.target.value })} />
               </Field>
             )}
-            {(!!service.packVisits || pack) && !applied && !gift && !run && !also.length && !pricedPicks(listed, picked) && (
+            {!prepaid && (!!service.packVisits || pack) && !applied && !gift && !run && !also.length && !pricedPicks(listed, picked) && (
               <ApplyBox region={regionProps("bookingsPackCode")} field="bt-pack" c={c} words={{ open: "bookTimePackOpen", label: "bookTimePackLabel", problem: "bookTimePackProblem" }}
                 applied={pack ? c("bookTimePackApplied", { last4: pack.last4, left: pack.left }) : ""}
                 onRemove={() => setPack(null)} maxLength={20}
                 onTry={async (typed) => setPack({ ...(await ask("bookingPack", { serviceId: service.id, pack: typed, start }) as Omit<BookingPackUse, "code">), code: typed })} />
             )}
-            {info.codes && service.priceMinor > 0 && !pack && (
+            {info.codes && service.priceMinor > 0 && !pack && !prepaid && (
               <ApplyBox region={regionProps("bookingsCode")} field="bt-code" c={c} words={{ open: "bookTimeCodeOpen", label: "bookTimeCodeLabel", problem: "bookTimeCodeProblem" }}
                 applied={applied ? `${c("bookTimeCodeApplied", { code: applied.code })} · −${moneyText(applied.discountMinor, currency)}` : ""}
                 onRemove={() => setApplied(null)} maxLength={40}
                 onTry={async (typed) => { quotedFor.current = form.email.trim().toLowerCase(); setApplied(await ask("bookingCode", { serviceId: service.id, ...alsoBody, extras: picked, ...(staffId ? { staffId } : {}), code: typed, email: form.email.trim() }) as BookingCode); }} />
             )}
-            {info.giftCards && paysUpFront(priced) && !pack && (
+            {info.giftCards && paysUpFront(priced) && !pack && !prepaid && (
               <ApplyBox region={regionProps("bookingsGiftCard")} field="bt-gift" c={c} words={{ open: "bookTimeGiftOpen", label: "bookTimeGiftLabel", problem: "bookTimeGiftProblem" }}
                 applied={gift ? `${c("bookTimeGiftApplied", { last4: gift.last4 })} · −${moneyText(gift.giftMinor, currency)}` : ""}
                 onRemove={() => setGift(null)} maxLength={40}
@@ -755,6 +781,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
                 : isShopDemo() ? c("bookTimeDemoSubmit")
                 : asksFirst ? c("bookTimeRequestSend")
                 : pack ? (service.holdCard ? c("bookTimeSaveCard") : c("bookTimePackBook"))
+                : included ? (service.holdCard ? c("bookTimeSaveCard") : c("bookTimeBook"))
                 : paysUpFront(priced) && !payNow ? c("bookTimeGiftBook")
                 : takesDeposit(priced) ? c("bookTimePayDeposit", { amount: moneyText(payNow, currency) })
                 : paysUpFront(priced) && maybeIntro ? c("bookTimePayIntro")
@@ -775,16 +802,16 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
             {run && <Row label={c("bookTimeRunRow")} value={`${c("bookTimeRunVisitCount", { count: run.visits })} · ${runGap(run.everyWeeks, c)}`} />}
             {service.location && <Row label={c("bookTimeWhere")} value={service.location} />}
             {applied && <Row label={c("bookTimeDiscount")} value={`${applied.code} −${moneyText(applied.discountMinor, currency)}`} />}
-            {!pack && taxMinor > 0 && service.priceShown !== "varies" && <Row label={c("bookTimeTax")} value={moneyText(taxMinor, currency)} />}
+            {!pack && !included && taxMinor > 0 && service.priceShown !== "varies" && <Row label={c("bookTimeTax")} value={moneyText(taxMinor, currency)} />}
             {gift && <Row label={c("bookTimeGiftCard")} value={`••••${gift.last4} −${moneyText(gift.giftMinor, currency)}`} />}
             {pack && <Row label={c("bookTimePackLabelRow")} value={c("bookTimePackApplied", { last4: pack.last4, left: pack.left })} />}
             <div className="fm-track-total">
               <span className="fm-track-mono">{c("bookTimePaid")}</span>
-              <strong translate="no">{pack ? c("bookTimePackPaid") : priced.priceMinor > 0 && service.priceShown === "varies" ? c("bookTimePriceVaries") : priced.priceMinor > 0 ? moneyText(priced.priceMinor, currency) : c("bookTimeFree")}</strong>
+              <strong translate="no">{pack ? c("bookTimePackPaid") : included ? moneyText(0, currency) : priced.priceMinor > 0 && service.priceShown === "varies" ? c("bookTimePriceVaries") : priced.priceMinor > 0 ? moneyText(priced.priceMinor, currency) : c("bookTimeFree")}</strong>
             </div>
             {maybeIntro && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{c("bookTimeIntroNote", { price: moneyText((service.introPriceMinor || 0) + extrasMoney, currency) })}</p>}
-            {!pack && takesDeposit(priced) && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{depositNote(priced, currency, c, false)}</p>}
-            {!pack && priced.priceMinor > 0 && !paysUpFront(priced) && <p className="mt-2 text-sm leading-6 fm-muted">{c("bookTimePayAtShop")}</p>}
+            {!pack && !included && takesDeposit(priced) && <p className="mt-2 text-sm leading-6 fm-muted" translate="no">{depositNote(priced, currency, c, false)}</p>}
+            {!pack && !included && priced.priceMinor > 0 && !paysUpFront(priced) && <p className="mt-2 text-sm leading-6 fm-muted">{c("bookTimePayAtShop")}</p>}
             {run && <p className="mt-2 text-sm leading-6 fm-muted">{c("bookTimeRunNote")}</p>}
             <button type="button" className="fm-track-link fm-track-mono bg-transparent border-0 p-0 mt-5 cursor-pointer" onClick={() => setStep("time")}>
               <ArrowLeft size={14} aria-hidden="true" /> {c("bookTimeChange")}
@@ -1110,7 +1137,7 @@ function PackPage({ code, c }: { code: string; c: Copy }) {
       else setState("failed");
     });
   };
-  useEffect(() => { void load(); ask("bookingInfo").then((a) => { if (a?.zone) setZone(a.zone); }).catch(() => {}); }, [code]);
+  useEffect(() => { void load(); ask("bookingInfo", { pack: code }).then((a) => { if (a?.zone) setZone(a.zone); }).catch(() => {}); }, [code]);
 
 
   if (state === "loading") return <Loading c={c} />;
@@ -1228,7 +1255,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 // ── The day and time picker (new bookings and Change time) ─────────────────────────────────────────────────────────
 
-function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = "", guests = 1, locationId = "", zone, clock, today, lastDay, picked, onPick, c, waitlist = false, startDay = "", offer }: {
+function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = "", guests = 1, locationId = "", zone, clock, today, lastDay, picked, onPick, c, waitlist = false, startDay = "", offer, paidWith }: {
   serviceId: string; /** Add-ons ticked: they lengthen the visit, so fewer late times fit. */ extras?: string[];
   /** More services in the same visit, back to back (plan 4, 2.1): only times where they all fit. */ also?: VisitPick[];
   /** The length chosen of a service offered in several (plan 4, 2.2). */ length?: string;
@@ -1239,6 +1266,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
   today: string; lastDay: string; picked: string; onPick: (iso: string) => void; c: Copy;
   /** A place held for this person from the waiting list: the server shows it as free to them only. */
   offer?: { offer: string; offerKey: string };
+  /** Bookings are closed to anybody new, and this visit is already paid for. */ paidWith?: PaidWith;
   /** New bookings only: full class times and booked-up days offer the waiting list. */
   waitlist?: boolean; startDay?: string;
 }) {
@@ -1265,7 +1293,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
     setTimes(null);
     setFailed(false);
     setNextAvail(null);
-    ask("bookingTimes", { serviceId, from, days: days.length || 1, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(offer || {}) }).then((answer) => {
+    ask("bookingTimes", { serviceId, from, days: days.length || 1, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(offer || {}), ...(paidWith?.pack ? { pack: paidWith.pack } : {}) }, paidWith?.token || "").then((answer) => {
       if (cancelled) return;
       const got = (answer.days || {}) as Record<string, string[]>;
       const hold = (answer.held || null) as { start: string; until: string } | null;
@@ -1292,7 +1320,7 @@ function TimePicker({ serviceId, extras = [], also = [], length = "", staffId = 
   useEffect(() => {
     if (!times || failed || (pageEmpty ? false : shown.length > 0)) { setNextAvail(null); return; }
     let cancelled = false;
-    ask("bookingNextAvailable", { serviceId, from: day || from, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}) })
+    ask("bookingNextAvailable", { serviceId, from: day || from, ...(extras.length ? { extras } : {}), ...(also.length ? { also } : {}), ...(length ? { length } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(paidWith?.pack ? { pack: paidWith.pack } : {}) }, paidWith?.token || "")
       .then((a) => { if (!cancelled && a.found && a.day && a.start) setNextAvail({ day: a.day, start: a.start }); })
       .catch(() => {});
     return () => { cancelled = true; };
