@@ -9,9 +9,13 @@ import {
   StatusBadge, TextArea, Toggle, useConfirm,
 } from "./riso/components";
 import { Board, BoardTile, ListCard, Photo, TileList, TileRow } from "./riso/board";
-import { BrandLogo, type BrandId } from "../components/brand/BrandLogo";
+import { BrandLogo } from "../components/brand/BrandLogo";
 import { usePhotoFinder } from "./productPhotos";
+import { PostStory } from "./PostStory";
+import { PLACE_LOGO } from "./socialLogos";
+import { lastPosted, postIdeas } from "./socialIdeas";
 import "./lists.css";
+import "./socialPosts.css";
 import {
   CHANNELS, PLACE_WORDS, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postState, postablePlaces, socialError,
   starterCaption, whenText, type SocialPost, type SocialStatus,
@@ -26,7 +30,6 @@ type Props = {
 };
 
 const CAPTION_MAX = 2200;
-const PLACE_LOGO: Record<string, BrandId> = { facebookPage: "facebook", instagram: "instagram", pinterestBoard: "pinterest", tiktok: "tiktok" };
 /** The places that turned a post down, with their reasons. */
 const refusedOf = (post: SocialPost) => post.places.filter((p) => post.results?.[p.id]?.state === "failed").map((p) => ({ id: p.id, message: post.results?.[p.id]?.message }));
 
@@ -43,6 +46,10 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   const [posts, setPosts] = useState<SocialPost[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [composing, setComposing] = useState<string | null | false>(false);
+  // A post to start from: one that is waiting, to change (`editing`), or one that went out, to post again.
+  const [from, setFrom] = useState<{ post: SocialPost; editing: boolean } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [books, setBooks] = useState<any[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "warning" | "danger"; text: string } | null>(null);
   const [confirm, confirmNode] = useConfirm();
@@ -56,7 +63,8 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
       setPosts(s.enabled ? (await adminApi.social("posts")).posts || [] : []);
     } catch (err) { setLoadError(socialError(err, "load your posts")); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); adminApi.getAllBooks({ includePrivate: false }).then((all: any[]) => setBooks(all || []), () => { /* the page works without ideas */ }); }, []);
+  const start = (post: SocialPost, editing: boolean) => { setOpenId(null); setFrom({ post, editing }); setComposing(post.bookId); };
   useEffect(() => {
     if (startWithBook && status) { setComposing(startWithBook); onStarted?.(); }
   }, [startWithBook, status]);
@@ -74,6 +82,12 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   // Two weeks: an older one nobody retried stays in the list but no longer leads the page.
   const trouble = rows.find((p) => inFilter(p, "attention") && Date.parse(p.sendAt) > Date.now() - 14 * 86_400_000);
   const waiting = rows.filter((p) => inFilter(p, "upcoming"));
+  const opened = rows.find((p) => p.id === openId) || null;
+  const slugOf = (id: string) => String(books?.find((b) => String(b.id) === id)?.slug || "");
+  const ideas = books && posts ? postIdeas(books, posts) : [];
+  const postIt = (book: any) => { setFrom(null); setComposing(String(book.id)); };
+  // Waiting, besides the one the wide tile already shows.
+  const later = trouble ? waiting : waiting.slice(1);
   const photoFor = (p: SocialPost) => p.imageUrl || photoOf({ id: p.bookId, title: p.bookTitle });
 
   const cancel = async (post: SocialPost) => {
@@ -85,6 +99,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
     setBusy(post.id);
     try {
       const { post: done } = await adminApi.social("retryPost", { id: post.id });
+      setOpenId(null);
       setNotice(done?.status === "posted" ? { tone: "success", text: "Posted." } : { tone: "warning", text: "Some places still didn't take it. The reason is under the post." });
       await load();
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, "post again") }); } finally { setBusy(null); }
@@ -145,10 +160,16 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
               <p className="rp-btile-note">{firstLine(rows[0].caption)}</p>
             </BoardTile>
           )}
-          <BoardTile title="Waiting to go out" chart="lilac">
-            {(trouble ? waiting : waiting.slice(1)).length ? <TileList label="Waiting to go out">{(trouble ? waiting : waiting.slice(1)).slice(0, 3).map((p) => <TileRow key={p.id} media={<Photo src={photoFor(p)} name={p.bookTitle} />} name={p.bookTitle} note={whenText(p.sendAt)} />)}</TileList>
-              : <p className="rp-btile-empty">{waiting.length ? "Nothing after that. Pick a time when you write a post and it waits here." : "Pick a time when you write a post and it waits here."}</p>}
-          </BoardTile>
+          {!later.length && ideas.length > 0 ? (
+            <BoardTile title="Good to post next" chart="lilac">
+              <TileList label="Good to post next">{ideas.map(({ book, why }) => <TileRow key={book.id} media={<Photo src={postPhotos(book)[0]} name={String(book.title)} />} name={book.title} note={why} onOpen={() => postIt(book)} />)}</TileList>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Waiting to go out" chart="lilac">
+              {later.length ? <TileList label="Waiting to go out">{later.slice(0, 3).map((p) => <TileRow key={p.id} media={<Photo src={photoFor(p)} name={p.bookTitle} />} name={p.bookTitle} note={whenText(p.sendAt)} onOpen={() => setOpenId(p.id)} />)}</TileList>
+                : <p className="rp-btile-empty">{waiting.length ? "Nothing after that. " : ""}Pick a time when you write a post and it waits here.</p>}
+            </BoardTile>
+          )}
           <BoardTile title="Where you post">
             <TileList label="Where you post">{places.slice(0, 4).map((p) => <TileRow key={p.id} media={<BrandLogo id={PLACE_LOGO[p.kind]} />} name={p.name} note={PLACE_WORDS[p.kind]} />)}</TileList>
           </BoardTile>
@@ -166,13 +187,14 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
               {rows.map((post) => {
                 const badge = postState(post);
                 const actions = [
-                  ...(post.status === "scheduled" ? [{ label: "Cancel", onSelect: () => { if (!busy) void cancel(post); } }] : []),
+                  ...(post.status === "scheduled" ? [{ label: "Change it", onSelect: () => start(post, true) }, { label: "Cancel", onSelect: () => { if (!busy) void cancel(post); } }] : []),
                   ...(post.status === "failed" || post.status === "partly" ? [{ label: "Try again", onSelect: () => { if (!busy) void retry(post); } }] : []),
+                  ...(post.status === "posted" && slugOf(post.bookId) ? [{ label: "Post it again", onSelect: () => start(post, false) }] : []),
                 ];
                 return (
                   <tr key={post.id}>
                     <td className="ls-pic"><Photo src={photoFor(post)} name={post.bookTitle} /></td>
-                    <td><span className="rp-row-name">{post.bookTitle}</span><span className="rp-row-sub">{firstLine(post.caption)}</span></td>
+                    <td><button type="button" className="so-open" onClick={() => setOpenId(post.id)}><span className="rp-row-name">{post.bookTitle}</span><span className="rp-row-sub">{firstLine(post.caption)}</span></button></td>
                     <td className="rp-wide">
                       <span className="sp-logos">{[...new Set(post.places.map((p) => p.kind))].map((k) => <BrandLogo key={k} id={PLACE_LOGO[k]} size="sm" label={PLACE_WORDS[k]} />)}</span>
                       {post !== trouble && refusedOf(post).map((r) => <span key={r.id} className="rp-row-sub" data-warn>{r.message}</span>)}
@@ -186,12 +208,23 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
             </tbody>
           </table>
         </ListCard>
+        {later.length > 0 && ideas.length > 0 && (
+          <section className="so-ideas" aria-labelledby="so-ideas">
+            <h2 id="so-ideas">Good to post next</h2>
+            <ul>{ideas.map(({ book, why }) => (
+              <li key={book.id}><Photo src={postPhotos(book)[0]} name={String(book.title)} size={52} /><span><strong>{book.title}</strong><small>{why}</small></span>
+                <SecondaryButton size="sm" onClick={() => postIt(book)} aria-label={`Post ${book.title}`}>Post it</SecondaryButton></li>
+            ))}</ul>
+          </section>
+        )}
         </>
       )}
+      {opened && <PostStory post={opened} posts={rows} photo={photoFor(opened)} slug={slugOf(opened.bookId)} busy={busy === opened.id} onClose={() => setOpenId(null)}
+        onChange={() => start(opened, true)} onAgain={() => start(opened, false)} onRetry={() => void retry(opened)} onCancel={() => { setOpenId(null); void cancel(opened); }} />}
       {composing !== false && (
-        <Composer places={places} bookId={composing} written={written} onClose={() => { setComposing(false); setWritten(""); }}
+        <Composer places={places} bookId={composing} written={written} from={from} posts={posts || []} onClose={() => { setComposing(false); setWritten(""); setFrom(null); }}
           onDone={(post) => {
-            setComposing(false); setWritten("");
+            setComposing(false); setWritten(""); setFrom(null);
             setNotice(post.status === "scheduled" ? { tone: "success", text: `Scheduled for ${whenText(post.sendAt)}.` }
               : post.status === "posted" ? { tone: "success", text: "Posted." } : { tone: "warning", text: "Some places didn't take it. The reason is under the post." });
             load();
@@ -202,18 +235,18 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   );
 }
 
-function Composer({ places, bookId, written = "", onClose, onDone }: {
-  places: ReturnType<typeof postablePlaces>; bookId: string | null; written?: string; onClose: () => void; onDone: (post: SocialPost) => void;
+function Composer({ places, bookId, written = "", from = null, posts, onClose, onDone }: {
+  places: ReturnType<typeof postablePlaces>; bookId: string | null; written?: string; from?: { post: SocialPost; editing: boolean } | null; posts: SocialPost[]; onClose: () => void; onDone: (post: SocialPost) => void;
 }) {
   const [books, setBooks] = useState<any[] | null>(null);
   const [chosen, setChosen] = useState<string>(bookId || "");
   const [photo, setPhoto] = useState("");
   const [caption, setCaption] = useState("");
-  const [where, setWhere] = useState<string[]>(() => places.filter((p) => p.kind !== "pinterestBoard").map((p) => p.id).slice(0, 2));
-  const [later, setLater] = useState(false);
-  const [at, setAt] = useState(() => localInputValue(Date.now() + 60 * 60 * 1000));
-  const [tag, setTag] = useState(true);
-  const [square, setSquare] = useState(true);
+  const [where, setWhere] = useState<string[]>(() => { const had = from?.post.places.map((p) => p.id).filter((id) => places.some((p) => p.id === id)); return had?.length ? had : places.filter((p) => p.kind !== "pinterestBoard").map((p) => p.id).slice(0, 2); });
+  const [later, setLater] = useState(!!from?.editing);
+  const [at, setAt] = useState(() => localInputValue(from?.editing ? Date.parse(from.post.sendAt) : Date.now() + 60 * 60 * 1000));
+  const [tag, setTag] = useState(from?.post.tagProduct !== false);
+  const [square, setSquare] = useState(from ? from.post.square !== false : true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -225,9 +258,12 @@ function Composer({ places, bookId, written = "", onClose, onDone }: {
 
   const book = books?.find((b) => b.id === chosen) || null;
   const photos = postPhotos(book);
+  const last = lastPosted(posts);
   useEffect(() => {
     if (!book) return;
-    setPhoto(postPhotos(book)[0] || "");
+    const had = from && from.post.bookId === book.id ? from.post : null;
+    setPhoto(had?.photoUrl && postPhotos(book).includes(had.photoUrl) ? had.photoUrl : postPhotos(book)[0] || "");
+    if (had) { setCaption(had.caption); return; }
     // Today's price, as the shop shows it (a sale price while the sale is on; the first edition's for editions).
     const first = Array.isArray(book.variants) ? book.variants.find((v: any) => v?.id) : null;
     setCaption(written && book.id === bookId ? written : starterCaption({ ...book, price: unitPrice(book, first || null) }));
@@ -245,23 +281,23 @@ function Composer({ places, bookId, written = "", onClose, onDone }: {
     if (later && (!sendAt || Date.parse(sendAt) < Date.now())) return setError("Choose a time that hasn't passed yet.");
     setSaving(true);
     try {
-      const { post } = await adminApi.social("savePost", { bookId: book.id, imageUrl: photo, caption, placeIds: where, sendAt, tagProduct: tag, square });
+      const { post } = await adminApi.social("savePost", { ...(from?.editing ? { id: from.post.id } : {}), bookId: book.id, imageUrl: photo, caption, placeIds: where, sendAt, tagProduct: tag, square });
       if (post) onDone(post);
     } catch (err) { setError(socialError(err, later ? "schedule the post" : "post")); } finally { setSaving(false); }
   };
 
   return (
-    <Dialog open onClose={onClose} size="lg" title="New post"
+    <Dialog open onClose={onClose} size="lg" title={from?.editing ? "Change this post" : "New post"}
       footer={<>
         <SecondaryButton onClick={onClose}>Close</SecondaryButton>
-        <PrimaryButton disabled={saving || !book} onClick={save}>{saving ? (later ? "Scheduling…" : "Posting…") : later ? "Schedule post" : "Post now"}</PrimaryButton>
+        <PrimaryButton disabled={saving || !book} onClick={save}>{saving ? (later ? "Scheduling…" : "Posting…") : later ? from?.editing ? "Save" : "Schedule post" : "Post now"}</PrimaryButton>
       </>}>
       <div className="rp-composer">
         <div className="rp-stack" style={{ gap: 16 }}>
           {books === null ? <LoadingState label="Loading your products…" /> : (
             <div className="rp-pop"><Pan title="Product">
               {book ? <div className="rp-pop-person"><Photo src={photos[0] || ""} name={String(book.title || "")} size={52} /><div><strong>{book.title}</strong><span>{priceNote(book)}</span></div><GhostButton size="sm" onClick={() => setChosen("")}>Change</GhostButton></div>
-                : <ProductPicks books={books} tick where="picked" inIt={() => 0} onPick={(b) => setChosen(b.id)} note={priceNote} />}
+                : <ProductPicks books={books} tick where="picked" inIt={() => 0} onPick={(b) => setChosen(b.id)} note={(b) => { const p = last.get(String(b.id)); return `${priceNote(b)}, ${!p ? "never posted" : p.waiting ? "waiting to go out" : `posted ${new Date(p.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}`; }} />}
             </Pan></div>
           )}
           {books && books.length === 0 && <p className="rp-hint" style={{ margin: 0 }}>Add a photo to a product to post it.</p>}

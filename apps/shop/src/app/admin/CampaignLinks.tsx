@@ -13,6 +13,7 @@ import { campaignBoard, campaignRate, type CampaignRow } from "./campaignStats";
 import { copyText } from "./clipboard";
 import { describeDiscount } from "./discountDescribe";
 import { discountState } from "./discountState";
+import { LinkStory } from "./LinkStory";
 import { MONEY_SIGN } from "./moneySign";
 import { getOrdersCached } from "./ordersCache";
 import { plainError } from "./plainError";
@@ -59,6 +60,8 @@ export function CampaignLinks({ settings }: { settings: any }) {
   const [failed, setFailed] = useState(false);
   const [orders, setOrders] = useState<any[] | null | "failed">(null);
   const [open, setOpen] = useState<CampaignLink | "new" | null>(null);
+  const [like, setLike] = useState<CampaignLink | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const phone = usePhone();
   const alive = useRef(true);
@@ -74,7 +77,7 @@ export function CampaignLinks({ settings }: { settings: any }) {
   if (failed) return <ErrorState title="Your links couldn't be loaded" description="They still work for anyone who opens one. Check your connection, then try again." onRetry={load} />;
   if (!links || orders === null) return <LoadingState label="Loading…" />;
   if (open) return (
-    <LinkForm key={open === "new" ? "new" : open.slug} link={open === "new" ? null : open} taken={links.map((l) => l.slug)} settings={settings} onBack={() => setOpen(null)}
+    <LinkForm key={open === "new" ? "new" : open.slug} link={open === "new" ? null : open} taken={links.map((l) => l.slug)} like={like} settings={settings} onBack={() => { setOpen(null); setLike(null); }}
       onSaved={(saved) => setLinks((list) => [saved, ...(list || []).filter((l) => l.slug !== saved.slug)])} />
   );
 
@@ -86,6 +89,8 @@ export function CampaignLinks({ settings }: { settings: any }) {
       toast.success("Deleted");
     } catch (err) { toast.error(plainError(err, "It wasn't deleted")); }
   };
+  const another = (link: CampaignLink) => { setShown(null); setLike(link); setOpen("new"); };
+  const story = links.find((l) => l.slug === shown);
   const most = Math.max(...board.rows.map((r) => r.visits), 0);
   const sales = orders !== "failed";
   const best = board.best;
@@ -94,7 +99,7 @@ export function CampaignLinks({ settings }: { settings: any }) {
     return (
       <li key={link.slug}>
         <RowPic icon={place.icon} tone={place.tone} />
-        <span className="cl-name"><strong>{link.name}</strong><em>{whereWords(link)}</em></span>
+        <span className="cl-name"><strong><button type="button" className="rp-openname" onClick={() => setShown(link.slug)}>{link.name}</button></strong><em>{whereWords(link)}</em></span>
         <span className="cl-visits"><span>{visits.toLocaleString("en-CA")} {visits === 1 ? "visit" : "visits"}</span><Meter value={visits} of={most} label={`${visits} of ${most}`} /></span>
         {sales && <span className="cl-orders"><b>{n.toLocaleString("en-CA")}</b> {n === 1 ? "order" : "orders"}</span>}
         {sales && <span className="cl-sold">{money(sold)}</span>}
@@ -103,6 +108,7 @@ export function CampaignLinks({ settings }: { settings: any }) {
           phone && { label: "Copy link", onSelect: () => { void copyText(addressOf(link.slug), "Link"); } },
           { label: "Print the QR code", onSelect: () => { void print(link.slug); } },
           { label: "Change it", onSelect: () => setOpen(link) },
+          { label: "Make another like it", onSelect: () => another(link) },
           { label: "Delete", tone: "danger", onSelect: () => { void remove(link); } },
         ]} />
       </li>
@@ -131,6 +137,8 @@ export function CampaignLinks({ settings }: { settings: any }) {
           <ListCard label="Your links, last 4 weeks"><ul className="cl-links" data-visits-only={sales ? undefined : ""}>{board.rows.map(row)}</ul></ListCard>
         </>
       )}
+      {story && <LinkStory link={story} where={whereWords(story)} address={shownAddress(story.slug)} qr={<Qr slug={story.slug} />} orders={Array.isArray(orders) ? orders : null} onClose={() => setShown(null)}
+        onCopy={() => { void copyText(addressOf(story.slug), "Link"); }} onPrint={() => { void print(story.slug); }} onChange={() => { setShown(null); setOpen(story); }} onAnother={() => another(story)} onDelete={() => { setShown(null); void remove(story); }} />}
       {confirmNode}
     </div>
   );
@@ -140,13 +148,13 @@ type Draft = Pick<CampaignLink, "name" | "place" | "placeName" | "opens" | "path
 const BLANK: Draft = { name: "", place: "poster", placeName: "", opens: "home", path: "/", opensName: "", discount: "" };
 type Choices = Record<"product" | "collection" | "page", PickOption[]>;
 
-function LinkForm({ link, taken, settings, onBack, onSaved }: { link: CampaignLink | null; taken: string[]; settings: any; onBack: () => void; onSaved: (link: CampaignLink) => void }) {
+function LinkForm({ link, like = null, taken, settings, onBack, onSaved }: { link: CampaignLink | null; /** A link to start the new one from. */ like?: CampaignLink | null; taken: string[]; settings: any; onBack: () => void; onSaved: (link: CampaignLink) => void }) {
   const w = useShopWords();
   const bookings = useBookingsOn(true);
   const ways = useWaysOn().join(" ");
   const [saved, setSaved] = useState<CampaignLink | null>(link);
   const first: Draft = saved ? { name: saved.name, place: saved.place, placeName: saved.placeName, opens: saved.opens, path: saved.path, opensName: saved.opensName, discount: saved.discount } : BLANK;
-  const [draft, setDraft] = useState<Draft>(first);
+  const [draft, setDraft] = useState<Draft>(like && !link ? { ...BLANK, opens: like.opens, path: like.path, opensName: like.opensName, discount: like.discount } : first);
   const [errors, setErrors] = useState<{ name?: string; path?: string }>({});
   const [shop, setShop] = useState<{ books: any[]; pages: any[]; collections: any[]; discounts: any[] } | null>(null);
   const [failed, setFailed] = useState(false);

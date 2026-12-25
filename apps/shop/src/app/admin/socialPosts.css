@@ -1,0 +1,19 @@
+/* Marketing › Social posts: one post opened, and the products worth posting next. */
+.rp .so-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rp .so-open:hover .rp-row-name { text-decoration: underline; text-underline-offset: 3px; }
+.rp .so-open:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: 6px; }
+.rp .so-ideas { display: grid; gap: 14px; padding: 20px 24px; border-radius: 26px; background: var(--rp-surface); }
+.rp:not(.studio-editor) .so-ideas h2 { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.rp .so-ideas ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 28px; margin: 0; padding: 0; list-style: none; }
+.rp .so-ideas li, .rp .so-places li { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.rp :is(.so-ideas, .so-places) li > span:not([class]) { flex: 1; min-width: 0; }
+.rp :is(.so-ideas, .so-places) :is(strong, small) { display: block; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+.rp :is(.so-ideas, .so-places) small { color: var(--rp-text-muted); }
+.rp .so-ideas .rp-btn { background: var(--rp-surface-2); }
+.rp .so-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+.rp .so-post { margin: 0; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .so-post img { display: block; width: 100%; max-height: 340px; object-fit: cover; }
+.rp .so-post p { margin: 0; padding: 18px 20px 20px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.rp .so-places { margin: 0; padding: 0; list-style: none; }
+.rp .so-places li { padding: 12px 0; }
+.rp .so-places li + li { border-top: 1px solid var(--rp-divider); }

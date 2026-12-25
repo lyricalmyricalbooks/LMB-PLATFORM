@@ -18,6 +18,8 @@ export type SocialPost = {
   sendAt: string; status: "scheduled" | "sending" | "posted" | "partly" | "failed" | "cancelled";
   results?: Record<string, { state: PostState; at?: string; message?: string; tagged?: boolean; privateOnly?: boolean }>;
   createdAt: string;
+  /** The product photo it was made from, whether it was made square, and whether it tags the product. */
+  photoUrl?: string; square?: boolean; tagProduct?: boolean;
 };
 
 /** The networks a post can go to, in the order Social posts lists them. */

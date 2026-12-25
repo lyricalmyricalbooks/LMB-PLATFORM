@@ -3097,7 +3097,30 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
   api.giftCardAdmin = async (op: string, body: any) => (op === "issue" ? { id: "gc-new", code: "ABCD-EFGH-JKMN-PQRS", last4: "PQRS" } : op === "adjust" ? { ok: true, balanceMinor: 2500, appliedMinor: body.deltaMinor } : { ok: true });
   const social = api.social;
-  api.social = async (step: string, ...rest: any[]) => (step === "posts" ? { posts: busy.BUSY_POSTS } : social(step, ...rest));
+  let busyPosts: any[] = busy.BUSY_POSTS;
+  const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  api.social = async (step: string, ...rest: any[]) => {
+    if (step === "posts") return { posts: busyPosts };
+    if (step === "cancelPost") { busyPosts = busyPosts.map((p) => (p.id === rest[0].id ? { ...p, status: "cancelled" } : p)); return {}; }
+    if (step === "savePost" && rest[0].id) {
+      const { id, sendAt } = rest[0];
+      busyPosts = busyPosts.map((p) => (p.id === id ? { ...p, caption: rest[0].caption, places: p.places.filter((x: any) => rest[0].placeIds.includes(x.id)), sendAt: sendAt || new Date().toISOString(), status: sendAt ? "scheduled" : "posted" } : p));
+      return { post: busyPosts.find((p) => p.id === id) };
+    }
+    return social(step, ...rest);
+  };
+  // Social networks only take a photo with a full web address, so on this page the products have one.
+  if (new URLSearchParams(location.search).get("page") === "social-posts") api.getAllBooks = async () => products.map((p: any) => ({ ...p, photos: (p.photos || []).map((f: any) => ({ ...f, url: f.url.startsWith("/") ? `https://photos.example${f.url}` : f.url })) }));
+  // What the posts sold: orders that came in through a post's link.
+  if (new URLSearchParams(location.search).get("page") === "social-posts") {
+    const sold = Object.entries({ napkins: [2, 1, 1], candle: [6, 5, 3, 2, 1], stool: [9] }).flatMap(([id, days]) => {
+      const p = products.find((x: any) => x.id === id) as any;
+      const price = Number(p.retailPrice) || 30;
+      return days.map((d, i) => ({ id: `sp-${id}-${i}`, orderId: `SP-${id}-${i}`, total: price, paymentStatus: "paid", status: "paid", createdAt: ago(d), customer: { name: ["Imani Osei", "Theo Marsh", "Lucía Prado", "Hana Sato", "Joel Fraser"][i] },
+        items: [{ bookId: id, title: p.title, price, quantity: 1, imageUrl: p.photos?.[0]?.url }], acquisition: JSON.stringify({ source: "instagram", medium: "social", campaign: "shop-post", landingPage: `/products/${p.slug}`, firstSeenAt: ago(d) }) }));
+    });
+    for (const name of ["getOrders", "getFulfillmentOrders"]) { const all = api[name]; if (all) api[name] = async (...a: any[]) => { const got = await all(...a); return Array.isArray(got) ? [...sold, ...got] : got; }; }
+  }
   const cols = api.getCollections;
   api.getCollections = async () => (await cols()).map((c: any) => ({ ...c, productIds: busy.BUSY_COLLECTIONS[c.name] || c.productIds }));
   const queue = reviewQueueData.load;
@@ -3224,8 +3247,11 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
     made("shop-window", "Shop window", [15, 17, 16, 19], { place: "window" }),
     made("paper", "Local paper advert", [0, 0, 22, 9], { place: "other", placeName: "Newspaper", opens: "collection", path: "/collections/gifts", opensName: "Gifts" }),
   ];
+  const CUT_NAMES = ["Imani Osei", "Theo Marsh", "Lucía Prado", "Hana Sato", "Joel Fraser", "Mira Kohli", "Sam Doyle"];
+  const shelf: any[] = await api.getAllBooks().catch(() => []);
+  const cutOf = (slug: string, i: number) => { const b = shelf.length ? shelf[slug === "mug-launch" ? (i % 4 ? 0 : 3) : (i * i) % Math.min(6, shelf.length)] : null; return b ? { bookId: b.id, title: b.title, quantity: 1 + (i % 5 === 4 ? 1 : 0), price: 24 } : { title: "Example", quantity: 1 }; };
   const cut = Object.entries({ "winter-market": 14, "parcel-card": 11, "mug-launch": 9, "shop-window": 3 }).flatMap(([slug, n]) => Array.from({ length: n }, (_, i) => ({
-    id: `c-${slug}-${i}`, orderId: `C-${slug}-${i}`, total: 24 + ((i * 7) % 22), paymentStatus: "paid", createdAt: ago((i * 2) % 26), items: [], customer: { name: "Example" },
+    id: `c-${slug}-${i}`, orderId: `C-${slug}-${i}`, total: 24 + ((i * 7) % 22), paymentStatus: "paid", createdAt: ago((i * 2) % 26), items: [cutOf(slug, i)], customer: { name: CUT_NAMES[i % CUT_NAMES.length], email: `reader${i % 11}-${slug}@example.com` },
     acquisition: JSON.stringify({ source: "poster", medium: "link", campaign: slug, landingPage: "/", firstSeenAt: ago(27) }),
   })));
   const listed = api.getFulfillmentOrders;
