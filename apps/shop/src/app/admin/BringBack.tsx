@@ -10,6 +10,7 @@ import { displayPrice } from "../features/site/displayPrice";
 import { pressName } from "../features/site/shopIdentity";
 import { adminApi } from "./api";
 import { CartReminders, cartOrderProblem } from "./CartReminders";
+import { CartsWaiting, type WaitingCart, type WonBack } from "./CartsWaiting";
 import { WaitPick, type BringBackTimes } from "./BringBackWait";
 import { compilePreviewHtml, DEFAULT_SETTINGS, PreviewFrame, type NotificationSettings } from "./customerEmail";
 import { HELLO_WAITS, MISSED_WAITS, openEmailNext, pickLabel } from "./emailMoments";
@@ -28,7 +29,7 @@ type Tab = "cart" | "after";
 type Choice = { enabled: boolean } & BringBackTimes;
 type CartChoice = { enabled: boolean; waitHours: number; offer?: CartOffer | null };
 export type Choices = Record<Id, Choice> & Record<CartReminderId, CartChoice>;
-export type BringBackFigures = { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null }; cart?: { sent: number; bought: number }[] };
+export type BringBackFigures = { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null }; cart?: { sent: number; bought: number }[]; waiting?: WaitingCart[]; won?: WonBack };
 
 const PAGE = { label: "Bring people back", hash: "bring-people-back" };
 /** The side that was open, so coming back from an email's words lands where the owner left. */
@@ -162,11 +163,12 @@ export function BringBack({ settings }: { settings: any }) {
           <PrimaryButton onClick={() => { window.location.hash = "settings/general/address"; }}>Add your address</PrimaryButton>
         </section>
       )}
-      {tab === "cart" ? (
+      {tab === "cart" ? (<>
+        {figures?.waiting && figures.won ? <CartsWaiting waiting={figures.waiting} won={figures.won} /> : null}
         <CartReminders draft={draft} saved={choicesOf(saved)} figures={figures?.cart} testing={testing} onChange={(id, patch) => setDraft({ ...draft, [id]: { ...draft[id], ...patch } })}
           preview={(id, title) => preview(id, title, id === "abandoned_cart_step3" ? { ...data, abandoned_cart_step3: { ...data.abandoned_cart_step3, offer: draft.abandoned_cart_step3.offer } } : data)}
           onWords={(id) => { void changeWords(id); }} onTest={(id) => { void sendTest(id); }} />
-      ) : (<>
+      </>) : (<>
       <ol className="bb-line" aria-label="When each email goes">
         <li><strong>Ann buys for the first time</strong></li>
         <li data-email={draft.first_hello.enabled ? "on" : "off"}><strong>A hello</strong><span>{draft.first_hello.enabled ? `${helloWait} later` : "Off"}</span></li>

@@ -8,7 +8,10 @@ import { referralProgram, type FriendReward, type ReferralProgram } from "../../
 import { buildStorefrontTokenVars } from "../features/site/themeTokens";
 import { getCopy } from "../features/site/storeCopy";
 import { adminApi } from "./api";
+import { FriendSharers } from "./FriendSharers";
+import { friendOrders, sharerCards, sharersOf, type Sharer } from "./friendSharersOf";
 import { HOME_SIGN } from "./moneySign";
+import { getOrdersCached } from "./ordersCache";
 import { FormChoice, FormToggle } from "./riso/FormKit";
 import { Board, BoardTile } from "./riso/board";
 import { SaveBar } from "./riso/components";
@@ -25,7 +28,8 @@ export type FriendMonth = { customers: number; sold: number; given: number };
 
 /** This month's figures from the orders that earned a sharer their gift card. Refunded and test orders don't count. */
 export function friendMonth(orders: any[]): FriendMonth {
-  const real = orders.filter((o) => o?.referralReward && !o.isTest && !o.sandboxPayment && ["paid", "partially_refunded"].includes(o.paymentStatus));
+  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const real = friendOrders(orders).filter((o) => !o.referralReward.at || o.referralReward.at >= start);
   return {
     customers: real.length,
     sold: Math.round(real.reduce((sum, o) => sum + (Number(o.total) || 0), 0) * 100) / 100,
@@ -59,10 +63,19 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
   const [draft, setDraft] = useState(saved);
   const [saving, setSaving] = useState(false);
   const [month, setMonth] = useState<FriendMonth | null>(null);
+  const [sharers, setSharers] = useState<Sharer[]>([]);
   useEffect(() => setDraft(saved), [saved]);
   useEffect(() => {
     let gone = false;
-    void adminApi.getFriendOrders().then((orders) => { if (!gone) setMonth(friendMonth(orders)); }, () => { /* the figures stay hidden */ });
+    void adminApi.getFriendOrders().then(async (orders) => {
+      if (gone) return;
+      setMonth(friendMonth(orders));
+      const cards = sharerCards(orders);
+      if (!cards.length) return;
+      const [emails, all] = await Promise.all([adminApi.getFriendSharers(cards), getOrdersCached().catch(() => [])]);
+      const names = new Map<string, string>(all.flatMap((o: any) => (o.customer?.email && o.customer?.name ? [[String(o.customer.email).toLowerCase(), String(o.customer.name)] as [string, string]] : [])));
+      if (!gone) setSharers(sharersOf(orders, emails, names));
+    }).catch(() => { /* the figures stay hidden */ });
     return () => { gone = true; };
   }, []);
 
@@ -106,6 +119,8 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
             </>)}
           </BoardTile>
         </Board>
+
+        <FriendSharers sharers={sharers} />
 
         <ol className="tf-steps" aria-label="How it works">
           <li data-tone="lilac"><i aria-hidden="true"><Link2 /></i><strong>Ann sends her link</strong><span>From her account or the thank-you page.</span></li>

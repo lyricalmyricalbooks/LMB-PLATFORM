@@ -2306,7 +2306,12 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   let referrals: any = friends === "off" ? undefined : { on: true, friendReward: "percent10", referrerCreditCents: 500 };
   api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { primaryColor: "#f2b632", backgroundColor: "#1a2048", surfaceColor: "#232a5c", textColor: "#f6f1e4" }, referrals });
   api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
-  api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
+  const SHARERS = ["priya@example.com", "tom@example.com", "dana@example.com", "ada@example.com"];
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const brought = [0, 0, 1, 0, 2, 1, 3, 0, 2].map((who, i) => ({ id: `f${i}`, orderId: `F-10${i}`, total: [38, 24.5, 31, 45, 22, 27, 26.5, 64, 18][i], paymentStatus: "paid", createdAt: day(i * 4), referralCode: `REF-${who}`, referralReward: { minor: 500, cardId: `card${who}`, at: day(i * 4) },
+    customer: { name: ["Joel Fraser", "Mira Kohli", "Sam Doyle", "Nina Holt", "Omar Said", "Lucía Prado", "Hana Sato", "Cleo Tran", "Dee Walsh"][i] }, items: [{ title: ["Stoneware mug", "Linen napkins", "Botanical print"][i % 3], bookId: ["mug", "napkins", "print"][i % 3], quantity: 1 }] }));
+  api.getFriendOrders = async () => (friends ? [] : brought);
+  api.getFriendSharers = async (cards: any[]) => Object.fromEntries(cards.map((c) => [c.code, SHARERS[Number(c.cardId.slice(4))]]));
 }
 // The product page after a price comes down (`?page=catalog/book/<id>&told=1`): 17 people saved it. `told=off`: the email is
 // off, `told=address`: no postal address yet. Writes stay in memory.
@@ -2343,6 +2348,18 @@ if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
   api.getNotificationSettings = async () => { if (back === "error") throw new Error("offline"); return notes; };
   api.setBringBack = async (c: any) => { notes = { ...notes, ...Object.fromEntries(["abandoned_cart", "abandoned_cart_step2", "abandoned_cart_step3"].map((k) => [k, { ...notes[k], ...c[k] }])), first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
   api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 0, bought: 0 }, { sent: 0, bought: 0 }, { sent: 0, bought: 0 }] } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 }, cart: [{ sent: 41, bought: 9 }, { sent: 29, bought: 4 }, { sent: 0, bought: 0 }] });
+  if (back !== "off") {
+    const figures = api.getBringBackFigures, hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    const PICS: Record<string, [string, number, string]> = { mug: ["Stoneware mug", 28, "/samples/home/mug.webp"], napkins: ["Linen napkins", 36, "/samples/home/napkins.webp"], print: ["Botanical print", 24, "/samples/books/botanical-print.webp"], cardigan: ["Crochet cardigan", 148, "/samples/clothing/cardigan.webp"], jam: ["Strawberry jam", 11, "/samples/food/jam.webp"] };
+    const left = (id: string, name: string, h: number, lines: [string, number][], more: object) => {
+      const items = lines.map(([k, quantity]) => ({ id: k, title: PICS[k][0], price: PICS[k][1], photo: PICS[k][2], quantity }));
+      return { id, email: `${name ? name.split(" ")[0].toLowerCase() : "reader"}@example.com`, name, leftAt: hours(-h), items, valueMinor: items.reduce((n, l) => n + l.price * l.quantity, 0) * 100, sent: 0, next: null, ...more };
+    };
+    api.getBringBackFigures = async () => ({ ...(await figures()), won: { orders: 11, soldMinor: 74250 }, waiting: [
+      left("w1", "Joel Fraser", 1.2, [["cardigan", 1]], { next: { step: 1, at: hours(0) } }), left("w2", "Mira Kohli", 9, [["mug", 2], ["napkins", 1]], { sent: 1, next: { step: 2, at: hours(15) } }),
+      left("w3", "", 22, [["print", 1]], { sent: 1, next: { step: 2, at: hours(2) } }), left("w4", "Sam Doyle", 50, [["jam", 3], ["mug", 1]], { sent: 2 }), left("w5", "Hana Sato", 71, [["napkins", 2]], { why: "no_email" }),
+    ] });
+  }
 }
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a short description, a photo

@@ -43,3 +43,17 @@
 .rp .tf-link { padding: 10px 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; font: 400 12px/1.4 var(--rp-font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp .tf-button { padding: 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, var(--tf-ink)); text-align: center; font: 600 14px/1.2 var(--rp-font-body); }
 @media (min-width: 560px) and (max-width: 767px) { .rp .tf-art { zoom: 0.8; } .rp .tf-hero .rp-btile-media { flex-basis: 40%; } }
+/* Who is sharing (FriendSharers.tsx). */
+.rp .tf-sharers { padding: 22px 26px 16px; }
+.rp .tf-sharers header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.rp:not(.studio-editor) .tf-sharers h2 { margin: 0; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.rp .tf-sharers header span { font-size: 14px; color: var(--rp-text-muted); }
+.rp .tf-sharers ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.rp .tf-sharers li + li { border-top: 1px solid var(--rp-divider); }
+.rp .tf-sharers li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 8px 0; border: 0; background: none; color: inherit; font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp .tf-sharers li button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.rp .tf-sharers li button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 10px; }
+.rp .tf-sharers li button > span:not(.rp-initials) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rp .tf-sharers strong { display: block; font-size: 15px; font-weight: 600; }
+.rp .tf-sharers li small { display: block; font-size: 13px; font-weight: 400; color: var(--rp-text-muted); }
+.rp .tf-sharers b { font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }

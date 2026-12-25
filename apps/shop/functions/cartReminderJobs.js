@@ -7,7 +7,7 @@
 //   cartId      the cart it was about: only that cart gets the later ones
 //   started     2 or 3 when the first one it got was the second or last reminder (the earlier ones were off)
 //   step2At, step3At   when those went
-//   bought, boughtAt   which reminder was the latest when they paid, and when
+//   bought, boughtAt   which reminder was the latest when they paid, and when; `sold` is that order in cents (since 25 December 2026)
 const crypto = require("crypto");
 const { CART_CODE_DAYS, cartOffer, offerWords, cartLinesTable } = require("./shared/cartReminders");
 const { bookPhotos } = require("./socialLink");
@@ -121,7 +121,7 @@ async function noteCartBought({ db, email, order, now = Date.now() }) {
   if (!record?.lastSentAt || record.boughtAt) return false;
   const latest = record.step3At ? [3, record.step3At] : record.step2At ? [2, record.step2At] : [1, record.lastSentAt];
   if (now - Date.parse(latest[1]) > CREDIT_DAYS * DAY) return false;
-  await ref.set({ bought: latest[0], boughtAt: iso(now) }, { merge: true });
+  await ref.set({ bought: latest[0], boughtAt: iso(now), sold: Math.max(0, Math.round((Number(order.total) || 0) * 100)) }, { merge: true });
   return true;
 }
 

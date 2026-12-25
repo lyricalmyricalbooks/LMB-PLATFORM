@@ -2941,7 +2941,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
   repeatsAdmin: (req, res) => repeatDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
-  ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
+  ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId, footerAddress }),
   ...welcomeOfferActions({ db, requireAdmin }),
   makerPages: handleMakerPages,
   makerPageView: handleMakerPageView,
