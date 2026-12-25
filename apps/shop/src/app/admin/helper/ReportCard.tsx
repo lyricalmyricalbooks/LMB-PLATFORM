@@ -37,7 +37,7 @@ export function ReportCard({ report, busy, onOpen, onDo, onAsk }: { report: Repo
       {(report.copy || report.next) && (
         <div className="hp-acts">
           {report.copy && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => void copy()}>{copied === "yes" ? "Copied" : "Copy the list"}</button>}
-          {report.next?.map((n) => <button key={n.label} type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy && "does" in n} onClick={() => ("does" in n ? onDo(n.does) : onOpen(n.open))}>{n.label}</button>)}
+          {report.next?.map((n) => <button key={n.label} type="button" className={`rp-btn rp-btn-${"first" in n && n.first ? "primary" : "secondary"} rp-btn-sm`} disabled={busy && "does" in n} onClick={() => ("does" in n ? onDo(n.does) : onOpen(n.open))}>{n.label}</button>)}
           {copied === "no" && <span className="rp-hint" role="alert">Your browser didn't allow copying. Select the lines above instead.</span>}
         </div>
       )}

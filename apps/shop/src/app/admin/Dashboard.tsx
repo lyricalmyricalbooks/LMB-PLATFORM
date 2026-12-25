@@ -88,6 +88,8 @@ import { articlesFor } from "@help/articles.js";
 import { answersForPage } from "./helpAnswers";
 import { GuideWelcome } from "./guides/GuideWelcome";
 import { GuideRunner } from "./guides/GuideRunner";
+import { handOver } from "./helper/handOver";
+import { pagesIn, pointAt, SPOTS, SWITCHED_ON } from "./helper/goTo";
 import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
@@ -457,6 +459,12 @@ export function Dashboard() {
   setProductSells(sellsAnswer);
   const w = adminWordsFor(sellsAnswer);
   const nav = useMemo(() => NAV.map((n) => ({ ...n, label: w(n.label) })), [w]);
+  /** The menu as this shop has it, for the Helper's way around (helper/goTo.ts), and the ways to sell it could switch on. */
+  const hiddenKey = [...hiddenPages].join();
+  const helperPages = useMemo(() => ({
+    pages: pagesIn(sidebarItems(nav, menuWithout(ADMIN_MENU, hiddenPages)), { combined: COMBINED, hidden: hiddenPages, w }),
+    off: SWITCHED_ON.filter((id) => hiddenPages.has(id) && !features.hidden.has(id)),
+  }), [nav, w, hiddenKey, menuKind, leadSide]); // eslint-disable-line react-hooks/exhaustive-deps -- the set is new each time; its words aren't
   // The page the owner was on before opening Help, so Help can show answers about it first.
   const helpFrom = useRef<{ page: string; label: string } | null>(null);
   useEffect(() => {
@@ -944,13 +952,33 @@ export function Dashboard() {
   const showCustomer = (who: string) => { if (who.includes("@")) void goTo("customers", who); else { setSearchCustomerQuery(who); void goTo("customers"); } };
   /** A page the helper names, one order (`orders/<id>`), a product's page (`products/<id>`), or a settings or stockroom page. */
   const openFromHelper = (place: string) => {
+    // An exact part of a page, its button for a new one, or a guide (helper/goTo.ts).
+    const guided = GUIDES.find((g) => `guide/${g.id}` === place);
+    if (guided) { if (fairMode) { rememberFair(false); setFairMode(false); } setGuide(guided); return; }
+    const spot = place.startsWith("spot/") ? SPOTS[place.slice(5)] : undefined;
+    if (spot || place.startsWith("add/")) {
+      const page = spot ? spot.page : place.slice(4), point = pointAt(place);
+      setGuide(null);
+      if (page.startsWith("studio/")) { openFromHelper(page); return; }
+      void openMenuPage(page).then((went) => {
+        if (!went) return;
+        if (spot?.sub) openSubTab(spot.sub, page.replace(SETTINGS_ITEM_PREFIX, ""));
+        if (spot?.anchor) jumpWhenShown(spot.anchor);
+        if (point) setGuide(point);
+      });
+      return;
+    }
+    const customer = /^customers\/(.+)$/.exec(place)?.[1];
+    if (customer) { void goTo("customers", customer); return; }
+    const day = /^bookings\/(\d{4}-\d\d-\d\d)$/.exec(place)?.[1];
+    if (day) { handOver("calendar", { day }); void goTo("bookings"); return; }
     // `catalog/<id>` and `books` were handed over before 25 December 2026, and a kept chat may still hold them.
     const product = /^(?:products|catalog)\/(.+)$/.exec(place)?.[1];
-    if (product) { openBookById.current(product); return; }
+    if (product) { void goTo("catalog").then((went) => { if (went) openBookById.current(product); }); return; }
     // Studio's own parts (`studio/pages`: the pages and blog posts).
-    const part = /^studio\/(pages)$/.exec(place)?.[1];
+    const part = /^studio\/(style|text|menus|pages)$/.exec(place)?.[1];
     if (part) {
-      void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as "pages", key: Date.now() }); setSettingsTab("designer"); } });
+      void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as StudioLocation["leftTab"], key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
     if (place === "searchCheck/searched") { void goTo("searchCheck").then((went) => { if (went) openSubTab("search-words", "searchCheck"); }); return; }
@@ -958,28 +986,27 @@ export function Dashboard() {
       void import("./helper/chat").then((chat) => { chat.askInStudio(); return goTo("settings"); }).then((went) => { if (went) { setStudioLocation({ helper: true, key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
-    if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(place); return; }
+    if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { void openMenuPage(place); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
     void goTo(order ? "orders" : place === "books" ? "catalog" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */
-  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page), onGuide: (g: Guide) => setGuide(g) };
-  const openMenuPage = (id: string) => {
-    if (id.startsWith(SETTINGS_ITEM_PREFIX)) void openSettingsPage(id.slice(SETTINGS_ITEM_PREFIX.length));
-    else if (id.startsWith(STOCKROOM_ITEM_PREFIX)) void openStockroomPage(id.slice(STOCKROOM_ITEM_PREFIX.length));
-    else void goTo(id);
-  };
+  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => { void openMenuPage(page); }, onGuide: (g: Guide) => setGuide(g), ...helperPages };
+  /** False when the owner chose to stay with something unsaved. */
+  const openMenuPage = (id: string): Promise<boolean> => (id.startsWith(SETTINGS_ITEM_PREFIX) ? openSettingsPage(id.slice(SETTINGS_ITEM_PREFIX.length))
+    : id.startsWith(STOCKROOM_ITEM_PREFIX) ? openStockroomPage(id.slice(STOCKROOM_ITEM_PREFIX.length)) : goTo(id));
   // A stockroom page in the combined admin: the stockroom tab with that page as its sub tab (`#stockroom/<page>`).
   // The tab and its page are set together, so the address gets one Back step and the frame opens on that page.
-  const openStockroomPage = async (page: string, bookId?: string) => {
-    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return;
+  const openStockroomPage = async (page: string, bookId?: string): Promise<boolean> => {
+    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
     setStockroomFocus(bookId ? { page: stockroomPage(page)?.id ?? DEFAULT_STOCKROOM_PAGE, bookId } : null);
     setSubTabState({ page: STOCKROOM_TAB, id: stockroomPage(page)?.id ?? DEFAULT_STOCKROOM_PAGE });
     setActiveTab(STOCKROOM_TAB);
     setShowEditor(false);
     setSelectedOrder(null);
     setSidebarOpen(false);
+    return true;
   };
   openStockroomRef.current = (page, bookId) => { void openStockroomPage(page, bookId); };
   // The tour's stops open menu pages; a stop in fair mode's absence: fair mode ends first, so the rail shows both sides.
@@ -1001,13 +1028,14 @@ export function Dashboard() {
   // An old page id (e.g. Email sender's "communications" from older What's new shortcuts) highlights the page it opens.
   const navChild = activeTab === "shipping" || activeTab === "payments" ? activeTab : settingsPageOf(settingsTab);
   // A Settings page picked straight from the sidebar: leaves the book editor / an open order too.
-  const openSettingsPage = async (child: string) => {
-    if (!(isSettingsPage && child === navChild) && !(await leaveSettings())) return;
+  const openSettingsPage = async (child: string): Promise<boolean> => {
+    if (!(isSettingsPage && child === navChild) && !(await leaveSettings())) return false;
     setActiveTab("settings");
     setSettingsTab(child);
     setShowEditor(false);
     setSelectedOrder(null);
     setSidebarOpen(false);
+    return true;
   };
 
   const stockroomCopy = onStockroomPage ? stockroomPage(stockroomPageId) : undefined;

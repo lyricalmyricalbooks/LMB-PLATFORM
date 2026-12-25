@@ -2,6 +2,7 @@
 // "Make the Helper super useful"). A list kept here and matched by letters: nothing typed leaves the page until it is
 // sent, and no AI is asked for it.
 import type { FeatureId } from "../../../shared/featureSwitches";
+import { pagesFor, type Page } from "./goTo";
 import { quickAsk } from "./quickAsks";
 import { reportFor } from "./chat";
 
@@ -59,7 +60,7 @@ const quick = (text: string) => !!quickAsk(text) || ["orders", "restock", "week"
 
 export const MOST = 5;
 /** Up to five, the closest first. Nothing once the words say more than any of these: the owner is on their own way. */
-export function suggest(typed: string, products: string[], { off = [], bookings = false }: { off?: readonly FeatureId[]; bookings?: boolean } = {}): Suggestion[] {
+export function suggest(typed: string, products: string[], { off = [], bookings = false, pages = [] }: { off?: readonly FeatureId[]; bookings?: boolean; pages?: Page[] } = {}): Suggestion[] {
   const words = split(typed);
   if (typed.trim().length < 2 || typed.length > 80 || !words.length) return [];
   const said = words.join(" "), telling = words.filter((w) => !SMALL.has(w));
@@ -85,5 +86,6 @@ export function suggest(typed: string, products: string[], { off = [], bookings 
   });
   const list = [...jobs.filter((x) => x.rank === 0), ...jobs.filter((x) => x.rank === 1), ...jobs.filter((x) => x.rank === 2)].map(({ j }): Suggestion => ({ text: j.text, ends: !!j.ends, ...(j.ends && quick(j.text) ? { quick: true } : {}) }));
   const all = about.length && about[0].ends === false ? [...about, ...list] : [...list.slice(0, about.length ? 3 : MOST), ...about];
-  return [...new Map(all.filter((s) => s.text.trim() !== typed.trim()).map((s) => [s.text, s])).values()].slice(0, MOST);
+  const go = pagesFor(typed, pages).map((text): Suggestion => ({ text, ends: true, quick: true })), asked = go.length > 1;
+  return [...new Map((asked ? [...go, ...all] : go.length ? [...all.slice(0, MOST - 1), ...go] : all).filter((s) => s.text.trim() !== typed.trim()).map((s) => [s.text, s])).values()].slice(0, MOST);
 }

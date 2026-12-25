@@ -8,7 +8,7 @@ import type { BoardTone } from "../riso/board";
 export interface GuideStop {
   title: string;
   text: string;
-  /** CSS selectors, `=` and the words a button shows, or `~` and a heading (rings its block); the first on screen wins. */
+  /** CSS selectors, `=` and the words a button shows, `~` and a heading (rings its block), or `@` and a box's name; the first on screen wins. */
   at?: string[];
   /** Ring the whole thing around it: its nearest parent that matches. */ around?: string;
   /** Finds it another way (the "?" panel's own parts). */ find?: () => HTMLElement | null;

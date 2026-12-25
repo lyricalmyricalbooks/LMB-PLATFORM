@@ -47,7 +47,7 @@ export const showGaps = showing(async ({ what }: { what: string }) => {
   const books = ((await adminApi.getAllBooks()) as Rec[]).filter((b) => b.status !== "archived").sort((a, b) => Number(b.status === "published") - Number(a.status === "published"));
   if (!books.length) return stop("There are no products in your shop yet.");
   const state = (b: Rec) => (b.status === "published" ? "In your shop" : "A draft"), name = (b: Rec) => String(b.title || "No name yet");
-  const listed = (found: Rec[], says: (b: Rec) => string): Row[] => [...found.slice(0, MOST).map((b): Row => [name(b), says(b)]), ...(found.length > MOST ? [["And", `${found.length - MOST} more, on the Products page`] as Row] : [])];
+  const listed = (found: Rec[], says: (b: Rec) => string): Row[] => [...found.slice(0, MOST).map((b): Row => [name(b), says(b), `products/${b.id}`]), ...(found.length > MOST ? [["And", `${found.length - MOST} more, on the Products page`, "catalog"] as Row] : [])];
   if (what === "anything") {
     // A free product is the owner's choice, not something it lacks.
     const needs = (b: Rec) => catalogPublishIssues(b).filter((i) => i.key !== "free");

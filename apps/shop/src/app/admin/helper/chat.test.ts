@@ -31,6 +31,27 @@ describe("the helper's conversation", () => {
     expect(last().change!.status).toBe("done");
   });
 
+  it("opens pages, products, orders and people itself, and none of it reaches the AI", async () => {
+    const open = vi.fn(), around = { open, pages: [{ id: "discounts", label: "Discounts", path: "Marketing › Discounts" }, { id: "customers", label: "Customers", path: "Customers" }] };
+    data.orders = vi.fn().mockResolvedValue([{ id: "o1", orderId: "1042" }]); data.books = vi.fn().mockResolvedValue([{ id: "mug", title: "Blue Mug", status: "published" }]);
+    data.people = vi.fn().mockResolvedValue([{ name: "Ana Diaz", email: "ana@example.com" }, { name: "Bo Diaz", email: "bo@example.com" }]);
+    for (const [words, place] of [["take me to discounts", "discounts"], ["discounts", "discounts"], ["open order 1042", "orders/o1"], ["open the blue mug", "products/mug"], ["open customer Ana", "customers/ana@example.com"]]) {
+      await say(words, undefined, around);
+      expect(open, words).toHaveBeenLastCalledWith(place);
+    }
+    open.mockClear();
+    await say("where are my discounts?", undefined, around);
+    await say("open customer Diaz", undefined, around);
+    expect(last().report!.groups[0].rows.map((r) => r.open)).toEqual(["customers/ana@example.com", "customers/bo@example.com"]);
+    await say("open customer Zed", undefined, around);
+    expect(last().report!.title).toMatch(/^Nobody called zed/i);
+    expect(open).not.toHaveBeenCalled(); expect(ask).not.toHaveBeenCalled();
+    // Nor does a later ask carry them along.
+    ask.mockResolvedValueOnce({ say: "Yes." });
+    await say("is it going well", undefined, around);
+    expect(ask).toHaveBeenCalledWith({ op: "ask", words: "is it going well" });
+  });
+
   it("offers what comes next once it is made, only what this shop can do, and takes it back with an undo", async () => {
     const lower = { ...change, action: "product.update", changes: [{ product: "Vase", productId: "vase", variantId: "", field: "retailPrice", label: "Price", from: 20, to: 15 }] };
     const wait = () => new Promise((r) => setTimeout(r, 0));

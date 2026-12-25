@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperLine, type HelperNotice, type HelperRule } from "../shopHelper";
-import { bestReport, leftReport, needsReport, quickAsk, reportSaid, salesReport } from "./quickAsks";
+import { bestReport, leftReport, named, needsReport, quickAsk, reportSaid, salesReport } from "./quickAsks";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { needsDescribing } from "../photoStartAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
@@ -15,6 +15,9 @@ import type { HelpEntry } from "../helpAnswers";
 import { ordersReport, restockReport, salePlan, weekReport, type Report, type ReportDoes } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
 import { linksReport, postIdeasReport, searchWeekReport, whyNotReport } from "./searchReports";
+import { directions, pageNamed, thingAsked, thingFound, whereToDo, type Around, type Directions } from "./goTo";
+import { orderByNumber } from "../searchActions";
+import { matches } from "./stockroomFind";
 import { forwards } from "../../../shared/missedPages";
 import { introPicks } from "../../../shared/collectionIntros";
 import { indexPages } from "../googleIndex";
@@ -157,7 +160,8 @@ export function prepareNotice(notice: HelperNotice) {
   });
 }
 
-export async function say(words: string, find?: FindHelp) {
+/** `around`: the pages of this shop and how to open one, so directions are answered here and never sent to the AI. */
+export async function say(words: string, find?: FindHelp, around?: Around) {
   const text = words.trim();
   if (!text || thinking) return;
   restore();
@@ -166,9 +170,32 @@ export async function say(words: string, find?: FindHelp) {
   add({ from: "you", text });
   const quick = await quickAnswer(text);
   if (quick) { add({ from: "helper", ...quick, asked: text, quick: text }); return; }
+  const lead = (way: Directions | null) => { if (!way) return false; add({ from: "helper", report: way.report, quick: text }); if (way.open) around!.open(way.open); return true; };
+  if (around && lead(directions(text, around) || (await theirs(text)) || pageNamed(text, around))) return;
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
+  if (around && lead(whereToDo(text, around))) return;
   await ask(text, find);
+}
+
+/** "Open order 1042", "take me to the blue mug", "open customer Ana": looked up here. No name goes to the AI. */
+async function theirs(text: string): Promise<Directions | null> {
+  const asked = thingAsked(text);
+  if (!asked) return null;
+  thinking = true; emit();
+  try {
+    if ("order" in asked) {
+      const o = orderByNumber(await helperData.orders(), asked.order);
+      return o ? thingFound([{ place: `orders/${o.id}`, name: `Order ${o.orderId || o.id}` }], "In your orders") : null;
+    }
+    const open = !/\b(where|find|looking)\b/i.test(text);
+    if (asked.person) {
+      const people = matches(await helperData.people(), asked.name, (c) => c.name);
+      return thingFound(people.slice(0, 6).map((c) => ({ place: `customers/${c.email}`, name: c.name || c.email, detail: people.length > 1 ? c.email : undefined })), "In your customers", open)
+        || { report: { tone: "white", title: `Nobody called ${asked.name} has bought or booked yet`, groups: [], next: [{ label: "Open Customers", open: "customers", first: true }] } };
+    }
+    return thingFound(named(await helperData.books(), asked.name).map((b: any) => ({ place: `products/${b.id}`, name: String(b.title || "Untitled"), detail: b.status === "published" ? "In your shop" : "A draft" })), "In your products", open);
+  } catch { return null; } finally { thinking = false; emit(); }
 }
 
 /** An everyday question, answered from the shop's own records. Null when it isn't one, or they can't be read: the AI is asked. */

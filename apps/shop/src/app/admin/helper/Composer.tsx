@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { CornerDownLeft, PencilLine } from "lucide-react";
 import { helperData } from "./data";
 import { suggest, type Suggestion } from "./suggest";
+import type { Page } from "./goTo";
 import { useShopWords } from "../shopWords";
 
 // The shop's product names and what is switched off, read once when somebody first types here.
@@ -10,7 +11,7 @@ export const forgetNames = () => { known = null; };
 const read = () => (known ||= Promise.all([helperData.products().then((all) => all.filter((b) => b.status !== "archived" && b.title).map((b) => String(b.title)), () => []), helperData.off().catch(() => [])]).then(([names, off]) => ({ names, off })));
 
 /** What the owner may be about to ask, over the box: arrows to pick, Enter takes it, Escape puts it away. */
-export function useSuggestions({ words, on, bookings, box, setWords, send }: { words: string; on: boolean; bookings: boolean; box: RefObject<HTMLInputElement | null>; setWords: (words: string) => void; send: (words: string) => void }): { list: ReactNode; open: boolean; props: Record<string, unknown> } {
+export function useSuggestions({ words, on, bookings, box, setWords, send, pages }: { /** The menu, so a page can be offered by name. */ pages?: Page[]; words: string; on: boolean; bookings: boolean; box: RefObject<HTMLInputElement | null>; setWords: (words: string) => void; send: (words: string) => void }): { list: ReactNode; open: boolean; /** Offers for words put in the box by a button. */ show: () => void; props: Record<string, unknown> } {
   const id = useId(), w = useShopWords();
   const [facts, setFacts] = useState<{ names: string[]; off: string[] } | null>(null);
   const [at, setAt] = useState(-1);
@@ -20,7 +21,7 @@ export function useSuggestions({ words, on, bookings, box, setWords, send }: { w
   const typing = on && !away && words.trim().length > 1;
   useEffect(() => { if (typing && !facts) void read().then((f) => { if (live.current) setFacts(f); }); }, [typing, facts]);
   // The jobs wait for what is switched off, so none is offered and then taken away.
-  const found = useMemo(() => (typing && facts ? suggest(words, facts.names, { off: facts.off as never, bookings }) : []), [typing, words, facts, bookings]);
+  const found = useMemo(() => (typing && facts ? suggest(words, facts.names, { off: facts.off as never, bookings, pages }) : []), [typing, words, facts, bookings, pages]);
   const open = found.length > 0;
   const take = (s: Suggestion) => {
     setAway(true); setAt(-1);
@@ -35,7 +36,7 @@ export function useSuggestions({ words, on, bookings, box, setWords, send }: { w
     else if (e.key === "Enter" && at >= 0 && found[at]) { e.preventDefault(); take(found[at]); }
   };
   return {
-    open,
+    open, show: () => setAway(false),
     props: {
       onKeyDown, onInput: () => { setAway(false); setAt(-1); }, onBlur: () => setAway(true), autoComplete: "off",
       ...(on ? { role: "combobox", "aria-autocomplete": "list", "aria-expanded": open, "aria-controls": open ? id : undefined, "aria-activedescendant": open && at >= 0 ? `${id}-${at}` : undefined } : {}),

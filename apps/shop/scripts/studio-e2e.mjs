@@ -4652,8 +4652,10 @@ const askHelper = async (page, words) => { const box = helperChat(page).locator(
 const pageColour = async page => (await previewFrame(page)).evaluate(() => [...document.querySelectorAll("style")].map(s => /--bg-color:\s*(#\w+)/.exec(s.textContent)?.[1]).find(Boolean));
 await check("Ask the Helper changes the page, waits for Keep it, and publishes on one yes", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const start = await pageColour(page);
   const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (test(await pageColour(page))) return; await page.waitForTimeout(150); } throw new Error(what); };
+  // "Preview connected" can come a moment before the page has its colours. Read then, there is none to go back to.
+  await until(Boolean, "the page never got its colours");
+  const start = await pageColour(page);
   await page.locator("[data-studio-ask-helper]").click();
   await page.waitForFunction(() => document.activeElement?.closest("[data-studio-helper]") && document.activeElement.matches(".hp-input"), null, { timeout: 5000 });
   await askHelper(page, "Make it warmer");

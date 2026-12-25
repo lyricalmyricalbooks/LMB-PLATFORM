@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("the shop as a whole, in the owner's browser", () => {
   it("names the books with no ISBN, and never a mug or something archived", async () => {
-    expect(await rows(showGaps, { what: "isbn" })).toEqual([["Night Walks", "A draft"]]);
+    expect(await rows(showGaps, { what: "isbn" })).toEqual([["Night Walks", "A draft", "products/b"]]);
     expect((await rows(showGaps, { what: "description" })).map(([name]) => name)).toEqual(["Night Walks"]);
     expect((await rows(showGaps, { what: "weight" })).map(([name]) => name)).toEqual(["Mug", "Night Walks"]);
     expect(await rows(showGaps, { what: "price" })).toEqual([["Checked", "All 3 products have one"]]);

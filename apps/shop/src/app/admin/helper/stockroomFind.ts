@@ -6,10 +6,10 @@ import { adminApi } from "../api";
 import { currentSells } from "../sells";
 import { describeResult, stockroomWriteApi, type BookSaveResult, type SettingSaveResult } from "../stockroom/stockroomWrite";
 import { stockroomApi, type StockBook, type StockroomRecords } from "../stockroom/stockroomData";
-import type { FinishCheck, Finisher } from "./finish";
+import type { FinishCheck, Finisher, Row } from "./finish";
 
 export type Rec = Record<string, any>;
-export type Row = [string, string];
+export type { Row };
 export const UNDO: Row = ["You can", "Undo it"], GONE: Row = ["After", "It can't be brought back"];
 export const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
 export const today = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;

@@ -68,7 +68,7 @@ export function salesReport(orders: Order[], span: Span, { now = new Date(), cou
     spark: span === "in the last 30 days" ? undefined : / week$/.test(span) ? bestDay(sparkOf(real, daySpans(days.startKey, 7))) : sparkOf(real, / month$/.test(span) ? monthSpans(days.endKey) : daySpans(addDays(days.endKey, -6), 7, days.endKey)),
     groups: [
       { rows: [{ title: current.length ? many(t.orders, "order") : span === "today" ? "No orders yet" : "No orders", detail: `${versus}${counter ? `. ${WEBSITE}` : ""}`, figure: money(t.net) }] },
-      ...(top.length ? [{ heading: "What sold", rows: top.map((b) => ({ title: b.title, figure: `${b.units} sold` })) }] : []),
+      ...(top.length ? [{ heading: "What sold", rows: top.map((b) => ({ title: b.title, figure: `${b.units} sold`, open: `products/${b.id}` })) }] : []),
     ],
     next: [{ label: counter ? "Open All sales" : "Open Analytics", open: counter ? "sales" : "analytics" }],
   };
@@ -77,7 +77,7 @@ export function salesReport(orders: Order[], span: Span, { now = new Date(), cou
 export function bestReport(orders: Order[], span: Span, { now = new Date(), counter = false } = {}): Report {
   const { current } = ofSpan(orders, span, now), all = bestSellers(current, 500).sort((a, b) => b.units - a.units || b.revenue - a.revenue), rows = all.slice(0, 5);
   if (!rows.length) return { title: `Nothing sold ${span}`, intro: counter ? WEBSITE : undefined, groups: [] };
-  return { tone: "mint", title: `Best sellers ${span}`, ...(rows.length > 1 ? { headline: rows[0].title } : {}), ...(counter ? {} : { from: "your website’s orders" }), intro: counter ? WEBSITE : undefined, groups: [{ rows: rows.map((b) => ({ title: b.title, figure: `${b.units} sold` })) }], next: [{ label: "Open Analytics", open: "analytics" }] };
+  return { tone: "mint", title: `Best sellers ${span}`, ...(rows.length > 1 ? { headline: rows[0].title } : {}), ...(counter ? {} : { from: "your website’s orders" }), intro: counter ? WEBSITE : undefined, groups: [{ rows: rows.map((b) => ({ title: b.title, figure: `${b.units} sold`, open: `products/${b.id}` })) }], next: [{ label: "Open Analytics", open: "analytics" }] };
 }
 
 const wordsOf = (s: unknown) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f’']/g, "").split(/[^\p{L}\p{N}]+/u).filter((w) => w && !["the", "a", "an", "of", "my", "our", "copies", "copy", "and"].includes(w)).map((w) => (w.length > 3 ? w.replace(/(?<=ss|sh|ch|x)es$|(?<!s)s$/, "") : w));
@@ -102,7 +102,7 @@ export function leftReport(books: Book[], name: string): Report | null {
     const sizes: ReportRow[] = mine.length > 1 ? mine.map((r: any) => ({ title: String((b as any).variants?.find((v: any) => String(v.id) === String(r.variantId))?.name || "Other"), figure: says(r.stock) })) : [];
     return { tone: "sky", title, from: "your stock", groups: [{ rows: [{ title: b.status === "published" ? "In your shop" : "Not in your shop yet", figure: says(sum(mine)) }] }, ...(sizes.length ? [{ heading: "Each one", rows: sizes }] : [])], next: [{ label: "Open the product", open: `products/${b.id}` }] };
   }
-  return { tone: "sky", title: `${found.length} products match`, from: "your stock", groups: [{ rows: found.map((b) => ({ title: String(b.title || "Untitled"), figure: of(b).length ? says(sum(of(b))) : "Not counted" })) }] };
+  return { tone: "sky", title: `${found.length} products match`, from: "your stock", groups: [{ rows: found.map((b) => ({ title: String(b.title || "Untitled"), figure: of(b).length ? says(sum(of(b))) : "Not counted", open: `products/${b.id}` })) }] };
 }
 
 /** The morning list, asked for. Each row opens its page, or asks for a report that costs nothing. */
