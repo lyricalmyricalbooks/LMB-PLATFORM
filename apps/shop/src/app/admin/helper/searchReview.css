@@ -1,8 +1,9 @@
-/* New Google words, page by page (searchReview.tsx): a white tile for each page on the Helper's tray (tiles.css). Now and
+/* New Google words, page by page (searchReview.tsx): a row for each page on the Helper's card (tiles.css). Now and
    new side by side where the card is wide enough, under each other in the side panel and on a phone. Tokens only. */
 .hp-card.sr { container-type: inline-size; max-width: 760px; }
-.sr-pages { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sr-pages > li { display: grid; gap: 10px; }
+.sr-pages { display: grid; margin: 6px var(--hb-pad) 0; padding: 0; list-style: none; }
+.sr-pages > li { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--rp-divider); }
+.sr-pages > li:first-child { border-top: 0; }
 .sr-page { display: flex; align-items: flex-start; gap: 12px; min-height: 24px; cursor: pointer; }
 .sr-page input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--rp-text); cursor: pointer; }
 .sr-page img { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--rp-surface-2); }

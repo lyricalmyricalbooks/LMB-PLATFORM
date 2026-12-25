@@ -1,5 +1,8 @@
 # The Helper answers in tiles (23 December 2026)
 
+> The look and the layout rules below were replaced on 25 December 2026: read `2026-12-25-helper-answers-redesign.md`. What
+> the AI is told, and how figures are checked, still holds.
+
 Julian: "The helper also needs to respond in the colophon bento look". Every answer in the chat (the tab, the pop-up, beside
 the page in Studio) is a tray of tiles, built from `src/app/admin/helper/tiles.tsx` and `tiles.css`.
 

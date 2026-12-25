@@ -93,7 +93,7 @@ export function StudioHelper(p: Props) {
     if (m.publish) return <PublishCard state={m.publish} summary={m.publish === "asked" ? changesNow() : null} busy={p.busy} onYes={() => void publish(m)} onNo={() => patchPublish(m.id, "no")} />;
     const { edits: list, status } = m.site!;
     if (status === "replaced") return null;
-    if (status === "kept") return <div className="hp-card" data-status="done" data-helper-kept><Lead tone="mint" done title={`Kept in your draft: ${listed(list)}`} /></div>;
+    if (status === "kept") return <div className="hp-card" data-status="done" data-strip="done" data-helper-kept><Lead tone="mint" done title={`Kept in your draft: ${listed(list)}`} /></div>;
     if (status === "back") return <div className="hp-card"><Lead tone="plain" title="Put back as it was." /></div>;
     const wrote = list.some((e) => /words|^(card|label|add|link|foot|piece|announce|out)\b/.test(e.key));
     return (
@@ -141,7 +141,7 @@ export function StudioHelper(p: Props) {
 function PublishCard({ state, summary, busy, onYes, onNo }: { state: NonNullable<HelperMessage["publish"]>; summary: { count: number; lines: string[] } | null; busy: boolean; onYes: () => void; onNo: () => void }) {
   if (state === "no") return <div className="hp-card"><Lead tone="plain" title="Not published." note="Shoppers see the version from before." /></div>;
   if (state === "look") return <div className="hp-card"><Lead tone="apricot" title="Some parts still have starter words or pictures." note="The list I opened shows them. Press Publish there when you’re happy." /></div>;
-  if (state === "done") return <div className="hp-card" data-status="done" data-helper-published><Lead tone="mint" done title="Published. Shoppers see it now." /></div>;
+  if (state === "done") return <div className="hp-card" data-status="done" data-strip="done" data-helper-published><Lead tone="mint" done title="Published. Shoppers see it now." /></div>;
   const lines = summary?.lines.slice(0, 5) || [], more = (summary?.count || 0) - lines.length;
   return (
     <div className="hp-card" data-helper-publish>

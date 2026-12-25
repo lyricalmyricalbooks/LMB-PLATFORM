@@ -1,28 +1,34 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { usePhotoFinder } from "../productPhotos";
+import { Photo } from "../riso/board";
 import type { Report, ReportDoes } from "./reports";
 import { barsFor } from "./tileRules";
-import { Lead } from "./tiles";
+import { Lead, Spark } from "./tiles";
 
 /** A ready-made report in the chat: short lines, the page each opens, and one or two next steps. */
 export function ReportCard({ report, busy, onOpen, onDo, onAsk }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: ReportDoes) => void; onAsk: (words: string) => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
+  const photo = usePhotoFinder();
   const copy = () => navigator.clipboard.writeText(report.copy!).then(() => setCopied("yes"), () => setCopied("no"));
-  // One line with a figure and no heading of its own is what the report is about: it stands large in the coloured tile.
+  // One line with a figure and no heading of its own is what the report is about: it stands large on top.
   const [top] = report.groups, main = top && !top.heading && top.rows.length === 1 && top.rows[0].figure && !top.rows[0].open ? top.rows[0] : null;
   const groups = main ? report.groups.slice(1) : report.groups;
+  const tone = report.tone || "mint", side = main && report.spark ? <Spark bars={report.spark} /> : undefined;
   return (
     <div className="hp-card hp-report">
-      <Lead tone={report.tone || "mint"} title={report.title} figure={main?.figure} note={main ? [main.title, main.detail].filter(Boolean).join(". ") : report.intro} />
-      {!!groups.length && <div className="hb-tiles">{groups.map((group, g) => {
-        const bars = group.rows.every((r) => r.figure && !r.detail) ? barsFor(group.rows.map((r) => r.figure!)) : null;
+      {main ? <Lead tone={tone} title={report.title} figure={main.figure} note={[main.title, main.detail].filter(Boolean).join(". ")} side={side} />
+        : <Lead tone={tone} kicker={report.headline ? report.title : undefined} title={report.headline || report.title} note={report.intro} />}
+      {!!groups.length && <div className="hp-groups" data-one={groups.length === 1 || groups.some((g) => g.long) || undefined}>{groups.map((group, g) => {
+        const bars = group.rows.length > 2 && group.rows.every((r) => r.figure && !r.detail) ? barsFor(group.rows.map((r) => r.figure!)) : null;
+        const pics = group.rows.map((r) => photo({ title: r.title })), some = pics.some(Boolean);
         return (
-        <section key={g} data-size={groups.length === 1 || groups.some((g) => g.long) ? "long" : "wide"} data-tone={report.tone || "mint"}>
+        <section key={g} data-tone={tone}>
           {group.heading && <h4>{group.heading}</h4>}
           <ul>
             {group.rows.map((row, i) => {
-              const words = <><span className="hp-report-what"><strong>{row.title}</strong>{row.detail && <span>{row.detail}</span>}</span>{row.figure && <b>{row.figure}</b>}</>;
-              return <li key={i}>{row.ask ? <div>{words}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} aria-label={`${row.askLabel}: ${row.title}`} onClick={() => onAsk(row.ask!)}>{row.askLabel}</button></div> : row.open ? <button type="button" onClick={() => onOpen(row.open!)}>{words}<ChevronRight size={16} aria-hidden /></button> : <div>{words}</div>}{bars && <i aria-hidden style={{ width: `${bars[i]}%` }} />}</li>;
+              const words = <>{some && <Photo src={pics[i]} name={row.title} size={48} />}<span className="hp-report-what"><strong>{row.title}</strong>{row.detail && <span>{row.detail}</span>}{bars && <i className="hb-bar" aria-hidden><i style={{ width: `${bars[i]}%` }} /></i>}</span>{row.figure && <b>{row.figure}</b>}</>;
+              return <li key={i}>{row.ask ? <div>{words}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} aria-label={`${row.askLabel}: ${row.title}`} onClick={() => onAsk(row.ask!)}>{row.askLabel}</button></div> : row.open ? <button type="button" onClick={() => onOpen(row.open!)}>{words}<ChevronRight size={16} aria-hidden /></button> : <div>{words}</div>}</li>;
             })}
           </ul>
         </section>

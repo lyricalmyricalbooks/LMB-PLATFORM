@@ -13,7 +13,9 @@ export type ReportRow = { title: string; detail?: string; figure?: string; /** A
 /** What a report's button starts (chat.ts `start`). */
 export type ReportDoes = "restock" | "sale" | "orders" | "week" | "seo" | "alts" | "search" | "whyNot" | "links" | "forward" | "ideas" | "intros";
 export type ReportNext = { label: string; does: ReportDoes } | { label: string; open: string };
-export type Report = { /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[]; /** Long rows: the group takes the whole width. */ long?: boolean }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
+/** One bar of how sales went (tiles.tsx Spark). `on`: what the figure beside it is about. */
+export type SparkBar = { label: string; value: number; says: string; on?: boolean };
+export type Report = { /** The answer itself, when it is a name and not a figure. */ headline?: string; /** How it went over time, beside the figure. */ spark?: SparkBar[]; /** Where it was read. */ from?: string; /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[]; /** Long rows: the group takes the whole width. */ long?: boolean }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
 
 const SHOWN = 12;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -23,7 +25,7 @@ export function restockReport(rows: ReorderRow[], { reorderTab }: { reorderTab?:
   const wanted = rows.filter((r) => r.suggested > 0);
   if (!wanted.length) return { title: "Nothing to restock", intro: "Everything you count is above its low point, at the pace it's selling.", groups: [] };
   return {
-    tone: "sky",
+    tone: "sky", from: "your stock and what has sold",
     title: `${many(wanted.length, "product")} to restock`,
     intro: "Enough to cover about 12 weeks at the pace they're selling.",
     groups: [{ rows: [
@@ -61,7 +63,7 @@ export function ordersReport(orders: Order[], now = Date.now()): Report {
   const send = waiting.filter((o: any) => !seen.has(String(o.id)));
   if (!problems.length && !send.length) return { title: "No orders need you", intro: "Everything paid has gone out, and nothing is stuck.", groups: [] };
   return {
-    tone: "apricot",
+    tone: "apricot", from: "your orders",
     title: `${many(problems.length + send.length, "order")} ${problems.length + send.length === 1 ? "needs" : "need"} you`,
     groups: [
       ...(problems.length ? [{ heading: "Sort out first", rows: [...problems.slice(0, SHOWN), ...rest(problems.length - SHOWN, "Open Orders to see them all.")] }] : []),
@@ -106,6 +108,23 @@ export function lastWeek(now = new Date()) {
   return { startKey, endKey: addDays(startKey, 6), prevStartKey: addDays(startKey, -7), prevEndKey: addDays(startKey, -1) };
 }
 
+/** Sales by day or by month, for the bars beside a figure. None when there is too little to compare. */
+export function sparkOf(orders: Order[], spans: { startKey: string; endKey: string; label: string; name: string; on?: boolean }[]): SparkBar[] | undefined {
+  const bars = spans.map(({ startKey, endKey, label, name, on }) => {
+    const value = totals(splitRange(orders, { startKey, endKey, prevStartKey: startKey, prevEndKey: startKey }).current).net;
+    return { label, value, says: `${name} ${money(value)}`, ...(on ? { on } : {}) };
+  });
+  return bars.filter((b) => b.value > 0).length > 1 && bars.every((b) => b.value >= 0) ? bars : undefined;
+}
+const inWords = (key: string, how: Intl.DateTimeFormatOptions) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { ...how, timeZone: "UTC" });
+/** `days` days from a first one. `on`: the one the figure is about. */
+export const daySpans = (first: string, days: number, on?: string) => Array.from({ length: days }, (_, i) => addDays(first, i)).map((key) => ({ startKey: key, endKey: key, label: inWords(key, { weekday: "narrow" }), name: inWords(key, { weekday: "long" }), on: key === on }));
+/** A whole week has no day of its own: its best one stands out. */
+export const bestDay = (bars?: SparkBar[]) => { const most = Math.max(...(bars || []).map((b) => b.value)); return bars?.map((b) => (b.value === most ? { ...b, on: true } : b)); };
+/** The six months up to the one this day is in. */
+export const monthSpans = (day: string) => Array.from({ length: 6 }, (_, i) => { const d = new Date(`${day.slice(0, 7)}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 5 + i); return d.toISOString().slice(0, 7); })
+  .map((m, i) => { const startKey = `${m}-01`; return { startKey, endKey: addDays(`${addDays(startKey, 31).slice(0, 7)}-01`, -1), label: inWords(startKey, { month: "narrow" }), name: inWords(startKey, { month: "long" }), on: i === 5 }; });
+
 const dayWords = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 /** Products with stock and no sale for 90 days. One added since then has had no chance yet. */
 export const stalled = (orders: Order[], books: Book[], now = Date.now()) => {
@@ -128,6 +147,7 @@ export function weekReport({ orders, books, reorder, now = new Date() }: { order
     ...(slow.length ? [{ label: "Plan a sale", does: "sale" as const }] : []),
   ].slice(0, 2);
   return {
+    spark: bestDay(sparkOf(orders.filter((o) => !isOwnOrder(o as any)), daySpans(week.startKey, 7))), from: "your website’s orders and your stock",
     title: `Your week, ${dayWords(week.startKey)} to ${dayWords(week.endKey)}`,
     groups: [
       { rows: current.length

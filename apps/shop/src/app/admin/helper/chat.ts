@@ -54,7 +54,7 @@ export type HelperMessage = {
   looked?: string[];
   /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
   asked?: string; miss?: "open" | "sending" | "sent"; missError?: string;
-  busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
+  busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string; /** What was asked when it failed, to ask again. */ retry?: string;
 };
 
 let messages: HelperMessage[] = [];
@@ -248,7 +248,17 @@ export async function ask(text: string, find?: FindHelp, shown = false) {
     const known = !reply.say && !reply.change && !reply.job && !reply.remember && !reply.open ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
     else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember || reply.open ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), open: reply.open, finish: reply.finish, change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" }, looked: reply.looked });
-  } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
+  } catch (error) { thinking = false; const said = messageOf(error); add({ from: "helper", error: said, ...(NO_USE.test(said) ? {} : { retry: text }) }); }
+}
+/** Asking again can't help: the month's AI is used up, or the Helper is switched off. */
+const NO_USE = /\b(limit|used up|used all|switched off|turned off|owner|next month|tomorrow)\b/i;
+/** Asks what failed again, only when the owner presses it. */
+export function askAgain(id: number, find?: FindHelp) {
+  const text = messages.find((m) => m.id === id)?.retry;
+  if (!text || thinking) return;
+  messages = messages.filter((m) => m.id !== id); emit();
+  const last = messages.at(-1);
+  return ask(text, find, !(last?.from === "you" && last.text === text));
 }
 
 export const openMiss = (id: number, open: boolean) => patch(id, { miss: open ? "open" : undefined, missError: undefined });

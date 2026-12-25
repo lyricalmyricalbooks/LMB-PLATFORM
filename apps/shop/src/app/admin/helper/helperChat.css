@@ -24,24 +24,25 @@
 .rp[data-rp-appearance="dark"] .hp-msg[data-from="you"] .hp-bubble { background: var(--rp-surface-inset); color: var(--rp-text); }
 .hp-under { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; width: 100%; padding: 0 6px; box-sizing: border-box; }
 .hp-under > form { flex-basis: 100%; }
-.hp-looked { margin: 0; flex: 0 1 auto; max-width: 60ch; font-size: 12px; line-height: 1.45; color: var(--rp-text-muted); }
-.hp-typing { display: flex; gap: 6px; padding: 13px 16px; border-radius: 999px; background: var(--rp-surface); }
-.hp-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--rp-text-muted); animation: hp-dot 1s infinite; }
-.hp-typing i:nth-child(2) { animation-delay: .15s; } .hp-typing i:nth-child(3) { animation-delay: .3s; }
-@keyframes hp-dot { 50% { opacity: .25; transform: translateY(-3px); } }
-
-.hp-bubble.hp-error { background: var(--rp-warning-tint); }
-.hp-card { width: 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; box-sizing: border-box; font-size: var(--rp-text-sm); container-type: inline-size; }
-/* A tray of tiles (tiles.css): what isn't a tile lines up with the words inside them. */
-.rp .hp-card > :is(.rp-hint, .hp-check, .hp-error, .rp-field, .hp-then, .sh-same, form) { margin-inline: 10px; }
-.hp-card > .hp-bubble { max-width: none; }
-.hp-card .hp-acts { gap: 8px; padding: 2px 0 0; }
+.hp-looked { margin: 0; flex: 0 1 auto; max-width: 60ch; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
+/* One answer, one card (tiles.css): its top in a colour, then what it rests on, then what can be done. */
+.hp-card { width: 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0 0 24px; box-sizing: border-box; border-radius: 28px; background: var(--rp-surface); overflow: hidden; font-size: 15px; container-type: inline-size; }
+/* Only its top to show: the colour fills the card. */
+.hp-card:is(:has(> .hb-lead:last-child), :has(> .hb-lead + .hp-acts:empty:last-child)) { padding-bottom: 0; }
+.hp-card:is(:has(> .hb-lead:last-child), :has(> .hb-lead + .hp-acts:empty:last-child)) > [data-tone="white"] { padding-bottom: 26px; }
+.rp .hp-card > :is(.rp-hint, .hp-check, .hp-error, .rp-field, .sh-same, .hp-file-next, .rp-ask-skipped) { margin: 12px var(--hb-pad) 0; }
+.rp .hp-card .rp-hint { font-size: 14px; }
+.rp .hp-card > .hp-draft { width: auto; margin: 16px var(--hb-pad) 0; }
+/* A list of its own kind inside a card: plain rows. */
+.hp-card > .hb-tile { margin: 6px var(--hb-pad) 0; padding: 0; }
+.hp-card > .hp-acts { gap: 8px; margin: 18px var(--hb-pad) 0; padding: 0; }
 .rp .hp-card .hp-acts .rp-btn { min-height: 46px; padding-inline: 24px; font-size: 15px; }
 .hp-card .hp-acts .rp-hint { padding-inline: 6px; }
-.hp-card .hp-acts:empty { display: none; }
-.rp .hp-card .hp-acts :is(.rp-btn-secondary, .rp-btn-danger) { background: var(--rp-surface); }
-.rp .hp-card .hp-acts :is(.rp-btn-secondary, .rp-btn-danger):hover { background: var(--rp-surface-inset); color: var(--rp-text); }
-.hp-card.hb-tile { padding: 16px 20px; background: var(--rp-surface); border-radius: var(--rp-radius-lg); }
+.hp-card > .hp-acts:empty { display: none; }
+.rp .hp-card .hp-acts .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp .hp-card .hp-acts .rp-btn-secondary:hover { background: var(--rp-surface-inset); color: var(--rp-text); }
+.hp-card.hb-tile { padding: 16px 24px; }
+.hp-card.hb-tile > * { margin-inline: 0; }
 .hp-card.hp-jobs { gap: 0; padding-block: 4px; }
 .hp-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font: 600 14px var(--rp-font-body); font-style: normal; }
 .hp-jobs li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
@@ -66,14 +67,13 @@
 .hp-product p { margin: 4px 0 0; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hp-check { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rp-warning-tint); }
 .hp-lines { margin: 0; padding: 0; list-style: none; }
-.hp-lines.hb-tile { padding: 6px 16px; }
 .hp-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--rp-border); }
 .hp-lines li:first-child { border-top: 0; }
 .hp-lines em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .hp-lines b { grid-column: 1 / -1; font-weight: 400; font-size: 12px; color: var(--rp-text-muted); }
 .hp-lines b:empty { display: none; }
 .hp-card blockquote { margin: 0; line-height: 1.5; white-space: pre-line; }
-.hp-card blockquote span { font-size: 13px; font-weight: 600; }
+.rp .hp-card blockquote :is(span, p) { margin: 0; font-size: 14px; font-weight: 600; } .rp .hp-card blockquote p { font-size: 17px; font-weight: 400; overflow-wrap: anywhere; }
 .hp-draft { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; }
 .hp-done { font-weight: 600; }
 .hp-said { margin: 0; line-height: 1.5; }
@@ -175,19 +175,15 @@
   .hp-jobs li { flex-wrap: wrap; }
   .hp-jobs li > div { flex-basis: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .hp-logo-eyes, .hp-typing i, .hp-pop, .hp-hello, .hp-launch { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hp-logo-eyes, .hp-pop, .hp-hello, .hp-launch { animation: none; transition: none; } }
 @media (min-width: 901px) { .hp-pills[data-phone-only] { display: none; } }
 /* A how-to answer from the help articles. */
-.rp .hp-help p, .rp .hp-help ol { margin: 0; line-height: 1.55; }
-.hp-help-words { display: grid; gap: 10px; }
-.rp .hp-help ol { padding-left: 20px; list-style: decimal; display: grid; gap: 4px; }
-.rp .hp-help .hp-help-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 4px 10px 6px; }
+.rp .hp-help .hp-help-more { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px var(--hb-pad) 0; }
 .rp .hp-help-more button, .rp .hp-help-more a { min-height: 32px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--rp-text); font: 600 14px/1.4 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px; }
 .rp .hp-help-more button:focus-visible, .rp .hp-help-more a:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 
 /* A job of several changes: each step with its day and where it stands. */
 .hp-steps { list-style: none; margin: 0; display: grid; }
-.hp-steps.hb-tile { padding-block: 4px; }
 .hp-steps > li:first-child { border-top: 0; }
 .hp-steps > li { padding: 12px 0; border-top: 1px solid var(--rp-divider); display: grid; gap: 6px; }
 .hp-step-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
@@ -217,21 +213,22 @@
 .rp .hp-report p { margin: 0; }
 .rp .hp-report h4 { margin: 0 0 4px; font: 600 14px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
 .hp-report ul { list-style: none; margin: 0; padding: 0; }
+.hp-groups { display: grid; gap: 22px 32px; margin: 8px var(--hb-pad) 0; }
+.hp-report section { min-width: 0; }
+.hp-groups section:has(> h4) { margin-top: 14px; }
+@container (min-width: 600px) { .hp-groups:not([data-one]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hp-report li { border-top: 1px solid var(--rp-divider); }
-.hp-report li:first-child, .hp-report li:has(> i) { border-top: 0; }
-.hp-report li > :is(button, div) { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; }
-.hp-report li:has(> i) { position: relative; isolation: isolate; margin-bottom: 4px; }
-.hp-report li:has(> i) > div { min-height: 40px; padding: 6px 12px; box-sizing: border-box; }
-.hp-report li > i { position: absolute; z-index: -1; inset: 0 auto 0 0; border-radius: 14px; background: var(--rp-tile-mint); }
-.hp-report ul:has(li > i) { margin-inline: -10px; }
+.hp-report li:first-child { border-top: 0; }
+.hp-report li > :is(button, div) { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 0; }
+.hp-report .rp-photo { border-radius: 12px; }
 .hp-report li > button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
 .hp-report li > button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .hp-report li > button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .hp-report li svg { flex: none; color: var(--rp-text-muted); }
 .hp-report-what { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-.hp-report-what > strong { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
-.hp-report-what > span { font-size: 13px; color: var(--rp-text-muted); }
-.hp-report li b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hp-report-what > strong { font-weight: 600; font-size: 16px; line-height: 1.3; letter-spacing: -0.012em; }
+.hp-report-what > span { font-size: 14px; color: var(--rp-text-muted); }
+.hp-report li b { flex: none; font-weight: 600; font-size: 16px; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 /* Ten starting points in one quiet list, so the column still fits beside the chat. */
 .hp-skills { gap: 0; padding: 4px 6px; border: 1px solid var(--rp-border); border-radius: 18px; background: var(--rp-surface); }
 .hp-skills button { min-height: 44px; padding: 5px 8px; gap: 10px; border: 0; border-radius: 12px; }
@@ -270,10 +267,14 @@
 .rp .hp-jobs-more button { width: 100%; min-height: 44px; border: 0; background: none; color: var(--rp-text-muted); font: 500 14px var(--rp-font-body); cursor: pointer; }
 .rp .hp-jobs-more button:hover { color: var(--rp-text); }
 .hp-jobs .hp-jobs-more { padding-block: 0; }
-/* Under an answer that came straight from the shop's records: the way to a longer look. */
-.rp .hp-quick { justify-self: start; min-height: 32px; padding: 4px 2px; border: 0; background: none; color: var(--rp-text-muted); font: 500 13px var(--rp-font-body); text-align: start; cursor: pointer; }
-.rp .hp-quick:hover { color: var(--rp-text); text-decoration: underline; }
-@media (max-width: 900px) { .rp .hp-quick { min-height: 44px; } }
+/* The answer, to paste somewhere else. */
+.hp-copy { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--rp-text-muted); cursor: pointer; }
+.hp-copy:hover { background: var(--rp-surface); color: var(--rp-text); }
+.hp-copy:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+@media (max-width: 900px) { .hp-looked { flex-basis: 100%; } }
+.hp-copied:empty { display: none; }
+.hp-copied { order: 1; font-size: 13px; color: var(--rp-text-muted); }
+@media (pointer: coarse) { .hp-copy { width: 44px; height: 44px; } }
 
 /* What usually comes after a job, under its card. */
 .hp-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
