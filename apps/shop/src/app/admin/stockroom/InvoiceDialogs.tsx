@@ -682,7 +682,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
                 <tr key={r.id} data-open="" onClick={() => openRow(r)}>
                   <td className="ls-pic"><Initials name={r.billedTo} /></td>
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openRow(r); }} aria-label={`Open ${r.num || "invoice"} for ${r.billedTo}`}>{r.billedTo}</button>
-                    <span className="rp-row-sub">{r.num || "Invoice"}{r.person && <span className="rp-wide-only">, not a stockist</span>}</span></td>
+                    <span className="rp-row-sub">{r.num || "Invoice"}{!r.person && <span className="rp-wide-only">, stockist</span>}</span></td>
                   <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
                   <td className="rp-wide">{statusBadge(r)}{dueWords(r) && <span className="rp-row-sub">{dueWords(r)}</span>}</td>
                   <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{r.status === "sent" ? dueWords(r) || "Sent" : r.status[0].toUpperCase() + r.status.slice(1)}</span></span></td>

@@ -510,3 +510,21 @@ questions, Alerts), the rest of Marketing, Ways to sell, Customers, Count, Colle
 - Events: "Money taken" cuts event names short ("Autumn l…").
 - Filters: a shade it doesn't know shows as white. Analytics › Notes: a note's name covers the line.
 - Tell a friend: "$5" on the pictures, "CA$" elsewhere.
+
+## 25 December 2026, second pass (desktop only, asked by Julian)
+
+**Screens reviewed** (1440; 1280 for Reports, Points and Trade accounts): Home, Orders, Products, Reviews, Bookings, Take a
+payment, Events, Search, Analytics, Count, Reorder, Stock and sales, Till, Sales history, Parcels, QR codes, Backups,
+Invoices, the Tax & Bookkeeping tabs, and several Settings pages.
+
+**Fixed** (one PR)
+- Bookings week: on a closed day, today's date was grey on its black chip and could not be read.
+- Events "Money taken" and other ranked bars: long names take a second line instead of being cut off.
+- Points and Trade accounts: the Change buttons are the same white pill as the other tiles.
+- Invoices and Quotes: "not a stockist" repeated on nearly every row; now only the ones billed to a stockist say so.
+- Supplier orders: "2 titles" reads "2 products" in a shop that sells no books.
+
+**Noticed, left for later**
+- Payments still shows technical words ("publishable key", "webhook") on the test-sale steps.
+- The till shows "$" where the rest of the admin shows "CA$".
+- Home: "Tidy up 6 small things" cuts its one line off.

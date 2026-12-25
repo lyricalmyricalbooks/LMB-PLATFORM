@@ -90,7 +90,7 @@ export function PointsPage({ settings, bookings, onOpenCustomer }: { settings: a
         <footer>
           <button type="button" role="switch" aria-checked={treat.enabled} aria-labelledby="pp-bday" disabled={flipping} className="rp-fk-switch" onClick={() => { void flip(); }} />
           {!hasAddress && treat.enabled ? <PrimaryButton onClick={() => { window.location.hash = "settings/general/address"; }}>Add it</PrimaryButton>
-            : <button type="button" className="pp-link" onClick={() => setOpen("birthday")} aria-label="Change the birthday treat">Change</button>}
+            : <SecondaryButton onClick={() => setOpen("birthday")} aria-label="Change the birthday treat">Change</SecondaryButton>}
         </footer>
       </section>
       <BoardTile title="Customers with points" chart="lilac" phone>
