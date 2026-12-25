@@ -9,4 +9,5 @@ and off in the control room". He approved the design https://claude.ai/artifact/
 - Off means nobody new. Members, bookings, tickets, repeats, gift cards and links already sold are looked after.
 - Turning off something in use asks first and names the shops. Everything else happens at once, with Undo.
 - Every switch started as things were that day. Off never deletes anything, code included.
-- Known limit: someone holding a paid pack of visits can't book online while Bookings is closed; the owner can still see it.
+- While Bookings or Classes is closed, a visit already paid for still books online: a pack's own link, or a signed-in member
+  whose plan includes visits (`prepaid` in `apps/shop/functions/bookings.js`). Nobody else can, and nothing more is sold.
