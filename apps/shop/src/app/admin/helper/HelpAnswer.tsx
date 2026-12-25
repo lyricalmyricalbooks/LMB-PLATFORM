@@ -3,6 +3,7 @@
 import { askWith, wherePage, type HelpEntry } from "../helpAnswers";
 import { useShopWords } from "../shopWords";
 import { guideForAnswer, type Guide } from "../guides/guides";
+import type { Page } from "./goTo";
 import { saidParts } from "./tileRules";
 import { Lead, Steps } from "./tiles";
 
@@ -10,6 +11,7 @@ export type HelperHelp = {
   combined: boolean; sells: string | null; kind: "products" | "services" | "both" | null;
   /** The platform's Ask a person page (null off the platform). */ askUrl: string | null;
   onOpen: (page: string) => void;
+  /** This shop's menu, and what it could still switch on (goTo.ts). */ pages?: Page[]; off?: string[];
   /** Starts a "Show me" guide on the real page. */ onGuide?: (guide: Guide) => void;
 };
 

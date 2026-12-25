@@ -4,7 +4,7 @@ import { afterFinish, canUndo, FINISHERS, type FinishCheck } from "./finish";
 import { finishIt, finishLater, finishUndo } from "./chat";
 import { handOver } from "./handOver";
 import { workPage } from "./pageWork";
-import { Bones, CantUndo, Lead, OrderTop, Shown, Tiles, type Tone } from "./tiles";
+import { Bones, CantUndo, Lead, OrderTop, Shown, Tiles, type Row, type Tone } from "./tiles";
 
 // Something only the owner may do, on one card: what will happen, and the button that does it. Without a `finish`, or
 // when it can't be done from here, the button opens the page instead, filled in.
@@ -48,9 +48,9 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
   const ready = check && !check.stop ? (check as Extract<FinishCheck, { yes: string }>) : null;
   const busy = finish?.busy;
   const refund = !!finish && /^refund/.test(finish.run), final = refund || !!finish?.run.startsWith("delete");
-  const rows: [string, string][] = [...(open.rows || []), ...(waits && ready ? ready.rows : [])];
+  const rows: Row[] = [...(open.rows || []), ...(waits && ready ? ready.rows : [])];
   // What the title says already isn't said again under it.
-  const all = [...new Map(rows)].filter(([l, v]) => !(/^(To delete|Order)$/.test(l) && open.title.includes(v))), of = (label: string) => all.find(([l]) => l === label)?.[1];
+  const all = [...new Map(rows.map((r) => [r[0], r])).values()].filter(([l, v]) => !(/^(To delete|Order)$/.test(l) && open.title.includes(v))), of = (label: string) => all.find(([l]) => l === label)?.[1];
   const problem = status === "failed" || status === "unsure", live = !status || problem;
   /** Asked only to see something: there is nothing to say yes to. */
   const shows = !!finish && /^show/.test(finish.run);
@@ -62,7 +62,7 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
   const openButton = (kind: "primary" | "secondary") => <button type="button" className={`rp-btn rp-btn-${kind} rp-btn-sm`} disabled={!!busy} onClick={openIt}>{open.button || "Open it"}</button>;
   return (
     <div className="hp-card" data-status={status === "done" ? "done" : undefined} data-strip={status === "done" ? "done" : undefined}>
-      {showsOnly && ready?.order ? <OrderTop title={open.title} order={ready.order} rows={shown.filter(([l]) => l !== "Where it stands")} /> : showsOnly ? <Shown tone={toneOf(open.tab)} title={open.title} rows={shown} />
+      {showsOnly && ready?.order ? <OrderTop title={open.title} order={ready.order} rows={shown.filter(([l]) => l !== "Where it stands")} onOpen={onOpenTab} /> : showsOnly ? <Shown tone={toneOf(open.tab)} title={open.title} rows={shown} onOpen={onOpenTab} />
         : <Lead tone={!live ? (status === "done" ? "mint" : "plain") : final ? "alert" : finish && !shows ? "apricot" : toneOf(open.tab)} done={status === "done"} kicker={waits && !gives && !shows ? "Needs your yes" : undefined} figure={gives} note={why} title={`${status === "undone" ? "Put back: " : ""}${open.title}`}>
             {finish?.said && !problem && <p className="hp-said" role="status">{finish.said}</p>}
             {status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}

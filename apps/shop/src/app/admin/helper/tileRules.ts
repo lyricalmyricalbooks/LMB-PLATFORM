@@ -1,5 +1,5 @@
 // How the helper's answers are laid out on their card (tiles.tsx): what is the answer, what is the evidence. Pure, tested.
-type Row = [string, string];
+import type { Row } from "./finish";
 
 /** How much room a value takes: a figure stands large, a phrase in ordinary size, a text across the whole row. */
 export const sizeOf = (value: string): "figure" | "text" | "wide" | "long" => {
@@ -41,17 +41,17 @@ export const leadRow = (rows: Row[]): Row | null => {
   return main || (rows[0] && splitFigure(rows[0][1]) && rows[0][1].length <= 18 && !(rows.length > 2 && barsFor(rows.map(([, v]) => v))) ? rows[0] : null);
 };
 
-export type Headline = { /** Small, above it: what was asked. */ kicker?: string; title: string; figure?: string; note?: string; rest: Row[] };
+export type Headline = { /** Small, above it: what was asked. */ kicker?: string; title: string; figure?: string; note?: string; /** What the title is the name of opens this. */ place?: string; rest: Row[] };
 /** What a card says first. The answer stands large; the title of the card only says what it answers. */
 export function headlineOf(title: string, rows: Row[], people = false): Headline {
   const [first, ...others] = rows;
-  if (people && rows.length > 2 && !MAIN.test(first[0]) && rows.every(([, v]) => /\d/.test(v))) return { kicker: title, title: first[0], note: first[1], rest: others };
+  if (people && rows.length > 2 && !MAIN.test(first[0]) && rows.every(([, v]) => /\d/.test(v))) return { kicker: title, title: first[0], note: first[1], place: first[2], rest: others };
   const lead = leadRow(rows);
   if (lead) {
     const [figure, more] = splitFigure(lead[1])!, all = /^in all$/i.test(lead[0]);
     return { title, figure, note: more ? (all ? `${more} in all` : `${lead[0]}, ${more}`) : lead[0], rest: rows.filter((r) => r !== lead) };
   }
-  if (first && (rows.length === 1 || first[0] === "Which one") && first[1].length <= 90) return { kicker: title, title: first[1], note: rows.length === 1 && !title.toLowerCase().includes(first[0].toLowerCase()) ? first[0] : undefined, rest: others };
+  if (first && (rows.length === 1 || first[0] === "Which one") && first[1].length <= 90) return { kicker: title, title: first[1], note: rows.length === 1 && !title.toLowerCase().includes(first[0].toLowerCase()) ? first[0] : undefined, place: first[2], rest: others };
   return { title, rest: rows };
 }
 

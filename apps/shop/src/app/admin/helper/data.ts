@@ -25,6 +25,8 @@ export const helperData = {
   products: () => adminApi.getAllBooks({ includePrivate: false }) as Promise<any[]>,
   /** Every order and product, for the ready-made reports. */
   orders: () => getOrdersCached() as Promise<any[]>,
+  /** Everyone who bought or booked, to open one of them by name. Read here only: the AI never gets a name. */
+  people: () => import("./showPeople").then((m) => m.everyone()),
   books: () => adminApi.getAllBooks() as Promise<any[]>,
   /** Which of these are in the shop now, in the same order. */
   live: async (ids: string[]): Promise<string[]> => {

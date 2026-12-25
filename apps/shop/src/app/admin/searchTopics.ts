@@ -23,7 +23,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     label: "Settings · Web address & custom domain",
     group: "Settings",
     keywords: ["domain", "custom domain", "url", "web address", "www", "link"],
-    target: { kind: "settings", tab: "general", anchor: "custom-domain" },
+    target: { kind: "settings", tab: "general", anchor: "gs-domain" },
   },
   {
     id: "topic-payments",

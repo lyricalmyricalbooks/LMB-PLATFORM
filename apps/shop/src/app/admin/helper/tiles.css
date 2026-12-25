@@ -46,6 +46,17 @@
 .hb-list > * > dt > span:last-child, .hb-name > span:last-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .hb-rows small { font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--rp-text-muted); }
 .hb-rows .rp-photo { border-radius: 12px; }
+/* A line about something of its own: all of it opens that. */
+.hb-rows > [data-opens] { position: relative; } .hb-rows > [data-opens] > dd:not(.hb-go) { margin-left: auto; }
+.hb-rows > [data-opens] > .hb-go { flex: none; max-width: none; margin-left: -8px; line-height: 0; }
+.hb-go button { padding: 0; border: 0; background: none; color: var(--rp-text-muted); cursor: pointer; }
+.hb-go button::after { content: ""; position: absolute; inset: 2px -10px; border-radius: 12px; }
+.hb-go button:hover::after { background: color-mix(in srgb, var(--rp-text) 5%, transparent); }
+.hb-go button:focus-visible { outline: none; } .hb-go button:focus-visible::after { box-shadow: var(--rp-focus-ring); }
+.hb-rows > [data-opens]:is([data-size="long"], [data-size="wide"]) { padding-right: 30px; }
+.hb-rows > [data-opens]:is([data-size="long"], [data-size="wide"]) > .hb-go { position: static; } .hb-rows > [data-opens]:is([data-size="long"], [data-size="wide"]) > .hb-go svg { position: absolute; right: 0; top: 50%; margin-top: -9px; }
+.hb-open { flex: none; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; cursor: pointer; }
+.hb-open:hover { background: color-mix(in srgb, currentColor 18%, transparent); } .hb-open:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 /* Against the largest: a slim line under the name. */
 .hb-bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--rp-surface-2); }
 .hb-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--rp-chart-sky); }
