@@ -94,7 +94,7 @@ import { taxWhyWords, type TaxWhy } from "../../shared/taxShipping";
 // "Placed Oct 16, 2026, 9:24 AM" instead of the browser's numeric date (10/16/2026 could be read either way).
 const placedAt = (value: any) => {
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "" : `Placed ${d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+  return Number.isNaN(d.getTime()) ? "" : `Placed ${d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: shopTimeZone() })}`;
 };
 
 /** Copies a customer detail and says so (or says it couldn't). */
@@ -176,7 +176,7 @@ export function OrderDetail({
   const [emailLogFailed, setEmailLogFailed] = useState(false);
   const requestFr = /^fr(-|$)/i.test(document.documentElement.lang);
   const requestTime = (value: string) => Number.isFinite(Date.parse(value))
-    ? new Date(value).toLocaleString(requestFr ? "fr-CA" : "en-CA", { timeZone: shopTimeZone() }) : "";
+    ? new Date(value).toLocaleString(requestFr ? "fr-CA" : undefined, { dateStyle: "medium", timeStyle: "short", timeZone: shopTimeZone() }) : "";
   const orderIdRef = useRef(orderId);
   orderIdRef.current = orderId;
   const loadEmailLog = () => {

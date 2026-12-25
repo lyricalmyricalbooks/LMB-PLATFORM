@@ -119,7 +119,7 @@ import { gridStock } from "./variantGridRules";
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
 import { applyFormat, linkMarkup, type FormatAction } from "../features/site/descriptionLinks";
 import { DescriptionText } from "../features/site/DescriptionText";
-import { editorDirty, fillEmpty, isbnWarning, lookupIsbn, needsPublishReview, slugClash, slugFollowsTitle, slugLocked, slugifyTitle, withMetricWeights } from "./bookEditorState";
+import { editorDirty, fillEmpty, isbnWarning, lookupIsbn, needsPublishReview, slugClash, slugFollowsTitle, slugLocked, slugifyTitle, withMetricWeights, withPhotoIds } from "./bookEditorState";
 import { LOW_STOCK } from "./catalogList";
 import { lowStockThreshold } from "./inventoryInsights";
 import { inventoryLinkApi } from "./inventoryLinkApi";
@@ -476,7 +476,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       const dataToLoad = {
         ...defaults,
         ...book,
-        photos: Array.isArray(book.photos) ? book.photos : [],
+        photos: withPhotoIds(book.photos),
         variants: Array.isArray(book.variants) ? book.variants : [],
         categories: Array.isArray(book.categories) ? book.categories : [],
         tags: Array.isArray((book as any).tags) ? (book as any).tags : [],

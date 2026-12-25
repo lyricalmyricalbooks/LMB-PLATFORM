@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editorDirty, fillEmpty, isbnWarning, joinWeight, needsPublishReview, parseGoogleBooks, parseOpenLibrary, slugClash, splitWeight, withMetricWeights } from "./bookEditorState";
+import { editorDirty, fillEmpty, isbnWarning, joinWeight, needsPublishReview, parseGoogleBooks, parseOpenLibrary, slugClash, splitWeight, withMetricWeights, withPhotoIds } from "./bookEditorState";
 import { parseWeightGrams } from "../features/site/shippingEngine";
 
 describe("book editor dirty check", () => {
@@ -66,5 +66,17 @@ describe("weights in an American shop", () => {
     expect(splitWeight("", undefined, "US")).toEqual({ amount: "", unit: "oz" });
     expect(splitWeight("1 lb", undefined, "CA")).toEqual({ amount: "454", unit: "g" });
     expect(joinWeight("8", "oz")).toBe("8 oz");
+  });
+});
+
+describe("photo ids", () => {
+  it("gives photos from a spreadsheet an id each, so removing one leaves the others", () => {
+    const photos = withPhotoIds([{ url: "a.jpg" }, { url: "b.jpg", id: "mine" }, { url: "c.jpg", id: "mine" }, { url: "d.jpg" }]);
+    expect(new Set(photos.map((p) => p.id)).size).toBe(4);
+    expect(photos[1].id).toBe("mine");
+    expect(photos.filter((p) => p.id !== photos[0].id).map((p) => p.url)).toEqual(["b.jpg", "c.jpg", "d.jpg"]);
+    // The same ids every time, so opening a product is never an edit.
+    expect(withPhotoIds([{ url: "a.jpg" }])).toEqual(withPhotoIds([{ url: "a.jpg" }]));
+    expect(withPhotoIds(undefined)).toEqual([]);
   });
 });

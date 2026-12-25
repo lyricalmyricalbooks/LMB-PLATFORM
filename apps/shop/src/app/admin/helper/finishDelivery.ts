@@ -1,6 +1,7 @@
 // What a card can finish about getting things to people (functions/shopDo/delivery.js): what shipping costs and where to,
 // products with prices of their own, the carrier's prices, pick-up, the shop's own deliveries and returns. Each reads the
 // setting as it is, shows old and new, and saves with Settings › Shipping's own functions and checks.
+import { daysOnly } from "../../../shared/shippingEngine";
 import { findCountry, isCatchAllZone, matchShippingZone } from "../../../shared/shippingZones";
 import { returnSettings, returnSettingsProblem, type ReturnSettings } from "../../../shared/returnRequests";
 import { validateLocalFulfillment, type LocalFulfillmentConfig } from "../../../shared/localFulfillment";
@@ -35,7 +36,7 @@ function costs(r: Rec): string {
   const span = (lo: unknown, hi: unknown, show: (v: unknown) => string, what: string) => (num(lo) && num(hi) ? `${what} from ${show(lo)} to ${show(hi)}` : num(lo) ? `${what} from ${show(lo)}` : num(hi) ? `${what} up to ${show(hi)}` : "");
   const only = [span(r.minPrice, r.maxPrice, cash, "orders"), span(r.minWeight, r.maxWeight, (v) => `${num(v)} g`, "parcels"), span(r.minItems, r.maxItems, (v) => String(num(v)), "items")].filter(Boolean);
   if (only.length) words += `. Only ${only.join(", ")}`;
-  if (String(r.deliveryDays || "").trim()) words += `. ${r.deliveryDays} days`;
+  if (daysOnly(r.deliveryDays)) words += `. ${daysOnly(r.deliveryDays)} days`;
   return r.enabled === false ? `Off (${words})` : words;
 }
 const named = (r: Rec) => String(r.name || "").trim() || "Shipping";

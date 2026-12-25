@@ -1042,7 +1042,7 @@ export function Dashboard() {
     openSettingsHome: () => void openSettingsPage("general"),
     openStockroomHome: () => void openStockroomPage("dashboard"),
     openStockroomPage: (p) => void openStockroomPage(p),
-    openWebsitePage: (p) => void goTo(p),
+    openWebsitePage: (p) => openMenuPage(p),
   });
   // General › Store status writes maintenance.enabled; maintenanceMode is an older key kept as a fallback.
   const maintenanceOn = !!(originalSettings?.maintenance?.enabled || settings?.maintenanceMode);

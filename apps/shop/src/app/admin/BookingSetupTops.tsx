@@ -46,7 +46,7 @@ export function ServicesTop({ services, onAdd, onImport }: { services: BookingSe
         </div>
       </BoardTile>
       <BoardTile title="Prices" chart="apricot">
-        {prices.length ? <><p className="rp-btile-big" data-size="money">{moneyText(low, SHOP_CURRENCY)}</p><p className="rp-btile-note">{high > low ? `up to ${moneyText(high, SHOP_CURRENCY)}` : "for every service"}</p><div className="bkg-hours-bars"><Bars label="What each service costs" bars={shown.filter((x) => x.priceMinor > 0).sort((a, b) => a.priceMinor - b.priceMinor).slice(-8).map((x) => ({ key: x.id, value: x.priceMinor, tip: `${x.name}: ${moneyText(x.priceMinor, SHOP_CURRENCY)}` }))} /></div></>
+        {prices.length ? <><p className="rp-btile-big" data-size="money">{moneyText(low, SHOP_CURRENCY)}</p><p className="rp-btile-note">{high > low ? `up to ${moneyText(high, SHOP_CURRENCY)}` : prices.length < shown.length ? "for each paid service" : "for every service"}</p><div className="bkg-hours-bars"><Bars label="What each service costs" bars={shown.filter((x) => x.priceMinor > 0).sort((a, b) => a.priceMinor - b.priceMinor).slice(-8).map((x) => ({ key: x.id, value: x.priceMinor, tip: `${x.name}: ${moneyText(x.priceMinor, SHOP_CURRENCY)}` }))} /></div></>
           : <p className="rp-btile-big" data-size="words">Everything is free to book</p>}
       </BoardTile>
       <BoardTile title="Classes" art="people" tone="sky">

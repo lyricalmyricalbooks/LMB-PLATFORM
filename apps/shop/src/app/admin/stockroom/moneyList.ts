@@ -25,7 +25,7 @@ export function saleLook(records: Pick<StockroomRecords, "books" | "states">): S
   const read = (bookId: string) => {
     let by = channels.get(bookId);
     if (!by) {
-      by = new Map(((records.states as Record<string, Row>)[bookId]?.hist || []).map((h: Row): [string, string] => [String(h.id || h.num), h.gratuity ? "Gift" : channelLabel(h.chan)]));
+      by = new Map(((records.states as Record<string, Row>)[bookId]?.hist || []).map((h: Row): [string, string] => [String(h.id || h.num), h.gratuity && !h.webRefunded ? "Gift" : channelLabel(h.chan)]));
       channels.set(bookId, by!);
     }
     return by!;
