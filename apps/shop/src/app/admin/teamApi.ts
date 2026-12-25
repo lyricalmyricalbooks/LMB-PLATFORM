@@ -9,7 +9,7 @@ import { TEAM_ROLES, type TeamRole } from "./adminAccess";
 
 // `until`: a fair helper added for today only (ISO time); the server removes them after it (functions/roles.js).
 // `lastSignInAt` / `joinedAt`: ISO times the server wrote; no `joinedAt` means they haven't signed in yet.
-export type TeamMember = { email: string; role: TeamRole; until?: string; name?: string; lastSignInAt?: string; joinedAt?: string; addedBy?: string };
+export type TeamMember = { email: string; role: TeamRole; until?: string; name?: string; lastSignInAt?: string; joinedAt?: string; addedBy?: string; addedAt?: string };
 
 /** The end of the day `now` falls on, in this device's time: when a "for today only" helper is removed. */
 export function endOfToday(now = new Date()): Date {
@@ -68,7 +68,7 @@ export const teamApi = {
         const member: TeamMember = { email: d.id, role: data.role as TeamRole };
         if (typeof data.name === "string" && data.name.trim()) member.name = data.name.trim();
         if (typeof data.addedBy === "string" && data.addedBy) member.addedBy = data.addedBy;
-        for (const key of ["until", "lastSignInAt", "joinedAt"] as const) {
+        for (const key of ["until", "lastSignInAt", "joinedAt", "addedAt"] as const) {
           const value = iso(data[key]);
           if (value) member[key] = value;
         }

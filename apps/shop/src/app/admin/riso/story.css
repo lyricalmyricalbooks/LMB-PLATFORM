@@ -18,6 +18,12 @@
 .rp-storylines strong { display: block; font-weight: 600; }
 .rp-storylines small { display: block; font-size: 13px; color: var(--rp-text-muted); }
 .rp-storylines b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A line that opens a page. */
+.rp-storygo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.rp-storylines .rp-storygo > .rp-storyline-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rp-storygo > svg { flex: none; }
+.rp-storygo:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.rp-storygo:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: 12px; }
 /* What was written to people (WritePeople.tsx). */
 .rp-write { display: grid; gap: 18px; }
 .rp-write-to { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 18px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.4; }
@@ -36,3 +42,9 @@
 .rp-story { grid-template-columns: minmax(0, 1fr); }
 /* An odd last figure fills its row instead of leaving a hole. */
 .rp:not(.studio-editor) .rp-facts > div:last-child:nth-child(3) { grid-column: 1 / -1; }
+/* What a role can and can't do (TeamPerson.tsx). */
+.tm-can { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
+.tm-can li { display: flex; gap: 10px; align-items: baseline; color: var(--rp-text-muted); }
+.tm-can li[data-yes] { color: var(--rp-text); }
+.tm-can svg { flex: none; align-self: center; }
+.tm-can li[data-yes] svg { color: var(--rp-chart); }

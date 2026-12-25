@@ -448,7 +448,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   apps: { title: "Apps", description: "Apps that work with your shop, and what each can see." },
   data: { title: "Your data", description: "Backups, downloads, privacy requests and problems shoppers hit." },
   notifications: { title: "Emails", description: "The emails your shop sends, and who they come from." },
-  security: { title: "Security", description: "Two-step sign-in for whoever is signed in." },
+  security: { title: "Security", description: "Two-step sign-in, and who can get into your shop." },
   general: { title: "Your shop", description: "Your name, address, web address, policies and whether the shop is open." },
   rules: { title: "Rules", description: "When this happens, do that. Turn on the ones you want." },
   questions: { title: "Checkout questions", description: "What you ask while someone pays, like a delivery day." },

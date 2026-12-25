@@ -114,6 +114,7 @@ const writeSent = new Map<string, number>();
     { id: "l6", at: at(117), to: "finn@mail.example", subject: "Order confirmed: LM-98235", status: "failed", error: "Message rejected by the receiving provider's policy" },
     { id: "l7", at: at(155), to: "gia@mail.example", subject: "Order confirmed: LM-98233", status: "sent", attempt: 2 },
     { id: "l8", at: at(60 * 26), to: "hal@mail.example", subject: "How are you finding your book?", status: "sent" },
+    { id: "l10", at: at(60 * 26.5), to: "ben@mail.example", subject: "Order confirmed: LM-98203", status: "sent" },
     { id: "l9", at: at(60 * 27), to: "ivy@mail.example", subject: "Order refunded: LM-98201", status: "sent" },
   ];
   let queue = mode === "empty" || mode === "error" ? [] : [
@@ -1772,7 +1773,7 @@ let fixtureTeam: Awaited<ReturnType<typeof teamApi.list>> = [
   { email: "cleo@example.com", role: "fairHelper", until: new Date(Date.now() + 36e5).toISOString() },
 ];
 teamApi.list = async () => fixtureTeam.map(m => ({ ...m }));
-teamApi.add = async (email, role, { name } = {}) => { fixtureTeam = [...fixtureTeam, { email: email.trim().toLowerCase(), role, ...(name ? { name } : {}) }]; };
+teamApi.add = async (email, role, { until: _until, ...more } = {}) => { fixtureTeam = [...fixtureTeam, { email: email.trim().toLowerCase(), role, ...more }]; };
 teamApi.setRole = async (email, role) => { fixtureTeam = fixtureTeam.map(m => (m.email === email ? { ...m, role } : m)); };
 teamApi.resendInvite = async () => {};
 teamApi.remove = async (email) => { fixtureTeam = fixtureTeam.filter(m => m.email !== email); };
@@ -3138,6 +3139,16 @@ if (new URLSearchParams(location.search).get("busy")) {
     });
     for (const name of ["getOrders", "getFulfillmentOrders"]) { const all = api[name]; if (all) api[name] = async (...a: any[]) => { const got = await all(...a); return Array.isArray(got) ? [...sold, ...got] : got; }; }
   }
+  // Settings › Checkout questions: what the shop's customers answered.
+  if (new URLSearchParams(location.search).get("page") === "settings/questions") {
+    for (const name of ["getOrders", "getFulfillmentOrders"]) { const all = api[name]; if (all) api[name] = async (...a: any[]) => { const got = await all(...a); return Array.isArray(got) ? busy.withAnswers(got) : got; }; }
+  }
+  // Settings › Team, Security and Emails: an owner who went quiet, an invite nobody used, and two emails to one person.
+  const team = await teamApi.list();
+  for (const m of team) if (m.role === "bookkeeper") await teamApi.remove(m.email);
+  await teamApi.add("ben.example@example.com", "bookkeeper", { addedAt: ago(23) } as any);
+  await teamApi.add("mara.example@example.com", "owner", { name: "Mara Example", joinedAt: ago(400), lastSignInAt: ago(131), addedAt: ago(402) } as any);
+  api.getAuditLog = async () => busy.BUSY_ACTIVITY;
   const cols = api.getCollections;
   api.getCollections = async () => (await cols()).map((c: any) => ({ ...c, productIds: busy.BUSY_COLLECTIONS[c.name] || c.productIds }));
   const queue = reviewQueueData.load;
@@ -3151,13 +3162,16 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getSettings = async () => ({ ...structuredClone(filled), ...(await read()) });
   if (!new URLSearchParams(location.search).get("ship")) api.getShippingProfiles = async () => structuredClone(busy.BUSY_PROFILES);
   api.getStripeWebhookStatus = async () => ({ ok: true });
+  api.stripeWebhookHealth = async () => ({ ok: true, mode: "test", found: true, enabled: true, wrongUrl: null, missingEvents: [], savedSecret: true, hasSecret: true, lastReceivedAt: new Date().toISOString(), lastEventType: "checkout.session.completed" });
   let asked = [...busy.BUSY_PRIVACY];
   api.listPrivacyRequests = async () => asked;
   api.closePrivacyRequest = async (id: string) => { asked = asked.map((r) => (r.id === id ? { ...r, status: "closed" } : r)); };
   const { securitySource } = await import("../app/admin/SecuritySettings");
   let factors = new URLSearchParams(location.search).get("twostep") === "off" ? [] : [{ uid: "f1", factorId: "totp", displayName: "Authenticator app", enrollmentTime: "2026-11-03T12:00:00Z" }];
+  // One person, not a new one each time it is asked: the page reads it on every draw.
+  const signedIn = { email: "owner@example.com" };
   Object.assign(securitySource, {
-    user: () => ({ email: "owner@example.com" }),
+    user: () => signedIn,
     two: () => ({ factors: () => factors, unenroll: async () => { factors = []; }, enroll: async () => { factors = [{ uid: "f1", factorId: "totp", displayName: "Authenticator app", enrollmentTime: new Date().toISOString() }]; },
       newSecret: async () => ({ secretKey: "JBSWY3DPEHPK3PXP", generateQrCodeUrl: () => "otpauth://totp/Example:owner@example.com?secret=JBSWY3DPEHPK3PXP" }) }),
     backup: () => ({ status: async () => ({ left: 8, madeAt: "2026-11-03T12:00:00Z" }), make: async () => ({ codes: Array.from({ length: 10 }, (_, i) => `ABCD${i}-FGHJK`), madeAt: new Date().toISOString() }) }),

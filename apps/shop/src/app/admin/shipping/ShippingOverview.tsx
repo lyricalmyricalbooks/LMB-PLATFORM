@@ -1,5 +1,6 @@
 // Settings › Shipping › Overview (Julian's shipping handoff, frame 1a): what stops customers buying first, with a Fix for
 // each, then three figures and every profile at a glance. Problems come from summarizeShipping and carrierIssues.
+import { useState } from "react";
 import { MONEY_SIGN } from "../moneySign";
 import { useShopWords } from "../shopWords";
 import { isFlatPriced, type ShippingIssue } from "../shippingHealth";
@@ -9,6 +10,7 @@ import { productPhoto } from "../productPhoto";
 import { SecondaryButton } from "../riso/components";
 import { Board, BoardTile, Meter, PhotoStack } from "../riso/board";
 import { TileArt } from "../riso/tileArt";
+import { PriceChecker } from "../PriceChecker";
 import "./shippingOverview.css";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
@@ -34,6 +36,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
   onOpenProfiles: () => void; onOpenCarrier: () => void;
 }) {
   const w = useShopWords();
+  const [checking, setChecking] = useState(false);
   const nameOf = (id?: string) => profiles.find((p) => p.id === id)?.name || "General";
   const profileOf = (b: any) => (profiles.some((p) => p.id === b.shippingProfileId) ? b.shippingProfileId : GENERAL);
   const booksOn = (id: string) => books.filter((b) => profileOf(b) === id).length;
@@ -66,7 +69,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
       <Board label="Shipping at a glance">
         <BoardTile title="Where you ship" tone="mint" media={<TileArt name="globe" />} aside={from === null ? undefined : from === 0 ? "from free" : `from ${money(from)}`}>
           <p className="rp-btile-big" data-size="words">{!places.length ? "Nowhere yet" : places.join() === "everywhere else" ? "Everywhere" : placesWords(places)}</p>
-          <div className="rp-btile-foot"><SecondaryButton onClick={onOpenProfiles}>Prices and places</SecondaryButton></div>
+          <div className="rp-btile-foot"><SecondaryButton onClick={onOpenProfiles}>Prices and places</SecondaryButton>{places.length > 0 && <SecondaryButton onClick={() => setChecking(true)}>What would they pay?</SecondaryButton>}</div>
         </BoardTile>
         <BoardTile title={w("Books with a price")} art="parcel" tone="sky">
           <p className="rp-btile-big">{pricedBooks} <small>of {books.length}</small></p>
@@ -106,6 +109,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
           })}
         </div>
       )}
+      {checking && <PriceChecker liveRates={liveRates} onClose={() => setChecking(false)} />}
     </div>
   );
 }

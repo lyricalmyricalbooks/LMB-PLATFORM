@@ -13,6 +13,7 @@ import { hasStockroom } from "../../lib/shopProfile";
 import { combinedAdmin } from "./combined";
 import { copyText } from "./clipboard";
 import { useBookingsOn } from "./bookingsApi";
+import { TeamPerson } from "./TeamPerson";
 import { endOfToday, selfDemotion, signInWords, teamApi, teamEmail, teamMemberProblem, type TeamMember } from "./teamApi";
 
 // Admin-only words (the Studio rule covers shopper-facing words).
@@ -83,6 +84,7 @@ export function TeamSettings() {
   const [todayOnly, setTodayOnly] = useState(true);
   // Calmer admin (settings): Invite person opens the form in a window instead of a second card under the list.
   const [inviting, setInviting] = useState(false);
+  const [seeing, setSeeing] = useState("");
   const emailBox = useRef<HTMLDivElement>(null);
 
   const load = () => teamApi.list().then(list => { setMembers(list); setLoadError(""); }, () => setLoadError("Couldn't load the Team. Check your connection, then try again."));
@@ -169,6 +171,7 @@ export function TeamSettings() {
     window.setTimeout(() => emailBox.current?.querySelector("input")?.focus(), 0);
   };
   // An accountant is the person most shops add after staff: one press opens the invite with that role picked.
+  const seen = list.find(m => m.email === seeing);
   const hasAccountant = list.some(m => m.role === "bookkeeper");
 
   return (
@@ -199,7 +202,7 @@ export function TeamSettings() {
                 <li key={m.email} className="rp-team-row" aria-busy={busy === m.email || undefined}>
                   <span className="rp-team-face" data-tone={(i + 1) % 4} aria-hidden="true">{initialsOf(m.email, m.name)}</span>
                   <span className="rp-team-who">
-                    {m.name ? <>{m.name}<small className="rp-team-mail">{m.email}</small></> : m.email}
+                    <button type="button" className="rp-openname" onClick={() => setSeeing(m.email)}>{m.name || m.email}</button>{m.name && <small className="rp-team-mail">{m.email}</small>}
                     {m.email === me && <em className="rp-team-you"> · you</em>}
                     <small data-invited={!m.joinedAt || undefined}>{[signInWords(m), m.until ? untilWords(m.until) : ""].filter(Boolean).join(" · ")}</small>
                   </span>
@@ -216,6 +219,10 @@ export function TeamSettings() {
             </ul>
           )}
       </SectionCard>
+      {seen && <TeamPerson member={seen} me={seen.email === me} busy={!!busy} role={roles[seen.role].label} w={w}
+        choices={roleChoices(bookingsOn, seen.role).map(r => ({ id: r, label: roles[r].label }))}
+        onRole={(r) => void changeRole(seen, r)} onResend={() => void run(seen.email, () => teamApi.resendInvite(seen.email), `Invite sent to ${seen.email} again.`)}
+        onLink={() => void copyText(signInLink(seen), "Sign-in link")} onRemove={() => void remove(seen)} onClose={() => setSeeing("")} />}
       <Dialog open={inviting} size="lg" onClose={() => setInviting(false)} title="Invite someone" description="They get an email with a link and sign in with Google."
         footer={<>
           <SecondaryButton onClick={() => setInviting(false)}>Cancel</SecondaryButton>

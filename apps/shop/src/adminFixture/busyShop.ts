@@ -110,6 +110,20 @@ export const busyAnswers = () => [
   { id: "wrap", kind: "pick", label: "How should we wrap it?", value: "Brown paper" },
 ];
 
+/** The same orders, each answering the questions above. */
+export const withAnswers = (orders: any[]) => orders.map((o, i) => (i % 5 === 4 ? o : { ...o, answers: [
+  { id: "when", kind: "date", label: "When should it arrive?", value: day(i < 9 ? -2 - (i % 4) : i) },
+  ...(i % 3 === 0 ? [{ id: "engrave", kind: "text", label: "Name for the engraving?", value: ["Elin", "Mum & Dad", "June 12", "Theo", "Home"][i % 5] }] : []),
+  { id: "wrap", kind: "pick", label: "How should we wrap it?", value: ["Brown paper", "Ribbon", "Brown paper", "Plain", "Ribbon", "Brown paper"][i % 6] }] }));
+
+/** Activity logs: three days of changes. */
+const hoursAgo = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+export const BUSY_ACTIVITY = ([
+  ["catalog", "Updated book: Dinner plates", 1], ["orders", "Order archived: 1042", 2], ["campaigns", "Created campaign: WINTER10", 3], ["settings", "Updated settings: taxes, info", 26],
+  ["shipping", "Updated shipping profile: Fragile", 27], ["security", "New two-step backup codes made for owner@example.com", 28], ["catalog", "Created book: Linen napkins", 50],
+  ["customers", "Brought 212 customers over", 51], ["settings", "Changed the checkout questions", 52], ["inventory", "Counted stock: Candle tin set", 53],
+] as const).map(([type, message, h], i) => ({ id: `a${i}`, type, message, createdAt: hoursAgo(h) }));
+
 export function busyRecords(records: any): any {
   const code = "CAD";
   const books = PRODUCTS.map(([id, title, price, , , , made]) => ({ id: `item-${id}`, title, author: "", maxPrint: made, threshold: 5, listPrice: price, currency: code }));

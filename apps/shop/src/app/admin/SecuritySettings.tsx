@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Download, ShieldCheck } from "lucide-react";
 import type { TotpSecret, User } from "firebase/auth";
 import { auth } from "../../lib/firebase";
+import { AccessCheck } from "./AccessCheck";
 import { adminApi } from "./api";
 import { PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
 import { Board, BoardTile } from "./riso/board";
@@ -271,6 +272,7 @@ export function SecuritySettings({ two: givenTwo, user = securitySource.user(), 
           </div>
         </SectionCard>
       )}
+      <AccessCheck />
     </div>
   );
 }

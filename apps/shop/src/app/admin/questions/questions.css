@@ -8,6 +8,11 @@
 .cq-list li[data-on] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .cq-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px; border: 0; border-radius: 20px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .cq-open:hover { background: color-mix(in srgb, var(--rp-text) 4%, transparent); }
+.cq-list li:has(.cq-got) { flex-wrap: wrap; }
+.cq-list li:has(.cq-got) .cq-open { flex: 1 1 60%; }
+.cq-got { flex: none; min-height: 36px; margin: -4px 0 14px 80px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.cq-got:hover { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.cq-got:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .cq-art { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: var(--rp-surface); flex: none; }
 .cq svg[viewBox="0 0 32 32"] { width: 32px; height: 32px; display: block; }
 .cq-words { display: grid; gap: 3px; min-width: 0; }

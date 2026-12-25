@@ -125,3 +125,22 @@ export function initialOf(name: string): string {
   const letter = [...String(name || "").trim()][0];
   return letter ? letter.toUpperCase() : "·";
 }
+
+/** What to do when emails to one person keep failing, or "" when nothing is wrong. */
+export function deliveryAdvice(row: DeliveryRow): string {
+  const kind = deliveryKind(row);
+  if (kind === "paused") return "They marked an email as spam. Write to them only if they ask you to.";
+  if (kind === "waiting") return "We try again by ourselves. You can also retry it now.";
+  if (kind !== "problem") return "";
+  const why = deliveryDetail(row);
+  if (why === "Mailbox full") return "Their inbox is full. Try again in a day or two, or reach them another way.";
+  if (why === "Address doesn't exist") return "Check the spelling on their customer page, then send again.";
+  if (why === "Rejected by their provider") return "Their email company turned it away. Ask them to add your address to their contacts.";
+  return "Try sending it again. If it keeps failing, reach them another way.";
+}
+
+/** Every email on hand to one address, newest first. */
+export function emailsTo<T extends DeliveryRow>(rows: T[], address: string): T[] {
+  const who = address.trim().toLowerCase();
+  return currentRows(rows).filter((r) => String(r.to || "").trim().toLowerCase() === who);
+}
