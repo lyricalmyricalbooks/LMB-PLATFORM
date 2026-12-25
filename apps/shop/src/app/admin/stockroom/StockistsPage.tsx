@@ -6,8 +6,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
+import { shopProfile } from "../../../lib/shopProfile";
+import { dayOf } from "../../../shared/bookingTimes";
+import { shopTimeZone } from "../../../shared/shopTimeZone";
+import { Heads } from "../riso/popup";
+import { stockistIdeas, stockistMonths, stockistNext } from "./moneyStories";
+import { WriteNote } from "./WriteNote";
+
 import { usePhotoFinder } from "../productPhotos";
-import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
+import { Bars, Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, Photo, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
 import { Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
@@ -64,6 +71,7 @@ function ledgerBadge(r: StockistLedgerRow) {
 }
 
 function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
+  const w = useShopWords();
   const [type, setType] = useState<string | null>(null);
   const shown = type ? rows.filter((r) => r.type === type) : rows;
   const chip = (key: string | null, label: string) => {
@@ -76,7 +84,7 @@ function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
         <ul className="rp-sk-list">
           {shown.map((r) => (
             <li key={r.key} className="rp-sk-row" data-voided={r.voided || undefined}>
-              <div className="rp-sk-row-main"><strong>{r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty} {r.qty === 1 ? "copy" : "copies"}</strong>
+              <div className="rp-sk-row-main"><strong>{r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty} {copyWord(w, r.qty)}</strong>
                 <span className="rp-sk-meta">{[fmtD(r.date), r.bookTitle, r.rate != null ? `${r.rate}% to the stockist` : "", r.invoiceNum, r.notes].filter(Boolean).join(" · ")}</span></div>
               <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "—"}</span>{ledgerBadge(r)}</div>
             </li>
@@ -87,21 +95,39 @@ function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
   );
 }
 
-function Detail({ s, onPay, notice, onNewInvoice, onMove, onEdit }: { s: Stockist; onPay?: (i: StockistInvoice) => void; notice?: Notice | null; onNewInvoice?: () => void; onMove?: (bookId: string, kind: MoveKind) => void; onEdit?: () => void }) {
+function Detail({ s, onPay, notice, onNewInvoice, onMove, onEdit, onWrite }: { s: Stockist; onWrite?: () => void; onPay?: (i: StockistInvoice) => void; notice?: Notice | null; onNewInvoice?: () => void; onMove?: (bookId: string, kind: MoveKind) => void; onEdit?: () => void }) {
   const w = useShopWords();
+  const photoOf = usePhotoFinder();
+  const today = dayOf(Date.now(), shopTimeZone());
+  const next = stockistNext(s, today);
+  const months = stockistMonths(s, today);
+  const nextStep = () => {
+    if (!next) return null;
+    const late = next.kind === "late" ? s.invoices.find((i) => i.id === next.invoiceId) : undefined;
+    const press = late && onPay ? { label: "Mark paid", go: () => onPay(late) }
+      : next.kind === "bill" && onNewInvoice ? { label: "Bill them", go: onNewInvoice }
+        : next.kind === "send" && onMove ? { label: "Send more", go: () => onMove(next.bookId, "send") }
+          : next.kind === "ask" && onWrite ? { label: "Ask them", go: onWrite } : null;
+    return <Heads title={next.title} action={press ? <SecondaryButton size="sm" onClick={press.go}>{press.label}</SecondaryButton> : undefined}>{next.words}</Heads>;
+  };
+  const monthName = (month: string, how: "short" | "long") => new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: how });
   const contact = [s.contact, s.email, s.phone, s.website].filter(Boolean);
   const facts = [where(s), `${s.rate}% commission`, s.terms].filter(Boolean);
   const owedText = s.owed.length ? moneyText(s.owed) : "Nothing";
   const download = () => downloadCsv(toCsv(stockistLedgerRows(s.name, s.ledger)), `consignment-ledger-${s.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${new Date().toLocaleDateString("en-CA")}.csv`);
   return (
     <div className="rp-sk-detail rp-skd">
+      {nextStep()}
       <section className="rp-skd-card rp-skd-about" aria-label="Details">
         <div className="rp-skd-facts">
           {facts.map((f) => <span key={f} className="rp-skd-fact">{f}</span>)}
         </div>
         {contact.length > 0 && <p className="rp-sk-meta">{contact.join(" · ")}</p>}
         {s.notes && <p className="rp-sk-meta">{s.notes}</p>}
-        {onEdit && <SecondaryButton size="sm" className="rp-skd-btn" onClick={onEdit}>Edit details</SecondaryButton>}
+        {(onEdit || onWrite) && <div className="rp-skd-moves">
+          {onWrite && <SecondaryButton size="sm" className="rp-skd-btn" onClick={onWrite}>Write to them</SecondaryButton>}
+          {onEdit && <SecondaryButton size="sm" className="rp-skd-btn" onClick={onEdit}>{s.email ? "Edit details" : "Add their email"}</SecondaryButton>}
+        </div>}
       </section>
       <ul className="rp-sk-tiles rp-skd-tiles" aria-label="Where things stand">
         <li className="rp-sk-tile" data-tone="sky"><span>On their shelf</span><strong>{s.onShelf}</strong><small>{s.sent} sent · {s.sold} sold</small></li>
@@ -112,6 +138,12 @@ function Detail({ s, onPay, notice, onNewInvoice, onMove, onEdit }: { s: Stockis
         <p className="rp-sk-alert" role="status">{w("The running totals saved for this stockist don't match what the ledger adds up to. The ledger is the one to trust; the balance below shows which figure differs.")}</p>
       )}
       {notice && <NoticeLine notice={notice} />}
+      {s.sold > 0 && months.some((m) => m.qty) && (
+        <section className="rp-skd-card">
+          <h3 className="rp-skd-h">Sold there each month</h3>
+          <div className="rp-skd-bars"><Bars tone="ink" label={`Sold at ${s.name} each month`} bars={months.map((m, i) => ({ key: m.month, value: m.qty, tip: `${monthName(m.month, "long")}: ${m.qty}`, axis: monthName(m.month, "short"), label: m.qty ? String(m.qty) : undefined, strong: i === months.length - 1 }))} /></div>
+        </section>
+      )}
       <section className="rp-skd-card">
         <h3 className="rp-skd-h">{w("Books with them")}</h3>
         {s.titles.length ? (
@@ -119,6 +151,7 @@ function Detail({ s, onPay, notice, onNewInvoice, onMove, onEdit }: { s: Stockis
             {s.titles.map((t) => (
               <li key={t.bookId} className="rp-skd-book">
                 <div className="rp-skd-book-top">
+                  <Photo src={photoOf({ id: t.bookId, title: t.bookTitle })} name={t.bookTitle} size={44} />
                   <strong>{t.bookTitle}</strong>
                   <span className="rp-sk-amount">{t.owed > 0 ? fmt(t.owed, t.code) : "Nothing owed"}</span>
                 </div>
@@ -128,7 +161,7 @@ function Detail({ s, onPay, notice, onNewInvoice, onMove, onEdit }: { s: Stockis
                 </dl>
                 {t.mismatch && <span className="rp-sk-meta rp-sk-warn">{t.figures.filter((f) => f.off).map((f) => `${f.label}: card ${f.card}, ledger ${f.ledger}`).join(" · ")}</span>}
                 {onMove && <div className="rp-skd-moves" role="group" aria-label={`Record for ${t.bookTitle}`}>
-                  <SecondaryButton size="sm" className="rp-skd-btn" onClick={() => onMove(t.bookId, "send")}>Send copies</SecondaryButton>
+                  <SecondaryButton size="sm" className="rp-skd-btn" onClick={() => onMove(t.bookId, "send")}>{w("Send copies")}</SecondaryButton>
                   <SecondaryButton size="sm" className="rp-skd-btn" disabled={!t.onShelf} onClick={() => onMove(t.bookId, "sale")}>Record sale</SecondaryButton>
                   <SecondaryButton size="sm" className="rp-skd-btn" disabled={!t.onShelf} onClick={() => onMove(t.bookId, "return")}>Return</SecondaryButton>
                 </div>}
@@ -161,6 +194,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
   const [paying, setPaying] = useState<StockistInvoice | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [move, setMove] = useState<{ bookId: string; kind: MoveKind } | null>(null);
+  const [writing, setWriting] = useState(false);
   const [details, setDetails] = useState<"add" | "edit" | null>(null);
   const canWrite = !!(onSaved && books && books.length);
   const moveBook = move && books ? books.find((b) => b.id === move.bookId) : undefined;
@@ -287,9 +321,12 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
       <Drawer open={!!current} onClose={() => { setOpen(null); setNotice(null); }} title={current?.name || ""} description={onSaved ? undefined : "Read-only."}>
         {current && <Detail s={current} notice={notice} onPay={onSaved ? (i) => { setNotice(null); setPaying(i); } : undefined}
           onMove={onSaved && books ? (bookId, kind) => { setNotice(null); setMove({ bookId, kind }); } : undefined}
+          onWrite={onSaved && current.email ? () => { setNotice(null); setWriting(true); } : undefined}
           onEdit={canWrite && current.titles.length ? () => { setNotice(null); setDetails("edit"); } : undefined}
           onNewInvoice={onSaved && onNewInvoice ? () => { const name = current.name; setOpen(null); setNotice(null); onNewInvoice(name); } : undefined} />}
       </Drawer>
+      {current && writing && current.email && <WriteNote title={`Write to ${current.name}`} name={current.contact || current.name} to={current.email} about={current.email} ideas={stockistIdeas(current, shopProfile.name || "")}
+        start={stockistNext(current, dayOf(Date.now(), shopTimeZone()))?.kind === "ask" ? stockistIdeas(current, shopProfile.name || "")[0] : undefined} onClose={() => setWriting(false)} />}
       {current && move && moveBook && onSaved && (
         <StockistMoveDialog kind={move.kind} shop={current.name} rate={current.rate} bookId={move.bookId} book={moveBook} onClose={() => setMove(null)}
           onSaved={(bookId, state, text) => { onSaved(bookId, state); setNotice({ tone: "ok", lines: [text] }); setMove(null); }} />

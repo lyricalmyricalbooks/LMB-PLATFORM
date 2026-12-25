@@ -18,6 +18,12 @@ export function paceOf(rows: SaleRow[], today: string): Map<string, number> {
 /** Weeks the shelf lasts at the last month's pace; null when nothing sold in it. */
 export const weeksLeft = (onHand: number, sold: number): number | null => (sold > 0 && onHand > 0 ? onHand / ((sold / PACE_DAYS) * 7) : null);
 
+/** The day the shelf empties at the last month's pace; "" when nothing sold in it, or when it is over a year away. */
+export function lastsUntil(onHand: number, sold: number, today: string): string {
+  const weeks = weeksLeft(onHand, sold);
+  return weeks !== null && weeks <= 52 ? back(today, -Math.floor(weeks * 7)) : "";
+}
+
 /** Under this many weeks the row says how long is left instead of "Plenty". */
 const SOON_WEEKS = 6;
 export type StockWords = { text: string; tone: "danger" | "warning" | "success" };

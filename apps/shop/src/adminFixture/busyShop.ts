@@ -123,28 +123,32 @@ export function busyRecords(records: any): any {
     const till = left ? months.map((ago, k) => ({ num: "", chan: ["POS", "Book Fair", "Direct", "Consignment"][(k + i) % 4], qty: Math.floor(left / months.length) + (k < left % months.length ? 1 : 0), price, date: day(ago) })).filter((h) => h.qty) : [];
     return [`item-${id}`, {
       hist: [...web, ...till],
-      stores: away ? [{ id: i + 1, name: shop(i), city: ["Halifax", "Toronto", "Montréal", "Hudson"][i / 5], region: ["NS", "ON", "QC", "NY"][i / 5], country: i / 5 === 3 ? "United States" : "Canada", rate: 40, sent: away + soldOf(i), sold: soldOf(i), returned: 0, outstanding: away, amountOwed: i / 5 < 2 ? soldOf(i) * price * 0.6 : 0 }] : [],
+      stores: away ? [{ id: i + 1, name: shop(i), contact: ["Maya", "Jules", "Camille", "Ruth"][i / 5], email: `${shop(i).split(" ")[0].toLowerCase()}@example.com`, city: ["Halifax", "Toronto", "Montréal", "Hudson"][i / 5], region: ["NS", "ON", "QC", "NY"][i / 5], country: i / 5 === 3 ? "United States" : "Canada", rate: 40, sent: away + soldOf(i), sold: soldOf(i), returned: 0, outstanding: away, amountOwed: i / 5 < 2 ? soldOf(i) * price * 0.6 : 0 }] : [],
       ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: shop(i), qty: away + soldOf(i), date: day(90 + i), status: "OK" },
         ...(soldOf(i) ? [{ id: `sl${i}`, type: "Sale", storeId: i + 1, storeName: shop(i), qty: soldOf(i), rate: 40, amountDue: soldOf(i) * price * 0.6, date: day(50), status: i / 5 < 2 ? "pending" : "paid" }] : [])] : [],
-      invoices: away && soldOf(i) && i !== 5 ? [{ id: `iv${i}`, num: `INV-20${i}`, status: i ? "paid" : "sent", ...(i ? { paidAt: Date.parse(at(24)) } : {}), date: day(48), dueDate: day(18), total: soldOf(i) * price * 0.6, currency: code, storeName: shop(i), storeId: i + 1 }] : [],
+      invoices: away && soldOf(i) && i !== 5 ? [{ id: `iv${i}`, num: `INV-20${i}`, status: i ? "paid" : "sent", ...(i ? { paidAt: Date.parse(at(24)) } : {}), date: day(48), dueDate: day(18), total: soldOf(i) * price * 0.6, currency: code, storeName: shop(i), storeEmail: `${shop(i).split(" ")[0].toLowerCase()}@example.com`, storeId: i + 1 }] : [],
     }];
   }));
   // Invoices to people as well as shops, one of them late, one still a draft.
-  const bill = (id: string, num: string, storeName: string, total: number, ago: number, due: number, more: any) => ({ id, num, storeName, total, date: day(ago), dueDate: day(due), currency: code, billTo: "person", ...more });
+  const bill = (id: string, num: string, storeName: string, total: number, ago: number, due: number, more: any) => ({ id, num, storeName, total, date: day(ago), dueDate: day(due), currency: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, ...more });
   states["item-tea"].invoices = [
     bill("ip1", "INV-231", "Maple Room Café", 312, 40, 9, { status: "sent" }), bill("ip2", "INV-238", "Priya Nair", 96, 12, -5, { status: "sent" }),
     bill("ip3", "INV-240", "Studio Lark", 540, 6, -24, { status: "sent" }), bill("ip4", "INV-241", "Dana Oduya", 128, 1, -29, { status: "draft" }),
     bill("ip5", "INV-226", "Studio Lark", 275, 52, 22, { status: "paid", paidAt: Date.parse(at(20)) }), bill("ip6", "INV-219", "Tom Wells", 64, 80, 50, { status: "paid", paidAt: Date.parse(at(62)) }),
   ];
   // Quotes out, won and lost, and four customers billed on a schedule.
-  const quote = (id: string, storeName: string, total: number, ago: number, until: number, more: any) => ({ id, num: `Q-${day(ago).slice(0, 4)}-0${id.slice(1)}`, storeName, total, date: day(ago), validUntil: day(until), currencyCode: code, billTo: "person", items: [], ...more });
+  const quote = (id: string, storeName: string, total: number, ago: number, until: number, more: any) => ({ id, num: `Q-${day(ago).slice(0, 4)}-0${id.slice(1)}`, storeName, total, date: day(ago), validUntil: day(until), currencyCode: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, items: [], ...more });
   states["item-tea"].quotes = [
     quote("q31", "Studio Lark", 1240, 4, -9, { status: "sent" }), quote("q30", "Maple Room Café", 486, 9, -21, { status: "sent" }), quote("q29", "Hana Ito", 220, 2, -28, { status: "draft" }),
     quote("q28", "Tom Wells", 340, 20, -10, { status: "accepted", acceptedAt: Date.parse(at(6)), invoiceNum: "INV-242" }), quote("q27", "Priya Nair", 175, 31, 1, { status: "accepted", acceptedAt: Date.parse(at(19)), invoiceNum: "INV-239" }),
     quote("q26", "Harbour Gifts", 610, 48, 18, { status: "sent" }), quote("q25", "Dana Oduya", 90, 60, 30, { status: "declined" }), quote("q24", "Studio Lark", 275, 70, 40, { status: "accepted", acceptedAt: Date.parse(at(54)), invoiceNum: "INV-226" }),
   ];
-  const repeat = (id: string, storeName: string, total: number, every: string, next: number, made: number, more: any = {}) => ({ id, storeName, total, every, nextDate: day(-next), currencyCode: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, status: "active", autoEmail: true, items: [], made: Array.from({ length: made }, (_, i) => ({ date: day((made - i) * 30 - next), num: `INV-2${30 + i}` })), ...more });
+  const repeat = (id: string, storeName: string, total: number, every: string, next: number, made: number, more: any = {}) => ({ id, storeName, total, every, nextDate: day(-next), currencyCode: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, status: "active", autoEmail: true, items: [], made: Array.from({ length: made }, (_, i) => ({ date: day((made - i) * 30 - next), num: `INV-1${id.slice(1)}${String(i + 1).padStart(2, "0")}`, invoiceId: `mk-${id}-${i}` })), ...more });
   states["item-tea"].recurringInvoices = [repeat("r1", "Maple Room Café", 180, "month", 6, 5), repeat("r2", "Studio Lark", 320, "quarter", 19, 2), repeat("r3", "Hana Ito", 24, "week", 3, 9), repeat("r4", "Tom Wells", 60, "month", 14, 3, { status: "paused" })];
+  // The invoices those schedules made: all paid but the newest.
+  for (const r of states["item-tea"].recurringInvoices) r.made.forEach((m: any, i: number) => states["item-tea"].invoices.push({
+    id: m.invoiceId, num: m.num, storeName: r.storeName, storeEmail: r.storeEmail, total: r.total, date: m.date, dueDate: day(-(4 + 3 * r.made.length)), currency: code, billTo: "person",
+    ...(i < r.made.length - 1 ? { status: "paid", paidAt: Date.parse(m.date) + (6 + (i % 4)) * 86_400_000 } : { status: "sent" }) }));
   // Four makers with a share of what their product sells for: some owed, some paid in earlier years.
   const makers: Array<[string, string, number]> = [["item-mug", "Wren Abara", 40], ["item-jumper", "Ines Moreau", 50], ["item-cardigan", "Theo Lindqvist", 35], ["item-napkins", "Hana Ito", 45]];
   for (const [i, [id, author, artistPct]] of makers.entries()) {

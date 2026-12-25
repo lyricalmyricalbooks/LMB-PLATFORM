@@ -160,6 +160,20 @@ export function pauseRepeatChange(id: string, paused: boolean, today: string, no
   };
 }
 
+/** Skip one: no invoice for `date`, and the schedule goes on from the day after it. Does nothing once another device moved it on. */
+export function skipRepeatChange(id: string, date: string, now: number) {
+  return (state: Rec) => {
+    const t = findPattern(state, id);
+    if (text(t.nextDate) !== date || t.status !== "active") return state;
+    const next = nextDay(date, isEvery(t.every) ? t.every : "month", Number(t.anchorDay) || undefined);
+    t.nextDate = next;
+    if (t.endDate && next > t.endDate) t.status = "ended";
+    t.problem = "";
+    t.updatedAt = now;
+    return state;
+  };
+}
+
 /** Delete the pattern. Invoices it already made stay on file. */
 export function deleteRepeatChange(id: string) {
   return (state: Rec) => {

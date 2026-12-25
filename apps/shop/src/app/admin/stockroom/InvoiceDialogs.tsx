@@ -11,6 +11,7 @@ import { MoreMenu } from "../riso/calm";
 import { Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
+import "../riso/story.css";
 import "./sales.css";
 import "../lists.css";
 import { useShopWords } from "../shopWords";
@@ -22,7 +23,7 @@ import { shopNameFromSettings } from "../../../shared/shopIdentity";
 import { adminApi } from "../api";
 import {
   blankForm, blankLine, cleanInvoiceSettings, copyForm, invoiceEmail, deleteInvoiceChange, formBookIds, formFromInvoice, formTotals, INVOICE_SETTINGS_KEY, invoiceList,
-  invoiceProblem, invoiceSettingsChange, currencyFor, markSentChange, newInvoiceId, nextNumber, ownerChoices, pendingSaleLines, saveInvoiceChange,
+  invoiceProblem, invoiceSettingsChange, currencyFor, markEmailedChange, markSentChange, newInvoiceId, nextNumber, ownerChoices, pendingSaleLines, saveInvoiceChange,
   stockistNames, stockistRecord, todayText, inFilter, invoicesSummary, type InvoiceFilter, type InvoiceForm, type InvoiceLine, type InvoiceRow, type InvoiceSettings,
 } from "./invoiceMake";
 import { invoicePage, printInvoice } from "./invoicePaper";
@@ -31,6 +32,7 @@ import { blankSchedule, deleteRepeatChange, EVERY_CHOICES, everyWord, newRepeatI
 import { attachCardLinkChange, cardLinkOf, cardLinkRefusal, closeStaleCardLinks, invoiceCardPayApi, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
 import { RemindersDialog } from "./RemindersDialog";
 import { MarkPaidDialog } from "./MarkPaid";
+import { payHistory } from "./moneyStories";
 import { addMoney, moneyText, type Owed } from "./stockists";
 import { LetterheadDialog } from "./LetterheadDialog";
 import type { StockroomRecords } from "./stockroomData";
@@ -366,10 +368,30 @@ const daysFrom = (from: string, to: string) => { const n = (dayNum(to) - dayNum(
 /** The shop day `n` days after `from`. */
 const plusDays = (from: string, n: number) => new Date(dayNum(from) + n * dayMs).toISOString().slice(0, 10);
 
+/** Send one reminder and note it on the invoice, whether or not it went. Asking comes first, at the caller. */
+async function sendReminder(row: InvoiceRow, settings: InvoiceSettings): Promise<{ sent: boolean; error: string; to: string; saved: Awaited<ReturnType<typeof saveBook>> }> {
+  const to = String(row.inv.storeEmail).trim();
+  const m = reminderMail(row.inv, settings, row.code);
+  let sent = true, error = "";
+  try { await stockistReceiptApi.sendNote({ to, subject: m.subject, text: m.text }); }
+  catch (e) { sent = false; error = e instanceof Error ? e.message : "send failed"; }
+  const saved = await saveBook(row.ownerBookId, logReminder(row.id, { at: Date.now(), to, status: sent ? "sent" : "failed", error: error.slice(0, 200) }),
+    sent ? `Reminder sent to ${to}.` : `The reminder wasn't sent: ${error}`);
+  return { sent, error, to, saved };
+}
+
+/** Late invoices one press can remind: they have an email, no promise still running, and no reminder in the last day. */
+export function canRemindNow(rows: InvoiceRow[], today: string, now = Date.now()): InvoiceRow[] {
+  return rows.filter((r) => {
+    const chase = invoiceReminderState(r.inv);
+    return r.overdue && !remindRefusal(r.inv) && !(chase.snoozedUntil && today <= chase.snoozedUntil) && !(chase.lastAt && now - chase.lastAt < 86_400_000);
+  });
+}
+
 // ── One invoice: the printed page, with its actions ───────────────────────────────────────────────────────────────
 
-export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, onPay, onSaved }: {
-  onPay?: () => void; row: InvoiceRow; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
+export function InvoiceView({ row, rows = [], settings, onOpenOther, onClose, onEdit, onCopy, onRepeat, onPay, onSaved }: {
+  onPay?: () => void; row: InvoiceRow; /** Every invoice, for what this customer paid before. */ rows?: InvoiceRow[]; onOpenOther?: (id: string) => void; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
 }) {
   const mail = invoiceEmail(row.inv, settings, row.code);
   const mailto = `mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
@@ -385,13 +407,7 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
     if (refused) { setNote({ tone: "warn", lines: [refused] }); return; }
     if (!(await ask({ title: "Remind this customer", message: remindQuestion(row.inv, today), confirmLabel: "Send reminder" }))) return;
     setBusy(true);
-    const to = String(row.inv.storeEmail).trim();
-    const m = reminderMail(row.inv, settings, row.code);
-    let sentOk = true, error = "";
-    try { await stockistReceiptApi.sendNote({ to, subject: m.subject, text: m.text }); }
-    catch (e) { sentOk = false; error = e instanceof Error ? e.message : "send failed"; }
-    const r = await saveBook(row.ownerBookId, logReminder(row.id, { at: Date.now(), to, status: sentOk ? "sent" : "failed", error: error.slice(0, 200) }),
-      sentOk ? `Reminder sent to ${to}.` : `The reminder wasn't sent: ${error}`);
+    const { sent: sentOk, error, to, saved: r } = await sendReminder(row, settings);
     setBusy(false);
     if (!r.ok) { setNote(sentOk ? { tone: "warn", lines: [`Reminder sent to ${to}, but it couldn't be noted on the invoice.`, ...r.notice.lines] } : r.notice); return; }
     if (!sentOk) { setNote({ tone: "error", lines: [`The reminder wasn't sent: ${error}`] }); return; }
@@ -425,6 +441,21 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
     navigator.clipboard?.writeText(made.url).catch(() => undefined);
     onSaved(row.ownerBookId, r.state, r.notice);
   };
+  const past = useMemo(() => payHistory(row, rows), [row, rows]);
+  // From the shop's own address; the invoice counts as sent once it has really gone.
+  const emailIt = async () => {
+    if (busy) return;
+    const draft = row.status === "draft";
+    if (!(await ask({ title: `Email ${row.num || "this invoice"}?`, message: `It goes to ${mail.to} from your shop's address, with what it is for and the total.${draft ? " It counts as owed from then." : ""}`, confirmLabel: "Send it" }))) return;
+    setBusy(true); setNote(null);
+    try { await stockistReceiptApi.sendNote({ to: mail.to, subject: mail.subject, text: mail.body }); }
+    catch (e) { setBusy(false); setNote({ tone: "error", lines: [`The invoice wasn't sent: ${e instanceof Error ? e.message : "try again in a minute."}`] }); return; }
+    const r = await saveBook(row.ownerBookId, markEmailedChange(row.id, Date.now(), mail.to), `${row.num || "Invoice"} emailed to ${mail.to}.`);
+    setBusy(false);
+    if (!r.ok) { setNote({ tone: "warn", lines: [`${row.num || "The invoice"} was emailed to ${mail.to}, but couldn't be ${draft ? "marked sent" : "noted on the invoice"}.`, ...r.notice.lines] }); return; }
+    onSaved(row.ownerBookId, r.state, r.notice);
+  };
+  const open = row.status === "draft" || row.status === "sent";
   const send = async () => {
     if (busy) return;
     setBusy(true);
@@ -441,14 +472,15 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
           { label: "Edit", onSelect: onEdit },
           ...(onCopy ? [{ label: "Duplicate", onSelect: onCopy }] : []),
           ...(onRepeat && !row.inv.repeat ? [{ label: "Repeat it", onSelect: onRepeat }] : []),
-          { label: mail.to ? "Email" : "Email (no address on file)", onSelect: () => { window.location.href = mailto; } },
+          ...(open && mail.to ? row.status === "draft" ? [{ label: "I sent it myself", onSelect: send }] : [{ label: "Email it again", onSelect: emailIt }] : []),
+          { label: "Write it in my own email", onSelect: () => { window.location.href = mailto; } },
           ...((row.status === "sent" || row.status === "draft") ? [cardLink
             ? { label: "Copy card link", onSelect: () => { navigator.clipboard?.writeText(cardLink.url).then(() => setNote({ tone: "ok", lines: ["Card pay link copied."] }), () => setNote({ tone: "ok", lines: [cardLink.url] })); } }
             : { label: "Card pay link", onSelect: makeCardLink }] : []),
           ...(row.status === "sent" && row.inv.dueDate && String(row.inv.dueDate) < today ? [{ label: "Reminder PDF", onSelect: () => printInvoice(row.inv, settings, today, { reminder: true }) }] : []),
           ...(row.status === "draft" || row.status === "sent" ? [{ label: "Print or save PDF", onSelect: () => printInvoice(row.inv, settings, today) }] : []),
         ]} />
-        {row.status === "draft" ? <PrimaryButton onClick={send} busy={busy}>{busy ? "Saving…" : "Mark sent"}</PrimaryButton>
+        {row.status === "draft" ? mail.to ? <PrimaryButton onClick={emailIt} busy={busy}>Email it</PrimaryButton> : <PrimaryButton onClick={send} busy={busy}>{busy ? "Saving…" : "Mark sent"}</PrimaryButton>
           : row.status === "sent" ? <>{onPay && <SecondaryButton onClick={onPay} disabled={busy}>Mark paid</SecondaryButton>}<PrimaryButton onClick={remind} disabled={busy}>{chase.count ? "Remind again" : "Remind"}</PrimaryButton></>
           : <PrimaryButton onClick={() => printInvoice(row.inv, settings, today)} disabled={busy}>Print or save PDF</PrimaryButton>}
       </>}>
@@ -461,6 +493,13 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
         </div>
       )}
       {confirmNode}
+      {past.others.length > 0 && (
+        <details className="rp-inv-past">
+          <summary><Initials name={row.billedTo} size={40} /><span><strong>{past.usualDays === null ? `${past.others.length} other ${past.others.length === 1 ? "invoice" : "invoices"}` : past.usualDays === 0 ? "Usually pays the same day" : `Usually pays in ${past.usualDays} ${past.usualDays === 1 ? "day" : "days"}`}</strong>
+            <span>{[past.paidCount ? `${moneyText(past.paid)} paid before` : "", past.owedCount ? `${moneyText(past.owed)} more still owed` : ""].filter(Boolean).join(", ") || "Nothing paid yet"}</span></span></summary>
+          <ul className="rp-storylines">{past.others.slice(0, 8).map((r) => <li key={r.id}><span className="rp-storyline-main">{onOpenOther ? <button type="button" className="rp-openname" disabled={busy} onClick={() => onOpenOther(r.id)}><strong>{r.num || "Invoice"}</strong></button> : <strong>{r.num || "Invoice"}</strong>}<small>{r.date ? fmtD(r.date) : ""}</small></span>{statusBadge(r)}<b>{fmt(r.total, r.code)}</b></li>)}</ul>
+        </details>
+      )}
       <iframe className="rp-inv-paper" title={`Invoice ${row.num}`} srcDoc={invoicePage(row.inv, settings, today)} />
     </Dialog>
   );
@@ -468,7 +507,7 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
 
 // ── The list ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const statusBadge = (r: InvoiceRow) => r.overdue ? <StatusBadge tone="danger" glyph={false}>Late</StatusBadge>
+export const statusBadge = (r: InvoiceRow) => r.overdue ? <StatusBadge tone="danger" glyph={false}>Late</StatusBadge>
   : <StatusBadge tone={r.status === "paid" ? "success" : r.status === "sent" ? "info" : "neutral"} glyph={false}>{r.status[0].toUpperCase() + r.status.slice(1)}</StatusBadge>;
 
 const sumOf = (rows: InvoiceRow[]) => { const out: Owed[] = []; rows.forEach((r) => addMoney(out, r.code, r.total)); return out; };
@@ -550,6 +589,24 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
   const paidLately = rows.filter((r) => r.paidAt != null && r.paidAt >= Date.now() - 30 * 86_400_000);
   const tileRow = (r: InvoiceRow, note: string) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={`${fmt(r.total, r.code)}, ${note}`} onOpen={() => openRow(r)} />;
   const canMake = records.books.length > 0;
+  const remindable = canRemindNow(late, todayText());
+  const [asking, askNode] = useConfirm();
+  const remindAll = async () => {
+    if (acting) return;
+    const names = [...new Set(remindable.map((r) => r.billedTo))];
+    if (!(await asking({ title: `Remind ${remindable.length === 2 ? "both" : `all ${remindable.length}`}?`, message: `${names.slice(0, 4).join(", ")}${names.length > 4 ? ` and ${names.length - 4} more` : ""}: each gets a short email about their own late invoice.`, confirmLabel: "Send reminders" }))) return;
+    setActing("all"); setNotice(null);
+    let sent = 0;
+    const missed: string[] = [];
+    for (const r of remindable) {
+      const out = await sendReminder(r, settings);
+      if (out.sent) sent++; else missed.push(`${r.billedTo}: ${out.error}`);
+      if (out.saved.ok) onBookSaved?.(r.ownerBookId, out.saved.state);
+      else if (out.sent) missed.push(`${r.billedTo} was reminded, but it couldn't be noted on the invoice.`);
+    }
+    setActing(null);
+    setNotice({ tone: missed.length ? "warn" : "ok", lines: [sent === 1 ? "1 reminder sent." : `${sent} reminders sent.`, ...missed] });
+  };
   // v4: New invoice and editing one are their own page (Back returns to the list).
   if (open?.kind === "edit") return <InvoiceEditor records={records} settings={settings} start={open.form} onClose={() => setOpen(null)} onSaved={saved} />;
   if (open?.kind === "repeat") return <InvoiceEditor kind="repeat" records={records} settings={settings} start={open.form} startSchedule={open.schedule} onClose={() => setOpen(null)}
@@ -573,6 +630,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
             <BoardTile title="Late" tone="apricot">
               <p className="rp-btile-big">{moneyText(summary.overdue)}</p>
               <TileList label="Late invoices, oldest first">{late.slice(0, 3).map((r) => tileRow(r, dueWords(r).toLowerCase()))}</TileList>
+              {writable && remindable.length > 1 && <div className="rp-btile-foot"><SecondaryButton size="sm" busy={acting === "all"} disabled={!!acting} onClick={() => void remindAll()}>{remindable.length === 2 ? "Remind both" : `Remind all ${remindable.length}`}</SecondaryButton></div>}
             </BoardTile>
           ) : notDue.length ? (
             <BoardTile title="On its way to you" tone="mint">
@@ -643,7 +701,8 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
       {paying && <MarkPaidDialog onClose={() => setOpen(null)} onSaved={saved}
         invoice={{ id: paying.id, bookId: paying.ownerBookId, num: paying.num, from: paying.billedTo, total: paying.total, code: paying.code, date: paying.date, dueDate: paying.dueDate, email: String(paying.inv.storeEmail || "").trim(), person: !!paying.person }}
         others={sumOf(rows.filter((r) => r.id !== paying.id && r.status === "sent" && r.billedTo === paying.billedTo))} />}
-      {current && <InvoiceView row={current} onPay={writable ? () => setOpen({ kind: "pay", id: current.id }) : undefined} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
+      {askNode}
+      {current && <InvoiceView key={current.id} row={current} rows={rows} onOpenOther={(id) => setOpen({ kind: "view", id })} onPay={writable ? () => setOpen({ kind: "pay", id: current.id }) : undefined} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
         onEdit={() => setOpen({ kind: "edit", form: formFromInvoice(records, current) })}
         onRepeat={writable ? () => { const r = repeatFromInvoice(records, current); setNotice(null); setOpen({ kind: "repeat", form: r.form, schedule: r.schedule }); } : undefined}
         onCopy={() => { const f = copyForm(records, settings, current); setNotice(f.linkedDropped ? { tone: "ok", lines: [`Copied. Its lines are no longer tied to the stockist sales on ${current.num || "the original"}.`] } : null); setOpen({ kind: "edit", form: f }); }} />}

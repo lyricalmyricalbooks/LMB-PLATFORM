@@ -6,6 +6,8 @@ export type TrendSale = {
   date: string; channel: string; amount: number; cur: string;
   /** What was in it; a website order can hold several. */
   lines: Array<{ id: string; title: string; qty: number }>;
+  /** Who bought it, where that is known. */
+  who?: string;
 };
 export type TrendBar = { key: string; amount: number };
 export type Trend = { step: "day" | "week" | "month" | "year"; currency: string; bars: TrendBar[] };
@@ -72,4 +74,22 @@ export function channelTile(channel: string): BoardTone {
   if (/fair|market|event/.test(c)) return "apricot";
   if (/stockist|store|consign|invoice/.test(c)) return "lilac";
   return "mint";
+}
+
+/** One product's sales in these rows, matched by its name as the best sellers are: how many, where, and the newest ones. */
+export function productSales(sales: TrendSale[], title: string) {
+  const key = title.trim().toLowerCase();
+  const rows = sales.flatMap((s) => {
+    const qty = s.lines.filter((l) => (l.title.trim().toLowerCase() || l.id) === key).reduce((n, l) => n + l.qty, 0);
+    return qty ? [{ date: s.date, channel: s.channel, qty, who: s.who || "", amount: s.lines.length === 1 ? s.amount : null, cur: s.cur }] : [];
+  });
+  const by = new Map<string, number>();
+  for (const r of rows) by.set(r.channel, (by.get(r.channel) || 0) + r.qty);
+  return {
+    qty: rows.reduce((n, r) => n + r.qty, 0), sales: rows.length,
+    places: [...by].map(([channel, qty]) => ({ channel, qty })).sort((a, b) => b.qty - a.qty),
+    rows: rows.sort((a, b) => b.date.localeCompare(a.date)),
+    /** The same rows with counts in place of money, for takingsTrend. */
+    counts: rows.map((r) => ({ date: r.date, channel: r.channel, amount: r.qty, cur: "each", lines: [] })) as TrendSale[],
+  };
 }

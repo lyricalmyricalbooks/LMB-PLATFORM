@@ -1,12 +1,13 @@
 // Stockroom › Sales › All sales, in the combined admin only (shop + stockroom plan; docs/combined-admin.md step 3; moved
 // from Orders by the calmer admin plan, choice B, so there is one list of every sale): website orders beside the fairs,
-// stockists, invoices and hand-entered sales the stockroom recorded, with a Where menu, a When menu and a search. Website orders open on the Orders page; a stockroom sale opens its book in the stockroom, where
+// stockists, invoices and hand-entered sales the stockroom recorded, with a Where menu, a When menu and a search. A sale opens as a drawer (SaleStory.tsx), whose button leads to its order, or to the book in the stockroom, where
 // sales are changed. The stockroom stays the master count, so its sales are asked of it (stockroomBridge.ts).
 import { useEffect, useMemo, useState } from "react";
 import { ActionMenu, DataTable, EmptyState, ErrorState, LoadingState, PageActions, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 import { FilterTabs, ListCard, Photo } from "./riso/board";
 import { MoreMenu, NotesLine } from "./riso/calm";
 import { PlaceTag, SalesBoard } from "./SalesBoard";
+import { SaleStory } from "./SaleStory";
 import { usePhotoFinder } from "./productPhotos";
 import { shopDayKey } from "../lib/shopDay";
 import { getOrdersCached } from "./ordersCache";
@@ -35,6 +36,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
   const [orders, setOrders] = useState<any[] | null | "failed">(null);
   const [stockroom, setStockroom] = useState<StockroomState>("loading");
   const [tries, setTries] = useState(0);
+  const [picked, setPicked] = useState<SaleRow | null>(null);
   const since = useMemo(() => sinceFor(period), [period]);
 
   useEffect(() => {
@@ -93,10 +95,11 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     typeof stockroom === "object" && stockroom.partial && w("Some books' records in the stockroom are still loading, so a few sales may be missing."),
   ].filter(Boolean) as string[];
 
-  const open = (r: SaleRow) => {
+  const goTo = (r: SaleRow) => {
     if (r.orderId) onOpenOrder(r.orderId);
     else if (r.bookId) stockroomBridge.openBook("history", r.bookId);
   };
+  const open = (r: SaleRow) => setPicked(r);
   const takingsText = (t: FairDay["takings"]) => (t.length ? t.map((x) => money(x.amount, x.cur)).join(" + ") : money(0, SHOP_CURRENCY));
   const fairColumns = [
     { key: "date", header: "Day", render: (d: FairDay) => <span style={{ whiteSpace: "nowrap" }}>{day(d.date)}</span> },
@@ -170,6 +173,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
           <p className="rp-sr-more"><SecondaryButton onClick={() => setShown((n) => n + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, visible.length - shown)} more</SecondaryButton> <span>Showing {shown} of {visible.length}</span></p>
         )}
       </ListCard>
+      {picked && <SaleStory row={picked} rows={rows} order={picked.orderId && Array.isArray(orders) ? orders.find((o) => o.id === picked.orderId) : undefined} onClose={() => setPicked(null)} onOpen={() => goTo(picked)} />}
     </div>
   );
 }

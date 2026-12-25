@@ -77,3 +77,18 @@ describe("the money document pages", () => {
     expect(empty.textContent).toMatch(/bill/i);
   });
 });
+
+describe("what opens from a row", () => {
+  const press = async (page: HTMLElement, label: RegExp) => { await act(async () => { [...page.querySelectorAll("button")].find((b) => label.test(b.getAttribute("aria-label") || ""))!.click(); }); };
+  it("a repeating invoice opens its story, not the form", async () => {
+    const page = await draw(<RepeatingBoard initial={records} />);
+    await press(page, /repeating invoice for Fern Shop/);
+    expect(document.body.textContent).toContain("Invoices it made");
+    expect(document.body.textContent).toContain("No email address");
+  });
+  it("a quote with no answer for days offers a follow-up", async () => {
+    const page = await draw(<QuotesBoard initial={records} />);
+    await press(page, /Q-2026-001 for Corner Books/);
+    expect(document.body.textContent).toMatch(/days with no answer/);
+  });
+});

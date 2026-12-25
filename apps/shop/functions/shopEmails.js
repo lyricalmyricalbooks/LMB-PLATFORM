@@ -229,7 +229,7 @@ function shopEmails({
           res.status(out.status).json(out.json);
         } catch (err) {
           console.error("stockist note failed:", err);
-          res.status(500).json({ error: "The reminder could not be sent. Try again in a moment." });
+          res.status(500).json({ error: "The email could not be sent. Try again in a moment." });
         }
         return;
       }

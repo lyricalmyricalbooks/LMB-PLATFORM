@@ -87,7 +87,7 @@ export function stockroomSaleRows(sales: StockroomSale[]): SaleRow[] {
 
 /** The rows as the top of the page reads them (salesTrend.ts); a refunded order sold nothing. */
 export const trendSales = (rows: SaleRow[]): TrendSale[] => rows.filter((r) => !r.refunded)
-  .map((r) => ({ date: r.date, channel: channelWords(r.channel), amount: r.amount, cur: r.cur, lines: r.lines || [{ id: r.bookId || "", title: r.what, qty: r.qty }] }));
+  .map((r) => ({ date: r.date, channel: channelWords(r.channel), amount: r.amount, cur: r.cur, who: r.who, lines: r.lines || [{ id: r.bookId || "", title: r.what, qty: r.qty }] }));
 
 /** The stockroom's channel for sales rung up at the Fair till. */
 export const FAIR_CHANNEL = "Book Fair";

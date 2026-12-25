@@ -82,6 +82,7 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
             <ul className="ls-losses" aria-label="Parcels that cost more to post than was paid">{[...view.losses].sort((a, b) => b.gap - a.gap).slice(0, 3).map((l) => (
               <li key={l.num}><span>{hash(l.num)}{l.destination ? <small>{l.destination}</small> : null}</span><b>{fmt(l.gap, SHOP_CURRENCY)}</b></li>
             ))}</ul>
+            <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => { window.location.hash = "#settings/shipping"; }}>Change what you charge</SecondaryButton></div>
           </> : <p className="rp-btile-empty">Customers covered the postage on every parcel in the last {LOSS_WITHIN_DAYS} days.</p>}
         </BoardTile>
       </Board>
@@ -96,7 +97,7 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
             <tbody>{waiting.map((o) => (
               <tr key={o.key}>
                 <td className="ls-pic"><Photo src={photoOf({ title: o.titles[0] })} name={o.titles[0] || o.customer} /></td>
-                <td><span className="rp-row-name">{o.customer}</span><span className="rp-row-sub">{[o.num ? hash(o.num) : "", o.destination].filter(Boolean).join(", ")}</span></td>
+                <td>{o.shopOrderId ? <a className="rp-row-name" href={`#orders/${encodeURIComponent(o.shopOrderId)}`}>{o.customer}</a> : <span className="rp-row-name">{o.customer}</span>}<span className="rp-row-sub">{[o.num ? hash(o.num) : "", o.destination].filter(Boolean).join(", ")}</span></td>
                 <td className="rp-wide">{contents(o)}</td>
                 <td>{o.late ? <StatusBadge glyph={false} tone="danger">{ago(o.days)}</StatusBadge> : ago(o.days)}</td>
                 <td className="ls-acts">{o.shopOrderId ? <SecondaryButton size="sm" onClick={() => setLabelFor(o)}>Buy label</SecondaryButton> : null}</td>

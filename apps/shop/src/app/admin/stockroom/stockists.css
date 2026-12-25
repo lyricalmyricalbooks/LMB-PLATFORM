@@ -69,7 +69,7 @@
 .rp-skd { gap: 14px; }
 .rp-skd-card { display: grid; gap: 10px; padding: 16px; border-radius: var(--rp-radius-lg); background: var(--rp-surface-2); min-width: 0; }
 .rp-skd-about { gap: 8px; }
-.rp-skd-about > .rp-skd-btn { justify-self: start; }
+.rp-skd-about .rp-skd-btn { justify-self: start; }
 .rp-skd-facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .rp-skd-fact { padding: 5px 10px; border-radius: 999px; background: var(--rp-surface); font-size: var(--rp-text-sm); font-weight: 600; }
 .rp-skd-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -81,7 +81,9 @@
 :root .rp-dialog .rp-skd .rp-btn.rp-skd-btn:disabled { opacity: .45; }
 .rp-skd-book { display: grid; gap: 10px; padding: 12px; border-radius: var(--rp-radius-md); background: var(--rp-surface); }
 .rp-skd-book + .rp-skd-book { margin-top: 8px; }
-.rp-skd-book-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rp-skd-book-top { display: flex; gap: 12px; align-items: center; }
+.rp-skd-book-top > strong { flex: 1; min-width: 0; }
+.rp-skd-bars { display: grid; height: 160px; padding: 14px 16px 12px; border-radius: var(--rp-radius-md); background: var(--rp-surface); }
 .rp-skd-book-top strong { overflow-wrap: anywhere; }
 .rp-skd-nums { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .rp-skd-nums div { display: grid; gap: 2px; padding: 6px 8px; border-radius: var(--rp-radius-md); background: var(--rp-surface-2); }
@@ -101,3 +103,14 @@
   .rp-skd .rp-sk-row { flex-direction: column; align-items: stretch; }
   .rp-skd .rp-sk-row-end { justify-content: space-between; }
 }
+/* What this customer paid before, folded above the printed invoice. */
+.rp-inv-past { border-radius: var(--rp-radius-md); background: var(--rp-surface-2); padding: 12px 16px; }
+.rp-inv-past > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.rp-inv-past > summary::-webkit-details-marker { display: none; }
+.rp-inv-past > summary > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.rp-inv-past > summary > span:last-child > span { color: var(--rp-text-muted); font-size: 14px; }
+.rp-inv-past > ul { margin-top: 10px; }
+.rp-inv-past, .rp-dialog-body > .rp-pop-warn { margin-bottom: 14px; }
+.rp-inv-past { margin-top: 14px; }
+.rp-inv-past .rp-storylines > li { padding-block: 10px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-skd-about .rp-skd-btn:not(:hover) { border-color: transparent; background: var(--rp-surface); }
