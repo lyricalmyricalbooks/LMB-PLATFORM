@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
 import { createRequire } from "module";
+import { fileURLToPath } from "url";
 
 const require = createRequire(import.meta.url);
 const { shopHas, withoutFeatureEmails, FEATURE_EMAILS } = require("./featureGate");
 const { FEATURE_SWITCHES } = require("./shared/featureSwitches");
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readdirSync(here).filter((f) => f.endsWith(".js") && !f.endsWith(".test.js")).map((f) => fs.readFileSync(path.join(here, f), "utf8")).join("\n");
 const db = (data) => ({ collection: () => ({ doc: () => ({ get: async () => { if (data === null) throw new Error("offline"); return { exists: true, data: () => data }; } }) }) });
 
