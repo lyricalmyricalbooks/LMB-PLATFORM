@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "cart-tab-reminder",
   style: {
-    group: "cartDrawer", subsection: "Total & checkout button", subsectionAfter: "cartDrawerShowDeliveryNote", after: "cartDrawerEmptyPicksCount",
+    group: "cartDrawer", after: "cartDrawerEmptyPicksCount",
     fields: [
       { key: "cartTabReminder", label: "Tab reminder: when a shopper with books in the bag switches to another browser tab, the shop’s tab title reminds them (words: Text & labels › Cart)", kind: "toggle", defaultValue: false },
     ],

@@ -2,7 +2,7 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Repeat, type LucideIcon } from "lucide-react";
+import { Handshake, Repeat, Star, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { adminApi } from "./api";
 import { extrasData } from "./extrasApi";
@@ -10,7 +10,7 @@ import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();
@@ -31,11 +31,13 @@ function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeatu
 export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void }) {
   const [settings, setSettings] = useState<any>(undefined);
   const [busy, setBusy] = useState<ExtraId | null>(null);
-  // Shops approved for trade before there was a switch still get trade prices, so the switch says on until the owner chooses.
-  const [hadTrade, setHadTrade] = useState(false);
+  // Shops approved for trade, or points earned on bookings, before there was a switch: it says on until the owner chooses.
+  const [had, setHad] = useState<ExtraId[]>([]);
   useEffect(() => extrasData.watch(setSettings), []);
-  useEffect(() => { extrasData.leftover("trade").then(setHadTrade, () => {}); }, []);
-  const isOn = (id: ExtraId) => extraChoice(settings, id) ?? (id === "trade" && hadTrade);
+  useEffect(() => {
+    for (const id of ["trade", "points"] as const) extrasData.leftover(id).then((some) => { if (some) setHad((was) => [...was, id]); }, () => {});
+  }, []);
+  const isOn = (id: ExtraId) => extraChoice(settings, id) ?? had.includes(id);
   const set = async (feature: ExtraFeature, on: boolean) => {
     setBusy(feature.id);
     try {

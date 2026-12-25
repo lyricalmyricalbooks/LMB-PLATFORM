@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { insertAfter, orderFeatures, withFeatureCopy, withFeatureRegions, withFeatureStyle, withFeatureSubsections, type StorefrontFeature } from "./featureKit";
+import { insertAfter, orderFeatures, withFeatureCopy, withFeatureRegions, withFeatureStyle, type StorefrontFeature } from "./featureKit";
 import { STOREFRONT_FEATURES } from "./registry";
 import { STYLE_GROUPS } from "../../../admin/studio/styleSchema";
-import { STYLE_SUBSECTIONS } from "../../../admin/studio/settingsMap";
+import { STYLE_TOPICS } from "../../../admin/studio/styleTopics";
+import { keysOf } from "../../../admin/studio/topicSpec";
 import { COPY_SCHEMA } from "../storeCopy";
 import { REGION_GROUPS } from "../storefrontRegions";
 
 const toggle = (key: string) => ({ key, label: key, kind: "toggle" as const, defaultValue: false });
 const feature: StorefrontFeature = {
   id: "demo",
-  style: { group: "g", after: "a", subsection: "Extras", subsectionAfter: "a", fields: [toggle("x")] },
+  style: { group: "g", after: "a", fields: [toggle("x")] },
   copy: { group: "Words", fields: [{ key: "xWord", label: "X", default: "X" }] },
   regions: { group: "r", after: "one", files: ["features/site/extras/demo/Demo.tsx"], fields: [{ id: "xRegion", label: "X" }] },
 };
@@ -30,7 +31,6 @@ describe("featureKit", () => {
     const regions = withFeatureRegions([{ id: "r", files: ["a.tsx"], regions: [{ id: "one", label: "1" }, { id: "two", label: "2" }] }], [feature]);
     expect(regions[0].regions.map(r => r.id)).toEqual(["one", "xRegion", "two"]);
     expect(regions[0].files).toEqual(["a.tsx", "features/site/extras/demo/Demo.tsx"]);
-    expect(withFeatureSubsections({ g: [{ title: "Extras", keys: ["a", "b"] }] }, [feature]).g[0].keys).toEqual(["a", "x", "b"]);
   });
   it("applies a feature after the feature whose entry it is placed after, else in folder order", () => {
     const a: StorefrontFeature = { id: "a", style: { group: "g", after: "z1", fields: [toggle("a1")] } };
@@ -41,9 +41,8 @@ describe("featureKit", () => {
     const loop: StorefrontFeature = { id: "y", style: { group: "g", after: "a1", fields: [toggle("y1")] } };
     expect(() => orderFeatures([a, { ...z, style: { ...z.style!, after: "y1" } }, loop])).toThrow(/placed after each other/);
   });
-  it("refuses a group or sub-section that doesn't exist", () => {
+  it("refuses a group that doesn't exist", () => {
     expect(() => withFeatureStyle([{ id: "other", fields: [] }], [feature])).toThrow(/no group "g"/);
-    expect(() => withFeatureSubsections({ g: [] }, [feature])).toThrow(/no "Extras"/);
   });
 });
 
@@ -65,11 +64,11 @@ describe("every extras folder", () => {
     const styleKeys = STYLE_GROUPS.flatMap(g => g.fields.map(f => f.key));
     const copyKeys = COPY_SCHEMA.flatMap(g => g.fields.map(f => f.key));
     const regionIds = REGION_GROUPS.flatMap(g => g.regions.map(r => r.id));
-    const subKeys = Object.values(STYLE_SUBSECTIONS).flatMap(s => s.flatMap(x => x.keys));
+    const subKeys = Object.values(STYLE_TOPICS).flatMap(s => s.flatMap(keysOf));
     for (const f of STOREFRONT_FEATURES) {
       for (const { key } of f.style?.fields || []) {
         expect(styleKeys.filter(k => k === key), key).toHaveLength(1);
-        if (f.style?.subsection) expect(subKeys.filter(k => k === key), key).toHaveLength(1);
+        expect(subKeys.filter(k => k === key), `${key} needs a line in styleTopics.ts`).toHaveLength(1);
       }
       for (const { key } of f.copy?.fields || []) expect(copyKeys.filter(k => k === key), key).toHaveLength(1);
       for (const { id } of f.regions?.fields || []) expect(regionIds.filter(r => r === id), id).toHaveLength(1);

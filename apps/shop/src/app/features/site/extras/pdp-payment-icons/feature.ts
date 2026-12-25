@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-payment-icons",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpReleaseCountdownWithin", after: "pdpDescriptionFoldLines",
+    group: "productPage", after: "pdpDescriptionFoldLines",
     fields: [
       { key: "showPdpPaymentIcons", label: "Payment icons under the buy buttons (the same card and wallet logos as the footer — pick them in Style › Payment icons; hidden while the book can't be bought; read-aloud words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],

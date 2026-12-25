@@ -252,8 +252,9 @@ async function wordsOnPhotos(starter) {
           for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
           scrollTo(0, 0);
         });
-        // Every picture drawn, and done fading in, before it is measured.
-        await page.evaluate(() => Promise.race([Promise.all([...document.images].filter((i) => i.currentSrc).map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 5000))]));
+        // Every picture drawn, and done fading in, before it is measured. The scroll above can pass a picture lower down so
+        // quickly on a busy machine that it never starts loading, and its words were then measured against an empty box.
+        await page.evaluate(() => Promise.race([Promise.all([...document.images].map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })), new Promise((r) => setTimeout(r, 15000))]));
         await page.waitForTimeout(900);
         const words = await page.evaluate(() => {
           const pictures = [...document.querySelectorAll("main img, main video")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 40 && r.height > 40);

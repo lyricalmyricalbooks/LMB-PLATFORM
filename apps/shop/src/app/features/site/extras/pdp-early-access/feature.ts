@@ -5,7 +5,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-early-access",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showPdpLaunchCountdown", after: "showPdpLaunchCountdown",
+    group: "productPage", after: "showPdpLaunchCountdown",
     fields: [
       { key: "showPdpEarlyAccess", label: "Early access box (“You're in early” above Add to bag, for the people you let in before a launch; choose them in Products › Launches; words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
       { key: "pdpEarlyBg", label: "Early access box: background", kind: "color" },

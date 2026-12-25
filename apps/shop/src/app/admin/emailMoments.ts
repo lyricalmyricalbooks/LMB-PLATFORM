@@ -1,6 +1,7 @@
 // Settings › Emails: each customer email under the moment it goes out, with one line saying when (redesign, 23 December 2026).
 import { cartOffer, cartWaitHours, isCartReminder, offerWords, type CartOffer } from "../../shared/cartReminders";
 import { welcomeChoice, welcomeWords, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
+import type { BirthdaySettings } from "../../shared/birthdayTreat";
 import { MONEY_SIGN } from "./moneySign";
 import type { TemplateId } from "./emailTemplateChecks";
 
@@ -44,6 +45,7 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
   { title: "Any time", emails: [
     { id: "customer_welcome", label: "Welcome", when: "When someone makes an account" },
     { id: "contact_reply", label: "Message received", when: "When they write to you" },
+    { id: "birthday_treat", label: "A birthday treat", when: "The week of their birthday" },
     { id: "gift_card", label: "Gift card", when: "When someone is given one" },
   ] },
 ];
@@ -66,6 +68,7 @@ export function whenLine(id: string, saved: { delayHours?: number; delayDays?: n
     return `${hoursWords(cartWaitHours(id, saved))} after they leave${offer ? `, with ${offer.type === "freeship" ? "free shipping" : offerWords(offer, MONEY_SIGN)}` : ""}`;
   }
   if (id === "welcome_offer") return `${emailLine(id).when}, with ${welcomeWords(welcomeChoice(saved as WelcomeOfferSettings).offer, MONEY_SIGN)}`;
+  if (id === "birthday_treat") return (saved as BirthdaySettings).send === "day" ? "On their birthday" : "The Monday of their birthday week";
   if (id === "first_hello") return `${pickLabel(HELLO_WAITS, saved.delayDays, 2)} after their first order`;
   if (id === "missed_you") return `Once, after ${pickLabel(MISSED_WAITS, saved.afterDays, 90)} without an order`;
   if (id === "still_thinking") return `${DELAY_WORDS[saved.delayHours || 24] || "1 day"} after they looked at something`;
