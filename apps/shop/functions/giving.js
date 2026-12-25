@@ -39,6 +39,7 @@
 const crypto = require("crypto");
 const { cleanGivingSettings, startingGivingSettings, giftAmountProblem, giftCharge, cleanGiver, centsOf, MIN_GIFT_MINOR, MAX_GIFT_MINOR, GIVING_MESSAGES } = require("./shared/givingRules");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { cleanFundraiser, fundraiserState, publicFundraiser, wallWith, wallWithout, rewardProblem, rewardsWithTaken, cleanShipTo } = require("./shared/fundraiserRules");
 const { dayOf: shopDayOf } = require("./shared/bookingTimes");
@@ -205,12 +206,15 @@ function givingActions({
   const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
   /** Both switches: the platform lets this shop take gifts, and the owner turned it on. */
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("giving");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "giving")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("giving");
   }
   async function readSettings() {
     const snap = await settingsRef().get().catch(() => null);
@@ -218,7 +222,7 @@ function givingActions({
   }
   /** Whether checkout may take a tip now: both switches on and the owner asks for tips. Read on every pricing. */
   async function tipsTaken() {
-    if (!(await featureOn())) return false;
+    if (!(await featureOn({ forNew: true }))) return false;
     return (await readSettings()).checkoutTip === true;
   }
   async function standalone() {
@@ -664,7 +668,7 @@ function givingActions({
         }
         return res.status(200).json({ pledge: publicPledge(id, p) });
       }
-      if (!(await featureOn())) return res.status(200).json({ on: false });
+      if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
       const settings = await readSettings();
       if (action === "givingInfo") {
         const { checkout } = await standalone();

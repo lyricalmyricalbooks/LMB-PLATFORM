@@ -25,9 +25,13 @@ import { PhotoToneDefs } from "./PhotoToneDefs";
 import { layerDesign } from "./designModel";
 import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare";
 import { productHref } from "../../lib/productHref";
+import { NotFoundContent } from "./NotFoundPage";
+import { featureOn } from "../../../shared/featureSwitches";
 
 /** The wishlist, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function WishlistPage() {
+  const { settings } = useSiteData();
+  if (!featureOn(settings, "wishlist")) return <StoreChrome surface="page404"><NotFoundContent design={settings?.design} /></StoreChrome>;
   return <StoreChrome surface="wishlistPage"><WishlistContent /></StoreChrome>;
 }
 

@@ -1,177 +1,278 @@
-// Features & flags (Platform › Features & flags): each feature's rollout and the emergency switches. The choices live in
-// platformState and take effect where services/featureRollout.js is read (its test lists every reader).
+// What shops get › Features (24 December 2026): one switch for every feature, and the emergency switches. The features
+// are listed in control-room/features.js; who has each is saved in platformState and read by
+// services/featureRollout.js.
 //
-// Bookings and Ways to sell have a switch in each shop's own folder (platform/features, bookingsBeta.js and
-// waysBeta.js). A rollout change turns them on there for every shop it now covers, and the shop maker does the same for
-// each new shop (`applyToNewShop`). Narrowing a rollout turns off only the shops a rollout turned on (kept in the record
-// as `applied`), so a shop turned on by hand (Shops › a shop) or by its owner (a Services shop) keeps it.
-import { ControlError, adminOf } from "./controlRoom.js";
+// A choice reaches a shop in one of four ways (a feature's `how`):
+//   desk  Bookings and the six ways keep a switch in the shop's own folder. The desks (bookingsBeta.js, waysBeta.js)
+//         flip it, and the registry row says what is true, so the page never shows a hope.
+//   ask   the platform is asked when the shop calls. Nothing is written.
+//   list  the shop is told the ids that are off for it: platform/features { off, kept } for its server and admin,
+//         settings/website.featuresOff for its pages, and `featuresOff` on its registry row for this page.
+//   own   a setting of the platform's own (platformControls.js), like open sign-up.
+//
+// Turning something off never deletes anything, and what customers already have is looked after (lookedAfter.js).
+import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
-import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, FLAG_SCOPES, RING_RECORD, inScope, pausedIn, scopeOf } from "../services/featureRollout.js";
-import { WAYS } from "../shared/ways/ways.js";
+import { FEATURES_DOC } from "./bookingsBeta.js";
+import { stillThere } from "./lookedAfter.js";
+import { PLANS } from "../setup/steps.js";
+import { FEATURES, LISTED_FEATURES, SHOP_FEATURES, featureOf, flagIdOf } from "./features.js";
+import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FIRST_FEW, FLAG_RECORD, FLAG_SCOPES, RING_RECORD, earlyRings, exceptOf, hasFlag, inScope, pausedIn, scopeOf } from "../services/featureRollout.js";
 
 export { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, FLAG_SCOPES };
 
-/** The flags that switch something on in each shop's own folder, rather than being asked when the shop calls. */
-export const SHOP_SWITCH_FLAGS = Object.freeze(["bookings", "ways-to-sell"]);
+const SHOPS_AT_ONCE = 8;
+/** "Refer a shop" is a setting of the platform's own, but its page is in each shop's admin, so shops are told of it too. */
+const OWN_LISTED = "refer";
 
-const live = (rows) => rows.filter((r) => r && r.status === "live" && r.closing?.stage !== "deleted");
+const isLive = (row) => Boolean(row) && row.status === "live" && row.closing?.stage !== "deleted";
+const hasWebsite = (row) => (PLANS[row.plan] ?? { shop: true }).shop === true;
+const nameOf = (row) => row.pressName ?? row.shopId;
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const nested = (values, path) => path.split(".").reduce((at, key) => at?.[key], values);
 
-/** Shops using each feature now, from the registry row alone. */
-function countAdopted(id, rows = []) {
-  const shops = live(rows).filter((r) => r.testShop !== true);
-  if (id === "bookings") return shops.filter((r) => r.bookingsBeta === true).length;
-  if (id === "ways-to-sell") return shops.filter((r) => Array.isArray(r.waysBeta) && r.waysBeta.length > 0).length;
-  if (id === "bank-feed") return shops.filter((r) => r.bankFeed?.on === true).length;
-  if (id === "receipt-mail") return shops.filter((r) => r.receiptMail?.on === true).length;
-  if (id === "custom-domains") return shops.filter((r) => Array.isArray(r.domains) && r.domains.some((d) => d && !d.free)).length;
-  return 0;
-}
-
-/** Reads every flag and switch with its saved choice, how many shops the rollout covers and how many use it. */
-export async function readFeatureFlags(platformState, rows = []) {
-  const saved = (platformState ? await platformState.get(FLAG_RECORD) : null) ?? {};
-  const rings = (platformState ? await platformState.get(RING_RECORD) : null)?.shops ?? {};
-  return {
-    flags: DEFAULT_FLAGS.map((f) => {
-      const scope = scopeOf(saved, f.id);
-      const override = saved.flags?.[f.id];
-      return {
-        ...f,
-        scope,
-        updatedAt: override?.at ?? null,
-        updatedBy: override?.by ?? null,
-        inRollout: live(rows).filter((r) => inScope(scope, r, rings)).length,
-        adoptedCount: countAdopted(f.id, rows),
-        ...(override?.lastApply ? { lastApply: override.lastApply } : {}),
-      };
-    }),
-    killSwitches: DEFAULT_KILL_SWITCHES.map((k) => {
-      const override = saved.killSwitches?.[k.id];
-      return { ...k, paused: pausedIn(saved, k.id), updatedAt: override?.at ?? null, updatedBy: override?.by ?? null };
-    }),
-  };
-}
-
-/** Saves a flag's rollout or an emergency switch. Returns the saved record. */
-export async function updateFeatureFlag(platformState, { id, scope, paused, by, at, applied, lastApply }) {
-  if (!platformState) throw new ControlError(503, "Platform state isn't set up here.");
-  const flag = DEFAULT_FLAGS.find((f) => f.id === id);
-  const kill = DEFAULT_KILL_SWITCHES.find((k) => k.id === id);
-  if (!flag && !kill) throw new ControlError(404, "There's no flag or switch with that id.");
-  const saved = (await platformState.get(FLAG_RECORD)) ?? {};
-  const next = { flags: { ...(saved.flags ?? {}) }, killSwitches: { ...(saved.killSwitches ?? {}) } };
-  if (flag) {
-    if (!FLAG_SCOPES.includes(scope)) throw new ControlError(400, "Pick off, test, canary or all.");
-    const before = saved.flags?.[id] ?? {};
-    next.flags[id] = { ...before, scope, by: by ?? null, at, ...(applied ? { applied } : {}), ...(lastApply ? { lastApply } : {}) };
-  } else {
-    if (typeof paused !== "boolean") throw new ControlError(400, "Say whether it should be paused (true or false).");
-    next.killSwitches[id] = { paused, by: by ?? null, at };
-  }
-  await platformState.set(FLAG_RECORD, next);
-  return next;
+/** The first few shops to join, oldest first. A shop stays one of them for as long as it is live. */
+export function firstFewOf(saved, rows) {
+  const real = rows.filter((row) => row.testShop !== true);
+  const kept = (saved?.firstFew ?? []).filter((id) => real.some((row) => row.shopId === id));
+  const joined = (row) => String(row.liveAt ?? row.createdAt ?? "9999");
+  const next = real.filter((row) => !kept.includes(row.shopId)).sort((a, b) => joined(a).localeCompare(joined(b)) || a.shopId.localeCompare(b.shopId));
+  return [...kept, ...next.map((row) => row.shopId)].slice(0, FIRST_FEW);
 }
 
 /**
- * The desk behind the page. `bookings` and `ways` are the per-shop desks (bookingsBeta.js, waysBeta.js); `rollout`
- * is the live reader (services/featureRollout.js), told to forget after each change.
+ * `bookings` and `ways` are the per-shop desks; `controls` saves the platform's own settings and `settings()` reads
+ * them; `rollout` is the live reader (services/featureRollout.js), told to forget after each change.
  */
-export function createFlagDesk({ admins, platformState, registry, activity = null, bookings = null, ways = null, rollout = null, wayList = WAYS, now = () => new Date() }) {
+export function createFlagDesk({ admins, platformState, registry, shopData = null, activity = null, bookings = null, ways = null, controls = null, settings = async () => ({}), rollout = null, now = () => new Date() }) {
   const at = () => now().toISOString();
-  const builtWays = wayList.filter((w) => w.built === true).map((w) => w.id);
 
-  /** Turns the feature on (or off) in one shop's folder. `claims` for a person, null for the shop maker. */
-  async function switchShop(id, shopId, on, { claims = null, by }) {
-    if (id === "bookings") {
-      if (!bookings) throw new ControlError(503, "Bookings isn't connected here.");
-      return claims ? bookings.set(claims, { shopId, on }) : bookings.apply({ shopId, on, by });
-    }
-    if (!ways) throw new ControlError(503, "Ways to sell isn't connected here.");
-    const results = [];
-    for (const way of builtWays) {
-      if (claims) results.push(await ways.set(claims, { shopId, way, on }));
-      else if (typeof ways.apply === "function") results.push(await ways.apply({ shopId, way, on, by }));
-    }
-    return { shopId, on, changed: results.some((r) => r?.changed) };
+  async function read() {
+    if (!platformState) throw new ControlError(503, "Platform state isn't set up here.");
+    const [saved, rings, rows, own] = await Promise.all([platformState.get(FLAG_RECORD), platformState.get(RING_RECORD), registry.listShops(), settings()]);
+    const shops = rows.filter(isLive);
+    const withFew = { ...(saved ?? {}), firstFew: firstFewOf(saved, shops) };
+    return { saved: withFew, rings: earlyRings(withFew, rings?.shops ?? {}), rows: shops, own: own ?? {} };
   }
 
-  /** Brings every live shop in line with flag `id`'s new rollout. Returns what was turned on and off, and problems. */
-  async function apply(claims, id, scope, before, by) {
-    const rows = live(await registry.listShops());
-    const rings = (await platformState.get(RING_RECORD))?.shops ?? {};
-    const appliedBefore = new Set(Array.isArray(before?.applied) ? before.applied : []);
-    const applied = new Set(appliedBefore);
-    const turnedOn = [], turnedOff = [], problems = [];
-    for (const row of rows) {
-      const want = inScope(scope, row, rings);
-      if (!want && !appliedBefore.has(row.shopId)) continue;
+  /** Whether a shop could have this feature at all: Bookings and the ways need a website. */
+  const canHave = (feature, row) => feature.how !== "desk" || hasWebsite(row);
+  /** Whether a desk feature is on in this shop now, from its registry row. */
+  const deskHas = (feature, row) => (feature.id === "bookings" ? row.bookingsBeta === true : Array.isArray(row.waysBeta) && row.waysBeta.includes(feature.id));
+
+  /** One feature's choice as it is now. A desk feature's shop-by-shop choices are read from the shops themselves. */
+  function choiceOf(feature, { saved, rings, rows }) {
+    const id = flagIdOf(feature);
+    const scope = scopeOf(saved, id);
+    if (feature.how !== "desk") return { scope, except: { ...exceptOf(saved, id) } };
+    const except = {};
+    for (const row of rows) if (canHave(feature, row) && deskHas(feature, row) !== inScope(scope, row, rings)) except[row.shopId] = deskHas(feature, row);
+    return { scope, except };
+  }
+
+  /** The ids that are off for one shop, in the list's order. */
+  function offFor(row, { saved, rings, own }) {
+    const off = LISTED_FEATURES.filter((x) => !hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
+    return own.referrals?.on === false ? [...off, OWN_LISTED] : off;
+  }
+
+  function overview(state, more = {}) {
+    const { saved, rings, rows, own } = state;
+    return {
+      features: FEATURES.map((x) => {
+        if (x.how === "own") return { id: x.id, on: nested(own, x.setting) === true };
+        const { scope, except } = choiceOf(x, state);
+        return { id: x.id, scope, except };
+      }),
+      shops: rows.map((row) => ({ shopId: row.shopId, name: nameOf(row), testShop: row.testShop === true, first: inScope("canary", row, rings), website: hasWebsite(row) }))
+        .sort((a, b) => a.testShop - b.testShop || a.name.localeCompare(b.name)),
+      // Shops that haven't been told of the latest choices yet: their records couldn't be reached.
+      behind: rows.filter((row) => !same(offFor(row, state), row.featuresOff ?? [])).map((row) => ({ shopId: row.shopId, name: nameOf(row) })),
+      last: saved.last ? { id: saved.last.id, change: saved.last.change, at: saved.last.at, by: saved.last.by } : null,
+      killSwitches: DEFAULT_KILL_SWITCHES.map((k) => ({ ...k, paused: pausedIn(saved, k.id), updatedAt: saved.killSwitches?.[k.id]?.at ?? null, updatedBy: saved.killSwitches?.[k.id]?.by ?? null })),
+      ...more,
+    };
+  }
+
+  /** Brings the shops' own switches in line with a desk feature's choice. */
+  async function applyDesk(claims, feature, choice, { rings, rows }) {
+    const desk = feature.id === "bookings" ? bookings : ways;
+    if (!desk) throw new ControlError(503, `${feature.name} isn't connected here.`);
+    const problems = [];
+    await eachInTurn(rows.filter((row) => canHave(feature, row)), SHOPS_AT_ONCE, async (row) => {
+      const on = choice.except[row.shopId] ?? inScope(choice.scope, row, rings);
+      if (on === deskHas(feature, row)) return;
       try {
-        const out = await switchShop(id, row.shopId, want, { claims, by });
-        // Only a shop the rollout itself switched on is the rollout's to switch off later.
-        if (want) { if (out?.changed) { applied.add(row.shopId); turnedOn.push(row.shopId); } }
-        else { applied.delete(row.shopId); if (out?.changed) turnedOff.push(row.shopId); }
+        await desk.set(claims, { shopId: row.shopId, on, ...(feature.id === "bookings" ? {} : { way: feature.id }) });
       } catch (failure) {
-        problems.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, problem: failure.message });
+        problems.push({ shopId: row.shopId, name: nameOf(row), problem: failure.message });
       }
+    });
+    return problems;
+  }
+
+  /** Tells one shop which features are off for it. Writes nothing when it already knows. */
+  async function tell(row, state) {
+    const off = offFor(row, state);
+    if (same(off, row.featuresOff ?? [])) return false;
+    if (!shopData?.set) throw new Error("The shop's own records can't be reached from here.");
+    const kept = [];
+    for (const id of off) if (featureOf(id).keeps && (await stillThere(shopData, row.shopId, id))) kept.push(id);
+    await shopData.set(row.shopId, FEATURES_DOC, { off, kept }, { fields: ["off", "kept"] });
+    if (hasWebsite(row)) await shopData.set(row.shopId, "settings/website", { featuresOff: off }, { fields: ["featuresOff"] });
+    // Last, so a shop that couldn't be told all of it is tried again.
+    await registry.updateShop(row.shopId, { featuresOff: off });
+    return true;
+  }
+
+  async function tellAll(state) {
+    const problems = [];
+    await eachInTurn(state.rows, SHOPS_AT_ONCE, async (row) => {
+      try { await tell(row, state); } catch (failure) { problems.push({ shopId: row.shopId, name: nameOf(row), problem: failure.message }); }
+    });
+    return problems;
+  }
+
+  const save = (saved) => platformState.set(FLAG_RECORD, saved);
+
+  /** Only the shops that differ from the rollout need a line of their own. */
+  const tidy = ({ scope, except }, { rings, rows }) => ({
+    scope,
+    except: Object.fromEntries(Object.entries(except).filter(([shopId, on]) => {
+      const row = rows.find((r) => r.shopId === shopId);
+      return row && on !== inScope(scope, row, rings);
+    })),
+  });
+
+  /** The choice a request asks for, from the one there is now. */
+  function wanted(feature, { scope, shopId, on }, state) {
+    const id = flagIdOf(feature);
+    const now_ = choiceOf(feature, state);
+    if (shopId !== undefined) {
+      const row = state.rows.find((r) => r.shopId === shopId);
+      if (!row) throw new ControlError(404, "There's no live shop with that id.");
+      if (typeof on !== "boolean") throw new ControlError(400, "Say whether it should be on or off.");
+      if (on && !canHave(feature, row)) throw new ControlError(409, "This shop's plan has no website, so it can't have this.");
+      return { choice: { ...now_, except: { ...now_.except, [shopId]: on } }, change: { shopId, name: nameOf(row), on } };
     }
-    return { applied: [...applied].sort(), turnedOn, turnedOff, problems };
+    if (scope === undefined && on === true) {
+      // On again: whoever had it before it went off, else every shop.
+      const was = state.saved.flags?.[id]?.was;
+      const choice = was ? { scope: was.scope, except: { ...was.except } } : { scope: "all", except: {} };
+      return { choice, change: { scope: choice.scope, on: true } };
+    }
+    const next = scope === undefined && on === false ? "off" : scope;
+    if (!FLAG_SCOPES.includes(next)) throw new ControlError(400, "Pick off, test, canary or all.");
+    if (next === "off") return { choice: { scope: "off", except: {} }, change: { scope: "off", on: false } };
+    // Choices made shop by shop stay. So does a shop that turned Bookings on for itself; one that simply never had the
+    // feature is not a choice, so a wider rollout reaches it.
+    const chosen = exceptOf(state.saved, id);
+    const except = Object.fromEntries(Object.entries(now_.except).filter(([shop, has]) => has || chosen[shop] === false));
+    return { choice: { scope: next, except }, change: { scope: next } };
+  }
+
+  /** Makes a feature's choice so, tells the shops, and remembers what it was. */
+  async function choose(claims, by, feature, choice, change, state) {
+    const id = flagIdOf(feature);
+    const stamp = at();
+    const before = choiceOf(feature, state);
+    const next = tidy(choice, state);
+    const isOff = (c) => c.scope === "off" && !Object.values(c.except).some(Boolean);
+    const saved = {
+      ...state.saved,
+      flags: { ...(state.saved.flags ?? {}), [id]: { ...next, by, at: stamp, ...(isOff(next) ? { was: isOff(before) ? state.saved.flags?.[id]?.was ?? null : before } : {}) } },
+      last: { id: feature.id, change, at: stamp, by, before },
+    };
+    await save(saved);
+    const problems = feature.how === "desk" ? await applyDesk(claims, feature, next, state) : [];
+    return { saved, problems };
+  }
+
+  /** One of the platform's own settings. platformControls.js has the last word, such as Launch before open sign-up. */
+  async function chooseOwn(claims, by, feature, on, state) {
+    if (typeof on !== "boolean") throw new ControlError(400, "Say whether it should be on or off.");
+    if (!controls) throw new ControlError(503, "The platform's own settings aren't connected here.");
+    const before = { on: nested(state.own, feature.setting) === true };
+    await controls.saveSettings(claims, { values: { [feature.setting]: on } });
+    const saved = { ...state.saved, last: { id: feature.id, change: { on }, at: at(), by, before } };
+    await save(saved);
+    return { saved, problems: [] };
   }
 
   return {
+    /** Every feature with who has it, the live shops, the last change and the emergency switches. */
     async flags(claims) {
       adminOf(claims, admins, now().getTime());
-      return readFeatureFlags(platformState, await registry.listShops());
-    },
-
-    /** Changes a rollout (then brings the shops in line) or an emergency switch. Logged in the activity log. */
-    async setFlag(claims, { id, scope, paused } = {}) {
-      const by = adminOf(claims, admins, now().getTime());
-      const stamp = at();
-      const saved = (await platformState?.get(FLAG_RECORD)) ?? {};
-      let result = null;
-      await updateFeatureFlag(platformState, { id, scope, paused, by, at: stamp });
-      if (SHOP_SWITCH_FLAGS.includes(id)) {
-        result = await apply(claims, id, scope, saved.flags?.[id], by);
-        const lastApply = { at: stamp, on: result.turnedOn.length, off: result.turnedOff.length, problems: result.problems.length };
-        await updateFeatureFlag(platformState, { id, scope, by, at: stamp, applied: result.applied, lastApply });
-      }
-      rollout?.forget();
-      if (activity) await activity.record(activityEntry({ at: stamp, by, what: "flag-changed", detail: { id, scope: scope ?? null, paused: paused ?? null, ...(result ? { on: result.turnedOn.length, off: result.turnedOff.length, problems: result.problems.length } : {}) } }));
-      return { id, ...(scope !== undefined ? { scope } : {}), ...(paused !== undefined ? { paused } : {}), ...(result ? { turnedOn: result.turnedOn, turnedOff: result.turnedOff, problems: result.problems } : {}), ...(await readFeatureFlags(platformState, await registry.listShops())) };
+      return overview(await read());
     },
 
     /**
-     * A shop the shop maker just finished: switch on each per-shop flag whose rollout covers it, and remember that the
-     * rollout did it. Never turns anything off. Safe to repeat. Problems are returned, never thrown.
+     * One change: { id, scope } who has it; { id, on } off for everyone, or back to whoever had it; { id, shopId, on }
+     * one shop; { undo: true } the last change; { again: true } shops not told yet; { id, paused } an emergency switch.
+     * Answers with the whole page as it now is, and any shop that couldn't be told.
      */
-    async applyToNewShop(shopId) {
-      const row = await registry.getShop(shopId);
-      if (!row || row.status !== "live") return { shopId, turnedOn: [], problems: [] };
-      const saved = (await platformState.get(FLAG_RECORD)) ?? {};
-      const rings = (await platformState.get(RING_RECORD))?.shops ?? {};
-      const turnedOn = [], problems = [];
-      for (const id of SHOP_SWITCH_FLAGS) {
-        if (!inScope(scopeOf(saved, id), row, rings)) continue;
-        try {
-          const out = await switchShop(id, shopId, true, { by: "rollout" });
-          if (!out?.changed) continue;
-          turnedOn.push(id);
-          const fresh = (await platformState.get(FLAG_RECORD)) ?? {};
-          const entry = fresh.flags?.[id] ?? { scope: scopeOf(fresh, id) };
-          const applied = [...new Set([...(entry.applied ?? []), shopId])].sort();
-          await platformState.set(FLAG_RECORD, { ...fresh, flags: { ...(fresh.flags ?? {}), [id]: { ...entry, applied } } });
-        } catch (failure) {
-          problems.push({ id, problem: failure.message });
+    async setFlag(claims, ask = {}) {
+      const by = adminOf(claims, admins, now().getTime());
+      const state = await read();
+      const { id, scope, shopId, on, paused, undo, again } = ask;
+      let feature = null, change = null, problems = [];
+      if (DEFAULT_KILL_SWITCHES.some((k) => k.id === id)) {
+        if (typeof paused !== "boolean") throw new ControlError(400, "Say whether it should be paused (true or false).");
+        await save({ ...state.saved, killSwitches: { ...(state.saved.killSwitches ?? {}), [id]: { paused, by, at: at() } } });
+      } else if (again !== true) {
+        const last = state.saved.last;
+        if (undo === true && !last) throw new ControlError(409, "There's nothing to undo.");
+        feature = featureOf(undo === true ? last.id : id);
+        if (!feature) throw new ControlError(404, "There's no feature with that id.");
+        if (feature.how === "own") {
+          change = { on: undo === true ? last.before.on : on };
+          ({ problems } = await chooseOwn(claims, by, feature, change.on, state));
+        } else {
+          const { choice, change: said } = undo === true ? { choice: last.before, change: { undo: true, scope: last.before.scope } } : wanted(feature, { scope, shopId, on }, state);
+          change = said;
+          ({ problems } = await choose(claims, by, feature, choice, change, state));
         }
       }
+      rollout?.forget();
+      const told = await tellAll(await read());
+      problems = [...problems, ...told.filter((t) => !problems.some((p) => p.shopId === t.shopId))];
+      if (activity && again !== true) await activity.record(activityEntry({ at: at(), by, what: "flag-changed", shopId: change?.shopId ?? null, detail: { id: feature?.id ?? id, name: feature?.name ?? null, ...(change ?? { paused }), problems: problems.length } }));
+      return overview(await read(), { problems });
+    },
+
+    /**
+     * A shop the shop maker just finished: the features kept in its own folder are put as the page says, and it is told
+     * what is off. Making a Services shop turns Bookings on by itself, which only "Nobody" overrides. Safe to repeat.
+     * Problems are returned, never thrown.
+     */
+    async applyToNewShop(shopId) {
+      const state = await read();
+      const row = state.rows.find((r) => r.shopId === shopId);
+      if (!row) return { shopId, turnedOn: [], problems: [] };
+      if (!same(state.saved.firstFew, (await platformState.get(FLAG_RECORD))?.firstFew)) await save(state.saved);
+      const turnedOn = [], problems = [];
+      for (const feature of SHOP_FEATURES.filter((x) => x.how === "desk" && canHave(x, row))) {
+        const scope = scopeOf(state.saved, flagIdOf(feature));
+        const wants = exceptOf(state.saved, flagIdOf(feature))[shopId] ?? inScope(scope, row, state.rings);
+        const has = deskHas(feature, row);
+        if (wants === has || (has && scope !== "off")) continue;
+        try {
+          const desk = feature.id === "bookings" ? bookings : ways;
+          await desk.apply({ shopId, on: wants, by: "rollout", ...(feature.id === "bookings" ? {} : { way: feature.id }) });
+          if (wants) turnedOn.push(feature.id);
+        } catch (failure) {
+          problems.push({ id: feature.id, problem: failure.message });
+        }
+      }
+      rollout?.forget();
+      try { await tell((await registry.getShop(shopId)) ?? row, state); } catch (failure) { problems.push({ id: "features", problem: failure.message }); }
       return { shopId, turnedOn, problems };
     },
   };
 }
 
-//   GET  /api/control/flags: every rollout and emergency switch
-//   POST /api/control/flags/set { id, scope } | { id, paused }: change one (a rollout also switches the shops it covers)
+//   GET  /api/control/flags: every feature, the shops, the last change and the emergency switches
+//   POST /api/control/flags/set: one change (setFlag above lists what it takes)
 export function flagRoutes(desk) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return {

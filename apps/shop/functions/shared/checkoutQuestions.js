@@ -159,10 +159,11 @@ function orderAnswers(order) {
     }).slice(0, exports.MAX_QUESTIONS);
 }
 /** An answer in words: "Friday, January 8", "Yes", or what was typed. */
-function answerWords(answer, french = false) {
+function answerWords(answer, language = "en") {
+    const lang = language === true ? "fr" : language || "en";
     if (answer.kind === "yes")
-        return answer.value === "yes" ? (french ? "Oui" : "Yes") : (french ? "Non" : "No");
+        return ({ fr: ["Oui", "Non"], es: ["Sí", "No"], de: ["Ja", "Nein"] }[lang] || ["Yes", "No"])[answer.value === "yes" ? 0 : 1];
     if (answer.kind !== "date" || !(0, exports.isDay)(answer.value))
         return answer.value;
-    return new Intl.DateTimeFormat(french ? "fr-CA" : "en-CA", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${answer.value}T12:00:00Z`));
+    return new Intl.DateTimeFormat({ fr: "fr-CA", es: "es", de: "de" }[lang] || "en-CA", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${answer.value}T12:00:00Z`));
 }

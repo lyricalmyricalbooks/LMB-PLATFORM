@@ -13,6 +13,7 @@ import { addressText, blankPlanForm, copyPlan, everyText, ordinal, nextText, pla
 import { PlanWindow } from "./PlanWindow";
 import { StartWindow } from "./riso/makeWindow";
 import { TileArt } from "./riso/tileArt";
+import { useWriteOn } from "./featuresApi";
 import { MemberStory, WriteMember } from "./MemberStory";
 import { MemberPosts } from "./MemberPosts";
 import { moneyText } from "./eventsView";
@@ -38,6 +39,7 @@ export function Members() {
   const [starting, setStarting] = useState(false);
   const [showEnded, setShowEnded] = useState(false);
   const [open, setOpen] = useState<AdminMember | null>(null);
+  const canWrite = useWriteOn();
   const [writing, setWriting] = useState<AdminMember | null>(null);
 
   const reload = () => membersAdmin<MembersList>("list")
@@ -117,8 +119,8 @@ export function Members() {
           <BoardTile title="Payment failed" art={failed.length === 1 ? "card" : undefined} tone="apricot" phone>
             <p className="rp-btile-big" data-size={failed.length === 1 ? "name" : undefined}>{failed.length === 1 ? failed[0].name || failed[0].email : totals.pastDue}</p>
             {failed.length === 1 ? <><p className="rp-btile-note">The card is tried again, and they're asked for a new one.</p>
-              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setWriting(failed[0])}>Write to them</SecondaryButton></div></>
-              : <TileList label="Payments that failed">{failed.slice(0, 2).map((m) => <TileRow key={m.id} media={<Initials name={m.name || m.email} plain />} name={m.name || m.email} note={m.plan?.name} onOpen={() => setWriting(m)} />)}</TileList>}
+              {canWrite && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setWriting(failed[0])}>Write to them</SecondaryButton></div>}</>
+              : <TileList label="Payments that failed">{failed.slice(0, 2).map((m) => <TileRow key={m.id} media={<Initials name={m.name || m.email} plain />} name={m.name || m.email} note={m.plan?.name} onOpen={() => (canWrite ? setWriting(m) : setOpen(m))} />)}</TileList>}
           </BoardTile>
         ) : (
           <BoardTile title="Payments" chart="lilac" art="card">
@@ -174,11 +176,11 @@ export function Members() {
         </div>
       ) : (
         <ListCard label="Members"><ul className="rp-people" aria-label="Members">
-          {shown.map((m) => <MemberRow key={m.id} member={m} money={money} onChanged={changed} onOpen={() => setOpen(m)} onWrite={() => setWriting(m)} />)}
+          {shown.map((m) => <MemberRow key={m.id} member={m} money={money} onChanged={changed} onOpen={() => setOpen(m)} onWrite={canWrite ? () => setWriting(m) : undefined} />)}
         </ul></ListCard>
       )}
 
-      {open && <MemberStory member={data.members.find((m) => m.id === open.id) || open} money={money} onWrite={() => { setWriting(open); setOpen(null); }} onClose={() => setOpen(null)} />}
+      {open && <MemberStory member={data.members.find((m) => m.id === open.id) || open} money={money} onWrite={canWrite ? () => { setWriting(open); setOpen(null); } : undefined} onClose={() => setOpen(null)} />}
       {writing && <WriteMember member={writing} onClose={() => setWriting(null)} />}
       {starting && <StartWindow title="New plan" description="Start from one you already have, or from an empty page." fresh="An empty plan"
         cards={data.plans.map((p) => ({ id: p.id, title: p.name, art: <TileArt name="card" />, note: `${money(p.priceMinor)} ${everyText(p.interval)} · ${p.members === 1 ? "1 member" : `${p.members} members`}` }))}
@@ -189,7 +191,7 @@ export function Members() {
   );
 }
 
-function MemberRow({ member: m, money, onChanged, onOpen, onWrite }: { member: AdminMember; money: (minor: number) => string; onChanged: (m: AdminMember) => void; onOpen: () => void; onWrite: () => void }) {
+function MemberRow({ member: m, money, onChanged, onOpen, onWrite }: { member: AdminMember; money: (minor: number) => string; onChanged: (m: AdminMember) => void; onOpen: () => void; onWrite?: () => void }) {
   const [busy, setBusy] = useState<"" | "end" | "check">("");
   const [ask, confirmNode] = useConfirm();
   const badge = stateBadge(m.state);
@@ -230,7 +232,7 @@ function MemberRow({ member: m, money, onChanged, onOpen, onWrite }: { member: A
       <div className="mbr-side">
         {m.plan && (m.gift ? <p className="mbr-amount">{m.gift.months}-month gift<small>{m.plan.name}{m.gift.from ? `, from ${m.gift.from}` : ""}</small></p> : <p className="mbr-amount">{money(m.plan.priceMinor)}<small>{m.plan.name}, {everyText(m.plan.interval)}</small></p>)}
         <ActionMenu size="sm" label={`More for ${m.name || m.email}`} actions={[
-          ...(m.email && m.state !== "pending" ? [{ label: "Write to them", icon: <Send size={16} aria-hidden />, onSelect: onWrite }] : []),
+          ...(onWrite && m.email && m.state !== "pending" ? [{ label: "Write to them", icon: <Send size={16} aria-hidden />, onSelect: onWrite }] : []),
           { label: "Check again", icon: <RefreshCw size={16} aria-hidden />, onSelect: () => { if (!busy) void check(); } },
           ...(live ? [{ label: "End now", tone: "danger" as const, icon: <X size={16} aria-hidden />, onSelect: () => { if (!busy) void endNow(); } }] : []),
         ]} />

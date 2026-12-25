@@ -6,6 +6,7 @@
 // What is sent: page views, and a product seen, added to the bag, checkout started and paid for, with product ids (the
 // ones in the shop's product files, lib/feedItemId.mjs), prices and the total. Never names, emails or addresses.
 // This file is the small part every page carries; the companies' own code is in adVendors.ts, fetched only when needed.
+import { ROUTER_BASENAME } from "../features/site/languageAddress";
 import { CONSENT_EVENT, consentAllows } from "./consent";
 import { inEditorPreview } from "./trackingGuard";
 import { inThemePreview } from "../features/site/themePreview";
@@ -48,7 +49,7 @@ const eachCompany = (read: (c: AdCompany) => string): AdIds => Object.fromEntrie
 /** The saved codes from a settings object (admin or public), cleaned. */
 export const adIdsOf = (settings: any): AdIds => eachCompany((c) => cleanAdId[c](settings?.analytics?.[AD_FIELDS[c]]));
 
-const BASE = (import.meta.env?.BASE_URL || "/").replace(/\/$/, "");
+const BASE = ROUTER_BASENAME;
 const BLOCKED = /^\/(admin|studio-fixture|account|track)(\/|\.|$)/;
 /** Pages that never send anything to ad companies: the admin and pages with a shopper's own details. */
 export function adsAllowedPath(path: string, base = BASE): boolean {

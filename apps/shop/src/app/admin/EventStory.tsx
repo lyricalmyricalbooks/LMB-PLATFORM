@@ -5,6 +5,7 @@ import { Copy, Link2, Mail, Pencil, Send, Users } from "lucide-react";
 import { eventsAdmin, type AdminEvent, type TicketOrder } from "./eventsApi";
 import { averageMinor, daysToGo, eventNudge, guestIdeas, salesBars } from "./eventStory";
 import { arrivedCount, eventState, moneyText, whenParts } from "./eventsView";
+import { useWriteOn } from "./featuresApi";
 import { copyText } from "./clipboard";
 import { peopleWithEmail, sentNotes, type Idea } from "./writePeople";
 import { WritePeople } from "./WritePeople";
@@ -29,6 +30,7 @@ export function WriteGuests({ event, orders, zone, start, onClose, onSent }: { e
 export function EventStory({ event, zone, currency, nowMs, onEdit, onCopy, onGuests, onClose }: {
   event: AdminEvent; zone: string; currency: string; nowMs: number; onEdit: () => void; onCopy: () => void; onGuests: () => void; onClose: () => void;
 }) {
+  const canWrite = useWriteOn();
   const [orders, setOrders] = useState<TicketOrder[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [writing, setWriting] = useState<{ start?: Idea } | null>(null);
@@ -37,7 +39,8 @@ export function EventStory({ event, zone, currency, nowMs, onEdit, onCopy, onGue
 
   const when = whenParts(event.start, zone);
   const state = eventState(event, nowMs);
-  const nudge = eventNudge(event, zone, nowMs);
+  const found = eventNudge(event, zone, nowMs);
+  const nudge = found?.act === "thank" && !canWrite ? null : found;
   const days = daysToGo(event, zone, nowMs);
   const money = (minor: number) => moneyText(minor, currency);
   const going = (orders || []).filter((o) => o.status === "paid");
@@ -67,7 +70,7 @@ export function EventStory({ event, zone, currency, nowMs, onEdit, onCopy, onGue
       ]} />}
       footer={event.soldTotal > 0 ? <>
         <SecondaryButton icon={<Users size={16} aria-hidden />} onClick={onGuests}>{state === "past" ? "Who came" : "Who's coming"}</SecondaryButton>
-        <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!going.length} onClick={() => setWriting({})}>Write to everyone</PrimaryButton>
+        {canWrite && <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!going.length} onClick={() => setWriting({})}>Write to everyone</PrimaryButton>}
       </> : <PrimaryButton onClick={onEdit}>Edit</PrimaryButton>}>
       <div className="rp-story">
         {nudge && <Heads tone={nudge.act === "thank" || nudge.act === "copy" ? "mint" : "apricot"} title={nudge.title} action={<SecondaryButton size="sm" disabled={nudge.act === "thank" && !going.length} onClick={act[nudge.act].go}>{act[nudge.act].label}</SecondaryButton>}>{nudge.note}</Heads>}

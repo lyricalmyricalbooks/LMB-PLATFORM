@@ -14,11 +14,12 @@
 // record left behind by a deleted order can't price another order made at the same id), and the order's lines are the
 // ones agreed. No discount applies on top; tax is worked out as for any order. A paid order can't be paid again for the
 // same reasons any order can't, and cancelling the order (Orders › order › Cancel) closes its link.
+const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { accountChoices } = require("./shared/orderChanges");
-const { emailLanguage } = require("./emailFrench");
+const { emailLanguage, emailLocale } = require("./emailFrench");
 
 const MAX_LINES = 50;
 const DEFAULT_DAYS = 30;
@@ -56,7 +57,7 @@ function addOnParentProblem(order) {
  * The day a link closes, as the customer reads it ("November 5, 2026"), in the shop's time zone. Every place that names
  * the day (the order's history, the payment link email, the reminder) uses this same day.
  */
-const closingDay = (iso, language = "en") => new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { timeZone: shopTimeZone(), year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
+const closingDay = (iso, language = "en") => new Intl.DateTimeFormat(emailLocale(language), { timeZone: shopTimeZone(), year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
 
 /**
  * Checks what the admin sent and returns the cleaned link: { customer, lines, shipping, note, days }. Throws
@@ -264,6 +265,8 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       if (err instanceof LinkInputError) return res.status(400).json({ error: err.message });
       throw err;
     }
+    // Payment links is switched off: no new ones, though items can still be added to an order and links already sent paid.
+    if (!input.shipsWith && !(await shopHas(db, "paylinks"))) return res.status(409).json({ error: "Payment links are off for your shop right now. Links you already sent can still be paid." });
     try {
       let parent = null;
       if (input.shipsWith) {

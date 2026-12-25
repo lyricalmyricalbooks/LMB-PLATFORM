@@ -8,6 +8,7 @@ exports.cleanTags = cleanTags;
 exports.cleanPost = cleanPost;
 exports.isPostLive = isPostLive;
 exports.buildRssXml = buildRssXml;
+const shopLanguages_1 = require("./shopLanguages");
 const VALID_STATUSES = new Set(["draft", "scheduled", "published"]);
 function postSlug(raw, fallback = "post") {
     const s = String(raw ?? "")
@@ -70,9 +71,8 @@ function cleanPost(raw, nowIso = new Date().toISOString()) {
         ? [...new Set(src.featuredProductIds.map((id) => String(id ?? "").trim()).filter(Boolean))].slice(0, 12)
         : [];
     const rawTrans = src.translations && typeof src.translations === "object" ? src.translations : null;
-    const en = rawTrans ? cleanTranslation(rawTrans.en) : undefined;
-    const fr = rawTrans ? cleanTranslation(rawTrans.fr) : undefined;
-    const translations = en || fr ? { ...(en ? { en } : {}), ...(fr ? { fr } : {}) } : undefined;
+    const written = shopLanguages_1.SHOP_LANGUAGES.map((lang) => [lang, cleanTranslation(rawTrans?.[lang])]).filter(([, words]) => words);
+    const translations = written.length ? Object.fromEntries(written) : undefined;
     return {
         slug,
         title,

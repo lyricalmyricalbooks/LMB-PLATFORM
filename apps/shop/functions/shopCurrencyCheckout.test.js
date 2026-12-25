@@ -113,7 +113,7 @@ describe('a shop that sells in US dollars', () => {
 
   test('a currency the shop has no rate for is refused', async () => {
     const shop = checkout({ currency: 'USD' });
-    expect(await shop.pay({ currency: 'gbp' })).toMatchObject({ statusCode: 400 });
+    expect(await shop.pay({ currency: 'jpy' })).toMatchObject({ statusCode: 400 });
     expect(shop.intent()).toBeUndefined();
   });
 });

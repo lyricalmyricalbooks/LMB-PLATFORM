@@ -1,0 +1,103 @@
+// Every feature a shop can have, in one list (24 December 2026, Julian: "build on/off switches for all features in the
+// control room"). The control room's Features page draws it, services/featureRollout.js decides who has each, and the
+// shop reads what it is told (apps/shop/src/shared/featureSwitches.ts, kept in step by control-room/features.test.js).
+//
+//   how "desk"  the shop's own switch in platform/features: Bookings (bookingsBeta.js) and the six ways (waysBeta.js)
+//       "ask"   the platform is asked each time the shop calls (services/featureRollout.js `offered`)
+//       "list"  the shop is sent the ids that are off for it: platform/features.off and settings/website.featuresOff
+//       "own"   a setting of the platform's own (services/settings.js), not a shop's
+//   starts      who has it until the control room says otherwise (off, test, canary or all)
+//   keeps       the owner keeps the feature's page while it is off, for what customers already have
+//   needs       another feature it can't work without
+//
+// A new feature gets a line here, and its readers in services/featureRollout.test.js or apps/shop's featureSwitches
+// test, or the checks fail. Turning one off never deletes anything.
+
+const NOTHING_LOST = "Everything made with it is kept, and comes back when you turn it on.";
+const f = (id, name, line, icon, kept, more = {}) => ({ id, name, line, icon, kept: kept || NOTHING_LOST, how: "list", starts: "all", ...more });
+const desk = { how: "desk", starts: "test", keeps: true };
+const way = { ...desk, before: "ways-to-sell" };
+const ask = (flag, starts = "test") => ({ how: "ask", flag, starts });
+const own = (setting) => ({ how: "own", setting });
+
+export const FEATURE_GROUPS = Object.freeze([
+  { name: "Ways to sell", tint: "apricot", features: [
+    f("bookings", "Bookings", "Customers book a time.", "calendar", "Times already booked stay booked, and the owner still sees them.", desk),
+    f("events", "Events and tickets", "Sell places at a reading or a workshop.", "flag", "Tickets already sold still work, and the owner can still check people in.", way),
+    f("classes", "Classes", "A weekly timetable people join.", "people", "People already in a class keep their place.", way),
+    f("digital", "Digital goods", "Downloads, audio and video.", "file", "Everyone who bought a file can still download it.", { ...way, keeps: false }),
+    f("giving", "Donations", "Gifts and tips from a support page.", "heart", "Monthly gifts already running keep going until the giver stops them.", way),
+    f("memberships", "Memberships", "People pay every month to belong.", "card", "People already paying keep their boxes and posts until they leave. The owner still sees them.", way),
+    f("rentals", "Rentals", "Rent things by the hour or the day.", "key", "Rentals already paid for can still be picked up and brought back.", way),
+    f("repeats", "Repeat deliveries", "The same order, every week or month.", "refresh", "Repeats customers already have keep going until they stop them.", { keeps: true }),
+    f("trade", "Trade accounts", "Other shops buy at trade prices.", "shops", "Trade shops are kept. They pay the normal price until it is back on."),
+    f("countries", "Prices by country", "Set prices in dollars, euros or pounds.", "globe", "The prices they set are kept. Shoppers pay the home price at the day’s rate."),
+    f("giftcards", "Gift cards", "Bought online, spent like money.", "gift", "Cards already bought can still be spent, always.", { keeps: true }),
+    f("paylinks", "Payment links", "An order the owner makes and sends.", "link", "Links already sent can still be paid."),
+    f("till", "Fair till", "Sell at a market, even with no signal.", "phone", "Sales already rung up still reach the books."),
+  ] },
+  { name: "Products and website", tint: "sky", features: [
+    f("collections", "Collections", "Extra groups of products.", "grid"),
+    f("filters", "Shopper filters", "Narrow the shop by size, colour or price.", "list"),
+    f("launches", "Launches and early access", "A waitlist, then best customers first.", "clock", "People on a waitlist stay on it, and nobody is emailed while it is off."),
+    f("reviews", "Reviews", "Stars, words and photos from buyers.", "chat"),
+    f("blog", "Blog", "Posts, with comments if they want.", "pencil"),
+    f("accounts", "Customer accounts", "Sign in to see orders and addresses.", "lock", "Orders and addresses are kept. People can still follow an order from its email."),
+    f("questions", "Checkout questions", "Ask for a delivery day or a name to engrave.", "text"),
+    f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
+    f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
+    f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
+    f("nearyou", "In stock near you", "Google shows people nearby what is on the shelf.", "pin", "", { needs: "google" }),
+    f("domains", "Own web addresses", "A web address of their own.", "globe", "Addresses already connected keep working. Nobody new can connect one.", ask("custom-domains", "all")),
+    f("languages", "More languages", "Read the shop in Spanish, French or German.", "text", "The words they wrote are kept. A shop already in English and French stays that way."),
+  ] },
+  { name: "Marketing", tint: "lilac", features: [
+    f("discounts", "Discounts", "Codes and automatic offers.", "tag", "Codes stop working at checkout. Orders already paid stay as they are."),
+    f("newsletter", "Newsletter", "Write to everyone who asked for news.", "mail", "The reader list is kept, and people can still leave it."),
+    f("writeall", "Write to everyone coming", "One message to a class, an event or a member.", "mail", "Messages already sent stay on the record."),
+    f("friend", "Tell a friend", "Share a link, earn a gift card.", "people", "Gift cards already earned can still be spent."),
+    f("points", "Points and birthday treats", "Money off for customers who come back.", "spark", "The points people have are kept. Rewards already sent can still be spent."),
+    f("bringback", "Bring people back", "Emails about a bag left behind.", "cart"),
+    f("welcome", "Welcome offer", "Something off the first order.", "gift", "Codes already sent still work until they run out.", { needs: "newsletter" }),
+    f("campaign", "Campaign links", "A QR code for each poster or parcel.", "link", "Codes already printed still open the shop."),
+    f("social", "Social posts", "Post a product now or later.", "image", "Posts waiting to go out are held."),
+    f("ads", "Ads", "Advertise products on the places they connect.", "target", "Ads already running keep going until the shop ends them.", { keeps: true }),
+    f("channels", "Sales channels", "Google, Instagram, eBay, Amazon and more.", "chart", "Products already listed there stay listed, and orders from there still arrive. The page to add more goes."),
+    f("searchcheck", "Search check", "What Google sees, and what is missing.", "search"),
+  ] },
+  { name: "Stock and money", tint: "mint", features: [
+    f("stockists", "Stockists", "Shops holding their stock, and what they owe.", "shop", "What each stockist holds and owes is kept."),
+    f("invoices", "Invoices and quotes", "Send, chase and mark paid.", "file", "Invoices already sent can still be paid."),
+    f("suppliers", "Orders to suppliers", "Buy more before it runs out.", "truck"),
+    f("tax", "Tax and bookkeeping", "Costs, receipts, tax and reports.", "chart", "Every figure is kept, and sales keep being counted."),
+    f("reports", "Reports and notes", "Their own sales reports, and notes on days.", "list", "Reports and notes already made are kept."),
+    f("shares", "Shares and royalties", "What each maker earned.", "people", "What makers are owed is kept.", { needs: "tax" }),
+    f("receiptmail", "Receipts by email", "Forward a receipt, and it is filed.", "mail", "Receipts already filed stay. A shop with its address already open keeps it.", { ...ask("receipt-mail"), needs: "tax" }),
+    f("bank", "Bank feed", "Bank lines arrive by themselves.", "card", "A shop already paying for it keeps it. Nobody new can add it.", { ...ask("bank-feed"), needs: "tax" }),
+    f("sheet", "Sales spreadsheet", "A copy in their own Google Drive.", "grid"),
+  ] },
+  { name: "Helpers and connections", tint: "apricot", features: [
+    f("helper", "Shop helper", "Their own AI helper, billed at cost.", "spark", "Nothing is asked and nothing is spent. Old chats are kept.", ask("shop-helper")),
+    f("rules", "Rules", "When this happens, do that.", "tool"),
+    f("texts", "Text reminders", "A text before a booking.", "chat", "Email reminders still go.", { ...ask("sms-reminders"), needs: "bookings" }),
+    f("apps", "App store", "Connect other companies’ apps.", "link", "Apps already connected keep working. Nobody new can connect one."),
+    f("google", "Google extras", "Analytics, listings and search figures.", "globe"),
+  ] },
+  { name: "Colophon itself", tint: "sky", features: [
+    f("signup", "Open sign-up", "Anyone can start a shop without an invite.", "plus", "People you invited can still start one.", own("signupOpen")),
+    f("services", "Services shops", "Salons, studios and lessons can sign up.", "calendar", "Services shops already made stay as they are.", own("servicesShops")),
+    f("payg", "Pay as you sell", "A share of each sale in place of the fee.", "chart", "A shop already on it keeps its terms.", own("payAsYouSell.on")),
+    f("refer", "Refer a shop", "Both shops get a free month.", "gift", "Free months already earned are kept.", own("referrals.on")),
+  ] },
+].map((g) => Object.freeze({ ...g, features: Object.freeze(g.features.map((x) => Object.freeze({ ...x, group: g.name, tint: g.tint }))) })));
+
+export const FEATURES = Object.freeze(FEATURE_GROUPS.flatMap((g) => g.features));
+const byId = new Map(FEATURES.map((x) => [x.id, x]));
+/** One feature, or null. */
+export const featureOf = (id) => byId.get(id) ?? null;
+/** The features a shop can have (everything but the platform's own settings). */
+export const SHOP_FEATURES = Object.freeze(FEATURES.filter((x) => x.how !== "own"));
+/** The features a shop is told about by id. */
+export const LISTED_FEATURES = Object.freeze(FEATURES.filter((x) => x.how === "list"));
+/** The name a feature's choice is saved under: the older flags keep theirs. */
+export const flagIdOf = (feature) => feature.flag ?? feature.id;

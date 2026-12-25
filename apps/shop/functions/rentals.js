@@ -18,9 +18,10 @@
 "use strict";
 
 const crypto = require("crypto");
-const { ownerMessages, cleanMessage } = require("./ownerMessage");
+const { ownerMessages, readMessage } = require("./ownerMessage");
 const { cleanRentalItem, rentalPrice, rentalWhen, liveSpans, freeUnit, hourChoices, dayChoices, lateFeeFor, lateLength, feeRoom, RENTAL_MESSAGES, MAX_ITEMS, MAX_SPANS, MINUTE } = require("./shared/rentalRules");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { watchReads, worthWaiting } = require("./cardPages");
 
@@ -121,12 +122,15 @@ function rentalActions({
   const rentals = () => db.collection("rentals");
   const calRef = (itemId) => db.collection("rentalCalendar").doc(itemId);
 
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("rentals");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "rentals")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("rentals");
   }
   // The website shows its Rentals link from `settings/website.rentalsLive`; kept in step after a save, a delete and the
   // owner's switch (op `hint`). Only a hint for the link: every public action checks the real switches.
@@ -386,7 +390,7 @@ function rentalActions({
         if (r.extraOpen) r = await refreshExtras(id, r, await payments.standaloneCheckout(r.mode === "test" ? "test" : "live").catch(() => null));
         return res.status(200).json({ rental: publicRental(id, r), zone: zone() });
       }
-      if (!(await featureOn())) return res.status(200).json({ on: false });
+      if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
       if (action === "rentalsInfo") {
         const live = (await readItems()).filter((i) => i.status === "live");
         return res.status(200).json({ on: true, zone: zone(), currency: currency(), items: live.map(publicItem) });
@@ -646,7 +650,7 @@ function rentalActions({
       }
       if (op === "writeRenter") {
         // The owner's own words to one renter (asking for a late thing back, a change of pick-up time): ownerMessage.js.
-        const message = cleanMessage(req.body);
+        const message = await readMessage(db, req.body);
         if (message.problem) return fail(res, 400, message.problem, "message");
         const id = String(req.body?.id || "");
         const snap = ID.test(id) ? await rentals().doc(id).get() : null;

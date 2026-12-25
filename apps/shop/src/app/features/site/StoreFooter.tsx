@@ -22,6 +22,7 @@ import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
+import { isBilingual } from "./shopLanguage";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { NewsletterBox } from "./NewsletterBox";
 import { drawingIn, footerDrawingSize, ShopDrawing } from "./shopDrawing";
@@ -132,7 +133,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
     </Link>
   );
   const currency = footerCurrencyOn(d) && <FooterCurrency design={d} />;
-  const language = d?.bilingual === true && d.hideFooterLanguage !== true && <LanguageSwitcher design={d} />;
+  const language = isBilingual(d) && d.hideFooterLanguage !== true && <LanguageSwitcher design={d} footer />;
   const placed = footerPlaced(d);
   const spot = (at: FooterSpot) => {
     const here = (id: BarPiece) => footerSpot(d, id) === at;

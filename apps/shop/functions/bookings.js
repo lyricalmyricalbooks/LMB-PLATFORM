@@ -65,7 +65,7 @@
 //
 // The customer's link to see, move or cancel is /book?booking=<id>&key=<key>; only a hash of the key is kept.
 const crypto = require("crypto");
-const { ownerMessages, cleanMessage } = require("./ownerMessage");
+const { ownerMessages, readMessage } = require("./ownerMessage");
 const {
   cleanService, cleanBookingSettings, cleanAnswers, formsFor, formVersion, formStillSigned, formRunsOut, freeTimes, isClass, isCourse, joinableCourse, runDecisionDue, classStartsOn, courseStarts, coursePlacesLeft, daysTouched, addDays, dayOf, isDay, customerCanChange,
   googleCalendarLink, bookingsFeedIcs, bookingIcs, MAX_SERVICES, depositOf, cardAsk, cardTaken, giftCardPart, giftTaken, bookedCardTaken, restTaken, balanceDue, restPayable, feeChargeable, tipTaken, tipFits, tipOpen, tipLimitMinor,
@@ -80,11 +80,13 @@ const {
   activeLocations, settingsForLocation, serviceAtLocation, channelRoiRows,
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { servicePages } = require("./shared/servicePages");
 const { hooksFor } = require("./bookingHooks");
 const { cleanFeedUrl, feedHostAllowed, busyFromIcs, looksLikeCalendar, MAX_FEEDS, FEED_DAYS } = require("./shared/calendarFeeds");
 const { cleanPromo, cleanGroup, promoBody, promoHours, phoneKey, RECENT_DAYS, MAX_PROMO_TEXTS, PROMO_GAP_HOURS, PROMO_FROM_HOUR, PROMO_UNTIL_HOUR } = require("./shared/promoTexts");
+const { shopHas } = require("./featureGate");
 const { cleanLoyalty, loyaltyEarns, visitPoints, orderPoints, rewardsDue, pointsToNext, rewardCode, cleanAdjust, LOYALTY_WINDOW_DAYS } = require("./shared/loyalty");
 const { cleanShift, clockState, clockStep, shiftMinutes, MAX_SHIFT_HOURS } = require("./shared/timeClock");
 const { cleanRotaShift, cleanTimeOff, daysBetween, timeOffWhen, MAX_ROTA_WEEK, MAX_NOTE } = require("./shared/teamRota");
@@ -137,6 +139,20 @@ async function classesOn(shop) {
   if (!waysAllowed(data).includes("classes")) return false;
   const start = await shop.collection("firstWeek").doc("start").get().catch(() => null);
   return waysOn(data, start?.exists === true ? start.data() : null).includes("classes");
+}
+/**
+ * What still takes new bookings once the control room closed Bookings or Classes (platform/features `closed`): a test
+ * for a service. The engine keeps running for visits already booked; only the ways in follow this. null when nothing is
+ * closed, so an ordinary shop reads one record and nothing changes.
+ */
+async function openToNew(shop) {
+  const features = await shop.collection("platform").doc("features").get().catch(() => null);
+  const data = features?.exists === true ? features.data() : null;
+  const visits = !closedToNew(data, "bookings");
+  const shut = closedToNew(data, "classes");
+  if (visits && !shut) return null;
+  const classes = !shut && (visits || (await classesOn(shop)));
+  return (s) => (isClass(s) ? classes : visits);
 }
 /** A class the website's Timetable lists: customers can book it, it has places for a group, and it runs at set weekly times. */
 const onTimetable = (s) => s.active && isClass(s) && s.classTimes.length > 0;
@@ -585,13 +601,18 @@ function bookingActions({
     const snap = await services().limit(MAX_SERVICES).get();
     return snap.docs.map((d) => cleanService(d.data(), d.id)).filter((s) => !s.problem).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   }
+  /** The services somebody new may book: all of them, less any kind the control room closed. */
+  async function openServices() {
+    const [all, open] = await Promise.all([readServices(), openToNew(db)]);
+    return open ? all.filter(open) : all;
+  }
   /**
    * A service as a public action sees it: active, and a course as someone signing up now gets it (only the dates left,
    * at their price, when it lets people join late). A course that can't be joined any more comes back whole, so the
    * "already started" answer still applies. null when there is no such active service.
    */
   async function publicService(id) {
-    const s = (await readServices()).find((x) => x.id === id && x.active);
+    const s = (await openServices()).find((x) => x.id === id && x.active);
     return s ? joinableCourse(s, zone(), now().getTime()) ?? s : null;
   }
   /**
@@ -603,7 +624,7 @@ function bookingActions({
     if (!raw.length) return { more: [] };
     if (raw.length > MAX_VISIT_PARTS) return { problem: `One visit can hold at most ${MAX_VISIT_PARTS + 1} services.` };
     if (!joinsVisit(first)) return { problem: "A class can't share a visit with other services. Please book it on its own." };
-    const listed = await readServices();
+    const listed = await openServices();
     const more = [];
     for (const a of raw) {
       const s = listed.find((x) => x.id === a?.serviceId && x.active);
@@ -2280,7 +2301,9 @@ function bookingActions({
       if (action === "bookingInfo") {
         if (!settings.live) return res.status(200).json({ on: false });
         // A course already under way that lets people join late is offered as the dates left, at their price.
-        const list = (await readServices()).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        const list = (await openServices()).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        // Everything it sells was closed by the platform: the page says it isn't taking bookings.
+        if (!list.length && (await openToNew(db))) return res.status(200).json({ on: false });
         const calc = list.some((s) => s.chargeTax) && shopTax ? await shopTax() : null;
         const taxes = await Promise.all(list.map((s) => taxOn(s, s.priceMinor, calc)));
         // The rate as tax on a million cents, so the page works out the tax on a price with add-ons or a person's own
@@ -2348,7 +2371,8 @@ function bookingActions({
         // The Timetable page (/classes): one week of dated classes with the places left in each. Only while the shop
         // sells Classes; signing up goes through Book a time (bookingStart), so this only reads.
         if (!settings.live || !(await classesOn(db))) return res.status(200).json({ on: false });
-        const every = await readServices();
+        const every = await openServices();
+        if (!every.length && (await openToNew(db))) return res.status(200).json({ on: false });
         const list = every.filter(onTimetable);
         // Courses still open for sign-up, with the fewest places left across their dates (one read per day they touch).
         const open = every.filter((s) => courseOpen(s, zone(), nowMs)).map((s) => joinableCourse(s, zone(), nowMs));
@@ -2484,7 +2508,7 @@ function bookingActions({
       }
       if (action === "bookingNextAvailableBatch") {
         if (!settings.live) return res.status(200).json({ on: false, nextByService: {}, openingsToday: 0, weekSlots: [] });
-        const allServices = (await readServices()).filter((s) => s.active);
+        const allServices = (await openServices()).filter((s) => s.active);
         const requestedIds = Array.isArray(req.body?.serviceIds)
           ? [...new Set(req.body.serviceIds.filter((id) => typeof id === "string" && id.trim()))].slice(0, 12)
           : [];
@@ -2654,7 +2678,7 @@ function bookingActions({
       if (action === "bookingRunCheck") {
         // Before booking a standing appointment: is each later visit free? (The page lists the dates with this.)
         if (!settings.live) return fail(res, 409, "Bookings are closed right now.");
-        const listed = (await readServices()).find((s) => s.id === req.body?.serviceId && s.active);
+        const listed = (await openServices()).find((s) => s.id === req.body?.serviceId && s.active);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
         const asked = askedFor(listed, settings, req.body);
         if (asked.problem) return fail(res, 400, asked.problem, asked.code);
@@ -3033,7 +3057,7 @@ function bookingActions({
         if (b.restOpen) b = await refreshRest(id, b, (await standalone()).checkout);
         if (Date.parse(b.end) > nowMs) b = await withCheckInCode(id, b);
         // Loyalty points (plan 4, 5.5): the client's balance and how far to the next reward, while points are on.
-        const loyal = cleanLoyalty(settings.loyalty);
+        const loyal = await loyaltyNow(settings);
         const points = loyal.on && b.customer?.email ? await pointsOf(b.customer.email, loyal).catch(() => null) : null;
         return res.status(200).json({ booking: await withForm(await withEarlier(publicBooking(id, b, settings, nowMs), b), b, settings), ...(await runOf(id, b, key)),
           ...(points ? { points: { points: points.points, toNext: points.toNext, rewardMinor: points.rewardMinor } } : {}) });
@@ -3694,7 +3718,7 @@ function bookingActions({
         // A client's loyalty points (client card): the balance and newest rows; pointsAdjust adds or takes points by hand.
         const email = String(req.body?.email || "").trim().toLowerCase();
         if (!EMAIL.test(email)) return fail(res, 400, "Unknown client.");
-        const s = cleanLoyalty(settings.loyalty);
+        const s = await loyaltyNow(settings);
         if (op === "pointsAdjust") {
           if (!s.on) return fail(res, 400, "Switch on Points in Settings first.");
           const points = cleanAdjust(req.body?.points);
@@ -4089,7 +4113,7 @@ function bookingActions({
       if (op === "writePeople") {
         // The owner's own words to everyone in a class or on a day (the bookings in `ids`), a few per call: ownerMessage.js.
         // Owner only: neither the front desk nor a service provider has it (DESK_OPS).
-        const message = cleanMessage(req.body);
+        const message = await readMessage(db, req.body);
         if (message.problem) return fail(res, 400, message.problem, "message");
         const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(String))].filter((x) => ID.test(x)).slice(0, 300);
         const found = (await Promise.all(ids.map((x) => bookings().doc(x).get()))).filter((x) => x.exists && x.data().status === "confirmed");
@@ -5456,6 +5480,11 @@ function bookingActions({
   // made in the same transaction and emailed after it. Rules: shared/loyalty.ts.
   const MAX_LOYALTY = 200;
   const LOYALTY_VISIT_WAIT_HOURS = 24;
+  /** The points rules, off while the control room has points off for the shop (featureGate.js): what people have is kept. */
+  async function loyaltyNow(settings) {
+    const s = cleanLoyalty(settings.loyalty);
+    return s.on && !(await shopHas(db, "points")) ? { ...s, on: false } : s;
+  }
   const loyaltyDoc = (email) => db.collection("loyalty").doc(hash(email));
 
   /** The discount record a reward makes: fixed money off, one use, only for this email, until `expiry` (a shop day). */
@@ -5547,7 +5576,7 @@ function bookingActions({
   async function sweepLoyalty() {
     const none = { visits: 0, orders: 0, rewards: 0 };
     const settings = await readSettings();
-    const s = cleanLoyalty(settings.loyalty);
+    const s = await loyaltyNow(settings);
     if (!loyaltyEarns(s)) return none;
     const nowMs = now().getTime();
     const stateRef = db.collection("loyaltyState").doc("main");
@@ -5620,7 +5649,7 @@ function bookingActions({
 
   /** The till's part of points (tillTabs.js): where someone stands, or null while points are off. */
   async function tillPointsOf(email) {
-    const s = cleanLoyalty((await readSettings()).loyalty);
+    const s = await loyaltyNow(await readSettings());
     if (!s.on) return null;
     const { points, toNext, rewardMinor, rewardPoints } = await pointsOf(email, s);
     return { points, toNext, rewardMinor, rewardPoints };
@@ -5628,7 +5657,7 @@ function bookingActions({
   /** Points for a sale at the till, counted once under its key, with the reward emails. Answers the points added. */
   async function tillPointsFor(email, key, paidMinor, name = "") {
     const settings = await readSettings();
-    const s = cleanLoyalty(settings.loyalty);
+    const s = await loyaltyNow(settings);
     const points = orderPoints(s, paidMinor, dayOf(now().getTime(), zone()));
     if (!points) return 0;
     const result = await earnPoints(email, `till_${key}`, points, s, { kind: "order", till: true, ref: key, paidMinor }, name);

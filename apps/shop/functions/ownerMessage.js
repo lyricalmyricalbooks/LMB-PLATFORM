@@ -7,6 +7,7 @@
 // last ten), written before the email goes and taken off if it fails, so pressing Send twice never writes to anyone
 // twice and pressing it again after a problem reaches only the people it missed.
 "use strict";
+const { shopHas } = require("./featureGate");
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MESSAGE_ID = /^[A-Za-z0-9-]{8,60}$/;
@@ -16,7 +17,10 @@ const BODY_MAX = 3000;
 const BATCH = 10;
 const french = (locale) => /^fr\b/i.test(String(locale || ""));
 
-/** What the owner typed, cleaned, or `{ problem }` in their words. */
+/** What the owner typed, cleaned, or `{ problem }` in their words (also when the control room has this off). */
+async function readMessage(db, raw) {
+  return (await shopHas(db, "writeall")) ? cleanMessage(raw) : { problem: "Writing to people from here is switched off for your shop." };
+}
 function cleanMessage(raw) {
   const id = String(raw?.messageId || "");
   const subject = String(raw?.subject || "").replace(/\s+/g, " ").trim();
@@ -99,4 +103,4 @@ function ownerMessages({ db, sendEmail, emailBrand, shopName, escapeHtml, risoLa
   return { write, test };
 }
 
-module.exports = { ownerMessages, cleanMessage, notesOf, onePerPerson, BATCH, SUBJECT_MAX, BODY_MAX };
+module.exports = { ownerMessages, readMessage, cleanMessage, notesOf, onePerPerson, BATCH, SUBJECT_MAX, BODY_MAX };

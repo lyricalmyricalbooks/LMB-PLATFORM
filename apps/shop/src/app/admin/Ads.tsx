@@ -24,12 +24,13 @@ import "./ads/ads.css";
 
 type Props = {
   /** `#ads/new`: the form for a new ad. */ making: boolean;
+  /** The control room has Ads off: no new ones, and those running can still be paused, changed and ended. */ closed?: boolean;
   onMaking: (on: boolean) => void;
   /** Opens Channels, or one place there. */ onChannels: (place?: string) => void;
   shopName: string; settings?: any;
 };
 
-export function Ads({ making, onMaking, onChannels, shopName, settings }: Props) {
+export function Ads({ making, closed = false, onMaking, onChannels, shopName, settings }: Props) {
   const w = useShopWords();
   const status = useKnownAds();
   const [failed, setFailed] = useState(false);
@@ -96,12 +97,12 @@ export function Ads({ making, onMaking, onChannels, shopName, settings }: Props)
         <PhotoStack items={shots(ad)} size={44} />
         <span className="cl-visits"><span>{adMoney(ad.spent, ad.currency)} of {adMoney(ad.total, ad.currency)} spent</span><Meter value={ad.spent} of={ad.total} label={`${adMoney(ad.spent, ad.currency)} of ${adMoney(ad.total, ad.currency)}`} /></span>
         {known && <span className="ad-back"><b>{adMoney(sold)}</b><em>{n.toLocaleString("en-CA")} {n === 1 ? "order" : "orders"}</em></span>}
-        {ad.status === "ended" ? <SecondaryButton size="sm" onClick={() => again(ad)}>Make another</SecondaryButton>
+        {ad.status === "ended" ? closed ? <span /> : <SecondaryButton size="sm" onClick={() => again(ad)}>Make another</SecondaryButton>
           : ad.pausedBy === "soldout" ? <span /> : <SecondaryButton size="sm" disabled={busy === ad.adId || ad.status === "starting"} aria-label={`${running ? "Pause" : "Start"} ${ad.name}`} onClick={() => { void act(ad, running ? "pause" : "resume", running ? "Paused" : "Running again"); }}>
               {running ? <><Pause size={15} aria-hidden /> Pause</> : <><Play size={15} aria-hidden /> Start</>}</SecondaryButton>}
         <MoreMenu label={`More for ${ad.name}`} actions={[
           ad.status !== "ended" && ad.status !== "starting" && { label: "Change it", onSelect: () => setChanging(ad) },
-          ad.status !== "ended" && { label: "Make another like it", onSelect: () => again(ad) },
+          !closed && ad.status !== "ended" && { label: "Make another like it", onSelect: () => again(ad) },
           { label: `Open ${nameOf(ad)}`, onSelect: () => { window.open(ad.atHome, "_blank", "noopener"); } },
           ad.problem === "lost" && { label: `Connect ${nameOf(ad)} again`, onSelect: () => onChannels(ad.place) },
           ad.status !== "ended" && ad.status !== "starting" && { label: "End it", tone: "danger", onSelect: () => { void end(ad); } },
@@ -112,7 +113,7 @@ export function Ads({ making, onMaking, onChannels, shopName, settings }: Props)
 
   return (
     <div className="es-page ad-page">
-      <PageActions><PrimaryButton disabled={!status.places.length} onClick={() => onMaking(true)}>Make an ad</PrimaryButton></PageActions>
+      {!closed && <PageActions><PrimaryButton disabled={!status.places.length} onClick={() => onMaking(true)}>Make an ad</PrimaryButton></PageActions>}
       {!board.rows.length ? (
         <EmptyState sketch="rows" title="No ads yet" description={w("Pick a few products, how much a day and when it ends. You'll see what each ad spent and what it sold.")} />
       ) : (

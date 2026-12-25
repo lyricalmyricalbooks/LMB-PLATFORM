@@ -7,6 +7,7 @@
 // Every photo is drawn again here, which drops the place it was taken and everything else hidden in the file. It is
 // kept in review-photos/<review id>/ (storage.rules: the team only). Only "show" gives its files a public address, and any
 // later choice takes that address away again. The review lists its files in `heldPhotos` and, while shown, `photos`.
+const { featureOn } = require("./shared/featureSwitches");
 const crypto = require("crypto");
 const { validateUploadMagicBytes } = require("./orderUploads");
 
@@ -79,7 +80,7 @@ function reviewPhotoActions({ db, requireAdmin, hitLimit, LIMITS, bucket, remove
     if (!(await hitLimit(db, "reviewPhotos", req, LIMITS.reviewPhotos))) return res.status(429).json({ error: "Too many reviews from here. Please try again later.", code: "busy" });
     try {
       const settings = (await db.collection("settings").doc("website").get()).data() || {};
-      if (settings.reviewPhotos !== true) return res.status(403).json({ error: "This shop isn't taking photos.", code: "off" });
+      if (settings.reviewPhotos !== true || !featureOn(settings, "reviews")) return res.status(403).json({ error: "This shop isn't taking photos.", code: "off" });
       const { review, problem } = cleanReview(req.body);
       if (problem) return res.status(400).json({ error: problem, code: "bad_review" });
       const uploads = cleanPhotos(req.body?.photos);

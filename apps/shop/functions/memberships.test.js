@@ -745,3 +745,21 @@ describe("the website's Membership link", () => {
     expect(t.db.store.get("settings/website").membershipsLive).toBe(false);
   });
 });
+
+describe("closed by the control room", () => {
+  test("nobody new can join, while a member keeps their page, can leave, and the owner still sees them", async () => {
+    const t = setup();
+    const planId = await withPlan(t, { ...PLAN, trialDays: 0 });
+    const { body } = await t.call({ action: "membershipJoin", planId });
+    t.finish("cs_test_000000", "active");
+    await t.call({ action: "membershipMine" });
+    t.db.store.set("platform/features", { ways: { memberships: true }, closed: { memberships: true } });
+    expect((await t.call({ action: "membershipInfo" })).body).toEqual({ on: false });
+    t.signIn({ ...ADA, email: "bo@example.com" });
+    expect((await t.call({ action: "membershipJoin", planId })).body.code).toBe("off");
+    t.signIn(ADA);
+    expect((await t.call({ action: "membershipMine" })).body.memberships[0]).toMatchObject({ id: body.id, state: "active" });
+    expect((await t.call({ action: "membershipCancel", id: body.id })).statusCode).toBe(200);
+    expect((await t.admin({ op: "list" })).statusCode).toBe(200);
+  });
+});

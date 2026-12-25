@@ -623,6 +623,15 @@ against the shop's copy in the test). **Turn on for all test shops** (`POST /api
 `setTestShops`) asks a plain yes or no, then turns the switch on for each live test shop through the same `set` as a
 shop's record, so every change is logged the same way. Real shops are only ever switched one at a time from their record.
 
+## Features (`features.js`, `featureFlags.js`, `featureUse.js`, `lookedAfter.js`, 24 December 2026)
+
+What shops get › Features: one switch for every feature a shop can have, in six groups, and Colophon's own (sign-up, pay as
+you sell, refer a shop). Each is for every shop, the first few to join, test shops or nobody; "Switches for" picks one shop.
+`features.js` is the list, and says how each choice reaches a shop (its own desk, asked live, told by id, or a platform
+setting). Off means nobody new: `lookedAfter.js` finds what a shop still has to see through (tickets, members, bookings) and
+keeps that open. Turning off something in use asks first and names the shops (`featureUse.js`); a shop that couldn't be told
+is listed with Try again. The shop's side: `apps/shop/docs/agent-notes/admin/2026-12-24-feature-switches.md`.
+
 ## Websites (`starterSites.js`, `starterReleases.js`, `starterScores.js`, `searchWatch.js`, 8 December 2026)
 
 One menu group, two tabs (Starter websites and Search plan, https://claude.ai/artifact/TBgRwULgBXdgzakBcXGQCe).

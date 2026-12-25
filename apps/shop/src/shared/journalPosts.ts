@@ -1,6 +1,8 @@
 // Public blog / journal posts (WordPress parity Phase 1): pure schema, visibility, and RSS feed builder.
 // Compiled to functions/shared/journalPosts.js via `pnpm run build:shared`.
 
+import { SHOP_LANGUAGES, type ShopLanguage } from "./shopLanguages";
+
 export type PostStatus = "draft" | "scheduled" | "published";
 
 export type PostTranslation = {
@@ -25,7 +27,7 @@ export type JournalPost = {
   seoTitle?: string;
   seoDescription?: string;
   featuredProductIds?: string[];
-  translations?: { en?: PostTranslation; fr?: PostTranslation };
+  translations?: Partial<Record<ShopLanguage, PostTranslation>>;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -88,9 +90,8 @@ export function cleanPost(raw: unknown, nowIso = new Date().toISOString()): Omit
     ? [...new Set(src.featuredProductIds.map((id) => String(id ?? "").trim()).filter(Boolean))].slice(0, 12)
     : [];
   const rawTrans = src.translations && typeof src.translations === "object" ? (src.translations as Record<string, unknown>) : null;
-  const en = rawTrans ? cleanTranslation(rawTrans.en) : undefined;
-  const fr = rawTrans ? cleanTranslation(rawTrans.fr) : undefined;
-  const translations = en || fr ? { ...(en ? { en } : {}), ...(fr ? { fr } : {}) } : undefined;
+  const written = SHOP_LANGUAGES.map((lang) => [lang, cleanTranslation(rawTrans?.[lang])] as const).filter(([, words]) => words);
+  const translations = written.length ? Object.fromEntries(written) : undefined;
 
   return {
     slug,

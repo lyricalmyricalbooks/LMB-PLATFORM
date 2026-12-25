@@ -21,7 +21,7 @@ export function WriteMember({ member: m, onClose }: { member: AdminMember; onClo
     send={(body) => membersAdmin("writeMember", { id: m.id, ...body })} onClose={onClose} />;
 }
 
-export function MemberStory({ member: m, money, onWrite, onClose }: { member: AdminMember; money: (minor: number) => string; onWrite: () => void; onClose: () => void }) {
+export function MemberStory({ member: m, money, onWrite, onClose }: { member: AdminMember; money: (minor: number) => string; onWrite?: () => void; onClose: () => void }) {
   const [payments, setPayments] = useState<MemberPayment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
@@ -34,7 +34,7 @@ export function MemberStory({ member: m, money, onWrite, onClose }: { member: Ad
   ];
   return (
     <Drawer open onClose={onClose} title={m.name || m.email} mark={null} description={[m.plan ? `${m.plan.name}${m.gift ? "" : `, ${money(m.plan.priceMinor)} ${everyText(m.plan.interval)}`}` : "", stateBadge(m.state).label].filter(Boolean).join(". ")}
-      footer={<><SecondaryButton onClick={onClose}>Close</SecondaryButton><PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!m.email} onClick={onWrite}>Write to them</PrimaryButton></>}>
+      footer={<><SecondaryButton onClick={onClose}>Close</SecondaryButton>{onWrite && <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!m.email} onClick={onWrite}>Write to them</PrimaryButton>}</>}>
       <div className="rp-story">
         {m.state === "pastDue" && <Heads title="The last payment failed">{nextText(m)}</Heads>}
         <Facts facts={facts} />

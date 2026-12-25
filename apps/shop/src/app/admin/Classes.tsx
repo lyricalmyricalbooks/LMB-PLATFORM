@@ -19,6 +19,7 @@ import { StartWindow } from "./riso/makeWindow";
 import { AddToClassDialog } from "./BookingWindows";
 import { WritePeople } from "./WritePeople";
 import { peopleWithEmail, visitIdeas } from "./writePeople";
+import { useWriteOn } from "./featuresApi";
 import { copyText } from "./clipboard";
 import { MoreMenu } from "./riso/calm";
 import { addDays, dayOf, isClass, zonedTime, type BookingService, type BookingSettings } from "../../shared/bookingTimes";
@@ -201,6 +202,7 @@ export function Classes() {
 function ClassListDialog({ session: s, service, onClose }: { session: ClassSession; service: BookingService | null; onClose: () => void }) {
   const [busy, setBusy] = useState("");
   const [adding, setAdding] = useState(false);
+  const canWrite = useWriteOn();
   const [writing, setWriting] = useState(false);
   const left = s.places - s.people.length;
   const here = s.people.filter((b) => b.checkedInAt && b.status === "confirmed").length;
@@ -222,7 +224,7 @@ function ClassListDialog({ session: s, service, onClose }: { session: ClassSessi
       description={`${dayText(dayOf(Date.parse(s.start), ZONE), "long")}, ${timeText(s.start, ZONE)}${sessionPlace(s) ? ` · ${sessionPlace(s)}` : ""}`}
       footer={<>
         {service && left > 0 && !s.past && <GhostButton icon={<UserPlus size={16} aria-hidden />} onClick={() => setAdding(true)}>Add a person</GhostButton>}
-        {peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <PrimaryButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>Write to everyone</PrimaryButton> : <SecondaryButton onClick={onClose}>Close</SecondaryButton>}
+        {canWrite && peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <PrimaryButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>Write to everyone</PrimaryButton> : <SecondaryButton onClick={onClose}>Close</SecondaryButton>}
       </>}>
       <div className="cls-roster">
         <p className="cls-roster-count" role="status">

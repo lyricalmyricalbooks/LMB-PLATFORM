@@ -16,7 +16,8 @@ vi.mock("./StoreChrome", () => ({ StoreChrome: ({ children }: any) => children }
 vi.mock("./StoreHeader", () => ({ StoreHeader: () => null }));
 vi.mock("./StoreFooter", () => ({ StoreFooter: () => null }));
 vi.mock("./StorefrontThemeStyle", () => ({ StorefrontThemeStyle: () => null }));
-vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: { design: { bilingual: true } } }) }));
+const off = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: { featuresOff: off.list, design: { __shopperLang: "fr", __primaryLang: "en" } } }) }));
 
 it("recovers a failed read, keeps the French topic and searches without leaking terms into links", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -29,8 +30,8 @@ it("recovers a failed read, keeps the French topic and searches without leaking 
     { id: "b", title: "Winter", slug: "winter", tags: ["100%"] },
   ]).mockResolvedValue([]);
   try {
-    await act(async () => root.render(<MemoryRouter initialEntries={["/fr/journal/tag/100%25"]}>
-      <Routes><Route path="/fr/journal/tag/:tag" element={<JournalPage />} /><Route path="/fr/journal/:slug" element={<JournalPostPage />} /></Routes>
+    await act(async () => root.render(<MemoryRouter initialEntries={["/journal/tag/100%25"]}>
+      <Routes><Route path="/journal/tag/:tag" element={<JournalPage />} /><Route path="/journal/:slug" element={<JournalPostPage />} /></Routes>
     </MemoryRouter>));
     const retry = el.querySelector<HTMLButtonElement>('[role="alert"] button');
     expect(retry).toBeTruthy();
@@ -42,14 +43,30 @@ it("recovers a failed read, keeps the French topic and searches without leaking 
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(el.querySelectorAll("article")).toHaveLength(1);
-    expect(el.querySelector("article a")?.getAttribute("href")).toBe("/fr/journal/summer");
+    expect(el.querySelector("article a")?.getAttribute("href")).toBe("/journal/summer");
     expect(el.querySelector('nav a[aria-current="page"]')?.textContent).toBe("100%");
     await act(async () => el.querySelector<HTMLAnchorElement>("article a")!.click());
     expect(el.querySelector("article h1")?.textContent).toContain("Été");
-    expect(el.querySelector("article a")?.getAttribute("href")).toBe("/fr/journal/tag/100%25");
+    expect(el.querySelector("article a")?.getAttribute("href")).toBe("/journal/tag/100%25");
   } finally {
     act(() => root.unmount());
     el.remove();
     vi.unstubAllGlobals();
   }
+});
+
+it("has no blog and no post while the control room has the blog off", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  off.list = ["blog"];
+  article.mockResolvedValue({ id: "a", title: "Summer", slug: "summer", body: "Text" });
+  load.mockResolvedValue([{ id: "a", title: "Summer", slug: "summer" }]);
+  for (const at of ["/journal", "/journal/summer"]) {
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    await act(async () => root.render(<MemoryRouter initialEntries={[at]}><Routes><Route path="/journal" element={<JournalPage />} /><Route path="/journal/:slug" element={<JournalPostPage />} /></Routes></MemoryRouter>));
+    expect(el.textContent, at).toBe("Missing");
+    act(() => root.unmount());
+  }
+  off.list = [];
+  vi.unstubAllGlobals();
 });

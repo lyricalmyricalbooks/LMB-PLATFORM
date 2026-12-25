@@ -104,6 +104,8 @@ function staleOrderEmailReason(kind, order) {
 
 const daysAgoIso = (days, nowMs) => new Date(nowMs - days * 24 * 60 * 60 * 1000).toISOString();
 
+const { EMAIL_LANGUAGES } = require("./emailLanguages");
+
 // Required placeholders: an email that loses one of these is useless to the customer, so the
 // server adds the line back even when an edited template dropped it.
 const REQUIRED_PLACEHOLDERS = {
@@ -122,7 +124,8 @@ const REQUIRED_PLACEHOLDERS_FR = {
 };
 
 function withRequiredPlaceholders(templateId, body, language = "en") {
-  const required = (language === "fr" ? REQUIRED_PLACEHOLDERS_FR : REQUIRED_PLACEHOLDERS)[templateId];
+  const code = EMAIL_LANGUAGES[language]?.code;
+  const required = code && templateId === "gift_card" ? { code } : (language === "fr" ? REQUIRED_PLACEHOLDERS_FR : REQUIRED_PLACEHOLDERS)[templateId];
   let text = String(body ?? "");
   if (!required) return text;
   for (const [token, line] of Object.entries(required)) {

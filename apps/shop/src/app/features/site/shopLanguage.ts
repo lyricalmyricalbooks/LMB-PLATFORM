@@ -1,61 +1,42 @@
-// The language a shop's pages are written in (design.language: "fr", or absent for English),
-// plus optional bilingual mode (design.bilingual: true) offering both EN and FR side-by-side.
+// The language a page is being read in: the shop's own (design.language: "fr", or absent for English), or another one the
+// shop offers (src/shared/shopLanguages.ts) when the address says so (languageAddress.ts).
 // Quebec's Charter of the French Language asks a shop selling to Quebec to offer its pages in French.
-export type ShopLanguage = "en" | "fr";
+import { LANGUAGE_LOCALES, primaryLanguage, type ShopLanguage } from "../../../shared/shopLanguages";
+import { ADDRESS_LANGUAGE } from "./languageAddress";
+export type { ShopLanguage } from "../../../shared/shopLanguages";
 
-export const shopLanguageOf = (design: any): ShopLanguage => (design?.language === "fr" ? "fr" : "en");
+/** The language the shop is written in (Studio › Text & labels › Shop language). */
+export const shopLanguageOf = (design: any): "en" | "fr" => primaryLanguage(design) as "en" | "fr";
 
-export const isBilingual = (design: any): boolean => design?.bilingual === true;
+/** What dates read in: a shop in English keeps Canada's order of day and month, as it always had. */
+export const dateLocale = (lang: ShopLanguage): string => (lang === "en" ? "en-CA" : LANGUAGE_LOCALES[lang]);
 
-/** Strips a leading `/fr` or `/en` language prefix from a storefront pathname. */
-export function stripLanguagePrefix(pathname: string): string {
-  const clean = String(pathname || "/");
-  const stripped = clean.replace(/^\/(?:fr|en)(?=\/|$)/i, "");
-  return stripped || "/";
-}
+/** The language this page's words are in. */
+export const readingLanguage = (design: any): ShopLanguage => design?.__shopperLang ?? shopLanguageOf(design);
 
-/** Active language for the current URL, respecting bilingual prefixes (`/fr/...`, `/en/...`). */
-export function activeLanguageFromPath(pathname: string, design: any): ShopLanguage {
+// The languages besides its own, noted when the shop's settings are read (useSiteData, the designer): the parts that
+// offer the choice only have the design.
+let others: ShopLanguage[] = [];
+export function noteOtherLanguages(langs: ShopLanguage[]) { others = langs; }
+/** Every language a shopper can choose, the shop's own first; just that one when there's no choice. */
+export const offeredLanguages = (design: any): ShopLanguage[] => {
   const primary = shopLanguageOf(design);
-  if (!isBilingual(design)) return primary;
-  const m = String(pathname || "").match(/^\/(fr|en)(?=\/|$)/i);
-  if (m) return m[1].toLowerCase() as ShopLanguage;
-  return primary;
-}
+  const more = others.length ? others : design?.bilingual === true ? (["en", "fr"] as ShopLanguage[]) : [];
+  return [primary, ...more.filter((lang) => lang !== primary)];
+};
+export const isBilingual = (design: any): boolean => offeredLanguages(design).length > 1;
 
-/** Builds a storefront path for `lang`, omitting the prefix when `lang === primary`. */
-export function localizedPath(path: string, lang: ShopLanguage, primary: ShopLanguage = "en"): string {
-  const base = stripLanguagePrefix(path.startsWith("/") ? path : `/${path}`);
-  if (lang === primary) return base;
-  return base === "/" ? `/${lang}` : `/${lang}${base}`;
-}
-
-/** Reads a translated field (`record.translations[lang][field]`) with fallback to `record[field]`. */
-export function localizedField<T = string>(record: any, field: string, lang: ShopLanguage): T | undefined {
-  const translated = record?.translations?.[lang]?.[field];
-  if (typeof translated === "string" ? translated.trim() !== "" : translated !== undefined && translated !== null) {
-    return translated as T;
-  }
-  return record?.[field] as T | undefined;
-}
-
-/** Alternate `hreflang` link descriptors for bilingual shops. */
+/** Other addresses of this page, one per language, for search engines. `pathname` is the router's, without a language. */
 export function hreflangLinks(origin: string, pathname: string, design: any): Array<{ hreflang: string; href: string }> {
-  if (!isBilingual(design)) return [];
-  const baseOrigin = String(origin || "").replace(/\/+$/, "");
-  const primary = shopLanguageOf(design);
-  const bare = stripLanguagePrefix(pathname);
-  return [
-    { hreflang: "en-CA", href: `${baseOrigin}${localizedPath(bare, "en", primary)}` },
-    { hreflang: "fr-CA", href: `${baseOrigin}${localizedPath(bare, "fr", primary)}` },
-    { hreflang: "x-default", href: `${baseOrigin}${bare}` },
-  ];
+  const langs = offeredLanguages(design);
+  if (langs.length < 2) return [];
+  const base = String(origin || "").replace(/\/+$/, "");
+  const page = pathname === "/" ? "" : pathname;
+  const own = `${base}${page || "/"}`;
+  return [...langs.map((lang, i) => ({ hreflang: LANGUAGE_LOCALES[lang], href: i ? `${base}/${lang}${page}` : own })), { hreflang: "x-default", href: own }];
 }
 
-/** Sets <html lang> so screen readers pronounce the words right and browsers don't offer to translate French pages. */
-export function noteShopLanguage(design: any, pathname?: string) {
-  try {
-    const lang = pathname ? activeLanguageFromPath(pathname, design) : shopLanguageOf(design);
-    document.documentElement.lang = lang === "fr" ? "fr-CA" : "en";
-  } catch { /* no document */ }
+/** Sets <html lang> so screen readers pronounce the words right and browsers don't offer to translate the page. */
+export function noteShopLanguage(design: any) {
+  try { document.documentElement.lang = LANGUAGE_LOCALES[design?.__shopperLang as ShopLanguage ?? ADDRESS_LANGUAGE ?? shopLanguageOf(design)]; } catch { /* no document */ }
 }

@@ -21,6 +21,7 @@ export const READERS = Object.freeze({
   trialDays: [["services/billing/billing.js", /now\.trialDays/]],
   "payAsYouSell.on": [["services/billing/paymentWay.js", /payAsYouSellShare\(settingsNow\)/], ["signup/api.js", /payAsYouSellShare\(now\)/]],
   "payAsYouSell.basisPoints": [["services/billing/paymentWay.js", /payAsYouSellShare\(settingsNow\)/], ["signup/api.js", /payAsYouSellShare\(now\)/]],
+  "referrals.on": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals : settings\.referrals\)\?\.on !== false/]],
   "referrals.months": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
   "referrals.cents": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],
   "referrals.yearlyCap": [["services/billing/shopReferrals.js", /\(await live\(\)\)\.referrals/]],

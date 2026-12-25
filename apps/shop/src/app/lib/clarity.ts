@@ -6,11 +6,12 @@
 // account and order tracking. Moving to one of those pages after Clarity started stops it (`clarity("stop")`);
 // coming back starts it again (`clarity("start")`). Clarity is never told about Microsoft Ads (ad_Storage denied),
 // and is told analytics storage is granted only when the shopper explicitly accepted analytics cookies.
+import { ROUTER_BASENAME } from "../features/site/languageAddress";
 import { CONSENT_EVENT, CONSENT_KEY, consentAllows } from "./consent";
 import { googleTrackingAllowed } from "./trackingGuard";
 import { afterPageLoad } from "./afterPageLoad";
 
-const BASE = (import.meta.env?.BASE_URL || "/").replace(/\/$/, "");
+const BASE = ROUTER_BASENAME;
 
 let projectId = "";
 let loaded = false;

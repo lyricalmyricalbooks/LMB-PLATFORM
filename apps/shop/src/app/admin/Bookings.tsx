@@ -34,6 +34,7 @@ import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { copyText } from "./clipboard";
 import { ArrivalAction } from "./ArrivalAction";
+import { useWriteOn } from "./featuresApi";
 import { WritePeople } from "./WritePeople";
 import { peopleWithEmail, visitIdeas } from "./writePeople";
 import { arrivalList, weekMoneyBars, withHeldPlaces, type ArrivalFilter } from "./bookingsView";
@@ -1075,6 +1076,7 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   const [query, setQuery] = useState("");
   const [receipt, setReceipt] = useState("");
   const [filter, setFilter] = useState<ArrivalFilter>("all");
+  const canWrite = useWriteOn();
   const [writing, setWriting] = useState(false);
   const going = list.filter((b) => b.status === "confirmed" && !b.noShow);
   const { matches, totals } = useMemo(() => arrivalList(list, query, filter), [list, query, filter]);
@@ -1088,7 +1090,7 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   if (writing) return <WritePeople title={fr ? "Écrire à toutes les personnes du jour" : `Write to everyone on ${dayText(day)}`} names={going.map((b) => b.customer.name)} people={peopleWithEmail(going.map((b) => b.customer.email))}
     about={dayText(day, "long")} ideas={visitIdeas({ name: "", when: dayText(day, "long"), over: day < today() })} send={(body) => bookingsAdmin("writePeople", { ids: going.map((b) => b.id), ...body })} onClose={() => setWriting(false)} />;
   return (
-    <Dialog open onClose={onClose} title={title} footerStart={peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>{fr ? "Écrire à tous" : "Write to everyone"}</GhostButton> : undefined} description={fr ? `${count} ${count === 1 ? "personne" : "personnes"}. L’impression et la feuille suivent cette liste.` : `${count} ${count === 1 ? "person" : "people"}. Print and Spreadsheet take the list as you see it.`}
+    <Dialog open onClose={onClose} title={title} footerStart={canWrite && peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>{fr ? "Écrire à tous" : "Write to everyone"}</GhostButton> : undefined} description={fr ? `${count} ${count === 1 ? "personne" : "personnes"}. L’impression et la feuille suivent cette liste.` : `${count} ${count === 1 ? "person" : "people"}. Print and Spreadsheet take the list as you see it.`}
       footer={<>
         <SecondaryButton icon={<Download size={16} aria-hidden />} disabled={!count} onClick={() => saveFile(`bookings-${day}-${details ? "details" : "attendance"}.csv`, `\uFEFF${toCsv(dayListRows(groups, !details, fr))}`, "text/csv;charset=utf-8")}>{fr ? "Feuille de calcul" : "Spreadsheet"}</SecondaryButton>
         <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + filters[filter] + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>

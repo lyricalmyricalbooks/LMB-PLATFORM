@@ -3,7 +3,7 @@
 // Google Analytics when it is connected and recorded visitors, otherwise the shop's own counter (analyticsModel.ts).
 // Built from the boards every page opens on (riso/board.tsx); colours from tokens only (analytics.css).
 // v4 (12 November 2026): four pages as pills, Overview · Traffic · Products · Checkout (`#analytics/<slug>`, SUB_TABS).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { forgetReports, googleAnalyticsApi, type Ga4Answer } from "../googleAnalytics";
@@ -20,6 +20,8 @@ import { SHOP_CURRENCY } from "../moneySign";
 import { shopMoney } from "../../../shared/shopCurrency";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
+import { ReportsTab } from "../reports/ReportsTab";
+import { NotesTab } from "../reports/NotesTab";
 import "../lists.css";
 import "./analytics.css";
 
@@ -37,15 +39,18 @@ const pct = (n: number | null) => (n === null ? "—" : `${n < 10 ? n.toFixed(1)
 
 type Ga = { status: "loading" | "connected" | "off" | "error"; answer?: Ga4Answer };
 
-type AnPage = "an-overview" | "an-traffic" | "an-products" | "an-checkout";
+type AnPage = "an-overview" | "an-traffic" | "an-products" | "an-checkout" | "an-reports" | "an-notes";
 const AN_PAGES: Array<{ id: AnPage; label: string }> = [
   { id: "an-overview", label: "Overview" }, { id: "an-traffic", label: "Traffic" }, { id: "an-products", label: "Products" }, { id: "an-checkout", label: "Checkout" },
 ];
+// Extra features › Reports and notes: two pages that read orders only, so they need no visitor figures and no period.
+const OWN_PAGES: typeof AN_PAGES = [{ id: "an-reports", label: "Your reports" }, { id: "an-notes", label: "Notes" }];
 
-export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setActiveTab?: (tab: string) => void; subTab?: string; onSubTabChange?: (id: string | undefined) => void }) {
+export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff }: { /** Shown in place of the reports and notes while their switch is off. */ reportsOff?: ReactNode; setActiveTab?: (tab: string) => void; subTab?: string; onSubTabChange?: (id: string | undefined) => void }) {
   const w = useShopWords();
   const [page, setPage] = useSubTab<AnPage>("an-overview", subTab, onSubTabChange);
   const on = (p: AnPage) => page === p;
+  const own = on("an-reports") || on("an-notes");
   const [preset, setPreset] = useState<Preset>(readPeriod);
   const [reload, setReload] = useState(0);
   const range = useMemo(() => resolveRange(preset), [preset, reload]);
@@ -122,9 +127,10 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
         ] : []),
       ]} /></PageActions>
       <PageTabs label="Analytics pages" current={page} onPick={(id) => setPage(id as AnPage)}
-        groups={[{ pages: AN_PAGES.map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
+        groups={[{ pages: [...AN_PAGES, ...(reportsOff ? [] : OWN_PAGES)].map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
       {/* Calmer admin plan, part 2: the period is one menu, and every note about where the figures come from is one line. */}
-      <div className="rp-an-bar">
+      {own && (reportsOff || (on("an-reports") ? <ReportsTab orders={orders} books={books} onDownload={downloadCsv} /> : <NotesTab orders={orders} />))}
+      {!own && <div className="rp-an-bar">
         <ActionMenu label="Period" text={PERIODS.find((p) => p.id === preset)?.label}
           actions={PERIODS.map((p) => ({ label: p.label, checked: p.id === preset, onSelect: () => setPreset(p.id) }))} />
         {model && <NotesLine notes={[
@@ -136,11 +142,11 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
           ga.status === "error" && <span key="ga">Google Analytics couldn't be read just now <button type="button" className="rp-an-link" onClick={refresh}>Try again</button></span>,
           ga.status === "off" && <button key="connect" type="button" className="rp-an-link" onClick={openGoogle}>Connect Google for every page, country and session</button>,
         ]} />}
-      </div>
+      </div>}
 
-      {!model && (daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
+      {!own && !model && (daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
 
-      {model && (
+      {!own && model && (
         <>
           {model.gap?.mismatch && (
             <div className="rp-alert" data-tone="warning" role="status">

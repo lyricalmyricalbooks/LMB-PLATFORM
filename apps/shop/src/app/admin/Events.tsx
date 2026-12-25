@@ -19,6 +19,7 @@ import {
   whenParts, withOrderChanged, withTicketUsed,
   type EventForm,
 } from "./eventsView";
+import { useWriteOn } from "./featuresApi";
 import { cleanTicketCode, moveKinds, refundMinorFor } from "../../shared/eventTickets";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
 import { shopTimeZone } from "../../shared/shopTimeZone";
@@ -186,6 +187,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
   const [refunding, setRefunding] = useState<TicketOrder | null>(null);
   const [calling, setCalling] = useState(false);
   const [moving, setMoving] = useState<TicketOrder | null>(null);
+  const canWrite = useWriteOn();
   const [writing, setWriting] = useState<TicketOrder[] | null>(null);
   const load = () => eventsAdmin<{ orders: TicketOrder[] }>("orders", { eventId: event.id })
     .then((answer) => { setOrders(answer.orders || []); setError(""); })
@@ -235,7 +237,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
     <Drawer open onClose={onClose} title={door ? "At the door" : "Who's coming"} description={`${event.title} · ${when.date}, ${when.time}`} size="lg"
       footerStart={held > 0 ? <DestructiveButton onClick={() => setCalling(true)}>{event.status === "cancelled" ? "Refund everyone" : "Cancel event"}</DestructiveButton> : undefined}
       footer={<><SecondaryButton icon={<Download size={16} aria-hidden />} onClick={download} disabled={!orders?.length}>Download guest list</SecondaryButton>
-        {door ? <GhostButton onClick={onClose}>Close</GhostButton> : <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!held} onClick={() => setWriting((orders || []).filter((o) => o.status === "paid"))}>Write to everyone</PrimaryButton>}</>}>
+        {door || !canWrite ? <GhostButton onClick={onClose}>Close</GhostButton> : <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!held} onClick={() => setWriting((orders || []).filter((o) => o.status === "paid"))}>Write to everyone</PrimaryButton>}</>}>
       {error ? <ErrorState title="The guest list didn't load" description={error} onRetry={() => { void load(); }} />
         : !orders ? <LoadingState label="Reading the guest list…" />
         : orders.length === 0 ? <EmptyState inline title="No tickets sold yet" description="When someone buys a ticket, they show up here with a code for the door." />
@@ -311,7 +313,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
                   {order.status === "paid" && (
                     <div className="evt-guest-actions">
                       <GhostButton icon={<Mail size={16} aria-hidden />} onClick={() => { void resend(order); }} busy={sending === order.id}>Send tickets again</GhostButton>
-                      <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting([order])} aria-label={`Write to ${order.name || order.email}`}>Write</GhostButton>
+                      {canWrite && <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting([order])} aria-label={`Write to ${order.name || order.email}`}>Write</GhostButton>}
                       <ActionMenu size="sm" label={`More for ${order.name || "this order"}`} actions={[
                         ...(others.length > 0 ? [{ label: "Move to another event", icon: <ArrowRightLeft size={16} aria-hidden />, onSelect: () => setMoving(order) }] : []),
                         { label: "Refund", icon: <Undo2 size={16} aria-hidden />, onSelect: () => setRefunding(order) },

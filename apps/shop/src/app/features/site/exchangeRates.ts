@@ -1,4 +1,4 @@
-// Exchange rates for showing prices in the shopper's currency (CAD, USD or EUR), from the shop's own currency
+// Exchange rates for showing prices in the shopper's currency (shared/zeroDecimalCurrency SUPPORTED_DISPLAY_CURRENCIES), from the shop's own currency
 // (CAD, or USD for a shop that sells in US dollars: lib/shopProfile `shopCurrency`). Every rate is "one unit of the
 // shop's currency in that currency", so the shop's own is always 1. The shop saves the day's rates in the public `settings/exchangeRates`
 // document (a scheduled Function refreshes it every few hours, functions/exchangeRates.js) and checkout charges
@@ -9,7 +9,7 @@ import { signalWithTimeout } from "./latestRequest";
 import { shopCurrency } from "../../../lib/shopProfile";
 import type { ShopCurrency } from "../../../shared/shopCurrency";
 
-export type RateCurrency = "CAD" | "USD" | "EUR" | "GBP" | "AUD" | "JPY";
+export type RateCurrency = "CAD" | "USD" | "EUR" | "GBP" | "AUD";
 export type Rates = Record<RateCurrency, number>;
 /** live = today's rates (the shop's saved copy or the feed) · cached = remembered earlier in this browser (within the
  *  hour) or an older saved copy while the feed is down · fallback = fixed numbers (nothing reachable). */
@@ -18,17 +18,17 @@ export type RatesSource = "live" | "cached" | "fallback";
 type Bounds = Partial<Record<RateCurrency, [number, number]>>;
 /** Per shop currency, the same as the server's (functions/exchangeRates.js BASES): the feed, the fixed last resort and
  *  the bounds a real rate stays inside (anything outside is a broken answer). */
-const OPTIONAL_CURRENCIES: RateCurrency[] = ["GBP", "AUD", "JPY"];
+const OPTIONAL_CURRENCIES: RateCurrency[] = ["GBP", "AUD"];
 const BASES: Record<ShopCurrency, { url: string; fallback: Rates; sane: Bounds }> = {
   CAD: {
     url: "https://open.er-api.com/v6/latest/CAD",
-    fallback: { CAD: 1.0, USD: 0.73, EUR: 0.67, GBP: 0.58, AUD: 1.12, JPY: 110 },
-    sane: { USD: [0.4, 1.2], EUR: [0.3, 1.1], GBP: [0.25, 1.0], AUD: [0.6, 1.8], JPY: [50, 220] },
+    fallback: { CAD: 1.0, USD: 0.73, EUR: 0.67, GBP: 0.58, AUD: 1.12 },
+    sane: { USD: [0.4, 1.2], EUR: [0.3, 1.1], GBP: [0.25, 1.0], AUD: [0.6, 1.8] },
   },
   USD: {
     url: "https://open.er-api.com/v6/latest/USD",
-    fallback: { USD: 1.0, CAD: 1.37, EUR: 0.92, GBP: 0.79, AUD: 1.53, JPY: 150 },
-    sane: { CAD: [0.83, 2.5], EUR: [0.5, 1.5], GBP: [0.4, 1.3], AUD: [0.8, 2.5], JPY: [70, 280] },
+    fallback: { USD: 1.0, CAD: 1.37, EUR: 0.92, GBP: 0.79, AUD: 1.53 },
+    sane: { CAD: [0.83, 2.5], EUR: [0.5, 1.5], GBP: [0.4, 1.3], AUD: [0.8, 2.5] },
   },
 };
 export const FALLBACK_RATES: Rates = BASES.CAD.fallback;

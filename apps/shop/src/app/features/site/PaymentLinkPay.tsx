@@ -1,5 +1,6 @@
 // Order page › Pay now (code plan 21.3): an order the shop made for this customer, paid on the shop's own card page
 // (Stripe or Square). The server prices it from the agreed prices; nothing here decides an amount.
+import { PAGES_BASE } from "./languageAddress";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { functionFetch } from "../../lib/functionsBase";
@@ -23,7 +24,7 @@ export function PaymentLinkPay({ order, design, accessKey, hidePay = false }: { 
     setFailed("");
     try {
       // Back to this order page after paying or going back (never the bag's checkout page, which would empty the bag).
-      const returnUrl = `${window.location.origin}${import.meta.env.BASE_URL}track?orderId=${encodeURIComponent(orderId)}`;
+      const returnUrl = `${window.location.origin}${PAGES_BASE}track?orderId=${encodeURIComponent(orderId)}`;
       const response = await functionFetch("createStripeCheckoutSession", {
         method: "POST",
         headers: await orderAccessHeaders(orderId, accessKey),

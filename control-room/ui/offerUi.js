@@ -199,6 +199,9 @@ export function renderProductFeatures({ el, totals: t, filterShops = [], unread 
       { words: "Checkout questions", n: t.questions || 0, of: t.shops },
       { words: "Trade accounts", n: t.trade || 0, of: t.shops },
       { words: "Points for coming back", n: t.points || 0, of: t.shops },
+      { words: "Prices by country", n: t.countries || 0, of: t.shops },
+      { words: "More languages", n: t.languages || 0, of: t.shops },
+      { words: "Reports and notes", n: t.reports || 0, of: t.shops },
       { words: "A birthday treat", n: t.birthday || 0, of: t.shops },
       { words: "Customers added at the till", n: t.till || 0, of: t.shops },
       { words: "A rule switched on", n: t.rules || 0, of: t.shops },
@@ -224,73 +227,6 @@ export function renderMarketingFeatures({ el, view }) {
   places.length ? board({ el }, { title: "Places shops added", aside: "Added by hand on Channels" },
     bars({ el }, places.map((p) => ({ ...row(p.name, p.added), note: [p.added.length ? namesLine(p.added) : null, p.ads ? `${plural(p.ads, "shop counts", "shops count")} sales from its ads` : null].filter(Boolean).join(". ") || null })))) : null),
   view.ads?.length ? board({ el }, { title: "Ads shops are running", aside: "Paid by each shop to each company" }, rows({ el }, view.ads.map(adRow), { label: "Ads shops are running", shown: 5 })) : null];
-}
-
-/** The line under the title on Bookings. */
-export const bookingsLine = (t) => (t.on ? `${plural(t.on, "shop takes", "shops take")} bookings` : "No shop takes bookings yet");
-
-export function renderBookings({ el, view, moneyWords, websiteOf, onOpen }) {
-  const t = view.totals;
-  const month = new Date(`${view.month}-01T12:00:00Z`).toLocaleDateString("en", { month: "long", timeZone: "UTC" });
-  const on = view.shops.filter((s) => s.on);
-  const off = view.shops.filter((s) => !s.on);
-  const row = (s) => {
-    const sub = [s.testShop ? "Test shop" : null, s.month ? `${plural(s.month.bookings, "booking")} in ${month}` : null, s.month && Object.keys(s.month.money).length ? `${moneyWords(s.month.money)} kept` : null, s.month?.cancelled ? `${s.month.cancelled} cancelled` : null, s.month?.noShows ? plural(s.month.noShows, "no-show") : null, s.google ? "Google Calendar joined" : null].filter(Boolean).join(", ");
-    return { shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s.shopId), sub, ...(!s.on ? {} : s.problem ? { level: "bad", words: "Couldn’t be read" } : s.live ? { level: "good", words: "On the website" } : { level: "none", words: "Not on the website yet" }) };
-  };
-  return [
-    view.needsLook.length ? board({ el }, { title: "Needs a look", tint: "warn" }, rows({ el }, view.needsLook.map((n) => ({ title: n.pressName, open: () => onOpen(n.shopId), sub: n.why })))) : null,
-    board({ el }, { title: "Shops with bookings on", aside: t.bookings ? `${plural(t.bookings, "booking")} in ${month}, ${moneyWords(t.money)} kept` : null },
-      on.length ? rows({ el }, on.map(row), { label: "Shops with bookings on" }) : nothing({ el }, "None yet", "Turn it on from a shop’s own page, under Features.")),
-    off.length ? board({ el }, { title: "Shops without it", aside: String(off.length) }, rows({ el }, off.map(row), { shown: 4, label: "Shops without bookings" })) : null,
-  ];
-}
-
-const WAY_MARKS = { events: "flag", classes: "people", digital: "globe", giving: "heart", memberships: "card", rentals: "key" };
-export function waysLine(view) {
-  const using = view.shops.filter((s) => s.ways.length).length;
-  return using ? `${plural(using, "shop sells", "shops sell")} something besides products` : "No shop has one of these on yet";
-}
-export function renderWays({ el, view, websiteOf, onOpen }) {
-  const people = (list, words) => (list.length ? rows({ el }, list.map((s) => ({ shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s.shopId), sub: [s.testShop ? "Test shop" : null, words(s)].filter(Boolean).join(", ") }))) : null);
-  return board({ el }, { title: "Other things a shop can sell", lead: "Turn one on from a shop’s own page, under Features." },
-    rows({ el }, view.ways.map((way) => {
-      const on = view.shops.filter((s) => s.ways.includes(way.id));
-      const asked = view.shops.filter((s) => s.asked.includes(way.id) && !s.ways.includes(way.id));
-      const more = [people(on, () => "Has it on"), people(asked, () => "Asked for it at sign-up")].filter(Boolean);
-      return {
-        mark: WAY_MARKS[way.id] ?? "grid", title: way.label,
-        sub: !way.built ? "Not built yet" : asked.length ? `${plural(asked.length, "shop")} asked for it at sign-up` : null,
-        end: on.length ? plural(on.length, "shop") : "No shops", more,
-      };
-    }), { label: "Ways to sell" }));
-}
-
-const FLAG_MARKS = { bookings: ["calendar", "lilac"], "ways-to-sell": ["tag", "apricot"], "bank-feed": ["card", "sky"], "receipt-mail": ["file", "mint"], "sms-reminders": ["chat", "sky"], "shop-helper": ["spark", "lilac"], "custom-domains": ["globe", "mint"], "plaid-sync": ["card", "sky"], "bulk-email": ["mail", "apricot"], "shop-provisioning": ["shops", "mint"], "shop-helper-calls": ["spark", "lilac"] };
-const flagMark = (id) => FLAG_MARKS[id] ?? ["grid", "paper"];
-const SCOPE_WORDS = [["off", "Nobody"], ["test", "Test shops"], ["canary", "First few"], ["all", "Everyone"]];
-export const scopeSaid = { off: "no shop", test: "the test shops only", canary: "the test shops and the first few shops", all: "every shop" };
-/** Who gets each feature, then the pauses that stop one for everybody. */
-export function renderFlags({ el, data, onScope, onPause }) {
-  const paused = data.killSwitches.filter((k) => k.paused);
-  return [
-    paused.length ? el("section", { className: "cr-tile cr-board-tile", dataset: { tint: "alert" }, role: "status" }, el("h2", { textContent: `${namesLine(paused.map((k) => (k.onOff ? "AI" : k.label)))} ${paused.length === 1 ? "is" : "are"} paused for every shop` })) : null,
-    board({ el }, { title: "Who gets it", lead: "A change works straight away. A shop that has one on keeps its work when it goes off." },
-      el("ul", { className: "cr-rows cr-who" }, ...data.flags.map((flag) => el("li", {}, el("div", { className: "cr-row-line" }, mark({ el }, ...flagMark(flag.id)),
-        el("div", { className: "cr-row-words" }, el("h3", { textContent: flag.label }), el("p", { textContent: flag.summary }),
-          flag.adoptedCount || flag.lastApply?.problems ? el("p", { textContent: [flag.adoptedCount ? `${plural(flag.adoptedCount, "shop uses", "shops use")} it` : null, flag.lastApply?.problems ? `${plural(flag.lastApply.problems, "shop")} couldn’t be changed last time` : null].filter(Boolean).join(". ") }) : null),
-        el("div", { className: "cr-who-picks", role: "group", ariaLabel: `Who gets ${flag.label}` }, ...SCOPE_WORDS.map(([scope, words]) => {
-          const b = el("button", { type: "button", textContent: words, ariaPressed: String(flag.scope === scope) });
-          b.addEventListener("click", () => { if (flag.scope !== scope) onScope(flag, scope); });
-          return b;
-        }))))))),
-    board({ el }, { title: "Pause for everybody", lead: "Stops one thing in every shop at once, until you start it again." },
-      rows({ el }, data.killSwitches.map((k) => {
-        const b = el("button", { type: "button", className: `rp-btn ${k.paused ? "rp-btn-primary" : "cr-outline"} cr-row-btn`, textContent: k.onOff ? (k.paused ? "Turn on" : "Turn off") : k.paused ? "Start again" : "Pause", ariaLabel: k.onOff ? `Turn ${k.paused ? "on" : "off"} ${k.label}` : `${k.paused ? "Start" : "Pause"} ${k.label}${k.paused ? " again" : ""}` });
-        b.addEventListener("click", () => onPause(k, !k.paused));
-        return { mark: flagMark(k.id)[0], tint: flagMark(k.id)[1], title: k.label, sub: k.summary, level: k.paused ? "bad" : "good", words: k.onOff ? (k.paused ? "Off" : "On") : k.paused ? "Paused" : "Running", action: b };
-      }), { label: "Pause for everybody" })),
-  ];
 }
 
 // ── Apps ──

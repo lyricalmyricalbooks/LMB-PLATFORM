@@ -61,7 +61,7 @@ import { useShopSells, useShopWords } from "./shopWords";
 import { StockFixDrawer } from "./StockFixDrawer";
 import { sellsBooks } from "../../shared/shopSells";
 import { soldOn } from "../../shared/marketplaceSale";
-import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
+import { foreignOrder } from "./orderLanguage";
 import {
   ActionMenu,
   Checkbox,
@@ -797,8 +797,8 @@ export function OrderDetail({
               <StatusBadge tone="danger">Test order</StatusBadge>
             )}
             {(order.operations?.marks || []).map((mark: string) => <span key={mark} title="Marked by your rule in Settings, Rules"><StatusBadge tone="warning" glyph={false}>{mark}</StatusBadge></span>)}
-            {orderInFrench(order) && (
-              <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>Shopped in French</StatusBadge></span>
+            {foreignOrder(order) && (
+              <span title={foreignOrder(order)!.hint}><StatusBadge tone="neutral" glyph={false}>Shopped in {foreignOrder(order)!.name}</StatusBadge></span>
             )}
             {elsewhere && <StatusBadge tone="info" glyph={false}>Sold on {elsewhere}</StatusBadge>}
             {order.source === "import" && (

@@ -242,13 +242,10 @@ export const PRICE_TILES = Object.freeze([
     "usdPrices.both": ["Monthly fee in the US, US$", "For plans that start from now on. A shop that already pays keeps its fee."],
     trialDays: ["Free trial, days", "For shops that sign up from now on."],
   } },
-  { title: "Pay as you sell", lead: "A share of website sales instead of the monthly fee, never more than the fee.", fields: {
-    "payAsYouSell.on": ["Offer pay as you sell", "Off: no shop sees it. A shop already on it stays until it switches to monthly."],
+  { title: "Pay as you sell", lead: "A share of website sales instead of the monthly fee, never more than the fee. Offer it, or stop, on Features.", fields: {
     "payAsYouSell.basisPoints": ["Share of each website sale, %", "For shops that choose it from now on."],
   } },
-  { title: "Who can join", lead: null, fields: {
-    signupOpen: ["Anyone can sign up", "Off: only people you invite from the waitlist."],
-    servicesShops: ["Services shops can sign up", "Salons, studios, lessons. Shops already made stay as they are."],
+  { title: "Who can join", lead: "Open or close sign-up on Features.", fields: {
     signupDailyCap: ["New shops a day, at most", "An invite skips the line."],
   } },
 ]);

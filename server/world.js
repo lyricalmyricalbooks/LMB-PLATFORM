@@ -143,6 +143,7 @@ import { bookingsBetaRoutes, createBookingsBeta } from "../control-room/bookings
 import { createProductApproval, productApprovalRoutes } from "../control-room/productApproval.js";
 import { createWaysBeta, waysBetaRoutes } from "../control-room/waysBeta.js";
 import { createFlagDesk, flagRoutes } from "../control-room/featureFlags.js";
+import { createFeatureUse, featureUseRoutes } from "../control-room/featureUse.js";
 import { createRollout } from "../services/featureRollout.js";
 import { createShopTypes, shopTypesRoutes } from "../control-room/shopTypes.js";
 import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
@@ -339,8 +340,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   });
   // The shop helper: every Colophon shop's AI, switched on by its owner and billed at cost (services/helper). The model
   // is asked in the platform's own project, so it never lands in the bill all shops share.
+  const helperStore = firestoreHelperStore(platform);
   const helper = createHelper({
-    env, registry, store: firestoreHelperStore(platform), ask: googleModel({ fetch, token, projectId }), platformState,
+    env, registry, store: helperStore, ask: googleModel({ fetch, token, projectId }), platformState,
     offered: offeredBy("shop-helper"), paused: () => rollout.paused("shop-helper-calls"), warn: (note) => billing.helperLimitNear(note), ownAi: () => ownAi, now,
   });
   // The owner's own Claude or ChatGPT, connected to their shop: it looks and prepares, they say yes in the shop (step 10).
@@ -558,8 +560,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const shopFeatures = createShopFeatures({ admins, registry, shopData, ads: () => ads?.service ?? null, now });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, texts, now });
   const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now });
-  // Features & flags: a rollout switches Bookings and Ways to sell on in the shops it covers (and in each new shop).
-  flagDesk = createFlagDesk({ admins, platformState, registry, activity, bookings: bookingsBeta, ways: waysBeta, rollout, now });
+  // What shops get › Features: one switch for every feature, told to the shops it covers (and to each new shop).
+  flagDesk = createFlagDesk({ admins, platformState, registry, shopData, activity, bookings: bookingsBeta, ways: waysBeta, controls, settings: live, rollout, now });
+  const featureUse = createFeatureUse({ admins, registry, shopData, stockroomData, installs: appInstallStore, helperOn: async (shopId) => (await helperStore.getShop(shopId))?.on === true, adsOf: async (shopId) => (await ads?.service.controlRoom(shopId)) ?? [], now });
   const productApproval = createProductApproval({ admins, registry, auditLog, shopData, activity, now });
   const shopLooks = createShopLooks({ admins, registry, shopData, now });
   const starterSites = createStarterSites({ admins, settingsStore: platformState, registry, auditLog, shopData, activity, now });
@@ -727,6 +730,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...productApprovalRoutes(productApproval),
     ...waysBetaRoutes(waysBeta),
     ...flagRoutes(flagDesk),
+    ...featureUseRoutes(featureUse),
     ...closedShopsRoutes(createClosedShops({ admins, registry, closing, eraser, now })),
     ...ownAiRoutes(ownAi),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
@@ -787,7 +791,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     billing, paymentWay, exports: dataExports, bankFeed, texts, meters: usageMeters, closing, shopData, stockroomData, accounts, registry, auditLog, settings, now, log,
     signups: stores.signups, proxyHops: proxyHopsOf(env),
     // A product shop changing its type to services turns Bookings on, while "Services shops can sign up" is on (read live).
-    openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
+    openBookings: async (shopId, by) => bookingsBeta.ownerOpen({ shopId, by, stopped: (await rollout.scope("bookings")) === "off", open: (await Promise.resolve().then(live).catch(() => null))?.servicesShops === true }),
     limits: createLimits({ throttle: firestoreThrottle(platform), admins, proxyHops: proxyHopsOf(env), now, log }),
     verifierFor: (shopProject) => {
       if (!shopVerifiers.has(shopProject)) shopVerifiers.set(shopProject, createIdTokenVerifier({ projectId: shopProject, fetch, now: nowMs }));

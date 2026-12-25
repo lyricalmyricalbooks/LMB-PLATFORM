@@ -284,3 +284,17 @@ describe("rentals", () => {
     expect((await t.pub(ASK)).statusCode).toBe(200);
   });
 });
+
+describe("closed by the control room", () => {
+  test("nobody new can rent, while a rental already held is confirmed and the owner still sees it", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub(ASK);
+    t.pay(0);
+    await t.db.collection("platform").doc("features").set({ ways: { rentals: true }, closed: { rentals: true } });
+    expect((await t.pub({ action: "rentalsInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ ...ASK, start: "15:00" })).body).toEqual({ on: false });
+    expect(await t.desk.sweep()).toEqual({ confirmed: 1, freed: 0 });
+    expect((await t.adm({ op: "list" })).body.rentals.map((r) => r.id)).toEqual(["rent0001"]);
+  });
+});

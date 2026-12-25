@@ -29,13 +29,14 @@ const { shopTimeZone } = require("./shared/shopTimeZone");
 const { markPagesChanged } = require("./catalogVersion");
 const { noSuchPage, watchReads, worthWaiting } = require("./cardPages");
 const crypto = require("crypto");
-const { ownerMessages, cleanMessage } = require("./ownerMessage");
+const { ownerMessages, readMessage } = require("./ownerMessage");
 const {
   cleanPlan, memberState, mayJoin, planPriceWords, hasPerks, cleanBoxAddress, MAX_PLANS, MAX_MEMBER_PERCENT, BOX_COUNTRIES,
   boxMonth, shopDayOfMonth, shopHour, dayOrdinal, getsBox, paidByCutoff, inStockWarning, boxShortfall, nextBoxMonth, mayPause,
   GIFT_MONTHS, giftPriceMinor, cleanGift, giftEnd, cleanPost, postFor, MAX_POSTS,
 } = require("./shared/membershipRules");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 
 const PUBLIC_MEMBERSHIP_ACTIONS = Object.freeze(["membershipInfo", "membershipJoin", "membershipMine", "membershipCancel", "membershipResume", "membershipCard", "membershipPage", "membershipAddress", "membershipSkip", "membershipUnskip", "membershipPause", "membershipUnpause", "membershipGift", "membershipGiftStatus", "membershipPosts"]);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
@@ -198,12 +199,15 @@ function membershipActions({
     return { taxMinor: out.taxMinor, fields: { taxMinor: out.taxMinor, taxLines: out.taxLines }, words: " (includes sales tax)" };
   }
 
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("memberships");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "memberships")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("memberships");
   }
   /** The card account of one mode, and its subscriptions (null on a provider that has none yet). */
   async function account(mode) {
@@ -698,7 +702,7 @@ function membershipActions({
     try {
       const nowMs = now().getTime();
       if (action === "membershipInfo") {
-        if (!(await featureOn())) return res.status(200).json({ on: false });
+        if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
         const acc = await account(await currentMode());
         // plusTax: the shop collects sales tax, so the card page adds it to every payment (tax plan step 3).
         const plusTax = (await taxOn(10000)).taxMinor > 0;
@@ -739,7 +743,7 @@ function membershipActions({
       }
 
       if (action === "membershipJoin") {
-        if (!(await featureOn())) return fail(res, 409, "This shop isn't taking new members right now.", "off");
+        if (!(await featureOn({ forNew: true }))) return fail(res, 409, "This shop isn't taking new members right now.", "off");
         const planId = String(req.body?.planId || "");
         const planSnap = ID.test(planId) ? await plans().doc(planId).get() : null;
         if (!planSnap?.exists || planSnap.data().hidden === true) return fail(res, 404, "That plan isn't available any more. Reload the page to see the plans.", "plan");
@@ -801,7 +805,7 @@ function membershipActions({
       }
 
       if (action === "membershipGift") {
-        if (!(await featureOn())) return fail(res, 409, "This shop isn't taking new members right now.", "off");
+        if (!(await featureOn({ forNew: true }))) return fail(res, 409, "This shop isn't taking new members right now.", "off");
         const planId = String(req.body?.planId || "");
         const planSnap = ID.test(planId) ? await plans().doc(planId).get() : null;
         const plan = planSnap?.exists ? planSnap.data() : null;
@@ -1062,7 +1066,7 @@ function membershipActions({
       }
       if (op === "writeMember") {
         // The owner's own words to one member (a payment that failed, a box question): ownerMessage.js.
-        const message = cleanMessage(req.body);
+        const message = await readMessage(db, req.body);
         if (message.problem) return fail(res, 400, message.problem);
         const id = String(req.body?.id || "");
         const snap = ID.test(id) ? await members().doc(id).get() : null;

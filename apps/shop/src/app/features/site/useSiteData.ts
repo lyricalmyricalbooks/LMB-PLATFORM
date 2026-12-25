@@ -10,7 +10,9 @@ import { setRentalsLive } from "./rentalsLive";
 import { setShopSocial } from "./shopSocial";
 import { useLocation } from "react-router";
 import { consentAllows, CONSENT_EVENT } from "../../lib/consent";
-import { noteShopLanguage } from "./shopLanguage";
+import { noteOtherLanguages, noteShopLanguage } from "./shopLanguage";
+import { inShopperLanguage } from "./inShopperLanguage";
+import { otherLanguages } from "../../../shared/shopLanguages";
 import { isLiveBook } from "./liveBook";
 import { resolveSurfaceDesign } from "./surfaceDesign";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -29,12 +31,17 @@ import { configureClarity } from "../../lib/clarity";
 import { configureTawk } from "../../lib/tawkChat";
 import { adIdsOf, configureAdPixels } from "../../lib/adPixels";
 import { applyBackorderPolicy } from "./backorder";
+import { countryPriceFor, priceBookFor } from "../../../shared/countryPrices";
+import { useShopperRate } from "../../CurrencyContext";
+import { shopCurrency } from "../../../lib/shopProfile";
 import { withBundleStock } from "./bundleStock";
 import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
 import { currentStorefrontData, fetchStorefrontDataFile } from "./storefrontDataFile";
 import { inThemePreview, loadThemePreview } from "./themePreview";
+import { isPost } from "./blogPosts";
 import { withTryout } from "./tryout";
+import { featureOn, soldHere, withFeaturesOff } from "../../../shared/featureSwitches";
 import { withShopStartFor, withShopWordsFor } from "../../admin/sells";
 import { leadsWithBooking, withServicesStorefront } from "./servicesStorefront";
 import { shopProfile } from "../../../lib/shopProfile";
@@ -61,7 +68,7 @@ function loadSiteData() {
   if (!siteDataRequest || Date.now() - siteDataLoadedAt >= SITE_DATA_FRESH_MS) {
     // Infinity marks an in-flight request, which every consumer should join.
     siteDataLoadedAt = Infinity;
-    siteDataRequest = readSiteData().then(result => {
+    siteDataRequest = readSiteData().then(data => inShopperLanguage(data, publicApi.getWebsiteWords)).then(result => {
       siteDataLoadedAt = Date.now();
       lastSiteData = result;
       return result;
@@ -114,12 +121,18 @@ export function useSiteData() {
   const [cached] = useState(() => typeof window !== "undefined" ? readSiteCache() || preloadedSiteData() : null);
   const snap = previewSnapshot();
   const [books, setBooks] = useState<Book[]>(snap?.books || cached?.books || []);
-  const [settings, setSettings] = useState<SiteSettings>(() => {
+  const [saved, setSettings] = useState<SiteSettings>(() => {
     const base = { ...(cached?.settings || DEFAULT_SETTINGS), ...(snap?.settings || {}) };
     const preview = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
     return preview ? { ...base, design: preview } : base;
   });
-  const [pages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
+  // A feature the control room has off reads as one the shop never set up (shared/featureSwitches.ts).
+  const settings = useMemo(() => withFeaturesOff(saved), [saved]);
+  // The language choice in the header and footer reads the shop's other languages from here (shopLanguage.ts).
+  noteOtherLanguages(otherLanguages(settings));
+  const [savedPages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
+  // No post opens anywhere while the blog is off.
+  const pages = useMemo(() => (featureOn(settings, "blog") ? savedPages : savedPages.filter((page) => !isPost(page))), [savedPages, settings]);
   // Sections that list pages (Blog posts) read the newest list from here (sitePages.ts).
   useEffect(() => { shareSitePages(pages); }, [pages]);
   // App blocks (plan phase 4.5) read the shop's list of blocks from here (appBlocks.ts).
@@ -284,6 +297,13 @@ export function useSiteData() {
   const adKey = JSON.stringify(adIdsOf(settings));
   useEffect(() => { configureAdPixels(settings); }, [adKey]);
 
+  // Prices by country (shared/countryPrices): the owner's own prices for the currency this shopper browses in. Done once,
+  // here, so every page, the bag and checkout show what the server will charge.
+  const shopper = useShopperRate();
+  const home = shopCurrency();
+  const countryOn = !!shopper && !!countryPriceFor(settings, shopper.currency, home);
+  const forCountry = countryOn ? `${shopper!.currency}:${shopper!.rate}` : "";
+
   // Shoppers only ever see live books. Drafts/scheduled books show only inside a real
   // Studio preview (the editor's snapshot is present) — "?preview=true" alone isn't enough.
   const studioPreview = isPreviewUrl() && Boolean((window as any).__studioPreviewState);
@@ -291,8 +311,9 @@ export function useSiteData() {
     const now = new Date().toISOString();
     const visible = studioPreview ? books : books.filter(book => isLiveBook(book as any, now));
     // Box sets show the stock their books allow (parts are read from the whole catalog, drafts included, like the server).
-    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy);
-  }, [books, studioPreview]);
+    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(settings, book))
+      .map(book => (countryOn ? priceBookFor(book, (book as any).id, settings, shopper!.currency, shopper!.rate, home) : book));
+  }, [books, studioPreview, settings, forCountry]);
 
   // Shoppers read the shop's own name and the words of what it sells now (admin/sells.ts withShopStartFor), under the
   // owner's own words.
@@ -342,7 +363,7 @@ export function useSiteData() {
  */
 export function readCachedDesign(): Record<string, any> {
   const previewDesign = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
-  const settings = readSiteCache()?.settings as Record<string, any> | undefined;
+  const settings = withFeaturesOff(readSiteCache()?.settings as Record<string, any> | undefined);
   // In the same words as the pages around it: the shop's own name, and what it sells now.
   const design = (previewDesign ? withShopWordsFor(previewDesign) : settings?.design && withShopStartFor(settings, shopProfile.name).design) as Record<string, any> | undefined;
   const base = design && typeof design === "object" ? design : RISO_NOIR_TOKENS;

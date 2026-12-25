@@ -16,7 +16,7 @@ describe("currencyForCountry", () => {
     expect(currencyForCountry("FR")).toBe("EUR");
     expect(currencyForCountry("GB")).toBe("GBP");
     expect(currencyForCountry("AU")).toBe("AUD");
-    expect(currencyForCountry("JP")).toBe("JPY");
+    expect(currencyForCountry("JP")).toBe("CAD"); // checkout can't charge yen
     expect(currencyForCountry("MQ")).toBe("EUR"); // Martinique uses the euro
   });
   it("starts the rest of the world in the shop's own currency, like the time-zone guess", () => {

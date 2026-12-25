@@ -10,6 +10,7 @@
 // five minutes, and only when a page is asked for that has no drawn copy. Any failure answers "unknown", and the front
 // door keeps the blank page with a 200: never a false 404 for a real page.
 
+const { featureOn, soldHere, withFeaturesOff } = require("./shared/featureSwitches");
 const { aiCrawlersAllowed } = require("./shared/aiCrawlers");
 
 const { shopCalendarDay } = require("./shared/shopTimeZone");
@@ -127,28 +128,32 @@ function redirectMap({ pages = [], legacy = null }) {
 async function readCatalog(db, shopId) {
   const shop = db().collection("shops").doc(shopId);
   const [books, pages, settings, redirectPages, legacy] = await Promise.all([
-    shop.collection("books").select("slug", "title", "status").get(),
-    shop.collection("pages").select("slug", "status").get(),
+    shop.collection("books").select("slug", "title", "status", "productType").get(),
+    shop.collection("pages").select("slug", "status", "kind").get(),
     shop.collection("settings").doc("website").get(),
     shop.collection("redirects").get(),
     shop.collection("settings").doc("redirects").get(),
   ]);
+  // A feature the control room has off, or a way it closed, has no pages (shared/featureSwitches.ts).
+  const website = settings.exists ? withFeaturesOff(settings.data() || {}) : null;
+  const pageDocs = featureOn(website, "blog") ? pages.docs : pages.docs.filter(doc => doc.data()?.kind !== "post");
   const pageSlugs = new Set();
-  for (const doc of pages.docs) {
+  for (const doc of pageDocs) {
     const page = doc.data() || {};
     if (page.status === "published" && typeof page.slug === "string" && page.slug) pageSlugs.add(page.slug);
   }
-  const policies = settings.exists ? settings.data()?.policies || {} : {};
+  const sold = books.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(book => soldHere(website, book));
+  const policies = website?.policies || {};
   for (const key of POLICY_KEYS) if (typeof policies[key] === "string" && policies[key].trim()) pageSlugs.add(`policy-${key}`);
   return {
     // Marketing › Search › Let AI tools read my shop (shared/aiCrawlers.js): only an explicit false turns it off.
-    aiCrawlers: aiCrawlersAllowed(settings.exists ? settings.data() : null),
-    products: productSlugs(books.docs.map(doc => ({ id: doc.id, ...doc.data() }))),
-    productIds: idsBySlug(books.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(book => !book.status || book.status === "published"), book => [book.slug, titleSlug(book.title), book.id]),
-    pageIds: idsBySlug(pages.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(page => page.status === "published"), page => [page.slug]),
+    aiCrawlers: aiCrawlersAllowed(website),
+    products: productSlugs(sold),
+    productIds: idsBySlug(sold.filter(book => !book.status || book.status === "published"), book => [book.slug, titleSlug(book.title), book.id]),
+    pageIds: idsBySlug(pageDocs.map(doc => ({ ...doc.data(), id: doc.id })).filter(page => page.status === "published"), page => [page.slug]),
     pages: pageSlugs,
     // The services with a page of their own; null until the server has listed them (functions/bookings.js tellWebsite).
-    services: !settings.exists || (settings.data()?.bookingsLive === true && !Array.isArray(settings.data()?.servicePages)) ? null : liveServicePages(settings.data()),
+    services: !website || (website.bookingsLive === true && !Array.isArray(website.servicePages)) ? null : liveServicePages(website),
     redirects: redirectMap({
       pages: redirectPages.docs.map(doc => ({ id: doc.id, items: doc.data()?.items })),
       legacy: legacy.exists ? legacy.data() : null,

@@ -14,6 +14,8 @@ export const extrasData = {
   },
   /** Whether a switched-off feature still has something the owner must be able to reach. */
   async leftover(id: ExtraId): Promise<boolean> {
+    // These do nothing while the switch is off: nothing left to look after.
+    if (id === "countries" || id === "languages" || id === "reports") return false;
     if (id === "points") return cleanLoyalty((await getDoc(doc(db, "bookingSettings", "main"))).data()?.loyalty).on;
     const found = id === "repeats"
       ? query(collection(db, "repeats"), where("state", "in", ["active", "paused"]), limit(1))

@@ -11,6 +11,7 @@ import { Bars, Board, BoardTile, Initials, ListCard, TileList, TileRow } from ".
 import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
 import { ItemWindow } from "./RentalWindow";
+import { useWriteOn } from "./featuresApi";
 import { WritePeople } from "./WritePeople";
 import { rentalIdeas } from "./writePeople";
 import { StartWindow } from "./riso/makeWindow";
@@ -34,6 +35,7 @@ export function Rentals() {
   const [busy, setBusy] = useState("");
   const [confirm, confirmNode] = useConfirm();
   const [asking, setAsking] = useState<{ rental: AdminRental; kind: "fee" | "link" } | null>(null);
+  const canWrite = useWriteOn();
   const [writing, setWriting] = useState<AdminRental | null>(null);
   const [unitsOf, setUnitsOf] = useState<RentalItem | null>(null);
 
@@ -58,8 +60,8 @@ export function Rentals() {
   const back = recentlyBack(data.rentals, nowMs);
   // The first item has nothing to copy, so it opens straight on the empty form.
   const startNew = () => (data.items.length ? setStarting(true) : setEditing(blankItem()));
-  const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} onWrite={() => setWriting(r)} />;
-  const late = out.find((r) => isLate(r, nowMs) && r.email);
+  const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} onWrite={canWrite ? () => setWriting(r) : undefined} />;
+  const late = canWrite && out.find((r) => isLate(r, nowMs) && r.email);
 
   const step = async (r: AdminRental, op: "pickedUp" | "returned" | "cancel") => {
     if (op === "cancel") {
@@ -191,7 +193,7 @@ export function Rentals() {
 
 function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk, onWrite }: {
   r: AdminRental; zone: string; money: (m: number) => string; nowMs: number; busy: string;
-  onStep: (op: "pickedUp" | "returned" | "cancel") => void; onAsk: (kind: "fee" | "link") => void; onWrite: () => void;
+  onStep: (op: "pickedUp" | "returned" | "cancel") => void; onAsk: (kind: "fee" | "link") => void; onWrite?: () => void;
 }) {
   const status = statusOf(r);
   const late = isLate(r, nowMs);
@@ -220,7 +222,7 @@ function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk, onWrite }: {
           {r.status === "out" && <SecondaryButton icon={<Undo2 size={16} aria-hidden />} busy={busy === `returned:${r.id}`} onClick={() => onStep("returned")}>Returned</SecondaryButton>}
           {afterPay && <ActionMenu size="sm" label={`More for ${r.name}'s rental`} actions={[
             ...(r.status === "paid" ? [{ label: "Mark returned", icon: <Undo2 size={16} aria-hidden />, onSelect: () => { if (!busy) onStep("returned"); } }] : []),
-            ...(r.email ? [{ label: late ? "Ask for it back" : "Write to them", icon: <Send size={16} aria-hidden />, onSelect: onWrite }] : []),
+            ...(r.email && onWrite ? [{ label: late ? "Ask for it back" : "Write to them", icon: <Send size={16} aria-hidden />, onSelect: onWrite }] : []),
             ...(afterPay && r.card && (r.feeRoomMinor || 0) >= 50 ? [{ label: "Charge a fee", icon: <CreditCard size={16} aria-hidden />, onSelect: () => onAsk("fee") }] : []),
             ...(afterPay ? [{ label: "Ask for a payment", icon: <Link2 size={16} aria-hidden />, onSelect: () => onAsk("link") }] : []),
             ...(r.status === "paid" ? [{ label: "Cancel and refund", tone: "danger" as const, onSelect: () => { if (!busy) onStep("cancel"); } }] : []),
