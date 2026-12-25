@@ -4683,8 +4683,9 @@ await check("Ask the Helper changes the page, waits for Keep it, and publishes o
 // "Make the designer faster, it's laggy" (25 December 2026).
 await check("The page moves while a slider is dragged, not only once it is let go", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const f = await previewFrame(page);
-  await f.locator("[data-fm-section] h2, [data-fm-section] h1").first().click();
+  const f = await previewFrame(page), shop = page.frameLocator('iframe[title="Live preview"]');
+  const part = shop.locator("[data-fm-section]").filter({ has: page.locator("[data-theme-field=title]") }).nth(1);
+  await part.scrollIntoViewIfNeeded(); await part.click({ position: { x: 8, y: 8 } });
   await page.locator("#studio-left [data-studio-more-toggle]").first().click();
   await page.locator("#studio-left [data-studio-more-group]").filter({ hasText: /spac/i }).first().locator("> .studio-topic-row").click();
   const slider = page.locator("#studio-left input[type=range]").first();
@@ -4711,7 +4712,7 @@ await check("Another page opens in the shop that is already loaded, and Home is 
     await page.waitForTimeout(600);
   };
   const home = await at();
-  await open("productPage", "/books/"); await open("catalogPage", "."); await open("heroPage", "/$");
+  await open("productPage", "/books/"); await open("storefront", "/$"); await open("heroPage", "/$");
   const back = await at();
   if (!back.same) throw new Error("the shop was loaded again");
   if (back.parts !== home.parts) throw new Error(`Home shows ${back.parts} parts, it had ${home.parts}`);

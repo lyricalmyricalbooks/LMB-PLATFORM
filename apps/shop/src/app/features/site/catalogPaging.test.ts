@@ -39,7 +39,7 @@ describe("the designer's small pictures of the shop page", () => {
   const frame = (mark: string | null) => ({ parent: {}, frameElement: { getAttribute: () => mark } }) as unknown as Window;
   it("draw only the products a picture can show", () => expect(pictureCards(frame("picture"))).toBe(PICTURE_CARDS));
   it("limit nothing for shoppers, for the page being designed or for a check of the whole page", () => {
-    expect(pictureCards(window)).toBe(Infinity);
+    expect(pictureCards(undefined)).toBe(Infinity);
     expect(pictureCards(frame(null))).toBe(Infinity);
     expect(pictureCards(frame("look"))).toBe(Infinity);
   });
