@@ -22,6 +22,8 @@ vi.mock("./bookTimeAsk", () => ({
 vi.mock("./eventsAsk", () => ({ askEvents: async () => { site.asked.push("events"); if (!site.events) throw new Error("offline"); return site.events; } }));
 vi.mock("./classesAsk", () => ({ askTimetable: async () => { site.asked.push("classes"); return site.weeks; } }));
 vi.mock("./newsletterSignup", () => ({ isEmailAddress: (e: string) => e.includes("@"), subscribeNewsletter: async (email: string, source: string) => { site.joined.push(`${email} ${source}`); } }));
+const counted = vi.hoisted(() => ({ visits: 0, taps: [] as string[] }));
+vi.mock("../../lib/linkPageTap", () => ({ countLinkVisit: () => { counted.visits += 1; }, countLinkTap: (id: string) => { counted.taps.push(id); } }));
 import LinkPage from "./LinkPage";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -122,4 +124,15 @@ test("email sign-up joins the newsletter from here, and goes when the shop's new
   expect(site.joined).toEqual(["ada@example.com link-page"]);
   expect(host.querySelector('[role="status"]')).toBeTruthy();
   expect((await show({ ...cards, featuresOff: ["newsletter"] })).textContent).not.toContain("Stay close");
+});
+
+test("counts a visit, and a tap on a card but not on its words", async () => {
+  counted.visits = 0; counted.taps.length = 0;
+  const link = newLinkCard("link", [], { title: "Our film", to: "https://example.com/film" });
+  const host = await show(withCards(link, newLinkCard("text", [link.id], { title: "About us", text: "Made by hand." })));
+  expect(counted.visits).toBe(1);
+  const to = host.querySelector<HTMLAnchorElement>('a[href="https://example.com/film"]')!;
+  to.addEventListener("click", (e) => e.preventDefault());
+  await act(async () => { to.click(); [...host.querySelectorAll<HTMLElement>("[data-cards]")][1].querySelector<HTMLElement>("p, h2, h3")!.click(); });
+  expect(counted.taps).toEqual([link.id]);
 });

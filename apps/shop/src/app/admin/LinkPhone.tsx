@@ -55,7 +55,7 @@ export function LinkPhone({ state, name, look }: { state: any; name: string; /**
   useEffect(() => {
     if (!drawn || !look) return;
     const t = setTimeout(() => {
-      const win = frame.current?.contentWindow, group = win?.document.querySelector(`[data-cards~="${look}"]`), card = group?.classList.length ? group : group?.firstElementChild;
+      const win = frame.current?.contentWindow, group = win?.document.querySelector(`[data-cards="${look}"]`), card = group?.firstElementChild;
       if (win && card) win.scrollTo({ top: card.getBoundingClientRect().top + win.scrollY - 24, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }, 350);
     return () => clearTimeout(t);

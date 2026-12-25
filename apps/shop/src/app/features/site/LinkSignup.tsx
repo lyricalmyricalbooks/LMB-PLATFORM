@@ -5,7 +5,7 @@ import { getCopy } from "./storeCopy";
 import { isEmailAddress, subscribeNewsletter } from "./newsletterSignup";
 import { WelcomeLine } from "./WelcomeLine";
 
-export function LinkSignup({ design, title, note }: { design: any; title: string; note: string }) {
+export function LinkSignup({ design, title, note, onJoin }: { design: any; title: string; note: string; onJoin?: () => void }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const id = useId();
@@ -14,7 +14,7 @@ export function LinkSignup({ design, title, note }: { design: any; title: string
     e.preventDefault();
     if (!isEmailAddress(email)) { setState("error"); return; }
     setState("busy");
-    try { await subscribeNewsletter(email, "link-page"); setState("done"); } catch { setState("error"); }
+    try { await subscribeNewsletter(email, "link-page"); setState("done"); onJoin?.(); } catch { setState("error"); }
   };
   const words = note || c("newsletterText");
   return (

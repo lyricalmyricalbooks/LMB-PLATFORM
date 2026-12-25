@@ -13,6 +13,7 @@ import { askBooking } from "./bookTimeAsk";
 import { isBookingPreview } from "./bookTimePreview";
 import { bookingLocale, cardPrice, moneyText, peopleFor, shownLength, slotText, timeText, type BookingInfo, type BookingServiceView } from "./bookTimeRules";
 import { hitBookingChannelOnce } from "./bookingVisit";
+import { countLinkTap, countLinkVisit } from "../../lib/linkPageTap";
 import { askTimetable } from "./classesAsk";
 import { addDays, dayOf } from "../../../shared/bookingTimes";
 import type { TimetableInfo } from "./classesRules";
@@ -105,6 +106,8 @@ export default function LinkPage() {
   const on = !!shown;
   useEffect(() => { if (on && takesBookings) hitBookingChannelOnce(cameFrom, "links"); }, [on, takesBookings, cameFrom]);
 
+  useEffect(() => { if (on && !preview) countLinkVisit(); }, [on, preview]);
+
   // Nothing is known about the shop yet: wait, rather than send somebody away from a page that is on.
   if (loading || page === "loading" || (!shown && preview)) return <div data-fm-store className="fm-lp fm-page" aria-busy="true"><StorefrontThemeStyle design={settings?.design} /><style>{LINK_PAGE_CSS}</style></div>;
   if (!shown) return <Navigate to="/" replace />;
@@ -180,7 +183,7 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
   };
 
   const draw = (card: LinkCard): ReactNode => {
-    if (card.kind === "signup") return featureOn(settings, "newsletter") && <LinkSignup key={card.id} design={design} title={card.title} note={card.note} />;
+    if (card.kind === "signup") return featureOn(settings, "newsletter") && <LinkSignup key={card.id} design={design} title={card.title} note={card.note} onJoin={preview ? undefined : () => countLinkTap(card.id)} />;
     if (card.kind === "events") {
       const list = dates.events?.on ? cardEvents(card, dates.events.events || [], nowMs, aboveEvent) : [];
       const more = (dates.events?.events || []).filter((e) => eventIsOn(e, nowMs)).length > list.length;
@@ -271,21 +274,24 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
   // In the Tiles layout, links that follow each other sit two by two.
   const drawn = cards.map((card) => ({ card, node: draw(card), square: page.layout === "tiles" && (card.kind === "link" || card.kind === "gifts") }))
     .filter(({ node }) => (Array.isArray(node) ? node.some(Boolean) : !!node));
+  // Each card carries its name, for counting taps and so the designer's phone can scroll to it (admin/LinkPhone.tsx).
+  const named = ({ card, node }: { card: LinkCard; node: ReactNode }) => <div key={card.id} data-cards={card.id} className="fm-lp-one">{node}</div>;
   const blocks: ReactNode[] = [];
   for (let i = 0; i < drawn.length; i++) {
-    // The designer's phone scrolls to the card being changed (admin/LinkPhone.tsx); a shopper's page has no wrapper.
-    if (!drawn[i].square) { blocks.push(preview ? <div key={drawn[i].card.id} data-cards={drawn[i].card.id} style={{ display: "contents" }}>{drawn[i].node}</div> : drawn[i].node); continue; }
-    const run: ReactNode[] = [], ids: string[] = [], key = drawn[i].card.id;
-    while (i < drawn.length && drawn[i].square) { ids.push(drawn[i].card.id); run.push(drawn[i++].node); }
+    if (!drawn[i].square) { blocks.push(named(drawn[i])); continue; }
+    const run: ReactNode[] = [], key = drawn[i].card.id;
+    while (i < drawn.length && drawn[i].square) run.push(named(drawn[i++]));
     i -= 1;
-    blocks.push(<div key={key} className="fm-lp-tiles" data-cards={preview ? ids.join(" ") : undefined}>{run}</div>);
+    blocks.push(<div key={key} className="fm-lp-tiles">{run}</div>);
   }
   const waiting = (info === null && cards.some((card) => card.kind === "services") && settings.bookingsLive === true) || dates.events === undefined || dates.weeks === undefined;
   const logo = !page.photo && design?.logoUrl;
   return (
     <div data-fm-store data-studio-target="copy:Link page|style:colors" data-studio-label="Link page" className="fm-lp fm-page font-sans" data-layout={page.layout}
       // The picture of the page in the admin scrolls, but nothing in it leads anywhere.
-      onClickCapture={preview ? (e) => { if ((e.target as Element).closest?.("a")) { e.preventDefault(); e.stopPropagation(); } } : undefined}>
+      onClickCapture={preview ? (e) => { if ((e.target as Element).closest?.("a")) { e.preventDefault(); e.stopPropagation(); } }
+        // Which card was tapped, counted for the owner (lib/linkPageTap.ts).
+        : (e) => { const id = (e.target as Element).closest?.("a") && (e.target as Element).closest("[data-cards]")?.getAttribute("data-cards"); if (id) countLinkTap(id); }}>
       <StorefrontThemeStyle design={design} />
       <style>{LINK_PAGE_CSS}</style>
       {page.layout === "photo" && cover && <img src={cover} alt="" className="fm-lp-cover" />}

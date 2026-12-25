@@ -12,6 +12,7 @@ const DESKS = [
   ["rentals.js", "PUBLIC_RENTAL_ACTIONS"],
   ["giving.js", "PUBLIC_GIVING_ACTIONS"],
   ["memberships.js", "PUBLIC_MEMBERSHIP_ACTIONS"],
+  ["linkPageStats.js", "PUBLIC_LINK_PAGE_ACTIONS"],
 ];
 
 /** The actions a file's handlePublic answers: every `action === "x"` between its start and the next top-level function. */

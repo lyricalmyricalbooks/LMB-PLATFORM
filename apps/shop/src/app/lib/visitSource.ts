@@ -136,6 +136,18 @@ export function recordVisitSource(): void {
   }
 }
 
+/** A tap on the link page: orders from here on credit the page (landing page "/links") and the card (`content`). */
+export function recordLinkTap(card: string, place: string, now: Date = new Date()): void {
+  const saved = readSaved();
+  const here = saved?.landingPage?.replace(/\/+$/, "").endsWith("/links") ? saved : null;
+  const next: Acquisition = {
+    ...(here || { landingPage: "/links", firstSeenAt: now.toISOString() }),
+    source: here && here.source !== "direct" ? here.source : place === "direct" ? "link_page" : place,
+    medium: here && here.source !== "direct" && here.medium ? here.medium : "social", content: clip(card),
+  };
+  try { window.localStorage.setItem(VISIT_SOURCE_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+}
+
 /** The saved source for a new order, as the order's JSON string, or null. */
 export function orderAcquisition(): string | null {
   if (typeof window === "undefined") return null;

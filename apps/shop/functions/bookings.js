@@ -81,6 +81,7 @@ const {
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
 const { closedToNew } = require("./shared/featureSwitches");
+const { linkTap } = require("./shared/linkPage");
 const { markPagesChanged } = require("./catalogVersion");
 const { servicePages } = require("./shared/servicePages");
 const { hooksFor } = require("./bookingHooks");
@@ -2866,7 +2867,7 @@ function bookingActions({
               paid: false, sessions: [], holdUntil: null, manageKeyHash: hash(bkey),
               pendingKey: asking ? bkey : null,
               ...(asking ? { answerBy: new Date(answerBy(nowMs, bStart)).toISOString() } : {}),
-              source: "website",
+              source: "website", ...(linkTap(req.body.linkTap) ? { linkTap: linkTap(req.body.linkTap), linkAt: at } : {}),
               group: { id: groupId, index: i + 1, size: guests },
               history: [{ at, what: `booked (party of ${guests})`, by: "customer" }], createdAt: at, updatedAt: at,
             };
@@ -2914,6 +2915,8 @@ function bookingActions({
           ...(asking ? { answerBy: new Date(answerBy(nowMs, start)).toISOString() } : {}),
           // Which ready link it came through (plan 4, 2.7): Instagram, Facebook, Google, the QR code or the Book now button.
           ...(bookingChannel(req.body.from) ? { cameFrom: bookingChannel(req.body.from) } : {}),
+          // Booked from the link page: which card, and where the page was opened from (linkPageStats.js reads them by `linkAt`).
+          ...(linkTap(req.body.linkTap) ? { linkTap: linkTap(req.body.linkTap), linkAt: at } : {}),
           // An online visit booked from another time zone (plan 4, 2.9): the emails and its page show their clock too.
           ...(service.meet && zonesDiffer(cleanZone(req.body.zone), zone(), start) ? { clientZone: cleanZone(req.body.zone) } : {}),
           // The booking page's language (plan 4, 3.5): its emails and texts follow it.

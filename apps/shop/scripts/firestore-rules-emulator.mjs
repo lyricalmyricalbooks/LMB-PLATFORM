@@ -298,6 +298,10 @@ await check("welcome codes can't be written", assertFails(setDoc(doc(user, "welc
   await check("this shop's owner can't make a campaign link in another shop", assertFails(setDoc(doc(elsewhere, "campaignLinks/x"), link)));
   await check("the owner deletes a campaign link", assertSucceeds(deleteDoc(doc(owner, "campaignLinks/winter-market"))));
 }
+// What the link page did (functions/linkPageStats.js): counted and read by the server alone, in this shop and any other.
+await check("link page counts can't be read by a shopper", assertFails(getDoc(doc(anon, "linkPageStats/2026-12-25"))));
+await check("link page counts can't be written by a shopper", assertFails(setDoc(doc(anon, "linkPageStats/2026-12-25"), { visits: 9000 })));
+await check("another shop's owner can't read the link page counts", assertFails(getDocs(collection(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "linkPageStats"))));
 // Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.
 await check("product looks closed", assertFails(getDoc(doc(user, "productLooks/abc"))));
 await check("product looks can't be written", assertFails(setDoc(doc(user, "productLooks/abc"), { email: "reader@example.com", bookId: "b1" })));

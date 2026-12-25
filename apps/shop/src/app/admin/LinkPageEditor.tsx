@@ -25,7 +25,10 @@ import { readBookingSetup, useBookingsOn } from "./bookingsApi";
 import { copyText } from "./clipboard";
 import { isExampleProduct } from "./exampleProducts";
 import { KINDS, KIND_ORDER, LAYOUTS, cardName, cardProblem, cardWhen, movedCard, placeOf } from "./linkPageKinds";
+import { linkPageData, linkResults, type LinkCounts } from "./linkPageResults";
+import { LinkPageNumbers } from "./LinkPageNumbers";
 import { LinkPhone } from "./LinkPhone";
+import { getOrdersCached } from "./ordersCache";
 import { PhotoField } from "./PhotoField";
 import { plainError } from "./plainError";
 import { RowPic } from "./riso/board";
@@ -62,6 +65,8 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [counts, setCounts] = useState<LinkCounts | "failed" | null>(null);
+  const [orders, setOrders] = useState<any[] | null>(null);
   const last = useRef("");
   const sampled = useDesignerBookings(sells, settings?.bookingsLive === true);
 
@@ -84,6 +89,16 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   };
   // Whether the shop takes bookings, and what else it sells, arrives a moment after the page opens.
   useEffect(() => { void load(); }, [bookings, ways]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The last four weeks, only for a page that is on; the editor never waits for them.
+  const live = shop?.saved.on === true;
+  useEffect(() => {
+    if (!live) return;
+    let here = true;
+    void Promise.all([linkPageData.counts().catch(() => "failed" as const), getOrdersCached().catch(() => null)]).then(([c, o]) => { if (here) { setOrders(o); setCounts(c); } });
+    return () => { here = false; };
+  }, [live]);
+  const results = useMemo(() => (counts && counts !== "failed" ? linkResults(counts, orders) : null), [counts, orders]);
 
   const dirty = !!shop && !!draft && JSON.stringify(draft) !== JSON.stringify(shop.saved);
   useSettingsDirty("linkPage", dirty);
@@ -162,6 +177,8 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
               </span>
             ) : <PrimaryButton onClick={() => { void save({ ...draft, on: true }, "Your link page is on"); }} disabled={saving}>Turn it on</PrimaryButton>}
           </section>
+          {saved.on && counts === "failed" && <p className="lp-hint lp-quiet">Your visits and sales couldn't be loaded just now.</p>}
+          {saved.on && results && <LinkPageNumbers results={results} page={saved} ordersRead={!!orders} nameOf={(id) => { const card = saved.cards.find((c) => c.id === id); return card ? cardName(card, opensOf(card)) : ""; }} />}
 
           <SectionCard title="On your page" flush collapsible={false} actions={draft.cards.length < MAX_LINK_CARDS && <SecondaryButton size="sm" onClick={() => setAdding(true)}><Plus size={15} aria-hidden /> Add something</SecondaryButton>}>
             {draft.cards.length ? (

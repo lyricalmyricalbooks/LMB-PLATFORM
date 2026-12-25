@@ -57,7 +57,9 @@ export const LINK_PAGE_CSS = [
   `${S}-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:${pill};background:var(--btn-bg);color:var(--btn-text);font-size:15px;font-weight:600;}`,
   `${S}-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}`,
   `${S}-tile{display:flex;flex-direction:column;}`,
-  `${S}-tile:last-child:nth-child(odd){grid-column:1/-1;}`,
+  `${S}-one{display:contents;}`,
+  // The last of an odd run takes the whole line. A gift cards and memberships card can be two squares by itself.
+  `${S}-tiles:not(:has(${S}-tile + ${S}-tile)) > ${S}-one:last-child:nth-child(odd) > ${S}-tile,${S}-tiles:has(${S}-tile + ${S}-tile) > ${S}-one:last-child:nth-child(even) > ${S}-tile:last-child{grid-column:1/-1;}`,
   `${S}-tile img{display:block;width:100%;height:112px;object-fit:cover;}`,
   `${S}-tile > span{flex:1;display:flex;flex-direction:column;justify-content:center;padding:13px 14px 14px;min-height:64px;}`,
   `${S}-tile b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;}`,

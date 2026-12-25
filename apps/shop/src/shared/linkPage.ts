@@ -151,3 +151,28 @@ export function linkPageShown(settings: any, old: OldLinks | null | undefined): 
   if (settings?.bookingsLive !== true) return null;
   return old === undefined ? "loading" : linkPageFrom(old);
 }
+
+// ── What it brought in (functions/linkPageStats.js counts, admin/linkPageResults.ts adds the orders) ─────────────────
+
+/** Where somebody opened the page from. Anything else is "other"; no answer is "direct" (many apps don't say). */
+export const LINK_PLACES = { instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", youtube: "YouTube", pinterest: "Pinterest", threads: "Threads", x: "X", google: "Google", qr: "QR code", email: "Email", other: "Somewhere else", direct: "Couldn't tell" } as const;
+export type LinkPlace = keyof typeof LINK_PLACES;
+const PLACE_WORDS: [LinkPlace, RegExp][] = [
+  ["threads", /threads/], ["instagram", /instagram|^ig$/], ["tiktok", /tiktok/], ["facebook", /facebook|^fb$|messenger/], ["youtube", /youtube|youtu\.be/], ["pinterest", /pinterest|pin\.it/],
+  ["x", /^x$|twitter|^x\.com$|^t\.co$/], ["google", /google/], ["qr", /^qr$/], ["email", /mail|newsletter/],
+];
+/** A tag, a referring site or a saved source, as one of the places above. */
+export function linkPlace(said: unknown): LinkPlace {
+  const word = typeof said === "string" ? said.trim().toLowerCase().slice(0, 200) : "";
+  if (!word || word === "direct" || word === "link_page") return "direct";
+  return PLACE_WORDS.find(([, is]) => is.test(word))?.[0] || "other";
+}
+/** The page's results cover this many days, today included. */
+export const LINK_RESULT_DAYS = 28;
+export const isLinkCardId = (id: unknown): id is string => typeof id === "string" && /^[\w-]{1,40}$/.test(id);
+/** The older bookings page has no saved cards; these are the names its cards go by. */
+export const isOlderCardId = (id: string): boolean => /^(services|link|gifts|hours|own)-\d{1,2}$/.test(id);
+/** What a tap leaves on a booking or a ticket order (kept in memory by the page, never on the shopper's device). */
+export function linkTap(raw: any): { card: string; place: LinkPlace } | null {
+  return raw && typeof raw === "object" && isLinkCardId(raw.card) ? { card: raw.card, place: Object.hasOwn(LINK_PLACES, raw.place) ? raw.place : "direct" } : null;
+}

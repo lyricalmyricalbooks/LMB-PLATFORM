@@ -20,6 +20,9 @@ const CLICK_WORDS: Record<string, string> = {
   msclkid: "Microsoft (Bing) Ads", ttclid: "TikTok", li_fat_id: "LinkedIn",
 };
 
+/** The visit began on the link page (/links). */
+export const fromLinkPage = (a: { landingPage?: string } | null): boolean => !!a?.landingPage?.replace(/\/+$/, "").endsWith("/links");
+
 const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** "Phone · iPhone", "Computer · Windows"… from the browser description checkout saved on the order. */
@@ -39,6 +42,7 @@ export function sourceSummary(order: any): string {
   const source = a?.source || (typeof order?.referralSource === "string" ? order.referralSource : "");
   if (!source) return "";
   if (source === "direct") return "Direct visit";
+  if (source === "link_page") return "Your link page";
   const medium = a?.medium && a.medium !== "(none)" ? ` (${MEDIUM_WORDS[a.medium] || a.medium})` : "";
   return `${capital(source)}${medium}`;
 }
@@ -50,7 +54,8 @@ export function acquisitionRows(order: any): AcquisitionRow[] {
   if (summary) rows.push({ label: "Came from", value: summary });
   if (a) {
     if (a.campaign) rows.push({ label: "Campaign", value: a.campaign });
-    if (a.content) rows.push({ label: "Ad or link", value: a.content });
+    // From the link page, `content` is the card's own id, which says nothing to the owner (linkPageResults.ts reads it).
+    if (a.content && !fromLinkPage(a)) rows.push({ label: "Ad or link", value: a.content });
     if (a.term) rows.push({ label: "Search words", value: a.term });
     if (a.clickId) rows.push({ label: "Ad click", value: `Yes, from ${CLICK_WORDS[a.clickId] || a.clickId}` });
     if (a.referrer) rows.push({ label: "Referring page", value: a.referrer });
