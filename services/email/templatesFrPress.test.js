@@ -25,7 +25,7 @@ const CLOSING = ["shop-closed", "shop-deletion-warning", "shop-deleted", "app-cl
 // The samples of plain-words/plainWords.test.js PRESS_EMAILS, for the kinds translated here.
 const LINK = "https://platform.example/account/billing?shop=moth-press";
 const SHOP_LINKS = { shopAdmin: "https://moth-press.web.app/admin", stockroom: "https://moth-press-stockroom.web.app" };
-const BILLING = { planName: "Shop and stockroom", price: "$39.00", date: "14 November 2026", nextTry: "17 November 2026", link: LINK };
+const BILLING = { planName: "Shop", price: "$39.00", date: "14 November 2026", nextTry: "17 November 2026", link: LINK };
 const LETTER = { subject: "A gift card, on the day", stop: "https://platform.example/n/stop", blocks: [{ kind: "tile", title: "A gift card, on the day", tint: "sky" }, { kind: "words", text: "Pick the day." }], fr: { subject: "Une carte-cadeau, le bon jour", blocks: [{ kind: "tile", title: "Une carte-cadeau, le bon jour", tint: "sky" }, { kind: "words", text: "Choisissez le jour." }] } };
 const SAMPLES = {
   "owner-welcome": [{ links: SHOP_LINKS }, { links: { shopAdmin: SHOP_LINKS.shopAdmin } }],
@@ -220,7 +220,7 @@ test("prices and plan names read the French way", () => {
   assert.equal(frenchMoney("free"), "free", "anything else comes through");
   assert.equal(frenchMoney(undefined), undefined);
   for (const name of Object.values(PLAN_NAMES)) assert.notEqual(planNameFr(name), name, `${name} has a French name`);
-  assert.equal(planNameFr("Shop and stockroom"), "Boutique et réserve");
+  assert.equal(planNameFr("Shop"), "Boutique");
   assert.equal(planNameFr("Custom"), "Custom");
   assert.equal(frenchMoment("2026-11-01T09:05:00.000Z"), "1er novembre 2026 à 9 h 05");
   assert.equal(frenchMoment("March 1, 2027"), "1er mars 2027");

@@ -566,7 +566,7 @@ async function loadNotSelling() {
 // Every shop's tags (19.13), for the list's pills and search.
 let shopTags = {};
 const BILLING_TONE = { trialing: "info", active: "success", past_due: "danger", paused: "warning", unpaid: "warning", incomplete: "warning", canceled: "neutral", incomplete_expired: "neutral" };
-const PLAN_WORDS = { shop: "Shop", stockroom: "Stockroom", both: "Shop and stockroom" };
+const PLAN_WORDS = { shop: "Website only", stockroom: "Stockroom only", both: "Shop" };
 /** " · emails: 2 in French, 1 French then English, 9 in English" over the presses (not the test shop), or "". */
 function languageCount(shops) {
   const presses = shops.filter((shop) => !shop.testShop && shop.emailLanguage);

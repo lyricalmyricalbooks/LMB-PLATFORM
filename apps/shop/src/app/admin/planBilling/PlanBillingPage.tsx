@@ -152,7 +152,7 @@ function PayingForTile({ data, onOpen, askPlan }: { data: PlanBilling; onOpen: (
   return (
     <Tile id="paying-for" title="What you're paying for" aside={<span>Turn extras on or off any day</span>}>
       <ul className="pb-rows">
-        <Row id="plan" tone="mint" icon={Store} title={both ? "Website and stockroom" : b.planName || "Your plan"} note={both ? `Your whole shop, kept in step. Running costs${b.plusTax ? " and tax" : ""} are added.` : "Get the website and stockroom together for the same fee. It happens by itself overnight if you'd rather wait."}
+        <Row id="plan" tone="mint" icon={Store} title={both ? "Shop" : b.planName || "Your plan"} note={both ? `Your website and stockroom, kept in step. Running costs${b.plusTax ? " and tax" : ""} are added.` : "Get the website and stockroom together for the same fee. It happens by itself overnight if you'd rather wait."}
           amount={b.price} per="a month" side={both ? <span className="pb-soft">Plan</span> : <PrimaryButton size="sm" busy={change.busy === "preview"} onClick={() => askPlan("both")}>Get the website and stockroom</PrimaryButton>} />
         {(helper?.available || helper?.offForAll) && (
           <Row id="helper" tone="lilac" icon={MessageCircle} title="Shop helper"

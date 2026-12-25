@@ -589,7 +589,7 @@ test("one shop's record: owner, billing, setup, fee and its history, admins only
   assert.equal(quebec.emailLanguage, "fr+en", "the same rule the emails use");
   assert.match(quebec.emailSample.text, /^Bonjour,.*----- English -----.*Hello,/s, "French first, then the English");
   assert.match(quebec.emailSample.text, /5,00\u00a0\$/, "the price the French way");
-  assert.match(quebec.emailSample.text, /Boutique et réserve/, "the plan's French name");
+  assert.match(quebec.emailSample.text, /Boutique/, "the plan's French name");
   assert.match(quebec.emailSample.subject, /^Votre essai .* \/ Your .* trial/);
   await w.registry.updateShop(ID, { billing: { plan: "both", status: "trialing", province: "QC", language: null, hasCard: false } });
   assert.match((await w.ask(ADMIN, "POST", "/api/control/shop", { shopId: ID })).body.emailSample.subject, /^Ajoutez une carte .* \/ Add a card/, "no card yet: the add-a-card version, as the press gets it");

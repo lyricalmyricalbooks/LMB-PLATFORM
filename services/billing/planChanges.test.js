@@ -698,12 +698,12 @@ test("one account's shops share one invoice language: no back and forth between 
 test("the plan's name on Stripe's invoices is in English and French, and an older English-only name is put right once", async () => {
   const w = make();
   await w.start();
-  assert.equal(w.stripe.world.products.get("colophon_both").name, "Colophon Shop and stockroom / Colophon Boutique et réserve");
+  assert.equal(w.stripe.world.products.get("colophon_both").name, "Colophon Shop / Colophon Boutique");
   // A product named before this change, met by a fresh start of the service (no prices remembered yet).
   w.stripe.world.products.get("colophon_both").name = "Colophon Shop and stockroom";
   const again = createBilling({ stripe: createStripeApi({ fetch: w.stripe.fetch, keys: { test: "sk_test_fake", live: null } }), mode: "test", settings: platformSettings(TIERED_PRICES_ENV), ...w.stores, registry: w.registry, auditLog: fakeAuditLog(), email: fakePlatformEmail(), webhookSecrets: [SECRET], closeApp: async () => {} });
   await again.ensurePrice("both");
-  assert.equal(w.stripe.world.products.get("colophon_both").name, "Colophon Shop and stockroom / Colophon Boutique et réserve");
+  assert.equal(w.stripe.world.products.get("colophon_both").name, "Colophon Shop / Colophon Boutique");
 });
 
 test("every shop's bills in one list, without drafts and bills for nothing, page by page back to a date", async () => {

@@ -29,7 +29,7 @@ const sameFr = (text) => text;
 const CHITCHATS_WORDS_FR = Object.freeze({ "The order has no full shipping address.": "la commande n'a pas d'adresse de livraison complète." });
 
 /** The plans' names in French (services/settings.js PLAN_NAMES); a name not known comes through as it was. */
-const PLAN_NAMES_FR = Object.freeze({ Shop: "Boutique", Stockroom: "Réserve", "Shop and stockroom": "Boutique et réserve" });
+const PLAN_NAMES_FR = Object.freeze({ Shop: "Boutique", "Website only": "Site web seulement", "Stockroom only": "Réserve seulement" });
 export const planNameFr = (name) => PLAN_NAMES_FR[String(name ?? "").trim()] ?? name;
 
 /**

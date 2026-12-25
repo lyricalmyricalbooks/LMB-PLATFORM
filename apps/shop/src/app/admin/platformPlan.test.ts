@@ -83,7 +83,7 @@ describe("reading the plan document", () => {
   });
   it("Settings › Plan lists the plan, where it is, the trial's end, the card and the way of paying", () => {
     expect(planFacts(plan(), NOW)).toEqual([
-      { label: "Plan", value: "Shop" },
+      { label: "Plan", value: "Website only" },
       { label: "Where it is", value: "Free trial" },
       { label: "Trial ends", value: "November 14, 2026 (9 days left)" },
       { label: "Card on file", value: "No card yet" },
@@ -91,7 +91,7 @@ describe("reading the plan document", () => {
     ]);
     const paid = planFacts(plan({ plan: "both", state: "active", hasCard: true, nextPaymentAt: "2026-12-05T15:00:00.000Z" }), NOW);
     expect(paid).toContainEqual({ label: "Next payment", value: "December 5, 2026" });
-    expect(paid).toContainEqual({ label: "Plan", value: "Shop and stockroom" });
+    expect(paid).toContainEqual({ label: "Plan", value: "Shop" });
     expect(daysLeft(null, NOW)).toBe(0);
     expect(daysLeft(new Date(NOW - DAY).toISOString(), NOW)).toBe(0);
   });

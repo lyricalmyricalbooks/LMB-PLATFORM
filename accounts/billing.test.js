@@ -112,7 +112,7 @@ test("a second owner can't put their card on the account holder's Stripe custome
 test("the answers: status, a preview that changes nothing, then the change; cancel and keep", async () => {
   const w = await world();
   const { billing } = (await w.ask(OWNER, "status")).body;
-  assert.deepEqual([billing.plan, billing.planName, billing.price, billing.status, billing.trialDaysLeft, billing.hasCard], ["both", "Shop and stockroom", "$39.00", "trialing", 14, false]);
+  assert.deepEqual([billing.plan, billing.planName, billing.price, billing.status, billing.trialDaysLeft, billing.hasCard], ["both", "Shop", "$39.00", "trialing", 14, false]);
   assert.equal(JSON.stringify(billing).includes("cus_"), false, "no Stripe ids reach the page");
 
   // One plan for every shop (10 November 2026): no app can be dropped, and "both" is already this shop's plan.
@@ -157,8 +157,8 @@ test("the card page comes back only to this shop's Plan & billing page, whatever
 });
 
 // ── The page's words, with pretend data ──
-const PLANS = [{ plan: "shop", name: "Shop", price: "$29.00", apps: ["shop"] }, { plan: "stockroom", name: "Stockroom", price: "$19.00", apps: ["stockroom"] }, { plan: "both", name: "Shop and stockroom", price: "$39.00", apps: ["shop", "stockroom"] }];
-const base = { plan: "both", planName: "Shop and stockroom", price: "$39.00", plusTax: false, status: "trialing", access: "open", trialEnd: "2026-11-11T12:00:00Z", trialDaysLeft: 9, currentPeriodEnd: "2026-11-11T12:00:00Z", nextPaymentAt: null, cancelAtPeriodEnd: false, hasCard: false, card: null, appsClosing: null, closedApps: {}, plans: PLANS };
+const PLANS = [{ plan: "shop", name: "Website only", price: "$29.00", apps: ["shop"] }, { plan: "stockroom", name: "Stockroom only", price: "$19.00", apps: ["stockroom"] }, { plan: "both", name: "Shop", price: "$39.00", apps: ["shop", "stockroom"] }];
+const base = { plan: "both", planName: "Shop", price: "$39.00", plusTax: false, status: "trialing", access: "open", trialEnd: "2026-11-11T12:00:00Z", trialDaysLeft: 9, currentPeriodEnd: "2026-11-11T12:00:00Z", nextPaymentAt: null, cancelAtPeriodEnd: false, hasCard: false, card: null, appsClosing: null, closedApps: {}, plans: PLANS };
 
 test("the page says where the plan stands in each state", () => {
   assert.match(billingWords(base).when, /^Free trial: 9 days left, until November 11, 2026\. Add a card/);
@@ -184,8 +184,8 @@ test("the page says where the plan stands in each state", () => {
 });
 
 test("the plan change says what changes and the prorated amount before anything happens", () => {
-  const up = planChangeWords({ planName: "Shop and stockroom", price: "$39.00", adds: ["shop"], closes: [], immediate: false, prorated: { amount: 1000, text: "$10.00" } }, { ...base, status: "active" });
-  assert.deepEqual(up, ["You move to the Shop and stockroom plan, $39.00 a month.", "The shop opens straight away.", "For the rest of this month you pay $10.00, added to your next bill."]);
+  const up = planChangeWords({ planName: "Shop", price: "$39.00", adds: ["shop"], closes: [], immediate: false, prorated: { amount: 1000, text: "$10.00" } }, { ...base, status: "active" });
+  assert.deepEqual(up, ["You move to the Shop plan, $39.00 a month.", "The shop opens straight away.", "For the rest of this month you pay $10.00, added to your next bill."]);
   const down = planChangeWords({ planName: "Shop", price: "$29.00", adds: [], closes: ["stockroom"], immediate: false, closesAt: "2026-11-11T12:00:00Z", downloadUntil: "2027-02-09T12:00:00Z", prorated: null }, { ...base, status: "active" });
   assert.match(down[1], /^The stockroom stays open until November 11, 2026, the end of the month you've paid for, then closes\. You can download everything in it until February 9, 2027\.$/);
   assert.equal(down[2], "Your new price starts with your next payment.");

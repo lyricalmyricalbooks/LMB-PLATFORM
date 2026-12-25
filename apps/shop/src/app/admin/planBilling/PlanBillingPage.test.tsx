@@ -22,9 +22,9 @@ const PLAN = {
 
 function status(over: Record<string, unknown> = {}) {
   return {
-    plan: "both", planName: "Shop and stockroom", price: "$39.00", plusTax: true, status: "trialing", access: "open", trialEnd: "2026-11-17T12:00:00Z", trialDaysLeft: 14,
+    plan: "both", planName: "Shop", price: "$39.00", plusTax: true, status: "trialing", access: "open", trialEnd: "2026-11-17T12:00:00Z", trialDaysLeft: 14,
     currentPeriodEnd: null, nextPaymentAt: "2026-11-17T12:00:00Z", cancelAtPeriodEnd: false, hasCard: true, card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, words: "Visa ending 4242" },
-    appsClosing: null, plans: [{ plan: "shop", name: "Shop", price: "$29.00", apps: ["shop"] }, { plan: "stockroom", name: "Stockroom", price: "$19.00", apps: ["stockroom"] }, { plan: "both", name: "Shop and stockroom", price: "$39.00", apps: ["shop", "stockroom"] }],
+    appsClosing: null, plans: [{ plan: "shop", name: "Website only", price: "$29.00", apps: ["shop"] }, { plan: "stockroom", name: "Stockroom only", price: "$19.00", apps: ["stockroom"] }, { plan: "both", name: "Shop", price: "$39.00", apps: ["shop", "stockroom"] }],
     paymentWay: "monthly", paymentProblem: null, canPayNow: false, ...over,
   };
 }
@@ -54,7 +54,7 @@ function platform() {
       case "bills/send": return send(200, { ok: true, sent: body.invoiceIds.length, to: body.email });
       case "pause": world.status = { ...world.status, access: "paused", pauseOffer: undefined, seasonPause: { resumeAt: "2027-02-24T12:00:00Z", price: "$1.00", message: body.message ?? "" } }; return send(200, { ok: true });
       case "payment-methods/primary": world.cards = world.cards.map((c) => ({ ...c, primary: c.id === body.cardId })); return send(200, { ok: true, changed: true });
-      case "upcoming": return send(200, { ok: true, bill: world.bill ?? { date: "2026-11-17T12:00:00Z", lines: [{ words: "Shop and stockroom", amount: "$39.00" }], subtotal: "$39.00", discount: "$9.75", tax: "$3.80", total: "$33.05" } });
+      case "upcoming": return send(200, { ok: true, bill: world.bill ?? { date: "2026-11-17T12:00:00Z", lines: [{ words: "Shop", amount: "$39.00" }], subtotal: "$39.00", discount: "$9.75", tax: "$3.80", total: "$33.05" } });
       case "invoices":
         if (world.invoices) return send(200, { ok: true, invoices: world.invoices, more: false, after: null });
         if (body.after === "in_1") return send(200, { ok: true, invoices: [{ id: "in_0", number: "COL-0000", date: "2026-09-17T12:00:00Z", amount: "$33.05", tax: "", status: "paid", pdfUrl: "https://pay.stripe.example/in_0.pdf", pageUrl: null }], more: false, after: null });
@@ -104,7 +104,7 @@ describe("the plan", () => {
     world.way = null;
     await mount(Page);
     const plan = document.querySelector('[data-row="plan"]')!;
-    expect(plan.textContent).toContain("Website and stockroom");
+    expect(plan.textContent).toContain("Your website and stockroom, kept in step");
     expect(plan.textContent).toContain("$39.00a month");
     expect(tile("next-bill")).toContain("14 days left");
     expect(tile("card")).toContain("Visa ending 4242");

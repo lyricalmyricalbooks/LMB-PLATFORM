@@ -45,7 +45,7 @@ describe("billingCall", () => {
 describe("words", () => {
   const date = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
   it("a plan change in sentences: what opens, what closes and when, and what it costs", () => {
-    expect(previewWords({ plan: "both", planName: "Shop and stockroom", price: "$39.00", from: "shop", adds: ["stockroom"], closes: [], immediate: false, closesAt: null, downloadUntil: null, prorate: true, prorated: { amount: 500, text: "$5.00" } }, date))
+    expect(previewWords({ plan: "both", planName: "Shop", price: "$39.00", from: "shop", adds: ["stockroom"], closes: [], immediate: false, closesAt: null, downloadUntil: null, prorate: true, prorated: { amount: 500, text: "$5.00" } }, date))
       .toEqual(["The stockroom opens right away.", "You pay $5.00 today for the rest of this month. After that it's $39.00 a month."]);
     expect(previewWords({ plan: "shop", planName: "Shop", price: "$29.00", from: "both", adds: [], closes: ["stockroom"], immediate: false, closesAt: "2026-12-01T00:00:00Z", downloadUntil: "2027-03-01T00:00:00Z", prorate: false, prorated: null }, date))
       .toEqual(["The stockroom stays open until 2026-12-01, the end of the month you've paid for. You can download everything in it until 2027-03-01.", "The new price, $29.00 a month, starts with your next payment."]);

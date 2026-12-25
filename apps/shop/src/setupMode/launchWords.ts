@@ -24,7 +24,7 @@ export interface CreateNames {
   lookName: string;
 }
 
-const PLAN_NAMES: Record<string, string> = { both: "Shop and stockroom", shop: "Shop", stockroom: "Stockroom" };
+const PLAN_NAMES: Record<string, string> = { both: "Shop", shop: "Website only", stockroom: "Stockroom only" };
 
 /** What Create my shop makes, for each plan. */
 export const PLAN_MAKES: Record<string, string> = { both: "your website and your stockroom", shop: "your website", stockroom: "your stockroom" };

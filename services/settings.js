@@ -69,7 +69,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   referrals: Object.freeze({ ...DEFAULT_OFFER, on: true }),
 });
 
-export const PLAN_NAMES = Object.freeze({ shop: "Shop", stockroom: "Stockroom", both: "Shop and stockroom" });
+// The one plan is called Shop (Julian, 25 December 2026; it was "Shop and stockroom"). The two older plans nobody can
+// choose any more say "only", so an old row never reads as the plan.
+export const PLAN_NAMES = Object.freeze({ shop: "Website only", stockroom: "Stockroom only", both: "Shop" });
 
 // Stripe takes amounts in cents: one cent to $10,000 a month.
 const LIMITS = Object.freeze({
