@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "footer-currency",
   style: {
-    group: "footer", subsection: "What the footer shows", subsectionAfter: "backToTopPosition", after: "backToTopPosition",
+    group: "footer", after: "backToTopPosition",
     fields: [
       { key: "showFooterCurrency", label: "Currency picker in the footer", kind: "toggle", defaultValue: false },
     ],

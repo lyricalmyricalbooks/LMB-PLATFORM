@@ -224,7 +224,7 @@ async function clientRule(ctx, request) {
 }
 async function points(ctx, request) {
   const { data } = await ctx.read("bookingSettings/main");
-  if (data.loyalty?.on !== true) refuse("Loyalty points are off. Switch them on in the Bookings settings first.");
+  if (data.loyalty?.on !== true) refuse("Points are off. Switch them on in Settings, under Extra features.");
   const add = given(request.add) ? count(request.add, "Say how many points.") : 0, take = given(request.take) ? count(request.take, "Say how many points.") : 0;
   if (!add === !take) refuse("Say how many points to add, or how many to take.");
   const who = await clientOf(ctx, request);

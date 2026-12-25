@@ -1,18 +1,25 @@
 [
  {
-  "group": "header",
-  "groupTitle": "Header & announcement bar",
-  "key": "headerOnPhoto",
-  "label": "On the home page's opening photo",
+  "group": "effects",
+  "groupTitle": "Animations & hover effects",
+  "key": "cardShadowDepth",
+  "label": "Book card shadow",
   "kind": "select",
   "defaultValue": "",
-  "where": {},
+  "where": null,
   "need": null,
   "route": "/",
   "overlay": null,
   "device": "desktop",
   "current": null,
-  "status": "none",
-  "value": null
+  "status": "visible",
+  "value": "medium",
+  "changed": 1,
+  "samples": [
+   [
+    "ARTICLE:279,239,325,394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0",
+    "ARTICLE:279,239,325,394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|rgba(0, 0, 0, 0.12) 0px 4px 6px -1"
+   ]
+  ]
  }
 ]

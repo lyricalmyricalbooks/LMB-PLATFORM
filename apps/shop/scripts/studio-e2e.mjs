@@ -117,6 +117,12 @@ const holdAutosave = page => page.addInitScript(() => {
 // Look and the rest wait in the ⋯ menu; a phone has the same, with the three at the bottom. Checks name them by their old names.
 const isPhone = page => page.viewportSize().width < 768;
 const barButton = (page, name) => page.locator("[data-studio-nav]").getByRole("button", { name, exact: true });
+/** Look › More choices › one of its rows. */
+const lookRow = async (page, id) => {
+  const more = page.locator("[data-studio-look=looks] [data-studio-more-toggle]");
+  if (await more.getAttribute("aria-pressed") !== "true") await more.click();
+  await page.locator(`[data-look-row=${id}]`).click();
+};
 const rail = (page, name) => {
   const inBar = { Page: "Parts", Style: "Look" }[name];
   // Pressing the open one closes the panel, so a check that wants a place open presses it only when it isn't.
@@ -125,7 +131,7 @@ const rail = (page, name) => {
     return { getAttribute: pressed, click: async () => {
       if (await pressed() !== "true") await button.click();
       // Look opens on the ready looks; the settings these checks want are behind its last row.
-      if (name === "Style" && await page.locator("[data-look-row=every]").count()) await page.locator("[data-look-row=every]").click();
+      if (name === "Style" && await page.locator("[data-studio-look]").count()) await lookRow(page, "every");
     } };
   }
   return {
@@ -154,7 +160,9 @@ const showDevice = async (page, name) => {
   await page.getByRole("menuitem", { name: name === "Tablet" ? "Tablet preview" : "Back to the computer size" }).click();
 };
 // Inside a category, the arrow in the path goes back to every setting.
-const settingsHome = page => page.locator("[data-studio-breadcrumb] .studio-crumb button");
+// The path shows one step back at a time: a setting's list, then every setting.
+const crumbBack = page => page.locator("[data-studio-breadcrumb] .studio-crumb button:visible");
+const settingsHome = async page => { for (let i = 0; i < 4 && await crumbBack(page).count(); i++) await crumbBack(page).last().click(); };
 // Links and buttons work like on the shop: the eye on a computer, "Try the links" on a phone.
 const seeAsShopper = page => page.getByRole("button", { name: isPhone(page) ? "Try the links" : "See it as a shopper" });
 const openView = async (page, home, view) => {
@@ -188,6 +196,7 @@ const findSetting = async (page, words) => {
   await settings.getByRole("textbox", { name: "Search this part's settings" }).fill(words);
 };
 // The size menus wait behind ⋯ › Screen width and zoom.
+const pageRow = (page, id) => page.locator(`[data-page-row=${id}]`).click();
 const showSizeTools = async page => {
   await page.getByRole("button", { name: "Designer menu" }).click();
   await page.getByRole("menuitem", { name: "Screen width and zoom" }).click();
@@ -210,7 +219,7 @@ const openAdd = async page => {
   await everything(page);
 };
 
-await check("the page fills the screen until something is picked; Look holds Basics: name, logo, colours and fonts first", desktop, async page => {
+await check("the page fills the screen until something is picked; Look holds the first steps: name, logo, colours and fonts first", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const panel0 = page.locator("#studio-left"), width = () => page.locator("#studio-canvas").evaluate(el => el.getBoundingClientRect().width);
   if (await panel0.count()) throw new Error("a panel is open before the owner clicked anything");
@@ -222,7 +231,7 @@ await check("the page fills the screen until something is picked; Look holds Bas
   await panel0.getByRole("button", { name: "Close", exact: true }).click();
   await panel0.waitFor({ state: "detached", timeout: 5000 });
   if (await width() !== whole) throw new Error("the page did not get its room back");
-  await openView(page, "Style", "Basics");
+  await openView(page, "Style", "First steps");
   const panel = page.locator('[data-studio-panel="essentials"]');
   await panel.waitFor({ timeout: 10000 });
   // The shop's name here is the same word as Text & labels › Site name.
@@ -590,7 +599,7 @@ await check("a page part opens in the inspector with its words, and an edit show
   await settingsBack(page).click();
   await page.locator("[data-studio-header-open]").click();
   await page.locator("[data-piece-row=search] .studio-tree-label").click();
-  const fields = inspector.locator(".studio-copy-field input");
+  const fields = inspector.locator(".studio-copy-field textarea");
   let edited = null;
   for (let i = 0; i < await fields.count(); i++) {
     const value = await fields.nth(i).inputValue();
@@ -925,8 +934,7 @@ await check("every Show on page button selects its part or opens its settings, n
   await expectText(page, "Preview connected", 30000);
   const openHome = async () => {
     await rail(page, "Style").click();
-    const back = settingsHome(page).first();
-    if (await back.isVisible().catch(() => false)) await back.click();
+    await settingsHome(page);
     await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   };
   await openHome();
@@ -962,12 +970,93 @@ await check("Show on page works when that custom page is already open", desktop,
   if (!/About/.test(picked || "")) throw new Error(`Page to edit changed to ${picked}`);
 });
 
-await check("long text groups open as short sub-sections", desktop, async page => {
+await check("Text & labels: a group is a list of things, a thing opens on its own page, and Find anything opens the word where it lives", desktop, async page => {
   await rail(page, "Text & labels").click();
   await page.getByRole("button", { name: /^Checkout/ }).first().click();
-  await page.getByRole("button", { name: /Payment & the Pay button/ }).waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: /Error messages/ }).waitFor({ timeout: 5000 });
+  const list = title => page.locator(`[data-words-list="${title}"]`);
+  await list("Pay button").waitFor({ timeout: 5000 });
+  if (await page.locator("[data-copy-key]").count()) throw new Error("the words show before a thing is picked");
+  await list("Gift cards").click();
+  const topic = page.locator("[data-words-topic]");
+  await topic.locator("[data-copy-key]").first().waitFor({ timeout: 5000 });
+  // Words only a screen reader says stay folded until asked for.
+  const before = await topic.locator("[data-copy-key]").count();
+  await topic.locator("[data-read-aloud] > button").click();
+  if (!(await topic.locator("[data-copy-key]").count() > before)) throw new Error("Read aloud opened no words");
+  // The path's group name goes back to the list of things.
+  await page.locator("[data-studio-breadcrumb]").getByRole("link", { name: "Checkout", exact: true }).click();
+  await list("Pay button").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Designer menu" }).click();
+  await page.getByRole("menuitem", { name: "Find anything" }).click();
+  await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("Wishlist empty message");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Enter");
+  await page.locator('[data-words-topic="Wishlist"] [data-copy-key="wishlistEmpty"]').waitFor({ timeout: 5000 });
 });
+
+await check("Every setting: a group is a list of things, a thing opens on its own page, a switch opens its own settings, and Back goes up one step", desktop, async page => {
+  await openStyleCategory(page, "Cart drawer (shopping bag)");
+  const rows = page.locator("[data-style-list]"), panel = page.locator("#studio-left");
+  if (await rows.count() < 8) throw new Error("the bag's settings are not a list of things");
+  if (await page.locator("[data-style-key]").count()) throw new Error("the list already shows settings");
+  await rows.filter({ hasText: "Free shipping bar" }).click();
+  await panel.getByRole("heading", { name: "Free shipping bar" }).waitFor({ timeout: 5000 });
+  const inner = page.locator(".studio-topic-inner"), bar = panel.getByRole("switch").first();
+  if (await bar.getAttribute("aria-checked") !== "true") await bar.click();
+  await inner.waitFor({ timeout: 5000 });
+  await bar.click();
+  await inner.waitFor({ state: "detached", timeout: 5000 });
+  await crumbBack(page).click();
+  await rows.first().waitFor({ timeout: 5000 });
+  await crumbBack(page).click();
+  await page.locator(".studio-category-card").first().waitFor({ timeout: 5000 });
+});
+
+await check("Every setting: one element is picked from bands, and its colours open on their own page", desktop, async page => {
+  await rail(page, "Style").click();
+  await page.locator(".studio-advanced-toggle").first().click();
+  await page.locator(".studio-category-card").filter({ has: page.locator("strong", { hasText: /^Search$/ }) }).click();
+  await page.locator(".studio-topics-band", { hasText: "Before typing" }).waitFor({ timeout: 5000 });
+  await page.locator(".studio-region-row", { hasText: "Popular searches" }).click();
+  await page.locator('[data-style-list]', { hasText: "Colours" }).click();
+  await page.locator('[data-style-key^="regions."]').first().waitFor({ timeout: 5000 });
+  if (await page.locator('[data-style-key^="regions."]').count() > 3) throw new Error("the colours page shows other settings too");
+});
+
+await check("Every setting on a phone fits the screen", { width: 390, height: 844 }, async page => {
+  for (const name of ["Book cards in the shop grid", "Checkout page"]) {
+    await settingsHome(page);
+    await page.locator(".studio-category-card").filter({ has: page.locator("strong", { hasText: name }) }).first().click();
+    const rows = page.locator("[data-style-list]");
+    for (let i = 0; i < await rows.count(); i++) {
+      await rows.nth(i).click();
+      await page.locator("[data-style-topic]").waitFor({ timeout: 5000 });
+      const wide = await page.locator("#studio-left").evaluate(el => [...el.querySelectorAll("*")].filter(x => x.getBoundingClientRect().right > innerWidth + 1).length);
+      if (wide) throw new Error(`${wide} things run off the screen in ${name}, row ${i + 1}`);
+      await crumbBack(page).last().click();
+      await rows.first().waitFor({ timeout: 5000 });
+    }
+  }
+}, "#designer?tab=style");
+
+await check("a page's own settings: words and switches first, a row for each of the rest, and unsaved words stay while a row is open", desktop, async page => {
+  await rail(page, "Pages").click();
+  await page.getByRole("button", { name: "Edit About" }).click();
+  await page.getByLabel("Page title").fill("About the press");
+  await pageRow(page, "address");
+  await page.getByRole("radio", { name: "Footer only" }).check();
+  await pill(page).click();
+  await page.locator("[data-page-row=address]", { hasText: "Footer only" }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Save page" }).click();
+  await expectText(page, "Page saved");
+  const saved = (await calls(page)).filter(c => c.method === "updatePage").pop()?.args[1];
+  if (saved?.title !== "About the press" || saved.showInNav !== false || saved.showInFooter !== true) throw new Error(`saved ${JSON.stringify(saved)}`);
+});
+
+await check("Text & labels on a phone fits the screen", { width: 390, height: 844 }, async page => {
+  const { width } = await page.locator("#studio-left").boundingBox();
+  if (width > 390) throw new Error(`the panel is ${width} wide on a 390 screen`);
+}, "#designer?tab=text");
 
 await check("page-only overrides are listed and can follow all pages", desktop, async page => {
   await rail(page, "Style").click();
@@ -1311,8 +1400,9 @@ await check("blog: a new post saves with its date, the blog page lists it, and t
   await blog.getByRole("button", { name: "New post" }).click();
   await page.getByPlaceholder("e.g. Spring titles are here").fill("Spring titles");
   await page.locator(".studio-page-body .ql-editor").fill("Three new books arrive this spring.");
-  await page.locator("[data-post-fields] input[type=date]").fill("2026-11-30");
   await page.getByLabel(/Published/).check();
+  await pageRow(page, "date");
+  await page.getByLabel("Date", { exact: true }).fill("2026-11-30");
   await page.getByRole("button", { name: "Create post" }).click();
   await expectText(page, "Page saved");
   const made = (await calls(page)).filter(c => c.method === "createPage").pop()?.args[0];
@@ -1320,10 +1410,11 @@ await check("blog: a new post saves with its date, the blog page lists it, and t
   const frame = () => page.frames().find(f => /preview=true/.test(f.url()));
   await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/spring-titles"), null, { timeout: 8000 });
   await frame().waitForSelector("[data-post-date] time[datetime='2026-11-30']", { timeout: 10000 });
+  await pill(page).click();
   await page.getByRole("button", { name: "All pages" }).click();
   await blog.getByRole("button", { name: "Make a blog page" }).click();
-  await page.getByLabel(/List your blog posts on this page/).waitFor({ timeout: 5000 });
-  if (!(await page.getByLabel(/List your blog posts on this page/).isChecked())) throw new Error("the Journal starter does not list posts");
+  await page.getByRole("switch", { name: /List your blog posts on this page/ }).waitFor({ timeout: 5000 });
+  if (!(await page.getByRole("switch", { name: /List your blog posts on this page/ }).isChecked())) throw new Error("the Journal starter does not list posts");
   await page.getByLabel(/Published/).check();
   await page.getByRole("button", { name: "Create page" }).click();
   await expectText(page, "Page saved");
@@ -1392,8 +1483,8 @@ await check("blog comments: a post that takes comments shows the form, a sent co
   await page.getByRole("button", { name: "Back to editing" }).click();
   await rail(page, "Pages").click();
   await page.getByRole("button", { name: "Edit Open studio on Saturday" }).click();
-  const sw = page.locator("[data-post-comments-switch] input[type=checkbox]");
-  await sw.check();
+  const sw = page.getByRole("switch", { name: /Let readers comment/ });
+  if (await sw.getAttribute("aria-checked") !== "true") await sw.click();
   await page.getByRole("button", { name: "Save post" }).click();
   await expectText(page, "Page saved");
   const saved = (await calls(page)).filter(c => c.method === "updatePage").pop();
@@ -1448,7 +1539,8 @@ await check("a form: the Custom order design shows its questions, asks again for
 await check("a password page: Pages › About › Ask for a password needs a password, then saves it with the page", desktop, async page => {
   await rail(page, "Pages").click();
   await page.getByRole("button", { name: "Edit About" }).click();
-  await page.locator("[data-page-password] input[type=checkbox]").check();
+  await pageRow(page, "readers");
+  await page.getByRole("radio", { name: "People with the password" }).check();
   await page.getByRole("button", { name: "Save page" }).click();
   await expectText(page, "Give the page a password of at least 4 letters or numbers.");
   await page.locator("[data-page-password] input[type=text]").fill("trade2027");
@@ -1609,7 +1701,7 @@ await check("two announcement messages take turns in the preview", desktop, asyn
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();
   await page.getByRole("button", { name: /^Header & announcement bar/ }).first().click();
-  await page.locator(".studio-subsection-toggle", { hasText: "Announcement bar" }).click();
+  await page.locator("[data-style-list=announcement]").click();
   const editor = page.locator("[data-studio-panel=announcements]");
   await editor.getByRole("button", { name: "Add message" }).click();
   await editor.getByLabel("Message 1", { exact: true }).fill("First message");
@@ -2541,7 +2633,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   await rail(page, "Text & labels").click();
   await page.getByRole("button", { name: /^Footer/ }).first().click();
   const field = page.locator('[data-copy-key="footerCopyright"]');
-  await openListWith(page, '[data-copy-key="footerCopyright"]');
+  await page.locator('[data-words-list="Bottom row"]').click();
   await field.getByRole("button", { name: /^Rewrite .* with AI$/ }).click();
   await field.getByRole("button", { name: "Improve" }).click();
   await page.waitForFunction(() => document.querySelector('[data-copy-key="footerCopyright"] input, [data-copy-key="footerCopyright"] textarea')?.value === "Copyright {year}, {name}", null, { timeout: 10000 });
@@ -2706,7 +2798,7 @@ await check("⋯ › Share a preview link creates a private link of the draft an
 await check("Look: See your schemes opens the schemes themselves, ready to change", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   await page.getByRole("button", { name: "See your schemes" }).click();
   const schemes = page.locator("[data-studio-schemes]");
   await schemes.locator("[data-scheme-id] .studio-scheme-head").first().click({ timeout: 5000 });
@@ -2721,9 +2813,10 @@ await check("Look shows the starter's own colour versions, a hidden one isn't of
   await colours.waitFor();
   const ids = await colours.locator("[data-look]").evaluateAll(els => els.map(e => e.getAttribute("data-look")));
   if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Pink is hidden)`);
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
-  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByRole("region", { name: "Colours" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.locator("[data-studio-look=looks] [data-studio-basics]").click();
   await colours.locator("[data-look='night']").click();
   await colours.locator("[data-look='night'][aria-checked=true]").waitFor({ timeout: 5000 });
   await page.locator("[data-studio-status]:not([data-studio-status=\"live\"])").waitFor({ timeout: 5000 });
@@ -3061,6 +3154,7 @@ await check("Rewrite with AI on a custom page keeps its picture and centring, wi
 await check("a custom page's search listing fills in from the page", desktop, async page => {
   await rail(page, "Pages").click();
   await page.getByRole("button", { name: "Edit About" }).click();
+  await pageRow(page, "google");
   await page.getByRole("button", { name: "Auto-fill from page" }).click();
   if (await page.getByLabel("Title on Google").inputValue() !== "About") throw new Error("search title wasn't filled from the page title");
   const preview = page.getByLabel("Search result preview");
@@ -3068,6 +3162,7 @@ await check("a custom page's search listing fills in from the page", desktop, as
   await expectText(page, "with the shop name");
   if (await page.getByLabel("Description on Google").inputValue() !== "We publish books.") throw new Error("description wasn't filled from the page text");
   if ((await calls(page)).some(c => c.method === "updatePage")) throw new Error("auto-fill saved before Save page");
+  await pill(page).click();
   await page.getByRole("button", { name: "All pages" }).click();
   await page.getByRole("button", { name: "Discard changes" }).click();
   // Find anything › "Fill in missing search listings" runs the same fill.
@@ -3085,8 +3180,7 @@ await check("a custom page's search listing fills in from the page", desktop, as
 // Style helpers: open a category card on the Style home, then set one control.
 const openStyleCategory = async (page, title) => {
   await rail(page, "Style").click();
-  const back = settingsHome(page);
-  if (await back.count()) await back.first().click();
+  await settingsHome(page);
   await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: new RegExp("^" + title.replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")) }).first().click();
 };
@@ -3103,18 +3197,19 @@ const choice = (page, key) => {
 // Search Style for a control by its label and wait for its field.
 const findStyleField = async (page, label, key) => {
   await rail(page, "Style").click();
-  const back = settingsHome(page);
-  if (await back.count()) await back.first().click();
+  await settingsHome(page);
   await page.getByLabel("Search style settings").fill(label);
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
 };
 const openStyleField = (page, key) => openListWith(page, `[data-style-key="${key}"]`);
 const openListWith = async (page, field) => {
   if (await page.locator(field).count()) return;
-  // The field may sit in a folded list. One list is open at a time, so each is tried in turn.
-  const lists = page.locator(".studio-subsection-toggle");
-  for (let i = 0; i < await lists.count() && !(await page.locator(field).count()); i++) {
-    if (await lists.nth(i).getAttribute("aria-expanded") === "false") await lists.nth(i).click({ timeout: 5000 });
+  // The field sits on the page of the thing it changes: each is opened in turn, and left again by the path above it.
+  const lists = page.locator("[data-style-list]");
+  if (!await lists.count()) { await crumbBack(page).last().click({ timeout: 5000 }); await lists.first().waitFor({ timeout: 5000 }); }
+  for (let i = 0, n = await lists.count(); i < n && !(await page.locator(field).count()); i++) {
+    if (!await lists.count()) { await crumbBack(page).last().click({ timeout: 5000 }); await lists.first().waitFor({ timeout: 5000 }); }
+    await lists.nth(i).click({ timeout: 5000 });
   }
   await page.locator(field).first().waitFor({ timeout: 5000 });
 };
@@ -3188,6 +3283,41 @@ await check("Product cards: More choices lists what an owner sees, a topic holds
   }
 }, "#designer?t=storefront");
 
+// Nothing may be sold out in the shop today, so the page shows a product that way while it is styled, and only then.
+await check("Sold out, sale tags and countdowns: the page shows a sample while they are styled, and never keeps it", desktop, async page => {
+  await openProducts(page);
+  const frame = page.frameLocator("iframe").first(), soldOut = frame.locator(".fm-soldout"), note = page.locator("[data-studio-sample]");
+  await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  const real = await soldOut.count();
+  await openMore(page, "soldOut");
+  await page.locator("[data-studio-sample=soldOut]").waitFor({ timeout: 4000 });
+  await soldOut.nth(real).waitFor({ state: "attached", timeout: 6000 });
+  await note.getByRole("button", { name: "Hide", exact: true }).click();
+  await soldOut.nth(real).waitFor({ state: "detached", timeout: 6000 });
+  await note.getByRole("button", { name: "Show example" }).click();
+  await soldOut.nth(real).waitFor({ state: "attached", timeout: 6000 });
+  // Leaving the topic puts the real products back, and nothing of it was an edit.
+  await settingsBack(page).click();
+  await soldOut.nth(real).waitFor({ state: "detached", timeout: 6000 });
+  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("showing a sample saved something");
+}, "#designer?t=storefront");
+
+await check("Product page pieces only some products have: opening one shows it on the page, and Basics is never empty", desktop, async page => {
+  await openPhotosAndBuying(page);
+  const frame = page.frameLocator("iframe").first();
+  const pick = async id => {
+    await page.locator(".studio-piece-sometimes").evaluate(el => { el.open = true; });
+    await page.locator(`[data-piece-row=${id}] .studio-tree-label`).click();
+  };
+  for (const [id, shows] of [["addOns", ".fm-pdp-addons"], ["giftCard", ".fm-pdp-giftcard"], ["backInStock", ".fm-pdp-alert-input"]]) {
+    await pick(id);
+    await frame.locator(shows).first().waitFor({ timeout: 6000 });
+    if (!await page.locator(".studio-inspector-body .studio-element-first :is(input, textarea), .studio-inspector-body [data-style-key]").count()) throw new Error(`Basics of ${id} is empty`);
+    await settingsBack(page).click();
+    await frame.locator(shows).first().waitFor({ state: "detached", timeout: 6000 });
+  }
+}, "#designer?t=productPage");
+
 await check("the default shop header follows the link colour, sticker pills and the category limit", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
@@ -3242,7 +3372,8 @@ await check("Header layout picks the shop header on its own, and empty follows t
 await check("Style switches start in the state the shop shows", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openStyleCategory(page, "Badges & shop labels");
-  const sale = page.getByRole("switch", { name: "Sale badge", exact: true }).first();
+  await openStyleField(page, "showSaleBadge");
+  const sale = page.locator('[data-style-key="showSaleBadge"]').getByRole("switch");
   if (await sale.getAttribute("aria-checked") !== "true") throw new Error("Sale badge switch shows Off while the shop draws the badge");
   await findStyleField(page, "Line above card title", "catalogCardRuleWidth");
   if (await styleControl(page, "catalogCardRuleWidth", "input[type=range]").inputValue() !== "2") throw new Error("Line above card title shows 0 while the shop draws 2px");
@@ -3257,7 +3388,8 @@ await check("a yes-or-no detail marked as a badge shows on shop cards and turns 
   if ((await badge.textContent())?.trim() !== "Made in Canada") throw new Error(`badge reads "${await badge.textContent()}"`);
   if (shots) await badge.screenshot({ path: `${shots}/detail-badge-card.png` }).catch(() => {});
   await openStyleCategory(page, "Badges & shop labels");
-  const toggle = page.getByRole("switch", { name: /Badges from your own yes-or-no details/ }).first();
+  await openStyleField(page, "showDetailBadges");
+  const toggle = page.locator('[data-style-key="showDetailBadges"]').getByRole("switch");
   if (await toggle.getAttribute("aria-checked") !== "true") throw new Error("the switch shows Off while the shop draws the badge");
   await toggle.click();
   await frame.locator('[data-detail-badge="made_here"]').first().waitFor({ state: "detached", timeout: 10000 });
@@ -3276,7 +3408,7 @@ await check("the bag's own background wins over the checkout background", deskto
   await openStyleCategory(page, "Checkout");
   await openStyleField(page, "checkoutBgColor");
   await styleControl(page, "checkoutBgColor", "input:not([type=color])").fill("#000000");
-  await settingsHome(page).first().click();
+  await settingsHome(page);
   await page.getByRole("button", { name: "Show Cart drawer (shopping bag) on the page" }).click();
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
   await frame.waitForSelector(".fm-bag", { timeout: 10000 });
@@ -3700,23 +3832,24 @@ await check("Look: one click puts colours and fonts on the whole shop, one by on
     return !!doc && [...doc.querySelectorAll("body .min-h-screen")].some(el => getComputedStyle(el).backgroundColor === c) && (!f || doc.documentElement.outerHTML.includes(f));
   }, [color, font], { timeout: 10000 });
   await worn("rgb(244, 241, 234)", "Playfair Display").catch(() => { throw new Error("the page did not take the Newsprint look"); });
-  await page.locator("[data-look-row=fonts]").click();
+  await lookRow(page, "fonts");
   await page.locator('[data-site-fonts="clean"]').click();
   await page.locator('[data-site-fonts="clean"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.keyboard.press(`${mod}+z`);
   await page.locator('[data-site-fonts="bookish"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await page.keyboard.press(`${mod}+z`);
+  await page.locator("[data-studio-look=looks] [data-studio-basics]").click();
   await page.locator('[data-look="yours"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.locator("[data-look-row=colours]").click();
+  await lookRow(page, "colours");
   await page.locator('[data-site-palette="sage"]').click();
   await page.locator('[data-site-palette="sage"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
-  await page.locator("[data-look-row=buttons]").click();
+  await page.getByRole("region", { name: "Colours" }).getByRole("button", { name: "Look", exact: true }).click();
+  await lookRow(page, "buttons");
   await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true }).click();
   await page.locator("[data-studio-look=buttons]").getByRole("button", { name: "Pill", exact: true, pressed: true }).waitFor({ timeout: 5000 });
   await page.getByRole("region", { name: "Buttons" }).getByRole("button", { name: "Look", exact: true }).click();
-  await page.locator("[data-look-row=every]").click();
+  await lookRow(page, "every");
   await page.getByRole("textbox", { name: "Search style settings" }).waitFor({ timeout: 5000 });
   await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: "Looks", exact: true }).click();
   await look("yours").waitFor({ timeout: 5000 });
@@ -3733,7 +3866,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
     return !!doc && new Function("doc", "arg", `return (${code})(doc, arg)`)(doc, a);
   }, [fn.toString(), arg], { timeout: 10000 }).catch(() => { throw new Error(why); });
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=fonts]").click();
+  await lookRow(page, "fonts");
   const own = page.locator(".studio-own-fonts");
   await own.locator("input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await own.getByRole("alert").filter({ hasText: "isn't a font file" }).waitFor({ timeout: 5000 });
@@ -3749,9 +3882,9 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await card.getByRole("button", { name: `Remove ${name}` }).click();
   await card.waitFor({ state: "detached", timeout: 5000 });
   await inPage((doc, n) => ![...doc.body.querySelectorAll("*")].some(h => doc.defaultView.getComputedStyle(h).fontFamily.includes(n)), name, "a removed font is still on the page");
-  await page.getByRole("region", { name: "Fonts one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByRole("region", { name: "Fonts" }).getByRole("button", { name: "Look", exact: true }).click();
 
-  await page.locator("[data-look-row=shapes]").click();
+  await lookRow(page, "shapes");
   const shapes = page.locator("[data-studio-look=shapes]");
   await shapes.getByRole("button", { name: "Round", exact: true }).click();
   await inPage(doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--rp-card-radius").trim() === "20px", null, "the corners didn't reach the page");
@@ -3762,7 +3895,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await page.keyboard.press("Escape");
 
   // Space: one press lines the whole page up on the same edges, and Off gives each part its own space back.
-  await page.locator("[data-look-row=space]").click();
+  await lookRow(page, "space");
   const spaces = page.locator("[data-studio-look=space]");
   const side = doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--page-side").trim();
   await spaces.locator('[data-page-space="calm"]').click();
@@ -3782,7 +3915,7 @@ await check("Look: a shop's own font file, one corner and photo shape everywhere
   await page.locator("[data-match-rest]").waitFor({ timeout: 5000 });
   await shot(page, "match-the-rest");
   await barButton(page, "Look").click();
-  await page.locator("[data-look-row=own]").click();
+  await lookRow(page, "own");
   await page.locator("[data-own-part]").first().waitFor({ timeout: 5000 });
   await shot(page, "own-look-list");
   await page.locator("[data-own-part]").first().getByRole("button", { name: /^Match the rest/ }).click();
@@ -4065,10 +4198,10 @@ await check("a shop that doesn't sell books reads its own words in Text & labels
   await noBookWords(page, "Text & labels");
 }, "?sells=clothing#designer?tab=text");
 
-await check("a shop that doesn't sell books reads its own words in Basics and Menus", desktop, async page => {
-  await noBookWords(page, "Basics");
+await check("a shop that doesn't sell books reads its own words in First steps and Menus", desktop, async page => {
+  await noBookWords(page, "First steps");
   await openView(page, "Pages", "Menus");
-  await expectText(page, "directly assigned products");
+  await page.locator(".studio-category-row", { hasText: /\d+ products?/ }).first().waitFor({ timeout: 5000 });
   await noBookWords(page, "Menus");
 }, "?sells=clothing#designer?tab=essentials");
 
@@ -4077,6 +4210,8 @@ await check("a shop that doesn't sell books: Find and Reset to default use its o
   const field = page.locator('[data-copy-key="searchPlaceholder"]');
   const input = field.locator("input, textarea");
   await input.fill("Look for anything");
+  // Wider letters, as on a computer without the designer's font: a long name wraps before the AI button, never under it.
+  await page.addStyleTag({ content: "#studio-left .studio-row-name { letter-spacing: 1.4px; }" });
   await field.getByRole("button", { name: /^Reset to default/ }).click();
   const value = await input.inputValue();
   if (value !== "Products, makers, collections…") throw new Error(`Reset gave "${value}", not the shop's own starter words`);
@@ -4100,7 +4235,7 @@ await check("the settings search understands plain words, puts the best settings
   await box.fill("button colour");
   await page.locator(".studio-found-links").getByRole("button", { name: /^Buttons/ }).click({ timeout: 8000 });
   await page.locator('[data-studio-panel="style:buttons"]').waitFor({ timeout: 5000 });
-  await page.locator("[data-studio-breadcrumb] .studio-crumb button").first().click();
+  await settingsHome(page);
   await box.fill("qqqzzz");
   await page.locator(".studio-found-tries button").first().click({ timeout: 8000 });
   await page.locator(".studio-found").first().waitFor({ timeout: 8000 });

@@ -3075,6 +3075,36 @@ if (new URLSearchParams(location.search).get("busy")) {
   }
 }
 
+// Customers › Points: a shop with points going (`&points=none`: just switched on, `&points=address`: the birthday treat
+// waits for a postal address, `&points=error`). Writes stay in memory.
+if (new URLSearchParams(location.search).get("page") === "points") {
+  const kind = new URLSearchParams(location.search).get("points") || "", api = adminApi as any;
+  const { pointsApi } = await import("../app/admin/points/pointsApi");
+  const { samplePoints } = await import("./samplePoints");
+  Object.assign(pointsApi, samplePoints(kind));
+  let notes: any = kind === "none" ? {} : { birthday_treat: { enabled: true, value: 5, days: 30, send: "week" } };
+  const readSettings = api.getSettings;
+  api.getSettings = async () => ({ ...(await readSettings()), location: kind === "address" ? {} : { street: "12 Harbour Street", city: "Halifax", country: "CA" } });
+  api.getNotificationSettings = async () => notes;
+  api.setBirthdayTreat = async (choice: any) => { notes = { ...notes, birthday_treat: { ...notes.birthday_treat, ...choice } }; };
+}
+
+// Sell in person: a busy afternoon (`&till=quiet`: no names, nothing on hold). `window.__tillTold` is what the server heard.
+if (new URLSearchParams(location.search).get("page") === "stockroom/pos" && new URLSearchParams(location.search).get("till")) {
+  const { sampleTill } = await import("./sampleTill");
+  const { tillCounterApi } = await import("../app/admin/stockroom/tillCounterApi");
+  const till = sampleTill(new URLSearchParams(location.search).get("till") === "quiet");
+  till.records.books = await Promise.all(till.records.books.map(async (b) => {
+    const blob = await (await fetch(till.photo(b.id))).blob();
+    return { ...b, coverUrl: await new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(blob); }) };
+  }));
+  stockroomApi.load = async () => till.records;
+  stockroomApi.setting = till.setting;
+  stockroomWriteApi.updateSetting = till.updateSetting as typeof stockroomWriteApi.updateSetting;
+  Object.assign(tillCounterApi, till.api);
+  (window as unknown as { __tillTold?: unknown }).__tillTold = till.told;
+}
+
 // Orders › Repeat deliveries: a busy list (`&repeats=none`: nobody yet, `&repeats=few`: a first one, `&repeats=error`).
 if (new URLSearchParams(location.search).get("page") === "repeats") {
   const { repeatsApi } = await import("../app/admin/repeats/repeatsApi");

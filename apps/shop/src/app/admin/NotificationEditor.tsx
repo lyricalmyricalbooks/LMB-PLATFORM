@@ -5,6 +5,7 @@ import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { orderPreviewVars, previewProducts, sampleDrop, type PreviewProduct } from "./emailPreviewData";
 import { cartOffer, isCartReminder, type CartReminderSettings } from "../../shared/cartReminders";
+import { birthdayChoice } from "../../shared/birthdayTreat";
 import { welcomeTest } from "../../shared/welcomeOffer";
 import { CartReminderWait } from "./CartReminderPicks";
 import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, LAUNCH_EMAILS, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
@@ -377,7 +378,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         template: { subject, body, buttonText, signoff },
         language: FRENCH_DEFAULTS[templateId] ? language : "en",
         brand: { logoUrl, brandColor, emailTheme },
-        ...(templateId === "abandoned_cart_step3" ? { offer: cartOffer(data.abandoned_cart_step3) } : templateId === "welcome_offer" ? welcomeTest(data.welcome_offer) : {}),
+        ...(templateId === "abandoned_cart_step3" ? { offer: cartOffer(data.abandoned_cart_step3) } : templateId === "welcome_offer" ? welcomeTest(data.welcome_offer) : templateId === "birthday_treat" ? (({ value, days }) => ({ value, days }))(birthdayChoice(data.birthday_treat)) : {}),
       });
       setTestResult({ ok: true, message: `Sent to ${testEmail.trim()}. Check that inbox, and its spam folder.` });
       toast.success(`Test email sent to ${testEmail.trim()}`);

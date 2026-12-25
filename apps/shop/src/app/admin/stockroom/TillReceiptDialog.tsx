@@ -9,7 +9,7 @@ import { looksLikeEmail } from "../PersonFinder";
 import { findPeople, loadPeople, type Person } from "../peopleStore";
 import { Dialog, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 
-export type TillReceiptSale = { currency: string; total: number; tip: number; method: string; lines: { title: string; qty: number; amount: number }[] };
+export type TillReceiptSale = { currency: string; total: number; tip: number; method: string; lines: { title: string; qty: number; amount: number }[]; /** The customer on the sale: fills the address in. */ email?: string };
 
 export async function sendTillReceipt(email: string, sale: TillReceiptSale): Promise<void> {
   const token = await (await restoredUser())?.getIdToken();
@@ -17,13 +17,13 @@ export async function sendTillReceipt(email: string, sale: TillReceiptSale): Pro
   const response = await functionFetch("createStripeCheckoutSession", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ action: "tillReceipt", email, ...sale }),
+    body: JSON.stringify({ action: "tillReceipt", ...sale, email }),
   });
   if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "The receipt didn't send.");
 }
 
 export function TillReceiptDialog({ sale, onClose }: { sale: TillReceiptSale; onClose: () => void }) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(sale.email || "");
   const [busy, setBusy] = useState(false);
   // Someone who bought before: their address fills in from part of their name. With no signal, or for a fair helper, it is typed.
   const [people, setPeople] = useState<Person[]>([]);
