@@ -142,8 +142,8 @@ export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp
           <div className="bw-clear"><span className="bw-pic" aria-hidden="true"><BadgeCheck size={21} strokeWidth={1.75} /></span>
             <div><strong>{hiddenCount ? "Nothing else needs you" : "Nothing needs you"}</strong><p>{hiddenCount ? "Hidden alerts come back by themselves if the problem is still there." : "Payments, orders, emails, stock and backups all look fine."}</p></div></div>
         ) : <LoadingState label="Checking your shop…" />}
-        {(alerts.length > MOST || hiddenCount > 0) && <p className="bw-foot">
-          {alerts.length > MOST && onOpenAlerts && <button type="button" onClick={() => { setOpen(false); onOpenAlerts(); }}>See all {alerts.length} alerts</button>}
+        {((alerts.length > 0 && onOpenAlerts) || hiddenCount > 0) && <p className="bw-foot">
+          {alerts.length > 0 && onOpenAlerts && <button type="button" onClick={() => { setOpen(false); onOpenAlerts(); }}>{alerts.length > MOST ? `See all ${alerts.length} alerts` : "See what each one is about"}</button>}
           {hiddenCount > 0 && <span>{hiddenCount} hidden for now <button type="button" onClick={onShowHidden}>Show {hiddenCount === 1 ? "it" : "them"}</button></span>}
         </p>}
       </section>
