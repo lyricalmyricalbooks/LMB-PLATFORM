@@ -6,7 +6,7 @@ import { ChevronRight, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { MONEY_SIGN } from "./moneySign";
-import { inHundred, isActiveIssue, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, readersText, type NewsletterIssue } from "./newsletterIssues";
+import { inHundred, isActiveIssue, missedBy, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, readersText, type NewsletterIssue } from "./newsletterIssues";
 import { longDay, whenWords } from "./newsletterTimes";
 import { NewsletterWrite } from "./NewsletterWrite";
 import { WelcomeOffer } from "./WelcomeOffer";
@@ -21,7 +21,7 @@ const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-CA", Number.is
 const dateOf = (i: NewsletterIssue) => i.startedAt || i.finishedAt || i.createdAt || "";
 const gone = (i: NewsletterIssue) => i.status === "sent" || (i.status === "cancelled" && !!i.sent);
 
-type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "group" | "subject" | "body">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
+type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "group" | "subject" | "body" | "buttonText" | "buttonUrl">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
 
 type Props = { shopName: string; settings?: any; subTab?: string; onSubTabChange?: (id: string | undefined) => void; onOpenStudio?: (at: StudioLocation) => void };
 
@@ -73,7 +73,10 @@ export function Newsletter({ shopName, settings, subTab, onSubTabChange, onOpenS
   if (subTab === "nl-welcome") return settings ? <WelcomeOffer settings={settings} onBack={() => onSubTabChange?.(undefined)} onOpenStudio={onOpenStudio} /> : <LoadingState label="Loading…" />;
   if (view.at === "write") return <NewsletterWrite key={view.opened} productIds={view.productIds} issue={view.issue} start={view.start} followUp={view.followUp} shopName={shopName} onClose={back} onDone={() => { back(); void load(); }} />;
   const open = view.at === "issue" ? issues?.find((i) => i.id === view.id) : undefined;
-  if (open) return <IssueResults issue={open} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list", group: open.group } })} />;
+  const words = (i: NewsletterIssue) => ({ subject: i.subject, body: i.body || "", buttonText: i.buttonText || "", buttonUrl: i.buttonUrl || "", items: i.items || [] });
+  if (open) return <IssueResults issue={open} missed={missedBy(open, issues || [])} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list", group: open.group || null } })}
+    onReuse={() => setView({ at: "write", followUp: { ...words(open), to: open.to === "unopened" ? "list" : open.to || "list", group: open.to === "unopened" ? null : open.group } })}
+    onAgain={() => setView({ at: "write", followUp: { ...words(open), to: "unopened", group: { id: open.id, name: open.subject } } })} />;
 
   const list = issues || [];
   const upNext = list.filter((i) => i.status === "scheduled").sort((a, b) => String(a.sendAt).localeCompare(String(b.sendAt)));
@@ -182,7 +185,10 @@ function NextButtons({ issue, onEdit, onStop }: { issue: NewsletterIssue; onEdit
   </>);
 }
 
-function IssueResults({ issue, others, onBack, onOpen, onFollowUp }: { issue: NewsletterIssue; others: NewsletterIssue[]; onBack: () => void; onOpen: (id: string) => void; onFollowUp: () => void }) {
+function IssueResults({ issue, missed, others, onBack, onOpen, onFollowUp, onReuse, onAgain }: {
+  issue: NewsletterIssue; missed: ReturnType<typeof missedBy>; others: NewsletterIssue[]; onBack: () => void; onOpen: (id: string) => void; onFollowUp: () => void;
+  /** A new one that starts with these words. */ onReuse: () => void; /** The same words again, to the people who didn't open it. */ onAgain: () => void;
+}) {
   const [fresh, setFresh] = useState(issue.results || null);
   const [state, setState] = useState<"loading" | "ready" | "failed">(issue.results ? "ready" : "loading");
   const [photos, setPhotos] = useState<Record<string, string>>({});
@@ -205,7 +211,7 @@ function IssueResults({ issue, others, onBack, onOpen, onFollowUp }: { issue: Ne
   return (
     <>
       <PageHead title={issue.subject} back={{ label: "Newsletter", onClick: onBack }} />
-      <PageActions><PrimaryButton onClick={onFollowUp}>Write a follow-up</PrimaryButton></PageActions>
+      <PageActions><SecondaryButton onClick={onReuse}>Use its words again</SecondaryButton><PrimaryButton onClick={onFollowUp}>Write a follow-up</PrimaryButton></PageActions>
       <div className="nl-page">
         {!issue.tracked ? (
           <div className="nl-card"><EmptyState title={`Sent to ${peopleText(sent)}`} description={`${longDay(dateOf(issue))}. This one went out before results were counted, so there is nothing more to show.`} /></div>
@@ -251,6 +257,16 @@ function IssueResults({ issue, others, onBack, onOpen, onFollowUp }: { issue: Ne
               </section>
             </div>
           </div>
+        )}
+        {missed && (
+          <section className="nl-card nl-later" aria-labelledby="nl-missed">
+            <div>
+              <h2 id="nl-missed">{missed.again ? "Sent again to the people who missed it" : `${peopleText(missed.n)} didn't open it`}</h2>
+              <p className="nl-quiet">{missed.again ? `“${missed.again.subject}”, ${missed.again.status === "scheduled" ? `goes ${whenWords(missed.again.sendAt || "")}` : longDay(dateOf(missed.again))}, to ${peopleText(missed.again.sent || missed.again.audience || 0)}.`
+                : missed.soon ? "Give them a day. From tomorrow you can send it again to only the people who missed it." : "Send it again to only them. A new subject line often does it."}</p>
+            </div>
+            {missed.again ? gone(missed.again) && <SecondaryButton onClick={() => onOpen(missed.again!.id)}>See how it did</SecondaryButton> : !missed.soon && <SecondaryButton onClick={onAgain}>Send it to them again</SecondaryButton>}
+          </section>
         )}
         {others.length > 0 && (
           <section className="nl-card" aria-labelledby="nl-others">

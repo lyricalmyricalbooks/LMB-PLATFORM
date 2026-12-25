@@ -12,6 +12,7 @@
 //     posts                                   the latest 100 posts, newest first
 //     savePost { bookId, imageUrl, caption, placeIds, sendAt?, tagProduct?, square? }
 //                                             a post of one product: now (no sendAt) or at `sendAt`
+//                                             with `id`, changes one that is still waiting: its words, photo, places or time
 //     cancelPost { id }                       a scheduled post that hasn't gone yet
 //     retryPost { id }                        the places that failed, again, now
 //
@@ -194,7 +195,10 @@ function socialActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, sel
       sendAt = iso(at);
     }
     const places = await readPlaces(body.placeIds);
-    const ref = randomId ? posts().doc(randomId()) : posts().doc();
+    const changing = body.id ? await postRef(body) : null;
+    const gone = () => new StepError(409, "already_sent", "That post has already gone out or was cancelled, so it can't be changed.");
+    if (changing && changing.post.status !== "scheduled") throw gone();
+    const ref = changing ? changing.ref : randomId ? posts().doc(randomId()) : posts().doc();
     // Square picture (on unless turned off): the photo whole on a square JPEG; the original if it can't be made.
     let picture = imageUrl;
     if (body.square !== false && makeSquare) {
@@ -206,7 +210,18 @@ function socialActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, sel
       sendAt: sendAt || iso(), status: sendAt ? "scheduled" : "sending", results: {},
       createdAt: iso(), createdBy: admin?.email || null, updatedAt: iso(), claimedAt: sendAt ? null : iso(),
     };
-    await ref.set(post);
+    if (changing) {
+      const { createdAt: _made, createdBy: _by, ...changes } = post;
+      // The sweep may have taken it while the picture was being made: what is going out isn't touched.
+      const kept = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.data()?.status !== "scheduled") return false;
+        tx.update(ref, changes);
+        return true;
+      });
+      if (!kept) throw gone();
+      Object.assign(post, { createdAt: changing.post.createdAt, createdBy: changing.post.createdBy || null });
+    } else await ref.set(post);
     if (sendAt) return { post: { id: ref.id, ...post } };
     return { post: await sendPost(ref, post) };
   }

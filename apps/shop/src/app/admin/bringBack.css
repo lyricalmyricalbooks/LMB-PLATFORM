@@ -80,3 +80,13 @@
   .rp .bb-figure { flex-basis: 100%; margin: 4px 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rp :is(.bb-mail, .bb-steps li) { transition: none; } }
+
+/* Carts left this week (CartsWaiting.tsx). */
+.rp .bb-carts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rp .bb-carts li { display: grid; gap: 14px; padding: 18px; border-radius: 18px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.45; }
+.rp .bb-carts li > div { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rp .bb-carts li > div > span:not(.rp-photostack) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rp .bb-carts strong { display: block; font-size: 15px; font-weight: 600; }
+.rp .bb-carts :is(small, .bb-carts-foot > span) { font-size: 13px; color: var(--rp-text-muted); }
+.rp .bb-carts b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp .bb-carts .bb-carts-foot .rp-btn { background: var(--rp-surface); text-decoration: none; }

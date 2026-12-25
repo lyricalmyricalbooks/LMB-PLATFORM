@@ -45,6 +45,42 @@ export function campaignBoard(links: CampaignLink[], orders: Order[] | null, now
   return { rows, bars, visits: bars.reduce((sum, b) => sum + b.value, 0), best: rows[0] || null };
 }
 
+/** The real paid orders that came through a link, newest first: only its own, never those of a deleted link whose address it took. */
+export function campaignOrders(link: CampaignLink, orders: Order[]): Order[] {
+  const from = link.createdAt ? shopDayKey(Date.parse(link.createdAt)) : "";
+  return orders.filter((o) => isRealPaidOrder(o) && campaignOf(o) === link.slug && orderDay(o.createdAt) >= from)
+    .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+}
+
+export type CampaignStory = { visits: number; orders: Order[]; sold: number; newPeople: number; bars: Bar[]; bought: Array<{ key: string; item: any; name: string; count: number }> };
+/** Everything one link has done since it was made: every visit, each week's visits, its orders and what was in them. */
+export function campaignStory(link: CampaignLink, orders: Order[], now = Date.now()): CampaignStory {
+  const mine = campaignOrders(link, orders);
+  const email = (o: any) => String(o.customer?.email || "").trim().toLowerCase();
+  const firstBy = new Map<string, string>();
+  for (const o of orders) if (isRealPaidOrder(o) && email(o)) { const at = String(o.createdAt || ""), had = firstBy.get(email(o)); if (!had || at < had) firstBy.set(email(o), at); }
+  const bought = new Map<string, { key: string; item: any; name: string; count: number }>();
+  for (const o of mine as any[]) for (const i of o.items || []) {
+    if (!i || i.promoGift || !i.title) continue;
+    const key = String(i.bookId || i.title), had = bought.get(key), n = Math.max(1, Number(i.quantity) || 1);
+    if (had) had.count += n; else bought.set(key, { key, item: i, name: String(i.title), count: n });
+  }
+  const today = shopDayKey(now);
+  const age = link.createdAt ? Math.max(0, Math.floor((now - Date.parse(link.createdAt)) / 86_400_000)) : 0;
+  const weeks = Math.min(6, Math.max(CAMPAIGN_WEEKS, Math.ceil((age + 1) / 7)));
+  const bars = Array.from({ length: weeks }, (_, i): Bar => {
+    const from = addDays(today, -((weeks - i) * 7 - 1)), to = addDays(from, 6), last = i === weeks - 1;
+    const value = Object.entries(link.days).reduce((n, [day, v]) => (day >= from && day <= to ? n + v : n), 0);
+    return { key: from, value, axis: dayName(from), strong: last, tip: `${dayName(from)} to ${dayName(to)}: ${value.toLocaleString("en-CA")} ${value === 1 ? "visit" : "visits"}` };
+  });
+  return {
+    orders: mine, bars, sold: mine.reduce((sum, o) => sum + Math.max(0, (Number(o.total) || 0) - refundedAmount(o)), 0),
+    visits: Math.max(link.visits, Object.values(link.days).reduce((a, b) => a + b, 0)),
+    newPeople: new Set(mine.filter((o) => email(o) && firstBy.get(email(o)) === String(o.createdAt || "")).map(email)).size,
+    bought: [...bought.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 5),
+  };
+}
+
 /** "1 in 15 visits became an order". */
 export function campaignRate({ visits, orders }: Pick<CampaignRow, "visits" | "orders">): string {
   if (!visits && !orders) return "Nobody has opened it yet";

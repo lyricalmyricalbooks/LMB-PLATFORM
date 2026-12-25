@@ -299,3 +299,42 @@ test('sending to a group keeps its rules, and a group that is gone is refused', 
   expect(sent.code).toBe(200);
   expect(data.newsletterIssues[sent.body.id]).toMatchObject({ to: 'group', audience: 2, group: { id: 'g2', name: 'Best customers', seg: 'vip' } });
 });
+
+// ── "Send it to them again": the people an earlier one went to who never opened it (newsletterMissed.js) ──────────────
+test('a second one goes only to the people who missed the first, asked again for every page', async () => {
+  const { db, data } = fakeDb({ issues: { n2: issue({ to: 'unopened', group: { id: 'n1', name: 'Spring list', of: { to: 'list', group: null } } }) } });
+  const d = deps(db, list(150)), asked = [];
+  await runNewsletterIssues({ ...d.deps, missed: async (id, emails) => { asked.push([id, emails.length]); return new Set(emails.filter((_, i) => i % 50 === 0)); } });
+  expect(asked).toEqual([['n1', 100], ['n1', 50]]);
+  expect(d.sentTo.map(m => m.to)).toEqual(['p0000@x.example', 'p0050@x.example', 'p0100@x.example']);
+  expect(data.newsletterIssues.n2).toMatchObject({ status: 'sent', sent: 3, skipped: 0 });
+});
+
+test('when who missed it can not be read, nobody is mailed', async () => {
+  const { db, data } = fakeDb({ issues: { n2: issue({ to: 'unopened', group: { id: 'n1', name: 'Spring list', of: { to: 'list', group: null } } }) } });
+  const d = deps(db, list(3));
+  await runNewsletterIssues({ ...d.deps, missed: async () => { throw new Error('away'); } });
+  expect(d.sentTo).toEqual([]);
+  expect(data.newsletterIssues.n2.status).not.toBe('sent');
+});
+
+test('people who missed news about a launch are still told that is why they get it', async () => {
+  const { db } = fakeDb({ issues: { n2: issue({ to: 'unopened', group: { id: 'n1', name: 'It is here', of: { to: 'launch', group: { id: 'mug', name: 'Dipped mug' } } } }) } });
+  const d = deps(db, [{ id: 'ann@x.example', data: { email: 'ann@x.example', status: 'buyer' } }]);
+  await runNewsletterIssues({ ...d.deps, missed: async (_id, emails) => new Set(emails) });
+  expect(d.sentTo[0].html).toContain('because you asked us to tell you about Dipped mug.');
+});
+
+test('only a counted newsletter that has gone can be sent again, and never to nobody', async () => {
+  const gone = { subject: 'Spring list', to: 'group', group: { id: 'g1', name: 'Best' }, status: 'sent', sent: 40, tracked: true };
+  const { db, data } = fakeDb({ issues: { n1: gone, old: { ...gone, tracked: false }, wait: { ...gone, status: 'scheduled', sent: 0 } } });
+  const { handle } = admin(db, { countAudience: async (to, group) => (to === 'unopened' && group.id === 'n1' ? 9 : 0) });
+  expect((await handle({ op: 'audience', to: 'unopened', group: 'n1' })).body).toEqual({ audience: 9, name: 'Spring list' });
+  for (const group of ['old', 'wait', 'nope', '']) expect((await handle({ op: 'send', subject: 'Hi', body: 'Again', to: 'unopened', group })).code).toBe(404);
+  const ok = await handle({ op: 'send', subject: 'Did you see this?', body: 'Again', to: 'unopened', group: 'n1' });
+  expect(ok.code).toBe(200);
+  // A group is part of the list, so the list is walked and the sent records do the rest.
+  expect(data.newsletterIssues[ok.body.id]).toMatchObject({ to: 'unopened', audience: 9, group: { id: 'n1', name: 'Spring list', of: { to: 'list', group: null } } });
+  const none = await admin(fakeDb({ issues: { n1: gone } }).db, { countAudience: async () => 0 }).handle({ op: 'send', subject: 'Hi', body: 'Again', to: 'unopened', group: 'n1' });
+  expect([none.code, none.body.error]).toEqual([400, expect.stringContaining('has opened it')]);
+});

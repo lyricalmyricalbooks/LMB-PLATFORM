@@ -42,3 +42,10 @@
   .rp .cl-links li > .cl-sold { grid-column: 4; grid-row: 1; align-self: start; }
   .rp .cl-links li > .rp-menu-wrap { grid-column: 4; grid-row: 2; justify-self: end; margin-right: -14px; }
 }
+/* One link opened (LinkStory.tsx). */
+.rp .cl-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+.rp .cl-story-bars { padding: 18px 18px 14px; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .cl-story-code { display: flex; align-items: center; gap: 18px; }
+.rp .cl-story-code .cl-qr { flex: none; width: 124px; }
+.rp .cl-story-code strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.rp .cl-story-code small { display: block; margin: 4px 0 12px; font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }

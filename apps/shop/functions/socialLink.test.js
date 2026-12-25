@@ -222,6 +222,31 @@ describe("posts", () => {
     expect((await run({ step: "cancelPost", id: "post2" })).statusCode).toBe(409);
   });
 
+  test("a waiting post can be changed: its words, places and time, and it still goes out once", async () => {
+    const { run, sweep, tick, doc, calls } = make();
+    await run({ step: "savePost", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "One", placeIds: ["fb:111"], sendAt: later(60_000 * 10) });
+    const made = doc("post1").createdAt;
+    const res = await run({ step: "savePost", id: "post1", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "Better words", placeIds: ["ig:222"], sendAt: later(60_000 * 60) });
+    expect(res.body.post).toMatchObject({ id: "post1", caption: "Better words", status: "scheduled", createdAt: made });
+    tick(60_000 * 11);
+    expect((await sweep()).sent).toBe(0);
+    tick(60_000 * 50);
+    expect((await sweep()).sent).toBe(1);
+    expect(calls.filter((c) => c.op === "social.publish").map((c) => [c.args.placeId, c.args.caption])).toEqual([["ig:222", "Better words"]]);
+    expect(doc("post1").createdAt).toBe(made);
+    // Gone: neither its words nor its time can change now, and nothing is posted again.
+    const late = await run({ step: "savePost", id: "post1", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "Too late", placeIds: ["fb:111"] });
+    expect([late.statusCode, doc("post1").caption]).toEqual([409, "Better words"]);
+    expect((await run({ step: "savePost", id: "nope", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "x", placeIds: ["fb:111"] })).statusCode).toBe(404);
+  });
+
+  test("changing a waiting post to go now sends it at once", async () => {
+    const { run, doc } = make();
+    await run({ step: "savePost", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "One", placeIds: ["fb:111"], sendAt: later(60_000 * 10) });
+    expect((await run({ step: "savePost", id: "post1", bookId: "nm", imageUrl: BOOK.photoUrl, caption: "One", placeIds: ["fb:111"] })).body.post.status).toBe("posted");
+    expect(doc("post1").status).toBe("posted");
+  });
+
   test("one place failing leaves the post partly sent; Try again sends only the failed place", async () => {
     let failPin = true;
     const { run, calls } = make({ publish: (args, reply) => (args.placeId === "pin:900" && failPin

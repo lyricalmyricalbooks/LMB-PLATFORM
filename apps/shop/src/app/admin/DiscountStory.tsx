@@ -6,16 +6,12 @@ import { discountTicket } from "./discountTicket";
 import { keepGoing, type DiscountResults } from "./discountResults";
 import { discountState } from "./discountState";
 import { copyText } from "./clipboard";
-import { listDate } from "./orderListHelpers";
-import { orderContents } from "./orderBoard";
-import { usePhotoFinder } from "./productPhotos";
 import { useShopWords } from "./shopWords";
-import { PhotoStack } from "./riso/board";
 import { ActionMenu, Drawer, PrimaryButton, SecondaryButton } from "./riso/components";
+import { OrderRows } from "./OrderRows";
 import { MONEY_SIGN } from "./moneySign";
 
 const money = (n: number) => `${MONEY_SIGN}${Math.round(n).toLocaleString("en-US")}`;
-const SHOWN = 6;
 
 export function DiscountStory({ discount: d, name, books, results: r, usual, link, onEdit, onKeep, actions, onClose }: {
   discount: any; name: string; books: any[];
@@ -27,8 +23,6 @@ export function DiscountStory({ discount: d, name, books, results: r, usual, lin
   actions: Parameters<typeof ActionMenu>[0]["actions"]; onClose: () => void;
 }) {
   const w = useShopWords();
-  const photoOf = usePhotoFinder();
-  const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const t = discountTicket(d, books);
   const more = keepGoing(d);
@@ -59,16 +53,7 @@ export function DiscountStory({ discount: d, name, books, results: r, usual, lin
             </dl>
             <section>
               <h3>{orders.length === 1 ? "The order that used it" : `The ${orders.length} orders that used it`}</h3>
-              <ul className="ds-orders">
-                {(all ? orders : orders.slice(0, SHOWN)).map((o) => (
-                  <li key={o.id}><a href={`#orders/${encodeURIComponent(o.id)}`}>
-                    <PhotoStack size={42} items={(o.items || []).filter((i: any) => i && !i.promoGift).slice(0, 2).map((i: any) => ({ src: photoOf(i), name: i.title }))} />
-                    <span><strong>{o.customer?.name || o.customer?.email || `Order ${o.orderId || o.id}`}</strong><span>{orderContents(o)}, {listDate(o.createdAt)}</span></span>
-                    <b>{money(Number(o.total) || 0)}</b>
-                  </a></li>
-                ))}
-              </ul>
-              {!all && orders.length > SHOWN ? <SecondaryButton onClick={() => setAll(true)}>Show all {orders.length}</SecondaryButton> : null}
+              <OrderRows orders={orders} />
             </section>
           </>
         ) : r ? (

@@ -1009,7 +1009,7 @@ export const adminApi = {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The figures couldn't be loaded.");
-    return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null }; cart?: { sent: number; bought: number }[] };
+    return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null }; cart?: { sent: number; bought: number }[]; waiting?: import("./CartsWaiting").WaitingCart[]; won?: import("./CartsWaiting").WonBack };
   },
 
   /** The product page's "Tell them it's $6 less?" (functions/priceDrop.js): who saved it and may hear, then the send. */
@@ -1061,10 +1061,17 @@ export const adminApi = {
     }
   },
   deleteCampaignLink: async (slug: string) => { await deleteDoc(doc(db, "campaignLinks", slug)); },
+  /** The orders that earned a sharer their gift card, over the last year. */
   getFriendOrders: async (now = new Date()): Promise<any[]> => {
-    const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const snap = await getDocs(query(collection(db, "orders"), where("referralReward.at", ">=", start), limit(500)));
+    const start = new Date(now.getFullYear() - 1, now.getMonth(), 1).toISOString();
+    const snap = await getDocs(query(collection(db, "orders"), where("referralReward.at", ">=", start), orderBy("referralReward.at", "desc"), limit(500)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+
+  /** Whose share link each code is: the address its gift card was made for. */
+  getFriendSharers: async (cards: { code: string; cardId: string }[]): Promise<Record<string, string>> => {
+    const snaps = await Promise.all(cards.slice(0, 60).map((c) => getDoc(doc(db, "giftCards", c.cardId)).catch(() => null)));
+    return Object.fromEntries(cards.slice(0, 60).flatMap((c, i) => { const email = snaps[i]?.data()?.recipientEmail; return email ? [[c.code, String(email).toLowerCase()]] : []; }));
   },
 
   // Marketing › Search › Let AI tools read my shop (search helpers plan, 3 December 2026; src/shared/aiCrawlers.ts): only

@@ -22,6 +22,7 @@ export function NewsletterAudience({ to, group, reach, onPick }: {
 }) {
   // Opened from a launch: its people stay on offer while this newsletter is written.
   const [launch] = useState(to === "launch" ? group : null);
+  const [missed] = useState(to === "unopened" ? group : null);
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<CustomerGroup[] | null>(null);
   const [counts, setCounts] = useState<Audiences | null>(null);
@@ -54,7 +55,7 @@ export function NewsletterAudience({ to, group, reach, onPick }: {
       <span><b>{name}</b><em>{words}</em></span><strong>{n === undefined ? "" : n.toLocaleString("en-CA")}</strong>{picked ? <Check size={17} aria-hidden /> : <i aria-hidden="true" />}
     </button>
   );
-  const name = to === "launch" ? `Still waiting for ${group?.name || "it"}` : to === "group" ? group?.name || "Choose a group" : WHOLE.find((x) => x.id === to)!.name;
+  const name = to === "unopened" ? `Didn't open “${group?.name || "it"}”` : to === "launch" ? `Still waiting for ${group?.name || "it"}` : to === "group" ? group?.name || "Choose a group" : WHOLE.find((x) => x.id === to)!.name;
 
   return (
     <div className="nl-to" ref={wrap}>
@@ -66,6 +67,7 @@ export function NewsletterAudience({ to, group, reach, onPick }: {
         <div className="nl-to-list" onKeyDown={onKey}>
           <div role="listbox" aria-labelledby="nl-to">
             {launch && option("launch", `Still waiting for ${launch.name}`, "Joined its list and haven't bought", to === "launch" ? reach?.audience : undefined, to === "launch", () => onPick("launch", launch))}
+            {missed && option("missed", `Didn't open “${missed.name}”`, "Got it and haven't opened it", to === "unopened" ? reach?.audience : undefined, to === "unopened", () => onPick("unopened", missed))}
             {WHOLE.map((x) => option(x.id, x.name, x.words, counts?.counts[x.id], to === x.id, () => onPick(x.id)))}
             {!!saved?.length && <div role="group" aria-labelledby="nl-to-groups">
               <p id="nl-to-groups">Your groups</p>
@@ -79,6 +81,7 @@ export function NewsletterAudience({ to, group, reach, onPick }: {
           <div className="nl-to-who">{reach.names.length > 0 && <InitialsStack names={reach.names} size={32} />}
             <p className="nl-to-note">{reach.leftOut ? `${reach.leftOut.toLocaleString("en-CA")} more in this group ${reach.leftOut === 1 ? "hasn't" : "haven't"} said yes to email, so ${reach.leftOut === 1 ? "that person is" : "they're"} left out.` : "Everyone in this group is on your mailing list."}</p></div>
         ) : to === "launch" ? <p className="nl-to-note">They asked to hear about it and haven't bought. Anyone who unsubscribed is left out.</p>
+        : to === "unopened" ? <p className="nl-to-note">Anyone who opens the first one before this goes is left out too.</p>
         : to !== "list" && <p className="nl-to-note">Buyers from the last two years. Anyone who unsubscribed is left out.</p>}
     </div>
   );

@@ -260,8 +260,20 @@ async function missedForecast({ db, template, optOutId, now }) {
 }
 
 /** The page's figures. Admin only. */
-function bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }) {
+function bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId, footerAddress = () => true }) {
   const count = async (field) => Number((await db.collection(COLLECTION).where(field, ">", "").count().get()).data().count) || 0;
+  // Who has a cart waiting and what the reminders won back. The page's other figures don't wait on a slow or failed read.
+  const carts = async (settings) => {
+    try {
+      const { cartsWaiting, cartsWonBack } = require("./cartsWaiting");
+      const website = (await db.collection("settings").doc("website").get()).data() || {};
+      const [waiting, won] = await Promise.all([cartsWaiting({ db, settings, optOutId, hasAddress: !!footerAddress(website.location) }), cartsWonBack(db)]);
+      return { waiting, won };
+    } catch (err) {
+      console.error("bringBack carts failed:", err);
+      return {};
+    }
+  };
   return {
     async bringBack(req, res) {
       if (!(await requireAdmin(req, res))) return;
@@ -270,7 +282,7 @@ function bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId
         const [helloSent, helloBack, missedSent, missedBack] = await Promise.all(["helloAt", "helloBoughtAt", "missedAt", "missedBoughtAt"].map(count));
         const cart = await require("./cartReminderJobs").cartFigures(db);
         const people = missedSent ? null : await missedForecast({ db, template: settings.missed_you, optOutId, now: Date.now() });
-        res.status(200).json({ hello: { sent: helloSent, back: helloBack }, missed: { sent: missedSent, back: missedBack, people }, cart });
+        res.status(200).json({ hello: { sent: helloSent, back: helloBack }, missed: { sent: missedSent, back: missedBack, people }, cart, ...(await carts(settings)) });
       } catch (err) {
         console.error("bringBack figures failed:", err);
         res.status(500).json({ error: "The figures couldn't be loaded." });

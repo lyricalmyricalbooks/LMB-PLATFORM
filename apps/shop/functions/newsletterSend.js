@@ -4,7 +4,7 @@
 //   newsletterIssues/{id}            subject, body, buttonText, buttonUrl, status, audience, sent, skipped, failed,
 //                                    cursor, leaseUntil, failedRuns, lastError, createdAt, createdBy, finishedAt,
 //                                    items (up to 3 products: id, title, url, photo), sendAt, tracked, results,
-//                                    to ("list" | "buyers" | "everyone" | "group" | "launch"), group (newsletterGroups.js; for a
+//                                    to ("list" | "buyers" | "everyone" | "group" | "launch" | "unopened": newsletterMissed.js), group (newsletterGroups.js; for a
 //                                    launch, { id: the product, name }: who joined its list and hasn't bought, launches.js)
 //   newsletterIssues/{id}/sent/{h}   one per address it went to (h = optOutId, a hash, never the address), created
 //                                    before sending, so a re-run or a second sweep never mails anyone twice
@@ -23,6 +23,7 @@ const { mayMail } = require("./newsletter");
 const { LINK } = require("./newsletterResults");
 const { risoPalette } = require("./emailTheme");
 const { keptGroup } = require("./newsletterGroups");
+const { missedGroup } = require("./newsletterMissed");
 
 const MAX_SUBJECT = 150;
 const MAX_BODY = 20000;
@@ -122,6 +123,9 @@ function mailable(record, optedOut, optOutId) {
   return mayMail(record) && EMAIL.test(email) && !optedOut.has(optOutId(email)) ? email : "";
 }
 
+/** The launch these people asked to hear about, for the line that says why they get it: this one's, or the one they missed. Pure. */
+const waitedFor = (to, group) => (to === "launch" ? group?.name : to === "unopened" && group?.of?.to === "launch" ? group.of.group?.name : "") || "";
+
 /** Queues every newsletter whose time has come, counting the list again: people join and leave while it waits. */
 async function queueDue({ db, now, countAudience }) {
   const waiting = await db.collection("newsletterIssues").where("status", "==", "scheduled").limit(50).get();
@@ -145,7 +149,7 @@ async function queueDue({ db, now, countAudience }) {
  * Sends a page or more of one active issue. Called by the 15-minute sweep.
  * deps: { db, now, listSubscribers(afterId, limit) -> [{ id, data }], optedOutIds() -> Set, optOutId(email),
  *         sendEmail({ to, subject, html, bulk, kind }) (never `queue`: this run retries itself, the outbox must not), compileEmailTemplate, notificationSettings, escapeHtml,
- *         unsubscribeUrl(email), countAudience?(to, group), groupEmails(group) -> Set, track?(issueId, hash) -> { url(raw, key), pixel }, budgetMs }
+ *         unsubscribeUrl(email), missed?(issueId, emails) -> Set, countAudience?(to, group), groupEmails(group) -> Set, track?(issueId, hash) -> { url(raw, key), pixel }, budgetMs }
  */
 async function runNewsletterIssues(deps) {
   const { db } = deps;
@@ -182,7 +186,9 @@ async function runNewsletterIssues(deps) {
   if (to === "group") try { members = await deps.groupEmails(issue.group); } catch (err) { stop = "failed"; finish.lastError = willRetry(err); }
 
   outer: while (!stop && sent < MAX_SENDS_PER_RUN && Date.now() - started < budgetMs) {
-    const page = await deps.listSubscribers(cursor, PAGE, members ? "list" : to, issue.group);
+    const page = await deps.listSubscribers(cursor, PAGE, to === "group" ? "list" : to, issue.group);
+    // Asked again for every page: someone may have opened the first one since.
+    if (to === "unopened") try { members = await deps.missed(issue.group.id, page.map(row => mailable(row.data, optedOut, deps.optOutId))); } catch (err) { stop = "failed"; finish.lastError = willRetry(err); break; }
     for (const row of page) {
       if (sent >= MAX_SENDS_PER_RUN || Date.now() - started >= budgetMs) break outer;
       const email = mailable(row.data, optedOut, deps.optOutId);
@@ -196,7 +202,7 @@ async function runNewsletterIssues(deps) {
         continue;
       }
       try {
-        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer", waited: to === "launch" ? issue.group?.name || "" : "", track: deps.track && issue.tracked ? deps.track(ref.id, deps.optOutId(email)) : null });
+        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer", waited: waitedFor(to, issue.group), track: deps.track && issue.tracked ? deps.track(ref.id, deps.optOutId(email)) : null });
         await deps.sendEmail({ to: email, subject: message.subject, html: message.html, bulk: true, kind: "newsletter" });
         sent += 1;
         cursor = row.id;
@@ -260,6 +266,7 @@ function newsletterAdminActions(deps) {
   /** The saved group asked for; one deleted since still stands for the newsletter that was waiting with it. */
   async function groupFor(body) {
     const id = String(body.group || "");
+    if (audienceOf(body.to) === "unopened") return missedGroup(db, id);
     if (audienceOf(body.to) === "launch") {
       const launch = id && deps.launchList ? await deps.launchList(id) : null;
       return launch ? { id, name: launch.name } : null;
@@ -283,6 +290,12 @@ function newsletterAdminActions(deps) {
         if (to === "launch") {
           const group = await groupFor(body);
           if (!group) { res.status(404).json({ error: NO_LAUNCH }); return; }
+          res.status(200).json({ audience: await deps.countAudience(to, group), name: group.name });
+          return;
+        }
+        if (to === "unopened") {
+          const group = await groupFor(body);
+          if (!group) { res.status(404).json({ error: NO_ISSUE }); return; }
           res.status(200).json({ audience: await deps.countAudience(to, group), name: group.name });
           return;
         }
@@ -326,11 +339,12 @@ function newsletterAdminActions(deps) {
         const activeQuery = db.collection("newsletterIssues").where("status", "in", ACTIVE).limit(1);
         if (!sendAt && !(await activeQuery.get()).empty) { res.status(409).json({ error: busy }); return; }
         const to = audienceOf(body.to);
-        const group = to === "group" || to === "launch" ? await groupFor(body) : null;
+        const group = WITH_GROUP.includes(to) ? await groupFor(body) : null;
+        if (to === "unopened" && !group) { res.status(404).json({ error: NO_ISSUE }); return; }
         if (to === "launch" && !group) { res.status(404).json({ error: NO_LAUNCH }); return; }
         if (to === "group" && !group) { res.status(404).json({ error: NO_GROUP }); return; }
         const audience = await deps.countAudience(to, group);
-        if (!audience) { res.status(400).json({ error: to === "launch" ? "Everyone on that list has bought it or doesn't want email, so there is no one to send to." : group ? "Nobody in this group is on your mailing list yet, so there is no one to send to." : to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
+        if (!audience) { res.status(400).json({ error: to === "unopened" ? "Everyone who got it has opened it, or doesn't want email any more, so there is no one to send to." : to === "launch" ? "Everyone on that list has bought it or doesn't want email, so there is no one to send to." : group ? "Nobody in this group is on your mailing list yet, so there is no one to send to." : to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
         // Checked again and saved in one transaction: two Send presses at once (two tabs, a retried request) would
         // otherwise both find nothing sending and queue two issues, and everyone would get the newsletter twice.
         const doc = changing ? db.collection("newsletterIssues").doc(changing) : db.collection("newsletterIssues").doc();
@@ -386,9 +400,11 @@ function newsletterAdminActions(deps) {
   return { handleNewsletterAdmin };
 }
 
-/** Who a newsletter goes to: the mailing list, people who bought in the last two years, both, a saved group of customers, or
- * the people still waiting for something that has gone on sale. */
-const AUDIENCES = ["list", "buyers", "everyone", "group", "launch"];
+/** Who a newsletter goes to: the mailing list, people who bought in the last two years, both, a saved group of customers,
+ * the people still waiting for something that has gone on sale, or the people who didn't open an earlier one. */
+const AUDIENCES = ["list", "buyers", "everyone", "group", "launch", "unopened"];
+const WITH_GROUP = ["group", "launch", "unopened"];
+const NO_ISSUE = "That newsletter can't be sent again to the people who missed it. Choose who it goes to again.";
 const NO_LAUNCH = "That launch isn't there any more. Choose who it goes to again.";
 const NO_GROUP = "That group isn't there any more. Choose who it goes to again.";
 const audienceOf = (value) => (AUDIENCES.includes(value) ? value : "list");
