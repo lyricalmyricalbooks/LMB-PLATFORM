@@ -115,12 +115,12 @@ async function tellSavers(ctx, request) {
   if (book.status !== "published") refuse("Only a product that is in your shop can be told about.");
   const was = given(request.was) ? money(request.was) : book.isOnSale ? Number(book.retailPrice) || 0 : 0;
   if (!(was > 0)) refuse("Say what it cost before, so the email can say how much less it is.");
-  return { tab: `catalog/${id}`, button: "Open the product", prefill: {}, title: "Tell people it's cheaper now", finish: { run: "tellSavers", args: { id, was } }, rows: [["Product", text(book.title, 200)], ["It was", `$${was}`]] };
+  return { tab: `products/${id}`, button: "Open the product", prefill: {}, title: "Tell people it's cheaper now", finish: { run: "tellSavers", args: { id, was } }, rows: [["Product", text(book.title, 200)], ["It was", `$${was}`]] };
 }
 
 async function tellBuyers(ctx, request) {
   const [{ id, book }] = await ctx.products(request.product, { max: 1 });
-  return { tab: `catalog/${id}`, button: "Open the product", prefill: {}, title: "Tell buyers about a new version", finish: { run: "tellBuyers", args: { id, note: text(request.note, 500) } }, rows: [["Product", text(book.title, 200)], ...(given(request.note) ? [["What you tell them", text(request.note, 500)]] : [])] };
+  return { tab: `products/${id}`, button: "Open the product", prefill: {}, title: "Tell buyers about a new version", finish: { run: "tellBuyers", args: { id, note: text(request.note, 500) } }, rows: [["Product", text(book.title, 200)], ...(given(request.note) ? [["What you tell them", text(request.note, 500)]] : [])] };
 }
 
 /** What a new product can start with: the same details, read the same way. The private ones wait for its own page. */

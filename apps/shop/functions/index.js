@@ -3616,7 +3616,11 @@ exports.stripeWebhook = onRequest(
               event.type === "charge.dispute.created"
                 ? `The customer's bank asked about this payment (${(dispute.amount / 100).toFixed(2)} ${(dispute.currency || "").toUpperCase()}, reason: ${String(dispute.reason || "unknown").replace(/_/g, " ")}).`
                 : `The customer's bank: ${String(dispute.status || "updated").replace(/^warning_/, "").replace(/_/g, " ")}.`,
-              { disputeStatus: dispute.status || "needs_response", disputeId: dispute.id });
+              {
+                disputeStatus: dispute.status || "needs_response", disputeId: dispute.id,
+                // Its last day to be answered, so the helper can say so (shopWaiting.js).
+                ...(dispute.evidence_details?.due_by ? { disputeDueAt: new Date(dispute.evidence_details.due_by * 1000).toISOString() } : {}),
+              });
             if (event.type === "charge.dispute.closed" && dispute.status === "lost") {
               await applyOrderRefund(snap.docs[0].id, { provider: "dispute", amountMinor: dispute.amount, currency: dispute.currency, status: "succeeded", restock: false, actor: "stripe-dispute", note: "chargeback lost" });
             }

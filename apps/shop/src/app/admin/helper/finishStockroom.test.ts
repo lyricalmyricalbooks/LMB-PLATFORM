@@ -33,6 +33,7 @@ import { showGaps, showLeft, showReviews, showVisitors, switchWay } from "./show
 import { DELIVERY } from "./finishDelivery";
 import { SETTINGS } from "./finishSettings";
 import { EMAILS } from "./finishEmails";
+import { EXTRAS } from "./finishExtras";
 
 const need = createRequire(import.meta.url);
 const plans = { ...need("../../../../functions/shopDo/stockroom.js").opens, ...need("../../../../functions/shopDo/stockists.js").opens } as Record<string, any>;
@@ -66,7 +67,7 @@ beforeEach(() => {
 
 describe("the stockroom's cards", () => {
   it("has a page's code behind every name the chat knows, and the same word on Undo", async () => {
-    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, showCustomers, showOrder, showVisitors, showGaps, showLeft, showReviews, switchWay, ...DELIVERY, ...SETTINGS, ...EMAILS };
+    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, showCustomers, showOrder, showVisitors, showGaps, showLeft, showReviews, switchWay, ...DELIVERY, ...SETTINGS, ...EMAILS, ...EXTRAS };
     expect(Object.keys(LATER).sort()).toEqual(Object.keys(all).sort());
     for (const [name, does] of Object.entries(LATER)) expect([name, !!does.undo]).toEqual([name, !!all[name].undo]);
   });

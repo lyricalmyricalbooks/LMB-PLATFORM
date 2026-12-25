@@ -76,8 +76,23 @@ describe("the helper's conversation", () => {
   });
 
   it("makes a report only for plain asks, and leaves the rest to the helper", () => {
-    expect(["How was my week?", "What should I restock?", "which orders need me", "Plan a sale", "Improve my SEO", "get found on Google"].map(reportFor)).toEqual(["week", "restock", "orders", "sale", "seo", "seo"]);
+    expect(["How was my week?", "What should I restock?", "which orders need me", "What do I need to ship today?", "what am I running low on", "How did last week go?", "Plan a sale", "Improve my SEO", "get found on Google"].map(reportFor)).toEqual(["week", "restock", "orders", "orders", "restock", "week", "sale", "seo", "seo"]);
     for (const more of ["How was my week compared to last year?", "Restock the mug to 20", "Plan a sale on mugs", "start a sale", "Improve my SEO for the mug"]) expect(reportFor(more)).toBeNull();
+  });
+
+  it("answers an everyday question from the records, tells the next ask what it said, and asks the AI when it can't", async () => {
+    data.books.mockResolvedValue([{ id: "mug", title: "Mug", status: "published", trackInventory: true, stockLevel: 3 }]);
+    await say("How many mugs do I have left?");
+    expect(last().report!.title).toBe("Mug"); expect(ask).not.toHaveBeenCalled();
+    ask.mockResolvedValueOnce({ say: "Which size?" });
+    await say("set it to 20");
+    expect(ask).toHaveBeenCalledWith({ op: "ask", words: "set it to 20", before: [{ asked: "How many mugs do I have left?", got: "Mug; In your shop: 3 left" }] });
+    ask.mockResolvedValueOnce({ say: "You have no teapots." });
+    await say("How many teapots do I have left?");
+    expect(last().text).toBe("You have no teapots.");
+    data.books.mockRejectedValueOnce(new Error("offline")); ask.mockResolvedValueOnce({ say: "Three." });
+    await say("How many mugs do I have left?");
+    expect(last().text).toBe("Three.");
   });
 
   it("answers a report from the shop's records without asking the AI", async () => {

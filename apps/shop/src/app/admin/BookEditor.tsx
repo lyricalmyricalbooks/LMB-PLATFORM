@@ -64,6 +64,7 @@ import { DigitalUpdateCard } from "./DigitalUpdateCard";
 import { SampleFileField } from "./SampleFileField";
 import { filesPatch } from "../../shared/digitalFiles";
 import { CardsAsSections, PageActions, PageHead, ActionMenu, SecondaryButton, ConfirmDialog, SectionCard, TextField, TextArea, SelectField, Toggle, StatusBadge, Tabs, useConfirm } from "./riso/components";
+import { CountrySelect } from "./CountrySelect";
 import { FormChoice, StatusBar, SummaryRail } from "./riso/FormKit";
 import { combinedAdmin } from "./combined";
 import { StockroomBookPanel } from "./StockroomBookPanel";
@@ -2137,8 +2138,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                     <TextField label="Tariff (HS) code" name="hsTariffNumber" value={formData.hsTariffNumber || ""} onChange={handleChange} placeholder={customsDefaults.hsCode}
                       error={formData.hsTariffNumber && !validHsCode(formData.hsTariffNumber) ? "Use 4 to 10 digits, like 4901.99." : undefined}
                       hint={customsDefaults.hsCode ? `Customs code for international parcels. Blank = ${customsDefaults.hsCode} (${customsDefaults.description.toLowerCase()}); check it matches what you ship.` : "Customs code for international parcels. Blank = none on the form; enter the code for what you ship."} />
-                    <TextField label="Country of origin" name="customsOriginCountry" value={formData.customsOriginCountry || ""} onChange={handleChange} placeholder="CA" maxLength={2}
-                      hint={`${isBookKind(productKind(formData)) ? "Where the book was printed" : "Where it was made"} (2-letter code). Blank = your shipping-from country.`} />
+                    <CountrySelect label="Country of origin" value={formData.customsOriginCountry || ""} onChange={(code) => set("customsOriginCountry", code)} empty="Where you ship from"
+                      hint={isBookKind(productKind(formData)) ? "Where the book was printed." : "Where it was made."} />
                   </div>
                 </SectionCard></Part>
                 </div>

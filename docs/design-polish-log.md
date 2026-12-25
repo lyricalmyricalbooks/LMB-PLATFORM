@@ -543,9 +543,14 @@ the pop-up windows and menus.
 - Pop-ups and menus: counts on the right, visible footer line, admin drop-downs, header pictures back, "Delete product".
 
 **Noticed, left for later**
-- Product editor's description box shows raw page tags; country is typed as two letters in some windows.
 - Home help panel is titled "Overview"; a sale's side panel has technical wording about record numbers.
 - Product table view and Bookings' narrow overlapping entries still need work.
-- Overview and Reports showed different profit on made-up data; likely the fixture, not checked against a real shop.
 - Order page "…" menu, refunds and part shipments were not opened.
 - Plan & billing, Refer a shop, Rules and Google show "not loaded" in the preview pages, so were not reviewed.
+
+**Follow-ups, same day**
+- Country is picked from a list in New order to pay, Correct the receipt and a product's country of origin.
+- The raw page tags in the description box were only the preview shop's made-up products (imports already turn them
+  into plain words).
+- The two profit figures were the preview pages too: Reports was not given the same made-up records as the Overview.
+  Both pages add up profit the same way.

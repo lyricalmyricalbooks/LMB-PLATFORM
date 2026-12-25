@@ -1132,7 +1132,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
 installBank();
 
 // --- Stockroom money pages (Tax centre, Expenses, Ask about your sales): sample records, only for those pages ---
-if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|artists)/.test(window.location.search) && !EMPTY_STOCKROOM) {
+if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|artists|bkreports)/.test(window.location.search) && !EMPTY_STOCKROOM) {
   stockroomApi.load = async (): Promise<StockroomRecords> => ({
     books: [
       { id: "salt-hours", title: "Salt Hours", author: "Ada Example", currency: "CA$", maxPrint: 200, threshold: 10, listPrice: 20, productionCost: 0, profitTiers: [{ revenueUpTo: null, artistPct: 50 }] },
@@ -2137,7 +2137,7 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const state = new URLSearchParams(location.search).get("approval");
   if (state) {
     const wine: any = { id: "wine", slug: "house-red", title: "House Red", kind: "other", typeId: "alcohol", retailPrice: 24, status: "draft",
-      trackInventory: true, stockLevel: 12, categories: ["Wine"], photos: (A11Y_BOOKS[0] as any).photos, description: "<p>A light red.</p>" };
+      trackInventory: true, stockLevel: 12, categories: ["Wine"], photos: (A11Y_BOOKS[0] as any).photos, description: "A light red." };
     const products = [wine, ...A11Y_BOOKS.map((b: any) => ({ ...b, kind: "other" }))];
     const api = adminApi as any;
     api.getFirstWeek = async () => ({ publishes: "food", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
@@ -2163,7 +2163,7 @@ if (new URLSearchParams(location.search).get("variants")) {
   const stockOf: Record<string, number> = { "S/Black": 6, "S/Natural": 0, "M/Black": 12, "M/Natural": 3, "L/Black": 8, "L/Natural": 5 };
   const tee: any = {
     id: "tee", slug: "studio-tee", title: "Studio Tee", kind: "clothing", authorName: "Ada Example", retailPrice: 32, status: "published",
-    trackInventory: true, sku: "TEE", categories: ["Clothing"], photos: (A11Y_BOOKS[0] as any).photos, description: "<p>Heavy cotton.</p>",
+    trackInventory: true, sku: "TEE", categories: ["Clothing"], photos: (A11Y_BOOKS[0] as any).photos, description: "Heavy cotton.",
     options: [{ name: "Size", values: sizes }, { name: "Colour", values: colours }],
     variants: sizes.flatMap((size) => colours.map((colour) => {
       const stock = stockOf[`${size}/${colour}`];
@@ -2738,6 +2738,15 @@ let helperShown = false;
         { id: "below-cost", title: "Studio mug sells for less than it cost", why: "It sells for $25.60 and cost you $27.", prepare: {}, prepareLabel: "See ending the sale" },
         { id: "goal-1-w2", title: "Clear out the tea towels", why: "31 left of 42, behind where it should be. 23 days to go.", prepare: { action: "sale.start" }, prepareLabel: "See a 30% sale" },
         { id: "result-1", title: "The sale on Fig leaf candle: 14 sold, against 5 before", why: "Two weeks each side. $246.40 came in, against $110.", done: true },
+      ] };
+      // Six at once, to see the first few and the rest behind "3 more" (`&helper=busy`).
+      if (body.op === "notices" && sample === "busy") return { items: [
+        { id: "bank-1", title: "Answer the bank in 2 days", why: "A payment on order LM-1042 is in question. The last day to answer is December 27.", tab: "orders" },
+        { id: "repeat-card-1", title: "2 repeat deliveries stopped by a refused card", why: "We've asked them for a new card. You can see who, and write to them yourself.", tab: "repeats" },
+        { id: "launch-stock-1", title: "Speckled bowl goes on sale in 3 days, with none in stock", why: "Count your copies in, or it opens sold out.", tab: "catalog" },
+        { id: "trade-1", title: "1 shop asks for trade prices", why: "They can't order until you say yes.", tab: "trade" },
+        { id: "wanted-1", title: "14 people are waiting for Round bud vase", why: "And for Linen napkins (3). We email them the moment it's back.", tab: "reorder" },
+        { id: "no-results-1", title: "People searched your shop and found nothing", why: "“teapot” 6 times, “gift set” 4 times this week.", tab: "analytics" },
       ] };
       if (body.op === "notices" && sample === "search") return { items: [
         { id: "search-result-1", title: "New Google words on 4 pages: opened 61 times, against 38 before", why: "Four weeks each side, from Google. The new words are staying.", done: true },

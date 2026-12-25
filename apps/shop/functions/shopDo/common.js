@@ -127,7 +127,7 @@ function lineFor(book, productId, variantId, field, to, extra = {}) {
 
 // ── Anything else in the shop ──
 // Kept as one string of JSON by the page that owns it, so it is opened on the way in and closed on the way out.
-const JSON_FIELDS = { "adminPrefs/customerGroups": ["data"] };
+const JSON_FIELDS = { "adminPrefs/customerGroups": ["data"], "adminPrefs/dayNotes": ["data"] };
 
 // A step "img:<address>" goes into a page's words (HTML): the description of the photo at that address.
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i").exec(tag); return m ? m[1] ?? m[2] ?? "" : null; };

@@ -49,7 +49,7 @@ const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
 
 export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
   id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other", ...(["mug", "plates", "bowls"].includes(id) ? { shippingProfileId: "fragile" } : {}),
-  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: photo ? [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }] : [], description: `<p>${title}.</p>`, weight: 300,
+  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: photo ? [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }] : [], description: `${title}.`, weight: 300,
   metaDescription: i % 4 ? `${title}, made in small batches in our Toronto workshop. Free local pickup, and shipping across Canada and the United States.` : "",
   createdAt: at(120 - i * 5), updatedAt: at(i),
 }));

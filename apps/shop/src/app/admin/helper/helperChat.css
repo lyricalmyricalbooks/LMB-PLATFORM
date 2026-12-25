@@ -266,3 +266,11 @@
 @media (max-width: 900px) { .hp-jobs li:has(> .hp-face) > div { flex-basis: 0; } .hp-jobs li:has(> .hp-face) { align-items: flex-start; } }
 /* A browser that always draws its scroll bars shows a thin one, out of the tiles' way. */
 .hp-scroll, .hp-side { scrollbar-width: thin; scrollbar-color: var(--rp-border) transparent; }
+/* What needs the owner beyond the first few. */
+.rp .hp-jobs-more button { width: 100%; min-height: 44px; border: 0; background: none; color: var(--rp-text-muted); font: 500 14px var(--rp-font-body); cursor: pointer; }
+.rp .hp-jobs-more button:hover { color: var(--rp-text); }
+.hp-jobs .hp-jobs-more { padding-block: 0; }
+/* Under an answer that came straight from the shop's records: the way to a longer look. */
+.rp .hp-quick { justify-self: start; min-height: 32px; padding: 4px 2px; border: 0; background: none; color: var(--rp-text-muted); font: 500 13px var(--rp-font-body); text-align: start; cursor: pointer; }
+.rp .hp-quick:hover { color: var(--rp-text); text-decoration: underline; }
+@media (max-width: 900px) { .rp .hp-quick { min-height: 44px; } }
