@@ -1,6 +1,6 @@
 // Analytics › Your reports (an extra feature, shared/extraFeatures.ts): a sentence the owner changes word by word, its
 // answer beside it, and the ones they saved. The working out is reportModel.ts; approved design 24 December 2026.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Download, Star } from "lucide-react";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -32,6 +32,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
   const [naming, setNaming] = useState<{ id?: string; name: string } | null>(null);
   const [removing, setRemoving] = useState<SavedReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const ask = useRef<HTMLElement>(null);
 
   const load = () => { setFailed(false); reportsStore.loadReports().then(setSaved, () => setFailed(true)); };
   useEffect(load, []);
@@ -41,6 +42,9 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
   const lines = useMemo(() => new Map(orders ? list.map((r) => [r.id, reportLine(r, answerReport(r, orders, books), moneyFigure)]) : []), [list, orders, books]);
   const open = saved?.find((r) => sameQuestion(r, q));
   const change = (patch: Partial<Question>) => { setQ((was) => ({ ...was, ...patch })); setAll(false); };
+
+  // On a phone the saved ones sit under the answer, so opening one brings the page back up to it.
+  const openSaved = (r: SavedReport) => { change({ measure: r.measure, by: r.by, period: r.period, who: r.who }); requestAnimationFrame(() => ask.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })); };
 
   const keep = async (change: (was: SavedReport[]) => SavedReport[], done: string) => {
     setBusy(true);
@@ -59,7 +63,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
   const rows = all ? answer.rows : answer.rows.slice(0, SHOWN);
   return (
     <><div className="rr-page rp-board">
-      <section className="rr-ask" aria-label="What to show">
+      <section ref={ask} className="rr-ask" aria-label="What to show">
         <div className="rr-say">
           <span>Show me</span> <Pick label="Show" choices={MEASURES} value={q.measure} onPick={(measure) => change({ measure })} words={w} />
           <span>for each</span> <Pick label="For each" choices={BYS} value={q.by} onPick={(by) => change({ by })} words={w} />
@@ -93,7 +97,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
           : !saved ? <LoadingState label="Opening…" />
             : list.map((r) => {
               const on = sameQuestion(r, q);
-              return <button key={r.id} type="button" aria-pressed={on} onClick={() => change({ measure: r.measure, by: r.by, period: r.period, who: r.who })}>
+              return <button key={r.id} type="button" aria-pressed={on} onClick={() => openSaved(r)}>
                 <Star size={19} fill={saved.length && !on ? "currentColor" : "none"} aria-hidden /><span><strong>{w(r.name)}</strong><em>{on ? "Open now" : lines.get(r.id)}</em></span></button>;
             })}
       </section>

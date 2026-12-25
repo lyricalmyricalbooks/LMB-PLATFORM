@@ -57,3 +57,4 @@
   .rp .rr-notes > .rr-chart { padding: 20px 0 16px; } .rp .rr-chart header { flex-direction: column; padding: 0 20px; } .rp .rr-chart h2 { font-size: 46px; } .rp .rr-plot { height: 270px; margin-top: 0; } .rp .rr-chart footer { padding: 12px 20px 0; font-size: 13px; } .rp .rr-chart footer span:nth-child(even) { display: none; }
   .rp .rr-pin i { width: 34px; height: 34px; } .rp .rr-pin em { opacity: 0; }
 }
+.rr-ask { scroll-margin-top: 88px; }
