@@ -99,6 +99,7 @@ export async function shopUse(row, { shopData, stockroomData = null, installs = 
     use("languages", website?.extras?.languages === true && Object.values(website.languages ?? {}).includes(true));
     use("reports", website?.extras?.reports === true);
     use("welcome", emails?.welcome_offer?.enabled === true);
+    use("linkpage", website?.linkPage?.on === true);
     use("campaign", campaign);
     use("social", socials);
     const channels = channelsSummary(website);

@@ -86,7 +86,7 @@ const PLACES = {
   customers: ["Customers", "store credit, points, one person's history"], trade: ["Trade accounts", "shops that resell your products: their prices, smallest order, how they pay, saying yes to one that asked"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], filters: ["Filters", "which filters shoppers get, their names, order and colour groups"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
   countries: ["Prices by country", "what people pay in US dollars, euros or pounds"], languages: ["Languages", "the shop's words in Spanish, French or German"],
   points: ["Points", "what buying earns, the reward, who is close to one, bonus weeks, the birthday treat"],
-  discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
+  discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], linkPage: ["Link page", "the page behind the link in an Instagram or TikTok bio: what is on it, its order, photo and layout"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
   events: ["Events", "tickets, guest list"], classes: ["Classes", "timetable, check-in"], giving: ["Donations"], memberships: ["Members"], rentals: ["Rentals"],
@@ -105,7 +105,7 @@ const PLACES = {
 // "people" pages can hold customers' names, so only the plainest box names leave the browser. The rest only open: they
 // have nothing to fill in, take a payment, or work the moment they are touched.
 const FILLS = {
-  boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "campaignLinks", "channels", "socialPosts", "searchCheck", "reorder",
+  boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "channels", "socialPosts", "searchCheck", "reorder",
     "stockroom/dashboard", "stockroom/qrcodes", "stockroom/taxcenter", "stockroom/books", "stockroom/bkreports"],
   people: ["orders", "repeats", "customers", "trade", "points", "giftCards", "reviews", "bookings", "events", "classes", "giving", "memberships", "rentals", "sales",
     "stockroom/history", "stockroom/manual", "stockroom/shipping", "stockroom/consignment", "stockroom/invoices", "stockroom/quotes", "stockroom/recurring",

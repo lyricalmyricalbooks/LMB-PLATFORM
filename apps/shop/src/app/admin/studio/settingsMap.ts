@@ -130,7 +130,7 @@ export const CATEGORY_ICONS: Record<string, TopicIcon> = {
   reviewsLayout: "star", recoveryLayout: "soldOut", overlayLayout: "move",
   "Site & sharing": "link", Header: "menu", Footer: "layout", Newsletter: "mail", "Cookie banner": "eye", Sections: "list",
   "Catalog & empty states": "card", "Collection & wishlist pages": "star", "Search & filters": "search", "Product page": "photo", Reviews: "star",
-  Cart: "button", Checkout: "price", "Order tracking": "move", "Bookings page": "clock", "Events page": "tag", "Classes page": "order", "Support page": "star", "Membership page": "tag", "Rentals page": "clock", "Pick a set page": "card", "Customer account": "inside",
+  Cart: "button", Checkout: "price", "Order tracking": "move", "Bookings page": "clock", "Link page": "link", "Events page": "tag", "Classes page": "order", "Support page": "star", "Membership page": "tag", "Rentals page": "clock", "Pick a set page": "card", "Customer account": "inside",
   "Blog page": "lines", "Custom pages & 404": "soldOut", "Loading screen": "move", "Under construction": "clock", "Maintenance page": "clock",
 };
 
@@ -178,7 +178,7 @@ export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = 
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
   { id: "shop", title: "Shop & book pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Search & filters", "Product page", "Reviews"] },
   { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Bookings page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Customer account"] },
-  { id: "special", title: "Special pages & messages", groups: ["Blog page", "Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
+  { id: "special", title: "Special pages & messages", groups: ["Link page", "Blog page", "Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
 
 export const TEXT_BLURBS: Record<string, string> = {
@@ -197,6 +197,7 @@ export const TEXT_BLURBS: Record<string, string> = {
   Checkout: "Every checkout step, field, error and the payment area.",
   "Order tracking": "The order-tracking page and its status messages.",
   "Bookings page": "The page where customers book an appointment, and their booking link.",
+  "Link page": "The page behind the link in your Instagram bio.",
   "Events page": "The page where customers see your events, get tickets and find their ticket codes.",
   "Classes page": "The page where customers see your class timetable and pick a class to sign up for.",
   "Support page": "The page where people give your shop a gift or a tip, and the thank-you they see after.",

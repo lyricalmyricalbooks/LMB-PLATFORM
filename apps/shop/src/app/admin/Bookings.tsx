@@ -29,7 +29,7 @@ import { RotaPanel } from "./RotaPanel";
 import type { ShiftRow } from "./shifts";
 import { hoursText } from "../../shared/timeClock";
 import { answerWithin, requestsWaiting, noShowReport, noShowRows, type NoShowClient, teamPerformance, performanceRows, spanDays, PERFORMANCE_SPANS, SPAN_NAMES, type PerformanceSpan, type PerformanceLine, futureFigures, futureList, futureRows, FUTURE_WINDOWS, type FutureDays, expandParts, packLeftText, packList, packState, bookingFigures, bookingList, LIST_AHEAD_DAYS, LIST_BACK_DAYS, listRange, listTag, type ListMode, lastMonths, monthText, moneyShort, teamPay, teamPayRows, CLOCK_ONLY, type PayLine, bookingShareLink, bookButtonHtml, bookButtonScript, bookingPosterHtml, bookedThrough, SOCIAL_PLACES, linksHubUrl, channelRoiCsvRows, type BookingFigures, byDay, cardText, classCount, dayList, dayListRows, heldPlaces, placeHolds, waitingByDay, waitingText, dayText, hoursLine, specialHoursLine, teamDay, hourLabel, moneyText, nextUp, paymentText, timeText, weekDays, WEEKDAYS, weekBars, weekFigures, weekGrid, tappedTime, draggedTo, draggable, DRAG_SLOP_PX, blockedBands, blockHours, processingBand, processingText, type BlockedBand, type WeekBlock, type HeldPlace, weekStartOf, weekText, whenFromNow, monthStartOf, shiftMonth, monthLabel, monthGrid, filterBookings, EMPTY_BOOKING_FILTER, rebookInitial, type CalendarView, type BookingFilter } from "./bookingsView";
-import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, DEFAULT_BOOKING_SETTINGS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, groupServices, lengthName, withExtras, processingStretch, visitName, visitPlan, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation, type BookingLinksConfig, MAX_BIO_CUSTOM_LINKS, type ChannelRoiRow } from "../../shared/bookingTimes";
+import { addDays, zonedTime, DAILY_CAPS, hoursOnDay, specialOn, MAX_SPECIAL_HOURS, MAX_SPECIAL_DAYS, type SpecialHours, balanceDue, BOOKING_STEPS, cardAsk, cardTaken, dayOf, depositOf, feeChargeable, restPayable, REMINDER_HOURS, SECOND_REMINDER_HOURS, WAIT_HOLD_MINUTES, PICKUP_SLOT_MINUTES, MAX_PICKUP_PER_SLOT, cleanTipPercents, commissionOf, cleanCommissionSteps, MAX_COMMISSION_STEPS, commissionStepsText, reviewLink, tipTaken, offersPack, DEFAULT_BOOKING_SETTINGS, MAX_QUESTIONS, MAX_STAFF, MAX_ROOMS, ROOM_UNIT_CHOICES, roomUnitsText, staffFor, booksByPerson, groupServices, lengthName, withExtras, processingStretch, visitName, visitPlan, type BookingService, type BookingSettings, type HoursWindow, type StaffMember, type PersonRate, type BookingRoom, type IntakeForm, type TimeBlock, MAX_FORM_TEXT, MAX_FORMS, FORM_RENEW_CHOICES, MAX_BIO_LENGTH, type TeamShown, confirmState, MISS_YOU_WEEKS, activeLocations, MAX_LOCATIONS, type BookingLocation, type ChannelRoiRow } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { copyText } from "./clipboard";
@@ -1362,7 +1362,7 @@ function ChannelRoiPanel() {
       <div className="bkg-ahead-head">
         <div>
           <TileTitle id="bkg-channel-roi" title="Where bookings came from" beta />
-          <p className="bkg-cal-text">Visits, bookings, and conversion rate from your Link-in-bio and tracked links.</p>
+          <p className="bkg-cal-text">Visits, bookings, and conversion rate from your link page and tracked links.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Tabs<PerformanceSpan> label="Which stretch" idPrefix="bkg-roi-" value={span} onChange={setSpan}
@@ -1372,7 +1372,7 @@ function ChannelRoiPanel() {
       </div>
       {error ? <ErrorState title="Couldn't load channel figures" description={error} onRetry={() => setAttempt((n) => n + 1)} />
         : !rows ? <LoadingState label="Counting visits and bookings…" />
-        : !rows.length ? <EmptyState inline title="No channel activity yet" description="Share your Link-in-bio or social links to see visits, conversion %, and revenue per channel." />
+        : !rows.length ? <EmptyState inline title="No channel activity yet" description="Share your link page or social links to see visits, conversion %, and revenue per channel." />
         : (
           <>
             <div className="bkg-ahead-nums">
@@ -1823,11 +1823,11 @@ function ShareDialog({ services, settings, live, shopName, onClose }: { services
           <div className="bkg-share-link"><code>{link}</code><SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => void copyText(link, "Link")}>Copy</SecondaryButton></div>
         </section>
         <section className="bkg-share-part" aria-labelledby="bkg-share-bio">
-          <h3 id="bkg-share-bio" className="bkg-share-title">Link-in-bio page & Story card <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h3>
-          <p className="bkg-questions-hint">A mobile-first page showing your featured services, live next openings, and quick links — made for Instagram and TikTok bios.</p>
+          <h3 id="bkg-share-bio" className="bkg-share-title">Link page and Story card <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h3>
+          <p className="bkg-questions-hint">One page for the link in your bio, with your services and their next free times. Change what is on it in Links.</p>
           <div className="bkg-share-link">
             <code>{bioLink}</code>
-            <SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => void copyText(bioLink, "Link-in-bio")}>Copy</SecondaryButton>
+            <SecondaryButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => void copyText(bioLink, "Link")}>Copy</SecondaryButton>
             <a className="rp-btn rp-btn-secondary rp-btn-sm" href={bioLink} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden /> Preview</a>
           </div>
           <div className="mt-2">
@@ -3010,7 +3010,7 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
       <SetupPart title="Calendars and links">
         <CalendarTile google={form.googleCalendar} onGoogle={(on) => setForm({ ...form, googleCalendar: on })} />
         <OtherCalendarsTile staff={settings.staff} />
-        <LinksHubTile links={form.links || {}} services={services} onChange={(links) => setForm({ ...form, links })} />
+        <LinkPageTile />
         <BookingHooksTile />
       </SetupPart>
       {active && <SaveBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setForm(saved ? settings : DEFAULT_BOOKING_SETTINGS)} message={saved ? undefined : "Save your hours to start taking bookings."} />}
@@ -3067,70 +3067,13 @@ function LocationsTile({ locations, onChange }: { locations: BookingLocation[]; 
   );
 }
 
-/** Configure the /links mobile Link-in-bio page (Bookings Plan 6). */
-function LinksHubTile({ links, services, onChange }: { links: BookingLinksConfig; services: BookingService[]; onChange: (next: BookingLinksConfig) => void }) {
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
-  const activeServices = services.filter((s) => s.active);
-  const customLinks = links.customLinks || [];
-  const featured = links.featuredServiceIds || [];
-
-  const toggleService = (id: string, checked: boolean) => {
-    const next = checked ? [...new Set([...featured, id])] : featured.filter((x) => x !== id);
-    onChange({ ...links, featuredServiceIds: next });
-  };
-
-  const addCustom = () => {
-    const cleanLabel = label.trim().slice(0, 60);
-    const cleanUrl = url.trim().slice(0, 400);
-    if (!cleanLabel || !(cleanUrl.startsWith("https://") || cleanUrl.startsWith("/")) || customLinks.length >= MAX_BIO_CUSTOM_LINKS) return;
-    onChange({ ...links, customLinks: [...customLinks, { label: cleanLabel, url: cleanUrl }] });
-    setLabel("");
-    setUrl("");
-  };
-
+/** The page for an Instagram or TikTok bio has its own home now (Marketing › Links, LinkPageEditor.tsx). */
+function LinkPageTile() {
   return (
     <section className="bkg-tile" aria-labelledby="bkg-links-hub">
-      <TileTitle id="bkg-links-hub" title="Link-in-bio page (/links)" beta />
-      <p className="bkg-cal-text">Your mobile booking hub for Instagram and TikTok bios. Leave featured services blank to show your first 6 active services automatically.</p>
-      <TextField label="Short bio (optional)" maxLength={200} placeholder="Handcrafted, in small batches" value={links.bio || ""} onChange={(e) => onChange({ ...links, bio: e.target.value })} />
-      <div className="bkg-check-list mt-3">
-        <Checkbox label="Show Shop online link" checked={links.showShop !== false} onChange={(e) => onChange({ ...links, showShop: e.target.checked })} />
-        <Checkbox label="Show Gift cards link" checked={links.showGiftCards !== false} onChange={(e) => onChange({ ...links, showGiftCards: e.target.checked })} />
-        <Checkbox label="Show Memberships link" checked={links.showMemberships !== false} onChange={(e) => onChange({ ...links, showMemberships: e.target.checked })} />
-        <Checkbox label="Show Hours & locations" checked={links.showHours !== false} onChange={(e) => onChange({ ...links, showHours: e.target.checked })} />
-      </div>
-      {activeServices.length > 0 && (
-        <div className="mt-3">
-          <p className="bkg-cal-text mb-1">Featured services (optional)</p>
-          <div className="bkg-check-list">
-            {activeServices.slice(0, 12).map((s) => (
-              <Checkbox key={s.id} label={s.name} checked={featured.includes(s.id)} onChange={(e) => toggleService(s.id, e.target.checked)} />
-            ))}
-          </div>
-        </div>
-      )}
-      {customLinks.length > 0 && (
-        <ul className="bkg-locations-list mt-3">
-          {customLinks.map((cl, idx) => (
-            <li key={`${cl.label}-${idx}`} className="bkg-location-row">
-              <div><strong>{cl.label}</strong><small>{cl.url}</small></div>
-              <GhostButton size="sm" onClick={() => onChange({ ...links, customLinks: customLinks.filter((_, i) => i !== idx) })}>Remove</GhostButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      {customLinks.length < MAX_BIO_CUSTOM_LINKS && (
-        <div className="bkg-waitlist-form mt-3">
-          <div className="bkg-two">
-            <TextField label="Custom link label" placeholder="Portfolio" value={label} onChange={(e) => setLabel(e.target.value)} />
-            <TextField label="URL (https:// or /)" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-          </div>
-          <div className="bkg-waitlist-form-actions">
-            <SecondaryButton icon={<Plus size={15} aria-hidden />} onClick={addCustom} disabled={!label.trim() || !(url.trim().startsWith("https://") || url.trim().startsWith("/"))}>Add link</SecondaryButton>
-          </div>
-        </div>
-      )}
+      <TileTitle id="bkg-links-hub" title="Link page" />
+      <p className="bkg-cal-text">One page for the link in your Instagram or TikTok bio, with your services and their next free times.</p>
+      <div className="mt-3"><a className="rp-btn rp-btn-secondary" href="#link-page">Open Links</a></div>
     </section>
   );
 }

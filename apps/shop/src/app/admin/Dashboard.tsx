@@ -38,7 +38,7 @@ import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
-  AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
+  AppShell, Sidebar, Topbar, PageHeader, PageTabs, Tabs, Breadcrumbs, PrimaryButton, SecondaryButton,
   IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
@@ -130,6 +130,7 @@ const Ads = lazy(() => import("./Ads").then(m => ({ default: m.Ads })));
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
+const LinkPageEditor = lazy(() => import("./LinkPageEditor").then(m => ({ default: m.LinkPageEditor })));
 const CampaignLinks = lazy(() => import("./CampaignLinks").then(m => ({ default: m.CampaignLinks })));
 const BringBack = lazy(() => import("./BringBack").then(m => ({ default: m.BringBack })));
 const TellFriend = lazy(() => import("./TellFriend").then(m => ({ default: m.TellFriend })));
@@ -452,6 +453,7 @@ export function Dashboard() {
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
     ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : []), ...features.hidden]);
+  const bothLinks = !hiddenPages.has("linkPage") && !hiddenPages.has("campaignLinks") && menuKind !== "services";
   const tillOff = features.hidden.has(STOCKROOM_ITEM_PREFIX + "pos");
   // Product addresses follow the same answer: /products/<slug> in a shop that doesn't sell books (lib/productHref.ts).
   setProductSells(sellsAnswer);
@@ -1222,7 +1224,11 @@ export function Dashboard() {
       case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={showCustomer} />;
       case "languages": return !languagesOn ? <EmptyState title="More languages is switched off" description="Switch it on to let people read your shop in Spanish, French or German." action={extrasButton} /> : settings ? <LanguagesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "countries": return !countriesOn ? <EmptyState title="Prices by country is switched off" description="Switch it on to set what people pay in US dollars, euros or pounds." action={extrasButton} /> : settings ? <CountriesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
-      case "campaignLinks": return <CampaignLinks settings={settings} />;
+      // One tab in the menu for both: which of the two is a row of its own under the title.
+      case "linkPage": case "campaignLinks": return !settings ? <LoadingState label="Loading…" /> : <>
+        {bothLinks && <div className="lp-tabs"><Tabs variant="page" label="Links" idPrefix="links-" tabs={[{ id: "linkPage", label: "Link page" }, { id: "campaignLinks", label: "Campaign links" }]} value={activeTab as "linkPage" | "campaignLinks"} onChange={(page) => { void goTo(page); }} /></div>}
+        {activeTab === "linkPage" ? <LinkPageEditor settings={settings} onSaved={(linkPage) => setSettings((prev: any) => prev && ({ ...prev, linkPage }))} onOpen={(page) => { if (page === "social") { setActiveTab("settings"); setSettingsTab("general"); } else void goTo(page); }} /> : <CampaignLinks settings={settings} />}
+      </>;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}
@@ -1298,10 +1304,12 @@ export function Dashboard() {
     const badgeFor = (id: string) => id === "orders" ? ordersBadge : id === "reviews" ? otherBadges.pendingReviews
       : id === "messages" ? otherBadges.unreadMessages : id === SETTINGS_ITEM_PREFIX + "general" ? otherBadges.openPrivacyRequests : undefined;
     // Five menu items (plan 1.27): an item shows the sum of its pages' counts, each page its own.
-    const pages = n.children ? n.children.map((c) => ({ ...c, badge: badgeFor(c.id) || 0 })) : undefined;
+    const pages = n.children ? n.children.filter((c) => c.id !== "campaignLinks" || !bothLinks).map((c) => ({ ...c, badge: badgeFor(c.id) || 0 })) : undefined;
     const badge = pages ? pages.reduce((sum, c) => sum + c.badge, 0) : badgeFor(n.id);
     return { ...n, icon: productsIcon(n.icon, w(n.label)), tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
+  // Campaign links shares the Links tab with the link page.
+  const tabPageId = openPageId === "campaignLinks" && bothLinks ? "linkPage" : openPageId;
   const activePageId = openPageId;
   // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
   // Colophon) belongs to its item all the same, so the settings column stays beside it (calmer admin plan).
@@ -1314,7 +1322,7 @@ export function Dashboard() {
   const settingsColumn = !ownPage && !showEditor && !selectedOrder && !!sections && (activeItem?.children?.length ?? 0) > 1;
   // A page's own counts (Bookkeeping's tabs: bank lines, costs to check, receipts missing), on its other tabs.
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
-    <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
+    <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={tabPageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
       groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, ...pageLook(p.id, p.label), badge: p.badge || pageCounts[p.id] || 0 } : {
         ...p, ...pageLook(p.id, p.label), badge: 0,
@@ -1350,7 +1358,7 @@ export function Dashboard() {
             items={railItems}
             flat
             activeId={showEditor ? null : activeItemId}
-            activeChildId={activePageId}
+            activeChildId={tabPageId}
             onSelect={openMenuPage}
             onSelectChild={(_item, page) => openMenuPage(page)}
             top={COMBINED && fairMode ? <FairCard /> : COMBINED ? <SideSwitch side={currentSide} stockroomCount={stockroomTodos.items?.length || 0} stockroomLabel={menuKind === "services" ? "Money" : undefined} onPick={(side) => { setSidebarOpen(false); void openMenuPage(sideMenu(side, menuKind, leadSide)[0].pages[0]); }} />

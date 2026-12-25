@@ -61,7 +61,7 @@ export const PAGE_PARTS: Record<string, PagePartSpec> = {
 };
 /** The photo itself (features/site/PagePhoto.tsx): clicking it opens the photos, like a photo anywhere else. */
 export const PAGE_PHOTO = "Photo on this page";
-export const WHOLE_PAGE = new Set([PAGE_PHOTO, "Account page", "Order tracking page", "Wishlist page", "Book a time page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Blog page", "Checkout"]);
+export const WHOLE_PAGE = new Set([PAGE_PHOTO, "Account page", "Order tracking page", "Wishlist page", "Book a time page", "Link page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Blog page", "Checkout"]);
 /** The words between the header and the footer of a page the owner wrote (features/site/PageView.tsx). */
 const OWN_PAGE_LABEL = "Page";
 

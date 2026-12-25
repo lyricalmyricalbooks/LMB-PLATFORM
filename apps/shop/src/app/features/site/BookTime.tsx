@@ -28,7 +28,7 @@ import { servicesFor } from "./serviceSections";
 import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
 import { DEMO_CONTACT, isBookingPreview, isShopDemo, previewBookings } from "./bookTimePreview";
 import { latestPreview, subscribePreview } from "./previewTab";
-import { hitBookingChannelOnce } from "./LinksHub";
+import { hitBookingChannelOnce } from "./bookingVisit";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { daysInMonth, monthNames, twoDigits } from "./birthdayChoices";
 import { timeZoneWords } from "./shopTime";
