@@ -31,6 +31,8 @@ describe("the button on an order's row", () => {
     const packed = { ...o, status: "packed", operations: { ...o.operations, packed: packingKey(o) } };
     expect(rowAct(packed)).toEqual({ label: "Buy label", act: "label" });
     expect(rowAct({ ...packed, labelUrl: "https://label.example" })).toEqual({ label: "Mark shipped", act: "ship" });
+    // eBay and Amazon are told the tracking, which is asked for on the order itself.
+    expect(rowAct({ ...packed, labelUrl: "https://label.example", paymentMethod: "eBay", marketplace: { place: "ebay" } })?.act).toBe("open");
     // A test label carries no parcel: it opens the order, never ships.
     expect(rowAct({ ...packed, labelUrl: "https://label.example", operations: { ...packed.operations, labelTest: true } })?.act).toBe("open");
   });

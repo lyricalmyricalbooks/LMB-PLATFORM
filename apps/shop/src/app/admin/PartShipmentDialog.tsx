@@ -1,6 +1,7 @@
 import { HOME_CARRIER } from "./moneySign";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { soldOn } from "../../shared/marketplaceSale";
 import { adminApi } from "./api";
 import { CARRIERS } from "../lib/tracking";
 import { Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
@@ -37,7 +38,7 @@ export function PartShipmentDialog({ open, order, onClose, onDone, emailOn }: {
     setSaving(true);
     try {
       await adminApi.fulfillmentAction(order.id, "ship_part", { picks: counts, trackingCarrier: carrierName, trackingNumber: number.trim(), trackingUrl: link.trim() });
-      toast.success(emailOn === false ? "Part shipped (the shipping email is switched off)" : `Part shipped — tracking emailed to ${order?.customer?.email || "the customer"}`);
+      toast.success(soldOn(order) ? `Part shipped. ${soldOn(order)} is told, with the tracking.` : emailOn === false ? "Part shipped (the shipping email is switched off)" : `Part shipped — tracking emailed to ${order?.customer?.email || "the customer"}`);
       onDone();
     } catch (err: any) {
       toast.error(err?.message || "Couldn't record the part shipment.");

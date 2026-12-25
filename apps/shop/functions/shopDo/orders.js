@@ -49,6 +49,7 @@ async function refundOpen(ctx, request) {
   const { id, order } = await findOrder(ctx, request.order);
   const number = numberOf(id, order);
   if (order.source === "import") refuse(`Order ${number} was brought over from your old shop, so it can't be refunded here.`);
+  if (order.marketplace?.place) refuse(`Order ${number} was paid on ${order.paymentMethod}, so refund it there. It shows here a few minutes later.`);
   if (order.paymentStatus === "refunded") refuse(`Order ${number} was already refunded.`);
   if (order.paymentStatus !== "paid") refuse(`Order ${number} isn't paid, so there's nothing to give back.`);
   const amount = given(request.amount) ? money(request.amount, "Give the amount as a number.") : null;

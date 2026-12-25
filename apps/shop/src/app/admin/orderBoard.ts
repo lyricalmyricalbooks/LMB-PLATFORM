@@ -1,6 +1,7 @@
 // Orders, the richer page (23 December 2026): the words and steps each row shows, the wide "next" tile, the orders per
 // day and the parcels on their way. Pure; what an order needs comes from fulfillment.queueOf, as everywhere else.
 import { daysInTransit, fulfillmentMethod, isOverdueInTransit, preorderShipDate } from "./fulfillment";
+import { isMarketplaceOrder } from "../../shared/marketplaceSale";
 import { deskQueue } from "./ordersDesk";
 import { attentionReason, inListFilter, stationQueue } from "./shipStation";
 import { listDate, orderDate, orderTime } from "./orderListHelpers";
@@ -46,7 +47,7 @@ export function rowAct(o: any): RowAct | null {
   if (next.act === "correct") return { label: "Fix address", act: "open" };
   if (next.act === "pack") return { label: "Mark packed", act: "pack" };
   if (next.act === "label") return { label: "Buy label", act: "label" };
-  if (next.act === "dispatch") return { label: "Mark shipped", act: next.blocked ? "open" : "ship" };
+  if (next.act === "dispatch") return { label: "Mark shipped", act: next.blocked || isMarketplaceOrder(o) ? "open" : "ship" }; // a marketplace is told the tracking, so that is done on the order
   return { label: "Mark delivered", act: "deliver" };
 }
 

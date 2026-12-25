@@ -25,7 +25,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
   const [review, setReview] = useState<Review | null>(null);
   const [labelFile, setLabelFile] = useState<File | null>(null);
   const [manualPaid, setManualPaid] = useState(false);
-  const manual = !order.stripePaymentIntentId && !order.paypalCaptureId &&
+  const manual = !order.marketplace?.place && !order.stripePaymentIntentId && !order.paypalCaptureId &&
     !/stripe|square|card|paypal|apple|google/i.test(String(order.paymentMethod || ""));
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState("");

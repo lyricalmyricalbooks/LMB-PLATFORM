@@ -33,11 +33,17 @@
 //         an organization admin.
 //   [R]   ads-api-reddit.netlify.app/docs/v3 (Reddit's Ads API pages): "Set Up a Catalog", "Fetch Ad Accounts", "Update
 //         Product Feed". Open to every developer, no approval; asks for a plain, honest User-Agent.
+//   [E]   developer.ebay.com/develop: "Authorization guide" (the sign-in page, the token address, the redirect named by a
+//         "RuName" and not by its address), and the published API contracts of Inventory v1, Account v1, Fulfillment v1,
+//         Taxonomy v1, Identity v1 and Notification v1. What services/marketplaces/ebay.js calls is confirmed there too.
 // Microsoft is left out on purpose: its Merchant Center reads a file from a link daily already, and its API can't find a
 // shop's store ("closed-beta participants only", learn.microsoft.com/advertising/shopping-content/store-resource).
 
-/** Meta's Graph API version. Meta keeps each version two years; move it forward with the app's own version. [MF] */
-export const META_VERSION = "v23.0";
+/**
+ * Meta's Graph API version. A new app can't use an older one, and the ads calls stop working about a year after a version
+ * comes out (v25's on 23 February 2027), much sooner than the rest: move this forward every autumn. [MF], 24 December 2026
+ */
+export const META_VERSION = "v27.0";
 
 export const META = Object.freeze({
   authorize: (version = META_VERSION) => `https://www.facebook.com/${version}/dialog/oauth`, // [MF]
@@ -48,6 +54,8 @@ export const META = Object.freeze({
     "instagram_basic", "instagram_content_publish",
     "business_management", "catalog_management",
   ]),
+  /** Asked for as well while shops can make ads there (ADS_PLACES): the ads, and speaking as the shop's Page in them. */
+  adsScopes: Object.freeze(["ads_management", "pages_manage_ads"]),
   /** The error code Meta gives for a token that no longer works (expired, changed password, app removed). [MF] */
   lostTokenCode: 190,
 });
@@ -57,6 +65,8 @@ export const PINTEREST = Object.freeze({
   token: "https://api.pinterest.com/v5/oauth/token", // [P]
   api: "https://api.pinterest.com/v5", // [P]
   scopes: Object.freeze(["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write", "catalogs:read", "catalogs:write"]),
+  /** Asked for as well while shops can make ads there (ADS_PLACES). `billing:read` only answers "is there a card". */
+  adsScopes: Object.freeze(["ads:read", "ads:write", "billing:read"]),
 });
 
 export const TIKTOK = Object.freeze({
@@ -83,6 +93,8 @@ export const SNAPCHAT = Object.freeze({
   authorize: "https://accounts.snapchat.com/login/oauth2/authorize", // [S]
   token: "https://accounts.snapchat.com/login/oauth2/access_token", // [S]
   api: "https://adsapi.snapchat.com/v1", // [S]
+  /** Public Profiles live at an address of their own. */
+  profiles: "https://businessapi.snapchat.com/v1",
   scopes: Object.freeze(["snapchat-marketing-api"]),
 });
 
@@ -94,9 +106,33 @@ export const REDDIT = Object.freeze({
   userAgent: "web:colophon-shops:v1.0",
 });
 
+/** eBay: a place where the sale itself happens (services/marketplaces lists the products and reads the orders). [E] */
+export const EBAY = Object.freeze({
+  authorize: "https://auth.ebay.com/oauth2/authorize",
+  token: "https://api.ebay.com/identity/v1/oauth2/token",
+  revoke: "https://api.ebay.com/identity/v1/oauth2/token/revoke",
+  api: "https://api.ebay.com",
+  /** Who signed in lives at an address of its own. */
+  identity: "https://apiz.ebay.com/commerce/identity/v1/user/",
+  scopes: Object.freeze([
+    "https://api.ebay.com/oauth/api_scope", "https://api.ebay.com/oauth/api_scope/sell.inventory", "https://api.ebay.com/oauth/api_scope/sell.account",
+    "https://api.ebay.com/oauth/api_scope/sell.fulfillment", "https://api.ebay.com/oauth/api_scope/commerce.identity.readonly",
+  ]),
+  /** For what the platform asks as itself, with no shop signed in. */
+  appScope: "https://api.ebay.com/oauth/api_scope",
+});
+
+/** Amazon: another marketplace. North America's sellers share one address for their calls; where they sign in follows their country. [A] */
+export const AMAZON = Object.freeze({
+  authorize: Object.freeze({ CA: "https://sellercentral.amazon.ca/apps/authorize/consent", US: "https://sellercentral.amazon.com/apps/authorize/consent" }),
+  token: "https://api.amazon.com/auth/o2/token",
+  api: "https://sellingpartnerapi-na.amazon.com",
+  userAgent: "Colophon/1.0 (Language=JavaScript)",
+});
+
 /**
  * The networks a shop can connect, in the order the admin lists them, and what each can do: `posts` is a place for Social
- * posts, `catalog` takes the shop's product file. TikTok is two connections because TikTok runs two separate programmes.
+ * posts, `catalog` takes the shop's product file, `sells` is a marketplace where the sale itself happens. TikTok is two connections because TikTok runs two separate programmes.
  */
 export const NETWORK_CAN = Object.freeze({
   meta: Object.freeze({ posts: true, catalog: true }),
@@ -105,11 +141,13 @@ export const NETWORK_CAN = Object.freeze({
   tiktokads: Object.freeze({ posts: false, catalog: true }),
   snapchat: Object.freeze({ posts: false, catalog: true }),
   reddit: Object.freeze({ posts: false, catalog: true }),
+  ebay: Object.freeze({ posts: false, catalog: false, sells: true }),
+  amazon: Object.freeze({ posts: false, catalog: false, sells: true }),
 });
 export const NETWORKS = Object.freeze(Object.keys(NETWORK_CAN));
 /** What each network calls itself to a shop. */
 export const NETWORK_NAMES = Object.freeze({
-  meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit",
+  meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit", ebay: "eBay", amazon: "Amazon",
 });
 /** Instagram's caption limit is the shortest of the three that take posts. [MI] */
 export const CAPTION_MAX = 2200;

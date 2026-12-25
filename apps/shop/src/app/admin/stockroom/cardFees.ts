@@ -2,6 +2,7 @@
 // the server from the provider's own figures, functions/orderMoney.js). The books count it by themselves: `cardFeeRows`.
 import { orderDay } from "../../lib/shopDay";
 import { SHOP_CURRENCY } from "../moneySign";
+import { isMarketplaceOrder, soldOn } from "../../../shared/marketplaceSale";
 
 type Row = Record<string, any>;
 export type FeeLine = { currency: string; feeMinor: number; platformMinor: number; orders: number };
@@ -18,7 +19,8 @@ export function cardFeesForYear(orders: Row[], year: string): CardFeeYear {
   const by = new Map<string, FeeLine>();
   let missing = 0;
   for (const o of orders || []) {
-    if (!counts(o)) continue;
+    // What a marketplace kept is its own line in the books (cardFeeRows), never a card fee.
+    if (!counts(o) || isMarketplaceOrder(o)) continue;
     if (!orderDay(o.paidAt || o.createdAt).startsWith(`${year}-`)) continue;
     const fee = o.fee == null ? NaN : Number(o.fee);
     if (!Number.isFinite(fee)) { if (o.stripePaymentIntentId || o.stripeCheckoutSessionId) missing += 1; continue; }
@@ -42,20 +44,20 @@ export const cardFeeExpenseId = (year: string, currency: string) =>
  * them on the records and `withCardFees` lays them over the Tax centre's own costs. Dated the month's last order.
  */
 export function cardFeeRows(orders: Row[]): Row[] {
-  const by = new Map<string, { month: string; currency: string; day: string; minor: number; orders: number }>();
+  const by = new Map<string, { month: string; currency: string; day: string; minor: number; orders: number; place: string; name: string }>();
   for (const o of orders || []) {
     if (!counts(o) || o.fee == null || !Number.isFinite(Number(o.fee)) || !Number(o.fee)) continue;
     const day = orderDay(o.paidAt || o.createdAt);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-    const currency = currencyOf(o), key = `${day.slice(0, 7)}-${currency}`;
-    const line = by.get(key) || { month: day.slice(0, 7), currency, day, minor: 0, orders: 0 };
+    const currency = currencyOf(o), place = isMarketplaceOrder(o) ? String(o.marketplace.place).replace(/[^a-z]/g, "") : "", key = `${day.slice(0, 7)}-${currency}${place ? `-${place}` : ""}`;
+    const line = by.get(key) || { month: day.slice(0, 7), currency, day, minor: 0, orders: 0, place, name: soldOn(o) };
     line.minor += Math.round(Number(o.fee)); line.orders += 1;
     if (day > line.day) line.day = day;
     by.set(key, line);
   }
   return [...by.values()].filter((l) => l.minor !== 0).sort((a, b) => a.day.localeCompare(b.day)).map((l) => ({
-    id: `card-fees-${l.month}-${l.currency}`, desc: `Card fees, ${l.orders} website order${l.orders === 1 ? "" : "s"}`, cat: "Sales Processing Fees", date: l.day,
-    amount: l.minor / 100, origAmount: l.minor / 100, currency: l.currency, origCurrency: l.currency, ref: "", receiptExempt: true, auto: "cardFees",
+    id: `card-fees-${l.month}-${l.currency}${l.place ? `-${l.place}` : ""}`, desc: `${l.place ? `${l.name} fees` : "Card fees"}, ${l.orders} ${l.place ? "" : "website "}order${l.orders === 1 ? "" : "s"}`, cat: "Sales Processing Fees", date: l.day,
+    amount: l.minor / 100, origAmount: l.minor / 100, currency: l.currency, origCurrency: l.currency, ref: "", receiptExempt: true, auto: "cardFees", ...(l.place ? { place: l.place } : {}),
   }));
 }
 
@@ -69,7 +71,7 @@ export const isAutoLine = (line: { itemId?: unknown; id?: unknown }) => /^card-f
  */
 export function withCardFees(taxCenter: Row, rows: Row[] | undefined, value: (amount: number, currency: string, date: string) => number | null): Row {
   if (!rows?.length) return taxCenter;
-  const covered = new Set(rows.map((r) => `${String(r.date).slice(0, 4)}-${r.currency}`));
+  const covered = new Set(rows.filter((r) => !r.place).map((r) => `${String(r.date).slice(0, 4)}-${r.currency}`));
   const old = new Set([...covered].map((k) => cardFeeExpenseId(k.slice(0, 4), k.slice(5))));
   const own = (Array.isArray(taxCenter.businessExpenses) ? taxCenter.businessExpenses : []).filter((e: Row) => !old.has(e?.id));
   const lines = rows.map((r) => { const base = value(r.amount, r.currency, r.date); return base === null ? { ...r, baseAmount: null, fxMissing: true } : { ...r, baseAmount: base }; });

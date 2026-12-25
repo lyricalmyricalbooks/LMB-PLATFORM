@@ -4,6 +4,7 @@
 // order, and the press decides. One copy for the order page (OrderRequests.tsx) and the server
 // (functions/customerRequests.js), which is the one that decides.
 
+import { isMarketplaceOrder } from "./marketplaceSale";
 import { returnLines } from "./returnReview";
 
 /** Who pays to send a return back. "" = it depends, so nobody is told either way. */
@@ -68,7 +69,8 @@ export type ReturnProblem = "returns_off" | "closed" | "not_paid" | "not_shipped
 export function returnRequestProblem(order: any, settings: ReturnSettings, now: number = Date.now()): ReturnProblem | null {
   if (!settings.enabled) return "returns_off";
   // A past order brought over from the old shop (plan 23.7) is history only: the old shop's terms covered it.
-  if (order?.source === "import") return "closed";
+  // One sold on a marketplace is sent back through the marketplace, which holds the money.
+  if (order?.source === "import" || isMarketplaceOrder(order)) return "closed";
   const status = String(order?.status || "").toLowerCase();
   const payment = String(order?.paymentStatus || "").toLowerCase();
   if (status === "cancelled" || status === "refunded" || payment.startsWith("refund")) return "closed";
