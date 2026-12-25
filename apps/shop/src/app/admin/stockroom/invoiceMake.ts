@@ -331,6 +331,17 @@ export function saveInvoiceChange(form: InvoiceForm, status: "draft" | "sent", c
 }
 
 /** Send a draft: it becomes money owed (and overdue after its due date). */
+/** Save step after the shop emailed it: a draft is now sent (and owed), and the invoice notes where it went. */
+export function markEmailedChange(id: string, now: number, to: string) {
+  return (state: Rec) => {
+    const inv = ((state.invoices as Rec[]) || []).find((i) => i && String(i.id) === id);
+    if (!inv) throw new Error("This invoice is no longer in the records. Reload the page.");
+    if (inv.status === "draft") inv.status = "sent";
+    (inv.emails = Array.isArray(inv.emails) ? inv.emails : []).push({ at: now, to });
+    inv.updatedAt = now;
+    return state;
+  };
+}
 export function markSentChange(id: string, now: number) {
   return (state: Rec) => {
     const inv = ((state.invoices as Rec[]) || []).find((i) => i && String(i.id) === id);
@@ -378,10 +389,13 @@ export function copyForm(records: StockroomRecords, settings: InvoiceSettings, r
 /** Email (old invoiceEmailPlainText and emailInvoice's subject): who it goes to and the plain words, for the mail app. */
 export function invoiceEmail(inv: Rec, settings: InvoiceSettings, code: string) {
   const sender = settings.name;
+  // The email carries no paper, so it says what was billed, as a quote's does.
+  const lines = ((Array.isArray(inv.items) ? inv.items : []) as Rec[]).map((it) => `• ${text(it.description) || "Item"} × ${Number(it.qty) || 0}: ${fmt((Number(it.qty) || 0) * (Number(it.unitPrice) || 0) * (1 - (Number(it.discountPct) || 0) / 100), code)}`);
   const pay = text(inv.paymentLink) || text(inv.stripe?.url);
   const body = [
     `Hi ${inv.storeContact || inv.storeName || "there"},`, "",
     `Your invoice ${inv.num} for ${fmt(Number(inv.total) || 0, code)} is below. Issued ${fmtD(inv.date)}${inv.dueDate ? ", due " + fmtD(inv.dueDate) : ""}.`,
+    ...(lines.length ? ["", ...lines] : []),
     ...(pay ? ["", `Pay securely online: ${pay}`] : []),
     ...(inv.notes ? ["", `Notes: ${inv.notes}`] : []),
     "", "Thank you,", sender,

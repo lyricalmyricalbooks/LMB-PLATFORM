@@ -19,6 +19,9 @@ import { RecordsGate } from "./RecordsGate";
 import { stockistReceiptApi } from "./stockistReceipt";
 import type { StockroomRecords } from "./stockroomData";
 import { moneyText } from "./stockists";
+import { daysSinceSent, quoteFollowUp } from "./moneyStories";
+import { Heads } from "../riso/popup";
+import { WriteNote } from "./WriteNote";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import "./money.css";
 import "./sales.css";
@@ -53,6 +56,10 @@ function Note({ notice }: { notice: InvoiceNotice }) {
   return <div className="rp-sk-notice" data-tone={notice.tone} role={notice.tone === "error" ? "alert" : "status"}>{notice.lines.map((l) => <p key={l}>{l}</p>)}</div>;
 }
 
+/** A waiting quote nobody has answered for this many days is worth a nudge. */
+const NUDGE_AFTER = 5;
+const ago = (n: number) => (n === 0 ? "Sent today" : n === 1 ? "Sent yesterday" : `Sent ${n} days ago`);
+
 type Open = { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string };
 
 export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; onOpen?: NativePageProps["onOpen"] }) {
@@ -66,6 +73,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
   const [open, setOpen] = useState<Open | null>(null);
   const [notice, setNotice] = useState<InvoiceNotice | null>(null);
   const [acting, setActing] = useState<string | null>(null);
+  const [following, setFollowing] = useState<string | null>(null);
   const [shown, setShown] = useState(10);
   const [ask, confirmNode] = useConfirm();
   // One invoice id per quote being accepted, fixed before the first try, so a retry can't make two invoices.
@@ -74,6 +82,22 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
   const listed = rows.filter((r) => inQuoteFilter(r, filter));
   const current = open?.kind === "view" ? rows.find((r) => r.id === open.id) || null : null;
   const canMake = records.books.length > 0;
+  const mailOf = (r: QuoteRow) => quoteEmail(r.quote, settings, r.code).to;
+  const chasing = following ? rows.find((r) => r.id === following && r.status === "sent") || null : null;
+  // The email has gone by now, so a failed save says that only the note is missing.
+  const followed = async (r: QuoteRow, to: string) => {
+    const res = await saveBook(r.ownerBookId, markQuoteSentChange(r.id, Date.now(), { to }), `Follow-up sent to ${to}.`);
+    if (res.ok) stateSaved(r.ownerBookId, res.state);
+    setNotice(res.ok ? res.notice : { tone: "warn", lines: [`The follow-up went to ${to}, but couldn't be noted on the quote.`, ...res.notice.lines] });
+  };
+  const nudge = (r: QuoteRow) => {
+    const since = r.status === "sent" ? daysSinceSent(r, Date.now()) : null;
+    if (since === null) return null;
+    const to = mailOf(r);
+    if (since < NUDGE_AFTER) return null;
+    return <Heads title={`${since} days with no answer`} action={to ? <SecondaryButton size="sm" onClick={() => { setNotice(null); setFollowing(r.id); }}>Follow up</SecondaryButton>
+      : <SecondaryButton size="sm" onClick={() => setOpen({ kind: "edit", form: formFromQuote(records, r) })}>Add their email</SecondaryButton>}>{r.validUntil ? `Good until ${fmtD(r.validUntil)}` : "A short note often gets a reply"}</Heads>;
+  };
 
   const run = async (r: QuoteRow, mutate: (s: Rec) => Rec, done: string) => {
     if (acting) return false;
@@ -134,7 +158,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
           <BoardTile title="Waiting on a reply" tone={waiting.length ? "sky" : undefined}>
             <p className="rp-btile-big" data-size={waiting.length ? undefined : "words"}>{waiting.length ? moneyText(summary.waiting) : "No quote is waiting"}</p>
             {waiting.length
-              ? <TileList label="Waiting on a reply, first to run out">{waiting.slice(0, 3).map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={`${fmt(r.total, r.code)}${r.validUntil ? `, good until ${fmtD(r.validUntil)}` : ""}`} onOpen={() => view(r)} />)}</TileList>
+              ? <TileList label="Waiting on a reply, first to run out">{waiting.slice(0, 3).map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={[fmt(r.total, r.code), daysSinceSent(r, Date.now()) === null ? "" : ago(daysSinceSent(r, Date.now())!).toLowerCase()].filter(Boolean).join(", ")} onOpen={() => view(r)} />)}</TileList>
               : <p className="rp-btile-note">Send one and it waits here until they answer.</p>}
           </BoardTile>
           <BoardTile title="Won in the last 30 days" tone="mint">
@@ -191,11 +215,14 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
               : <PrimaryButton onClick={() => accept(current)} busy={acting === current.id}>Accepted: make invoice</PrimaryButton>}
           </>}>
           {notice && <Note notice={notice} />}
+          {nudge(current)}
           {current.status === "accepted" && <p className="rp-hint">Accepted{current.quote.acceptedAt ? ` on ${fmtD(new Date(current.quote.acceptedAt).toLocaleDateString("en-CA"))}` : ""}. It became invoice {current.invoiceNum || "—"}.</p>}
           {Array.isArray(current.quote.emails) && current.quote.emails.length > 0 && <p className="rp-hint">Emailed {current.quote.emails.length === 1 ? "once" : `${current.quote.emails.length} times`}, last to {current.quote.emails[current.quote.emails.length - 1].to}.</p>}
           <iframe className="rp-inv-paper" title={`Quote ${current.num}`} srcDoc={invoicePage(current.quote, settings, todayText(), { quote: true })} />
         </Dialog>
       )}
+      {chasing && <WriteNote title={`Follow up with ${chasing.billedTo}`} name={chasing.quote.storeContact || chasing.billedTo} to={mailOf(chasing)} about={mailOf(chasing)}
+        ideas={[quoteFollowUp(chasing, settings.name || shopName, todayText())]} start={quoteFollowUp(chasing, settings.name || shopName, todayText())} onClose={() => setFollowing(null)} onSent={() => void followed(chasing, mailOf(chasing))} />}
     </div>
   );
 }

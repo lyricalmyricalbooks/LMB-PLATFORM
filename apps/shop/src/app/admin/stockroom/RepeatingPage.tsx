@@ -5,13 +5,16 @@ import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { Bars, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow, type Bar } from "../riso/board";
-import { ActionMenu, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
+import { ActionMenu, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
+import { Heads } from "../riso/popup";
+import { Facts, StoryPart } from "../riso/story";
 import { useShopWords } from "../shopWords";
-import { InvoiceEditor, invoiceSettingsOf, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
-import { blankForm, stockistNames, todayText, type InvoiceForm } from "./invoiceMake";
+import { InvoiceEditor, invoiceSettingsOf, statusBadge, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
+import { blankForm, invoiceList, stockistNames, todayText, type InvoiceForm } from "./invoiceMake";
+import { madeInvoices } from "./moneyStories";
 import type { NativePageProps } from "./nativePages";
 import {
-  blankSchedule, deleteRepeatChange, everyWord, formFromRepeat, pauseRepeatChange, repeatAmount, repeatList, upcomingRepeats, type RepeatRow, type Schedule,
+  blankSchedule, deleteRepeatChange, everyWord, formFromRepeat, pauseRepeatChange, repeatAmount, repeatList, skipRepeatChange, upcomingRepeats, type RepeatRow, type Schedule,
 } from "./recurringInvoices";
 import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
@@ -27,9 +30,50 @@ import "./stockists.css";
 import "./boards.css";
 
 type Rec = Record<string, any>;
+const EACH = { week: "week", month: "month", quarter: "3 months", year: "year" } as const;
 
-export function RepeatingPage({ load }: Partial<NativePageProps> & { load?: () => Promise<StockroomRecords> }) {
-  return <RecordsGate what="repeating invoices" load={load}>{(records) => <RepeatingBoard initial={records} />}</RecordsGate>;
+/** One schedule: what it bills, when next, and how each invoice it made stands now. */
+function RepeatStory({ row, records, busy, notice, badge, onClose, onEdit, onPause, onSkip, onDelete, onInvoices }: {
+  row: RepeatRow; records: StockroomRecords; busy: boolean; notice: InvoiceNotice | null; badge: React.ReactNode;
+  onClose: () => void; onEdit: () => void; onPause: () => void; onSkip: () => void; onDelete: () => void; onInvoices?: () => void;
+}) {
+  const made = useMemo(() => madeInvoices(row, invoiceList(records)), [row, records]);
+  const billed: Owed[] = [], open: Owed[] = [];
+  for (const m of made) if (m.invoice && m.invoice.status !== "cancelled") {
+    addMoney(billed, m.invoice.code, m.invoice.total);
+    if (m.invoice.status === "sent") addMoney(open, m.invoice.code, m.invoice.total);
+  }
+  return (
+    <Drawer open onClose={busy ? () => undefined : onClose} title={row.billedTo} description={`${everyWord(row.every)} invoice`}
+      footerStart={<ActionMenu label="More" text="More" actions={[
+        ...(row.status !== "ended" ? [{ label: row.status === "active" ? "Pause" : "Start again", onSelect: onPause }] : []),
+        ...(row.status === "active" && row.nextDate ? [{ label: "Skip the next one", onSelect: onSkip }] : []),
+        { label: "Delete", onSelect: onDelete },
+      ]} />}
+      footer={<PrimaryButton onClick={onEdit} busy={busy}>Change it</PrimaryButton>}>
+      <div className="rp-story">
+        {notice && <Note notice={notice} />}
+        {row.problem ? <Heads title="The last one couldn't be made">{row.problem}</Heads>
+          : row.status === "active" && row.autoEmail && !row.email ? <Heads title="No email address" action={<SecondaryButton size="sm" onClick={onEdit}>Add it</SecondaryButton>}>Each one waits as a draft for you to send</Heads> : null}
+        <Facts facts={[
+          { label: `Every ${EACH[row.every]}`, value: repeatAmount(row), note: sendingWords(row) },
+          row.status === "active" ? { label: "Next one", value: row.nextDate ? fmtD(row.nextDate) : "Not set", note: row.endDate ? `Last day ${fmtD(row.endDate)}` : undefined } : { label: "Now", value: badge },
+          ...(billed.length ? [{ label: "Billed so far", value: moneyText(billed), note: open.length ? `${moneyText(open)} not paid yet` : "All paid or not sent yet" }] : []),
+        ]} />
+        <StoryPart title="Invoices it made" aside={made.length ? String(made.length) : undefined}>
+          {made.length ? <ul className="rp-storylines">{made.slice(0, 12).map((m) => (
+            <li key={`${m.num}${m.date}`}><span className="rp-storyline-main"><strong>{m.invoice?.num || m.num || "Invoice"}</strong><small>{fmtD(m.date)}</small></span>
+              {m.invoice ? <>{statusBadge(m.invoice)}<b>{fmt(m.invoice.total, m.invoice.code)}</b></> : <small>No longer on file</small>}</li>
+          ))}</ul> : <p className="rp-hint">None yet. The first is made on its day.</p>}
+          {onInvoices && made.length > 0 && <SecondaryButton size="sm" onClick={onInvoices}>Go to invoices</SecondaryButton>}
+        </StoryPart>
+      </div>
+    </Drawer>
+  );
+}
+
+export function RepeatingPage({ load, onOpen }: Partial<NativePageProps> & { load?: () => Promise<StockroomRecords> }) {
+  return <RecordsGate what="repeating invoices" load={load}>{(records) => <RepeatingBoard initial={records} onOpen={onOpen} />}</RecordsGate>;
 }
 
 function Note({ notice }: { notice: InvoiceNotice }) {
@@ -60,7 +104,7 @@ export function monthsAhead(records: StockroomRecords, now = new Date()): Bar[] 
   });
 }
 
-export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
+export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords; onOpen?: NativePageProps["onOpen"] }) {
   const w = useShopWords();
   const [records, setRecords] = useState(initial);
   const shopName = useShopNameForInvoices();
@@ -69,6 +113,7 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
   const [editing, setEditing] = useState<{ form: InvoiceForm; schedule: Schedule } | null>(null);
   const [notice, setNotice] = useState<InvoiceNotice | null>(null);
   const [acting, setActing] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [ask, confirmNode] = useConfirm();
   const stateSaved = (bookId: string, state: Rec) => setRecords((r) => ({ ...r, states: { ...r.states, [bookId]: state } }));
   const active = rows.filter((r) => r.status === "active");
@@ -94,7 +139,13 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
   const statusCell = (r: RepeatRow) => r.problem ? <StatusBadge tone="danger">Needs a look</StatusBadge>
     : r.status === "active" ? <StatusBadge tone="success" glyph={false}>On</StatusBadge>
       : <StatusBadge tone="neutral" glyph={false}>{r.status === "paused" ? "Paused" : "Ended"}</StatusBadge>;
-  const edit = (r: RepeatRow) => { setNotice(null); setEditing(formFromRepeat(records, r)); };
+  const edit = (r: RepeatRow) => { setNotice(null); setPicked(null); setEditing(formFromRepeat(records, r)); };
+  const view = (r: RepeatRow) => { setNotice(null); setPicked(r.id); };
+  const current = rows.find((r) => r.id === picked) || null;
+  const skip = async (r: RepeatRow) => {
+    if (!(await ask({ title: `Skip ${fmtD(r.nextDate)}?`, message: `${r.billedTo} isn't billed that day. The schedule goes on after it.`, confirmLabel: "Skip it" }))) return;
+    await run(r, skipRepeatChange(r.id, r.nextDate, Date.now()), `Skipped. ${r.billedTo} isn't billed on ${fmtD(r.nextDate)}.`);
+  };
   const pause = (r: RepeatRow) => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${fmtD(r.nextDate < todayText() ? todayText() : r.nextDate)}.`);
   const soon = active.filter((r) => r.nextDate).sort((a, b) => a.nextDate.localeCompare(b.nextDate)).slice(0, 3);
   const trouble = rows.find((r) => r.problem);
@@ -119,14 +170,14 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
             {ahead.length > 0 && <Bars tone="ink" label="Billed for you, month by month" bars={ahead} />}
           </BoardTile>
           <BoardTile title="Next to go out" chart="sky">
-            {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${fmtD(r.nextDate)}`} onOpen={() => edit(r)} />)}</TileList>
+            {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${fmtD(r.nextDate)}`} onOpen={() => view(r)} />)}</TileList>
               : <p className="rp-btile-empty">Nothing is scheduled. Start one again to bill it.</p>}
           </BoardTile>
           {trouble ? (
             <BoardTile title="Needs a look" art="receipt" tone="apricot" phone>
               <p className="rp-btile-big" data-size="name">{trouble.billedTo}</p>
               <p className="rp-btile-note">{trouble.problem}</p>
-              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => edit(trouble)}>Open it</SecondaryButton></div>
+              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => view(trouble)}>Open it</SecondaryButton></div>
             </BoardTile>
           ) : (
             <BoardTile title="Made for you so far" chart="lilac">
@@ -148,9 +199,9 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
               <th scope="col"><span className="rp-sr-only">What to do</span></th>
             </tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.id} data-open="" onClick={() => edit(r)}>
+              <tr key={r.id} data-open="" onClick={() => view(r)}>
                 <td className="sb-pic"><Initials name={r.billedTo} /></td>
-                <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); edit(r); }} aria-label={`Edit the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
+                <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
                   <span className="rp-row-sub">{sendingWords(r)}</span></td>
                 <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "—"}</td>
                 <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{fmtD(r.lastMade.date)}</span></> : "Not yet"}</td>
@@ -159,6 +210,7 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
                 <td className="sb-acts" onClick={(e) => e.stopPropagation()}>
                   <ActionMenu size="sm" label={`Change the repeating invoice for ${r.billedTo}`} actions={[
                     ...(r.status !== "ended" ? [{ label: r.status === "active" ? "Pause" : "Start again", onSelect: () => void pause(r) }] : []),
+                    { label: "Change it", onSelect: () => edit(r) },
                     { label: "Delete", onSelect: () => void remove(r) },
                   ]} />
                 </td>
@@ -168,6 +220,8 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
         </ListCard>
         <p className="rp-hint">Invoices are made when their day comes, while your admin is open on a weekday between 9 and 6. Each one then shows under Invoices, and late ones get your usual reminders.</p>
       </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a title first, then set up repeating invoices here.")} /></section>}
+      {current && <RepeatStory row={current} records={records} busy={acting === current.id} notice={notice} badge={statusCell(current)} onClose={() => setPicked(null)} onEdit={() => edit(current)}
+        onPause={() => void pause(current)} onSkip={() => void skip(current)} onDelete={() => void remove(current)} onInvoices={onOpen ? () => onOpen("invoices") : undefined} />}
       {confirmNode}
     </div>
   );

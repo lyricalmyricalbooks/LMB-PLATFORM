@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Bars, Board, BoardTile, FilterTabs, ListCard, PartBar, Photo, RankBars, TileList, TileRow } from "../riso/board";
-import { Column, DataTable, EmptyState, ErrorState, GhostButton, LoadingState, SearchField, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
+import { ActionMenu, Column, DataTable, EmptyState, ErrorState, GhostButton, LoadingState, SearchField, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { usePhotoFinder } from "../productPhotos";
 import { REORDER_TAB } from "../combined";
 import { dayOf } from "../../../shared/bookingTimes";
@@ -19,14 +19,20 @@ import { AuthorMoneyCard } from "./AuthorMoneyCard";
 import { BreakEvenCard } from "./BreakEvenCard";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { catalogueStock, money, searchItems, totalsOf, type ChannelRow, type ItemStock, type StoreRow } from "./stock";
-import { byUrgency, inView, paceOf, restockFirst, soldByMonth, stockWords, type StockView } from "./stockBoard";
+import { byUrgency, inView, lastsUntil, paceOf, restockFirst, soldByMonth, stockWords, type StockView } from "./stockBoard";
 import { buildSalesRows, type SaleRow } from "./sales";
 import { SHOP_CURRENCY } from "../moneySign";
+import { fmt } from "@stockroom/money.js";
+import { Heads } from "../riso/popup";
+import { PlaceTag } from "../SalesBoard";
 import { StockroomWelcomeCard } from "./StockroomWelcomeCard";
 
 const count = (n: number) => n.toLocaleString("en-US");
 const monthName = (month: string, how: "short" | "long") => new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: how });
 const shopToday = () => dayOf(Date.now(), shopTimeZone());
+
+const dayName = (day: string) => (/^\d{4}-\d\d-\d\d/.test(day) ? new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) : "No date");
+const buyerOf = (r: SaleRow) => String(r.raw.shipName || r.raw.customer || "");
 
 type Words = (text: string) => string;
 const unit = (w: Words, n: number) => (n === 1 ? (w("book") === "book" ? "copy" : "item") : w("copies"));
@@ -44,11 +50,14 @@ function ShelfBar({ onHand, away, sold }: { onHand: number; away: number; sold: 
 }
 
 /** One item: its shelf, where every copy is, sales by channel and each store. */
-export function StockDetail({ item, onBack, places, edit, sales = [], photo = "" }: { item: ItemStock; onBack?: () => void; places?: React.ReactNode; edit?: React.ReactNode; sales?: SaleRow[]; photo?: string }) {
+export function StockDetail({ item, onBack, places, edit, onReorder, onCountStock, onRecord, sales = [], photo = "" }: { item: ItemStock; onBack?: () => void; places?: React.ReactNode; edit?: React.ReactNode; onReorder?: () => void; onCountStock?: () => void; onRecord?: () => void; sales?: SaleRow[]; photo?: string }) {
   const w = useShopWords();
   const today = shopToday();
   const months = soldByMonth(sales, item.id, today);
-  const words = stockWords(item, paceOf(sales, today).get(item.id) || 0);
+  const monthly = paceOf(sales, today).get(item.id) || 0;
+  const words = stockWords(item, monthly);
+  const until = lastsUntil(item.onHand, monthly, today);
+  const newest = sales.filter((r) => r.bookId === item.id && r.kind === "sale" && !r.voided).slice(0, 6);
   const away = item.stores.filter((r) => r.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding);
   const channels: Column<ChannelRow>[] = [
     { key: "chan", header: "Channel", lead: true, render: (r) => r.chan || "Other" },
@@ -75,7 +84,16 @@ export function StockDetail({ item, onBack, places, edit, sales = [], photo = ""
         {item.author && <span className="rp-stock-by">{item.author}</span>}
         <StatusBadge glyph={false} tone={words.tone}>{words.text}</StatusBadge>
         {edit}
+        {(onRecord || onCountStock) && <ActionMenu label={`More for ${item.title}`} text="More" size="sm" actions={[
+          ...(onRecord ? [{ label: "Record a sale", onSelect: onRecord }] : []),
+          ...(onCountStock ? [{ label: "Count it", onSelect: onCountStock }] : []),
+        ]} />}
       </div>
+      {onReorder && words.tone !== "success" && (
+        <Heads title={item.onHand <= 0 ? "None left to sell" : until ? `Gone by about ${dayName(until)}` : `Only ${count(item.onHand)} left`} action={<SecondaryButton size="sm" onClick={onReorder}>Order more</SecondaryButton>}>
+          {monthly ? `${count(monthly)} sold in the last 30 days` : "Nothing sold in the last 30 days"}
+        </Heads>
+      )}
       <Board label={`${item.title} at a glance`}>
         <BoardTile title="On your shelf" chart="sky" aside={item.hasPrintRun ? `of ${count(item.printed)} ${made(w)}` : w("No print run set")} tone="sky" media={photo ? <Photo src={photo} name={item.title} /> : undefined}>
           <p className="rp-btile-big">{count(item.onHand)} <small>{unit(w, item.onHand)}</small></p>
@@ -92,7 +110,23 @@ export function StockDetail({ item, onBack, places, edit, sales = [], photo = ""
       </Board>
       <p className="rp-stock-note">{item.threshold > 0 ? `Marked as running low at ${count(item.threshold)} or fewer.` : "No low-stock level set for this item."}{item.authorHeld > 0 ? ` ${count(item.authorHeld)} held by the ${w("author")}, ${count(item.publisherOnHand)} with you.` : ""}</p>
       {item.hasPrintRun && item.unaccounted !== 0 && (
-        <p className="rp-stock-warn" role="status">{count(Math.abs(item.unaccounted))} {w("copies")} can't be explained by the records ({item.unaccounted > 0 ? "missing" : "extra"}). The {w("print run")} may have been changed after sales began.</p>
+        <p className="rp-stock-warn" role="status">{count(Math.abs(item.unaccounted))} {unit(w, Math.abs(item.unaccounted))} can't be explained by the records ({item.unaccounted > 0 ? "missing" : "extra"}). The {w("print run")} may have been changed after sales began.</p>
+      )}
+      {newest.length > 0 && (
+        <ListCard label="Newest sales" head={<h3 className="rp-stock-new">Newest sales</h3>}>
+          <table className="rp-listtable">
+            <caption className="rp-sr-only">The newest sales of {item.title}</caption>
+            <thead className="rp-sr-only"><tr><th scope="col">Who</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Total</th></tr></thead>
+            <tbody>{newest.map((r) => (
+              <tr key={r.key}>
+                <td><span className="rp-row-name">{buyerOf(r) || r.channel}</span><span className="rp-row-sub">{count(r.qty)} {unit(w, r.qty)}<span className="rp-narrow">, {dayName(r.date)}</span></span></td>
+                <td className="rp-wide">{buyerOf(r) && <PlaceTag channel={r.channel} />}</td>
+                <td className="rp-wide">{dayName(r.date)}</td>
+                <td className="rp-num">{r.gift ? "Gift" : fmt(r.total || 0, r.currency)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ListCard>
       )}
       <SectionCard title={w("Where the copies are")} flush>
         <dl className="rp-stock-where">
@@ -209,11 +243,16 @@ export function StockPage({ bookId, load = stockroomApi.load, onOpen, isPage }: 
   if (failed === "refused") return <EmptyState icon="🔒" title="Only the owner can see stock and sales" description="The stockroom's records are kept for the shop's owner. Ask them if you need a figure from here." />;
   if (failed) return <ErrorState title="Stock and sales didn't load" description="Check your connection, then try again." onRetry={read} />;
   if (!records) return <LoadingState label={w("Loading your books…")} />;
+  const reorder = () => { window.location.hash = `#${REORDER_TAB}`; };
+  const countStock = () => {
+    if (onOpen && isPage?.("inventory")) onOpen("inventory");
+    else if (typeof window !== "undefined") window.location.hash = "#inventory";
+  };
   const item = picked ? items.find((i) => i.id === picked) : undefined;
   if (item) {
     const book = (records.books.find((b) => b.id === item.id) || null) as Record<string, any> | null;
     const state = { hist: [], ...(records.states[item.id] || {}) };
-    return <StockDetail item={item} sales={sales} photo={photoOf(item)} onBack={() => setPicked(null)} edit={book ? <EditDetailsButton id={item.id} book={book} onSaved={read} /> : undefined} places={<>
+    return <StockDetail item={item} sales={sales} photo={photoOf(item)} onBack={() => setPicked(null)} onReorder={reorder} onCountStock={countStock} onRecord={onOpen ? () => onOpen("manual") : undefined} edit={book ? <EditDetailsButton id={item.id} book={book} onSaved={read} /> : undefined} places={<>
       {publisher && <BreakEvenCard item={item} book={book} />}
       <PlacesCard bookId={item.id} book={book} state={state} onSaved={read} />
       {(publisher || item.authorHeld > 0) && <AuthorCopiesCard bookId={item.id} book={book} state={state} onSaved={read} />}
@@ -221,12 +260,8 @@ export function StockPage({ bookId, load = stockroomApi.load, onOpen, isPage }: 
     </>} />;
   }
   const currency = String((records.books[0] as Record<string, any> | undefined)?.currency || SHOP_CURRENCY);
-  const countStock = () => {
-    if (onOpen && isPage?.("inventory")) onOpen("inventory");
-    else if (typeof window !== "undefined") window.location.hash = "#inventory";
-  };
   return <div className="rp-stock"><WebsiteOrdersCard />
     {items.length === 0 && <StockroomWelcomeCard onOpen={onOpen} onCountStock={countStock} />}
     <EditDetailsButton inHeader book={{ currency, maxPrint: 100, listPrice: 40, threshold: 10, productionCost: 0 }} onSaved={read} />
-    <StockList records={records} onPick={setPicked} onCountStock={countStock} onReorder={() => { window.location.hash = `#${REORDER_TAB}`; }} /></div>;
+    <StockList records={records} onPick={setPicked} onCountStock={countStock} onReorder={reorder} /></div>;
 }

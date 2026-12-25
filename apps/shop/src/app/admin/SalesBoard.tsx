@@ -1,12 +1,13 @@
 // The three tiles over both sales pages: takings along the period, where it sold, the best sellers (salesTrend.ts).
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Bars, Board, BoardTile, Photo, RankBars, TileList, TileRow } from "./riso/board";
+import { ProductSales } from "./SaleStory";
 import type { PhotoFinder } from "./productPhotos";
 import { bestSellers, channelTile, takingsByChannel, takingsTrend, type TrendSale } from "./salesTrend";
 
-const say = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
-const barName = (step: string, day: string) => (step === "year" ? day.slice(0, 4) : step === "month" ? say(day, { month: "long", year: "numeric" }) : step === "week" ? `Week from ${say(day, { month: "short", day: "numeric" })}` : say(day, { month: "short", day: "numeric" }));
-const NOW = { day: "Today", week: "This week", month: "This month", year: "This year" } as const;
+export const say = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
+export const barName = (step: string, day: string) => (step === "year" ? day.slice(0, 4) : step === "month" ? say(day, { month: "long", year: "numeric" }) : step === "week" ? `Week from ${say(day, { month: "short", day: "numeric" })}` : say(day, { month: "short", day: "numeric" }));
+export const NOW = { day: "Today", week: "This week", month: "This month", year: "This year" } as const;
 
 export function SalesBoard({ title, aside, taken, note, sales, today, from, money, photoOf }: {
   title: string; aside?: ReactNode; taken: ReactNode; note?: ReactNode; sales: TrendSale[];
@@ -17,6 +18,7 @@ export function SalesBoard({ title, aside, taken, note, sales, today, from, mone
   const places = useMemo(() => (trend ? takingsByChannel(sales, trend.currency) : []), [sales, trend]);
   const best = useMemo(() => bestSellers(sales), [sales]);
   const top = trend ? trend.bars.reduce((m, b, i, all) => (b.amount > all[m].amount ? i : m), 0) : 0;
+  const [product, setProduct] = useState<{ id: string; title: string } | null>(null);
   const nothing = <p className="rp-btile-empty">Nothing sold in this view.</p>;
   return (
     <Board label="How sales are going">
@@ -36,9 +38,10 @@ export function SalesBoard({ title, aside, taken, note, sales, today, from, mone
       </BoardTile>
       <BoardTile title="Best sellers">
         {best.length ? <TileList label="Best sellers">{best.map((b) => (
-          <TileRow key={b.id || b.title} media={<Photo src={photoOf(b)} name={b.title} size={48} />} name={b.title} note={`${b.qty.toLocaleString()} sold`} />
+          <TileRow key={b.id || b.title} media={<Photo src={photoOf(b)} name={b.title} size={48} />} name={b.title} note={`${b.qty.toLocaleString()} sold`} onOpen={() => setProduct(b)} />
         ))}</TileList> : nothing}
       </BoardTile>
+      {product && <ProductSales product={product} sales={sales} today={today} from={from} money={money} photo={photoOf(product)} onClose={() => setProduct(null)} />}
     </Board>
   );
 }

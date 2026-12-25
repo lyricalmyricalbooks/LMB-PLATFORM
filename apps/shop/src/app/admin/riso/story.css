@@ -31,3 +31,8 @@
 /* A name in a list that opens its drawer. */
 .rp .rp-openname { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .rp .rp-openname:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+/* A chart inside a drawer keeps a steady height (a tile's own grows with the tile). */
+.rp-story-bars { display: grid; height: 190px; min-width: 0; padding: 18px 18px 14px; border-radius: 18px; background: var(--rp-surface-2); }
+.rp-story { grid-template-columns: minmax(0, 1fr); }
+/* An odd last figure fills its row instead of leaving a hole. */
+.rp:not(.studio-editor) .rp-facts > div:last-child:nth-child(3) { grid-column: 1 / -1; }

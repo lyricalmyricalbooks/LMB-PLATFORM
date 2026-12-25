@@ -116,6 +116,7 @@
 .rp-pop-warn strong { font-weight: 600; }
 .rp-pop-warn span { font-size: 13px; }
 .rp-pop-warn > .rp-btn { flex: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-pop-warn > .rp-btn-secondary:not(:hover) { border-color: transparent; background: var(--rp-surface); }
 
 .rp-foot-start:has(.rp-pop-sum) { flex: 1 1 0; min-width: 0; align-self: center; }
 .rp-pop-sum { display: grid; gap: 3px; min-width: 0; font-size: 15px; line-height: 1.3; color: var(--rp-text); }

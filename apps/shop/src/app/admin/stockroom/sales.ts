@@ -149,4 +149,4 @@ export function salesTotals(rows: SaleRow[]): SalesTotals {
 
 /** The rows as the top of the page reads them (salesTrend.ts): voided sales, gifts and stockists' shipments left out. */
 export const trendSales = (rows: SaleRow[]): TrendSale[] => rows.filter((r) => r.kind === "sale" && !r.voided && !r.gift)
-  .map((r) => ({ date: r.date, channel: r.channel, amount: r.total || 0, cur: r.currency, lines: [{ id: r.bookId, title: r.bookTitle, qty: r.qty }] }));
+  .map((r) => ({ date: r.date, channel: r.channel, amount: r.total || 0, cur: r.currency, who: text(r.raw.shipName || r.raw.customer), lines: [{ id: r.bookId, title: r.bookTitle, qty: r.qty }] }));
