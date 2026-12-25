@@ -9,6 +9,7 @@ import { productPhoto } from "./productPhoto";
 import { ProductPicks } from "./ProductPicks";
 import { Photo } from "./riso/board";
 import { Dialog, IconButton, LoadingState, PrimaryButton, SecondaryButton, TextArea, TextField } from "./riso/components";
+import { CountrySelect } from "./CountrySelect";
 import { Chips, FootSum, Heads, Pan, Stepper, TwoCols } from "./riso/popup";
 import { emptyLinkForm, LINK_DAYS, linkFormForAddOn, linkableBooks, linkFormFromQuote, MAX_LINE_QUANTITY, type QuoteRequest, linkFormProblems, linkRequest, linkSubtotal, shopPriceOf, withPicked, type LinkForm, type LinkRow } from "./paymentLinks";
 import { useShopWords } from "./shopWords";
@@ -188,7 +189,7 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
                 {form.ship && <TextField label="City" value={form.city} onChange={(e) => place("city", e.target.value)} error={show("city")} />}
                 <TextField label={US_SHOP ? "State" : "Province or state"} value={form.state} onChange={(e) => place("state", e.target.value)} error={show("state")} hint={form.ship ? undefined : "Tax follows where the customer is."} />
                 {form.ship && <TextField label={US_SHOP ? "ZIP code" : "Postal code"} value={form.zip} onChange={(e) => place("zip", e.target.value)} error={show("zip")} />}
-                <TextField label="Country" value={form.country} onChange={(e) => place("country", e.target.value)} error={show("country")} />
+                <CountrySelect label="Country" value={form.country} onChange={(country) => place("country", country)} error={show("country")} />
               </div>
             </Pan>
           </>} />

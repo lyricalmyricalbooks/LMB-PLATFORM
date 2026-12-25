@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, ShieldCheck, Undo2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu, Dialog } from "./riso/components";
+import { CountrySelect } from "./CountrySelect";
 import { BigFigure, Bars, Board, BoardTile, Initials, InitialsStack, ListCard } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { givingAdmin, type AdminFundraiser, type AdminGift, type FundraiserUpdate, type GivingList } from "./givingApi";
@@ -662,7 +663,7 @@ function ReceiptDrawer({ gift, kind, onClose, onSaved }: { gift: AdminGift; kind
           </div>
           <div className="gvg-address-row">
             <TextField label={address.country === "US" ? "ZIP code" : "Postal code"} value={address.zip} onChange={(e) => put({ zip: e.target.value })} />
-            <TextField label="Country (two letters)" maxLength={2} value={address.country} onChange={(e) => put({ country: e.target.value.toUpperCase() })} />
+            <CountrySelect label="Country" value={address.country} onChange={(country) => put({ country })} />
           </div>
         </fieldset>
         {problem && !["name", "address"].includes(problem.field) && <p className="gvg-problem" role="alert">{problem.text}</p>}
