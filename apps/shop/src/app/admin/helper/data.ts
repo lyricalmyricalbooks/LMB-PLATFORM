@@ -42,6 +42,8 @@ export const helperData = {
     const [stockroom, shopBooks, orders, setting] = await Promise.all([hasStockroom() ? stockroomApi.load() : null, helperData.books(), helperData.orders(), inventoryApi.lowStockSetting()]);
     return buildReorder({ stockroom, shopBooks, paidOrders: orders.filter((o) => o.paymentStatus === "paid" && o.isTest !== true), shopThreshold: lowStockThreshold(setting) });
   },
+  /** The shop also sells in person or by hand, which the website's orders don't hold. */
+  counter: () => hasStockroom(),
   reorderTab: () => (hasStockroom() ? REORDER_TAB : ""),
   upload: async (file: File) => (await uploadBookPhoto(file)).url,
   adjust: inventoryApi.adjustStock,

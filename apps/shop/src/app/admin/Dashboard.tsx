@@ -942,7 +942,8 @@ export function Dashboard() {
   const showCustomer = (who: string) => { if (who.includes("@")) void goTo("customers", who); else { setSearchCustomerQuery(who); void goTo("customers"); } };
   /** A page the helper names, one order (`orders/<id>`), a product's page (`products/<id>`), or a settings or stockroom page. */
   const openFromHelper = (place: string) => {
-    const product = /^products\/(.+)$/.exec(place)?.[1];
+    // `catalog/<id>` and `books` were handed over before 25 December 2026, and a kept chat may still hold them.
+    const product = /^(?:products|catalog)\/(.+)$/.exec(place)?.[1];
     if (product) { openBookById.current(product); return; }
     // Studio's own parts (`studio/pages`: the pages and blog posts).
     const part = /^studio\/(pages)$/.exec(place)?.[1];
@@ -957,7 +958,7 @@ export function Dashboard() {
     }
     if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(place); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
-    void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
+    void goTo(order ? "orders" : place === "books" ? "catalog" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */

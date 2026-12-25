@@ -2739,6 +2739,15 @@ let helperShown = false;
         { id: "goal-1-w2", title: "Clear out the tea towels", why: "31 left of 42, behind where it should be. 23 days to go.", prepare: { action: "sale.start" }, prepareLabel: "See a 30% sale" },
         { id: "result-1", title: "The sale on Fig leaf candle: 14 sold, against 5 before", why: "Two weeks each side. $246.40 came in, against $110.", done: true },
       ] };
+      // Six at once, to see the first few and the rest behind "3 more" (`&helper=busy`).
+      if (body.op === "notices" && sample === "busy") return { items: [
+        { id: "bank-1", title: "Answer the bank in 2 days", why: "A payment on order LM-1042 is in question. The last day to answer is December 27.", tab: "orders" },
+        { id: "repeat-card-1", title: "2 repeat deliveries stopped by a refused card", why: "We've asked them for a new card. You can see who, and write to them yourself.", tab: "repeats" },
+        { id: "launch-stock-1", title: "Speckled bowl goes on sale in 3 days, with none in stock", why: "Count your copies in, or it opens sold out.", tab: "catalog" },
+        { id: "trade-1", title: "1 shop asks for trade prices", why: "They can't order until you say yes.", tab: "trade" },
+        { id: "wanted-1", title: "14 people are waiting for Round bud vase", why: "And for Linen napkins (3). We email them the moment it's back.", tab: "reorder" },
+        { id: "no-results-1", title: "People searched your shop and found nothing", why: "“teapot” 6 times, “gift set” 4 times this week.", tab: "analytics" },
+      ] };
       if (body.op === "notices" && sample === "search") return { items: [
         { id: "search-result-1", title: "New Google words on 4 pages: opened 61 times, against 38 before", why: "Four weeks each side, from Google. The new words are staying.", done: true },
         { id: "search-result-2", title: "New Google words for Linen napkins: opened 9 times, against 22 before", why: "Four weeks each side, from Google. It did better with the old words, though the season can play a part.", prepare: { action: "search.back" }, prepareLabel: "Put the old words back" },

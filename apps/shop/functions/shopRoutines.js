@@ -67,7 +67,7 @@ function createShopRoutines({ db, actions, notices, writers = {}, now = () => ne
     return items.filter((item) => !(looked && item.routine === "search-words")).map((item) => {
       if (!item.routine || levels[item.routine] !== "tell" || !item.prepare) return item;
       const { prepare, prepareLabel, ...told } = item;
-      return { ...told, tab: "books" };
+      return { ...told, tab: "catalog" };
     });
   }
 

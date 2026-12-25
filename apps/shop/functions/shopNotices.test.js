@@ -85,7 +85,7 @@ describe("trouble", () => {
     const books = [{ id: "mug", ...book("Mug", { isOnSale: true, salePrice: 8 }) }, { id: "fine", ...book("Fine") }];
     const [item] = trouble({ books, orders: [], costs: { mug: 11, fine: 11 } }, at);
     expect(item).toMatchObject({ title: "Mug sells for less than it cost", why: "It sells for $8 and cost you $11.", prepare: { action: "sale.end", productIds: ["mug"] } });
-    expect(trouble({ books: [{ ...books[1], retailPrice: 9 }], orders: [], costs: { fine: 11 } }, at)[0]).toMatchObject({ tab: "books" });
+    expect(trouble({ books: [{ ...books[1], retailPrice: 9 }], orders: [], costs: { fine: 11 } }, at)[0]).toMatchObject({ tab: "catalog" });
     expect(trouble({ books: [{ ...books[0], status: "draft" }], orders: [], costs: { mug: 11 } }, at)).toEqual([]);
   });
 });
