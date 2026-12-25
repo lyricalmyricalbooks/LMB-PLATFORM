@@ -95,5 +95,6 @@ test("the addresses people visit are published and checked after each deploy", (
 test("the Websites page shows every website an owner can choose, under the same name", () => {
   const byId = (list) => Object.fromEntries([...list].sort((a, b) => a[0].localeCompare(b[0])));
   assert.deepEqual(byId(WEBSITES.map(([id, name]) => [id, name])), byId(STARTERS.map(({ id, name }) => [id, name])));
-  assert.equal(WEBSITES.length, 17, "the page's words say seventeen, in English and French");
+  const html = pageAt("/websites", publicPages());
+  for (const [id] of WEBSITES) assert.ok(html.includes(`data-website="${id}"`), `${id}'s card can follow its switch in the control room (waitlist/offeredWebsites.js)`);
 });

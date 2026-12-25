@@ -1,4 +1,4 @@
-// Every website to pick from, in the order the public website shows them: the design's id in the sample shops
+// Every website to pick from (one switched off in the control room leaves the page: waitlist/offeredWebsites.js), in the order the public website shows them: the design's id in the sample shops
 // (/demo/starters/<id>), its name, and what it suits. pages.test.js fails when a design is missing or has another name.
 export const WEBSITES = Object.freeze([
   ["starter-denim", "Denim", "Jeans, jackets and workwear", "Jeans, vestes et vêtements de travail"],

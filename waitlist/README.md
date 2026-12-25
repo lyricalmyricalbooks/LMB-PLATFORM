@@ -9,6 +9,7 @@ and `/fr/…`; there is no `.html` in this folder.
   "New shops are paused" line, and the estimator on the pricing page (`estimate.js`). With no answer the page stays as built.
 - `pricing.js`: what `site.js` does with the plans answer, proven by `pricing.test.js`.
 - `seeShop.js`: the "See your own shop" box on the Websites page.
+- `offeredWebsites.js`: takes a website off the Websites page while the control room isn't showing it to shops.
 - `pictures/`: real pictures only (`docs/front-page-pictures.md`).
 - `frontPage.js`: the email handed to the front door (`join/`) through session storage, never the address bar.
 
