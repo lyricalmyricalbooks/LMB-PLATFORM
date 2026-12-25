@@ -17,7 +17,7 @@ export type AdminRental = {
   payLinks?: { amountMinor: number; note: string; url: string; closesAt: string }[];
 };
 export type RentalsList = { zone: string; currency: string; items: RentalItem[]; rentals: AdminRental[] };
-export type RentalsAdminOp = "list" | "saveItem" | "deleteItem" | "pickedUp" | "returned" | "cancel" | "hint" | "chargeFee" | "payLink" | "unitState";
+export type RentalsAdminOp = "list" | "saveItem" | "deleteItem" | "pickedUp" | "returned" | "cancel" | "hint" | "chargeFee" | "payLink" | "unitState" | "writeRenter";
 
 /** One object so the admin fixture (src/adminFixture/main.ts) can swap in sample rentals. */
 export const rentalsData = {

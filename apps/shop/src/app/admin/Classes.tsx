@@ -5,18 +5,22 @@
 // (Dashboard.tsx hides it otherwise). Colophon bento look: bookings.css tiles and classes.css, tokens only.
 import { ServiceArt } from "./BookingSetupTops";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, Plus, UserPlus, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Link2, Plus, Send, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
 import { dialogMark } from "./riso/dialogMark";
-import { Bars, Board, BoardTile, Donut, InitialsStack } from "./riso/board";
+import { Bars, Board, BoardTile, Donut, InitialsStack, Meter } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
-import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
+import { bookingsAdmin, checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
-import { classFigures, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
+import { classFigures, classFill, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
 import { copyService, EMPTY_SERVICE, ServiceDialog } from "./ServiceWindow";
 import { StartWindow } from "./riso/makeWindow";
 import { AddToClassDialog } from "./BookingWindows";
+import { WritePeople } from "./WritePeople";
+import { peopleWithEmail, visitIdeas } from "./writePeople";
+import { copyText } from "./clipboard";
+import { MoreMenu } from "./riso/calm";
 import { addDays, dayOf, isClass, zonedTime, type BookingService, type BookingSettings } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { SHOP_CURRENCY } from "./moneySign";
@@ -61,6 +65,7 @@ export function Classes() {
     [setup, rows, courseRows, monday, nowMs],
   );
   const figures = useMemo(() => classFigures(week), [week]);
+  const fill = useMemo(() => classFill(week), [week]);
   const open = week.flatMap((d) => d.sessions).find((s) => s.key === openKey) || null;
   const days = weekDays(monday);
   const now = today();
@@ -77,6 +82,7 @@ export function Classes() {
   return (
     <div className="bkg-page cls-page">
       <PageActions>
+        {classes.length > 0 && <MoreMenu actions={[{ label: "Copy sign-up link", icon: <Link2 size={16} aria-hidden />, onSelect: () => { void copyText(`${window.location.origin}${import.meta.env.BASE_URL}classes`, "Sign-up link"); } }]} />}
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New class</PrimaryButton>
       </PageActions>
 
@@ -169,6 +175,7 @@ export function Classes() {
                     <h3>{s.name}{!s.active && <StatusBadge tone="neutral">Hidden</StatusBadge>}</h3>
                     <p className="cls-class-when">{classTimesText(s)}</p>
                     <p className="cls-class-meta">{s.minutes} min · {s.places} places</p>
+                    {rows !== null && fill.has(s.id) && (() => { const f = fill.get(s.id)!; const words = `${f.booked} of ${f.places} booked ${days.includes(now) ? "this week" : "in the week shown"}`; return <div className="cls-class-fill"><Meter value={f.booked} of={f.places} label={words} /><span>{words}</span></div>; })()}
                   </div>
                   <div className="cls-class-foot"><strong>{s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}</strong>
                     <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton>
@@ -194,6 +201,7 @@ export function Classes() {
 function ClassListDialog({ session: s, service, onClose }: { session: ClassSession; service: BookingService | null; onClose: () => void }) {
   const [busy, setBusy] = useState("");
   const [adding, setAdding] = useState(false);
+  const [writing, setWriting] = useState(false);
   const left = s.places - s.people.length;
   const here = s.people.filter((b) => b.checkedInAt && b.status === "confirmed").length;
   const isToday = dayOf(Date.parse(s.start), ZONE) === today();
@@ -204,13 +212,17 @@ function ClassListDialog({ session: s, service, onClose }: { session: ClassSessi
     if (r.ok) toast.success(value ? `${b.customer.name} is here` : `${b.customer.name} is not checked in`);
     else toast.error(r.error);
   };
+  const going = s.people.filter((b) => b.status === "confirmed");
+  const when = `${dayText(dayOf(Date.parse(s.start), ZONE))} at ${timeText(s.start, ZONE)}`;
+  if (writing) return <WritePeople title={s.past ? "Write to everyone who was booked" : "Write to everyone coming"} names={going.map((b) => b.customer.name)} people={peopleWithEmail(going.map((b) => b.customer.email))}
+    about={`${s.name}, ${when}`} ideas={visitIdeas({ name: s.name, when, over: s.past })} send={(body) => bookingsAdmin("writePeople", { ids: going.map((b) => b.id), ...body })} onClose={() => setWriting(false)} />;
   if (adding && service) return <AddToClassDialog service={service} start={s.start} left={left} onClose={() => setAdding(false)} />;
   return (
     <Dialog open onClose={onClose} title={s.name} mark={dialogMark("class")}
       description={`${dayText(dayOf(Date.parse(s.start), ZONE), "long")}, ${timeText(s.start, ZONE)}${sessionPlace(s) ? ` · ${sessionPlace(s)}` : ""}`}
       footer={<>
         {service && left > 0 && !s.past && <GhostButton icon={<UserPlus size={16} aria-hidden />} onClick={() => setAdding(true)}>Add a person</GhostButton>}
-        <SecondaryButton onClick={onClose}>Close</SecondaryButton>
+        {peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <PrimaryButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>Write to everyone</PrimaryButton> : <SecondaryButton onClick={onClose}>Close</SecondaryButton>}
       </>}>
       <div className="cls-roster">
         <p className="cls-roster-count" role="status">

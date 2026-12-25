@@ -333,6 +333,21 @@ describe("memberships (M1)", () => {
     expect(list.body.plans.find((p) => p.id === planId)).toMatchObject({ hidden: true, members: 0 });
   });
 
+  test("the owner writes to a member in their own words, once; one who never paid can't be written to", async () => {
+    const t = setup();
+    const planId = await withPlan(t);
+    const { body } = await t.call({ action: "membershipJoin", planId });
+    const words = { op: "writeMember", id: body.id, messageId: "note-0001", subject: "Your payment", body: "It didn't go through." };
+    expect((await t.admin(words)).statusCode).toBe(404);
+    t.finish("cs_test_000000", "active");
+    await t.call({ action: "membershipMine" });
+    t.emails.length = 0;
+    expect((await t.admin(words)).body).toMatchObject({ ok: true, sent: 1, left: 0 });
+    expect((await t.admin(words)).body).toMatchObject({ sent: 0 });
+    expect((await t.admin({ ...words, body: "" })).statusCode).toBe(400);
+    expect(t.emails.map((m) => m.subject)).toEqual(["Your payment"]);
+  });
+
   test("the owner can end a membership at once", async () => {
     const t = setup();
     const planId = await withPlan(t);

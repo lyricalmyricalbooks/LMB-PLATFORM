@@ -16,7 +16,7 @@ import { PastVisitsDialog } from "./PastVisitsDialog";
 import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
 import { renderStoryCardPng, type StorySlot } from "./storyCard";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Trash2, Video, X } from "lucide-react";
+import { BellRing, CalendarOff, CheckCircle2, CircleHelp, CalendarPlus, CreditCard, DoorOpen, UserPlus, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Download, ExternalLink, FileSpreadsheet, Hourglass, Mail, MapPin, Pencil, Plus, Printer, QrCode, Repeat, Send, Trash2, Video, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   ActionMenu, BackLink, Checkbox, PageBadge, DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton,
@@ -34,7 +34,9 @@ import { shopTimeZone } from "../../shared/shopTimeZone";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { copyText } from "./clipboard";
 import { ArrivalAction } from "./ArrivalAction";
-import { arrivalList, withHeldPlaces, type ArrivalFilter } from "./bookingsView";
+import { WritePeople } from "./WritePeople";
+import { peopleWithEmail, visitIdeas } from "./writePeople";
+import { arrivalList, weekMoneyBars, withHeldPlaces, type ArrivalFilter } from "./bookingsView";
 import { daySheetHtml, printDaySheet } from "./bookingsDaySheet";
 import { toCsv } from "./spreadsheetFile";
 import { qrPicture } from "./stockroom/qrCodesStore";
@@ -217,7 +219,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           <p className="bkg-kicker">Taken by card</p>
           <p className="bkg-big bkg-big-money">{moneyText(figures.takenMinor, SHOP_CURRENCY)}</p>
           <p className="bkg-sub">{thisWeek ? "this week" : weekLabel.toLowerCase()}</p>
-          <TileArt name="card" corner />
+          {figures.takenMinor > 0 ? <Bars bars={weekMoneyBars(weekRows, monday, today(), ZONE)} label={`Taken by card each day, ${weekLabel.toLowerCase()}`} /> : <TileArt name="card" corner />}
         </div>
         <button type="button" className="bkg-tile bkg-figure bkg-requests-tile" data-tone={waiting.length ? "apricot" : undefined}
           aria-expanded={waiting.length ? showRequests : undefined} aria-controls="bkg-requests" disabled={!waiting.length}
@@ -1073,6 +1075,8 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   const [query, setQuery] = useState("");
   const [receipt, setReceipt] = useState("");
   const [filter, setFilter] = useState<ArrivalFilter>("all");
+  const [writing, setWriting] = useState(false);
+  const going = list.filter((b) => b.status === "confirmed" && !b.noShow);
   const { matches, totals } = useMemo(() => arrivalList(list, query, filter), [list, query, filter]);
   const confirmedVisits = new Map(matches.filter(b => b.status === "confirmed" && !b.noShow).map(b => [b.id, b]));
   const groups = useMemo(() => dayList(matches, ZONE, fr), [matches, fr]);
@@ -1081,8 +1085,10 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
     : { all: "All", confirmed: "Confirmed", expected: "Not checked in", here: "Checked in", waiting: "Unconfirmed", absent: "No-shows" };
   const count = groups.reduce((n, g) => n + g.people.length, 0);
   const title = fr ? "Liste du jour · " + day : `Who's coming · ${dayText(day, "long")}`;
+  if (writing) return <WritePeople title={fr ? "Écrire à toutes les personnes du jour" : `Write to everyone on ${dayText(day)}`} names={going.map((b) => b.customer.name)} people={peopleWithEmail(going.map((b) => b.customer.email))}
+    about={dayText(day, "long")} ideas={visitIdeas({ name: "", when: dayText(day, "long"), over: day < today() })} send={(body) => bookingsAdmin("writePeople", { ids: going.map((b) => b.id), ...body })} onClose={() => setWriting(false)} />;
   return (
-    <Dialog open onClose={onClose} title={title} description={fr ? `${count} ${count === 1 ? "personne" : "personnes"}. L’impression et la feuille suivent cette liste.` : `${count} ${count === 1 ? "person" : "people"}. Print and Spreadsheet take the list as you see it.`}
+    <Dialog open onClose={onClose} title={title} footerStart={peopleWithEmail(going.map((b) => b.customer.email)) > 0 ? <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting(true)}>{fr ? "Écrire à tous" : "Write to everyone"}</GhostButton> : undefined} description={fr ? `${count} ${count === 1 ? "personne" : "personnes"}. L’impression et la feuille suivent cette liste.` : `${count} ${count === 1 ? "person" : "people"}. Print and Spreadsheet take the list as you see it.`}
       footer={<>
         <SecondaryButton icon={<Download size={16} aria-hidden />} disabled={!count} onClick={() => saveFile(`bookings-${day}-${details ? "details" : "attendance"}.csv`, `\uFEFF${toCsv(dayListRows(groups, !details, fr))}`, "text/csv;charset=utf-8")}>{fr ? "Feuille de calcul" : "Spreadsheet"}</SecondaryButton>
         <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + filters[filter] + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>

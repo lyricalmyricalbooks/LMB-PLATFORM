@@ -65,6 +65,7 @@
 //
 // The customer's link to see, move or cancel is /book?booking=<id>&key=<key>; only a hash of the key is kept.
 const crypto = require("crypto");
+const { ownerMessages, cleanMessage } = require("./ownerMessage");
 const {
   cleanService, cleanBookingSettings, cleanAnswers, formsFor, formVersion, formStillSigned, formRunsOut, freeTimes, isClass, isCourse, joinableCourse, runDecisionDue, classStartsOn, courseStarts, coursePlacesLeft, daysTouched, addDays, dayOf, isDay, customerCanChange,
   googleCalendarLink, bookingsFeedIcs, bookingIcs, MAX_SERVICES, depositOf, cardAsk, cardTaken, giftCardPart, giftTaken, bookedCardTaken, restTaken, balanceDue, restPayable, feeChargeable, tipTaken, tipFits, tipOpen, tipLimitMinor,
@@ -439,6 +440,7 @@ function bookingActions({
   // through the platform, billed to the shop at cost. None: no texts, and the admin's switch says "Opening soon".
   texts = null,
 }) {
+  const messages = ownerMessages({ db, sendEmail, emailBrand, shopName, escapeHtml, risoLayout, now });
   const services = () => db.collection("bookingServices");
   const settingsRef = () => db.collection("bookingSettings").doc("main");
   const bookings = () => db.collection("bookings");
@@ -4083,6 +4085,26 @@ function bookingActions({
           if (slots.length >= 10) break;
         }
         return res.status(200).json({ ok: true, zone: zone(), slots });
+      }
+      if (op === "writePeople") {
+        // The owner's own words to everyone in a class or on a day (the bookings in `ids`), a few per call: ownerMessage.js.
+        // Owner only: neither the front desk nor a service provider has it (DESK_OPS).
+        const message = cleanMessage(req.body);
+        if (message.problem) return fail(res, 400, message.problem, "message");
+        const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(String))].filter((x) => ID.test(x)).slice(0, 300);
+        const found = (await Promise.all(ids.map((x) => bookings().doc(x).get()))).filter((x) => x.exists && x.data().status === "confirmed");
+        if (!found.length) return fail(res, 409, "Nobody is booked there any more.", "nobody");
+        const lines = await Promise.all(found.map(async (x) => {
+          const b = x.data();
+          const lang = await clientLanguage(b);
+          return { ref: bookings().doc(x.id), id: x.id, to: b.customer?.email, name: b.customer?.name, about: `${b.serviceName}, ${whenWords(b, b.start, lang)}`, locale: lang, data: b };
+        }));
+        if (req.body?.test === true) {
+          if (!EMAIL.test(by)) return fail(res, 400, "There is no address to send the test to.");
+          await messages.test(by, message, lines[0].about);
+          return res.status(200).json({ ok: true });
+        }
+        return res.status(200).json({ ok: true, ...(await messages.write(lines, message, { by, skip: Array.isArray(req.body?.skip) ? req.body.skip.slice(0, 300) : [] })) });
       }
       if (op === "checkIn") return checkIn(req, res, by);
       const id = String(req.body?.id || "");

@@ -159,6 +159,22 @@ describe("rentals", () => {
     expect((await t.adm({ op: "pickedUp", id: "rent0001" })).statusCode).toBe(409);
   });
 
+  test("the owner writes to a renter in their own words, once; an unpaid hold can't be written to", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub(ASK);
+    const words = { op: "writeRenter", id: "rent0001", messageId: "note-0001", subject: "Camera kit was due back", body: "Please bring it back." };
+    expect((await t.adm(words)).statusCode).toBe(404);
+    t.pay(0);
+    await t.desk.sweep();
+    t.emails.length = 0;
+    expect((await t.adm(words)).body).toEqual({ ok: true, sent: 1, failed: [], left: 0, people: 1 });
+    expect((await t.adm(words)).body).toMatchObject({ sent: 0, left: 0 });
+    expect((await t.adm({ ...words, test: true })).body).toEqual({ ok: true });
+    expect(t.emails.map((m) => [m.to, m.subject])).toEqual([["ada@example.com", "Camera kit was due back"], ["owner@example.com", "[TEST] Camera kit was due back"]]);
+    expect(t.emails[0].html).toContain("Camera kit, ");
+  });
+
   test("the owner cancels a paid rental with a refund, once, and its time is free again", async () => {
     const t = setup();
     await t.seed();

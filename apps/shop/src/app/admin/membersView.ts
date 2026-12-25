@@ -21,6 +21,21 @@ export function stateBadge(state: MemberState): { label: string; tone: Tone } {
 /** "a month" / "a year". */
 export const everyText = (interval: PlanInterval) => (interval === "year" ? "a year" : "a month");
 
+/** One member's real payments, newest first. */
+export const memberPayments = <P extends { membershipId: string; paidAt: string }>(all: readonly P[], id: string): P[] =>
+  all.filter((p) => p.membershipId === id).sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+
+/** "8 months", "2 years", "New": how long they have been, or were, a member. */
+export function memberSince(m: Pick<AdminMember, "startedAt" | "endedAt" | "state">, nowMs: number): string {
+  if (!m.startedAt) return "Not yet";
+  const to = m.state === "ended" && m.endedAt ? Date.parse(m.endedAt) : nowMs;
+  const days = Math.max(0, Math.floor((to - Date.parse(m.startedAt)) / 86_400_000));
+  if (days < 31) return days === 1 ? "1 day" : days === 0 ? "New" : `${days} days`;
+  const months = Math.floor(days / 30.44);
+  if (months < 24) return `${months} ${months === 1 ? "month" : "months"}`;
+  return `${Math.floor(months / 12)} years`;
+}
+
 /** The line under a member's name: what happens next, in plain words. */
 export function nextText(m: Pick<AdminMember, "state" | "periodEnd" | "trialEnd" | "endedAt" | "gift">): string {
   if (m.gift && m.state === "active") return `A ${m.gift.months}-month gift${m.gift.from ? ` from ${m.gift.from}` : ""}: ends ${m.periodEnd ? dayText(m.periodEnd) : "by itself"}, no payments`;

@@ -23,13 +23,15 @@ export type TicketOrder = {
   extras?: ExtraLine[]; extrasMinor?: number;
   /** The shop's booking fee in this order's total. */
   feeMinor?: number;
+  /** Messages the owner wrote to them about this event. */
+  notes?: { id: string; at: string; subject: string }[];
 };
 /** One round of calling an event off: orders given back this call, the money sent, the ones that failed, and how many wait. */
 export type CancelAnswer = { ok: true; done: number; amountMinor: number; failed: { id: string; name: string; code?: string }[]; left: number };
 /** What a refund answers: the money sent back and the order as it now stands (`already`: a second tap, nothing new). */
 export type MoveAnswer = { ok: true; told: boolean; order: TicketOrder };
 export type RefundAnswer = { ok: true; already?: boolean; amountMinor: number; order: TicketOrder };
-export type EventsAdminOp = "list" | "saveEvent" | "deleteEvent" | "orders" | "resendTickets" | "hint" | "checkIn" | "refund" | "cancelEvent" | "moveOrder";
+export type EventsAdminOp = "list" | "saveEvent" | "deleteEvent" | "orders" | "resendTickets" | "hint" | "checkIn" | "refund" | "cancelEvent" | "moveOrder" | "writeGuests";
 /** What the door hears back for one code: whose ticket it is, and whether it was already used. */
 export type DoorAnswer = {
   ok: true; already: boolean; arrived: number;

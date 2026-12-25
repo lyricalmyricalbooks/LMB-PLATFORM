@@ -83,6 +83,20 @@ stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { 
 // Read before the page tidies its address: `&newsletters=none` (nothing sent yet) or `paused` (one stopped half way).
 const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters");
 
+/** Writing to everyone, ten a call like the server. "fail" in the subject: one person isn't reached. */
+const writeSome = async (body: Record<string, unknown>, people: number, done: () => void = () => {}) => {
+  await new Promise((r) => setTimeout(r, 500));
+  if (body.test) return { ok: true };
+  const key = String(body.messageId);
+  const before = writeSent.get(key) || 0;
+  const sent = Math.min(10, people - before);
+  writeSent.set(key, before + sent);
+  if (before + sent >= people) done();
+  const miss = /fail/i.test(String(body.subject)) && before === 0;
+  return { ok: true, sent: miss ? sent - 1 : sent, failed: miss ? [{ id: "x", name: "Ben Example" }] : [], left: people - before - sent, people };
+};
+const writeSent = new Map<string, number>();
+
 // ── Settings › Email sender (`?page=settings/notifications`): a morning of deliveries with problems, a spam mark and one
 // email waiting for another try. `&emails=empty`: nothing sent yet; `&emails=error`: the list doesn't load; `&emails=gmail`:
 // the shop sends from its own Gmail. In memory; Retry and Stop answer at once. ──
@@ -319,6 +333,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
       const paid = (id: string, plan: string, amountMinor: number, days: number) => ({ id, membershipId: "m1", plan, amountMinor, currency: "CAD", paidAt: at(days), test: false });
       return { currency: "CAD", payments: query === "new" ? [] : [paid("in_f1", "Friends of the press", 1500, -50), paid("in_f2", "Friends of the press", 1500, -20), paid("in_p1", "Patrons", 25000, -40)] };
     }
+    if (op === "writeMember") return writeSome(body, 1);
     if (op === "posts") return { posts: query === "new" ? [] : memberPosts };
     if (op === "savePost") {
       const p = body.post as { title: string; body: string; planIds: string[]; email: boolean };
@@ -377,6 +392,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
       rentals = rentals.map((x) => (x.id === body.id ? { ...x, status, ...(op === "cancel" ? { refundedMinor: x.chargedMinor } : {}) } : x));
       return { ok: true, rental: rentals.find((x) => x.id === body.id) };
     }
+    if (op === "writeRenter") return writeSome(body, 1);
     if (op === "chargeFee" || op === "payLink") return { ok: true, url: "https://pay.example/sample" };
     if (op === "unitState") {
       // Like the server: a unit's coming rentals need another unit; a gone unit with one waits for the owner's say.
@@ -431,6 +447,17 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     ...(i === 0 ? { extras: [{ extraId: "prog", name: "Printed programme", qty: 1, priceMinor: 500 }, { extraId: "drink", name: "Welcome drink", qty: 2, priceMinor: 800 }], extrasMinor: 2100, feeMinor: 200, totalMinor: 5300, chargedMinor: 5300 } : {}),
     ...(i === 2 ? { discount: { code: "EARLY", amountMinor: 900 }, totalMinor: 3600, chargedMinor: 3600 } : {}),
   }));
+  // Forty more tickets sold over the last seven weeks, so an event's own page has something to draw.
+  const FIRST = "Dana Eli Fay Gus Hana Ivo Jun Kit Lea Milo Nora Omar Pia Quin Rosa Sam Tess".split(" ");
+  FIRST.forEach((name, i) => guests.push({
+    ...guests[0], id: `ord-more-${i}`, name: `${name} Example`, email: `${name.toLowerCase()}@example.com`, extras: undefined, extrasMinor: undefined, feeMinor: undefined, discount: null,
+    ...(i % 3 === 1 ? { lines: [{ ticketId: "s", name: "Supporter", qty: 2, priceMinor: 3000 }], ticketCount: 2, totalMinor: 6000, chargedMinor: 6000, tickets: [0, 1].map((n) => ({ code: `W${"ABCDEFGHJKLMNPQRST"[i]}${n}K-7QM2`, ticketId: "s", name: "Supporter" })) }
+      : { lines: [{ ticketId: "g", name: "General", qty: 2, priceMinor: 1500 }], ticketCount: 2, totalMinor: 3000, chargedMinor: 3000, tickets: [0, 1].map((n) => ({ code: `W${"ABCDEFGHJKLMNPQRST"[i]}${n}K-7QM2`, ticketId: "g", name: "General" })) }),
+    createdAt: at(-[48, 45, 41, 39, 33, 30, 26, 24, 20, 17, 13, 11, 9, 6, 4, 3, 1][i], 14), paidAt: at(-[48, 45, 41, 39, 33, 30, 26, 24, 20, 17, 13, 11, 9, 6, 4, 3, 1][i], 14),
+    notes: [{ id: "note-1", at: at(-10, 15), subject: "Doors open at half past six" }],
+  }));
+  // One past event's guests, all let in, for the thank-you note.
+  if (events.some((e) => e.id === "evt-market")) guests.push(...["Uma", "Vic", "Wren"].map((name, i) => ({ ...guests[0], id: `ord-past-${i}`, eventId: "evt-market", name: `${name} Example`, email: `${name.toLowerCase()}@example.com`, extras: undefined, feeMinor: undefined, chargedMinor: 1000, totalMinor: 1000, paidAt: at(-50 + i * 3, 14), tickets: [0, 1].map((n) => ({ code: `P${i}${n}K-7QM2`, ticketId: "g", name: "Entry", usedAt: at(-40, 16) })) })));
   eventsData.admin = async (op, body) => {
     if (op === "list") return { zone: "America/Toronto", currency: "CAD", events };
     if (op === "saveEvent") {
@@ -442,6 +469,10 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     }
     if (op === "deleteEvent") { events = events.filter((x) => x.id !== body.id); return { ok: true }; }
     if (op === "orders") return { orders: guests.filter((g) => g.eventId === body.eventId) };
+    if (op === "writeGuests") {
+      const all = guests.filter((g) => g.eventId === body.eventId && (!body.orderIds || (body.orderIds as string[]).includes(g.id)));
+      return writeSome(body, all.length, () => all.forEach((g) => { g.notes = [...(g.notes || []), { id: String(body.messageId), at: new Date().toISOString(), subject: String(body.subject) }]; }));
+    }
     if (op === "moveOrder") {
       const order = guests.find((g) => g.id === body.orderId);
       const target = events.find((e) => e.id === body.toEventId);
@@ -779,6 +810,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     }
     if (op === "removeBlock") { settings = { ...settings, blocks: (settings.blocks || []).filter((b) => b.id !== id) }; return { ok: true, blocks: settings.blocks }; }
     if (op === "accept") rows = rows.map((b) => (b.id === id ? { ...b, status: "confirmed", answerBy: null } : b));
+    if (op === "writePeople") return writeSome(body, (body.ids as string[]).length);
     if (op === "decline") rows = rows.map((b) => (b.id === id ? { ...b, status: "cancelled", declined: true, answerBy: null } : b));
     // Hours worked (plan 4, 4.2): this month's shifts, with one forgotten clock-out.
     if (op === "shifts") return { shifts: shiftRows.filter((x) => (x.day >= String(body.from) && x.day <= String(body.to)) || !x.out).map(shiftOut) };

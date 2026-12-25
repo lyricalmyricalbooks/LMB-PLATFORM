@@ -6,12 +6,13 @@
 // Each order can be refunded from the list (E3): the server sends the money back and puts the places on sale again.
 // Or moved to another event: same ticket codes, no money moves, the guest gets an email with the new date.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, CalendarPlus, Check, Copy, Download, Mail, Pencil, Plus, ScanLine, Ticket, Undo2, Users } from "lucide-react";
+import { ArrowRightLeft, CalendarPlus, Check, Copy, Download, Mail, Pencil, Plus, ScanLine, Send, Ticket, Undo2, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextField, Toggle, PageBadge, ActionMenu } from "./riso/components";
 import { Donut, Meter, RankBars } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { EventEditor, NewEvent } from "./EventWindows";
+import { EventStory, WriteGuests } from "./EventStory";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
   arrivedCount, blankForm, extrasText, countsOfCodes, eventFigures, eventState, findGuests, formFromEvent, guestCsv, moneyText, soldLine, splitEvents, STATE_WORDS,
@@ -37,6 +38,7 @@ export function Events() {
   // Choosing what a new event starts from; `copy` when it was opened from an event's own menu.
   const [starting, setStarting] = useState<{ copy?: string } | null>(null);
   const [guestsOf, setGuestsOf] = useState<{ event: AdminEvent; door: boolean } | null>(null);
+  const [storyOf, setStoryOf] = useState("");
   // "Now" is read once per load, so the lists don't shuffle while the owner reads them.
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -56,6 +58,7 @@ export function Events() {
   const shown = tab === "coming" ? lists.coming : lists.past;
   const next = figures.next;
   const earners = data.events.filter((e) => e.paidMinor > 0).sort((a, b) => b.paidMinor - a.paidMinor).slice(0, 3);
+  const story = data.events.find((e) => e.id === storyOf);
   const nextWhen = next ? whenParts(next.start, zone) : null;
   const startFresh = () => { setStarting(null); setForm(blankForm(zone, Date.now())); };
   // The first event has nothing to copy, so it opens straight on the empty form.
@@ -122,7 +125,7 @@ export function Events() {
         </div>
       ) : (
         <ul className="evt-list" aria-label={tab === "coming" ? "Coming events" : "Past events"}>
-          {shown.map((event) => <EventRow key={event.id} event={event} zone={zone} currency={currency} nowMs={nowMs}
+          {shown.map((event) => <EventRow key={event.id} event={event} zone={zone} currency={currency} nowMs={nowMs} onOpen={() => setStoryOf(event.id)}
             onEdit={() => setForm(formFromEvent(event, zone))} onCopy={() => setStarting({ copy: event.id })} onGuests={(door) => setGuestsOf({ event, door })} />)}
         </ul>
       )}
@@ -131,13 +134,15 @@ export function Events() {
         onCopy={(next) => { setStarting(null); setForm(next); }} onMade={() => { setStarting(null); setTab("coming"); void reload(); }} />}
       {form && <EventEditor key={form.id || "new"} start={form} zone={zone} currency={currency} events={data.events} sold={data.events.find((e) => e.id === form.id)?.sold || {}}
         onClose={() => setForm(null)} onSaved={() => { setForm(null); void reload(); }} onAgain={(id) => { setForm(null); void reload().then(() => setStarting({ copy: id })); }} />}
+      {story && <EventStory key={story.id} event={story} zone={zone} currency={currency} nowMs={nowMs} onClose={() => setStoryOf("")}
+        onEdit={() => { setStoryOf(""); setForm(formFromEvent(story, zone)); }} onCopy={() => { setStoryOf(""); setStarting({ copy: story.id }); }} onGuests={() => { setStoryOf(""); setGuestsOf({ event: story, door: false }); }} />}
       {guestsOf && <GuestList event={guestsOf.event} door={guestsOf.door} zone={zone} currency={currency}
         others={lists.coming.filter((e) => e.id !== guestsOf.event.id && e.status !== "cancelled")} onClose={() => { setGuestsOf(null); void reload(); }} />}
     </div>
   );
 }
 
-function EventRow({ event, zone, currency, nowMs, onEdit, onCopy, onGuests }: { event: AdminEvent; zone: string; currency: string; nowMs: number; onEdit: () => void; onCopy: () => void; onGuests: (door: boolean) => void }) {
+function EventRow({ event, zone, currency, nowMs, onOpen, onEdit, onCopy, onGuests }: { event: AdminEvent; zone: string; currency: string; nowMs: number; onOpen: () => void; onEdit: () => void; onCopy: () => void; onGuests: (door: boolean) => void }) {
   const when = whenParts(event.start, zone);
   const state = eventState(event, nowMs);
   const sold = soldLine(event);
@@ -147,7 +152,7 @@ function EventRow({ event, zone, currency, nowMs, onEdit, onCopy, onGuests }: { 
       {event.photo && <img className="evt-photo" src={event.photo} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.hidden = true; }} />}
       <div className="evt-main">
         <div className="evt-title-line">
-          <h3 className="evt-title">{event.title}</h3>
+          <h3 className="evt-title"><button type="button" className="rp-openname" onClick={onOpen}>{event.title}</button></h3>
           <StatusBadge tone={STATE_WORDS[state].tone}>{STATE_WORDS[state].label}</StatusBadge>
         </div>
         <p className="evt-when">{when.date}, {when.time}{event.venue ? ` · ${event.venue}` : event.onlineUrl ? " · Online" : ""}</p>
@@ -181,6 +186,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
   const [refunding, setRefunding] = useState<TicketOrder | null>(null);
   const [calling, setCalling] = useState(false);
   const [moving, setMoving] = useState<TicketOrder | null>(null);
+  const [writing, setWriting] = useState<TicketOrder[] | null>(null);
   const load = () => eventsAdmin<{ orders: TicketOrder[] }>("orders", { eventId: event.id })
     .then((answer) => { setOrders(answer.orders || []); setError(""); })
     .catch((err) => setError(problemOf(err, "The guest list didn't load.")));
@@ -228,8 +234,8 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
   return (
     <Drawer open onClose={onClose} title={door ? "At the door" : "Who's coming"} description={`${event.title} · ${when.date}, ${when.time}`} size="lg"
       footerStart={held > 0 ? <DestructiveButton onClick={() => setCalling(true)}>{event.status === "cancelled" ? "Refund everyone" : "Cancel event"}</DestructiveButton> : undefined}
-      footer={<><GhostButton onClick={onClose}>Close</GhostButton>
-        <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={download} disabled={!orders?.length}>Download guest list</SecondaryButton></>}>
+      footer={<><SecondaryButton icon={<Download size={16} aria-hidden />} onClick={download} disabled={!orders?.length}>Download guest list</SecondaryButton>
+        {door ? <GhostButton onClick={onClose}>Close</GhostButton> : <PrimaryButton icon={<Send size={16} aria-hidden />} disabled={!held} onClick={() => setWriting((orders || []).filter((o) => o.status === "paid"))}>Write to everyone</PrimaryButton>}</>}>
       {error ? <ErrorState title="The guest list didn't load" description={error} onRetry={() => { void load(); }} />
         : !orders ? <LoadingState label="Reading the guest list…" />
         : orders.length === 0 ? <EmptyState inline title="No tickets sold yet" description="When someone buys a ticket, they show up here with a code for the door." />
@@ -305,8 +311,11 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
                   {order.status === "paid" && (
                     <div className="evt-guest-actions">
                       <GhostButton icon={<Mail size={16} aria-hidden />} onClick={() => { void resend(order); }} busy={sending === order.id}>Send tickets again</GhostButton>
-                      {others.length > 0 && <GhostButton icon={<ArrowRightLeft size={16} aria-hidden />} onClick={() => setMoving(order)} aria-label={`Move ${order.name || "this order"} to another event`}>Move</GhostButton>}
-                      <GhostButton icon={<Undo2 size={16} aria-hidden />} onClick={() => setRefunding(order)}>Refund</GhostButton>
+                      <GhostButton icon={<Send size={16} aria-hidden />} onClick={() => setWriting([order])} aria-label={`Write to ${order.name || order.email}`}>Write</GhostButton>
+                      <ActionMenu size="sm" label={`More for ${order.name || "this order"}`} actions={[
+                        ...(others.length > 0 ? [{ label: "Move to another event", icon: <ArrowRightLeft size={16} aria-hidden />, onSelect: () => setMoving(order) }] : []),
+                        { label: "Refund", icon: <Undo2 size={16} aria-hidden />, onSelect: () => setRefunding(order) },
+                      ]} />
                     </div>
                   )}
                 </li>
@@ -314,6 +323,7 @@ function GuestList({ event, door, zone, currency, others, onClose }: { event: Ad
             </ul>
           </>
         )}
+      {writing && <WriteGuests event={event} orders={writing} zone={zone} onClose={() => setWriting(null)} onSent={() => { void load(); }} />}
       {calling && orders && (
         <CancelEventDialog event={event} orders={orders.filter((o) => o.status === "paid")} currency={currency}
           onClose={(changed) => { setCalling(false); if (changed) { setResult(null); void load(); } }} />

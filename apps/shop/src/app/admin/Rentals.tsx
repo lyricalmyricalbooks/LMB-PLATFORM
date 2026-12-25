@@ -4,13 +4,15 @@
 // shop (both switches, Dashboard.tsx). Every read and change goes through the server (rentalsApi.ts).
 import { TileArt } from "./riso/tileArt";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Camera, Check, Copy, CreditCard, ExternalLink, Link2, PackageOpen, Pencil, Plus, Trash2, Undo2, Wrench } from "lucide-react";
+import { CalendarClock, Camera, Check, Copy, CreditCard, ExternalLink, Link2, PackageOpen, Pencil, Plus, Send, Trash2, Undo2, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Bars, Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
 import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
 import { ItemWindow } from "./RentalWindow";
+import { WritePeople } from "./WritePeople";
+import { rentalIdeas } from "./writePeople";
 import { StartWindow } from "./riso/makeWindow";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
 import { blankItem, clockText, copyItem,  FEE_REASONS, formFromItem, isLate, lengthWords, momentText, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
@@ -32,6 +34,7 @@ export function Rentals() {
   const [busy, setBusy] = useState("");
   const [confirm, confirmNode] = useConfirm();
   const [asking, setAsking] = useState<{ rental: AdminRental; kind: "fee" | "link" } | null>(null);
+  const [writing, setWriting] = useState<AdminRental | null>(null);
   const [unitsOf, setUnitsOf] = useState<RentalItem | null>(null);
 
   const reload = () => rentalsAdmin<RentalsList>("list")
@@ -55,7 +58,8 @@ export function Rentals() {
   const back = recentlyBack(data.rentals, nowMs);
   // The first item has nothing to copy, so it opens straight on the empty form.
   const startNew = () => (data.items.length ? setStarting(true) : setEditing(blankItem()));
-  const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} />;
+  const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} onWrite={() => setWriting(r)} />;
+  const late = out.find((r) => isLate(r, nowMs) && r.email);
 
   const step = async (r: AdminRental, op: "pickedUp" | "returned" | "cancel") => {
     if (op === "cancel") {
@@ -96,6 +100,7 @@ export function Rentals() {
           <p className="rp-btile-big" data-size={totals.out ? undefined : "words"}>{totals.out || "Everything is in"}</p>
           {out.length > 0 ? <TileList label="Out now, first due back">{out.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${isLate(r, nowMs) ? "was due" : "back"} ${momentText(r.endMs, data.zone)}`} />)}</TileList>
             : <p className="rp-btile-note">Mark a rental picked up and it shows here until it's back.</p>}
+          {late && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setWriting(late)}>Ask {late.name.split(" ")[0]} for it back</SecondaryButton></div>}
         </BoardTile>
         <BoardTile title="To hand out" aside={totals.coming > 3 ? `${totals.coming} in 7 days` : "Next 7 days"} tone="sky" phone>
           {next.length ? <TileList label="To hand out in the next 7 days">{next.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${momentText(r.startMs, data.zone)}`} />)}</TileList>
@@ -172,6 +177,9 @@ export function Rentals() {
 
       {confirmNode}
       {asking && <MoneyDrawer rental={asking.rental} kind={asking.kind} money={money} onClose={() => setAsking(null)} onDone={() => { setAsking(null); void reload(); }} />}
+      {writing && (() => { const lateOne = isLate(writing, nowMs); const ideas = rentalIdeas({ item: writing.itemName, status: writing.status, late: lateOne, due: momentText(writing.endMs, data.zone) });
+        return <WritePeople title={lateOne ? `Ask ${writing.name} for it back` : `Write to ${writing.name}`} names={[writing.name]} people={1} about={`${writing.itemName}, ${whenText(writing, data.zone)}`} ideas={ideas} start={lateOne ? ideas[0] : undefined}
+          send={(body) => rentalsAdmin("writeRenter", { id: writing.id, ...body })} onClose={() => setWriting(null)} />; })()}
       {unitsOf && <UnitsDrawer item={data.items.find((i) => i.id === unitsOf.id) || unitsOf} zone={data.zone} money={money} onClose={() => setUnitsOf(null)} onChanged={() => { void reload(); }} />}
       {starting && <StartWindow title="New item" description="Start from one you already rent out, or from an empty page." fresh="An empty item"
         cards={data.items.map((i) => ({ id: i.id, title: i.name, photo: i.photo || undefined, art: <TileArt name="key" />, note: `${priceLine(i, money)} · ${unitsLine(i)}` }))}
@@ -181,9 +189,9 @@ export function Rentals() {
   );
 }
 
-function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk }: {
+function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk, onWrite }: {
   r: AdminRental; zone: string; money: (m: number) => string; nowMs: number; busy: string;
-  onStep: (op: "pickedUp" | "returned" | "cancel") => void; onAsk: (kind: "fee" | "link") => void;
+  onStep: (op: "pickedUp" | "returned" | "cancel") => void; onAsk: (kind: "fee" | "link") => void; onWrite: () => void;
 }) {
   const status = statusOf(r);
   const late = isLate(r, nowMs);
@@ -212,6 +220,7 @@ function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk }: {
           {r.status === "out" && <SecondaryButton icon={<Undo2 size={16} aria-hidden />} busy={busy === `returned:${r.id}`} onClick={() => onStep("returned")}>Returned</SecondaryButton>}
           {afterPay && <ActionMenu size="sm" label={`More for ${r.name}'s rental`} actions={[
             ...(r.status === "paid" ? [{ label: "Mark returned", icon: <Undo2 size={16} aria-hidden />, onSelect: () => { if (!busy) onStep("returned"); } }] : []),
+            ...(r.email ? [{ label: late ? "Ask for it back" : "Write to them", icon: <Send size={16} aria-hidden />, onSelect: onWrite }] : []),
             ...(afterPay && r.card && (r.feeRoomMinor || 0) >= 50 ? [{ label: "Charge a fee", icon: <CreditCard size={16} aria-hidden />, onSelect: () => onAsk("fee") }] : []),
             ...(afterPay ? [{ label: "Ask for a payment", icon: <Link2 size={16} aria-hidden />, onSelect: () => onAsk("link") }] : []),
             ...(r.status === "paid" ? [{ label: "Cancel and refund", tone: "danger" as const, onSelect: () => { if (!busy) onStep("cancel"); } }] : []),

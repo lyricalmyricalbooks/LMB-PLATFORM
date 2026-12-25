@@ -18,6 +18,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const { ownerMessages, cleanMessage } = require("./ownerMessage");
 const { cleanRentalItem, rentalPrice, rentalWhen, liveSpans, freeUnit, hourChoices, dayChoices, lateFeeFor, lateLength, feeRoom, RENTAL_MESSAGES, MAX_ITEMS, MAX_SPANS, MINUTE } = require("./shared/rentalRules");
 const { waysOn } = require("./shared/waysToSell");
 const { markPagesChanged } = require("./catalogVersion");
@@ -115,6 +116,7 @@ function rentalActions({
   // Sales tax (index.js, the same as Events): async () → (amountMinor) → { taxMinor, taxLines }, or null.
   shopTax = null,
 }) {
+  const messages = ownerMessages({ db, sendEmail, emailBrand, shopName, escapeHtml, risoLayout, now });
   const items = () => db.collection("rentalItems");
   const rentals = () => db.collection("rentals");
   const calRef = (itemId) => db.collection("rentalCalendar").doc(itemId);
@@ -641,6 +643,22 @@ function rentalActions({
         const done = await cancelPaid(id, r, by, req.body?.refund !== false);
         if (done.problem) return fail(res, done.status, done.problem, done.code);
         return res.status(200).json({ ok: true, rental: adminRental(id, (await rentals().doc(id).get()).data()) });
+      }
+      if (op === "writeRenter") {
+        // The owner's own words to one renter (asking for a late thing back, a change of pick-up time): ownerMessage.js.
+        const message = cleanMessage(req.body);
+        if (message.problem) return fail(res, 400, message.problem, "message");
+        const id = String(req.body?.id || "");
+        const snap = ID.test(id) ? await rentals().doc(id).get() : null;
+        const r = snap?.exists ? snap.data() : null;
+        if (!r || !["paid", "out", "returned"].includes(r.status)) return fail(res, 404, "That rental is gone.", "not_found");
+        const about = `${r.itemName}, ${whenWords(r, zone(), french(r.locale) ? "fr-CA" : "en-CA")}`;
+        if (req.body?.test === true) {
+          if (!EMAIL.test(by)) return fail(res, 400, "There is no address to send the test to.");
+          await messages.test(by, message, about);
+          return res.status(200).json({ ok: true });
+        }
+        return res.status(200).json({ ok: true, ...(await messages.write([{ ref: rentals().doc(id), id, to: r.customer?.email, name: r.customer?.name, about, locale: r.locale, data: r }], message, { by })) });
       }
       if (op === "unitState") {
         // A unit goes out for repair, comes back, or is written off or sold. Its rentals still to come move to another

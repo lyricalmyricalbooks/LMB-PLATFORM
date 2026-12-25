@@ -417,6 +417,43 @@ describe("the owner", () => {
   });
 });
 
+describe("writing to everyone coming", () => {
+  const WORDS = { messageId: "note-0001", subject: "Where to park", body: "Use the back lane.\n\nSee <you> there." };
+  const sold = async (t, people) => {
+    for (const email of people) await t.pub({ action: "eventStart", eventId: "launch01", tickets: { free: 1 }, name: email.split("@")[0], email });
+    t.emails.length = 0;
+  };
+
+  test("one email each, once, however many orders a person has or times Send is pressed", async () => {
+    const t = setup();
+    await t.seed();
+    await sold(t, ["ada@example.com", "ben@example.com", "Ada@example.com"]);
+    const first = await t.adm({ op: "writeGuests", eventId: "launch01", ...WORDS });
+    expect(first.body).toEqual({ ok: true, sent: 2, failed: [], left: 0, people: 2 });
+    expect(t.emails.map((m) => m.to.toLowerCase()).sort()).toEqual(["ada@example.com", "ben@example.com"]);
+    expect(t.emails[0]).toMatchObject({ subject: "Where to park", kind: "owner-message" });
+    expect(t.emails[0].html).toContain("&#60;you&#62;");
+    expect(t.emails[0].html).toContain("Autumn launch");
+    expect((await t.adm({ op: "writeGuests", eventId: "launch01", ...WORDS })).body).toMatchObject({ sent: 0, left: 0 });
+    expect(t.emails).toHaveLength(2);
+    const { orders } = (await t.adm({ op: "orders", eventId: "launch01" })).body;
+    expect(orders.flatMap((o) => o.notes)).toHaveLength(2);
+    expect(orders.flatMap((o) => o.notes)[0]).toEqual({ id: "note-0001", at: expect.any(String), subject: "Where to park" });
+  });
+
+  test("a test goes to the owner alone, and a bad message or an empty event is refused in plain words", async () => {
+    const t = setup();
+    await t.seed();
+    expect((await t.adm({ op: "writeGuests", eventId: "launch01", ...WORDS })).statusCode).toBe(409);
+    await sold(t, ["ada@example.com"]);
+    expect((await t.adm({ op: "writeGuests", eventId: "launch01", ...WORDS, test: true })).body).toEqual({ ok: true });
+    expect(t.emails.map((m) => [m.to, m.subject])).toEqual([["owner@example.com", "[TEST] Where to park"]]);
+    expect((await t.adm({ op: "writeGuests", eventId: "launch01", ...WORDS, body: " " })).body.error).toBe("Write your message.");
+    expect((await t.adm({ op: "writeGuests", eventId: "nothere1", ...WORDS })).statusCode).toBe(404);
+    expect(t.emails).toHaveLength(1);
+  });
+});
+
 describe("at the door", () => {
   const two = async (t) => {
     await t.seed();

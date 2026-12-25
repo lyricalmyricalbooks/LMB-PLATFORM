@@ -33,6 +33,7 @@ const {
 const { waysOn } = require("./shared/waysToSell");
 const { markPagesChanged } = require("./catalogVersion");
 const { watchReads, worthWaiting } = require("./cardPages");
+const { ownerMessages, cleanMessage, notesOf } = require("./ownerMessage");
 const { ticketDiscountMinor, tooSmallForCard, TicketCodeProblem, NOT_FOR_TICKETS } = require("./eventDiscount");
 
 /** How long an order's places are kept while the customer pays. */
@@ -172,6 +173,7 @@ function eventActions({
   // isMember: async (req) → the signed-in, verified customer has a membership with perks }. None: everyone books.
   membersFirst = null,
 }) {
+  const messages = ownerMessages({ db, sendEmail, emailBrand, shopName, escapeHtml, risoLayout, now });
   const events = () => db.collection("events");
   const orders = () => db.collection("eventOrders");
   const placesRef = (eventId) => db.collection("eventPlaces").doc(eventId);
@@ -635,6 +637,8 @@ function eventActions({
     createdAt: o.createdAt || "", paidAt: o.paidAt || "", test: o.mode === "test",
     discount: o.discount ? { code: o.discount.code, amountMinor: o.discount.amountMinor || 0 } : null,
     refundedMinor: o.refundedMinor || 0, refundedTickets: (o.refunds || []).reduce((sum, r) => sum + (r.tickets || []).length, 0), refundedAt: o.refundedAt || "",
+    // What the owner wrote to them about this event ("Write to everyone coming").
+    notes: notesOf(o),
   });
 
   async function handleAdmin(req, res) {
@@ -692,6 +696,29 @@ function eventActions({
         const list = snap.docs.map((d) => adminOrder(d.id, d.data())).filter((o) => o.status === "paid" || o.status === "refunded")
           .sort((a, b) => Number(a.status === "refunded") - Number(b.status === "refunded") || String(b.paidAt).localeCompare(String(a.paidAt)));
         return res.status(200).json({ orders: list });
+      }
+      if (op === "writeGuests") {
+        // The owner's own words to everyone with a ticket (or the orders in `orderIds`), a few per call: ownerMessage.js.
+        const message = cleanMessage(req.body);
+        if (message.problem) return fail(res, 400, message.problem, "message");
+        const eventId = String(req.body?.eventId || "");
+        const event = ID.test(eventId) ? await readEvent(eventId) : null;
+        if (!event) return fail(res, 404, "That event is gone.", "not_found");
+        const about = (locale) => `${event.title}, ${eventWhen(event.start, zone(), french(locale) ? "fr-CA" : "en-CA")}`;
+        if (req.body?.test === true) {
+          if (!EMAIL.test(by)) return fail(res, 400, "There is no address to send the test to.");
+          await messages.test(by, message, about("en"));
+          return res.status(200).json({ ok: true });
+        }
+        const only = Array.isArray(req.body?.orderIds) ? new Set(req.body.orderIds.map(String)) : null;
+        const snap = await orders().where("eventId", "==", eventId).limit(1000).get();
+        const rows = snap.docs.filter((d) => d.data().status === "paid" && (!only || only.has(d.id))).map((d) => {
+          const o = d.data();
+          return { ref: orders().doc(d.id), id: d.id, to: o.customer?.email, name: o.customer?.name, about: about(o.locale), locale: o.locale, data: o };
+        });
+        if (!rows.length) return fail(res, 409, "Nobody has a ticket for this event yet.", "nobody");
+        const answer = await messages.write(rows, message, { by, skip: Array.isArray(req.body?.skip) ? req.body.skip.slice(0, 1000) : [] });
+        return res.status(200).json({ ok: true, ...answer });
       }
       if (op === "resendTickets") {
         const id = String(req.body?.orderId || "");

@@ -469,6 +469,22 @@ describe("the owner", () => {
     expect((await t.db.collection("settings").doc("website").get()).exists).toBe(false);
   });
 
+  test("the owner writes to the people of a day, one email each and never twice; cancelled bookings are left out", async () => {
+    const t = setup();
+    await t.seed();
+    const one = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-20", "10:00"), name: "Ada", email: "ada@example.com" });
+    const two = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-20", "14:00"), name: "Ben", email: "ben@example.com" });
+    const off = await t.adm({ op: "create", serviceId: "visit", start: at("2026-11-20", "16:00"), name: "Cleo", email: "cleo@example.com" });
+    await t.adm({ op: "cancel", id: off.body.id });
+    t.emails.length = 0;
+    const words = { op: "writePeople", ids: [one, two, off].map((r) => r.body.id), messageId: "note-0001", subject: "Running late", body: "About ten minutes." };
+    expect((await t.adm(words)).body).toMatchObject({ ok: true, sent: 2, failed: [], left: 0 });
+    expect((await t.adm(words)).body).toMatchObject({ sent: 0, left: 0 });
+    expect(t.emails.map((m) => m.to).sort()).toEqual(["ada@example.com", "ben@example.com"]);
+    expect((await t.adm({ ...words, ids: [off.body.id] })).statusCode).toBe(409);
+    expect((await t.adm({ ...words, subject: "" })).statusCode).toBe(400);
+  });
+
   test("books a customer in outside the hours, cancels with a refund choice, and marks a no-show", async () => {
     const t = setup();
     await t.seed();
