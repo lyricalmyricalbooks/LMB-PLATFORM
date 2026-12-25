@@ -28,8 +28,8 @@
 /* One answer, one card (tiles.css): its top in a colour, then what it rests on, then what can be done. */
 .hp-card { width: 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0 0 24px; box-sizing: border-box; border-radius: 28px; background: var(--rp-surface); overflow: hidden; font-size: 15px; container-type: inline-size; }
 /* Only its top to show: the colour fills the card. */
-.hp-card:not(:has(> :not(.hb-lead, .hp-acts:empty))) { padding-bottom: 0; }
-.hp-card:not(:has(> :not(.hb-lead, .hp-acts:empty))) > [data-tone="white"] { padding-bottom: 26px; }
+.hp-card:is(:has(> .hb-lead:last-child), :has(> .hb-lead + .hp-acts:empty:last-child)) { padding-bottom: 0; }
+.hp-card:is(:has(> .hb-lead:last-child), :has(> .hb-lead + .hp-acts:empty:last-child)) > [data-tone="white"] { padding-bottom: 26px; }
 .rp .hp-card > :is(.rp-hint, .hp-check, .hp-error, .rp-field, .sh-same, .hp-file-next, .rp-ask-skipped) { margin: 12px var(--hb-pad) 0; }
 .rp .hp-card .rp-hint { font-size: 14px; }
 .rp .hp-card > .hp-draft { width: auto; margin: 16px var(--hb-pad) 0; }
