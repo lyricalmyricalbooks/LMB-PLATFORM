@@ -58,3 +58,7 @@
   .rp .rr-pin i { width: 34px; height: 34px; } .rp .rr-pin em { opacity: 0; }
 }
 .rr-ask { scroll-margin-top: 88px; }
+
+/* A saved note, reopened: what the shop took from then on. */
+.rp:not(.studio-editor) .rr-did { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .rr-did > h3 { margin: 0 0 -8px; font: 600 18px/1.3 var(--rp-font-body); letter-spacing: -.02em; text-transform: none; }

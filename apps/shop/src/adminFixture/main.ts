@@ -3110,7 +3110,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getAllBooks = async () => products;
   api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const visits = api.getDailyAnalyticsBetween;
-  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
+  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: r.visits % 5 === 0 ? { teapot: 1 } : {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
   api.giftCardAdmin = async (op: string, body: any) => (op === "issue" ? { id: "gc-new", code: "ABCD-EFGH-JKMN-PQRS", last4: "PQRS" } : op === "adjust" ? { ok: true, balanceMinor: 2500, appliedMinor: body.deltaMinor } : { ok: true });
@@ -3162,7 +3162,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getSettings = async () => ({ ...structuredClone(filled), ...(await read()) });
   if (!new URLSearchParams(location.search).get("ship")) api.getShippingProfiles = async () => structuredClone(busy.BUSY_PROFILES);
   api.getStripeWebhookStatus = async () => ({ ok: true });
-  api.stripeWebhookHealth = async () => ({ ok: true, mode: "test", found: true, enabled: true, wrongUrl: null, missingEvents: [], savedSecret: true, hasSecret: true, lastReceivedAt: new Date().toISOString(), lastEventType: "checkout.session.completed" });
+  api.stripeWebhookHealth = async () => ({ ok: true, mode: "test", found: true, enabled: true, wrongUrl: null, missingEvents: [], savedSecret: true, actions: [], lastReceivedAt: new Date().toISOString(), lastEventType: "checkout.session.completed" });
   let asked = [...busy.BUSY_PRIVACY];
   api.listPrivacyRequests = async () => asked;
   api.closePrivacyRequest = async (id: string) => { asked = asked.map((r) => (r.id === id ? { ...r, status: "closed" } : r)); };

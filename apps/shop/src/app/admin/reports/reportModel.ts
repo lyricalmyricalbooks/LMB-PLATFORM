@@ -86,7 +86,9 @@ const discountOf = (o: Order): [string, string] | null => {
   return num(o.discount) > 0 ? ["other", "Other money off"] : null;
 };
 
-export function answerReport(q: Question, orders: Order[], books: Book[], now = Date.now()): ReportAnswer {
+type Group = { label: string; sales: number; items: number; orders: Set<Order> };
+/** The paid orders a question is about, split into its rows. */
+function split(q: Question, orders: Order[], books: Book[], now: number): { groups: Map<string, Group>; all: Omit<Group, "label"> } {
   const range = resolveRange(q.period, { now });
   const paid = orders.filter((o) => isRealPaidOrder(o) && !isOwnOrder(o as any));
   const inside: Order[] = [], before = new Set<string>();
@@ -98,7 +100,7 @@ export function answerReport(q: Question, orders: Order[], books: Book[], now = 
   const current = q.who === "everyone" ? inside : inside.filter((o) => { const e = emailOf(o); return !!e && before.has(e) === (q.who === "back"); });
 
   const byId = new Map(books.map((b) => [String(b.id), b]));
-  const groups = new Map<string, { label: string; sales: number; items: number; orders: Set<Order> }>();
+  const groups = new Map<string, Group>();
   const all = { sales: 0, items: 0, orders: new Set<Order>() };
   if (isTime(q.by)) for (const day of daysOf(range)) { const key = bucketKey(day, q.by); if (!groups.has(key)) groups.set(key, { label: bucketWords(key, q.by), sales: 0, items: 0, orders: new Set() }); }
 
@@ -118,6 +120,16 @@ export function answerReport(q: Question, orders: Order[], books: Book[], now = 
       }
     }
   }
+  return { groups, all };
+}
+
+/** The orders behind one row of an answer, newest first. */
+export function ordersBehind(q: Question, key: string, orders: Order[], books: Book[], now = Date.now()): Order[] {
+  return [...(split(q, orders, books, now).groups.get(key)?.orders || [])].sort((a, b) => (orderDay(a.createdAt) < orderDay(b.createdAt) ? 1 : -1));
+}
+
+export function answerReport(q: Question, orders: Order[], books: Book[], now = Date.now()): ReportAnswer {
+  const { groups, all } = split(q, orders, books, now);
   const valueOf = (g: { sales: number; items: number; orders: Set<Order> }) => q.measure === "sales" ? g.sales : q.measure === "orders" ? g.orders.size : q.measure === "items" ? g.items : g.orders.size ? g.sales / g.orders.size : 0;
   const rows = [...groups].map(([key, g]) => ({ key, label: g.label, value: Math.round(valueOf(g) * 100) / 100 }));
   // Days and months read newest first; everything else, biggest first.

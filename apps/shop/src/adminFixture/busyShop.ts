@@ -78,7 +78,7 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
   const o: any = {
     id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, 9 + (i % 9)), paidAt: state === "unpaid" ? null : at(ago, 9 + (i % 9)),
     status: state === "unpaid" ? "pending" : sent ? "shipped" : "paid", paymentStatus: state === "unpaid" ? "pending" : state === "refunded" ? "refunded" : "paid",
-    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, referralSource: ["direct", "instagram", "direct", "google com", "instagram", "newsletter"][i % 6], trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
     activity: state === "unpaid" ? [] : [
       { type: "event", message: "Paid by card", createdAt: at(ago, 9 + (i % 9)) },
       ...(sent ? [{ type: "event", message: "Packed", createdAt: at(Math.max(0, ago - 1), 10) }, { type: "event", message: "Handed to the carrier, tracking emailed", createdAt: at(Math.max(0, ago - 1), 15) }] : state === "label" ? [{ type: "event", message: "Packed", createdAt: at(1) }, { type: "note", message: "Asked for no plastic, used paper tape.", createdAt: at(1, 16) }] : []),

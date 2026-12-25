@@ -11,8 +11,11 @@ import { moneyFigure as money } from "../overview/OverviewParts";
 import { resolveRange, type Preset } from "../overview/overviewRange";
 import { ActionMenu, Dialog, LoadingState, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { Chips } from "../riso/popup";
-import { dayTakings, effectWords, NOTE_KINDS, noteDates, noteEffect, pinsFor, type DayNote, type NoteKind } from "./dayNotes";
+import { dayTakings, effectWords, NOTE_KINDS, noteDates, noteEffect, pinsFor, type NoteEffect, type DayNote, type NoteKind } from "./dayNotes";
 import { reportsStore } from "./reportsStore";
+import { orderFigures, ordersBetween } from "../analytics/figureStory";
+import { OrderParts } from "../analytics/FigureStory";
+import { Facts } from "../riso/story";
 import "./reports.css";
 
 const LOOK: Record<NoteKind, [LucideIcon, "mint" | "sky" | "apricot"]> = { newsletter: [Mail, "mint"], offer: [Tag, "apricot"], post: [Megaphone, "mint"], event: [Store, "apricot"], closed: [DoorClosed, "sky"], other: [Flag, "sky"] };
@@ -50,7 +53,7 @@ export function NotesTab({ orders }: { orders: Order[] | null }) {
             : (all ? newest : newest.slice(0, SHOWN)).map((n) => <Note key={n.id} note={n} takings={takings} today={today} onOpen={() => setEditing(n)} />)}
       {newest.length > SHOWN && <SecondaryButton className="rr-more" data-phone="" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${newest.length} notes`}</SecondaryButton>}
       </div>
-      {editing && <NoteWindow key={editing.id || "new"} note={editing} busy={busy} onClose={() => setEditing(null)}
+      {editing && <NoteWindow key={editing.id || "new"} note={editing} orders={orders} effect={editing.id ? noteEffect(editing, takings, today) : null} busy={busy} onClose={() => setEditing(null)}
         onDelete={() => void keep((was) => was.filter((n) => n.id !== editing.id), "Note deleted")}
         onSave={(note) => void keep((was) => (note.id ? was.map((n) => (n.id === note.id ? note : n)) : [{ ...note, id: `n${Date.now().toString(36)}` }, ...was]), note.id ? "Note saved" : "Note added")} />}
     </>
@@ -101,7 +104,7 @@ function Chart({ takings, notes, span, onSpan, onOpen, onAdd }: { takings: Map<s
   );
 }
 
-function NoteWindow({ note, busy, onClose, onSave, onDelete }: { note: DayNote; busy: boolean; onClose: () => void; onSave: (n: DayNote) => void; onDelete: () => void }) {
+function NoteWindow({ note, orders, effect, busy, onClose, onSave, onDelete }: { note: DayNote; orders: Order[]; effect: NoteEffect | null; busy: boolean; onClose: () => void; onSave: (n: DayNote) => void; onDelete: () => void }) {
   const [draft, setDraft] = useState(note);
   const [long, setLong] = useState(!!note.until);
   const wrong = long && !!draft.until && draft.until < draft.day;
@@ -110,6 +113,7 @@ function NoteWindow({ note, busy, onClose, onSave, onDelete }: { note: DayNote; 
   const pick = (kind: NoteKind) => setDraft((was) => ({ ...was, kind, title: !was.title || NOTE_KINDS.some((k) => k.title === was.title) ? NOTE_KINDS.find((k) => k.id === kind)?.title ?? "" : was.title }));
   const save = () => { if (ready) onSave({ id: draft.id, kind: draft.kind, title: draft.title.trim(), day: draft.day, ...(long && draft.until && draft.until > draft.day ? { until: draft.until } : {}) }); };
   const [Icon, tone] = LOOK[draft.kind];
+  const figures = useMemo(() => (effect ? orderFigures(ordersBetween(orders, note.day, effect.days), orders) : null), [effect, orders, note.day]);
   return (
     <Dialog open size="md" onClose={onClose} unsaved={draft.kind !== note.kind} title={note.id ? "Change this note" : "Add a note"} mark={{ icon: <Icon size={22} aria-hidden />, tone }}
       footerStart={note.id ? <SecondaryButton disabled={busy} onClick={onDelete}>Delete</SecondaryButton> : undefined}
@@ -123,6 +127,11 @@ function NoteWindow({ note, busy, onClose, onSave, onDelete }: { note: DayNote; 
           {long && <TextField type="date" label="Last day" min={draft.day} value={draft.until || ""} error={wrong ? "This is before the first day" : undefined} onChange={(e) => setDraft({ ...draft, until: e.target.value })} />}
         </div>
       </form>
+      {effect && figures && <div className="rp-story rr-did">
+        <h3>What it did</h3>
+        <Facts facts={[{ label: effect.days === 1 ? "That day" : `Those ${effect.days} days`, value: money(effect.took), note: `${figures.orders.length} ${figures.orders.length === 1 ? "order" : "orders"}` }, { label: effect.days === 1 ? "The day before" : `The ${effect.days} days before`, value: money(effect.before) }]} />
+        <OrderParts figures={figures} none="Nobody bought in that time." />
+      </div>}
     </Dialog>
   );
 }

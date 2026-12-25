@@ -2,7 +2,7 @@
 // answer beside it, and the ones they saved. The working out is reportModel.ts; approved design 24 December 2026.
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Download, Star } from "lucide-react";
+import { Download, PenLine, Star, UserRound } from "lucide-react";
 import { SHOP_CURRENCY } from "../moneySign";
 import { plainError } from "../plainError";
 import { usePhotoFinder } from "../productPhotos";
@@ -12,8 +12,10 @@ import { money, moneyFigure } from "../overview/OverviewParts";
 import { Initials, Photo } from "../riso/board";
 import { ActionMenu, ConfirmDialog, Dialog, LoadingState, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { MoreMenu } from "../riso/calm";
-import { answerReport, BYS, FIRST, MEASURES, PERIODS, READY_MADE, reportCsv, reportLine, reportTitle, sameQuestion, showValue, suggestedName, WHOS, wordsOf, type Question, type SavedReport } from "./reportModel";
+import { answerReport, ordersBehind, BYS, FIRST, MEASURES, PERIODS, READY_MADE, reportCsv, reportLine, reportTitle, sameQuestion, showValue, suggestedName, WHOS, wordsOf, type Question, type ReportRow, type SavedReport } from "./reportModel";
 import { reportsStore } from "./reportsStore";
+import { orderFigures } from "../analytics/figureStory";
+import { FigureStory, orderFacts, OrderParts } from "../analytics/FigureStory";
 import "./reports.css";
 
 const SHOWN = 8;
@@ -32,6 +34,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
   const [naming, setNaming] = useState<{ id?: string; name: string } | null>(null);
   const [removing, setRemoving] = useState<SavedReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState<ReportRow | null>(null);
   const ask = useRef<HTMLElement>(null);
 
   const load = () => { setFailed(false); reportsStore.loadReports().then(setSaved, () => setFailed(true)); };
@@ -83,7 +86,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
           <ol>{rows.map((r) => (
             <li key={r.key}>
               {q.by === "product" ? <Photo src={photo({ id: r.key, title: r.label })} name={r.label} size={54} /> : q.by === "customer" ? <Initials name={r.label} size={54} /> : null}
-              <div><p><strong>{r.label}</strong><b>{showValue(q.measure, r.value, money)}</b></p><i aria-hidden="true"><u style={{ width: `${r.width}%` }} /></i></div>
+              <div><p><strong>{r.value > 0 ? <button type="button" className="rp-openname" onClick={() => setSeen(r)}>{r.label}</button> : r.label}</strong><b>{showValue(q.measure, r.value, money)}</b></p><i aria-hidden="true"><u style={{ width: `${r.width}%` }} /></i></div>
             </li>
           ))}</ol>
           {answer.rows.length > SHOWN && <SecondaryButton onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${answer.rows.length}`}</SecondaryButton>}
@@ -103,6 +106,7 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
       </section>
 
       </div>
+      {seen && <RowStory row={seen} q={q} orders={orders} books={books} onClose={() => setSeen(null)} />}
       {naming && <Dialog open size="sm" onClose={() => setNaming(null)} title={naming.id ? "Rename this report" : "Save this report"} mark={{ icon: <Star size={22} aria-hidden />, tone: "mint" }}
         footer={<><SecondaryButton onClick={() => setNaming(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy || !naming.name.trim()} onClick={save}>{busy ? "Saving…" : "Save"}</PrimaryButton></>}>
         <form onSubmit={(e) => { e.preventDefault(); save(); }}><TextField label="Name" hint="It works out fresh figures each time you open it." maxLength={80} value={naming.name} onChange={(e) => setNaming({ ...naming, name: e.target.value })} /></form>
@@ -110,5 +114,22 @@ export function ReportsTab({ orders, books, onDownload }: { orders: Order[] | nu
       <ConfirmDialog open={!!removing} title="Delete this report?" message={`${removing?.name ?? ""} leaves your list. Your orders stay as they are.`} onCancel={() => setRemoving(null)}
         onConfirm={() => { const id = removing?.id; void keep((was) => was.filter((r) => r.id !== id), "Deleted"); }} />
     </>
+  );
+}
+
+/** The orders behind one row of the answer. */
+function RowStory({ row, q, orders, books, onClose }: { row: ReportRow; q: Question; orders: Order[]; books: Book[]; onClose: () => void }) {
+  const w = useShopWords();
+  const figures = useMemo(() => orderFigures(ordersBehind(q, row.key, orders, books), orders), [q, row.key, orders, books]);
+  const [sold, ...rest] = orderFacts(figures);
+  // The row's own figure leads; what the whole orders took can be more, when they held other things too.
+  const own = { label: MEASURES.find((m) => m.id === q.measure)?.title ?? "", value: q.measure === "sales" || q.measure === "average" ? money(row.value) : row.value.toLocaleString("en-CA"), note: q.measure === "orders" ? undefined : sold?.note };
+  return (
+    <FigureStory title={row.label} description={w(`${reportTitle(q)}, ${wordsOf(PERIODS, q.period)}`)} onClose={onClose}
+      facts={[own, ...(sold ? [{ ...sold, label: "Whole orders", note: "with tax and delivery" }] : []), ...(q.by === "customer" ? [] : rest.slice(1))]}
+      steps={q.by === "product" && books.some((b) => String(b.id) === row.key) ? [{ key: "open", icon: <PenLine size={20} aria-hidden />, title: "Open it", note: "Photos, words and price", onClick: () => { window.location.hash = `#catalog/book/${encodeURIComponent(row.key)}`; } }]
+        : q.by === "customer" && row.key ? [{ key: "person", icon: <UserRound size={20} aria-hidden />, title: "Open their page", note: "Everything they've bought", onClick: () => { window.location.hash = `#customers?q=${encodeURIComponent(row.key)}`; } }] : []}>
+      <OrderParts figures={figures} bought={q.by !== "product"} />
+    </FigureStory>
   );
 }
