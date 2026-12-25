@@ -14,18 +14,23 @@ export const featuresData = {
 };
 
 /** The pages that stay for what was already sold, while nobody new can start. */
-const KEPT_PAGES: Partial<Record<string, string[]>> = { giftcards: ["giftCards"], repeats: ["repeats"], bookings: ["bookings"], classes: ["classes"], events: ["events"], giving: ["giving"], memberships: ["memberships"], rentals: ["rentals"] };
+const KEPT_PAGES: Partial<Record<string, string[]>> = { giftcards: ["giftCards"], repeats: ["repeats"], bookings: ["bookings"], classes: ["classes"], events: ["events"], giving: ["giving"], memberships: ["memberships"], rentals: ["rentals"], ads: ["ads"] };
 
 export type AdminFeatures = { off: FeatureId[]; closed: string[]; hidden: ReadonlySet<string>; paused: ReadonlySet<string> };
 
+/** What the admin itself can see is still running, for `running` below (an ad: its records are the platform's, not the shop's). */
+export const RUNNING_ADS: readonly FeatureId[] = ["ads"];
+export const NONE_RUNNING: readonly FeatureId[] = [];
+
 /** From platform/features: the ids that are off, the pages that go, and the ones kept with a "nobody new" line. */
-export function readAdminFeatures(platform: any): AdminFeatures {
-  const { off, kept, closed } = adminFeatures(platform);
+export function readAdminFeatures(platform: any, running: readonly FeatureId[] = NONE_RUNNING): AdminFeatures {
+  const { off, closed, ...was } = adminFeatures(platform);
+  const kept = [...was.kept, ...running.filter((id) => off.includes(id) && !was.kept.includes(id))];
   return { off, closed, hidden: new Set(pagesOff({ off, kept })), paused: new Set([...kept, ...closed].flatMap((id) => KEPT_PAGES[id] || [])) };
 }
 
-export function useAdminFeatures(enabled = true): AdminFeatures {
+export function useAdminFeatures(enabled = true, running: readonly FeatureId[] = NONE_RUNNING): AdminFeatures {
   const [platform, setPlatform] = useState<any>(null);
   useEffect(() => (enabled ? featuresData.watch(setPlatform) : undefined), [enabled]);
-  return useMemo(() => readAdminFeatures(platform), [platform]);
+  return useMemo(() => readAdminFeatures(platform, running), [platform, running]);
 }

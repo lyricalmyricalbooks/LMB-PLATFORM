@@ -148,6 +148,24 @@ export async function seedRoom(world) {
   await world.socialConnections.set("lantern-zines", "pinterest", { sealed, accountName: "lanternzines", places: [{ id: "board:1" }], connectedAt: at, problem: "lost", lostAt: at, lostDetail: "Pinterest said the sign-in was taken back" });
   await world.registry.recordEvent("kestrel", { id: "walk-social-failed", kind: "social.failed", network: "meta", detail: "Instagram turned down the photo: it's smaller than 320 pixels wide.", at });
 
+  // The ads they run (services/ads): Kestrel has two, and Lantern Zines' stopped being readable with its connection.
+  const day = (n) => daysAgo(n).slice(0, 10);
+  const anAd = (more) => ({ products: [{ id: "p1", title: "A book", itemIds: ["p1"] }], words: "", audience: "looking", country: "CA", currency: "CAD", timeZone: "America/Halifax", daily: 10, open: true, mustPause: false, problem: null, createdAt: daysAgo(9), start: day(9), end: day(-5), figuresAt: at, ...more });
+  world.adRecords.push(
+    anAd({ shopId: "kestrel", adId: "walkwinterads", place: "google", name: "Winter picks", status: "on", total: 140, days: { [day(3)]: { spent: 9.8, clicks: 21, shown: 830 }, [day(2)]: { spent: 10, clicks: 24, shown: 910 } } }),
+    anAd({ shopId: "kestrel", adId: "walkgiftsads", place: "pinterest", name: "Gifts under 40", status: "paused", pausedBy: "soldout", audience: "new", total: 70, days: { [day(4)]: { spent: 12.4, clicks: 9, shown: 1240 } } }),
+    anAd({ shopId: "lantern-zines", adId: "walklanternads", place: "pinterest", name: "New arrivals", status: "on", problem: "lost", audience: "new", total: 56, days: { [day(5)]: { spent: 7.5, clicks: 6, shown: 700 } } }),
+  );
+
+  // What Kestrel lists on eBay (one listing eBay turned down) and on Amazon.
+  await world.socialConnections.set("kestrel", "ebay", { sealed, accountName: "kestrel-books", places: [], connectedAt: at });
+  const listed = (productId, title, more = {}) => ({ shopId: "kestrel", place: "ebay", productId, title, state: "on", lines: [{ variantId: "", price: 24, quantity: 6 }], ...more });
+  world.marketRecords.listings.push(listed("p1", "Birdsong"), listed("p2", "Salt and Harbour"), listed("p3", "Tide tables tote bag", { state: "failed", problem: "eBay said: The item specific Colour is missing." }));
+  world.marketRecords.notes.push({ shopId: "kestrel", place: "ebay", readAt: at, orderAt: daysAgo(2) });
+  await world.socialConnections.set("kestrel", "amazon", { sealed, accountName: "Kestrel Books", places: [], connectedAt: at });
+  world.marketRecords.listings.push({ ...listed("p1", "Birdsong"), place: "amazon" }, { ...listed("p2", "Salt and Harbour"), place: "amazon" });
+  world.marketRecords.notes.push({ shopId: "kestrel", place: "amazon", readAt: at, orderAt: daysAgo(4) });
+
   // Account recovery: one to check.
   await world.recovery.ask(person("uid-kit-new", "kit.kestrel@example.com", "Kit Kestrel"), {
     oldEmail: "kit@example.com",

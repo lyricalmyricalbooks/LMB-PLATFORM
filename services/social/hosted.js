@@ -73,10 +73,10 @@ export function socialEnv(env = {}) {
   return { ...env, SOCIAL_REDIRECT_BASE: redirect };
 }
 
-export function hostedSocial({ env = {}, fetch, platform, registry, auditLog, now = () => Date.now(), log = console.error }) {
+export function hostedSocial({ env = {}, fetch, platform, registry, auditLog, beforeDisconnect = null, now = () => Date.now(), log = console.error }) {
   let service;
   try {
-    service = createSocialFromEnv({ env: socialEnv(env), fetch, registry, auditLog, ...socialStores(platform), now });
+    service = createSocialFromEnv({ env: socialEnv(env), fetch, registry, auditLog, ...socialStores(platform), beforeDisconnect, now });
   } catch (error) {
     log(`Social channels are off: ${error.message}`);
     return null;

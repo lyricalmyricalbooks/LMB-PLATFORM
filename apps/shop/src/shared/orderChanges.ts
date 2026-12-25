@@ -3,6 +3,7 @@
 // server (functions/orderRequests.js, functions/orderAddress.js), which is the one that decides.
 import { addressMissing } from "./addressRules";
 import { isPhysicalItem } from "./localFulfillment";
+import { isMarketplaceOrder } from "./marketplaceSale";
 
 /** Why something is coming back. "other" needs a few words. */
 export const RETURN_REASONS = ["damaged", "wrong_item", "not_expected", "wrong_size", "changed_mind", "other"] as const;
@@ -48,7 +49,7 @@ export type AddressProblem = "not_found" | "off" | "closed" | "not_paid" | "alre
 export function addressChangeProblem(order: any, { allowed = true, operations = null }: { allowed?: boolean; operations?: any } = {}): AddressProblem | null {
   if (!order) return "not_found";
   if (!allowed) return "off";
-  if (order.source === "import" || order.shipsWith) return "closed";
+  if (order.source === "import" || isMarketplaceOrder(order) || order.shipsWith) return "closed";
   const status = String(order.status || "").toLowerCase();
   const payment = String(order.paymentStatus || "").toLowerCase();
   const fulfillment = String(order.fulfillmentStatus || "").toLowerCase();

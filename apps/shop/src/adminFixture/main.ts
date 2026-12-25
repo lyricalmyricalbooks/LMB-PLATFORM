@@ -3152,6 +3152,20 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
   api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
 }
 
+// Marketing › Ads (`?page=ads`, `ads/new`) and the "Make an ad" buttons on Channels (sampleAds.ts, `?ads=...`).
+{
+  const query = new URLSearchParams(location.search);
+  const { sampleAds, SAMPLE_AD_ORDERS } = await import("./sampleAds");
+  const api = adminApi as any;
+  api.marketplaces = async () => ({ enabled: false, places: [], listings: [] });
+  api.ads = sampleAds(query.get("ads") || (query.get("page") || "").match(/^(ads|channels)/) ? query.get("ads") || "" : "off");
+  if (/^ads/.test(query.get("page") || "") && !query.get("ads")) {
+    const from = Object.entries(SAMPLE_AD_ORDERS).flatMap(([ad, n]) => Array.from({ length: n }, () => ad));
+    const listed = api.getFulfillmentOrders;
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (i % 2 && from[(i - 1) / 2] ? { ...o, acquisition: JSON.stringify({ source: "google", medium: "ad", campaign: `ad-${from[(i - 1) / 2]}`, landingPage: "/", firstSeenAt: o.createdAt }) } : o));
+  }
+}
+
 // Marketing › Channels (`?page=channels`, `channels/google`): a shop selling from four places, two products to fix and
 // Reddit added by hand (`?channels=new`: nothing connected, added or sold yet). Changes stay in memory.
 if ((new URLSearchParams(location.search).get("page") || "").startsWith("channels") && new URLSearchParams(location.search).get("busy")) {
@@ -3165,9 +3179,24 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, sources: { direct: r.visits } }));
   } else {
-    const from = ["google", "instagram", "", "pinterest", "google", "reddit", "instagram", ""];
+    const from = ["google", "instagram", "ebay", "pinterest", "google", "reddit", "instagram", ""];
     const listed = api.getFulfillmentOrders;
-    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8] } : o));
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8], ...(from[i % 8] === "ebay" ? { source: "ebay", paymentMethod: "eBay", marketplace: { place: "ebay", orderId: "12-34567-89012", lines: [] } } : {}) } : o));
+    const ebay = new URLSearchParams(location.search).get("ebay") || "";
+    const amazon = new URLSearchParams(location.search).get("amazon") || "";
+    const channels = api.social;
+    api.social = async (step: string, ...rest: any[]) => {
+      const found = await channels(step, ...rest);
+      return step === "status" ? { ...found, networks: [...found.networks, { network: "ebay", name: "eBay", available: true, connected: ebay !== "off" && ebay !== "lost", problem: ebay === "lost" ? "lost" : null, accountName: "examplepress", places: [], catalog: null, canSendCatalog: false, canPost: false },
+        { network: "amazon", name: "Amazon", available: true, connected: amazon !== "off" && amazon !== "lost", problem: amazon === "lost" ? "lost" : null, accountName: "Example Press", places: [], catalog: null, canSendCatalog: false, canPost: false }] } : found;
+    };
+    const { sampleMarket, sampleAmazon } = await import("./sampleMarket");
+    const atEbay = sampleMarket(ebay, () => api.getAllBooks()), atAmazon = sampleAmazon(amazon, () => api.getAllBooks());
+    api.marketplaces = async (step: string, args: any = {}) => {
+      if (step !== "status") return (args.place === "amazon" ? atAmazon : atEbay)(step, args);
+      const both: any = await atEbay(step), more: any = await atAmazon(step);
+      return { ...both, places: [...both.places, more.place], listings: [...both.listings, ...more.listings] };
+    };
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
     const books = api.getAllBooks;

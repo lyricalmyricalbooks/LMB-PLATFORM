@@ -56,3 +56,9 @@ test("one shop that can't be read is named, not fatal; read again after ten minu
   assert.equal(reads, 2);
   await assert.rejects(desk.all({ ...ADMIN, email: "x@example.com" }), /platform admins only/);
 });
+
+test("ads that haven't ended are counted from the platform's own ad records", async () => {
+  const adsOf = async (shopId) => (shopId === "moth" ? [{ status: "on" }, { status: "paused" }, { status: "ended", stillRunning: true }, { status: "ended", stillRunning: false }] : []);
+  assert.deepEqual(await shopUse(row, { shopData: data({}), adsOf, today: NOW.toISOString() }), { used: ["ads"], counts: { ads: 3 } });
+  assert.deepEqual(await shopUse({ ...row, shopId: "fern" }, { shopData: data({}), adsOf, today: NOW.toISOString() }), { used: [], counts: {} });
+});

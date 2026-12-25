@@ -60,7 +60,8 @@ export const FEATURE_GROUPS = Object.freeze([
     f("welcome", "Welcome offer", "Something off the first order.", "gift", "Codes already sent still work until they run out.", { needs: "newsletter" }),
     f("campaign", "Campaign links", "A QR code for each poster or parcel.", "link", "Codes already printed still open the shop."),
     f("social", "Social posts", "Post a product now or later.", "image", "Posts waiting to go out are held."),
-    f("channels", "Sales channels", "Google, Instagram, Pinterest and TikTok.", "chart", "Products already listed there stay listed. The page to add more goes."),
+    f("ads", "Ads", "Advertise products on the places they connect.", "target", "Ads already running keep going until the shop ends them.", { keeps: true }),
+    f("channels", "Sales channels", "Google, Instagram, eBay, Amazon and more.", "chart", "Products already listed there stay listed, and orders from there still arrive. The page to add more goes."),
     f("searchcheck", "Search check", "What Google sees, and what is missing.", "search"),
   ] },
   { name: "Stock and money", tint: "mint", features: [

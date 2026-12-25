@@ -21,7 +21,7 @@ const kindsOf = (b: any): string[] => (Array.isArray(b?.categories) ? b.categori
 export function ProductPicks({ books, inIt, note, onPick, where, tick, locked, onMany }: {
   books: any[]; /** How many are in it so far, by product id. */ inIt: (id: string) => number; note?: (book: any) => ReactNode; onPick: (book: any) => void;
   /** Said after the count: "in this order". */ where: string; /** Picked or not, instead of how many: a press takes it out again. */ tick?: boolean;
-  /** Already there, so it can't be picked here. */ locked?: (id: string) => boolean; /** Offers every product found in one press. */ onMany?: (books: any[], on: boolean) => void;
+  /** Can't be picked here: true when it is already there, or the words that say why. */ locked?: (id: string) => boolean | string; /** Offers every product found in one press. */ onMany?: (books: any[], on: boolean) => void;
 }) {
   const w = useShopWords();
   const [find, setFind] = useState("");
@@ -47,13 +47,13 @@ export function ProductPicks({ books, inIt, note, onPick, where, tick, locked, o
       {found.length ? (
         <ul className="rp-pop-picks" aria-label={typed ? "Found" : w("Products")}>
           {found.map((b) => {
-            const n = inIt(b.id); const there = !!locked?.(b.id); const name = b.title || "No name yet";
+            const n = inIt(b.id); const lock = locked?.(b.id); const why = typeof lock === "string" ? lock : ""; const there = lock === true; const name = b.title || "No name yet";
             return (
-              <li key={b.id}><button type="button" aria-pressed={n > 0 || there} disabled={there} onClick={() => pick(b)}
-                aria-label={there ? `${name}, already ${where}` : tick ? name : `Add ${name}${n ? `, ${n} ${where}` : ""}`}>
+              <li key={b.id}><button type="button" aria-pressed={n > 0 || there} disabled={!!lock} onClick={() => pick(b)}
+                aria-label={why ? `${name}, ${why}` : there ? `${name}, already ${where}` : tick ? name : `Add ${name}${n ? `, ${n} ${where}` : ""}`}>
                 <Photo src={productPhoto(b)} name={String(name)} />
                 <span>{name}</span>
-                {there ? <small>Already {where}</small> : note && <small>{note(b)}</small>}
+                {why ? <small>{why}</small> : there ? <small>Already {where}</small> : note && <small>{note(b)}</small>}
                 {(n > 0 || there) && <b aria-hidden="true">{tick || there ? <Check size={14} strokeWidth={3} /> : n}</b>}
               </button></li>
             );

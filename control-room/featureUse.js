@@ -46,7 +46,7 @@ async function stockroomUse(stockroomData, shopId) {
 }
 
 /** One shop: the features it uses, and how many people each one has running. */
-export async function shopUse(row, { shopData, stockroomData = null, installs = null, helperOn = null, today }) {
+export async function shopUse(row, { shopData, stockroomData = null, installs = null, helperOn = null, adsOf = null, today }) {
   const id = row.shopId;
   const one = async (collection, where) => (await shopData.find(id, collection, { ...(where ? { where } : {}), limit: 1 })).length > 0;
   const many = async (collection, where) => (await shopData.find(id, collection, { ...(where ? { where } : {}), limit: MAX_COUNTED })).map((d) => d.data);
@@ -107,6 +107,8 @@ export async function shopUse(row, { shopData, stockroomData = null, installs = 
     use("google", said(website?.analytics?.ga4MeasurementId));
     use("texts", bookingSettings?.textReminders === true);
   }
+  // An ad costs the shop money until it ends, so each one still open is counted (services/ads keeps them, not the shop).
+  if (adsOf) count("ads", (await adsOf(id)).filter((ad) => ad.status !== "ended" || ad.stillRunning).length);
   use("receiptmail", row.receiptMail?.on === true);
   use("bank", row.bankFeed?.on === true);
   const [stock, apps, helper] = await Promise.all([stockroomUse(stockroomData, id), installs ? installs.listByShop(id) : [], helperOn ? helperOn(id) : false]);
@@ -116,7 +118,7 @@ export async function shopUse(row, { shopData, stockroomData = null, installs = 
   return { used: [...used], counts };
 }
 
-export function createFeatureUse({ admins, registry, shopData, stockroomData = null, installs = null, helperOn = null, now = () => new Date() }) {
+export function createFeatureUse({ admins, registry, shopData, stockroomData = null, installs = null, helperOn = null, adsOf = null, now = () => new Date() }) {
   let kept = null;
   return {
     /** { use: { feature: [shopId] }, counts: { feature: { shopId: n } }, unread: [names], unseen }. Ten minutes old at most. */
@@ -129,7 +131,7 @@ export function createFeatureUse({ admins, registry, shopData, stockroomData = n
       const view = { use: {}, counts: {}, unread: [], unseen: [...UNSEEN] };
       await eachInTurn(rows, SHOPS_AT_ONCE, async (row) => {
         try {
-          const { used, counts } = await shopUse(row, { shopData, stockroomData, installs, helperOn, today: new Date(nowMs).toISOString() });
+          const { used, counts } = await shopUse(row, { shopData, stockroomData, installs, helperOn, adsOf, today: new Date(nowMs).toISOString() });
           for (const feature of used) (view.use[feature] ??= []).push(row.shopId);
           for (const [feature, n] of Object.entries(counts)) (view.counts[feature] ??= {})[row.shopId] = n;
         } catch {
