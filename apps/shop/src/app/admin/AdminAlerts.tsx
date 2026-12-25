@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { AdminAlert } from "./adminAlerts";
-import { hideAlert, isHidden, newerHides, NO_HIDES, readHides, showAllAlerts, type AlertHides } from "./alertHides";
+import { hideAlert, isHidden, newerHides, NO_HIDES, readHides, showAlert, showAllAlerts, type AlertHides } from "./alertHides";
 import { alertHidesStore, type AlertHidesStore } from "./alertHidesStore";
 import "./alerts.css";
 
@@ -43,7 +43,7 @@ export function useAlertDismissals(store: AlertHidesStore = alertHidesStore) {
   const sync = () => {
     queue.current = queue.current.then(async () => { const account = await store.load(); if (account) keep(newerHides(now.current, account)); }).catch(() => {});
   };
-  return { hides, dismiss: (a: AdminAlert) => change((was) => hideAlert(was, a)), showAll: () => change(() => showAllAlerts()), sync };
+  return { hides, dismiss: (a: AdminAlert) => change((was) => hideAlert(was, a)), show: (a: AdminAlert) => change((was) => showAlert(was, a)), showAll: () => change(() => showAllAlerts()), sync };
 }
 
 /** The top bar's way to the Alerts page: nothing when all is clear, the count otherwise (red-tinted when one is urgent). */

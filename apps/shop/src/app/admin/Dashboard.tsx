@@ -16,6 +16,7 @@ import {
 
 import { Login } from "./Login";
 import { ordersNeedingWork, refreshOrdersCache } from "./ordersStore";
+import { hiddenUntil } from "./alertHides";
 import { AlertsPill, useAlertDismissals, visibleAlerts } from "./AdminAlerts.tsx";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { shopErrorAlert, shopErrorRows } from "./shopErrors";
@@ -1144,7 +1145,9 @@ export function Dashboard() {
         onGuide={setGuide} doneGuides={doneGuides} startAt={helpAnswer} onOpen={(page) => openMenuPage(page)}
         onAskHelper={helperOn ? (words) => { void import("./helper/chat").then((chat) => chat.askInChat(words)); } : undefined}
         onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
-      case "alerts": return <AlertsPage alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length} onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll} ways={alertWays} />;
+      case "alerts": return <AlertsPage alerts={shownAlerts} hidden={allAlerts.filter((a) => !shownAlerts.includes(a)).map((alert) => ({ alert, until: hiddenUntil(alertHides.hides, alert) }))} onDismiss={alertHides.dismiss} onShow={alertHides.show} ways={alertWays}
+          facts={{ orders: peekOrders(), emails: alertInputs.current?.emailLog, low: alertInputs.current?.low, failed: alertInputs.current?.failedParts }} services={menuKind === "services"} checkedAt={checkedAt} checking={checking} onCheck={() => refreshAlertsRef.current()}
+          onOpenProduct={(id) => openBookById.current(id)} onEmails={() => alertWays.onOpenRoute?.({ tab: "settings", settingsTab: "notifications" })} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "bookings": return bookingsOn ? <Bookings shopName={shopNameFromSettings(settings)} /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;
       case "takePayment": return bookingsOn ? <TakePayment /> : <EmptyState title="Bookings isn't on for your shop" description="It's in beta. Ask us from Help if you'd like to try it." />;

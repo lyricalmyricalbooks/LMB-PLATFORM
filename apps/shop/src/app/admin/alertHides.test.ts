@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAlert } from "./adminAlerts";
-import { hideAlert, isHidden, newerHides, NO_HIDES, readHides, showAllAlerts } from "./alertHides";
+import { hideAlert, isHidden, newerHides, NO_HIDES, readHides, showAlert, showAllAlerts } from "./alertHides";
 
 const now = Date.parse("2026-12-24T12:00:00Z"), DAY = 864e5;
 const a = (tone: AdminAlert["tone"], action: AdminAlert["action"] = "orders"): AdminAlert => ({ id: "x", tone, title: "", detail: "", orderIds: ["o1"], action });
@@ -15,6 +15,11 @@ describe("alerts hidden for a while", () => {
   });
   it("comes back at once when a new order joins", () => {
     expect(isHidden(hideAlert(NO_HIDES, a("warning"), now), { ...a("warning"), orderIds: ["o1", "o2"] }, now)).toBe(false);
+  });
+  it("brings one back and leaves the others hidden", () => {
+    const other = { ...a("warning"), id: "y" };
+    const hides = showAlert(hideAlert(hideAlert(NO_HIDES, a("warning"), now), other, now), other, now);
+    expect([isHidden(hides, a("warning"), now), isHidden(hides, other, now)]).toEqual([true, false]);
   });
   it("never hides a check that couldn't finish", () => {
     expect(isHidden(hideAlert(NO_HIDES, a("warning", "retry"), now), a("warning", "retry"), now)).toBe(false);

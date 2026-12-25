@@ -32,17 +32,17 @@ function Harness({ alerts, ...handlers }: { alerts: AdminAlert[] } & Partial<Ale
     <>
       <AlertsPill alerts={shown} onOpen={() => setOpened((n) => n + 1)} />
       <span data-opened={opened} />
-      <AlertsPage alerts={shown} hiddenCount={alerts.length - shown.length} onDismiss={hides.dismiss} onShowHidden={hides.showAll}
+      <AlertsPage alerts={shown} hidden={alerts.filter((a) => !shown.includes(a)).map((alert) => ({ alert, until: Date.now() + 864e5 }))} onDismiss={hides.dismiss} onShow={hides.show}
         ways={{ onOpenOrder: () => {}, onOpenOrders: () => {}, onOpenWebhook: () => {}, onOpenNotifications: () => {}, ...handlers }} />
     </>
   );
 }
 
-it("lists every alert as a tile, urgent first, with the count in the top bar's pill", async () => {
+it("lists every alert as a card, urgent first, with the count in the top bar's pill", async () => {
   const onOpenWebhook = vi.fn();
   const root = createRoot(container);
   await act(async () => root.render(<Harness alerts={[a("w1", "warning"), a("i1", "info"), a("d1", "danger", "webhook")]} onOpenWebhook={onOpenWebhook} />));
-  const titles = () => Array.from(container.querySelectorAll(".rp-todo-title")).map((n) => n.textContent);
+  const titles = () => Array.from(container.querySelectorAll(".al-main h2")).map((n) => n.textContent);
   expect(titles()).toEqual(["Title d1", "Title w1", "Title i1"]);
   expect(container.querySelector(".rp-alerts-pill")?.textContent).toBe("3alerts");
   expect(container.querySelector(".rp-alerts-pill")?.hasAttribute("data-urgent")).toBe(true);
@@ -56,7 +56,7 @@ it("lists every alert as a tile, urgent first, with the count in the top bar's p
   expect(container.querySelector(".rp-alerts-pill")?.textContent).toBe("2alerts");
   expect(container.querySelector(".rp-alerts-pill")?.hasAttribute("data-urgent")).toBe(false);
   expect(localStorage.getItem("admin-dismissed-alerts")).toContain("d1");
-  const again = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Show them again")!;
+  const again = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Show now")!;
   await act(async () => again.click());
   expect(titles()).toContain("Title d1");
   await act(async () => root.unmount());
@@ -99,7 +99,7 @@ it("hides on every device, and on this one alone when the account can't be reach
   const two = createRoot(container);
   await act(async () => two.render(<Harness alerts={[a("w1", "warning")]} />));
   await hide();
-  expect(container.textContent).toContain("1 hidden for now");
+  expect(container.textContent).toContain("Back tomorrow");
   expect(account).toBeNull();
   await act(async () => two.unmount());
 });

@@ -32,6 +32,13 @@ export function readHides(raw: unknown, now = Date.now()): AlertHides {
 export function hideAlert(hides: AlertHides, a: AdminAlert, now = Date.now()): AlertHides {
   return { at: now, until: running({ ...hides.until, [alertSignature(a)]: now + hideDays(a) * DAY }, now) };
 }
+/** One hidden alert brought back; the others stay hidden. */
+export function showAlert(hides: AlertHides, a: AdminAlert, now = Date.now()): AlertHides {
+  const { [alertSignature(a)]: _back, ...rest } = hides.until;
+  return { at: now, until: running(rest, now) };
+}
+/** When a hidden alert shows again (0 when it isn't hidden). */
+export const hiddenUntil = (hides: AlertHides, a: AdminAlert): number => hides.until[alertSignature(a)] ?? 0;
 export const showAllAlerts = (now = Date.now()): AlertHides => ({ at: now, until: {} });
 /** The device's copy and the account's: whichever changed last. */
 export const newerHides = (device: AlertHides, account: AlertHides | null): AlertHides => (account && account.at >= device.at ? account : device);
