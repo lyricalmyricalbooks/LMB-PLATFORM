@@ -11,6 +11,7 @@
 //   fm-pdp-qty          quantity stepper           fm-pdp-sq           square icon buttons
 //   fm-pdp-tabs / -tab / -panel  details tabs     fm-pdp-record       catalogue-record specs
 
+import { relatedHeadCss } from "./cartDrawerStyle";
 import { phoneMinText } from "./smallPrint";
 import { elementScheme } from "./colorSchemes";
 
@@ -218,11 +219,13 @@ export function choiceCss(d: any, scope: string, tint: (key: string, fallback: s
   css += `${scope} .fm-pdp-select[aria-invalid="true"]{border-color:var(--danger);}`;
   css += `${scope} .fm-pdp-select option{background:var(--surface);color:rgb(var(--fg-rgb));}`;
   // Edition buttons (Style › Product page · buy card & details › Edition choices; defaults = the original look).
+  // The heading over "goes well with" (also over the bag's own suggestions), when the owner sets a size of their own.
+  css += relatedHeadCss(d, scope);
   const chipActiveBg = tint("pdpChipActiveBg", "var(--active-bg)");
   const chipRadius = num(d, "pdpChipRadius", 0, 0, 32);
-  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:${d.pdpChipCase === "none" ? 600 : 800};letter-spacing:${d.pdpChipCase === "none" ? "0" : ".16em"};text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
+  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:${tint("pdpChipBg", "transparent")};border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:${d.pdpChipCase === "none" ? 600 : 800};letter-spacing:${d.pdpChipCase === "none" ? "0" : ".16em"};text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
   css += `${scope} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
-  css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
+  css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${tint("pdpChipActiveBorder", chipActiveBg)};${d.pdpChipActiveBorder ? `box-shadow:inset 0 0 0 1px ${tint("pdpChipActiveBorder", chipActiveBg)};` : ""}color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
   // Sold out or not made: struck through and a dashed outline, never faded, so the size stays readable (sizes and colours
   // step 10: the faded word failed the contrast check in the starter walk).
   css += `${scope} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}border-style:dashed;}`;
@@ -467,7 +470,7 @@ export const productPageFontNames = (d: any): string[] =>
  *                  and price in the accent colour, pill quantity and choices, the delivery line on a tinted card and the
  *                  details as plain ruled rows.
  */
-export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery"] as const;
+export const PDP_LAYOUTS = ["", "open", "hero", "editorial", "split", "market", "quiet", "gallery", "mosaic", "stack"] as const;
 export type PdpLayout = (typeof PDP_LAYOUTS)[number];
 export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "", label: "Buy card: photo beside a boxed buy card (default)" },
@@ -478,6 +481,8 @@ export const PDP_LAYOUT_OPTIONS: { value: PdpLayout; label: string }[] = [
   { value: "market", label: "Market: rounded photos, soft labels, plain ruled details" },
   { value: "quiet", label: "Quiet: a big photo, a slim column of plain small words, a calm price and ruled details" },
   { value: "gallery", label: "Gallery: photos from the edge of the screen, a slim column beside them (looks best with Photo grid)" },
+  { value: "mosaic", label: "Mosaic: photos two across with a wide one between, the price on the name's line (looks best with photos one below the other)" },
+  { value: "stack", label: "Tall page: wide photos one under another, the details in view beside them (looks best with photos one below the other)" },
 ];
 export function productPageLayout(d: any): PdpLayout {
   return (PDP_LAYOUTS as readonly string[]).includes(d?.pdpLayout) ? d.pdpLayout : "";
@@ -491,6 +496,77 @@ export const photosOnTop = (d: any): boolean => d?.productContentPosition === "b
 
 /** Computers wide enough for the two-column product page (Tailwind's lg). */
 const PDP_WIDE = "(min-width:1024px)";
+
+/** The designs whose photos start at the screen's edge under the header, beside a slim plain column that stays in view. */
+const EDGE_LAYOUTS = ["gallery", "mosaic", "stack"] as const;
+export const photosFromEdge = (d: any): boolean => (EDGE_LAYOUTS as readonly string[]).includes(productPageLayout(d));
+
+/**
+ * 24 and 25 December 2026. Nothing in capitals, no boxes.
+ *   - "gallery": a big square then two upright photos, any more under both columns.
+ *   - "mosaic":  photos two across, every third one wide; the price on the name's line, a filled choice, ruled details.
+ *   - "stack":   wide photos one under another, two thirds of the page; quiet details with no lines.
+ */
+function screenEdgeCss(layout: (typeof EDGE_LAYOUTS)[number], whole = false): string {
+  const Q = `${S} [data-pdp-layout="${layout}"][data-pdp-layout]`;
+  const W = `${S} [data-pdp-page="${layout}"][data-pdp-page]`;
+  const gallery = layout === "gallery", mosaic = layout === "mosaic";
+  const gap = "var(--page-gap, 16px)";
+  const side = "var(--page-side, 24px)";
+  const line = "1px solid rgba(var(--border-rgb), 1)";
+  const wide = `@media ${PDP_WIDE}`;
+  const plain = "text-transform:none;letter-spacing:0;";
+  const space = gallery ? 32 : mosaic ? 28 : 24, label = gallery ? 120 : mosaic ? 112 : 104, button = gallery ? 56 : mosaic ? 54 : 50;
+  const common = `${W}{padding:0 0 ${side};}${W} > .fm-pdp-crumb,${W} > button{margin-inline:${side};}`
+    + `${W} [data-photos="grid"],${W} .fm-pdp-wide{gap:${gap};}`
+    + `${W} .fm-pdp-frame{border:0;border-radius:0;}`
+    + `${Q} .fm-pdp-frame img{object-fit:cover;}`
+    + `${Q} .fm-pdp-card-section,${Q} .fm-pdp-card-section:first-child{border-top:0;padding:0;gap:${space}px;align-items:stretch;}${Q} .fm-pdp-card{display:flex;flex-direction:column;gap:${space}px;}${Q} .fm-pdp-card > .fm-pdp-card-section:first-child:has(.fm-pdp-title):not(:has(.fm-pdp-price)){margin-bottom:${mosaic ? 0 : -18}px;}`
+    + `${Q} .fm-pdp-photos{max-width:var(--pdp-photo-max, none);}`
+    + `${Q} .fm-pdp-price{font-family:var(--body-font, inherit);font-size:var(--pdp-price-size, 24px);line-height:1.3;}`
+    + `${Q} .fm-pdp-desc-text{font-size:inherit;line-height:1.5;color:inherit;}`
+    + `${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note,.fm-pdp-detail),${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note) *{${plain}font-family:inherit;}`
+    + `${Q} .fm-pdp-tag{padding:0;border:0;background:none;color:inherit;font-weight:400;font-size:15px;${plain}}${Q} .fm-pdp-tag svg{display:none;}`
+    + `${Q} .fm-pdp-chip{${plain}font-weight:400;}`
+    + `${Q} .fm-pdp-cta .fm-pdp-qty{height:${button}px;border:${line};}${Q} .fm-pdp-qty output{border-inline:0;font-family:inherit;font-size:inherit;}`
+    + `${Q} .custom-btn,${Q} .custom-btn *{${plain}font-size:1em;font-weight:${gallery ? 500 : 600};}${Q} .custom-btn{min-height:${button}px;}`
+    + `${Q} .fm-pdp-record{display:grid;grid-template-columns:${label}px minmax(0,1fr);gap:0;border:0;}`
+    + `${Q} .fm-pdp-record :is(dt,dd){margin:0;padding:12px 0;border:0;border-top:${line};background:none;font:inherit;font-size:1em;line-height:1.5;text-align:left;${plain}}`
+    + `${Q} .fm-pdp-record dt{color:var(--text-muted, rgba(var(--fg-rgb), .7));}${Q} .fm-pdp-record dd{color:inherit;}`
+    + `${Q} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}${Q} .fm-pdp-panel > button{padding-inline:0;font-size:1em;font-weight:500;${plain}}`;
+  if (gallery) return common
+    + `${Q} .fm-pdp-title{line-height:.98;letter-spacing:-.035em;}`
+    + `${Q} .fm-pdp-frame{aspect-ratio:4/5;}${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:1;}`
+    + `${W} .fm-pdp-wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:${gap};}`
+    + `${W} .fm-pdp-wide .fm-pdp-frame{aspect-ratio:auto;height:clamp(420px, 68vw, 1100px);}`
+    + `${W} .fm-pdp-wide .fm-pdp-frame:last-child:nth-child(odd){grid-column:1/-1;}`
+    + `${W} .fm-pdp-wide img{object-fit:cover;}`
+    + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;top:var(--fm-header-offset, 0px);}}`
+    + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:28px;}${Q} .fm-pdp-info{padding:0 ${side};}}`
+    + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;grid-template-columns:minmax(0,1fr);}}`;
+  return common
+    + `${Q} .fm-pdp-title{line-height:${mosaic ? "1" : "1.16"};letter-spacing:${mosaic ? "-.03em" : "-.02em"};text-wrap:balance;}`
+    // The name and the price share the first line.
+    // They are two blocks the owner can move, so the price is lifted beside the name only while it comes right after it,
+    // and the name keeps room for it. A sale price (it brings the old price and a saving) keeps its own line.
+    + (mosaic ? `${Q} .fm-pdp-card-section:has(.fm-pdp-title):has(+ .fm-pdp-card-section .fm-pdp-price[translate="no"]:only-child){padding-right:120px;}`
+      + `${Q} .fm-pdp-card-section:has(.fm-pdp-title) + .fm-pdp-card-section [data-section="colors"]:has(.fm-pdp-price[translate="no"]:only-child){margin-top:calc(-${space}px - var(--pdp-price-size, 24px) * 1.3);justify-content:flex-end;}` : "")
+    + (mosaic ? `${Q} .fm-pdp-record dt{color:inherit;font-weight:600;}` : `${Q} .fm-pdp-record :is(dt,dd){padding:3px 0;border-top:0;}`)
+    + `${Q} .fm-pdp-meta{color:${mosaic ? "inherit" : "var(--text-muted, rgba(var(--fg-rgb), .7))"};font-size:1em;${mosaic ? "font-weight:600;" : ""}}`
+    // Photos shown whole on the tile colour, whatever their shape (a tall product in a wide place).
+    + (whole ? `${Q} .fm-pdp-frame{background:var(--surface);}${Q} .fm-pdp-frame.fm-pdp-frame img{object-fit:contain;}` : "")
+    + `${Q} .fm-pdp-choice-photo{width:104px;padding:0;}${Q} .fm-pdp-choice-photo img{aspect-ratio:1;margin-bottom:6px;border-radius:min(var(--btn-radius, 0px), 12px);}`
+    + `${W} [data-photos]{gap:${gap};}`
+    + `${wide}{`
+    + (mosaic ? `${W} [data-photos="stack"],${W} [data-photos="grid"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}${Q} [data-photos] > .fm-pdp-frame{margin:0;grid-column:auto;aspect-ratio:3/4;}${Q} [data-photos] > .fm-pdp-frame:nth-child(3n){grid-column:1/-1;aspect-ratio:3/2;}`
+        + `${Q} [data-photos] > .fm-pdp-frame:last-of-type:nth-child(3n+1){grid-column:1/-1;aspect-ratio:3/2;}`
+        + `${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) 472px;gap:0;}${Q} .fm-pdp-info{padding:0 ${side};top:var(--fm-header-offset, 0px);}`
+      : `${W} [data-photos="stack"],${W} [data-photos="grid"]{display:grid;grid-template-columns:minmax(0,1fr);}${Q} [data-photos] > .fm-pdp-frame{margin:0;grid-column:auto;aspect-ratio:4/3;}`
+        + `${W}{padding-inline:${side};}${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:${gap};}${Q} .fm-pdp-info{padding-left:16px;top:calc(var(--fm-header-offset, 0px) + 20px);}`)
+    + `}`
+    + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:${mosaic ? 22 : 20}px;}${Q} .fm-pdp-info{padding:0 ${side};}`
+    + `${W} [data-photos="stack"]{gap:6px;}${Q} [data-photos="stack"] > .fm-pdp-frame{width:min(${mosaic ? 87 : 94}vw, 520px);aspect-ratio:${mosaic ? "3/4" : "4/5"};}${mosaic ? "" : `${Q} [data-photos="stack"] > .fm-pdp-frame + .fm-pdp-frame{width:min(123vw, 720px);}`}}`;
+}
 
 export function productPageLayoutCss(d: any): string {
   const layout = productPageLayout(d);
@@ -573,43 +649,12 @@ export function productPageLayoutCss(d: any): string {
         + `${Q} .fm-pdp-tab{text-transform:none;letter-spacing:0;}`
         + beside(`@media ${PDP_WIDE}{${S} .fm-pdp-grid[data-pdp-layout="quiet"][data-pdp-layout]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:80px;}${Q} .fm-pdp-info{max-width:440px;}}`);
     }
-    case "gallery": {
-      // 24 December 2026: photos from the screen's edge right under the header, a big square then two upright ones, with a
-      // slim plain column beside them that stays in view. Nothing in capitals, no boxes.
-      const Q = `${S} [data-pdp-layout="gallery"][data-pdp-layout]`;
-      const W = `${S} [data-pdp-page="gallery"][data-pdp-page]`;
-      const gap = "var(--page-gap, 16px)";
-      const side = "var(--page-side, 24px)";
-      const line = "1px solid rgba(var(--border-rgb), 1)";
-      const wide = `@media ${PDP_WIDE}`;
-      const plain = "text-transform:none;letter-spacing:0;";
-      return open
-        + `${W}{padding:0 0 ${side};}${W} > .fm-pdp-crumb,${W} > button{margin-inline:${side};}`
-        + `${W} [data-photos="grid"],${W} .fm-pdp-wide{gap:${gap};}`
-        + `${W} .fm-pdp-frame{border:0;border-radius:0;}`
-        + `${Q} .fm-pdp-frame{aspect-ratio:4/5;}${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:1;}`
-        + `${W} .fm-pdp-wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:${gap};}`
-        + `${W} .fm-pdp-wide .fm-pdp-frame{aspect-ratio:auto;height:clamp(420px, 68vw, 1100px);}`
-        + `${W} .fm-pdp-wide .fm-pdp-frame:last-child:nth-child(odd){grid-column:1/-1;}`
-        + `${W} .fm-pdp-wide img,${Q} .fm-pdp-frame img{object-fit:cover;}`
-        + `${Q} .fm-pdp-card-section,${Q} .fm-pdp-card-section:first-child{border-top:0;padding:0;gap:32px;align-items:stretch;}${Q} .fm-pdp-card{display:flex;flex-direction:column;gap:32px;}${Q} .fm-pdp-card > .fm-pdp-card-section:first-child:has(.fm-pdp-title):not(:has(.fm-pdp-price)){margin-bottom:-18px;}`
-        + `${Q} .fm-pdp-photos{max-width:var(--pdp-photo-max, none);}`
-        + `${Q} .fm-pdp-title{line-height:.98;letter-spacing:-.035em;}`
-        + `${Q} .fm-pdp-price{font-family:var(--body-font, inherit);font-size:var(--pdp-price-size, 24px);line-height:1.3;}`
-        + `${Q} .fm-pdp-desc-text{font-size:inherit;line-height:1.5;color:inherit;}`
-        + `${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note,.fm-pdp-detail),${Q} :is(.fm-pdp-meta,.fm-pdp-stock,.fm-pdp-tax-note) *{${plain}font-family:inherit;}`
-        + `${Q} .fm-pdp-tag{padding:0;border:0;background:none;color:inherit;font-weight:400;font-size:15px;${plain}}${Q} .fm-pdp-tag svg{display:none;}`
-        + `${Q} .fm-pdp-chip{${plain}font-weight:400;}`
-        + `${Q} .fm-pdp-cta .fm-pdp-qty{height:56px;border:${line};}${Q} .fm-pdp-qty output{border-inline:0;font-family:inherit;font-size:inherit;}`
-        + `${Q} .custom-btn,${Q} .custom-btn *{${plain}font-size:1em;font-weight:500;}${Q} .custom-btn{min-height:56px;}`
-        + `${Q} .fm-pdp-record{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0;border:0;}`
-        + `${Q} .fm-pdp-record :is(dt,dd){margin:0;padding:12px 0;border:0;border-top:${line};background:none;font:inherit;font-size:1em;line-height:1.5;text-align:left;${plain}}`
-        + `${Q} .fm-pdp-record dt{color:var(--text-muted, rgba(var(--fg-rgb), .7));}${Q} .fm-pdp-record dd{color:inherit;}`
-        + `${Q} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}${Q} .fm-pdp-panel > button{padding-inline:0;font-size:1em;font-weight:500;${plain}}`
-        + `${wide}{${Q}.fm-pdp-grid{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:min(80px, 6vw);padding-right:${side};}${Q} .fm-pdp-info{padding-top:24px;top:var(--fm-header-offset, 0px);}}`
-        + `@media (max-width:1023px){${Q}.fm-pdp-grid{margin-top:0;gap:28px;}${Q} .fm-pdp-info{padding:0 ${side};}}`
-        + `@media (max-width:${PHONE_MAX}px){${Q} .fm-pdp-frame[data-photo-at="0"]{aspect-ratio:4/5;}${W} .fm-pdp-wide .fm-pdp-frame{height:auto;aspect-ratio:4/5;}${W} .fm-pdp-wide{margin-top:56px;grid-template-columns:minmax(0,1fr);}}`;
-    }
+    case "gallery":
+      return open + screenEdgeCss("gallery");
+    case "mosaic":
+      return open + screenEdgeCss("mosaic");
+    case "stack":
+      return open + screenEdgeCss("stack", d?.pdpWholePhotos === true);
     case "split":
       return `${L} .fm-pdp-frame,${L} .fm-pdp-caption{border:0;}`
         + `${L} .fm-pdp-card{border:0;box-shadow:none;border-radius:0;}`

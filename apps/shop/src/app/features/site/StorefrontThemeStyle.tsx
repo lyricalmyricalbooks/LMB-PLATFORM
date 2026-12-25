@@ -41,7 +41,7 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
       --heading-font:${headingFont};
     }
     [data-fm-store]{font-family:var(--body-font);}
-    [data-fm-store] :where(h1,h2,h3,h4,h5,h6){font-family:var(--heading-font);${d.headingWeight ? `font-weight:${d.headingWeight};` : ""}}
+    [data-fm-store] :where(h1,h2,h3,h4,h5,h6){font-family:var(--heading-font);${d.headingWeight ? `font-weight:${d.headingWeight};` : ""}${Number.isFinite(d.headingTracking) && d.headingTracking ? `letter-spacing:${Math.max(-0.08, Math.min(0.2, d.headingTracking))}em;` : ""}}
     ${d.navFont ? `[data-fm-store] header[data-section="navigation"]{font-family:'${String(d.navFont).replace(/'/g, "")}',${"sans-serif"};}` : ""}
     [data-fm-store] a:hover{color:var(--link-hover-color);}
     [data-fm-store] .custom-btn{background-color:var(--btn-bg) !important;color:var(--btn-text) !important;}

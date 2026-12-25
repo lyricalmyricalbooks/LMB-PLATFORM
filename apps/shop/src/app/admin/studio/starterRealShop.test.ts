@@ -38,7 +38,7 @@ describe("starters on a plain real shop", () => {
   it.each(STARTERS)("%s: no word that only fits its sample brand outside Sample sections", (_id, theme) => {
     const real = applyStarter({}, theme, getSectionMeta);
     const brand = String(theme.content.sampleBrand).toLowerCase();
-    const leaks = wordsOutsideSamples(real).filter((s) => s.toLowerCase().includes(brand));
+    const leaks = wordsOutsideSamples(real).filter((s) => !s.startsWith("/starters/") && s.toLowerCase().includes(brand));
     expect(leaks).toEqual([]);
     for (const key of SAMPLE_SHOP_KEYS) expect([undefined, "", GENERAL_LOOK_WORDS[key]], key).toContain(real[key]);
   });

@@ -41,6 +41,21 @@ export function useHeaderOffset(ref: RefObject<HTMLElement | null>, layoutKey: s
   }, [ref, layoutKey]);
 }
 
+/** How far up a page must start to lie under a see-through header above it, as a negative margin; undefined when it doesn't. */
+export function useUnderHeader(on: boolean): string | undefined {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = on ? document.querySelector<HTMLElement>("[data-fm-header]") : null;
+    if (!el) { setHeight(0); return; }
+    const measure = () => setHeight(Math.floor(el.offsetHeight));
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [on]);
+  return height ? `${-height}px` : undefined;
+}
+
 /** An element's height, kept up to date while it is `shown` (the announcement bar the header sticks under); 0 until it is measured. */
 export function useHeight(ref: RefObject<HTMLElement | null>, shown: boolean): number {
   const [height, setHeight] = useState(0);

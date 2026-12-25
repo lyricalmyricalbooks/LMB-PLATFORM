@@ -27,6 +27,8 @@ export const STARTER_STRENGTHS: Record<string, { size: CatalogueSize; strengths:
   "starter-residence": { size: "range", strengths: ["A room photo shoppers can buy from", "Sofas and big pieces shown large", "Delivery and returns answered on the home page"] },
   "starter-wardrobe": { size: "range", strengths: ["Two big photos side by side", "Six pieces across, shown on people", "Sizing and returns answered on the home page"] },
   "starter-toolroom": { size: "range", strengths: ["Search at the top of every page", "A bench photo with every tool for sale", "Seasonal jobs with links to what they need"] },
+  "starter-photobooks": { size: "either", strengths: ["Every product at its true size beside the others", "Editions as rows, each with its price", "Your own mark in a footer of one strong colour"] },
+  "starter-denim": { size: "either", strengths: ["One wide photo that fills the first screen", "Clothes shown on people, four across", "A photo of your own cloth behind the footer"] },
   "starter-homeware": { size: "either", strengths: ["Your headline on the empty side of one photo", "A photo of your shelf beside a price list", "Large product photos beside the buy button"] },
   "starter-commission": { size: "either", strengths: ["Products standing on one plain background", "How an order works in four photos", "An enquiry form on the home page"] },
 };

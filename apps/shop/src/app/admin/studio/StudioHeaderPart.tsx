@@ -23,7 +23,7 @@ import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/sto
 import type { PickedField } from "./elementCatalog";
 import {
   addablePieces, addableLinks, addOwnLink, editOwnLink, findOwn, findRow, headerLook, headerPieces, headerTile, HEADER_TILES, menuRows,
-  linkPicture, nameLink, opensAs, parentView, photoParent, pieceSpot, placePiece, setLinkPicture, setOpensAs, shownPlaces, SPOT_NAMES, pickHeaderTile, PIECE_NAMES, placedName, pieceShown, removeLink, reorderLinks, setBagLook, setSearchLook, setSmallRow, setUnderShop, togglePiece,
+  linkPicture, nameLink, opensAs, parentView, phoneOnlyLink, photoParent, pieceSpot, placePiece, setLinkPicture, setOpensAs, setPhoneOnly, shownPlaces, SPOT_NAMES, pickHeaderTile, PIECE_NAMES, placedName, pieceShown, removeLink, reorderLinks, setBagLook, setSearchLook, setSmallRow, setUnderShop, togglePiece,
   type HeaderPieceId, type HeaderView, type MenuOpens, type MenuRow,
 } from "./headerPanel";
 import { pieceCopy, pieceTabs } from "./pieceTabs";
@@ -233,6 +233,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {external && <p className="studio-hint">Links to another website open in a new tab.</p>}
       {topPage && pills("Where it sits", "row", [{ id: "main", label: "Main menu" }, { id: "small", label: "Small row" }], link.small ? "small" : "main",
         next => p.change(d => setSmallRow(d, p.pages, link.key, next === "small"), { label: next === "small" ? "Move a link to the small row" : "Move a link to the main menu" }))}
+      {rows.some(r => r.key === link.key) && pills("Where it shows", "phone-only", [{ id: "all", label: "Everywhere" }, { id: "phone", label: "Only in the phone menu" }], phoneOnlyLink(p.design, link.key) ? "phone" : "all",
+        next => p.change(d => setPhoneOnly(d, p.pages, link.key, next === "phone"), { label: next === "phone" ? "A menu link only on phones" : "A menu link everywhere" }))}
       {own && parentView(view, rows) === "links" && <>
         {link.children.length > 0 && <>
           <h3 className="studio-part-sub">Links under it</h3>

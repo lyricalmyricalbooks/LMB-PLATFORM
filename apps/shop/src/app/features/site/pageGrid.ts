@@ -40,7 +40,14 @@ export function headerSizesCss(d: any): string {
 }
 
 /** The columns of a section that sit inside the page's sides (parts that fill the screen have none of these). */
-const COLUMN = ":is(.px-6,.fm-mc-plain,.fm-names-in,.fm-notes,.fm-story-in,.fm-cl-wide,.fm-bk-in,.fm-bi-in)";
+const COLUMN = ":is(.px-6,.fm-mc-plain,.fm-names-in,.fm-notes,.fm-story-in,.fm-cl-wide,.fm-bk-in,.fm-bi-in,.fm-iwt-w,.fm-joined-inset,.fm-quote-side)";
+
+/** Style › Pages › Exact size, for the large titles that stand beside a photo and on the bag page (`--page-title-px`). */
+export function pageTitleVar(d: any): string {
+  const size = Number(d?.pageTitleSizePx) || 0, phone = Number(d?.pageTitleSizePxMobile) || Math.min(48, Math.round(size * .7));
+  if (size <= 0) return "";
+  return `[data-fm-store]{--page-title-px:${phone}px;${size < 70 ? "--story-title-ch:15ch;" : ""}}@media (min-width:768px){[data-fm-store]{--page-title-px:clamp(${Math.min(48, size)}px, ${(size / 14.426).toFixed(2)}vw, ${size}px);}}`;
+}
 
 export function pageGridCss(d: any): string {
   if (!pageGridOn(d)) return "";
@@ -55,7 +62,7 @@ export function pageGridCss(d: any): string {
   const base = num(d?.baseFontSize, 0, 22);
   const top = (px: number) => `${S} .fm-catalog-top{padding-top:${px}px;}${S} .fm-shop-main [data-page-part]:first-child:not(:has(> [data-fm-block] .fm-catalog-top)){padding-top:${px}px;}`;
   return (base ? `${S}{font-size:${base}px;}@media${UP_TO.mobile}{${S}{font-size:${Math.max(16, base - 1)}px;}}` : "")
-    + `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars(pageGridPhone(v))}}}`
+    + `${S}{${vars(v)}}@media${UP_TO.mobile}{${S}{${vars({ ...pageGridPhone(v), ...(d?.pageGridSidePhone ? { side: num(d.pageGridSidePhone, 16, 40) } : {}) })}}}`
     + `${S} :is(.fm-hdr-row.fm-hdr-row.fm-hdr-row,.fm-hdr-in){padding-inline:var(--page-side);}`
     // A strip under the header keeps its own height but starts on the same line.
     + `${S} [data-section="headerSections"] [data-studio-spacing].px-6{padding-inline:var(--page-side);}`
@@ -76,7 +83,7 @@ export function pageGridCss(d: any): string {
     + `${P} .fm-showcase-plain.fm-showcase-plain :is(.fm-showcase-head,.fm-showcase-meta,.fm-card-swatches){padding-inline:0;}`
     // Openings and photo parts with edges of their own: their words start on the same line as everything else, and photos
     // side by side keep the same space between them as products do.
-    + `${P} :is(.fm-pair-photos,.fm-pair-words,.fm-tiles-head,.fm-shop-lead-words,.fm-cl-names,.fm-cl-open-in,.fm-mc-ruled-head){padding-inline:var(--page-side);}`
+    + `${P} :is(.fm-pair-photos,.fm-pair-words,.fm-under-words,.fm-tiles-head,.fm-shop-lead-words,.fm-cl-names,.fm-cl-open-in,.fm-mc-ruled-head){padding-inline:var(--page-side);}`
     + `${P} .fm-po:is(.fm-po-bottom,.fm-po-words,.fm-po-at):not(.fm-po-card,.fm-po-shop) > .fm-po-copy{padding-inline:var(--page-side);}`
     + `${P} .fm-po-card:not(.fm-po-shop){padding:var(--page-side);}@media${UP_TO.mobile}{${P} .fm-po-card:not(.fm-po-shop){padding:0;}}`
     + `${P} .fm-split-top .fm-split-copy{padding-inline:var(--page-side);}`
@@ -90,14 +97,14 @@ export function pageGridCss(d: any): string {
     // The big introduction starts where every other part does; short notes on a phone read one under the other.
     + `${P} .fm-bi-in{grid-template-columns:minmax(0,1fr);gap:24px;}${P} .fm-bi-in > .fm-kicker:empty{display:none;}${P} .fm-bi-title{line-height:.92;letter-spacing:-.04em;}@media (min-width:768px){${P} .fm-bi-row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}${P} .fm-bi-title{font-size:min(clamp(56px,8vw,130px),calc(42vw / (var(--fit-chars,4) * .66)));}}`
     + `@media${UP_TO.mobile}{${P} .fm-features.fm-features{grid-template-columns:minmax(0,1fr);gap:var(--page-gap);}}`
-    + `${P} :is(.fm-pair-photos,.fm-pair-words){gap:var(--page-gap);}${P} :is(.fm-cl-wide-grid,.fm-bk-cards){gap:min(var(--page-row),56px) var(--page-gap);}`
+    + `${P} :is(.fm-pair-photos,.fm-pair-words){gap:var(--page-gap);}${P} :is(.fm-cl-wide-grid,.fm-bk-cards){gap:min(var(--page-row),56px) var(--page-gap);}${P} .fm-mc-plain-list{column-gap:var(--page-gap);}`
     + `${P} .fm-cl-wide :is(.fm-plain-head,.fm-cl-wide-sub,.fm-cl-wide-name,.fm-cl-wide-note){padding-inline:0;}`
     + `${P}:has([data-studio-spacing]${COLUMN}):not(${coloured}) + [data-section-id] .fm-mc-ruled-wrap{padding-top:0;}`
     + `${P} .fm-mc-ruled > :first-child{padding-left:var(--page-side);}${P} .fm-mc-ruled > :last-child{padding-right:var(--page-side);}`
     + `@media${UP_TO.mobile}{${P} .fm-po:not(.fm-po-shop) > .fm-po-copy,${P} .fm-mc-ruled > *{padding-inline:var(--page-side);}}`
     // Goes with, on a product's page: the same columns and heading size as a product row on any other page.
     + `${S} .fm-related.fm-related{margin:0;border:0;}${S} .fm-related .fm-related-in{padding:var(--page-space) var(--page-side);}${S} .fm-related .fm-related-rule{display:none;}${S} .fm-related .fm-related-in > :first-child{margin-bottom:28px;}${S} .fm-related .fm-related-photo{margin:0;border:0;}`
-    + `${S} .fm-related-meta{padding-top:12px;}${S} [data-page-part="ProductMainSection"] > .px-6:not([data-pdp-page="gallery"]){padding-inline:var(--page-side);}`
+    + `${S} .fm-related-meta{padding-top:12px;}${S} [data-page-part="ProductMainSection"] > .px-6:not([data-pdp-page="gallery"],[data-pdp-page="mosaic"],[data-pdp-page="stack"]){padding-inline:var(--page-side);}`
     + `${S} .fm-related .fm-related-grid.fm-related-grid{gap:var(--page-row) var(--page-gap);}`
     // A plain page with no parts of its own (policies, a written page, a post): the same sides, its title where every page has it.
     + `${OWN}{max-width:none;padding:64px var(--page-side) var(--page-space);}@media${UP_TO.mobile}{${OWN}{padding-top:36px;}}`

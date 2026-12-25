@@ -28,7 +28,7 @@ export type DemoChoice = { starter: string; style: string; sells: DemoKind; kind
 const SERVICE_DEMOS = new Set<DemoKind>(["studio", "beauty"]);
 
 /** Starters made for appointments or classes open as that kind of shop unless the address asks for another. */
-const MADE_FOR: Record<string, DemoKind> = { "starter-salon": "beauty", "starter-workshop": "studio", "starter-homeware": "home" };
+const MADE_FOR: Record<string, DemoKind> = { "starter-salon": "beauty", "starter-workshop": "studio", "starter-homeware": "home", "starter-photobooks": "books" };
 
 /**
  * `kind` shows the starter as a products, services or both shop (Preview's "Show as"); `lead` says which half of a Both
@@ -70,12 +70,17 @@ export const demoPages = starterSamplePages;
 /** The sample shipping rule a demo's bag reads. */
 export const demoShipping = sampleShipping;
 
+/** Starters whose own sample shop is a book publisher's: shown as books they keep it, instead of the made-up bookshop below. */
+const OWN_BOOKS = new Set(["starter-photobooks"]);
+/** Whether the demo is the made-up bookshop (bookshop.ts) in this starter's look. */
+export const asBookshop = (choice: DemoChoice): boolean => choice.sells === "books" && (!choice.kind || choice.kind === "products") && !OWN_BOOKS.has(choice.starter);
+
 /** The design and sample products a demo shows, and its name ("Aurel Pink"). */
 export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME, french = false): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] }; collections: any[] } {
   const sells = DEMO_SELLS[choice.sells];
   const theme = withStyle(libraryLook(choice.starter), choice.style);
   // With no name of the visitor's own, the starter's made-up brand fills the header, as a finished shop's name would.
-  const reading = sells === "books" && (!choice.kind || choice.kind === "products");
+  const reading = asBookshop(choice);
   const brand = reading ? bookshopName(choice.starter, french) : theme?.content?.sampleBrand;
   const shopName = asked === DEMO_NAME ? brand || DEMO_NAME : asked;
   const shop = starterForShop(theme, choice.kind === "both" ? "both" : sells, choice.lead);

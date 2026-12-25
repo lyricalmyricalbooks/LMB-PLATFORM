@@ -2,27 +2,46 @@
 // with options (src/shared/productOptions.ts `usesOptionPicker`). Studio › Style › Book page · buy box & details
 // › Option style: "buttons" (text buttons), "swatches" (colour options as dots: the owner's own colour or fabric photo,
 // else a colour guessed from the name; other options stay buttons) or "dropdown" (one list per option).
+import { useState, type ReactNode } from "react";
 import { getCopy } from "./storeCopy";
 import { photoChoice, photoOption } from "../../../shared/productOptions";
 import { smallPhotoUrl } from "./photoSources";
 import { isSwatchOptionName, swatchFor } from "./colorSwatches";
-import { productOptions, valueAvailable, valueMade, type OptionPicks } from "../../../shared/productOptions";
+import { findVariant, productOptions, valueAvailable, valueMade, type OptionPicks } from "../../../shared/productOptions";
 
 /** A variant can be bought when it has copies, or takes orders while out (back-order). */
 export const variantBuyable = (v: any): boolean => Number(v?.stockLevel ?? v?.stock ?? 0) > 0 || !!v?.onBackorder;
 
-export function OptionPicker({ design, product, picks, onPick, error, align }: {
+/** The row of choices: as they fit, in even columns (`pdpChipColumns`) or one per line with its price (`pdpChipRows`). */
+export const choiceRow = (design: any, align: "start" | "center"): { className: string; style?: Record<string, string> } => {
+  if (design?.pdpChipRows === true) return { className: "fm-pdp-choice-rows" };
+  const cols = Math.min(8, Math.round(Number(design?.pdpChipColumns) || 0));
+  return cols > 1 ? { className: "fm-pdp-choice-cols", style: { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } }
+    : { className: `flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}` };
+};
+
+export function OptionPicker({ design, product, picks, onPick, error, align, priceOf, sizeGuide }: {
   design: any;
   product: any;
   picks: OptionPicks;
   onPick: (optionName: string, value: string) => void;
   error?: string;
   align: "start" | "center";
+  /** The price of one choice, shown beside it when each choice has a line of its own. */
+  priceOf?: (variant: any) => string;
+  /** The product's size guide, opened from a link beside its sizes (`pdpSizeLink`). */
+  sizeGuide?: ReactNode;
 }) {
+  const [guideOpen, setGuideOpen] = useState(false);
+  const heads = design?.pdpChoiceHeads === true;
+  // One per line: the button's own words, price included, are its name for a screen reader.
+  const rows = design?.pdpChipRows === true;
   // A value no made combination has (a colour the shop doesn't make in any size) is left out, not shown as sold out.
   const options = productOptions(product).map((o) => ({ ...o, values: o.values.filter((v) => valueMade(product, o.name, v)) })).filter((o) => o.values.length);
   const useSwatches = design?.pdpSwatchStyle === "swatches";
   const useDropdown = design?.pdpSwatchStyle === "dropdown";
+  // The link sits on the option called Size, else on the first one that isn't a colour.
+  const sized = design?.pdpSizeLink === true && sizeGuide ? (options.find((o) => /^(size|waist|taille|tour de taille|größe|talla)$/i.test(o.name)) || options.find((o) => !isSwatchOptionName(o.name)))?.name : "";
   return (
     <div className={`flex flex-col gap-4 w-full ${align === "center" ? "items-center" : "items-start"}`}>
       {options.map((option, i) => {
@@ -53,10 +72,18 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
         }
         return (
           <div key={option.name} className={`flex flex-col gap-2.5 w-full ${align === "center" ? "items-center" : "items-start"}`}>
-            <span id={labelId} className={asPhotos ? "sr-only" : "fm-pdp-meta"}>
-              {option.name}{picks[option.name] ? `: ${picks[option.name]}` : ""}
-            </span>
-            <div role="group" aria-labelledby={labelId} className={`flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}`}>
+            {(() => {
+              const link = sized === option.name && <button type="button" className="fm-pdp-size-link" aria-expanded={guideOpen} aria-controls={`pdp-option-${i}-guide`} onClick={() => setGuideOpen((o) => !o)}>{getCopy(design, "tabSizeGuide")}</button>;
+              if (!heads) return <>
+                <span id={labelId} className={asPhotos || design?.pdpChoiceNames === false ? "sr-only" : "fm-pdp-meta"}>
+                  {option.name}{picks[option.name] ? `: ${picks[option.name]}` : ""}
+                </span>
+                {link}
+              </>;
+              return <div className="fm-pdp-choice-head"><span id={labelId} className="fm-pdp-meta">{option.name}</span>{link || (asPhotos || asSwatches) && picks[option.name] && <span className="fm-pdp-choice-picked">{picks[option.name]}</span>}</div>;
+            })()}
+            {sized === option.name && guideOpen && <div id={`pdp-option-${i}-guide`} className="fm-pdp-size-guide">{sizeGuide}</div>}
+            <div role="group" aria-labelledby={labelId} {...(asPhotos || asSwatches ? choiceRow({}, align) : choiceRow(design, align))}>
               {option.values.map((value, idx) => {
                 const open = valueAvailable(product, picks, option.name, value, variantBuyable);
                 const selected = picks[option.name] === value;
@@ -105,11 +132,11 @@ export function OptionPicker({ design, product, picks, onPick, error, align }: {
                     type="button"
                     onClick={() => onPick(option.name, value)}
                     aria-pressed={selected}
-                    aria-label={open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}
+                    aria-label={rows ? undefined : open ? value : `${value} · ${getCopy(design, "pdpEditionSoldOut")}`}
                     data-soldout={!open}
                     className="fm-pdp-chip"
                   >
-                    {value}
+                    {rows ? <><span>{value}{!open && <span className="sr-only"> · {getCopy(design, "pdpEditionSoldOut")}</span>}</span>{priceOf && design?.pdpChipShowPrice !== false && options.length === 1 && <>{" "}<span translate="no">{priceOf(findVariant(product, { [option.name]: value }))}</span></>}</> : value}
                   </button>
                 );
               })}

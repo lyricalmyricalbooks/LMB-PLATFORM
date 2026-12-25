@@ -15,7 +15,7 @@ export function phoneHeaderCss(design: any): string {
     + `.fm-hdr-row.fm-hdr-row{padding:6px 16px;gap:8px;}`
     // A name too long for the row breaks between words onto a second line, so it never runs under the icons
     // ("Stillwater Ceramics" beside search and the bag); a short name stays on one line exactly as before.
-    + `.fm-hdr-row .fm-logo{font-size:min(22px,5.2vw) !important;white-space:normal;line-height:1.15;flex-wrap:wrap;row-gap:0.1em;}`
+    + `.fm-hdr-row .fm-logo{font-size:var(--fm-word-phone,min(22px,5.2vw)) !important;white-space:normal;line-height:1.15;flex-wrap:wrap;row-gap:0.1em;}`
     + `.fm-hdr-cart.fm-hdr-cart{padding:8px 12px;gap:6px;}`
     + `}`;
 }

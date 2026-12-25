@@ -2,7 +2,8 @@
 // the page itself (`accountPage`, `page404`…), never on the shop, so they reach only that page:
 //   pageLook          "" follows the shop (`utilityPagesDesign`); "lines" | "soft" | "quiet" | "open" for this page alone
 //   pageSchemeId      a colour set for what sits between the header and the footer; "scheme-yours" uses pageOwnColours
-//   pagePhotoPlace    "" | "right" | "left" beside a short page's words, or "top" above a page that lists things
+//   pagePhotoPlace    "" | "right" | "left" beside a short page's words, "top" above a page that lists things, or
+//                     "behind" the words of the missing page
 //   pagePhotoUrl (with its library record beside it, mediaRef.ts), pagePhotoAlt
 // Nothing set draws the page exactly as before.
 import { OWN_SCHEME_ID, SOFT_SCHEME_ID, findScheme, ownScheme, resolveScheme, schemeList, schemeVars, softScheme, type FullScheme } from "./colorSchemes";
@@ -39,10 +40,10 @@ export function withPageColours(design: any): any {
   } : design;
 }
 
-export type PagePhoto = { place: "right" | "left" | "top"; url: string; alt: string; media?: unknown; position?: string };
+export type PagePhoto = { place: "right" | "left" | "top" | "behind"; url: string; alt: string; media?: unknown; position?: string };
 export function pagePhoto(design: any): PagePhoto | null {
   const place = design?.pagePhotoPlace, url = String(design?.pagePhotoUrl || "");
-  if (!url || (place !== "right" && place !== "left" && place !== "top")) return null;
+  if (!url || (place !== "right" && place !== "left" && place !== "top" && place !== "behind")) return null;
   const x = Number(design.pagePhotoUrl__focalX ?? 50), y = Number(design.pagePhotoUrl__focalY ?? 50);
   return { place, url, alt: String(design.pagePhotoAlt || ""), media: design.pagePhotoUrl__media, position: x === 50 && y === 50 ? undefined : `${x}% ${y}%` };
 }

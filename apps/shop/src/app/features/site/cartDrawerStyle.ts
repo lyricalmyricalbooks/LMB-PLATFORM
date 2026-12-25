@@ -74,29 +74,41 @@ function softBagCss(titleFont: string): string {
   ].join("");
 }
 
+const ownColour = (value: unknown) => typeof value === "string" && value.trim() && !/[;{}<>]/.test(value) ? value.trim() : "";
+
 const BAG_PAGE_CSS = (() => {
   const P = ".fm-bag.fm-bag-page";
   const side = "var(--page-side, 24px)";
   const plain = "font-family:inherit;text-transform:none;letter-spacing:0;";
   return `${P}{display:grid;grid-template-columns:minmax(0,1fr);border:0;box-shadow:none;--bag-pad:0px;padding:36px ${side} 0;}`
-    + `${P} .fm-bag-head{padding:0 0 36px;border:0;}${P} .fm-bag-title{font-size:clamp(48px, 6.1vw, 88px);line-height:.98;letter-spacing:-.035em;text-transform:none;font-weight:var(--rp-heading-weight, 600);}`
+    + `${P} .fm-bag-head{padding:0 0 36px;border:0;}${P} .fm-bag-title{font-size:var(--page-title-px, clamp(48px, 6.1vw, 88px));line-height:.98;letter-spacing:-.035em;text-transform:none;font-weight:var(--rp-heading-weight, 600);}`
     + `${P} .fm-bag-meta{${plain}font-size:1em;}`
     + `${P} .fm-bag-lines .fm-bag-item:last-child{padding-bottom:0;}${P} .fm-bag-item{gap:28px;padding:0 0 28px;}${P} .fm-bag-item + .fm-bag-item{padding-top:28px;}`
     + `${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:176px;aspect-ratio:4/5;outline:0;}`
     + `${P} .fm-bag-lines > ul .fm-bag-name{font-size:24px;line-height:1.2;letter-spacing:-.01em;text-transform:none;font-weight:var(--rp-heading-weight, 600);}${P} .fm-bag-line{font-family:inherit;font-size:24px;line-height:1.2;font-weight:var(--rp-heading-weight, 600);}`
     + `${P} .fm-bag-num{display:none;}${P} .fm-bag-qty-n{font-family:inherit;font-size:1em;}`
-    + `${P} .fm-bag-summary{align-self:start;border:0;background:var(--surface);padding:32px;margin-top:20px;}`
+    + `${P} .fm-bag-summary{align-self:start;border:0;background:var(--bag-sum, var(--surface));border-radius:min(var(--btn-radius, 0px), 12px);padding:32px;margin-top:20px;}`
     + `${P} .fm-bag-summary .fm-bag-row.fm-bag-row{color:inherit;}${P} .fm-bag-summary .fm-bag-row.fm-bag-meta{padding-block:7px;}${P} .fm-bag-total .fm-bag-meta{color:inherit;}${P} .fm-bag-total-n,${P} .fm-bag-total .fm-bag-meta{font-size:24px;font-family:inherit;}`
     + `${P} .fm-bag-total{align-items:center;margin-top:16px;padding:18px 0 8px;border-top:1px solid color-mix(in srgb, currentColor 30%, transparent);}`
     + `${P} .fm-bag-cta{box-shadow:none;${plain}font-size:1em;font-weight:500;}${P} .fm-bag-cta:not(:disabled):hover{transform:none;}`
     + `${P} .fm-bag-picks{padding:var(--page-space, 96px) 0;}`
     + `${P} .fm-bag-picks ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--page-row, 36px) var(--page-gap, 16px);list-style:none;margin:0;padding:0;}`
-    + `${P} .fm-bag-picks a{display:block;color:inherit;text-decoration:none;}${P} .fm-bag-picks img{width:100%;aspect-ratio:4/5;object-fit:cover;}`
-    + `${P} .fm-bag-pick-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding-top:14px;}${P} .fm-bag-pick-line > :last-child{color:var(--bag-muted);}`
+    + `${P} .fm-bag-picks a{display:block;color:inherit;text-decoration:none;}${P} .fm-bag-picks img{width:100%;aspect-ratio:var(--pick-ratio, 4/5);object-fit:cover;}`
+    + `${P} .fm-bag-pick-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding-top:14px;}${P} .fm-bag-pick-line > :first-child{font-weight:var(--pick-weight, inherit);}${P} .fm-bag-pick-line > :last-child{color:var(--bag-muted);}`
     + `@media (min-width:1024px){${P}{grid-template-columns:minmax(0,1fr) 400px;column-gap:min(112px, 8vw);padding-top:64px;}${P} .fm-bag-head{grid-column:1/-1;padding-bottom:72px;}`
     + `${P} .fm-bag-lines,${P} .fm-bag-meter{grid-column:1;}${P} .fm-bag-summary{grid-column:2;grid-row:2 / span 2;margin-top:0;position:sticky;top:24px;}`
     + `${P} .fm-bag-picks{grid-column:1/-1;}${P} .fm-bag-picks ul{grid-template-columns:repeat(4,minmax(0,1fr));}${P}[data-empty] .fm-bag-lines{grid-column:1/-1;}}`
     + `@media (max-width:${767}px){${P} .fm-bag-item{gap:16px;}${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:104px;}${P} .fm-bag-lines > ul .fm-bag-name,${P} .fm-bag-line{font-size:19px;}${P} .fm-bag-pick-line{display:block;line-height:1.4;padding-top:10px;}${P} .fm-bag-pick-line > span{display:block;}${P} .fm-bag-summary{margin-top:52px;padding:28px 20px 36px;margin-inline:calc(${side} * -1);}}`;
+})();
+
+/** The bag on its own page, small (`bagPageLook: "small"`): product names and prices at the size of the text, smaller photos. */
+const BAG_PAGE_SMALL_CSS = (() => {
+  const P = ".fm-bag.fm-bag-page.fm-bag-page";
+  return `${P} .fm-bag-head{padding-bottom:32px;}${P} .fm-bag-lines > ul .fm-bag-name,${P} .fm-bag-line{font-family:inherit;font-size:1em;line-height:1.5;font-weight:600;letter-spacing:0;}${P} .fm-bag-line{font-weight:400;}`
+    + `${P} .fm-bag-lines .fm-bag-item.fm-bag-item{gap:16px;padding:0 0 16px;border:0;}${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:150px;}`
+    + `${P} .fm-bag-summary .fm-bag-row.fm-bag-meta{padding-block:4px;}${P} .fm-bag-total-n,${P} .fm-bag-total .fm-bag-meta{font-size:1em;font-weight:600;}${P} .fm-bag-total{margin-top:12px;padding:14px 0 8px;border-top-color:currentColor;}${P} .fm-bag-cta{border:0;font-weight:600;}`
+    + `@media (min-width:1024px){${P}{grid-template-columns:minmax(0,1fr) minmax(320px,33.4%);padding-top:40px;}${P} .fm-bag-head{padding-bottom:32px;}}`
+    + `@media (max-width:767px){${P}{padding-top:24px;}${P} .fm-bag-lines .fm-bag-item > .fm-bag-thumb{width:104px;}}`;
 })();
 
 export function cartDrawerCss(design: any): string {
@@ -188,8 +200,16 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-badges > *{border:1px solid var(--bag-rule);}`,
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
     d.cartDrawerDesign === "soft" ? softBagCss(titleFont) : "",
-    bagIsPage(d) ? BAG_PAGE_CSS : "",
+    bagIsPage(d) ? BAG_PAGE_CSS + (d?.bagPageLook === "small" ? BAG_PAGE_SMALL_CSS : "")
+      // No tile behind the total: its words start on the page's own lines.
+      + (d?.bagSummaryColor === "transparent" ? ".fm-bag.fm-bag-page.fm-bag-page .fm-bag-summary{background:none;padding:0;margin-inline:0;}" : ownColour(d?.bagSummaryColor) ? `.fm-bag.fm-bag-page{--bag-sum:${ownColour(d.bagSummaryColor)};}` : "") : "",
     // Whole screen (Where the bag opens › Whole screen): the bag covers the page and its rows sit in a centred column.
     d.cartDrawerSide === "full" ? `.fm-bag[data-bag-full]>*:not(style):not(link){width:100%;max-width:760px;margin-inline:auto;}` : "",
   ].join("");
+}
+
+/** The heading over "goes well with", on a product's page and on the bag's own page, at the owner's size (`relatedHeadingSize`). */
+export function relatedHeadCss(d: any, scope: string): string {
+  const size = num(d || {}, "relatedHeadingSize", 0, 0, 80);
+  return size > 0 ? `${scope}{--related-head:${size}px;}@media (max-width:767px){${scope}{--related-head:${num(d, "relatedHeadingSizeMobile", size, 14, 60)}px;}}` : "";
 }

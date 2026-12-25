@@ -14,7 +14,8 @@ const parts = (t: any) => {
     productPage: g.pdpLayout || "",
     cards: g.cardDesign || "",
     shopPage: g.shopPageLayout || "",
-    footer: g.footerDesign || "",
+    // Side by side ends in the large name, or in the shop's own drawing: two different footers to look at.
+    footer: g.footerBigName === false ? `${g.footerDesign}-mark` : g.footerDesign || "",
     bag: g.cartDrawerSide || "right",
     type: `${g.headingFont}/${g.bodyFont}`,
     background: String(g.backgroundColor || "").toLowerCase(),

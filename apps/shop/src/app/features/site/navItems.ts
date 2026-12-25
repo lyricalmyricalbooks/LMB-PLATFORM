@@ -82,7 +82,7 @@ export function withShopLink(items: NavItem[], design: any, label: string): NavI
 }
 
 /** What the owner changed about one link of the menu: another word for it, hidden, its drop-down as photo cards, its own picture there (`design.navLinkOverrides`, by key). */
-export type NavLinkOverride = { label?: string; hidden?: boolean; photos?: boolean; image?: string };
+export type NavLinkOverride = { label?: string; hidden?: boolean; /** In the full phone menu only, not in the row on a computer. */ phoneOnly?: boolean; photos?: boolean; image?: string };
 export const menuKey = (item: MenuItem) => `menu:${item.id}`;
 /** What a category's link says: the owner's own word for it, or its name. */
 export const navWord = (category: any): string => category?.navLabel || catName(category);
@@ -91,9 +91,9 @@ export const navWord = (category: any): string => category?.navLabel || catName(
  * The menu as one list (Studio › Header and menu › Menu links, `design.navOneList`): the Shop link, categories, pages and
  * the owner's own links in the order of `navOrder`, on every header and in the phone menu. `hidden` keeps the hidden ones.
  */
-export function oneListItems(design: any, categories: any[], pages: any[], shopLabel: string, { hidden = false, drafts }: { hidden?: boolean; drafts?: boolean } = {}): NavItem[] {
+export function oneListItems(design: any, categories: any[], pages: any[], shopLabel: string, { hidden = false, drafts, phone = false }: { hidden?: boolean; drafts?: boolean; phone?: boolean } = {}): NavItem[] {
   const own: Record<string, NavLinkOverride> = design?.navLinkOverrides || {};
-  const shown = (key: string) => hidden || own[key]?.hidden !== true;
+  const shown = (key: string) => hidden || (own[key]?.hidden !== true && (phone || own[key]?.phoneOnly !== true));
   const word = (item: NavItem): NavItem => (own[item.key]?.label ? { ...item, label: own[item.key].label! } : item);
   const picture = (key: string) => (own[key]?.image ? { navImage: own[key].image } : {});
   const items = buildNavItems(categories, pages, undefined, drafts).map(word).map((item) => (item.kind !== "category" ? item : {
@@ -113,9 +113,9 @@ export function oneListItems(design: any, categories: any[], pages: any[], shopL
 }
 
 /** The header's links, main bar and publisher row: what every header and the phone menu draw. */
-export function headerNav(design: any, categories: any[], pages: any[], shopLabel: string, drafts?: boolean): { primary: NavItem[]; secondary: NavItem[] } {
+export function headerNav(design: any, categories: any[], pages: any[], shopLabel: string, drafts?: boolean, phone?: boolean): { primary: NavItem[]; secondary: NavItem[] } {
   if (design?.hideMenuLinks === true) return { primary: [], secondary: [] };
-  if (design?.navOneList === true) return splitNavigation(oneListItems(design, categories, pages, shopLabel, { drafts }), design);
+  if (design?.navOneList === true) return splitNavigation(oneListItems(design, categories, pages, shopLabel, { drafts, phone }), design);
   const groups = splitNavigation(buildNavItems(categories, pages, design?.navOrder, drafts), design);
   return { primary: withShopLink(groups.primary, design, shopLabel), secondary: groups.secondary };
 }

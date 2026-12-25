@@ -12,13 +12,19 @@ export const footerDrawingSize = (d: any): number => {
   return Number.isFinite(n) && n > 0 ? Math.max(160, Math.min(1000, n)) : 560;
 };
 
+/** Look › Your drawing › "Drawing colour": the colour a one-colour drawing takes everywhere; empty = the words beside it. */
+export const drawingColour = (d: any): string => {
+  const colour = String(d?.shopDrawingColor || "").trim();
+  return d?.shopDrawingOneColour === true && colour && !/[;{}<>]/.test(colour) ? colour : "";
+};
+
 export function ShopDrawing({ design, className = "", eager = false, style }: { design: any; className?: string; /** On screen as the page opens. */ eager?: boolean; style?: CSSProperties }) {
   const url = shopDrawingUrl(design);
   if (!url) return null;
   const one = design?.shopDrawingOneColour === true;
   return (
     <span aria-hidden="true" data-one-colour={one ? "" : undefined} data-studio-target="style:drawing" data-studio-label="Your drawing"
-      className={`fm-drawing ${className}`} style={{ ...(one ? { ["--fm-drawing" as any]: `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")` } : {}), ...style }}>
+      className={`fm-drawing ${className}`} style={{ ...(one ? { ["--fm-drawing" as any]: `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")` } : {}), ...style, ...(drawingColour(design) ? { color: drawingColour(design) } : {}) }}>
       <img src={url} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
     </span>
   );

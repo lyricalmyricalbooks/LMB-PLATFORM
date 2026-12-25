@@ -85,9 +85,10 @@ export const cardFontNames = (d: any): string[] => [d?.cardTitleFont, d?.cardPri
  *   - "numbered": each card carries its number in the grid (01, 02, 03…) above the title, like a catalogue.
  *   - "market":   name and price on one line, the price in the accent colour (Larder, 30 November 2026).
  *   - "line":     name and price in the page's own type on one line, the price softer (24 December 2026).
+ *   - "detail":   a bold name with its price on the same line, for cards that say more underneath (25 December 2026).
  * Owner sizes and colours (the !important rules above) still win over a design.
  */
-export const CARD_DESIGNS = ["", "framed", "caption", "centred", "numbered", "market", "line"] as const;
+export const CARD_DESIGNS = ["", "framed", "caption", "centred", "numbered", "market", "line", "detail"] as const;
 export type CardDesign = (typeof CARD_DESIGNS)[number];
 export const CARD_DESIGN_OPTIONS: { value: CardDesign; label: string }[] = [
   { value: "", label: "Plain: photo, then title and price (default)" },
@@ -97,6 +98,7 @@ export const CARD_DESIGN_OPTIONS: { value: CardDesign; label: string }[] = [
   { value: "numbered", label: "Numbered: 01, 02, 03 above each title" },
   { value: "market", label: "Market: name and price on one line, price in your accent colour" },
   { value: "line", label: "Quiet line: name on the left, a softer price on the right" },
+  { value: "detail", label: "Bold line: name in bold with its price beside it, details under them" },
 ];
 export function cardDesign(d: any): CardDesign {
   return (CARD_DESIGNS as readonly string[]).includes(d?.cardDesign) ? d.cardDesign : "";
@@ -136,11 +138,14 @@ export function cardDesignCss(d: any): string {
         + `${S} .fm-card .fm-card-price-old{color:rgb(var(--fg-rgb));opacity:.72;font-weight:400;}`
         + `@media ${DEVICE_MEDIA.mobile}{${meta}{flex-direction:column;align-items:flex-start;gap:4px;}${S} .fm-card .fm-card-price-wrap{align-items:flex-start;}}`;
     case "line":
+    case "detail": {
+      const bold = cardDesign(d) === "detail";
       // Phones stack them, so a long name keeps the card's full width.
       return `${S} .fm-card .fm-photo-frame{margin-bottom:0;}${meta}{display:flex;justify-content:space-between;flex-wrap:nowrap;align-items:baseline;gap:16px;padding-top:14px;margin-top:0;}`
-        + `${S} .fm-card .fm-card-title{font-family:var(--body-font, inherit);font-size:1em;font-weight:500;line-height:1.35;letter-spacing:-.005em;text-transform:none;color:rgb(var(--fg-rgb));margin-bottom:0;}`
-        + `${S} .fm-card .fm-card-price-wrap .fm-card-price{font-family:var(--body-font, inherit);font-size:1em;font-weight:400;color:var(--text-muted, rgba(var(--fg-rgb), .7));opacity:1;}`
+        + `${S} .fm-card .fm-card-title{font-family:var(--body-font, inherit);font-size:1em;font-weight:${bold ? 600 : 500};line-height:${bold ? 1.45 : 1.35};letter-spacing:${bold ? "0" : "-.005em"};text-transform:none;color:rgb(var(--fg-rgb));margin-bottom:0;}`
+        + `${S} .fm-card .fm-card-price-wrap .fm-card-price{font-family:var(--body-font, inherit);font-size:1em;font-weight:400;color:${bold ? "rgb(var(--fg-rgb))" : "var(--text-muted, rgba(var(--fg-rgb), .7))"};opacity:1;}`
         + `@media ${DEVICE_MEDIA.mobile}{${meta}{flex-direction:column;align-items:flex-start;gap:0;padding-top:10px;}${S} .fm-card .fm-card-price-wrap{align-items:flex-start;}}`;
+    }
     default:
       return "";
   }

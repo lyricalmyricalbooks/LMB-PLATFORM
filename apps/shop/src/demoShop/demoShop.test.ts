@@ -50,7 +50,8 @@ describe("live demo shops", () => {
         expect(sells).toBe(DEMO_SELLS[kind]);
         expect(name).toMatch(/\S/);
         // No name asked: the starter's made-up brand, never "Your shop".
-        expect(design.copy.siteName).toBe(kind === "books" ? bookshopName(starter, false) : (libraryLook(starter) as any).content.sampleBrand);
+        // Photo books is a book shop already, so it keeps its own.
+        expect(design.copy.siteName).toBe(kind === "books" && starter !== "starter-photobooks" ? bookshopName(starter, false) : (libraryLook(starter) as any).content.sampleBrand);
         // A services shop sells nothing (its price list is its shop); every other kind shows sample products.
         if (kind === "studio" || kind === "beauty") expect(books).toEqual([]);
         else expect(books.length).toBeGreaterThan(0);

@@ -27,6 +27,9 @@ export const THEME_LEGACY_KEYS = ["fontSize", "cornerStyle", "animationLevel"];
 /** Settings that became something else and that a design may still carry: "You may also like" is a part of the product
  *  page now (pageParts.ts). Left in the designs, since taking one out would offer every shop on them an empty update. */
 export const RETIRED_KEYS = ["showRelatedProducts"];
+/** Settings with an editor of their own: Header and menu places the header's pieces; a page's own panel (pagePart.ts) its photo. */
+export const OWN_EDITOR_KEYS = ["headerPlaces", "page404"];
+const PAGE_PANEL_KEYS = ["pagePhotoPlace", "pagePhotoUrl", "pagePhotoAlt", "pagePhotoInside", "pageLook", "pageSchemeId", "pageOwnColours"];
 /** Whether the shop is open: the switch at the top of the admin, never a design setting (24 December 2026). */
 export const SHOP_DOOR_KEYS = ["showUnderConstruction"];
 
@@ -72,7 +75,9 @@ export function themeProblems(theme: any): string[] {
       for (const word of Object.keys((value as any) || {})) if (!copy.has(word)) problems.push(`${name}: the words "${word}" aren't in Text & labels`);
     } else if (key === "elementSchemes") {
       for (const part of Object.keys((value as any) || {})) if (!style.has(`elementSchemes.${part}`)) problems.push(`${name}: "${part}" can't follow a colour scheme in Style`);
-    } else if (!style.has(key) && !RETIRED_KEYS.includes(key) && !SHOP_DOOR_KEYS.includes(key)) {
+    } else if (key === "page404") {
+      for (const part of Object.keys((value as any) || {})) if (!PAGE_PANEL_KEYS.includes(part.replace(/__focal[XY]$/, ""))) problems.push(`${name}: "${key}.${part}" isn't in that page's panel`);
+    } else if (!style.has(key) && !OWN_EDITOR_KEYS.includes(key) && !RETIRED_KEYS.includes(key) && !SHOP_DOOR_KEYS.includes(key)) {
       problems.push(`${name}: "${key}" has no Style control`);
     }
   }

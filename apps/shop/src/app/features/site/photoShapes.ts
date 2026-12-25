@@ -71,3 +71,19 @@ export function photoOutlineCss(design: any): string {
   const pdp = d.productPhotoOutline && d.productPhotoOutline !== "grid" ? d.productPhotoOutline : d.photoOutline;
   return rule(".fm-photo-frame", d.photoOutline) + rule(".fm-photo-frame-pdp", pdp);
 }
+
+/** Every box a shopper's photo sits in, whichever part drew it: they are all named `fm-…-photo`, `-thumb` or `-frame`. */
+const PHOTO_BOXES = [".fm-surface", ".fm-surface-2", ".bg-white\\/5", '[class*="-photo"]', '[class*="-thumb"]', '[class*="-frame"]'].join(",");
+
+/**
+ * Photos › "Nothing behind cut-out photos" (`photosNoBackdrop`): a picture with a clear background sits straight on the
+ * page, in every colour of the website, instead of on the tile colour. The second photo of a card, shown when pointed
+ * at, takes the page colour so the first doesn't show through it.
+ */
+export function photoBackdropCss(design: any): string {
+  if (design?.photosNoBackdrop !== true) return "";
+  const S = "[data-fm-store][data-fm-store]";
+  return `${S} :is(${PHOTO_BOXES}):not(#fm-x):has(>img,>*>img,>*>*>img){background:none;}`
+    + `${S} .fm-po:not(.fm-po-words,.fm-po-card,[style*="background"]):has(img):not(#fm-x){background:none;}`
+    + `${S} .fm-card-hover-photo{background:var(--bg-color);}`;
+}

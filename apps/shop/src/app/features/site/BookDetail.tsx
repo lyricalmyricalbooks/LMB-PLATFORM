@@ -37,7 +37,8 @@ import { ProductPartsContext } from "../../components/productParts";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { ShareMenu } from "./ShareMenu";
-import { OptionPicker, variantBuyable } from "./OptionPicker";
+import { OptionPicker, choiceRow, variantBuyable } from "./OptionPicker";
+import { CardLines } from "./CardLines";
 import { findVariant, isBookKind, photosForPicks, picksPossible, productKind, productOptions, usesOptionPicker, variantPicks, type OptionPicks } from "../../../shared/productOptions";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
 import { comingSoonActive, exampleProductOnly } from "./comingSoon";
@@ -120,7 +121,7 @@ import { orderTabs } from "./pdpTabOrder";
 import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold.tsx";
 import { googleFontHref } from "./fonts";
-import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, titleFitSize } from "./productPageStyle";
+import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
 import { schemeButtonColors } from "./colorSchemes";
@@ -1330,6 +1331,8 @@ export default function BookDetail() {
         </Fragment>;
       }
       case "price": {
+        // Every choice shows its own price on a line of its own, so the one above them can go (`pdpPriceOnChoices`).
+        if (tokenSource.pdpPriceOnChoices === true && tokenSource.pdpChipRows === true && editionShowPrice && !isOnSale && (usesOptionPicker(book) ? productOptions(book).length === 1 : (book.variants?.length || 0) > 1)) return descriptionFirst ? <Fragment key={block.id}>{descriptionPart()}</Fragment> : null;
         return <Fragment key={block.id}>
                   <div data-section="colors" className={`flex flex-wrap items-end gap-x-5 gap-y-3 w-full ${productAlignment === "center" ? "justify-center" : "justify-between"}`}>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
@@ -1382,7 +1385,8 @@ export default function BookDetail() {
         if (usesOptionPicker(book)) {
           return <Fragment key={block.id}>
                   <div className="w-full" data-studio-target="style:productCard|copy:Product page" data-studio-label="Option choices">
-                    <OptionPicker design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"} />
+                    <OptionPicker design={settings?.design} product={book} picks={optionPicks} onPick={pickOption} error={editionError} align={productAlignment === "center" ? "center" : "start"}
+                      priceOf={(v) => (Number(v?.price) > 0 ? formatPrice(Number(v.price)) : "")} sizeGuide={sizeGuide || sizeGuidePhoto ? detailContent("size") : undefined} />
                   </div>
           </Fragment>;
         }
@@ -1411,7 +1415,7 @@ export default function BookDetail() {
                           {editionError && <span id="pdp-edition-error" role="alert" className="fm-pdp-meta" style={{ color: "var(--danger)" }}>{editionError}</span>}
                         </div>
                       ) : (
-                      <div role="group" aria-labelledby="pdp-format-label" className={`flex flex-wrap gap-2 ${productAlignment === "center" ? "justify-center" : "justify-start"}`}>
+                      <div role="group" aria-labelledby="pdp-format-label" {...choiceRow(tokenSource, productAlignment === "center" ? "center" : "start")}>
                         {book.variants.map((v: any) => {
                           const vStock = v.stockLevel ?? v.stock ?? 0;
                           return (
@@ -1423,7 +1427,9 @@ export default function BookDetail() {
                               data-soldout={Number(vStock) <= 0}
                               className="fm-pdp-chip"
                             >
-                              {v.name}{editionShowPrice && Number.isFinite(Number(v.price)) && v.price !== null && v.price !== "" ? ` · ${formatPrice(Number(v.price))}` : ""}
+                              {tokenSource.pdpChipRows === true
+                                ? <><span>{v.name}</span>{editionShowPrice && Number(v.price) > 0 && <span translate="no">{formatPrice(Number(v.price))}</span>}</>
+                                : <>{v.name}{editionShowPrice && Number.isFinite(Number(v.price)) && v.price !== null && v.price !== "" ? ` · ${formatPrice(Number(v.price))}` : ""}</>}
                             </button>
                           );
                         })}
@@ -1712,8 +1718,8 @@ export default function BookDetail() {
 
   // The "gallery" design: a big photo with two under it beside the words; with five or more photos the rest go under both
   // columns, two across the whole page.
-  const galleryLayout = productPageLayout(tokenSource) === "gallery" && !onTop;
-  const galleryUnder = galleryLayout && productImageLayout === "grid" && photos.length >= 5 && tokenSource.pdpGalleryWide !== false ? 3 : photos.length;
+  const galleryLayout = photosFromEdge(tokenSource) && !onTop;
+  const galleryUnder = productPageLayout(tokenSource) === "gallery" && !onTop && productImageLayout === "grid" && photos.length >= 5 && tokenSource.pdpGalleryWide !== false ? 3 : photos.length;
   /** One photo when they are all laid out (one below the other, or in a grid). */
   const laidOutPhoto = (photo: any, i: number) => (
                     <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
@@ -2179,7 +2185,7 @@ export default function BookDetail() {
                 <h2
                   className={relatedAsHeading ? "fm-related-title" : "text-[10px] font-black tracking-[0.5em] text-white/30 uppercase"}
                   style={relatedAsHeading
-                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: pageGridOn(tokenSource) ? "clamp(30px, 2.8vw, 40px)" : "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
+                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: Number(tokenSource.relatedHeadingSize) > 0 ? "var(--related-head)" : pageGridOn(tokenSource) ? "clamp(30px, 2.8vw, 40px)" : "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
                     : { fontFamily: "var(--body-font)" }}
                 >
                   {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}
@@ -2235,6 +2241,7 @@ export default function BookDetail() {
                           </p>
                         )}
                         </div>
+                        <CardLines design={settings?.design} product={rel} />
                       </Link>
                       {relatedQuickAdd && (() => {
                         const needsChoice = (Array.isArray(rel.variants) && rel.variants.length > 1) || (Array.isArray((rel as any).addOns) && (rel as any).addOns.length > 0) || (rel as any).productType === "giftCard" || (Array.isArray((rel as any).bundleItems) && (rel as any).bundleItems.length > 0);

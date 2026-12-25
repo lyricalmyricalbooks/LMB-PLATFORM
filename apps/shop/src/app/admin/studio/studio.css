@@ -1588,6 +1588,10 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-footer-art[data-art=signup] > i:nth-of-type(2) { top: 32px; right: auto; left: 5px; height: 10px; }
   .studio-footer-art[data-art=signup] > i:nth-of-type(3) { top: 32px; right: auto; left: 25%; height: 10px; }
   .studio-footer-art[data-art=signup]::after { content: ""; position: absolute; right: 5px; bottom: 0; width: 24%; height: 30px; border-radius: 999px 999px 0 0; background: var(--rp-border-strong); }
+  .studio-footer-art[data-art=sides] > b { height: 7px; }
+  .studio-footer-art[data-art=sides] > i:nth-of-type(1) { top: 13px; width: 36%; height: 9px; }
+  .studio-footer-art[data-art=sides] > i:nth-of-type(2), .studio-footer-art[data-art=sides] > i:nth-of-type(3) { top: 13px; height: 14px; }
+  .studio-footer-art[data-art=sides] > i:nth-of-type(4) { bottom: 0; right: 5px; width: auto; height: 17px; opacity: 1; }
   .studio-layout-tile[aria-pressed=true] > .studio-footer-art { --rp-text-subtle: var(--rp-primary); }
   /* A footer group: its heading, its links, and what can be done with the whole group. */
   .studio-footer-groups { display: grid; gap: 12px; }
@@ -1637,6 +1641,7 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-page-art[data-art=right] > b { left: 9%; } .studio-page-art[data-art=right] > i { inset: 0 0 0 52%; }
   .studio-page-art[data-art=left] > b { left: 60%; } .studio-page-art[data-art=left] > i { inset: 0 52% 0 0; }
   .studio-page-art[data-art=top] > i { inset: 0 0 48% 0; } .studio-page-art[data-art=top] > b:nth-child(1) { top: 32px; } .studio-page-art[data-art=top] > b:nth-child(2) { top: 41px; } .studio-page-art[data-art=top] > b:nth-child(3) { display: none; }
+  .studio-page-art[data-art=behind] > i { display: block; inset: 0; z-index: 0; background: var(--rp-border-strong); } .studio-page-art[data-art=behind] > b { left: 9%; z-index: 1; }
   .studio-page-art[data-art=large] > b { left: 9%; } .studio-page-art[data-art=large] > b:nth-child(1) { width: 62%; height: 11px; top: 10px; } .studio-page-art[data-art=large] > b:nth-child(2) { top: 27px; } .studio-page-art[data-art=large] > b:nth-child(3) { top: 38px; }
   .studio-page-art[data-art=menu] > b { left: 9%; width: 44%; height: 5px; background: var(--rp-text-subtle); } .studio-page-art[data-art=menu] > i { inset: 9px 9% 9px 62%; }
   .studio-page-art[data-art=tiles] > b { top: 38px !important; width: 24%; height: 5px !important; } .studio-page-art[data-art=tiles] > b:nth-child(1) { left: 8%; } .studio-page-art[data-art=tiles] > b:nth-child(2) { left: 38%; background: var(--rp-text-subtle); } .studio-page-art[data-art=tiles] > b:nth-child(3) { left: 68%; }

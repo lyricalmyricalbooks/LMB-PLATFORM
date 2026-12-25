@@ -496,12 +496,13 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
 
 /**
  * The header of a page that isn't the home, shop or a category page: the shop pages' own look and choices, so the header
- * is the same everywhere. Only the see-through header stays with the pages that have a picture under it.
+ * is the same everywhere. Only the see-through header stays with the pages that have a picture under it (StoreChrome.tsx
+ * says so for the missing page with its photo behind the words).
  */
-function pageContext(design: any, settings: any): ShopHeaderContext {
+function pageContext(design: any, settings: any, overPhoto = false): ShopHeaderContext {
   const storefront = layerDesign(design, design?.storefront);
   const surface = {
-    ...storefront, transparentHeader: false,
+    ...storefront, transparentHeader: overPhoto && storefront.transparentHeader === true,
     backgroundColor: storefront.backgroundColor || "var(--background)", textColor: storefront.textColor || "var(--text)",
     primaryColor: storefront.primaryColor || "var(--accent)", buttonTextColor: storefront.buttonTextColor || "var(--on-accent)",
   };
@@ -516,7 +517,7 @@ function pageContext(design: any, settings: any): ShopHeaderContext {
 }
 
 /** The header everywhere except checkout. Pages without `shop` pass `settings` (the shop's name and first announcement). */
-export function StoreHeader({ design, pages, books, shop: own, settings }: { design: any; pages: Page[]; books: Book[]; shop?: ShopHeaderContext; settings?: any }) {
+export function StoreHeader({ design, pages, books, shop: own, settings, overPhoto }: { /** The page has a photo under the header, which may then be see-through. */ overPhoto?: boolean; design: any; pages: Page[]; books: Book[]; shop?: ShopHeaderContext; settings?: any }) {
   const [searchOpen, setSearchOpen] = useState(false);
   useStudioOverlay("search", setSearchOpen);
   // Stays mounted once opened, so closing still plays its exit animation.
@@ -534,7 +535,7 @@ export function StoreHeader({ design, pages, books, shop: own, settings }: { des
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const openSearch = () => setSearchOpen(true);
-  const page = useMemo(() => (own ? null : pageContext(design, settings)), [own, design, settings]);
+  const page = useMemo(() => (own ? null : pageContext(design, settings, overPhoto)), [own, design, settings, overPhoto]);
   const shop = own || page!;
   const searchBooks = useMemo(() => getPublishedBooks(books), [books]);
   return (
@@ -614,7 +615,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // "On your opening photo" (headerOnPhoto.ts): only the home page, and only while its first part is a photo.
   const isHome = /^\/(en|fr)?\/?$/.test(location.pathname);
   const photoInk = isHome && !usesReferenceHeader(sf) && openingPhoto(design) ? headerOnPhoto(sf) : "";
-  const isHeaderTransparent = (sf?.transparentHeader || !!photoInk) && !scrolled;
+  // "Solid on phones" (`phoneHeaderSolid`): the bar keeps its own colour above the photo instead of lying over it.
+  const seeThrough = sf?.transparentHeader && (wide || sf?.phoneHeaderSolid !== true);
+  const isHeaderTransparent = (seeThrough || !!photoInk) && !scrolled;
   const headerLinks = (showCatalog ? sf?.headerLinks : shop.hero?.headerLinks) || {};
   const showBag = !flags?.hideCartButton && (headerLinks.showBag ?? true);
   const showSys = flags?.hideAdminLink === false && (headerLinks.showSys ?? true);
@@ -658,7 +661,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
   // Height). Anything else keeps its place under the header.
   const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
-  const overPhoto = !!photoInk || !!sf?.transparentHeader && isHome && !isReferenceCatalog && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
+  const overPhoto = !!photoInk || !!seeThrough && isHome && !isReferenceCatalog && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
   const overHeight = useHeight(headerRef, overPhoto);
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
@@ -794,6 +797,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         data-section="navigation"
         data-hdr-layout={layout}
         data-hdr-search={search}
+        data-phone-name={logoPosition === "center" && sf?.phoneNameSide === "left" ? "left" : undefined}
         data-studio-target="style:header|menus:header-order|copy:Header" data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""

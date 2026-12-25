@@ -975,6 +975,20 @@
       "note": "The first version, in Amber, Daylight, Cobalt and Ember."
     }
   ],
+  "starter-photobooks": [
+    {
+      "version": 1,
+      "date": "2026-12-25",
+      "note": "The first version, in Orange, Blue, Pink and Black."
+    }
+  ],
+  "starter-denim": [
+    {
+      "version": 1,
+      "date": "2026-12-25",
+      "note": "The first version, in Indigo, Brown, Green and Black."
+    }
+  ],
   "starter-homeware": [
     {
       "version": 1,

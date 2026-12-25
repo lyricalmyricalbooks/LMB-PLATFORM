@@ -147,7 +147,7 @@ export function setBagLook(design: any, words: boolean): any {
 // ── Menu links ───────────────────────────────────────────────────────────────────────────────────
 const cats = (design: any): any[] => storefrontCategories(design?.categories).map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
 export const withoutKey = (o: any, key: string) => { const { [key]: _gone, ...rest } = o || {}; return rest; };
-const tidy = (o: Record<string, NavLinkOverride>) => { const kept = Object.entries(o).filter(([, v]) => v && (v.label || v.hidden || v.photos || v.image)); return kept.length ? Object.fromEntries(kept) : undefined; };
+const tidy = (o: Record<string, NavLinkOverride>) => { const kept = Object.entries(o).filter(([, v]) => v && (v.label || v.hidden || v.phoneOnly || v.photos || v.image)); return kept.length ? Object.fromEntries(kept) : undefined; };
 
 /**
  * The design with its menu as one list. Until the owner changes a link the header draws the automatic menu plus the old
@@ -191,7 +191,7 @@ const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.l
 /** The links the menu shows, as rows: what the panel lists before and after the first change. */
 export function menuRows(design: any, pages: any[], shopLabel: string): MenuRow[] {
   const nav = arrangedNav(design, pages), look = headerLook(nav);
-  const items = oneListItems(look, cats(nav), pages, shopLabel, { drafts: true });
+  const items = oneListItems(look, cats(nav), pages, shopLabel, { drafts: true, phone: true });
   const small = new Set(splitNavigation(items, look).secondary.map(i => i.key));
   const catRow = (c: any): MenuRow => ({ key: `cat:${c.id}`, label: c.navLabel || c.name, kind: "Category", children: [] });
   return items.map((i: NavItem): MenuRow => i.kind === "own" ? ownRow(i.item)
@@ -231,6 +231,9 @@ const override = (design: any, pages: any[], key: string, patch: NavLinkOverride
   for (const k of Object.keys(next)) if (!next[k]) delete next[k];
   return writeDesignValue(d, "navLinkOverrides", tidy({ ...(d.navLinkOverrides || {}), [key]: next }), "all");
 };
+/** A link kept for the full phone menu, so the row on a computer stays short. */
+export const phoneOnlyLink = (design: any, key: string): boolean => design?.navLinkOverrides?.[key]?.phoneOnly === true;
+export const setPhoneOnly = (design: any, pages: any[], key: string, on: boolean): any => override(design, pages, key, { phoneOnly: on });
 export const setOpensAs = (design: any, pages: any[], key: string, opens: MenuOpens): any => (key.startsWith("menu:")
   ? editOwnLink(design, pages, key, { mega: opens === "columns", photos: opens === "photos" }) : override(design, pages, key, { photos: opens === "photos" }));
 /** A link's own picture on its photo card; empty = its category's or product's photo again. */
