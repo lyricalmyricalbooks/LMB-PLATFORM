@@ -1,7 +1,7 @@
 // Studio › Style › Footer & social links › Currency picker in the footer (`showFooterCurrency`, off by default):
 // a labelled "Currency" drop-down in the footer's bottom bar, like the country/currency selector Shopify themes put
 // there. It uses the same choice as the header's picker (CurrencyContext, remembered in fm_currency), so prices
-// everywhere switch together. Display only: checkout still charges the CAD price × today's rate.
+// everywhere switch together, and checkout charges in it (functions/paymentGuards.js CHECKOUT_CURRENCIES).
 import { ChevronDown } from "lucide-react";
 import { useCurrency, type Currency } from "../../../../CurrencyContext";
 import { getCopy } from "../../storeCopy";
@@ -11,6 +11,8 @@ export const FOOTER_CURRENCIES: { code: Currency; copyKey: string }[] = [
   { code: "CAD", copyKey: "footerCurrencyCAD" },
   { code: "USD", copyKey: "footerCurrencyUSD" },
   { code: "EUR", copyKey: "footerCurrencyEUR" },
+  { code: "GBP", copyKey: "footerCurrencyGBP" },
+  { code: "AUD", copyKey: "footerCurrencyAUD" },
 ];
 
 export function footerCurrencyOn(design: any): boolean {

@@ -8,7 +8,7 @@ import { shopCurrency } from "../lib/shopProfile";
 import { currencyForCountry, loadVisitorCountry } from "./features/site/visitorCurrency";
 import { formatCurrencyAmount, SUPPORTED_DISPLAY_CURRENCIES } from "../shared/zeroDecimalCurrency";
 
-export type Currency = "CAD" | "USD" | "EUR" | "GBP" | "AUD" | "JPY";
+export type Currency = "CAD" | "USD" | "EUR" | "GBP" | "AUD";
 
 interface CurrencyContextType {
   currency: Currency;
@@ -33,7 +33,6 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = {
   EUR: "€ ",
   GBP: "£ ",
   AUD: "A$ ",
-  JPY: "¥ ",
 };
 
 // Every Canadian IANA zone, so a shopper in Calgary or Halifax starts in CAD, not USD.
@@ -120,7 +119,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       setRates(prev => (
         prev.USD === next.USD && prev.EUR === next.EUR && prev.CAD === next.CAD &&
-        prev.GBP === next.GBP && prev.AUD === next.AUD && prev.JPY === next.JPY
+        prev.GBP === next.GBP && prev.AUD === next.AUD
           ? prev
           : next
       ));
@@ -192,6 +191,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       {children}
     </CurrencyContext.Provider>
   );
+}
+
+/** The shopper's currency and today's rate for it, or null outside the shop's pages (tests, previews without a provider). */
+export function useShopperRate(): { currency: Currency; rate: number } | null {
+  const context = useContext(CurrencyContext);
+  return context ? { currency: context.currency, rate: context.rates[context.currency] || fallbackRatesFor()[context.currency] } : null;
 }
 
 export const useCurrency = () => {

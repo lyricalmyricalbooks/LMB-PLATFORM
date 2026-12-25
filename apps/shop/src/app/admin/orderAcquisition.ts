@@ -1,5 +1,6 @@
 // Order detail › Customer › "How they found you": the order's `acquisition` (src/app/lib/visitSource.ts) as plain
 // rows. Orders placed before it was recorded only have `referralSource` (a short site name, or "direct").
+import { soldOn } from "../../shared/marketplaceSale";
 import { cleanAcquisition } from "../lib/visitSource";
 
 export type AcquisitionRow = { label: string; value: string };
@@ -33,6 +34,7 @@ export function deviceFromUserAgent(ua: unknown): string {
 }
 
 export function sourceSummary(order: any): string {
+  if (soldOn(order)) return `Sold on ${soldOn(order)}`;
   const a = cleanAcquisition(order?.acquisition);
   const source = a?.source || (typeof order?.referralSource === "string" ? order.referralSource : "");
   if (!source) return "";
@@ -55,7 +57,7 @@ export function acquisitionRows(order: any): AcquisitionRow[] {
     if (a.landingPage) rows.push({ label: "First page seen", value: a.landingPage });
     const first = Date.parse(a.firstSeenAt);
     if (Number.isFinite(first)) rows.push({ label: "First visit", value: new Date(first).toLocaleString() });
-  } else if (summary) {
+  } else if (summary && !soldOn(order)) {
     rows.push({ label: "Note", value: "Only the site they came from was recorded for this order, not the campaign or first page." });
   }
   const device = deviceFromUserAgent(order?.metadata?.userAgent);

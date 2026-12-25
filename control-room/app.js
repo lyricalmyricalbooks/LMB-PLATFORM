@@ -29,9 +29,11 @@ import { renderCanJoin, renderFunnel, renderMaking, renderSettingUp, renderSetup
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
 import { downloadCsv, renderBulkBar } from "./ui/bulkBar.js";
 import {
-  appsLine, bookingsLine, mailBoard, namesLine, offerSwitch, orderList, renderBookings, renderFailing, renderFlags, renderOwnApps, renderMarketingFeatures, renderProductFeatures, renderReadyForGoogle,
-  renderChoices, renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
+  appsLine, mailBoard, namesLine, offerSwitch, orderList, renderFailing, renderOwnApps, renderMarketingFeatures, renderProductFeatures, renderReadyForGoogle,
+  renderChoices, renderSearch, renderShopTypes, renderStarters, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows,
 } from "./ui/offerUi.js";
+import { FEATURES } from "./features.js";
+import { askedExtra, bookingsExtra, createFeaturesPage } from "./ui/featuresUi.js";
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
@@ -275,8 +277,6 @@ async function load() {
     loadSearch();
     loadEmails();
     await Promise.all([loadShopTypes(), loadProductsForGoogle(), loadProductFeatures(), loadMarketingFeatures()]);
-    await loadBookingsBeta();
-    await loadWaysBeta();
     loadRevenueIntel();
     loadFlags();
     loadTeam();
@@ -1953,6 +1953,7 @@ function shopTabs(shop, page) {
       live && sellsOnline ? box("Products that need a check", productApprovalSection(shop)) : null,
       live && sellsOnline ? box("Website look", shopLookSection(shop)) : null,
       live && sellsOnline ? box("Ways to sell", waysBetaSection(shop), bookingsBetaSection(shop)) : null,
+      live ? box("Features", el("p", { className: "cr-todo-why", textContent: "Every feature has one switch, on What shops get." }), el("div", { className: "cr-actions" }, el("a", { className: "rp-btn rp-btn-secondary rp-btn-sm", href: `#flags/${shop.shopId}`, textContent: "Turn features on or off" }))) : null,
     ]), live ? box("What it uses", shopFeaturesSection(shop)) : null]) },
     { id: "people", label: "People and access", render: () => {
       if (live && shop.accessActions?.visit) showAccess(shop, accessSlot);
@@ -2943,7 +2944,8 @@ async function loadSettings() {
 }
 function paintSettings() {
   if (!lastSettings) return;
-  const left = [...lastSettings.fields];
+  // What Features switches has its one switch there.
+  const left = lastSettings.fields.filter((f) => !FEATURES.some((x) => x.setting === f.path));
   // Boxes to type in first, then the switches beside them, so one tile fills the row.
   const grid = (fields, words = {}) => el("div", { className: "cr-form-grid" }, ...[...fields].sort((a, b) => (a.kind === "yesNo") - (b.kind === "yesNo")).map((f) => settingField(f, lastSettings, words[f.path])));
   const tiles = PRICE_TILES.map((t) => {
@@ -2960,7 +2962,7 @@ function paintSettings() {
 $("#settings-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  const values = Object.fromEntries(settingsFields.map((field) => [field.path, field.kind === "yesNo" ? form.elements[field.path].checked : fromShown(field, form.elements[field.path].value)]));
+  const values = Object.fromEntries(settingsFields.filter((field) => form.elements[field.path]).map((field) => [field.path, field.kind === "yesNo" ? form.elements[field.path].checked : fromShown(field, form.elements[field.path].value)]));
   const save = form.querySelector("button[type=submit]");
   save.disabled = true;
   try {
@@ -2974,7 +2976,7 @@ $("#settings-form").addEventListener("submit", async (event) => {
 });
 
 /** What a setting is called on the page, for a "Saved" line and the history. */
-const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(Boolean) ?? settingsFields.find((f) => f.path === path)?.label ?? path;
+const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(Boolean) ?? FEATURES.find((x) => x.setting === path)?.name ?? settingsFields.find((f) => f.path === path)?.label ?? path;
 
 // ── History (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
@@ -3059,7 +3061,9 @@ const ALIASES = {
   churn: "brands-leaving",
   websites: "starters",
   seo: "search",
-  features: "shop-types",
+  features: "flags",
+  "bookings-beta": "flags",
+  "ways-beta": "flags",
   pricing: "settings",
   health: "jobs",
   emails: "emails",
@@ -3147,7 +3151,7 @@ function pageFor(hash) {
   if (id === "shop") id = "shops";
   if (id.startsWith("shop/")) id = "shop";
   if (id.startsWith("ticket/")) id = "support";
-  if (/^(messages|campaigns|posts)\//.test(id)) id = id.split("/")[0];
+  if (/^(messages|campaigns|posts|flags)\//.test(id)) id = id.split("/")[0];
   id = ALIASES[id] ?? id;
   const page = PAGES.find((p) => p.dataset.page === id) ?? document.getElementById(id)?.closest("[data-page]");
   return page && (shellRole !== "backup" || page.dataset.page === "runbook") ? page : null;
@@ -3167,6 +3171,7 @@ function route() {
   setMenu(false);
   closePalette();
   closeDrawer();
+  featuresPage.close();
   if (page.dataset.page === "starting") loadStarting();
   // How things run changes by the minute, so those pages are read each time they open.
   ON_OPEN[page.dataset.page]?.();
@@ -3179,7 +3184,7 @@ function route() {
   }
   syncShopRoute();
   // A link to something on the page (the test shop, the stuck sign-ups) scrolls to it, opening "More on Today" if it is in it.
-  const target = id === page.dataset.page || /^(shop|ticket|messages|campaigns|posts)\//.test(id) ? null : document.getElementById(id);
+  const target = id === page.dataset.page || /^(shop|ticket|messages|campaigns|posts|flags)\//.test(id) ? null : document.getElementById(id);
   if (target && target !== page && page.contains(target)) {
     const fold = target.closest("details");
     if (fold) fold.open = true;
@@ -3197,7 +3202,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -3852,38 +3857,43 @@ async function switchAi(on) {
   } catch (failure) { status.textContent = failure.message; return false; }
 }
 
+// ── What shops get › Features (ui/featuresUi.js): one switch for every feature. #flags/<shop> opens it on that shop. ──
+const featuresPage = createFeaturesPage({
+  el, api, host: $("#flags-board"), room: $("#room"), websiteOf: (shopId) => websiteOf(shopId), openShop: (shopId) => inspectShop(shopId),
+  extra: async (feature) => {
+    if (feature.how !== "desk") return null;
+    if (feature.id === "bookings") return bookingsExtra({ el, view: await api("GET", "/control/bookings/overview"), moneyWords, onOpen: inspectShop });
+    return askedExtra({ el, view: await api("GET", "/control/ways/overview"), id: feature.id, websiteOf, onOpen: inspectShop });
+  },
+  onPause: async (ks, paused) => {
+    if (ks.onOff) return switchAi(!paused);
+    if (!(await askYes(paused ? `Pause ${ks.label} for every shop now?` : `Start ${ks.label} again for every shop?`, { yes: paused ? "Pause now" : "Start again", danger: paused }))) return false;
+    try { await api("POST", "/control/flags/set", { id: ks.id, paused }); return true; } catch (failure) { status.textContent = failure.message; return false; }
+  },
+  // The Launch page and Prices read the same settings.
+  onChange: (ask) => { if (ask.undo || FEATURES.some((x) => x.id === ask.id && x.how === "own")) { loadSettings(); loadLaunch(); } loadActivity(); loadBookingsLook(); },
+});
+let featuresRead = false;
 async function loadFlags() {
-  const host = $("#flags-board");
-  if (!host) return;
   try {
-    const data = await api("GET", "/control/flags");
-    fill(host, ...renderFlags({
-      el, data,
-      onScope: async (flag, scope) => {
-        const who = scopeSaid[scope] ?? scope;
-        if (!(await askYes(`Give ${flag.label} to ${who}?`, { yes: "Yes, change it", danger: scope === "off" }))) return;
-        try {
-          const out = await api("POST", "/control/flags/set", { id: flag.id, scope });
-          const moved = out.turnedOn ? ` Turned on in ${plural(out.turnedOn.length, "shop")}, off in ${out.turnedOff.length}.` : "";
-          const stuck = out.problems?.length ? ` ${out.problems.length} couldn’t be changed: ${out.problems.map((p) => `${p.pressName} (${p.problem})`).join("; ")}` : "";
-          status.textContent = `${flag.label} now reaches ${who}.${moved}${stuck}`;
-          await loadFlags();
-          // The Bookings and Ways to sell pages list each shop's switches: show the change there at once.
-          if (flag.id === "bookings") await loadBookingsBeta();
-          if (flag.id === "ways-to-sell") await loadWaysBeta();
-        } catch (failure) { status.textContent = failure.message; }
-      },
-      onPause: async (ks, paused) => {
-        if (ks.onOff) { if (await switchAi(!paused)) await loadFlags(); return; }
-        if (!(await askYes(paused ? `Pause ${ks.label} for every shop now?` : `Start ${ks.label} again for every shop?`, { yes: paused ? "Pause now" : "Start again", danger: paused }))) return;
-        try {
-          await api("POST", "/control/flags/set", { id: ks.id, paused });
-          status.textContent = `${ks.label} ${paused ? "paused" : "started again"}.`;
-          await loadFlags();
-        } catch (failure) { status.textContent = failure.message; }
-      },
-    }));
-  } catch (failure) { unread(host, "The switches couldn’t be read", failure, loadFlags); }
+    await featuresPage.load();
+    featuresRead = true;
+  } catch (failure) { unread($("#flags-board"), "The switches couldn’t be read", failure, loadFlags); }
+  loadBookingsLook();
+}
+function openFeatures() {
+  const id = routeId(location.hash);
+  if (id.startsWith("flags/")) featuresPage.pickShop(id.slice("flags/".length));
+  else if (featuresRead) featuresPage.pickShop("");
+}
+const moneyWords = (byCurrency) => Object.entries(byCurrency).map(([cur, cents]) => money(cents, cur)).join(" + ") || money(0, "CAD");
+/** Shops with Bookings on that need a look: counted on the tab and beside the switch. */
+async function loadBookingsLook() {
+  try {
+    const { needsLook } = await api("GET", "/control/bookings/overview");
+    setBadge("flags", needsLook.length);
+    featuresPage.setLook(needsLook.length ? { bookings: needsLook.length } : {});
+  } catch { /* the switches work without it */ }
 }
 
 async function loadTeam() {
@@ -4660,37 +4670,19 @@ function signInSafetySection(shop) {
 // ── What a press brought over from its old shop (control-room/broughtOver.js), in a live shop's record. ──
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-// Bookings (beta, control-room/bookingsBeta.js): off for every shop until turned on here. A plain yes or no turns it on
-// or off; turning it off keeps the shop's services and bookings for when it comes back.
+// How the shop uses Bookings (control-room/bookingsBeta.js). Its switch is on What shops get › Features, like every other.
 function bookingsBetaSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's bookings…" }));
-  const show = () => api("POST", "/control/bookings", { shopId: shop.shopId }).then(({ bookings: b, words }) => {
+  api("POST", "/control/bookings", { shopId: shop.shopId }).then(({ bookings: b, words }) => {
     if (!b) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const flip = button(b.on ? "Turn off" : "Turn on", b.on ? "ghost" : "secondary");
-    flip.addEventListener("click", async () => {
-      const sure = await askBox(b.on
-        ? `Turn Bookings off for ${shop.pressName ?? shop.shopId}? The Book a time page closes and the menu item goes. Their services and bookings are kept.`
-        : `Turn Bookings on for ${shop.pressName ?? shop.shopId}? They'll see Bookings under Orders and can open a Book a time page.`,
-      { yes: b.on ? "Turn off" : "Turn on", danger: b.on });
-      if (sure === null) return;
-      flip.disabled = true;
-      try {
-        await api("POST", "/control/bookings/set", { shopId: shop.shopId, on: !b.on });
-        await show();
-      } catch (failure) {
-        flip.disabled = false;
-        slot.append(el("p", { className: "rp-hint", role: "alert", textContent: failure.message }));
-      }
-    });
     const u = b.use;
     const used = u.services || u.lastDays || u.nextDays;
-    fill(slot, rows({ el }, [wayRow({ el, id: "bookings", label: "Bookings", on: b.on, buttons: [flip], sub: [
+    fill(slot, rows({ el }, [wayRow({ el, id: "bookings", label: "Bookings", on: b.on, sub: [
       used ? `${plural(u.services, "service")} on offer${u.hiddenServices ? `, ${u.hiddenServices} hidden` : ""}` : b.on ? "No services or bookings yet" : "Never used",
       b.changedAt ? `turned ${b.on ? "on" : "off"} ${dateOnly(b.changedAt)}${b.changedBy ? ` by ${b.changedBy}` : ""}` : null,
       b.texts ? `${plural(b.texts.texts, "text")} sent this month${b.texts.texts ? `, ${money(b.texts.cents, b.texts.currency)} at cost` : ""}` : null,
     ].filter(Boolean).join(", "), more: used ? [facts({ el }, [["Last 30 days", plural(u.lastDays, "booking")], ["Next 30 days", plural(u.nextDays, "booking")], u.cancelled ? ["Cancelled", String(u.cancelled)] : null, ["Paid by card", String(u.paid)], ["Booked online by customers", String(u.fromWebsite)]])] : [] })], { label: "Bookings" }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
-  show();
   return slot;
 }
 
@@ -4763,28 +4755,20 @@ function wayUse({ id, use: u }) {
   return {};
 }
 
-// Ways to sell (beta, control-room/waysBeta.js): six more things a shop can sell, each off until turned on here. A way
-// that isn't built yet shows "Not built yet" and has no switch. A plain yes or no turns one on or off; turning one on
-// switches it on in the shop too (the owner can switch it off in their Settings); turning it off keeps what the shop
-// made with it. A way on here but off in the shop (turned on before 8 December 2026) gets a "Show it in the shop" button.
+// How the shop uses the six ways to sell (control-room/waysBeta.js). The switches are on What shops get › Features. A way
+// on here but switched off in the shop gets a "Show it in the shop" button, because only the shop's own switch hides it.
 function waysBetaSection(shop) {
   const slot = el("div", {}, el("p", { className: "rp-hint", textContent: "Reading the shop's ways to sell…" }));
   const name = shop.pressName ?? shop.shopId;
   const show = () => api("POST", "/control/ways", { shopId: shop.shopId }).then(({ ways, words }) => {
     if (!ways) return slot.replaceChildren(el("p", { className: "rp-hint", textContent: words }));
-    const flipOf = (w, showInShop = false) => {
-      const flip = button(showInShop ? "Show it in the shop" : w.on ? "Turn off" : "Turn on", w.on && !showInShop ? "ghost" : "secondary");
+    const showIt = (w) => {
+      const flip = button("Show it in the shop", "secondary");
       flip.addEventListener("click", async () => {
-        const sure = showInShop
-          ? await askBox(`Switch ${w.label} on in ${name}'s admin? Its page appears in their menu, marked Beta. They can switch it off in Settings › Ways to sell.`, { yes: "Show it" })
-          : await askBox(w.on
-            ? `Turn ${w.label} off for ${name}? Its pages close and the switch leaves their Settings. What they made with it is kept.`
-            : `Turn ${w.label} on for ${name}? It appears in their admin at once, marked Beta. They can switch it off in Settings › Ways to sell.`,
-          { yes: w.on ? "Turn off" : "Turn on", danger: w.on });
-        if (sure === null) return;
+        if ((await askBox(`Switch ${w.label} on in ${name}'s admin? Its page appears in their menu. They can switch it off in Settings › Ways to sell.`, { yes: "Show it" })) === null) return;
         flip.disabled = true;
         try {
-          await api("POST", "/control/ways/set", { shopId: shop.shopId, way: w.id, on: showInShop || !w.on });
+          await api("POST", "/control/ways/set", { shopId: shop.shopId, way: w.id, on: true });
           await show();
         } catch (failure) {
           flip.disabled = false;
@@ -4793,12 +4777,12 @@ function waysBetaSection(shop) {
       });
       return flip;
     };
-    // One line per way: where it stands, the switch (only for a built way, or one to turn off), and what it's used for.
+    // One line per way: where it stands and what it's used for.
     fill(slot, rows({ el }, ways.map((w) => {
       const { sub, warn, more } = wayUse(w);
       return wayRow({ el, id: w.id, label: w.label, built: w.built, on: w.on, asked: w.asked, warn,
         sub: [sub, w.on ? (w.ownerOn ? "showing in the shop" : "switched off in the shop") : null, w.on && w.changedAt ? `turned on ${dateOnly(w.changedAt)}${w.changedBy ? ` by ${w.changedBy}` : ""}` : null].filter(Boolean).join(", ") || null,
-        buttons: [w.on && w.built && !w.ownerOn ? flipOf(w, true) : null, w.built || w.on ? flipOf(w) : null].filter(Boolean), more: more?.length ? [facts({ el }, more)] : [] });
+        buttons: w.on && w.built && !w.ownerOn ? [showIt(w)] : [], more: more?.length ? [facts({ el }, more)] : [] });
     }), { label: "Ways to sell" }));
   }).catch((failure) => slot.replaceChildren(el("p", { className: "rp-hint", textContent: failure.message })));
   show();
@@ -4923,51 +4907,11 @@ async function loadMarketingFeatures() {
   const target = $("#marketing-features");
   if (!target) return;
   try {
-    fill(target, renderMarketingFeatures({ el, view: await api("GET", "/control/marketing-features") }));
+    fill(target, ...renderMarketingFeatures({ el, view: await api("GET", "/control/marketing-features") }));
   } catch (failure) {
     unread(target, "The marketing tools couldn’t be read", failure, loadMarketingFeatures);
   }
 }
-
-// Features › Ways to sell (control-room/waysBeta.js `overview`): which shops have each way, and which asked for it.
-async function loadWaysBeta() {
-  const target = $("#ways-beta-board");
-  try {
-    const view = await api("GET", "/control/ways/overview");
-    lineOf("ways-beta", waysLine(view));
-    fill(target, renderWays({ el, view, websiteOf, onOpen: inspectShop }));
-  } catch (failure) {
-    unread(target, "Ways to sell couldn’t be read", failure, loadWaysBeta);
-  }
-}
-
-// Features › Bookings (control-room/bookingsBeta.js `overview`): this month's bookings for the shops that have it on, then
-// the rest. The switch for one shop is on its own page.
-const moneyWords = (byCurrency) => Object.entries(byCurrency).map(([cur, cents]) => money(cents, cur)).join(" + ") || money(0, "CAD");
-async function loadBookingsBeta() {
-  const target = $("#bookings-beta-board");
-  try {
-    const view = await api("GET", "/control/bookings/overview");
-    setBadge("bookings-beta", view.needsLook.length);
-    lineOf("bookings-beta", bookingsLine(view.totals));
-    $("#bookings-beta-tests").hidden = !view.testShops.off;
-    fill(target, ...renderBookings({ el, view, moneyWords, websiteOf, onOpen: inspectShop }));
-  } catch (failure) {
-    unread(target, "Bookings couldn’t be read", failure, loadBookingsBeta);
-  }
-}
-$("#bookings-beta-tests").addEventListener("click", async (event) => {
-  const sure = await askBox("Turn Bookings on for every test shop? Each one gets Bookings under Orders and can open a Book a time page. Real shops are left alone.", { yes: "Turn on" });
-  if (sure === null) return;
-  event.currentTarget.disabled = true;
-  try {
-    await api("POST", "/control/bookings/test-shops", { on: true });
-  } catch (failure) {
-    status.textContent = failure.message;
-  }
-  event.currentTarget.disabled = false;
-  await loadBookingsBeta();
-});
 
 // Newsletters the press sent, its morning emails (orders digest, running low) and orders shipped in parts or added to.
 const ISSUE_WORDS = { queued: "Waiting to send", sending: "Sending", sent: "Sent", paused: "Stopped part-way", cancelled: "Cancelled", failed: "Failed" };

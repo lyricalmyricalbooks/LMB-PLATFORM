@@ -16,6 +16,8 @@ export default {
       { key: "footerCurrencyCAD", label: "Footer prices drop-down: Canadian dollars", default: "CA$ · Canadian dollar" },
       { key: "footerCurrencyUSD", label: "Footer prices drop-down: US dollars", default: "US$ · US dollar" },
       { key: "footerCurrencyEUR", label: "Footer prices drop-down: euros", default: "€ · Euro" },
+      { key: "footerCurrencyGBP", label: "Footer prices drop-down: British pounds", default: "£ · British pound" },
+      { key: "footerCurrencyAUD", label: "Footer prices drop-down: Australian dollars", default: "A$ · Australian dollar" },
     ],
   },
   regions: {

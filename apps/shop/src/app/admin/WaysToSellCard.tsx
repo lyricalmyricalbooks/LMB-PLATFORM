@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { WAYS, waysIn, type Way, type WayId } from "../../shared/waysToSell";
+import { useAdminFeatures } from "./featuresApi";
 import { useWaysAllowed } from "./waysApi";
 import { FormSection } from "./riso/FormKit";
 import { StatusBadge } from "./riso/components";
@@ -54,7 +55,9 @@ export function WaysToSellCard() {
     Promise.resolve().then(() => adminApi.getFirstWeek()).then((doc) => { if (live) { setAsked(Array.isArray(doc?.alsoSells) ? doc.alsoSells : []); setChosen(waysIn(doc?.ways)); } }).catch(() => { if (live) setChosen([]); });
     return () => { live = false; };
   }, []);
-  const shown = waysShown(allowed);
+  // A way kept only to look after what was sold can't be switched here.
+  const { closed } = useAdminFeatures();
+  const shown = waysShown(allowed.filter((id) => !closed.includes(id)));
   if (!shown.length || chosen === null) return null;
   const set = async (way: Way, on: boolean) => {
     setBusy(way.id);

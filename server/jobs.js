@@ -89,6 +89,8 @@ export const RUNNERS = Object.freeze({
   "chitchats-tracking": ({ chitchats }) => () => chitchats.sweep(),
   "mailchimp-sync": ({ parts }) => () => parts.mailchimp.sweep(),
   connectors: ({ parts }) => () => parts.connectors.sweep(),
+  // Ads shops make in their own ad accounts: figures, sold-out products, last days, and any pause still owed.
+  ads: ({ parts }) => (parts?.ads ? () => parts.ads.service.sweep() : notConnectedFn(NOT_CONNECTED.ads)),
   "setup-clock": ({ setupClock }) => () => setupClock.sweep(),
   "drift-watch": ({ driftWatch }) => () => driftWatch.sweep(),
   "paid-no-order": ({ parts }) => () => paymentMonitor({ registry: parts.registry, shopData: parts.shopData ?? null, email: parts.email, to: ownerOf(parts.env), now: parts.now }),

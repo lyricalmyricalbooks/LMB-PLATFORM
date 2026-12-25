@@ -357,7 +357,8 @@ export function filtersSummary(website) {
   };
 }
 
-export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
+// ads: () => the ads service, or null where there is none (it is made after this desk).
+export function createShopFeatures({ admins, registry, shopData, ads = null, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
       const nowMs = now().getTime();
@@ -447,7 +448,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, repeats: 0, questions: 0, trade: 0, points: 0, birthday: 0, till: 0, rules: 0, banks: 0, filters: 0, filtersChanged: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, repeats: 0, questions: 0, trade: 0, points: 0, countries: 0, languages: 0, reports: 0, birthday: 0, till: 0, rules: 0, banks: 0, filters: 0, filtersChanged: 0 };
       const filterShops = [];
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
@@ -470,6 +471,10 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           // Points for customers who come back (apps/shop/functions/pointsDesk.js), and the birthday email beside them.
           if ((await shopData.get(row.shopId, "bookingSettings/main"))?.loyalty?.on === true) totals.points += 1;
           if ((await shopData.get(row.shopId, "settings/notifications"))?.birthday_treat?.enabled === true) totals.birthday += 1;
+          // Prices by country (apps/shop/src/shared/countryPrices.ts): switched on, with at least one country set.
+          if (website?.extras?.countries === true && Object.values(website.countryPrices ?? {}).some((rule) => rule?.on === true)) totals.countries += 1;
+          if (website?.extras?.languages === true && Object.values(website.languages ?? {}).includes(true)) totals.languages += 1;
+          if (website?.extras?.reports === true) totals.reports += 1;
           // A sale at the till with the customer on it (apps/shop/functions/tillTabs.js).
           if ((await shopData.find(row.shopId, "tillTabs", { where: [["state", "==", "sold"]], limit: 1, select: ["state"] })).length) totals.till += 1;
           // Rules (apps/shop/functions/ruleDesk.js) with at least one on, and a customer's bank answered from an order (disputes.js).
@@ -532,7 +537,13 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         }
       });
       for (const names of [...Object.values(tools), ...channels.map((c) => c.added)]) names.sort((a, b) => a.localeCompare(b));
-      return { shops, tools, channels, unread };
+      // Every ad still being looked after (services/ads), the ones with something wrong first.
+      const open = ads?.() ? await ads().controlRoom() : [];
+      const nameOf = new Map(rows.map((row) => [row.shopId, row.pressName ?? row.shopId]));
+      const running = open.filter((ad) => nameOf.has(ad.shopId) && ["on", "paused"].includes(ad.status))
+        .map((ad) => ({ ...ad, pressName: nameOf.get(ad.shopId) }))
+        .sort((a, b) => Number(Boolean(b.problem)) - Number(Boolean(a.problem)) || (a.createdAt < b.createdAt ? 1 : -1));
+      return { shops, tools, channels, unread, ads: running };
     },
   };
 }

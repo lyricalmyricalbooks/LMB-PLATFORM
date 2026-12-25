@@ -180,10 +180,15 @@ service cloud.firestore {
           allow write: if isAdmin();
         }
       }
+      function samePlatformList(name) {
+        return request.resource.data.get(name, []) == (resource == null ? [] : resource.data.get(name, []));
+      }
       match /settings/{docId} {
         allow read: if true;
         // bookOwners is read by the stockroom's file rules to let an author in: never written from a browser.
-        allow write: if isAdmin() && docId != 'bookOwners';
+        // featuresOff and waysClosed are the platform's (which features the control room has off): no browser changes them.
+        allow create, update: if isAdmin() && docId != 'bookOwners' && (docId != 'website' || (samePlatformList('featuresOff') && samePlatformList('waysClosed')));
+        allow delete: if isAdmin() && docId != 'bookOwners' && docId != 'website';
       }
       // URL redirects in numbered pages of 500 (plan 5.6; features/site/redirects.ts): public like settings/redirects,
       // written by the admin, pages 1 to 10 only.
@@ -278,11 +283,11 @@ service cloud.firestore {
       // (admin/overview/overviewNotesStore.ts), the combined tour and Stockroom › QR codes' own codes (stockroom/qrCodesStore.ts)
       // and Stockroom › Sheets' "Copy sales to sheet" switch (stockroom/sheetsStore.ts), and Customers' saved groups
       // (customerGroupsStore.ts).
-      // and the alerts hidden for now (alertHidesStore.ts).
+      // and the alerts hidden for now (alertHidesStore.ts), and Analytics' saved reports and day notes (reports/reportsStore.ts).
       // Admin-only, one JSON string each.
       match /adminPrefs/{docId} {
         allow read: if isAdminReader();
-        allow write: if isAdmin() && (docId == "overviewBoard" || docId == "overviewNotes" || docId == "combinedTour" || docId == "qrCodes" || docId == "sheets" || docId == "customerGroups" || docId == "alertHides")
+        allow write: if isAdmin() && (docId == "overviewBoard" || docId == "overviewNotes" || docId == "combinedTour" || docId == "qrCodes" || docId == "sheets" || docId == "customerGroups" || docId == "alertHides" || docId == "reports" || docId == "dayNotes")
           && request.resource.data.keys().hasOnly(["data", "updatedAt"])
           && request.resource.data.data is string && request.resource.data.data.size() <= 200000
           && request.resource.data.updatedAt is number;
@@ -883,6 +888,11 @@ service cloud.firestore {
         // Social posts (plan 27.4): what the press posts to Facebook, Instagram, Pinterest and TikTok, and when.
         // Only the server's social action and its 5-minute sweep (functions/socialLink.js) read and write them, so a
         // browser can't queue a post or change where it goes.
+        allow read, write: if false;
+      }
+      match /marketplaces/{place} {
+        // Selling on eBay, Amazon and the like: which products are listed there and how far their sales were read. Only the
+        // server (functions/marketplaceLink.js) reads and writes it, so a browser can't skip a sale or change a price.
         allow read, write: if false;
       }
       match /newsletterIssues/{issueId} {

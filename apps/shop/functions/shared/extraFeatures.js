@@ -7,14 +7,21 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.extraOn = exports.EXTRA_FEATURES = void 0;
 exports.extraChoice = extraChoice;
+const featureSwitches_1 = require("./featureSwitches");
 exports.EXTRA_FEATURES = [
     { id: "repeats", label: "Repeat deliveries", line: "Customers get the same thing again every week or month.", kept: "Repeats customers already have keep going." },
     { id: "trade", label: "Trade accounts", line: "Other shops buy from you at trade prices.", kept: "Your trade shops are kept, and pay your normal prices for now." },
     // Its switch is also the one that earns (functions/pointsDesk.js): the shop's points rules came before this list did.
     { id: "points", label: "Points", line: "Customers earn points when they buy, then money off.", kept: "The points people have are kept for when it's on again." },
+    { id: "ads", label: "Ads", line: "Advertise your products on the places you connect.", kept: "Ads already running keep going until you end them." },
+    { id: "countries", label: "Prices by country", line: "Set what people pay in US dollars, euros or pounds.", kept: "The prices you set are kept. Everyone pays your home prices for now." },
+    { id: "languages", label: "More languages", line: "Shoppers read your shop in Spanish, French or German.", kept: "The words you wrote are kept. Your shop shows in one language for now." },
+    { id: "reports", label: "Reports and notes", line: "Build your own sales reports, and note what happened on a day.", kept: "Your reports and notes are kept.", place: "It's in Analytics now." },
 ];
-/** What the owner chose: on, off, or null when they never touched the switch. */
+/** What the owner chose: on, off, or null when they never touched the switch. Off whenever the control room has it off. */
 function extraChoice(settings, id) {
+    if (!(0, featureSwitches_1.featureOn)(settings, id))
+        return false; // the control room has it off
     const value = settings?.extras?.[id];
     return typeof value === "boolean" ? value : null;
 }

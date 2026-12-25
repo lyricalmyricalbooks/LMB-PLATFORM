@@ -11,6 +11,8 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
+const { shopHas, withoutFeatureEmails } = require("./featureGate");
+const { featureOn } = require("./shared/featureSwitches");
 const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy, boughtBefore } = require("./tellFriend");
 const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
@@ -77,6 +79,7 @@ const { chosenUnitPrice } = require("./shared/payWhatYouWant");
 const { amountLine, formatAmount } = require("./shared/soldByAmount");
 const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
 const { extraOn } = require("./shared/extraFeatures");
+const { priceBookFor, unitPrice } = require("./shared/countryPrices");
 const { tradePricer, tradeActions } = require("./tradeDesk");
 const { orderEditActions } = require("./orderEdits");
 const { disputeActions, disputeNews } = require("./disputes");
@@ -138,6 +141,9 @@ const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
+const { adsActions } = require("./adsLink");
+const { marketplaceActions } = require("./marketplaceLink");
+const { isMarketplaceOrder } = require("./shared/marketplaceSale");
 const { practiceCheckoutActions } = require("./practiceCheckout");
 const { checkoutPaymentActions } = require("./checkoutPayment");
 const { createPayments, providerName } = require("./payments");
@@ -523,7 +529,7 @@ function customerTotalsTable(order, say, pictures) {
 }
 
 // What the shopper answered to the shop's own checkout questions, in their order's language.
-const answersSection = (order, say) => answersHtml(order, { heading: say("What you told us"), french: emailFrench.emailLanguage(order) === "fr" });
+const answersSection = (order, say) => answersHtml(order, { heading: say("What you told us"), language: emailFrench.emailLanguage(order) });
 
 // Each product's first photo, for the lines of an order email. An email never waits on or fails for a picture.
 async function orderPictures(order) {
@@ -967,6 +973,8 @@ async function fetchValidDiscount(code) {
   // Pasted/autocorrected codes often carry spaces ("SUMMER25 ").
   const clean = String(code || "").trim().toUpperCase();
   if (!clean) throw new Error("Invalid or expired discount code");
+  // Discounts is switched off for this shop in the platform's control room.
+  if (!(await shopHas(db, "discounts"))) throw new Error("This shop isn't taking discount codes right now");
   const snap = await db
     .collection("discounts")
     .where("code", "==", clean)
@@ -1040,7 +1048,7 @@ function validateDiscountCustomer(discount, email) {
 // Exchange rates (functions/exchangeRates.js): checkout charges the saved daily copy in settings/exchangeRates,
 // the same numbers the storefront shows. The scheduled job below refreshes it.
 // Every rate is from the shop's own currency (shopConfig.currency: CAD, or USD for a shop that sells in US dollars).
-const { fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
+const { chargeRate, fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
 const getExchangeRates = createRateReader({ db, base: () => shopConfig.currency });
 // What a live carrier quote is priced in (checkoutRate.js rateAmount): the shop's currency and the day's rates from it.
 // A failed rate read leaves the rates out, so a quote already in the shop's currency still prices.
@@ -1052,13 +1060,15 @@ const FALLBACK_RATES = Object.freeze({
   get cad() { return fallbackRatesFor(shopConfig.currency).cad; },
   get usd() { return fallbackRatesFor(shopConfig.currency).usd; },
   get eur() { return fallbackRatesFor(shopConfig.currency).eur; },
+  get gbp() { return fallbackRatesFor(shopConfig.currency).gbp; },
+  get aud() { return fallbackRatesFor(shopConfig.currency).aud; },
 });
 // The currency a checkout is paid in: the one the shopper picked, else the shop's own.
 function checkoutCurrencyOf(value) { return checkoutCurrencyIn(value, shopConfig.currency); }
 
 exports.refreshExchangeRates = onSchedule({ schedule: "every 3 hours", name: "refreshExchangeRates", timeoutSeconds: 60 }, async () => {
   const saved = await refreshStoredRates({ db, base: shopConfig.currency });
-  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
+  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur", "gbp", "aud"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
   else console.warn("Exchange-rate refresh failed: the shop keeps its last saved rates.");
 });
 
@@ -1355,8 +1365,10 @@ class PricingError extends Error {
 
 // Active automatic discounts (Discounts › Automatic): no code, applied by checkout itself.
 async function loadAutomaticDiscounts() {
+  if (!(await shopHas(db, "discounts"))) return [];
+  const setsOn = await shopHas(db, "pickthree");
   const snap = await db.collection("discounts").where("method", "==", "automatic").limit(50).get();
-  return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() })).filter(discount => !discountProblem(discount));
+  return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() })).filter(discount => !discountProblem(discount) && (setsOn || discount.type !== "set"));
 }
 
 // The public "automaticDiscounts" answer only: shared by every caller of one shop on this instance for 30 s (kept
@@ -1407,22 +1419,34 @@ async function checkoutTipFor(order, { link }) {
 /** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
 const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
 
-async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false } = {}) {
+async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false, currency = "" } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
   }
+  // Prices by country (shared/countryPrices): a shopper paying in a currency the owner priced for is charged those
+  // prices. Every product is read through `getBook`, so the switch is looked up once, before the first one.
+  let countryRate = 0, countrySettings = null;
+  const loadCountryPrices = async () => {
+    if (!currency || currency === shopConfig.currency.toLowerCase()) return;
+    const found = knownSettings || (await db.collection("settings").doc("website").get()).data() || {};
+    if (!extraOn(found, "countries")) return;
+    countrySettings = found;
+    countryRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, currency);
+  };
   const booksById = {};
   const getBook = async id => {
     if (typeof id !== "string" || !id || id.includes("/")) return null;
     if (!(id in booksById)) {
       const snap = await db.collection("books").doc(id).get();
-      booksById[id] = snap.exists ? snap.data() : null;
+      booksById[id] = snap.exists ? (countrySettings ? priceBookFor(snap.data(), id, countrySettings, currency, countryRate, shopConfig.currency) : snap.data()) : null;
     }
     return booksById[id];
   };
   const items = [];
   const link = draftLink || await paymentLinkFor(db, orderId, order);
   if (link && linkProblem(link)) throw new PricingError(LINK_MESSAGES[linkProblem(link)], "payment_link_closed");
+  // A payment link is the owner's own deal at the prices on it.
+  if (!link) await loadCountryPrices();
   // Items added to a paid order (plan 24.6) can't be paid for once that order is cancelled or refunded.
   if (link && !draftLink && order.shipsWith) {
     const parent = typeof order.shipsWith === "string" && order.shipsWith && !order.shipsWith.includes("/") ? await db.collection("orders").doc(order.shipsWith).get() : null;
@@ -1558,7 +1582,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       title: book.title || requested.title || "",
       variantName: variant ? (variant.name || null) : null,
       quantity,
-      price: Math.round((unitBase + picked.price) * 100) / 100,
+      price: unitPrice(unitBase + picked.price, book),
       ...(wholesaleLine ? { wholesale: true } : {}),
       ...(memberLine ? { memberPrice: true } : {}),
       ...(repeat ? { repeat } : {}),
@@ -1591,6 +1615,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const settings = knownSettings || (await db.collection("settings").doc("website").get()).data() || {};
   // Settings › General › Store status › Maintenance: every checkout path is priced here, so this stops them all.
   if (checkoutClosed(settings)) throw new PricingError("The shop is paused for maintenance, so checkout is closed for now. Please try again soon.", "store_closed");
+  // Gift cards is switched off for this shop: none are sold, and every card already bought is spent below as always.
+  if (!link && items.some(item => item.giftCard === true) && !featureOn(settings, "giftcards")) {
+    throw new PricingError("This shop isn't selling gift cards right now. Please remove it from your bag to check out.");
+  }
   // Digital D1: downloads are sold only to buyers in the shop's chosen countries (Settings › General › Digital
   // downloads; Canada and the US to start), read where the tax reads it (authoritativeTax): the delivery address, else
   // the billing one (a download-only bag); for pickup, the billing one. A payment link is the owner's own deal.
@@ -1727,18 +1755,19 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const giftCardAmount = redemptions.reduce((sum, r) => sum + r.minor, 0) / 100;
   const total = Math.round((beforeGiftCards - giftCardAmount) * 100) / 100;
   return {
-    items, booksById, settings, testMode, subtotal, discount, appliedDiscount, verifiedDiscount,
+    items, booksById, settings, testMode, subtotal: countrySettings ? Math.round(subtotal * 100) / 100 : subtotal, discount, appliedDiscount, verifiedDiscount,
     shipping, shippingMethod: shipResult.method || null, shippingEstimate: shipResult.estimate || null, fulfillment: shipResult.fulfillment || null,
     tax, taxLines, taxWhy, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
+    // Before rounding to the shop's own cent, so a price set for another country converts back to exactly itself.
+    exactTotal: countrySettings ? beforeGiftCards - giftCardAmount : total,
   };
 }
 
 async function recalculateOrder(orderRef, order, checkoutCurrency, orderId = "") {
-  const priced = await priceOrder(order, { orderId });
+  const priced = await priceOrder(order, { orderId, currency: checkoutCurrency });
   const { items, subtotal, discount, appliedDiscount, shipping, tax, total, settings } = priced;
-  const rates = await getExchangeRates();
-  const exchangeRate = rates[checkoutCurrency] || FALLBACK_RATES[checkoutCurrency] || 1;
-  const convertedTotal = Math.round(total * exchangeRate * 100) / 100;
+  const exchangeRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, checkoutCurrency);
+  const convertedTotal = Math.round(priced.exactTotal * exchangeRate * 100) / 100;
   const update = {
     items: items.map(({ shippingProfileId, ...item }) => item), subtotal, discount, appliedDiscount,
     shipping, tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
@@ -2306,6 +2335,13 @@ const social = socialActions({
   },
 });
 const handleSocial = social.handleSocial;
+// Marketing › Ads: the shop's ads in its owner's own ad accounts, through the platform's ads service (adsLink.js).
+const { handleAds } = adsActions({ url: shopConfig.platformAdsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, db, siteUrl: () => shopConfig.siteUrl });
+const marketplaces = marketplaceActions({
+  url: () => shopConfig.platformMarketplacesUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, db, siteUrl: () => shopConfig.siteUrl,
+  shopFrom: async () => originAddress((await db.collection("settings").doc("website").get()).data()), shopName: async () => pressName((await db.collection("settings").doc("website").get()).data(), shopConfig.senderName),
+  weightOf: itemWeightGrams, formatOf: catalogFormat, rates: () => getExchangeRates(),
+});
 // Practice orders on a platform shop while it is private, for the owner only (practiceCheckout.js, plan 7.6).
 const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, platform: () => payments.mode === "platform", requireAdmin, orderRequestIdentity });
 
@@ -2853,6 +2889,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   bankFeed: bankFeed.handleBankFeed,
   bookkeeping: handleBookkeeping,
   social: handleSocial,
+  ads: handleAds,
+  marketplaces: marketplaces.handleMarketplaces,
   practiceCheckout: handlePracticeCheckout,
   phoneAlerts: phoneAlerts.handlePhoneAlerts,
   tillReceipt: tillReceipt.handleTillReceipt,
@@ -2990,9 +3028,11 @@ async function sendLateRefundEmail(orderId, order, { amountMinor, currency, paym
     order_id: order.orderId || orderId,
     total_price: refundAmountText({ refund: { amount: Number(amountMinor || 0) / 100, currency: String(currency || "").toUpperCase() } }),
     button_url: await orderTrackUrl(orderId, order),
-  }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">${emailFrench.emailLanguage(order) === "fr"
-    ? "Votre paiement nous est parvenu après la fermeture du paiement : les articles n'étaient plus réservés pour vous et cette commande n'a pas été passée. Nous avons remboursé le montant au complet. N'hésitez pas à commander de nouveau."
-    : `Your payment reached us after the checkout had closed, so ${sellsBooks(notificationSettings.sells) ? "the books were" : "your items were"} no longer set aside for you and this order wasn't placed. We've refunded the full amount. You're welcome to order again.`}</p>`, { language: emailFrench.emailLanguage(order) });
+  }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(order), {
+    fr: "Votre paiement nous est parvenu après la fermeture du paiement : les articles n'étaient plus réservés pour vous et cette commande n'a pas été passée. Nous avons remboursé le montant au complet. N'hésitez pas à commander de nouveau.",
+    es: "Tu pago nos llegó cuando el pago ya se había cerrado: los artículos ya no estaban reservados para ti y este pedido no se hizo. Te hemos devuelto el importe completo. Puedes volver a hacer el pedido cuando quieras.",
+    de: "Deine Zahlung kam an, als die Kasse schon geschlossen war: Die Artikel waren nicht mehr für dich reserviert und diese Bestellung wurde nicht aufgegeben. Wir haben den vollen Betrag erstattet. Du kannst gern noch einmal bestellen.",
+    en: `Your payment reached us after the checkout had closed, so ${sellsBooks(notificationSettings.sells) ? "the books were" : "your items were"} no longer set aside for you and this order wasn't placed. We've refunded the full amount. You're welcome to order again.` })}</p>`, { language: emailFrench.emailLanguage(order) });
   await sendOrderEmailOnce(orderId, `latePaymentRefund_${paymentIntentId}`, {
     to, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value(),
   });
@@ -3458,7 +3498,7 @@ async function handleMyReferralCode(req, res) {
   const who = await orderRequestIdentity(req);
   if (!who?.email || who.email_verified !== true) return res.status(401).json({ error: "Please sign in." });
   const website = (await db.collection("settings").doc("website").get()).data() || {};
-  if (!referralProgram(website.referrals).on) return res.status(200).json({ code: "" });
+  if (!featureOn(website, "friend") || !referralProgram(website.referrals).on) return res.status(200).json({ code: "" });
   const code = await registerReferralCode(db, who.email);
   return res.status(200).json({ code, ...(await friendsOf(db, code)) });
 }
@@ -4259,6 +4299,8 @@ async function loadNotificationSettings() {
   try {
     const website = (await db.collection("settings").doc("website").get()).data() || {};
     merged.shopName = String(website.communications?.fromName || "").trim() || pressName(website, shopConfig.senderName);
+    // No email of a feature the control room has off.
+    merged = withoutFeatureEmails(merged, website);
   } catch (err) {
     console.warn("Failed to load the shop name for emails, using the deploy's:", err);
   }
@@ -4287,7 +4329,7 @@ const isLocalOrder = order => ["pickup", "local_delivery"].includes(localMethodO
 function pickupTimeLine(pickupAt, say = text => text) {
   const at = new Date(String(pickupAt || ""));
   if (!pickupAt || !Number.isFinite(at.getTime())) return "";
-  const locale = say("Shipping") !== "Shipping" ? "fr-CA" : "en-CA";
+  const locale = emailFrench.emailLocale(say.language || "en");
   const when = new Intl.DateTimeFormat(locale, { timeZone: shopTimeZone(), weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at);
   return `${say("Pickup time:")} ${when}`;
 }
@@ -4375,8 +4417,8 @@ function getTrackingUrl(carrier, trackingNum, customUrl) {
   return `https://www.google.com/search?q=${encodeURIComponent(carrier + " " + cleanNum)}`;
 }
 
-// `language` "fr" sends the French words (emailFrench.js, code plan 25.9) where the email has them. `transform`
-// rewrites the body that is sent (both languages), for example to drop tracking lines when there is no tracking number.
+// `language` sends the French, Spanish or German words (emailFrench.js) where the email has them. `transform`
+// rewrites the body that is sent (every language), for example to drop tracking lines when there is no tracking number.
 function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null } = {}) {
   const brand = settings.brand || {};
   // {{shop_name}} is known to every email; a caller's own value wins.
@@ -4386,17 +4428,17 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   const brandColor = brand.brandColor || "#a9e8c6";
   
   // An emptied field falls back to this shop's default words (plan 10.23: settings.sells from loadNotificationSettings).
-  const french = language === "fr" ? emailFrench.frenchTemplate(templateId, settings) : null;
-  const fallback = french || emailDefaultsFor(settings.sells, DEFAULT_NOTIFICATIONS)[templateId];
-  const template = french || settings[templateId] || fallback;
-  if (french) vars = emailFrench.frenchValues(vars);
+  const translated = language === "en" ? null : emailFrench.translatedTemplate(templateId, settings, language);
+  const fallback = translated || emailDefaultsFor(settings.sells, DEFAULT_NOTIFICATIONS)[templateId];
+  const template = translated || settings[templateId] || fallback;
+  if (translated) vars = emailFrench.translatedValues(vars, language);
   let subject = template.subject || fallback.subject;
   // A required line (the gift-card code) comes back even if an edit removed it.
-  let body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
+  let body = withRequiredPlaceholders(templateId, template.body || fallback.body, translated ? language : "en");
   if (transform) body = transform(body);
   // The last cart reminder with no offer says nothing about one.
   if (templateId === "abandoned_cart_step3" && !vars.offer) {
-    subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
+    subject = cartReminderWords.subjectWithoutOffer(subject, !!translated);
     body = cartReminderWords.bodyWithoutOffer(body);
   }
   if (templateId === "welcome_offer" && !vars.expires) body = bodyWithoutLastDay(body);
@@ -4463,7 +4505,7 @@ async function emailGiftCard(cardId, card, { to = "", notificationSettings = nul
     amount: `${shopSign()}${(Number(card.initialMinor) / 100).toFixed(2)}`,
     code: card.code,
     message: card.message || "",
-    expires: card.expiresOn ? (emailFrench.emailLanguage(card) === "fr" ? `Elle est valide jusqu'au ${card.expiresOn}.` : `It can be used until ${card.expiresOn}.`) : "",
+    expires: card.expiresOn ? emailFrench.inWords(emailFrench.emailLanguage(card), { en: `It can be used until ${card.expiresOn}.`, fr: `Elle est valide jusqu'au ${card.expiresOn}.`, es: `Puedes usarla hasta el ${card.expiresOn}.`, de: `Er ist bis zum ${card.expiresOn} gültig.` }) : "",
     button_url: siteLink("/"),
     shop_url: siteLink("/"),
   }, undefined, { language: emailFrench.emailLanguage(card) });
@@ -4656,6 +4698,9 @@ async function handleOrderUpdated(event) {
     // A past order brought over from the old shop is history only (functions/orderImport.js): an admin edit to it
     // never sends an email, issues a gift card, takes stock or buys a label.
     if (after.source === "import" || before.source === "import") return;
+    // Sold on a marketplace (marketplaceLink.js): it takes the money, writes to the buyer and refunds them itself, so
+    // the only thing to do here is tell it when a parcel leaves.
+    if (isMarketplaceOrder(after)) return marketplaces.orderChanged(orderId, before, after);
     // A refund the bank rejected put this order back to paid: tell the shop, because the customer
     // was told they were refunded (Orders › Needs attention also lists it).
     if (after.refundFailedAt && before.refundFailedAt !== after.refundFailedAt && after.paymentStatus === "paid") {
@@ -4709,7 +4754,7 @@ async function handleOrderUpdated(event) {
     if (becamePaid && after.source !== "import") {
       try {
         const website = (await db.collection("settings").doc("website").get()).data() || {};
-        if (referralProgram(website.referrals).on) await registerReferralCode(db, after.customer.email);
+        if (featureOn(website, "friend") && referralProgram(website.referrals).on) await registerReferralCode(db, after.customer.email);
         if (after.referralCode) await rewardReferral(orderId);
       } catch (err) {
         console.error(`Could not handle tell-a-friend for ${orderId}:`, err);
@@ -4797,9 +4842,12 @@ async function handleOrderUpdated(event) {
         paymentConfirmedSection = `
           <div style="margin-top:28px;padding:24px;background:#ecfdf5;border-radius:16px;border:1px solid #10b98120;">
             <h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:#10b981;">${say("Payment Verified")}</h3>
-            <p style="font-size:12px;color:#065f46;margin-bottom:0;line-height:1.6;">${say === emailFrench.sayer("en") || say("Shipping") === "Shipping"
-              ? `We have verified your payment via <strong>${escapeHtml(order.paymentMethod)}</strong>. Your order is now confirmed${isPhysicalAny(order) ? " and being prepared for shipment" : ""}.`
-              : `Nous avons vérifié votre paiement par <strong>${escapeHtml(order.paymentMethod)}</strong>. Votre commande est maintenant confirmée${isPhysicalAny(order) ? " et en préparation pour l'envoi" : ""}.`}</p>
+            <p style="font-size:12px;color:#065f46;margin-bottom:0;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(order), {
+              en: `We have verified your payment via <strong>${escapeHtml(order.paymentMethod)}</strong>. Your order is now confirmed${isPhysicalAny(order) ? " and being prepared for shipment" : ""}.`,
+              fr: `Nous avons vérifié votre paiement par <strong>${escapeHtml(order.paymentMethod)}</strong>. Votre commande est maintenant confirmée${isPhysicalAny(order) ? " et en préparation pour l'envoi" : ""}.`,
+              es: `Hemos comprobado tu pago por <strong>${escapeHtml(order.paymentMethod)}</strong>. Tu pedido está confirmado${isPhysicalAny(order) ? " y lo estamos preparando para el envío" : ""}.`,
+              de: `Wir haben deine Zahlung per <strong>${escapeHtml(order.paymentMethod)}</strong> geprüft. Deine Bestellung ist jetzt bestätigt${isPhysicalAny(order) ? " und wird für den Versand vorbereitet" : ""}.`,
+            })}</p>
           </div>
         `;
       }
@@ -5027,7 +5075,7 @@ async function handleOrderUpdated(event) {
     const newLabel = answered?.state === "approved" && answered.label?.addedAt && answered.label.addedAt !== was?.label?.addedAt;
     if ((newAnswer || newLabel) && after.customer?.email && notificationSettings.return_answer?.enabled !== false) {
       const language = emailFrench.emailLanguage(after);
-      const labelLine = !answered.label ? "" : language === "fr" ? "Votre étiquette de retour est prête à imprimer sur la page de votre commande." : "Your return label is ready to print on your order page.";
+      const labelLine = !answered.label ? "" : emailFrench.inWords(language, { en: "Your return label is ready to print on your order page.", fr: "Votre étiquette de retour est prête à imprimer sur la page de votre commande.", es: "Tu etiqueta de devolución está lista para imprimir en la página de tu pedido.", de: "Dein Rücksendeetikett kannst du auf deiner Bestellseite ausdrucken." });
       const compiled = compileEmailTemplate("return_answer", notificationSettings, {
         customer_name: after.customer?.name || "there",
         order_id: after.orderId || orderId,
@@ -5154,9 +5202,11 @@ async function handleOrderUpdated(event) {
       const giftSection = facts.giftText ? `
           <div style="margin-top:28px;padding:20px 24px;border:2px solid #111;">
             <h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">${say("Gift card")}</h3>
-            <p style="font-size:13px;margin:4px 0;line-height:1.6;">${emailFrench.emailLanguage(after) === "fr"
-              ? `${escapeHtml(facts.giftText)} ${facts.cards ? `est de retour sur votre carte-cadeau ${escapeHtml(facts.cards)}` : "est de retour sur votre carte-cadeau"} et peut être utilisé tout de suite.`
-              : `${escapeHtml(facts.giftText)} is back on your gift card${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} and can be used right away.`}</p>
+            <p style="font-size:13px;margin:4px 0;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(after), {
+              fr: `${escapeHtml(facts.giftText)} ${facts.cards ? `est de retour sur votre carte-cadeau ${escapeHtml(facts.cards)}` : "est de retour sur votre carte-cadeau"} et peut être utilisé tout de suite.`,
+              es: `${escapeHtml(facts.giftText)} vuelve a estar en tu tarjeta regalo${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} y puedes usarlo ya.`,
+              de: `${escapeHtml(facts.giftText)} ist wieder auf deinem Gutschein${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} und sofort einlösbar.`,
+              en: `${escapeHtml(facts.giftText)} is back on your gift card${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} and can be used right away.` })}</p>
           </div>` : "";
       const compiled = compileEmailTemplate("order_refunded", notificationSettings, {
         customer_name: after.customer?.name || "there",
@@ -5533,6 +5583,37 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   }
 });
 
+// A sale on a marketplace arrives already paid (marketplaceLink.js): the owner hears of it as of any paid order. The
+// buyer hears from the marketplace.
+async function tellShopOfMarketplaceSale(orderId, order) {
+  if (order.paymentStatus !== "paid" || order.fulfillmentStatus === "shipped") return;
+  await phoneAlerts.orderAlert(orderId, order);
+  const notificationSettings = await loadNotificationSettings();
+  if (notificationSettings.shopAlerts?.newOrder === false) return;
+  const total = chargedTotalFmt(order), where = escapeHtml(order.paymentMethod), a = order.customer?.address || {};
+  const html = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
+      <h4>Sold on ${where}</h4><h2>${escapeHtml(total)} from ${escapeHtml(order.customer?.name || "a buyer")}</h2>
+      ${risoButton(siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Fulfil this order &rarr;", notificationSettings.brand?.brandColor, notificationSettings.brand?.emailTheme)}
+      <p><strong>Ship to:</strong> ${escapeHtml([a.street, a.unit, a.city, a.state, a.zip, a.country].filter(Boolean).join(", ") || "—")}</p>
+      ${order.oversold ? "<p><strong>There weren't enough copies left for this one.</strong> Restock it, or cancel it there.</p>" : ""}
+      ${orderLinesTile(order, { money: v => orderMoneyFmt(v, order), total, pictures: await orderPictures(order) })}
+      <p style="margin-top:24px;">Paid on ${where}. Mark it shipped in your admin and ${where} is told, with the tracking.</p>
+    </div>`;
+  try {
+    const first = await isFirstRealSale(db, orderId, order).catch(() => false);
+    await sendOrderEmailOnce(orderId, "shopNewOrder", {
+      to: ADMIN_TO(),
+      subject: `[NEW ORDER] ${first ? "Your first order! " : ""}${order.paymentMethod} · paid · ${total} · ${order.customer?.name || ""}`,
+      html,
+      secret: RESEND_API_KEY.value(),
+    });
+    if (first) await db.collection("firstWeek").doc("start").update({ "done.firstSale": String(order.paidAt || new Date().toISOString()) }).catch(() => {});
+  } catch (err) {
+    console.error("Marketplace sale email failed", err);
+  }
+}
+
 // ──────────────────────────────────────────────────────────────
 // 10. Order Created Trigger (New Order Admin Alert / Customer Manual Order Confirmation)
 // ──────────────────────────────────────────────────────────────
@@ -5545,6 +5626,7 @@ exports.onOrderCreated = onDocumentCreated(
     if (order.isTest === true) return;
     // A past order brought over from the old shop is history only (functions/orderImport.js): no email.
     if (order.source === "import") return;
+    if (isMarketplaceOrder(order)) return tellShopOfMarketplaceSale(orderId, order);
     if (order.paymentStatus === "pending") await phoneAlerts.orderAlert(orderId, order);
     if (!order.customer?.email) return;
 
@@ -5660,6 +5742,9 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // released = the book just stopped being "Coming soon": signups made on that page get "Out now" wording.
   // (backInStockSweep can't see the switch any more; it reads the releasePending stamp set below.)
   const stuckBefore = Date.now() - 15 * 60 * 1000;
+  // Back in stock emails, or Launches, is off: the people waiting stay on their list and nobody is written to.
+  const [launchesOn, restocksOn] = [await shopHas(db, "launches"), await shopHas(db, "backinstock")];
+  if (!launchesOn || !restocksOn) docs = docs.filter(doc => (released || doc.data().releasePending === true ? launchesOn : restocksOn));
   const restockSettings = await loadNotificationSettings();
   // /products/<slug> in a shop that doesn't sell books (src/shared/shopSells.ts productBase).
   const link = siteLink(`/${productBase(restockSettings.sells)}/${encodeURIComponent(book.slug || bookId)}`);
@@ -5962,7 +6047,12 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
 
 // Social posts whose time has come (plan 27.4): each is claimed, then sent once to each of its places.
 exports.socialPostSweep = onSchedule({ schedule: "every 5 minutes", name: "socialPostSweep", timeoutSeconds: 300, secrets: withPlatformKey([RESEND_API_KEY]) }, async () => {
+  // What sold on a marketplace comes into Orders (marketplaceLink.js). A shop that never listed anything there stops at one empty read.
+  const sold = await marketplaces.look().catch(err => { console.error("Marketplace look failed:", err); return { orders: 0 }; });
+  if (sold.orders) console.log(`socialPostSweep: ${sold.orders} marketplace order(s) brought in`);
   if (!shopConfig.platformSocialUrl) return;
+  // Social posts is switched off: posts waiting to go out are held.
+  if (!(await shopHas(db, "social"))) return;
   const out = await social.runDuePosts();
   if (out.sent) console.log(`socialPostSweep: sent ${out.sent} post(s)`);
 });
@@ -6018,6 +6108,8 @@ exports.onBookWritten = onDocumentWritten(
   { document: "books/{bookId}", secrets: withPlatformKey([RESEND_API_KEY]) },
   async event => {
     await catalogChangedBooks(event);
+    // On a marketplace too: its copies and price there follow at once (marketplaceLink.js). Never holds up what comes after.
+    await marketplaces.bookChanged(event.params.bookId, event.data?.before?.data(), event.data?.after?.data()).catch(err => console.error("Marketplace stock failed:", err));
     if (!event.data?.after?.exists) return;
     const history = require("./priceHistory").nextPriceHistory(event.data.before?.data(), event.data.after.data());
     if (history) await event.data.after.ref.update({ priceHistory: history });
@@ -6437,7 +6529,7 @@ exports.unpaidPaymentSweep = onSchedule(
 
     // Marketing › Newsletter: the next page of a newsletter that is sending (own try/catch; leased, so never twice).
     try {
-      const result = await runNewsletterIssues({
+      const result = !(await shopHas(db, "newsletter")) ? {} : await runNewsletterIssues({
         db, optOutId, compileEmailTemplate, escapeHtml,
         notificationSettings: await loadNotificationSettings(),
         unsubscribeUrl: await newsletterUnsubscribeLink(),

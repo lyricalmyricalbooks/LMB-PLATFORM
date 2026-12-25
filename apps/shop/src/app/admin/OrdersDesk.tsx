@@ -1,3 +1,4 @@
+import { useAdminFeatures } from "./featuresApi";
 import { PaymentReview } from "./PaymentReview";
 import { LinkedOrders } from "./LinkedOrders";
 import { ReturnsQueue } from "./ReturnsQueue";
@@ -27,7 +28,7 @@ import { TileArt } from "./riso/tileArt";
 import { nextUp, onTheWay, orderContents, orderProgress, ordersByDay } from "./orderBoard";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
-import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
+import { foreignOrder } from "./orderLanguage";
 
 const REFRESH_MS = 60 * 1000;
 const PAGE = 40;
@@ -84,6 +85,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const sort: GridSort = "newest";
   const [filter, setFilter] = useState<ListFilter>("all");
   const [makingLink, setMakingLink] = useState(false);
+  const linksOff = useAdminFeatures().off.includes("paylinks");
   // Bring past orders over (plan 23.7), on the page a press lands on, not only in the Table layout (plan 23.22).
   const [bringingPast, setBringingPast] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -440,7 +442,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             { label: "Bring past orders over", onSelect: () => setBringingPast(true) },
           ]} />
           {/* The black button is the next order's, in the wide tile; with nothing to send, making an order is the main step. */}
-          {next ? <SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton> : <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>}
+          {linksOff ? null : next ? <SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton> : <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>}
         </PageActions>
         {board(openInStation)}
         <PaymentReview orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
@@ -518,7 +520,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
                       <td className="od-photo-col"><PhotoStack items={photosOf(o)} /></td>
                       <td><button type="button" className="rp-row-name" aria-label={`Open order ${o.orderId || o.id}, ${o.customer?.name || o.customer?.email || "no name"}`} onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.customer?.name || o.customer?.email || "No name"}</button>
-                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.operations?.marks?.[0] ? <> <StatusBadge tone="warning" glyph={false}>{o.operations.marks[0]}</StatusBadge></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
+                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{foreignOrder(o) ? <> <span title={foreignOrder(o)!.hint}><StatusBadge tone="neutral" glyph={false}>{foreignOrder(o)!.code}</StatusBadge></span></> : null}{o.operations?.marks?.[0] ? <> <StatusBadge tone="warning" glyph={false}>{o.operations.marks[0]}</StatusBadge></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
                       <td>{orderContents(o) || itemCount(o)}{where ? <span className="rp-row-sub">{where}</span> : null}</td>
                       <td className="od-steps-col"><StepTrack step={at.step} text={at.text} warn={at.warn} strong={at.strong} /></td>
                       <td className="rp-num" data-refunded={refund === "full" || undefined}>{orderMoney(o).text}</td>

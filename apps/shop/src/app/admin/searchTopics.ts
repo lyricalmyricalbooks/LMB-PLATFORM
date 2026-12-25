@@ -147,9 +147,9 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   },
   {
     id: "topic-extras",
-    label: "Settings · Extra features (Repeat deliveries, Trade accounts, Points)",
+    label: "Settings · Extra features (Repeat deliveries, Trade accounts, Points, Ads)",
     group: "Settings",
-    keywords: ["extra features", "turn on", "repeat deliveries", "subscriptions", "trade accounts", "wholesale", "points", "loyalty", "rewards"],
+    keywords: ["extra features", "turn on", "repeat deliveries", "subscriptions", "trade accounts", "wholesale", "points", "loyalty", "rewards", "ads", "advertise"],
     target: { kind: "settings", tab: "general", anchor: "gs-extras" },
   },
   {
@@ -165,6 +165,27 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     group: "Settings",
     keywords: ["filter", "filters", "colour groups", "color", "size", "brand", "author", "narrow", "facets"],
     target: { kind: "page", page: "filters" },
+  },
+  {
+    id: "topic-countries",
+    label: "Prices by country · US dollars, euros, pounds",
+    group: "Settings",
+    keywords: ["currency", "currencies", "country", "international", "abroad", "usd", "euro", "pounds", "exchange rate", "rounding"],
+    target: { kind: "page", page: "countries" },
+  },
+  {
+    id: "topic-languages",
+    label: "Languages · your website in Spanish, French, German",
+    group: "Settings",
+    keywords: ["language", "translate", "translation", "spanish", "french", "german", "multilingual", "bilingual"],
+    target: { kind: "page", page: "languages" },
+  },
+  {
+    id: "topic-reports",
+    label: "Analytics · your own reports, and notes on days",
+    group: "Settings",
+    keywords: ["report", "custom report", "saved report", "note", "annotation", "newsletter", "by country", "by month", "compare"],
+    target: { kind: "page", page: "analytics" },
   },
   {
     id: "topic-launches",
@@ -200,11 +221,14 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
 
 export function filterSearchTopics(
   topics: readonly SearchTopic[],
-  opts: { combined?: boolean; servicesOnly?: boolean; hasAccountLink?: boolean } = {},
+  opts: { combined?: boolean; servicesOnly?: boolean; hasAccountLink?: boolean; hidden?: ReadonlySet<string> } = {},
 ): SearchTopic[] {
   return topics.filter((t) => {
     if (t.combinedOnly && !opts.combined) return false;
     if (t.servicesHide && opts.servicesOnly) return false;
+    // A page the platform has switched off isn't offered either.
+    const at = t.target.kind === "settings" ? `settings/${t.target.tab}` : t.target.kind === "account" ? "" : t.target.kind === "stockroom" ? `stockroom/${t.target.page}` : t.target.page;
+    if (opts.hidden?.has(at)) return false;
     if (t.target.kind === "account" && !opts.hasAccountLink) return false;
     return true;
   });

@@ -1,7 +1,7 @@
 // The words that describe a service on the booking page and on its own page (/book/<slug>): its price, lengths, how it is
 // paid, the days its people work and its next free times. Every fixed word is Text & labels › Bookings page.
 import { addDays, dayOf } from "../../../shared/bookingTimes";
-import { asPerson, cardPrice, frenchBooking, lengthText, moneyText, paysUpFront, shownLength, takesDeposit, timeText, upFrontMinor, withTax, type BookingInfo, type BookingPerson, type BookingServiceView } from "./bookTimeRules";
+import { asPerson, cardPrice, bookingLocale, lengthText, moneyText, paysUpFront, shownLength, takesDeposit, timeText, upFrontMinor, withTax, type BookingInfo, type BookingPerson, type BookingServiceView } from "./bookTimeRules";
 
 export type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -44,7 +44,7 @@ export function priceLine(s: BookingServiceView, people: readonly BookingPerson[
 /** Where it happens: "At your place", or the place the shop gave it ("" when it gave none). */
 export const placeLine = (s: BookingServiceView, c: Copy): string => (s.atClient ? c("bookTimeAtYourPlace") : s.location || "");
 
-const lang = () => (frenchBooking() ? "fr-CA" : undefined);
+const lang = bookingLocale;
 const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
 
 /** A free time as short as it can be said: "Today 2:30 PM", "Tomorrow 10:00 AM", "Thu 11:15 AM", "Thu, Jan 8 11:15 AM". */

@@ -69,6 +69,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
       { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
       { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
+      { title: "Your reports and Notes", text: "Build a report from a sentence, or note a busy day. Turn them on in Settings, Extra features.", at: ["Your reports"] },
     ],
   },
   orders: {
@@ -114,6 +115,24 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Groups", text: "New, came back, best and drifting away. Tap one to see just them.", at: ["Drifting away", TABS] },
       { title: "Search and sort", text: "Find someone by name or email, or sort by what they spent.", at: ["$input[type=search]", "Search customers"] },
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
+    ],
+  },
+  languages: {
+    intro: "Let people read your shop in another language. You write your own words; the shop knows the rest.",
+    parts: [
+      { title: "A language", text: "How much you've written so far. Press it to see what's left.", at: ["$.lw-tile"] },
+      { title: "On and off", text: "On puts it on your website, with a menu to choose. Off keeps your words.", at: ["$.lw-tile .rp-fk-switch"] },
+      { title: "Still to write", text: "Your products, pages and headings. Press one to write it beside the original.", at: ["$.lw-list"] },
+      { title: "Done for you", text: "Buttons, checkout and order emails already speak each language.", at: ["$.lw-ready"] },
+    ],
+  },
+  countries: {
+    intro: "What people pay when they shop in US dollars, euros or pounds. You always get your own money.",
+    parts: [
+      { title: "Home", text: "The prices you type on each product. Every other price starts from these.", at: ["$.cp-home"] },
+      { title: "A country", text: "Ask a little more or less, round the price, or type your own for one product.", at: ["$.cp-country", "$.cp-first"] },
+      { title: "On and off", text: "Off keeps your prices for later. Shoppers go back to the day's exchange rate.", at: ["$.cp-country .rp-fk-switch"] },
+      { title: "Everywhere else", text: "Your home prices, changed into their money at the day's rate.", at: ["$.cp-rest"] },
     ],
   },
   points: {
@@ -298,6 +317,31 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "A hello after the first order", text: "Goes a few days after someone buys from you for the first time, with what they bought.", at: ["A hello after the first order", "After an order"] },
       { title: "We've missed you", text: "Goes once, after a while without an order, with your three newest products.", at: ["We've missed you", "After an order"] },
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
+    ],
+  },
+  "channels/ebay": {
+    intro: "List your products on eBay and pack the orders here. eBay takes the payment and its own fee.",
+    parts: [
+      { title: "List products", text: "Tick what to list. eBay suggests the category and asks for a few details.", at: ["List products"] },
+      { title: "Your eBay prices", text: "Ask a little more there to cover eBay's fee. Your website prices don't change.", at: ["Change"] },
+      { title: "Listed", text: "Stock and prices follow your shop by themselves. More takes something off eBay.", at: ["Listed"] },
+    ],
+  },
+  "channels/amazon": {
+    intro: "Sell on Amazon's product pages and pack the orders here. Amazon takes the payment and its own fee.",
+    parts: [
+      { title: "List products", text: "Tick what to list, then say which product it is on Amazon. A barcode finds it for you.", at: ["List products"] },
+      { title: "Your Amazon prices", text: "Ask a little more there to cover Amazon's fee. Your website prices don't change.", at: ["Change"] },
+      { title: "Listed", text: "Stock and prices follow your shop by themselves. More takes something off Amazon.", at: ["Listed"] },
+    ],
+  },
+  ads: {
+    intro: "Ads for your products at Google, Instagram and other places, made here. Each company charges your own card. No money passes through Colophon.",
+    parts: [
+      { title: "Make an ad", text: "Pick a place, products, a daily amount and a last day. You see the most it can cost first.", at: ["Make an ad"] },
+      { title: "Sold from ads", text: "What ads sold in the last four weeks, beside what you spent. It counts shoppers who allow visit cookies.", at: ["Sold from ads"] },
+      { title: "Pause and Start", text: "Stops an ad or carries on. A sold-out ad pauses by itself and starts again when stock is back.", at: ["Pause", "Start"] },
+      { title: "Change it or end it", text: "The menu at the end of a row changes the daily amount or last day, or ends the ad.", at: [TABLE] },
     ],
   },
   campaignLinks: {

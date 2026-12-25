@@ -44,6 +44,8 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   stripeAccount?: string;
   amountCents: number;
   currency: string;
+  /** The language of the card fields, the one the page is read in. */
+  locale?: string;
   loadingText: string;
   errorText: string;
   validationText?: string;
@@ -70,7 +72,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   payerName?: string;
   /** The bag holds a repeat delivery: cards only, and the card is kept for the next ones (the server's payment says the same). */
   keepCard?: boolean;
-}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fontFaces, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName, keepCard = false }, ref) {
+}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, locale, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fontFaces, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName, keepCard = false }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
   const expressCallbacks = useRef({ expressEnabled, onExpressConfirm });
@@ -130,6 +132,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
           mode: "payment",
           amount: initial.amount,
           currency: initial.currency,
+          ...(locale ? { locale: locale as "en" } : {}),
           ...(keepCard ? { setupFutureUsage: "off_session" as const, paymentMethodTypes: ["card"] } : {}),
           fonts: fontFaces?.length ? fontFaces : fontName ? [{ cssSrc: googleFontHref(fontName) }] : [],
           appearance: {

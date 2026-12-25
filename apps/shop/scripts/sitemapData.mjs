@@ -4,6 +4,7 @@ import { effectivePublishedSettings, releaseArrived } from './publicStorefrontDa
 import { resolveProductRoutes } from '../src/app/features/site/productRouteData.mjs';
 import { createRequire } from 'node:module';
 // The server's copy of src/shared/shopSells.ts: the storefront hides a books shop's untouched menu in other shops.
+const { LANGUAGE_LOCALES, otherLanguages, primaryLanguage } = createRequire(import.meta.url)('../functions/shared/shopLanguages.js');
 const { unusedBookMenu } = createRequire(import.meta.url)('../functions/shared/shopSells.js');
 const { liveServicePages, servicePath } = createRequire(import.meta.url)('../functions/shared/servicePages.js');
 const { liveEventPages, liveSectionPages } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
@@ -26,7 +27,7 @@ export function sitemapArtifacts(
   pages,
   collections,
   settings = {},
-  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], bilingual = false, includeVideos = true, eachEvent = true } = {},
+  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], includeVideos = true, eachEvent = true } = {},
 ) {
   const base = siteUrl.replace(/\/$/, '');
   const urls = [{ loc: base + '/' }];
@@ -103,15 +104,19 @@ export function sitemapArtifacts(
   // The home page lists every book and page, so it changes whenever they do.
   const newest = unique.map(url => typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '').filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort().pop();
   if (newest) unique[0] = { ...unique[0], lastmod: newest };
-  const xhtmlNs = bilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
+  // The same page in each language the shop offers (/es/products/…, features/site/languageAddress.ts).
+  const others = otherLanguages(settings || {});
+  const inLanguage = (loc, lang) => `${base}/${lang}${loc.slice(base.length).replace(/\/$/, '')}`;
+  const alternate = (lang, href) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(href)}" />`;
+  const xhtmlNs = others.length ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
   const videoNs = includeVideos && unique.some(u => u.videos?.length) ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '';
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"${xhtmlNs}${videoNs}>\n` + unique.map(url => {
     const date = typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '';
     const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `\n    <lastmod>${date}</lastmod>` : '';
     const images = (url.images || []).map(image => `\n    <image:image>\n      <image:loc>${escapeXml(image)}</image:loc>\n    </image:image>`).join('');
     const video = (url.videos || []).map(video => `\n    <video:video>\n      <video:thumbnail_loc>${escapeXml(video.thumbnail)}</video:thumbnail_loc>\n      <video:title>${escapeXml(video.title)}</video:title>\n      <video:description>${escapeXml(video.description)}</video:description>\n      <video:content_loc>${escapeXml(video.content)}</video:content_loc>\n    </video:video>`).join('');
-    const hreflangs = bilingual
-      ? `\n    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(url.loc)}" />\n    <xhtml:link rel="alternate" hreflang="fr-CA" href="${escapeXml(url.loc + (url.loc.includes('?') ? '&' : '?') + 'lang=fr')}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(url.loc)}" />`
+    const hreflangs = others.length
+      ? alternate(LANGUAGE_LOCALES[primaryLanguage(settings?.design)], url.loc) + others.map(lang => alternate(LANGUAGE_LOCALES[lang], inLanguage(url.loc, lang))).join('') + alternate('x-default', url.loc)
       : '';
     return `  <url>\n    <loc>${escapeXml(url.loc)}</loc>${lastmod}${images}${video}${hreflangs}\n  </url>`;
   }).join('\n') + '\n</urlset>\n';

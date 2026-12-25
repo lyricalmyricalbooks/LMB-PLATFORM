@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { auth, googleProvider } from "../../../../lib/firebase";
 import { inEditorPreview } from "../../../lib/trackingGuard";
-import { activeLanguageFromPath } from "../shopLanguage";
+import { readingLanguage } from "../shopLanguage";
 import { getCopy } from "../storeCopy";
 import { regionProps } from "../storefrontRegions";
 import { checkSignInCode, codeDigits, sendSignInCode, SignInProblem, type CodeProblem } from "./signInCode";
@@ -56,7 +56,7 @@ export function SignInBox({ design, email: known = "", page = false, close, onSi
   }
 
   const send = (to: string) => run("send", async () => {
-    const id = await sendSignInCode(to, activeLanguageFromPath(window.location.pathname, design));
+    const id = await sendSignInCode(to, readingLanguage(design));
     setCode("");
     setSent({ id, email: to });
     setWait(WAIT);

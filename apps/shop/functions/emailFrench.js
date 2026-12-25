@@ -7,6 +7,8 @@
 // Shop language), so a shop written in French sends them in French.
 "use strict";
 
+const { EMAIL_LANGUAGES } = require("./emailLanguages");
+const { LANGUAGE_LOCALES } = require("./shared/shopLanguages");
 const { sellsBooks } = require("./shared/shopSells");
 const { CART_REMINDER_WORDS_FR } = require("./shared/cartReminders");
 const { WELCOME_OFFER_WORDS_FR } = require("./shared/welcomeOffer");
@@ -18,9 +20,9 @@ async function shopLanguage(db) {
   return website?.design?.language === "fr" ? "fr" : "en";
 }
 
-/** "fr" for an order placed in French, else "en". */
+/** The language an order was placed in: "fr", "es", "de", else "en". */
 function emailLanguage(order) {
-  return /^fr\b/i.test(String(order?.locale || "")) ? "fr" : "en";
+  return /^(fr|es|de)\b/i.exec(String(order?.locale || ""))?.[1].toLowerCase() || "en";
 }
 
 const SIGN = "Merci,\nL'équipe {{shop_name}}";
@@ -250,17 +252,24 @@ const PHRASES_FR = Object.freeze({
     "Vous avez demandé que vos articles numériques soient disponibles tout de suite et accepté que cela mette fin à votre droit de les annuler dans les 14 jours. Votre droit d'annuler les articles imprimés ou physiques n'est pas touché.",
 });
 
-/** A function that turns the server's fixed English words into the email's language: `say("Subtotal")`. */
+/** A function that turns the server's fixed English words into the email's language: `say("Subtotal")`, `say.language`. */
 function sayer(language) {
-  if (language !== "fr") return (text) => text;
-  return (text) => PHRASES_FR[text] ?? text;
+  const phrases = language === "fr" ? PHRASES_FR : EMAIL_LANGUAGES[language]?.phrases;
+  return Object.assign((text) => phrases?.[text] ?? text, { language });
 }
 
+/** One line of an email the server writes itself, in the order's language: `inWords(language, { en, fr, es, de })`. */
+const inWords = (language, lines) => lines[language] ?? lines.en;
+
+/** What dates in an email follow. */
+const emailLocale = (language) => (language === "en" ? "en-CA" : LANGUAGE_LOCALES[language] || "en-CA");
+
 /**
- * The words to send for `templateId` in `language`: the owner's French (`settings[templateId].fr`), each empty
- * field filled from the French default, or null when this email has no French version (send the English).
+ * The words to send for `templateId` in `language`. Spanish and German are ready-made; in French, the owner's own (`settings[templateId].fr`), each empty
+ * field filled from the French default. Null when this email has none in that language (send the English).
  */
-function frenchTemplate(templateId, settings) {
+function translatedTemplate(templateId, settings, language) {
+  if (language !== "fr") return EMAIL_LANGUAGES[language]?.templates[templateId] || null;
   const books = DEFAULT_NOTIFICATIONS_FR[templateId];
   if (!books) return null;
   // A shop that doesn't sell books gets its own default words, and a saved field still holding the books default
@@ -290,11 +299,30 @@ function frenchMoney(text) {
   return `${m[1] || m[3]}${whole}${m[5] ? `,${m[5]}` : ""}\u00a0${CURRENCY_FR[mark] ?? mark}`;
 }
 
+/** "CA$1,234.50" as Spanish and German write it: "1.234,50 CA$". */
+function euroMoney(text, language) {
+  const french = frenchMoney(text);
+  if (french === text) return text;
+  const mark = String(text).trim().match(/^-?([A-Z]{3} |[^\d\s,.-]+)/)?.[1]?.trim() || "";
+  const number = String(french).split("\u00a0")[0].replace(/\u202f/g, language === "es" ? "\u202f" : ".");
+  return `${number}\u00a0${mark}`;
+}
+
 /** The values that hold an amount (emailMoney.js), shown the French way in a French email. */
 const MONEY_KEYS = Object.freeze(["total_price", "amount"]);
 
+/** The same for Spanish and German: an amount reads as there ("12,50 €", "12,00 CA$"). */
+function valuesIn(vars, words, language) {
+  const out = { ...vars };
+  for (const key of ["status", "request"]) out[key] = words.values[out[key]] ?? out[key];
+  for (const [key, [english, own]] of Object.entries(words.names)) if (out[key] === english) out[key] = own;
+  for (const key of MONEY_KEYS) if (typeof out[key] === "string") out[key] = euroMoney(out[key], language);
+  return Object.fromEntries(Object.entries(out).filter(([, value]) => value !== undefined));
+}
+
 /** {{status}}, {{request}} and the stand-ins for a missing name in French for a French email; every other value as it was. */
-function frenchValues(vars) {
+function translatedValues(vars, language) {
+  if (language !== "fr") return valuesIn(vars, EMAIL_LANGUAGES[language], language);
   const out = { ...vars };
   for (const key of ["status", "request"]) if (typeof out[key] === "string" && VALUES_FR[out[key]]) out[key] = VALUES_FR[out[key]];
   for (const [key, [english, french]] of Object.entries(NAME_FALLBACKS_FR)) if (out[key] === english) out[key] = french;
@@ -302,4 +330,4 @@ function frenchValues(vars) {
   return out;
 }
 
-module.exports = { DEFAULT_NOTIFICATIONS_FR, GOODS_FR, frenchMoney, PHRASES_FR, VALUES_FR, emailLanguage, shopLanguage, frenchTemplate, frenchValues, sayer };
+module.exports = { DEFAULT_NOTIFICATIONS_FR, GOODS_FR, frenchMoney, PHRASES_FR, VALUES_FR, emailLanguage, emailLocale, inWords, shopLanguage, translatedTemplate, translatedValues, sayer };

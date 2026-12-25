@@ -10,6 +10,7 @@
 //                                         reads the guest again (passProblem), so nothing the browser says is believed.
 // The hold taken before payment (stockHolds.js) counts what the person already bought and leaves the kept pieces alone.
 "use strict";
+const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { earlyAccessOf, earlyAccessOpen, launchTimeOf, stillComingSoon } = require("./shared/launchDay");
 const { cleanFilters } = require("./shared/customerGroups");
@@ -258,6 +259,7 @@ function earlyAction({ db, key, identityOf, allowed, optOutId }) {
   return async function launchEarly(req, res) {
     if (!(await allowed(req))) return res.status(429).json({ error: "too_many" });
     try {
+      if (!(await shopHas(db, "launches"))) return res.status(200).json({ early: false });
       const bookId = String(req.body?.bookId || "");
       const snap = ID.test(bookId) ? await db.collection("books").doc(bookId).get() : null;
       const book = snap?.exists ? snap.data() : null;

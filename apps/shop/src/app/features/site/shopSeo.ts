@@ -1,3 +1,4 @@
+import { PAGES_BASE } from "./languageAddress";
 import { shopOrigin } from "../../lib/canonicalUrl";
 import type { ShopSeo } from "../../lib/sectionSeo";
 import { getCopy } from "./storeCopy";
@@ -6,7 +7,7 @@ import { getCopy } from "./storeCopy";
 export function shopSeo(settings: any): ShopSeo {
   return {
     name: settings?.info?.name || getCopy(settings?.design, "siteName"),
-    siteBase: new URL(import.meta.env.BASE_URL, shopOrigin()).href,
+    siteBase: new URL(PAGES_BASE, shopOrigin()).href,
     sells: settings?.sells,
     home: getCopy(settings?.design, "breadcrumbHome"),
   };

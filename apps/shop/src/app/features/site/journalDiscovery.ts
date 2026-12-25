@@ -1,9 +1,9 @@
-import { activeLanguageFromPath, localizedPath, shopLanguageOf } from "./shopLanguage";
+import type { ShopLanguage } from "../../../shared/shopLanguages";
 import type { JournalPost } from "../../../shared/journalPosts";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export function journalResults(posts: JournalPost[], lang: "en" | "fr", tag: string, query: string) {
+export function journalResults(posts: JournalPost[], lang: ShopLanguage, tag: string, query: string) {
   const terms = normalize(query.trim()).split(/\s+/);
   return posts.filter(post => {
     if (tag && !post.tags?.some(t => t.toLowerCase() === tag.toLowerCase())) return false;
@@ -14,16 +14,12 @@ export function journalResults(posts: JournalPost[], lang: "en" | "fr", tag: str
   });
 }
 
-export function journalLinks(pathname: string, design: any) {
-  const lang = activeLanguageFromPath(pathname, design);
-  const local = (path: string) => localizedPath(path, lang, shopLanguageOf(design));
-  const index = (tag = "") => {
-    const path = tag ? "/journal/tag/" + encodeURIComponent(tag) : "/journal";
-    return local(path);
-  };
+/** The journal's own addresses; the router keeps them in the language being read (languageAddress.ts). */
+export function journalLinks() {
+  const index = (tag = "") => (tag ? "/journal/tag/" + encodeURIComponent(tag) : "/journal");
   return {
-    index, local,
-    article: (slug: string) => local("/journal/" + encodeURIComponent(slug)),
+    index,
+    article: (slug: string) => "/journal/" + encodeURIComponent(slug),
     back: (state: any) => index(typeof state?.journalTag === "string" ? state.journalTag : ""),
   };
 }

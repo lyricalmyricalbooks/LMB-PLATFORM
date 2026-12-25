@@ -221,7 +221,7 @@ test("products, round two: kinds, collections, tags, launches, limits and table 
 test("product features across shops (products round two, step 18): admins only, counted per shop", async () => {
   const w = await world();
   await w.shopData.set(SHOP, "books/b3", { title: "Mug", standardKind: { id: "hg-2" }, comingSoon: true, launchAt: ago(-3) });
-  await w.shopData.set(SHOP, "settings/website", { collections: [{ id: "a", name: "New in", productIds: ["b3"] }], checkoutQuestions: [{ id: "when", kind: "date", label: "When?" }] });
+  await w.shopData.set(SHOP, "settings/website", { collections: [{ id: "a", name: "New in", productIds: ["b3"] }], checkoutQuestions: [{ id: "when", kind: "date", label: "When?" }], extras: { countries: true, languages: true, reports: true }, languages: { es: true }, countryPrices: { USD: { on: true, percent: 5 }, EUR: { on: false } } });
   await w.shopData.set(SHOP, "audit-log/t1", { type: "table_edit", message: "Changed 1 product in the table.", createdAt: ago(1) });
   await w.shopData.set(SHOP, "launches/b1", { title: "Print", launchedAt: ago(4), waited: 12, early: { openedAt: ago(5) } });
   await w.shopData.set(SHOP, "repeats/r1", { state: "active" });
@@ -232,7 +232,7 @@ test("product features across shops (products round two, step 18): admins only, 
   await w.shopData.set(SHOP, "ruleBook/main", { big: { on: false }, soldOut: { on: true } });
   await w.shopData.set(SHOP, "orders/o9", { disputeAnswer: { sentAt: ago(2) } });
   const { totals, unread } = await w.desk.productFeatures(ADMIN);
-  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1, trade: 1, points: 1, birthday: 1, till: 1, rules: 1, banks: 1, filters: 0, filtersChanged: 0 });
+  assert.deepEqual({ ...totals, products: totals.products > 0 }, { shops: 1, products: true, withKind: 1, collections: 1, launches: 1, early: 1, limits: 0, table: 1, tags: 0, accounts: 0, repeats: 1, questions: 1, trade: 1, points: 1, countries: 1, languages: 1, reports: 1, birthday: 1, till: 1, rules: 1, banks: 1, filters: 0, filtersChanged: 0 });
   assert.equal(unread.length, 0);
   await assert.rejects(w.desk.productFeatures(PRESS));
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
@@ -261,7 +261,7 @@ test("marketing tools across shops: admins only, by the shops' own settings, wit
 
 test("the places to sell are the shop's own, in its order, each with its own ad code", () => {
   const shop = (path) => readFileSync(new URL(`../apps/shop/src/app/${path}`, import.meta.url), "utf8");
-  assert.deepEqual(CHANNEL_PLACES.map(([id]) => id), [...shop("admin/channels/placeIds.ts").matchAll(/"([a-z]+)"/g)].map((m) => m[1]));
+  assert.deepEqual(CHANNEL_PLACES.map(([id]) => id), [.../PLACE_IDS = \[([^\]]*)\]/.exec(shop("admin/channels/placeIds.ts"))[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]));
   for (const [id, name, field] of CHANNEL_PLACES) {
     assert.ok(shop("admin/channels/places.ts").includes(`name: "${name}"`), name);
     assert.ok(shop("lib/adPixels.ts").includes(`${id}: "${field}"`), field);

@@ -133,7 +133,8 @@ export function starterWords(answer?: string | null): Record<string, string> {
 /** The design with the answer's starter words under the owner's own: a key the owner already set is kept. */
 export function withStarterWords<T extends Record<string, any>>(design: T, answer?: string | null): T {
   const words = starterWords(answer);
-  if (!Object.keys(words).length) return design;
+  // Read in another language (features/site/inShopperLanguage.ts), the shop has that language's own words already.
+  if (!Object.keys(words).length || (design?.__shopperLang && design.__shopperLang !== "en")) return design;
   return { ...design, copy: { ...words, ...(design?.copy || {}) } };
 }
 
@@ -241,7 +242,7 @@ export function withShopStartFor<T extends Record<string, any>>(settings: T, sig
   if (design.social?.instagram === PLACEHOLDER_INSTAGRAM) design = { ...design, social: { ...design.social, instagram: "" } };
   // Google's title and description for the home page say what the shop sells and where, until the owner writes their own.
   // A shop in two languages keeps the plain ones, which follow the shopper's language.
-  const first = design.bilingual === true ? null : firstHomeWords({ sells, city: settings.location?.city, country: settings.location?.country, language: design.language });
+  const first = design.bilingual === true || design.__shopperLang ? null : firstHomeWords({ sells, city: settings.location?.city, country: settings.location?.country, language: design.language });
   if (first) {
     const name = shopName(design), saved = (key: string) => String(design.copy?.[key] ?? design[key] ?? "");
     if (isStartingWords(saved("siteDefaultTitle"), name)) design = { ...design, copy: { ...(design.copy || {}), siteDefaultTitle: first.title } };

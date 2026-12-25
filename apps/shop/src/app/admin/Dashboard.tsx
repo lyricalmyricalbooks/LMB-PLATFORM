@@ -1,3 +1,6 @@
+import { noteOwnLanguage } from "./orderLanguage";
+import { otherLanguages, primaryLanguage } from "../../shared/shopLanguages";
+import { noteOtherLanguages } from "../features/site/shopLanguage";
 import { AdminShortcuts } from "./AdminShortcuts";
 import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
@@ -73,6 +76,8 @@ import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { pageLook, productsIcon } from "./riso/areas";
 import { HelperMark } from "./helper/HelperLogo";
+import { NONE_RUNNING, RUNNING_ADS, useAdminFeatures } from "./featuresApi";
+import { NotesLine } from "./riso/calm";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -92,6 +97,8 @@ import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
 import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
+import { useAdsOn, useAdsRunning } from "./ads/adsOn";
+import { leaveSeed } from "./ads/adsView";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
 import { useExtrasShown } from "./extrasApi";
@@ -115,6 +122,7 @@ const Giving = lazy(() => import("./Giving").then(m => ({ default: m.Giving })))
 const Members = lazy(() => import("./Members").then(m => ({ default: m.Members })));
 const Rentals = lazy(() => import("./Rentals").then(m => ({ default: m.Rentals })));
 const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.TakePayment })));
+const Ads = lazy(() => import("./Ads").then(m => ({ default: m.Ads })));
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
@@ -135,6 +143,8 @@ import { TestShopBar } from "./TestShopBar";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
+const LanguagesPage = lazy(() => import("./languages/LanguagesPage").then(m => ({ default: m.LanguagesPage })));
+const CountriesPage = lazy(() => import("./countries/CountriesPage").then(m => ({ default: m.CountriesPage })));
 const PointsPage = lazy(() => import("./points/PointsPage").then(m => ({ default: m.PointsPage })));
 const TradeAccounts = lazy(() => import("./trade/TradeAccounts").then(m => ({ default: m.TradeAccounts })));
 const RepeatDeliveries = lazy(() => import("./repeats/RepeatDeliveries").then(m => ({ default: m.RepeatDeliveries })));
@@ -400,6 +410,7 @@ export function Dashboard() {
   const ADMIN_MENU = adminMenu(COMBINED, menuKind, leadSide);
   // Bookings (beta): shown only once the platform's control room turned it on for this shop (platform/features).
   const bookingsOn = useBookingsOn(!!user);
+  const adsOn = useAdsOn(!!user);
   // Ways to sell (beta): a page shows once the platform turned its way on and the owner switched it on in Settings.
   const waysOn = useWaysOn(!!user);
   // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
@@ -416,15 +427,24 @@ export function Dashboard() {
   const repeatsOn = extrasShown.includes("repeats");
   const tradeOn = extrasShown.includes("trade");
   const pointsOn = extrasShown.includes("points");
+  const countriesOn = extrasShown.includes("countries");
+  const languagesOn = extrasShown.includes("languages");
+  const adsRunning = useAdsRunning();
+  const adsShown = extrasShown.includes("ads") || adsRunning;
+  // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts). An ad still running
+  // keeps its page, so it can always be paused or ended.
+  const features = useAdminFeatures(!!user, adsRunning ? RUNNING_ADS : NONE_RUNNING);
+  const reportsOn = extrasShown.includes("reports") && !features.off.includes("reports");
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(countriesOn ? [] : ["countries"]), ...(languagesOn ? [] : ["languages"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
-    ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
+    ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : []), ...features.hidden]);
+  const tillOff = features.hidden.has(STOCKROOM_ITEM_PREFIX + "pos");
   // Product addresses follow the same answer: /products/<slug> in a shop that doesn't sell books (lib/productHref.ts).
   setProductSells(sellsAnswer);
   const w = adminWordsFor(sellsAnswer);
@@ -535,7 +555,8 @@ export function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false);
   // Fair mode (v3 mockups): the rail shows only the Till and its shortcuts. Kept on this device until ended.
-  const [fairMode, setFairMode] = useState(() => COMBINED && rememberedFair());
+  const [fairChosen, setFairMode] = useState(() => COMBINED && rememberedFair());
+  const fairMode = fairChosen && !tillOff;
   const [settings, setSettings] = useState<any>(null);
   const [originalSettings, setOriginalSettings] = useState<any>(null);
   // The rail's wordmark: the shop's own name (plan 1.16), first word then the rest in italics.
@@ -718,6 +739,10 @@ export function Dashboard() {
       setUcSaving(false);
     }
   }
+
+  // The designer shows and hides the language choice by what the shop offers (features/site/shopLanguage.ts).
+  noteOtherLanguages(otherLanguages(settings));
+  noteOwnLanguage(primaryLanguage(settings?.design));
 
   async function loadSettings() {
     try {
@@ -1057,6 +1082,7 @@ export function Dashboard() {
     combined: COMBINED,
     servicesOnly: menuKind === "services",
     hasAccountLink: Boolean(accountHref),
+    hidden: features.hidden,
   }).map((t) => ({
     id: t.id,
     label: w(t.label),
@@ -1079,9 +1105,9 @@ export function Dashboard() {
   }));
 
   const destinations = [
-    ...nav.filter((n) => !n.children).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
-    ...(COMBINED ? COMBINED_PAGES.map((p) => ({ id: p.id, label: p.label, run: () => { void goTo(p.id); } })) : []),
-    ...(COMBINED ? STOCKROOM_PAGES.map((p) => ({ id: `stockroom-${p.id}`, label: p.label, run: () => { void openStockroomPage(p.id); } })) : []),
+    ...nav.filter((n) => !n.children && !features.hidden.has(n.id)).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
+    ...(COMBINED ? COMBINED_PAGES.filter((p) => !features.hidden.has(p.id)).map((p) => ({ id: p.id, label: p.label, run: () => { void goTo(p.id); } })) : []),
+    ...(COMBINED ? STOCKROOM_PAGES.filter((p) => !features.hidden.has(STOCKROOM_ITEM_PREFIX + p.id)).map((p) => ({ id: `stockroom-${p.id}`, label: p.label, run: () => { void openStockroomPage(p.id); } })) : []),
     ...(NAV.find((n) => n.children)?.children || []).filter((c) => !hiddenPages.has(SETTINGS_ITEM_PREFIX + c.id)).map((c) => ({
       id: `settings-${c.id}`, label: `Settings · ${c.label}`,
       run: () => { setActiveTab("settings"); setSettingsTab(c.id); setShowEditor(false); setSelectedOrder(null); },
@@ -1109,16 +1135,23 @@ export function Dashboard() {
     },
     onRetry: () => refreshAlertsRef.current(),
   };
+  const openPageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
   const content = (() => {
     // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
     const waysButton = <PrimaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</PrimaryButton>;
     const extrasButton = <PrimaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</PrimaryButton>;
+    // Opened from a link or a bookmark while the control room has it off.
+    const awayPage = <EmptyState title="This page is away for now" description="Colophon has switched it off. Everything you made with it is safe, and comes back with it." action={<PrimaryButton onClick={() => { void goTo("overview"); }}>Back to Home</PrimaryButton>} />;
+    if (features.hidden.has(openPageId)) return awayPage;
+    // Starting an ad is asking for the feature: it switches Ads on, so the server takes the ad and the page stays in the menu.
+    const wantAds = () => { if (!extrasShown.includes("ads")) adminApi.setExtraFeature("ads", true).catch(() => toast.error("Ads couldn't be switched on. Check your connection and try again.")); };
+    const adsClosed = features.off.includes("ads");
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
-        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
+        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} reportsOff={reportsOn ? undefined : features.off.includes("reports") ? awayPage : <EmptyState title="Reports and notes is switched off" description="Switch it on to build your own reports and note what happened on a day." action={extrasButton} />} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} />;
@@ -1137,12 +1170,17 @@ export function Dashboard() {
       case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "ads": return !adsShown && subTab !== "ads-new" ? <EmptyState title="Ads is switched off" description="Switch it on to advertise your products from here." action={extrasButton} /> : <Ads closed={adsClosed} making={subTab === "ads-new" && !adsClosed} onMaking={(on) => { if (on) wantAds(); openSubTab(on ? "ads-new" : "ads"); }} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
+      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={adsClosed ? undefined : (id) => {
+        wantAds();
+        leaveSeed(id ? { place: id } : null); void goTo("ads"); openSubTab("ads-new", "ads"); }} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
       case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
+      case "languages": return !languagesOn ? <EmptyState title="More languages is switched off" description="Switch it on to let people read your shop in Spanish, French or German." action={extrasButton} /> : settings ? <LanguagesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
+      case "countries": return !countriesOn ? <EmptyState title="Prices by country is switched off" description="Switch it on to set what people pay in US dollars, euros or pounds." action={extrasButton} /> : settings ? <CountriesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "campaignLinks": return <CampaignLinks settings={settings} />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
@@ -1195,7 +1233,7 @@ export function Dashboard() {
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
-            onOpenExtra={(page: string) => goTo(page)}
+            onOpenExtra={(page: string) => { void goTo(page === "reports" ? "analytics" : page).then((ok) => { if (ok && page === "reports") openSubTab("an-reports", "analytics"); }); }}
           />
         );
     }
@@ -1203,14 +1241,14 @@ export function Dashboard() {
 
   // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
   const ownMasthead = activeTab === "overview" && !selectedOrder;
-  const pageAlerts = null;
+  const pageAlerts = features.paused.has(openPageId) && !showEditor ? <div className="rp-paused-note"><NotesLine notes={[openPageId === "ads" ? "New ads are paused by Colophon. The ones you have keep going until you end them." : "New sales here are paused by Colophon. What you already sold carries on as before."]} /></div> : null;
 
   // Which side of the combined admin the page is on (Website or Stockroom, Julian 10 Nov 2026); Home is the website's.
   const currentSide = sideOf(navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive, menuKind, leadSide);
   // The rail's items (top level only) and the pills for the pages of the item you are on (redesign, 11 Nov 2026).
   const setFair = (on: boolean) => {
     rememberFair(on); setFairMode(on);
-    void openMenuPage(on ? FAIR_MENU[0].pages[0] : sideMenu("stockroom", menuKind)[0].pages[0]);
+    void openMenuPage(on ? menuWithout(FAIR_MENU, hiddenPages)[0].pages[0] : sideMenu("stockroom", menuKind)[0].pages[0]);
   };
   const railMenu = menuWithout(COMBINED ? (fairMode ? FAIR_MENU : sideMenu(currentSide, menuKind, leadSide)) : ADMIN_MENU, hiddenPages);
   const railItems = sidebarItems(nav, railMenu).map((n) => {
@@ -1223,7 +1261,7 @@ export function Dashboard() {
     const badge = pages ? pages.reduce((sum, c) => sum + c.badge, 0) : badgeFor(n.id);
     return { ...n, icon: productsIcon(n.icon, w(n.label)), tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
-  const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
+  const activePageId = openPageId;
   // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
   // Colophon) belongs to its item all the same, so the settings column stays beside it (calmer admin plan).
   const activeItemId = menuItemFor(activePageId, COMBINED && fairMode && FAIR_MENU.some((g) => g.pages.includes(activePageId)) ? FAIR_MENU
@@ -1312,7 +1350,7 @@ export function Dashboard() {
               onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
             <div className="rp-topbar-actions">
               {/* Sidebar redesign, option B (3 Dec 2026): fair mode, What's new and Help sit here; phones reach them from More. */}
-              {COMBINED && menuKind !== "services" && (
+              {COMBINED && menuKind !== "services" && !tillOff && (
                 <button type="button" className="rp-topbar-fair" aria-pressed={fairMode} onClick={() => setFair(!fairMode)}>
                   {fairMode ? "End fair mode" : "Fair mode"}
                 </button>
@@ -1438,7 +1476,7 @@ export function Dashboard() {
           </div>
         </div>
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
-          fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
+          fairMode={fairMode} onFair={COMBINED && !tillOff ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
         {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} /></Suspense>}
       </AppShell>

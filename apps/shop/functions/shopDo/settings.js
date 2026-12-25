@@ -81,15 +81,16 @@ async function policy(ctx, request) {
 // Every other page of the admin, by its menu address (riso/nav.ts, combined.ts): the name it shows and when to use it.
 // areas.test.js fails when a page is added to the admin and not here, so the helper always knows them all.
 const PLACES = {
-  overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
+  overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells, the owner's own reports, notes on days"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
   repeats: ["Repeat deliveries", "what people get again and again, what to pack this week, refused cards, skipping, pausing or stopping one"],
   customers: ["Customers", "store credit, points, one person's history"], trade: ["Trade accounts", "shops that resell your products: their prices, smallest order, how they pay, saying yes to one that asked"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"], filters: ["Filters", "which filters shoppers get, their names, order and colour groups"], launches: ["Launches", "something coming soon, its date, who is waiting for it"],
+  countries: ["Prices by country", "what people pay in US dollars, euros or pounds"], languages: ["Languages", "the shop's words in Spanish, French or German"],
   points: ["Points", "what buying earns, the reward, who is close to one, bonus weeks, the birthday treat"],
   discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"], campaignLinks: ["Campaign links", "a short link or QR code for a poster or a post, and what it sold"],
   reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
   bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
   events: ["Events", "tickets, guest list"], classes: ["Classes", "timetable, check-in"], giving: ["Donations"], memberships: ["Members"], rentals: ["Rentals"],
-  channels: ["Sales channels", "Google, Facebook, Instagram, Pinterest, TikTok"], socialPosts: ["Social posts"], searchCheck: ["Search", "how ready the shop is for Google"], design: ["Online store", "website look, starters, the designer, menus, pages"],
+  channels: ["Sales channels", "Google, Facebook, Instagram, Pinterest, TikTok"], ads: ["Ads", "make, pause or change an ad at Google, Instagram and others, and what each one sold"], socialPosts: ["Social posts"], searchCheck: ["Search", "how ready the shop is for Google"], design: ["Online store", "website look, starters, the designer, menus, pages"],
   reorder: ["Reorder"], sales: ["All sales", "every sale in one list"], alerts: ["Alerts"], help: ["Help"],
   "settings/general": ["Your shop", "opening the shop, pausing it, languages, units, web address"],
   "stockroom/todo": ["To-do"], "stockroom/dashboard": ["Stock and sales", "each product's copies and where they are"], "stockroom/history": ["Sales history", "change or void a sale made in person"],

@@ -36,6 +36,7 @@ import { cleanShift, clockState, clockStep, forgotten, shiftMinutes, type ClockS
 import { cardTaken, DEFAULT_BOOKING_SETTINGS, addDays, cleanBlocks, dayOf, zonedTime, type BookingService, type BookingSettings } from "../shared/bookingTimes";
 import { shopTimeZone } from "../shared/shopTimeZone";
 import { waysData } from "../app/admin/waysApi";
+import { featuresData } from "../app/admin/featuresApi";
 import { extrasData } from "../app/admin/extrasApi";
 import { EXTRA_FEATURES } from "../shared/extraFeatures";
 import { startersData } from "../app/admin/platformStarters";
@@ -138,11 +139,19 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
   waysData.watchChosen = (onChange) => { onChange(allowed); return () => {}; };
 }
 
+// ── What the platform's control room has switched off: `?off=reviews,till` takes those pages away, `?kept=giftcards` keeps the
+// page with its "nobody new" line, `?closed=events` does the same for a way to sell. Nothing is off without them. ──
+{
+  const list = (name: string) => (new URLSearchParams(window.location.search).get(name) || "").split(",").filter(Boolean);
+  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
+  featuresData.watch = (onChange) => { onChange(features); return () => {}; };
+}
+
 // ── Settings › General › Extra features: all on, so each page shows; `?extras=none` is a new shop, `?extras=trade` just that one. ──
 {
   const asked = new URLSearchParams(window.location.search).get("extras");
   const extras = Object.fromEntries(EXTRA_FEATURES.map((f) => [f.id, asked === null || asked.split(",").includes(f.id)]));
-  extrasData.watch = (onChange) => { onChange({ extras }); return () => {}; };
+  extrasData.watch = (onChange) => { onChange({ extras, featuresOff: (new URLSearchParams(window.location.search).get("off") || "").split(",") }); return () => {}; };
   extrasData.leftover = async () => false;
 }
 
@@ -2230,6 +2239,20 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+// Products › Prices by country: three countries set (`?countries=none`: none yet; `?countries=usd,gbp`: those).
+if (new URLSearchParams(location.search).get("page") === "countries") {
+  const asked = new URLSearchParams(location.search).get("countries");
+  const api = adminApi as any, read = api.getSettings;
+  let countryPrices: any = {
+    USD: { on: true, percent: 5, ending: "whole", own: {} },
+    EUR: { on: true, percent: 0, ending: "90", own: {} },
+    GBP: { on: true, percent: 12, ending: "99", own: {} },
+  };
+  if (asked) countryPrices = Object.fromEntries(Object.entries(countryPrices).filter(([code]) => asked.toUpperCase().split(",").includes(code)));
+  api.getSettings = async () => ({ ...(await read()), countryPrices });
+  api.setCountryPrice = async (code: string, rule: any) => { countryPrices = { ...countryPrices, [code]: rule }; ((window as any).__adminFixture.calls ||= []).push(["setCountryPrice", code, rule]); };
+}
+
 // Marketing › Tell a friend: switched on, with a month of friends (`?friends=none`: on, nobody yet; `?friends=off`: not switched on).
 if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   const friends = new URLSearchParams(location.search).get("friends");
@@ -3162,6 +3185,20 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
   api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
 }
 
+// Marketing › Ads (`?page=ads`, `ads/new`) and the "Make an ad" buttons on Channels (sampleAds.ts, `?ads=...`).
+{
+  const query = new URLSearchParams(location.search);
+  const { sampleAds, SAMPLE_AD_ORDERS } = await import("./sampleAds");
+  const api = adminApi as any;
+  api.marketplaces = async () => ({ enabled: false, places: [], listings: [] });
+  api.ads = sampleAds(query.get("ads") || (query.get("page") || "").match(/^(ads|channels)/) ? query.get("ads") || "" : "off");
+  if (/^ads/.test(query.get("page") || "") && !query.get("ads")) {
+    const from = Object.entries(SAMPLE_AD_ORDERS).flatMap(([ad, n]) => Array.from({ length: n }, () => ad));
+    const listed = api.getFulfillmentOrders;
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (i % 2 && from[(i - 1) / 2] ? { ...o, acquisition: JSON.stringify({ source: "google", medium: "ad", campaign: `ad-${from[(i - 1) / 2]}`, landingPage: "/", firstSeenAt: o.createdAt }) } : o));
+  }
+}
+
 // Marketing › Channels (`?page=channels`, `channels/google`): a shop selling from four places, two products to fix and
 // Reddit added by hand (`?channels=new`: nothing connected, added or sold yet). Changes stay in memory.
 if ((new URLSearchParams(location.search).get("page") || "").startsWith("channels") && new URLSearchParams(location.search).get("busy")) {
@@ -3175,14 +3212,83 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, sources: { direct: r.visits } }));
   } else {
-    const from = ["google", "instagram", "", "pinterest", "google", "reddit", "instagram", ""];
+    const from = ["google", "instagram", "ebay", "pinterest", "google", "reddit", "instagram", ""];
     const listed = api.getFulfillmentOrders;
-    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8] } : o));
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8], ...(from[i % 8] === "ebay" ? { source: "ebay", paymentMethod: "eBay", marketplace: { place: "ebay", orderId: "12-34567-89012", lines: [] } } : {}) } : o));
+    const ebay = new URLSearchParams(location.search).get("ebay") || "";
+    const amazon = new URLSearchParams(location.search).get("amazon") || "";
+    const channels = api.social;
+    api.social = async (step: string, ...rest: any[]) => {
+      const found = await channels(step, ...rest);
+      return step === "status" ? { ...found, networks: [...found.networks, { network: "ebay", name: "eBay", available: true, connected: ebay !== "off" && ebay !== "lost", problem: ebay === "lost" ? "lost" : null, accountName: "examplepress", places: [], catalog: null, canSendCatalog: false, canPost: false },
+        { network: "amazon", name: "Amazon", available: true, connected: amazon !== "off" && amazon !== "lost", problem: amazon === "lost" ? "lost" : null, accountName: "Example Press", places: [], catalog: null, canSendCatalog: false, canPost: false }] } : found;
+    };
+    const { sampleMarket, sampleAmazon } = await import("./sampleMarket");
+    const atEbay = sampleMarket(ebay, () => api.getAllBooks()), atAmazon = sampleAmazon(amazon, () => api.getAllBooks());
+    api.marketplaces = async (step: string, args: any = {}) => {
+      if (step !== "status") return (args.place === "amazon" ? atAmazon : atEbay)(step, args);
+      const both: any = await atEbay(step), more: any = await atAmazon(step);
+      return { ...both, places: [...both.places, more.place], listings: [...both.listings, ...more.listings] };
+    };
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
     const books = api.getAllBooks;
     api.getAllBooks = async () => (await books()).map((b: any) => (b.id === "candle" ? { ...b, photos: (b.photos || []).slice(0, 1).map((p: any) => ({ ...p, width: 320, height: 320 })) } : b.id === "stool" ? { ...b, photos: [], photoUrl: "" } : b));
   }
+}
+
+// Analytics › Your reports and Notes: three saved reports and four notes with `?busy=1`; nothing saved yet without it.
+{
+  const { reportsStore } = await import("../app/admin/reports/reportsStore");
+  const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const full = new URLSearchParams(location.search).get("busy") !== null;
+  let reports: any[] = full ? [
+    { id: "r1", name: "Best sellers to new people", measure: "sales", by: "product", period: "90d", who: "new" },
+    { id: "r2", name: "Sales month by month", measure: "sales", by: "month", period: "365d", who: "everyone" },
+    { id: "r3", name: "Where orders go", measure: "orders", by: "country", period: "90d", who: "everyone" },
+  ] : [];
+  let notes: any[] = full ? [
+    { id: "n1", kind: "offer", title: "Gift boxes 10% off", day: ago(4), until: ago(0) },
+    { id: "n2", kind: "closed", title: "Closed, storm", day: ago(11) },
+    { id: "n3", kind: "newsletter", title: "Newsletter went out", day: ago(20) },
+    { id: "n4", kind: "event", title: "Winter market", day: ago(46), until: ago(44) },
+  ] : [];
+  reportsStore.loadReports = async () => reports;
+  reportsStore.loadNotes = async () => notes;
+  reportsStore.changeReports = async (change) => { reports = change(reports); return reports; };
+  reportsStore.changeNotes = async (change) => { notes = change(notes); return notes; };
+}
+
+// Online store › Languages: Spanish nearly written, French done, German off (`?languages=new`: nothing written yet).
+if (new URLSearchParams(location.search).get("page") === "languages") {
+  const q = new URLSearchParams(location.search), api = adminApi as any, read = api.getSettings, fresh = q.get("languages") === "new";
+  const calls = ((window as any).__adminFixture.calls ||= []);
+  const [{ shopInTheme }, { starterTheme }] = await Promise.all([import("../app/admin/shopInTheme"), import("../app/admin/websiteChoice")]);
+  const design = shopInTheme(starterTheme("starter-gallery"), { kind: "products" }, { design: {}, info: { name: "Fern & Kiln" } }, "other", []).design;
+  const { wordsMark } = await import("../shared/shopLanguages");
+  let languages: any = fresh ? {} : { es: true, fr: true };
+  const words: any = {};
+  const { websiteItems } = await import("../app/admin/languages/languageWork");
+  const { getSectionFields, getBlockFields, getBlocksKey, PAGE_TEMPLATES } = await import("../app/admin/ThemeEditorExtensions");
+  const schema = { sectionFields: getSectionFields as any, blockFields: getBlockFields as any, blocksKey: getBlocksKey, templates: PAGE_TEMPLATES };
+  const list = await api.getAllBooks({ includePrivate: false });
+  const write = (r: any, lang: string, keys: string[]) => { r.translations = { ...r.translations, [lang]: { ...Object.fromEntries(keys.map((k) => [k, r[k]])), of: Object.fromEntries(keys.map((k) => [k, wordsMark(r[k])])) } }; };
+  let pages: any[] = [{ id: "p1", title: "Our story", slug: "our-story", status: "published", body: "<p>We make everything by hand in a <strong>small workshop</strong> by the harbour.</p><p>Come and say hello on Saturdays.</p>" }];
+  if (!fresh) {
+    list.forEach((b: any, i: number) => { write(b, "fr", ["title", "description"]); if (i > 3) write(b, "es", ["title", "description"]); else if (i === 1) write(b, "es", ["title"]); });
+    pages.forEach((p) => write(p, "fr", ["title", "body"]));
+    const site = websiteItems({ design }, pages, { words: [], fields: [] }, schema);
+    const all = (from: any[]) => ({ words: from.flatMap((i) => i.parts.map((p: any) => ({ from: p.from, to: p.from }))), fields: [] });
+    words.fr = all(site); words.es = all(site.slice(1));
+  }
+  api.getAllBooks = async () => list;
+  api.getPages = async () => pages;
+  api.getPosts = async () => [];
+  api.getSettings = async () => ({ ...(await read()), design, languages });
+  api.getWebsiteWords = async (lang: string) => words[lang] || { words: [], fields: [] };
+  api.setShopLanguage = async (lang: string, on: boolean) => { languages = { ...languages, [lang]: on }; calls.push(["setShopLanguage", lang, on]); };
+  api.saveWebsiteWords = async (lang: string, next: any) => { words[lang] = next; calls.push(["saveWebsiteWords", lang, next]); };
+  api.saveTranslation = async (...args: any[]) => { calls.push(["saveTranslation", ...args]); };
 }
 
 if (!helperShown) {

@@ -15,14 +15,16 @@ import { useSEO } from "../../lib/seo";
 import { leadSentences } from "../../../shared/searchWords";
 import { publicApi } from "../../lib/publicApi";
 import type { JournalPost } from "../../../shared/journalPosts";
-import { activeLanguageFromPath } from "./shopLanguage";
+import { dateLocale, readingLanguage, type ShopLanguage } from "./shopLanguage";
 import { getCopy } from "./storeCopy";
+import { NotFoundContent } from "./NotFoundPage";
+import { featureOn } from "../../../shared/featureSwitches";
 
-function formatPostDate(iso: string | undefined, lang: "en" | "fr") {
+function formatPostDate(iso: string | undefined, lang: ShopLanguage) {
   if (!iso) return "";
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return "";
-  return new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(ms));
+  return new Intl.DateTimeFormat(dateLocale(lang), { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(ms));
 }
 
 export function JournalPage() {
@@ -37,7 +39,8 @@ export function JournalPage() {
   };
   const { settings, books } = useSiteData();
   const design = settings?.design;
-  const links = journalLinks(location.pathname, design);
+  const links = journalLinks();
+  const blogOn = featureOn(settings, "blog");
   const [found, setFound] = useState<JournalPost[]>([]);
   const [reading, setReading] = useState(true);
   const [broken, setBroken] = useState(false);
@@ -46,7 +49,7 @@ export function JournalPage() {
   const posts = useMemo(() => (samples ? samplePosts(books || [], design) : found), [samples, found, books, design]);
   const loading = reading, failed = broken && !samples;
   const [retry, setRetry] = useState(0);
-  const lang = activeLanguageFromPath(location.pathname, design);
+  const lang = readingLanguage(design);
   const journalTitle = getCopy(design, "journalTitle");
   const journalDesc = getCopy(design, "journalDescription");
 
@@ -85,11 +88,12 @@ export function JournalPage() {
     // With no words of its own, the newest posts' names: the shop's own description belongs to the home page alone.
     description: journalDesc || leadSentences(posts.slice(0, 4).map((p) => p.title).filter(Boolean).join(" · ")) || settings?.info?.description || "",
     // Nothing written yet: an empty page isn't worth a place in search results.
-    noindex: (!loading && !failed && !posts.length) || undefined,
+    noindex: !blogOn || (!loading && !failed && !posts.length) || undefined,
     type: "website",
   });
 
   const look = journalList(design);
+  if (!blogOn) return <StoreChrome surface="page404"><NotFoundContent design={design} /></StoreChrome>;
 
   return (
     <StoreChrome surface="journalPage">
