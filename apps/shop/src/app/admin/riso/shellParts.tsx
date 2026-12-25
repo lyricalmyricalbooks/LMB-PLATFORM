@@ -6,10 +6,7 @@ import { getOrdersCached } from "../ordersCache";
 import { matchCustomers, matchOrders } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
-import {
-  Dialog, EmptyState, ErrorState, IconButton, LoadingState, SearchField, SecondaryButton, StatusBadge, Tabs,
-  type BadgeTone,
-} from "./components";
+import { IconButton, SearchField } from "./components";
 
 /* ── Global search ───────────────────────────────────────────────────── */
 
@@ -205,71 +202,6 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 
 const APP_KIND = "Inventory app";
 const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Settings: "Settings & tools", Help: "Help", Account: "Account", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
-
-/* ── Activity logs ───────────────────────────────────────────────────── */
-
-const LOG_TONES: Record<string, BadgeTone> = {
-  catalog: "success", shipping: "danger", campaigns: "warning", settings: "primary", inventory: "info",
-};
-const CATEGORIES = ["all", "catalog", "shipping", "campaigns", "settings", "inventory"] as const;
-
-export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean; onClose: () => void; appearance: "light" | "dark" }) {
-  const w = useShopWords();
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("all");
-  const [term, setTerm] = useState("");
-
-  const load = async () => {
-    setLoading(true); setError(false);
-    try { setLogs(await adminApi.getAuditLog(100)); } catch { setError(true); } finally { setLoading(false); }
-  };
-  useEffect(() => { if (open) load(); }, [open]);
-
-  const shown = logs.filter((l) =>
-    (category === "all" || l.type === category) &&
-    (!term.trim() || `${l.message} ${l.type} ${l.actor || ""}`.toLowerCase().includes(term.trim().toLowerCase())));
-
-  return (
-    <Dialog open={open} onClose={onClose} size="lg" appearance={appearance}
-      title="Activity logs" description="The latest 100 changes made in the admin, newest first. Only you can see this."
-      footer={<SecondaryButton onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</SecondaryButton>}>
-      <div className="rp-filter-bar">
-        <div className="rp-grow"><SearchField label="Search activity" placeholder="Search activity…" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
-      </div>
-      <Tabs<(typeof CATEGORIES)[number]> label="Log category" value={category} onChange={setCategory}
-        tabs={CATEGORIES.map((c) => ({ id: c, label: c[0].toUpperCase() + c.slice(1) }))} />
-      <div style={{ marginTop: 16 }}>
-        {loading ? <LoadingState label="Loading activity…" />
-          : error ? <ErrorState title="Couldn't load the activity log" description="Check your connection, then try again." onRetry={load} />
-          : shown.length === 0 ? (logs.length === 0
-            ? <EmptyState title="Nothing recorded yet" description={w("Changes to books, shipping, discounts, settings and stock appear here as you make them.")} />
-            : <EmptyState title="No matching activity" description="Try another category or search word." />)
-          : (
-            <ul className="rp-list" aria-label="Activity entries">
-              {shown.map((log) => {
-                const d = new Date(log.createdAt);
-                const valid = !isNaN(d.getTime());
-                return (
-                  <li key={log.id} style={{ padding: "14px 0" }}>
-                    <div className="rp-row-meta" style={{ marginBottom: 6 }}>
-                      <StatusBadge tone={LOG_TONES[log.type] || "neutral"}>{log.type}</StatusBadge>
-                      <time className="rp-mono" dateTime={valid ? d.toISOString() : undefined}>
-                        {valid ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : String(log.createdAt)}
-                      </time>
-                      {log.actor && <span>by {String(log.actor)}</span>}
-                    </div>
-                    <p style={{ margin: 0, fontSize: "var(--rp-text-base)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{log.message}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-      </div>
-    </Dialog>
-  );
-}
 
 /* ── Shop status (top bar) ───────────────────────────────────────────── */
 

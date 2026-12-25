@@ -128,6 +128,17 @@ export const CAMPAIGN_MEDIUMS = new Set(["cpc", "ppc", "paid", "paidsocial", "pa
 
 export interface CampaignRow { key: string; source: string; campaign: string; medium: string; orders: number; revenue: number }
 
+/** The ad, email or tagged link an order came in through, or null for plain search, social and link visits. */
+export function campaignOfOrder(o: Order): Pick<CampaignRow, "key" | "source" | "campaign" | "medium"> | null {
+  const a = cleanAcquisition((o as Record<string, unknown>).acquisition);
+  if (!a) return null;
+  const medium = (a.medium || "").toLowerCase();
+  if (!a.campaign && !a.clickId && !CAMPAIGN_MEDIUMS.has(medium)) return null;
+  const source = analyticsKey(a.source.trim().toLowerCase()) || "direct";
+  const campaign = (a.campaign || "").trim();
+  return { key: `${source}|${campaign.toLowerCase() || `~${a.clickId ? "ad" : medium}`}`, source, campaign, medium: a.clickId ? "cpc" : medium };
+}
+
 /**
  * Sales by ad source (gap list 35): paid orders whose saved visit (`acquisition`) names a campaign, an ad click or a paid
  * medium, grouped by source and campaign. Revenue is what was kept (total less refunds). Orders with plain search,
@@ -136,14 +147,10 @@ export interface CampaignRow { key: string; source: string; campaign: string; me
 export function campaignSales(orders: Order[]): CampaignRow[] {
   const rows = new Map<string, CampaignRow>();
   orders.filter(isRealPaidOrder).forEach(o => {
-    const a = cleanAcquisition((o as Record<string, unknown>).acquisition);
-    if (!a) return;
-    const medium = (a.medium || "").toLowerCase();
-    if (!a.campaign && !a.clickId && !CAMPAIGN_MEDIUMS.has(medium)) return;
-    const source = analyticsKey(a.source.trim().toLowerCase()) || "direct";
-    const campaign = (a.campaign || "").trim();
-    const key = `${source}|${campaign.toLowerCase() || `~${a.clickId ? "ad" : medium}`}`;
-    const row = rows.get(key) || { key, source, campaign, medium: a.clickId ? "cpc" : medium, orders: 0, revenue: 0 };
+    const from = campaignOfOrder(o);
+    if (!from) return;
+    const { key } = from;
+    const row = rows.get(key) || { ...from, orders: 0, revenue: 0 };
     row.orders += 1;
     row.revenue += Math.max(0, num(o.total) - refundedAmount(o));
     rows.set(key, row);

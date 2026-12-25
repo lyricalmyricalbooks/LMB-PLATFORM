@@ -41,3 +41,7 @@
 
 /* What Google adds, as a tile among the cards. */
 .rp-an-more { break-inside: avoid; margin-bottom: 16px; min-height: 180px; }
+
+/* The profit tile: its bar, then the way to every product. */
+.rp-an-profit { display: grid; gap: 14px; justify-items: start; }
+.rp-an-profit > :first-child { width: 100%; }

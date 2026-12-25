@@ -1,0 +1,11 @@
+/* "What would they pay?" (PriceChecker.tsx). Tokens only. */
+.pc-pay { display: grid; gap: 14px; }
+.pc-pay > .pc-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 20px 22px 0; border-radius: 22px 22px 0 0; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 16px; }
+.pc-total strong { font: 600 38px/1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.pc-sums { display: grid; gap: 0; margin: -14px 0 0; padding: 14px 22px 18px; border-radius: 0 0 22px 22px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+:root[data-admin-look="colophon"] .rp-dialog-body dl.pc-sums > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding: 9px 0; border: 0; background: none; font-size: 14px; }
+.pc-sums dt { min-width: 0; font-weight: 400; color: inherit; }
+.pc-sums dt small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: inherit; }
+.pc-sums dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: inherit; }
+.pc-things > li > .rp-field { flex: 1 1 100%; }
+.pc-left { margin: 0; padding: 0 4px; }

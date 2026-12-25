@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GhostButton, SecondaryButton } from "./riso/components";
 import { Board, BoardTile, Donut, Initials, InitialsStack } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
+import { EmailPerson } from "./EmailPerson";
 import { deliveryDetail, deliveryKind, deliveryStats, deliveryTime, KIND_LABEL, shownDeliveries, toDate, type DeliveryFilter, type DeliveryRow } from "./emailSenderView";
 
 /** One email in the server's retry queue. Never its HTML. */
@@ -24,6 +25,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
 }) {
   const [filter, setFilter] = useState<DeliveryFilter>("all");
   const [search, setSearch] = useState("");
+  const [person, setPerson] = useState("");
   const rows = deliveries || [];
   const stats = deliveryStats(rows);
   const shown = shownDeliveries(rows, filter, search);
@@ -142,7 +144,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
                 return (
                   <tr key={row.id}>
                     <td className="es-time" title={when ? when.toLocaleString() : undefined}>{deliveryTime(row.at)}</td>
-                    <td className="es-to" title={email || undefined}><span className="es-mailto">{email ? <Initials name={email.split("@")[0]} size={34} /> : null}<span>{email || "—"}</span></span></td>
+                    <td className="es-to" title={email || undefined}><span className="es-mailto">{email ? <Initials name={email.split("@")[0]} size={34} /> : null}{email ? <button type="button" className="rp-openname" onClick={() => setPerson(email)}>{email}</button> : <span>—</span>}</span></td>
                     <td className="es-what" title={row.subject || undefined}>{row.subject || "—"}</td>
                     <td className="es-st"><span className="es-status" data-kind={kind}>{KIND_LABEL[kind]}</span></td>
                     <td className="es-detail">{deliveryDetail(row)}</td>
@@ -164,6 +166,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
           <div style={{ paddingTop: 14 }}><GhostButton size="sm" onClick={onMore}>Show 50 more</GhostButton></div>
         )}
       </section>
+      {person && <EmailPerson address={person} rows={rows} queued={queued} busy={busy} onRetry={onRetry} onRecord={() => { setPerson(""); openRecord(person); }} onClose={() => setPerson("")} />}
     </div>
   );
 }

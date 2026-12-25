@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PriceChecker } from "./PriceChecker";
 import { PrimaryButton, SecondaryButton } from "./riso/components";
 import { Board, BoardTile } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
@@ -37,6 +38,8 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
   const setup = salesTaxSetupOf(settings);
   const collecting = taxCollectionOn(settings) && (settings?.taxes?.rates || []).length > 0;
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const checker = checking && <PriceChecker onClose={() => setChecking(false)} />;
   const update = async () => {
     if (!setup) return;
     setBusy(true);
@@ -50,7 +53,8 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
         <BoardTile title="Sales tax" media={<TileArt name="receipt" />} tone={collecting ? "mint" : "apricot"}>
           <p className="rp-btile-big" data-size="words">{collecting ? "Collecting tax" : "Not collecting tax"}</p>
           <p className="rp-btile-line">Answer a few questions and we fill in the right rates.</p>
-          <div className="rp-btile-foot"><PrimaryButton onClick={onOpen}>Set up sales tax</PrimaryButton></div>
+          <div className="rp-btile-foot"><PrimaryButton onClick={onOpen}>Set up sales tax</PrimaryButton>{collecting && <SecondaryButton onClick={() => setChecking(true)}>What would they pay?</SecondaryButton>}</div>
+          {checker}
         </BoardTile>
         {topRates(rates).length > 0 && <BoardTile title="Highest rates" chart="apricot"><TaxBars rates={rates} /></BoardTile>}
       </Board>
@@ -68,8 +72,10 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
         <div className="rp-btile-foot">
           {old && <PrimaryButton busy={busy} onClick={() => void update()}>Use the new rates</PrimaryButton>}
           <SecondaryButton onClick={onOpen}>Change answers</SecondaryButton>
+          {collecting && <SecondaryButton onClick={() => setChecking(true)}>What would they pay?</SecondaryButton>}
           {!old && setup.registered && <span className="rp-btile-note">Rates checked {day(RATES_CHECKED)}.</span>}
         </div>
+        {checker}
       </BoardTile>
       {setup.registered && topRates(rates).length > 0 && <BoardTile title="Highest rates" chart="apricot"><TaxBars rates={rates} /></BoardTile>}
     </Board>

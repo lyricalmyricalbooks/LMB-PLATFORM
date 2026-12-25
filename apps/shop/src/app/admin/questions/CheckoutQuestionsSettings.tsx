@@ -5,13 +5,17 @@ import toast from "react-hot-toast";
 import { MAX_QUESTIONS, cleanQuestions, dayChoices, type CheckoutQuestion } from "../../../shared/checkoutQuestions";
 import { shopDayKey } from "../../lib/shopDay";
 import { adminApi } from "../api";
+import { getOrdersCached } from "../ordersCache";
 import { loadOrderBooks } from "../ordersStore";
 import { MoreMenu } from "../riso/calm";
 import { ErrorState, LoadingState, useConfirm } from "../riso/components";
 import { friendlyError } from "../settingsLayout";
+import { AnswersDrawer } from "./AnswersDrawer";
+import { answerCounts } from "./questionAnswers";
 import { KIND_ART } from "./questionIcons";
 import { KINDS, moved, newQuestion, questionNote } from "./questionsView";
 import { QuestionEditor } from "./QuestionEditor";
+import "../riso/story.css";
 import "./questions.css";
 
 export function CheckoutQuestionsSettings() {
@@ -21,6 +25,11 @@ export function CheckoutQuestionsSettings() {
   const [editing, setEditing] = useState<CheckoutQuestion | null>(null);
   const [saving, setSaving] = useState(false);
   const [ask, askNode] = useConfirm();
+  // The answers are an extra: without the orders the questions work as before.
+  const [orders, setOrders] = useState<any[]>([]);
+  const [reading, setReading] = useState<CheckoutQuestion | null>(null);
+  useEffect(() => { void getOrdersCached().then((o) => setOrders(o || []), () => {}); }, []);
+  const answered = useMemo(() => answerCounts(orders), [orders]);
   const load = () => {
     setFailed(false);
     adminApi.getSettings().then((s: any) => setList(cleanQuestions(s?.checkoutQuestions)), () => setFailed(true));
@@ -71,6 +80,7 @@ export function CheckoutQuestionsSettings() {
                       i < list.length - 1 && { label: "Move down", onSelect: () => void save(moved(list, i, i + 1), "Order saved") },
                       { label: "Delete", tone: "danger", onSelect: () => void remove(q) },
                     ]} />
+                    {answered[q.id] > 0 && <button type="button" className="cq-got" onClick={() => setReading(q)} aria-label={`See ${answered[q.id]} answers to ${q.label}`}>{answered[q.id]} {answered[q.id] === 1 ? "answer" : "answers"}</button>}
                   </li>
                 );
               })}
@@ -89,6 +99,7 @@ export function CheckoutQuestionsSettings() {
       <Preview questions={list} byId={byId} today={today} />
       {editing && <QuestionEditor key={editing.id} start={editing} isNew={!known(editing.id)} books={books} saving={saving} onClose={() => setEditing(null)}
         onSave={(q) => void save(known(q.id) ? list.map((x) => (x.id === q.id ? q : x)) : [...list, q], known(q.id) ? "Question saved" : "Question added")} />}
+      {reading && <AnswersDrawer q={reading} orders={orders} today={today} onClose={() => setReading(null)} onChange={() => { setEditing(reading); setReading(null); }} />}
       {askNode}
     </div>
   );

@@ -41,7 +41,7 @@ import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
   IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
-import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
+import { GlobalSearch, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
 import { blockedMessage, blockersBeforeOpening, openButtonLabel, openButtonShort, UNCHECKED_MESSAGE } from "./launchCheck";
 import { TermsAgreeDialog } from "./TermsAgreeDialog";
@@ -109,6 +109,7 @@ import { useWebsiteLinksFollowWays } from "./waysWebsite";
 const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
 // Heavy admin pages load in their own chunks when first opened.
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
+const ActivityLogDialog = lazy(() => import("./ActivityLogDialog").then(m => ({ default: m.ActivityLogDialog })));
 const AddProductPicker = lazy(() => import("./TypePicker").then(m => ({ default: m.AddProductPicker })));
 const FairHelperDesk = lazy(() => import("./FairHelperDesk").then(m => ({ default: m.FairHelperDesk })));
 const FairHelperInbox = lazy(() => import("./stockroom/FairHelperInbox").then(m => ({ default: m.FairHelperInbox })));
@@ -1515,7 +1516,7 @@ export function Dashboard() {
         onOpenShop={() => { void toggleUnderConstruction(false).then((ok) => { if (ok) setLaunchOpen(false); }); }} />
       <TermsAgreeDialog open={termsOpen} plan={platformPlan} appearance={appearance} onClose={() => setTermsOpen(false)}
         onAgreed={() => { setTermsAgreed((n) => n + 1); window.dispatchEvent(new Event(TERMS_AGREED_EVENT)); toast.success("You've agreed to Colophon's terms."); }} />
-      <ActivityLogDialog open={showLogs} onClose={() => setShowLogs(false)} appearance={appearance} />
+      {showLogs && <Suspense fallback={null}><ActivityLogDialog open onClose={() => setShowLogs(false)} appearance={appearance} /></Suspense>}
 
       {/* Theme Editor Takeover */}
       <AnimatePresence>

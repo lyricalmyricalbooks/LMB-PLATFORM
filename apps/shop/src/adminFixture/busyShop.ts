@@ -78,7 +78,7 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
   const o: any = {
     id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, 9 + (i % 9)), paidAt: state === "unpaid" ? null : at(ago, 9 + (i % 9)),
     status: state === "unpaid" ? "pending" : sent ? "shipped" : "paid", paymentStatus: state === "unpaid" ? "pending" : state === "refunded" ? "refunded" : "paid",
-    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, referralSource: ["direct", "instagram", "direct", "google com", "instagram", "newsletter"][i % 6], trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
     activity: state === "unpaid" ? [] : [
       { type: "event", message: "Paid by card", createdAt: at(ago, 9 + (i % 9)) },
       ...(sent ? [{ type: "event", message: "Packed", createdAt: at(Math.max(0, ago - 1), 10) }, { type: "event", message: "Handed to the carrier, tracking emailed", createdAt: at(Math.max(0, ago - 1), 15) }] : state === "label" ? [{ type: "event", message: "Packed", createdAt: at(1) }, { type: "note", message: "Asked for no plastic, used paper tape.", createdAt: at(1, 16) }] : []),
@@ -109,6 +109,20 @@ export const busyAnswers = () => [
   { id: "when", kind: "date", label: "When should it arrive?", value: day(-4) }, { id: "engrave", kind: "text", label: "Name for the engraving?", value: "Elin" },
   { id: "wrap", kind: "pick", label: "How should we wrap it?", value: "Brown paper" },
 ];
+
+/** The same orders, each answering the questions above. */
+export const withAnswers = (orders: any[]) => orders.map((o, i) => (i % 5 === 4 ? o : { ...o, answers: [
+  { id: "when", kind: "date", label: "When should it arrive?", value: day(i < 9 ? -2 - (i % 4) : i) },
+  ...(i % 3 === 0 ? [{ id: "engrave", kind: "text", label: "Name for the engraving?", value: ["Elin", "Mum & Dad", "June 12", "Theo", "Home"][i % 5] }] : []),
+  { id: "wrap", kind: "pick", label: "How should we wrap it?", value: ["Brown paper", "Ribbon", "Brown paper", "Plain", "Ribbon", "Brown paper"][i % 6] }] }));
+
+/** Activity logs: three days of changes. */
+const hoursAgo = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+export const BUSY_ACTIVITY = ([
+  ["catalog", "Updated book: Dinner plates", 1], ["orders", "Order archived: 1042", 2], ["campaigns", "Created campaign: WINTER10", 3], ["settings", "Updated settings: taxes, info", 26],
+  ["shipping", "Updated shipping profile: Fragile", 27], ["security", "New two-step backup codes made for owner@example.com", 28], ["catalog", "Created book: Linen napkins", 50],
+  ["customers", "Brought 212 customers over", 51], ["settings", "Changed the checkout questions", 52], ["inventory", "Counted stock: Candle tin set", 53],
+] as const).map(([type, message, h], i) => ({ id: `a${i}`, type, message, createdAt: hoursAgo(h) }));
 
 export function busyRecords(records: any): any {
   const code = "CAD";
