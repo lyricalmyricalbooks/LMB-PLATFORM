@@ -34,7 +34,7 @@ function door(): SetupDoor & { saved: any[] } {
     openShop: vi.fn(async (_id: string, choice: { plan: SetupPress["plan"] }) => ({ press: { ...PRESS, country: "CA", plan: choice.plan, status: "opening" as const, shopId: "moth-press" }, shop: { status: "queued", trialEnd: null } })),
     askForHelp: vi.fn(async () => {}),
     plans: vi.fn(async () => ({ trialDays: 14, termsVersion: "v1", plans: [
-      { plan: "both" as const, name: "Shop and stockroom", priceText: "$39.00" },
+      { plan: "both" as const, name: "Shop", priceText: "$39.00" },
       { plan: "shop" as const, name: "Shop", priceText: "$29.00" },
       { plan: "stockroom" as const, name: "Stockroom", priceText: "$19.00" },
     ] })),
@@ -392,7 +392,7 @@ describe("the admin in setup mode (code plan 18.6)", () => {
     it("shows what goes into the shop, the price and what happens next before anything is created", async () => {
       const el = await mount(door(), "#settings/plan", { ...PRESS, country: "CA", look: "", stagedImport: { name: "old-shop.csv", size: 9, rows: 42, at: "2026-11-03T09:00:00Z" } });
       const text = el.textContent!;
-      expect(text).toContain("Shop and stockroom · $39.00 a month");
+      expect(text).toContain("Shop · $39.00 a month");
       expect(text).toContain("Moth Press · Books · Canada");
       expect(text).toContain("Not chosen yet");
       expect(text).toContain("42 books from old-shop.csv");

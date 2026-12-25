@@ -40,7 +40,7 @@ export type PlatformPlan = {
 
 export type PlanApp = "shop" | "stockroom";
 
-export const PLAN_NAMES: Record<string, string> = { shop: "Shop", stockroom: "Stockroom", both: "Shop and stockroom" };
+export const PLAN_NAMES: Record<string, string> = { shop: "Website only", stockroom: "Stockroom only", both: "Shop" };
 const STATES: PlanState[] = ["trial", "active", "payment-problem", "paused", "closed"];
 const DAY = 86400_000;
 

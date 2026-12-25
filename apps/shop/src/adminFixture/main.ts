@@ -2545,7 +2545,7 @@ let helperShown = false;
     const today = new Date(), monthOf = (back: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 12, 15));
     const nextBillAt = monthOf(-1).toISOString(), monthId = (back: number) => monthOf(back).toISOString().slice(0, 7), monthName = (back: number, long = true) => monthOf(back).toLocaleDateString("en-CA", { month: long ? "long" : "short", timeZone: "UTC" }), monthYear = (back: number) => `${monthName(back)} ${monthOf(back).getUTCFullYear()}`;
     const dayNow = today.getUTCDate(), daysIn = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
-    let billing: any = { plan: "both", planName: "Colophon", price: "$5.00", plusTax: true, plans: [{ plan: "both", name: "Colophon", price: "$5.00", apps: ["shop", "stockroom"] }], status: "active", access: "open", cancelAtPeriodEnd: sample === "cancelled",
+    let billing: any = { plan: "both", planName: "Shop", price: "$5.00", plusTax: true, plans: [{ plan: "both", name: "Shop", price: "$5.00", apps: ["shop", "stockroom"] }], status: "active", access: "open", cancelAtPeriodEnd: sample === "cancelled",
       ...(sample === "trial" ? { status: "trialing", trialEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(), trialDaysLeft: 14 } : {}), ...(sample === "closed" ? { status: "canceled", access: "closed" } : {}),
       currentPeriodEnd: nextBillAt, nextPaymentAt: sample === "cancelled" ? null : nextBillAt, hasCard: true, paymentWay: "monthly",
       card: { brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, words: "Visa ending 4242" },

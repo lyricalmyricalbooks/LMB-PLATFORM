@@ -6,7 +6,7 @@ const press = (over: Partial<SetupPress> = {}): SetupPress => ({
   pressId: "press-moth", status: "setup", plan: "both", pressName: "Moth Press", sells: "zines", country: "CA", look: "press-riso", adminLook: "", stagedImport: null, ...over,
 });
 const plans: PlanList = { trialDays: 14, plusTax: true, termsVersion: "v1", plans: [
-  { plan: "both", name: "Shop and stockroom", priceText: "$5.00" },
+  { plan: "both", name: "Shop", priceText: "$5.00" },
 ] };
 const names = { countries: { CA: { name: "Canada" } }, sells: [{ id: "zines", label: "Zines" }], lookName: "Riso" };
 
@@ -14,7 +14,7 @@ describe("Create my shop's review", () => {
   it("lists the plan with its price, the press, the look and the books", () => {
     const rows = createChecklist(press(), plans, names);
     expect(rows.map((r) => [r.id, r.state, r.value])).toEqual([
-      ["plan", "done", "Shop and stockroom · $5.00 a month + running cost"],
+      ["plan", "done", "Shop · $5.00 a month + running cost"],
       ["details", "done", "Moth Press · Zines · Canada"],
       ["look", "done", "Riso"],
       ["domain", "later", "Free address"],
@@ -47,7 +47,7 @@ describe("Create my shop's review", () => {
   });
 
   it("names the plan even before the prices load", () => {
-    expect(planLine(press({ plan: "both" }), null)).toBe("Shop and stockroom");
+    expect(planLine(press({ plan: "both" }), null)).toBe("Shop");
   });
 });
 

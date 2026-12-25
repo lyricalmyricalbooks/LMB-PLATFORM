@@ -327,7 +327,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   /** The Stripe price for a plan, made (with its product) the first time it is needed. */
   /**
    * The plan's name as Stripe prints it on every invoice line and receipt: English and French together, one name for
-   * every press ("Colophon Shop and stockroom / Colophon Boutique et réserve"), so a Quebec press's French invoice
+   * every press ("Colophon Shop / Colophon Boutique"), so a Quebec press's French invoice
    * names its plan in French too.
    */
   const productName = (price) => `${settings.platformName} ${price.name} / ${settings.platformName} ${planNameFr(price.name)}`;

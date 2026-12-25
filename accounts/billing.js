@@ -463,7 +463,7 @@ function renderPlan(billing) {
   $("#plan-state").textContent = words.state;
   $("#plan-price").textContent = billing.price;
   $("#plan-per").textContent = billing.plusTax ? t("a month, plus tax", "par mois, taxes en sus") : t("a month", "par mois");
-  $("#plan-name").textContent = french ? ({ both: "Boutique et gestion des stocks", shop: "Boutique", stockroom: "Gestion des stocks" }[billing.plan] || billing.planName) : `${billing.planName} plan`;
+  $("#plan-name").textContent = french ? ({ both: "Boutique", shop: "Site web seulement", stockroom: "Réserve seulement" }[billing.plan] || billing.planName) : `${billing.planName} plan`;
   $("#plan-when").textContent = words.when;
   // The red line over the page already says it word for word, so the plan card doesn't repeat it.
   $("#plan-when").hidden = !words.when || billing.access === "paused" || billing.status === "past_due";

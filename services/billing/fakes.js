@@ -290,7 +290,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
         const taxed = sub.automatic_tax?.enabled ? Math.round((subtotal - off) * 0.13) : 0;
         return ok({
           object: "invoice", currency: price.currency, period_end: sub.periodEnd, next_payment_attempt: sub.periodEnd,
-          lines: { data: [{ description: "1 × Colophon Shop and stockroom (at $39.00 / month)", amount: price.unit_amount, metadata: {} }, ...waiting.map(itemLine)] },
+          lines: { data: [{ description: "1 × Colophon Shop (at $39.00 / month)", amount: price.unit_amount, metadata: {} }, ...waiting.map(itemLine)] },
           subtotal, total_discount_amounts: off ? [{ amount: off }] : [], total_taxes: taxed ? [{ amount: taxed, taxability_reason: "standard_rated", tax_behavior: "exclusive" }] : [], total: subtotal - off + taxed,
         });
       }
@@ -380,7 +380,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     const items = waitingItems(sub);
     const price = world.prices.get(sub.price).unit_amount;
     const total = price + items.reduce((sum, item) => sum + item.amount, 0);
-    const invoice = addInvoice(id, { subtotal: total, total, amount_due: Math.max(0, total), amount_paid: Math.max(0, total), lines: { data: [{ description: "Colophon Shop and stockroom", amount: price, metadata: { ...sub.metadata } }, ...items.map(itemLine)] } });
+    const invoice = addInvoice(id, { subtotal: total, total, amount_due: Math.max(0, total), amount_paid: Math.max(0, total), lines: { data: [{ description: "Colophon Shop", amount: price, metadata: { ...sub.metadata } }, ...items.map(itemLine)] } });
     for (const item of items) item.invoice = invoice.id;
     return structuredClone(invoice);
   };

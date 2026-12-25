@@ -175,7 +175,7 @@ test("trial tips: every tip email, and the setup-step answers they point to", ()
 
 const LINK = "https://platform.example/account/billing?shop=moth-press";
 const SHOP_LINKS = { shopAdmin: "https://moth-press.web.app/admin", stockroom: "https://moth-press-stockroom.web.app" };
-const BILLING = { planName: "Shop and stockroom", price: "$39.00", date: "14 November 2026", nextTry: "17 November 2026", link: LINK };
+const BILLING = { planName: "Shop", price: "$39.00", date: "14 November 2026", nextTry: "17 November 2026", link: LINK };
 
 const LETTER = { subject: "Send a gift card by email", line: "It takes a minute.", stop: "https://platform.example/n/stop", blocks: [{ kind: "tile", title: "Send a gift card by email", tint: "sky" }, { kind: "words", text: "Hello Sam,\n\nPick the day it arrives." }, { kind: "button", words: "Try it", link: "https://moth-press.example/admin" }] };
 

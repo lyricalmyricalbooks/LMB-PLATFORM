@@ -58,7 +58,7 @@ export function nextBill({ bill, costs, helper, bankFeed, plusTax }: {
   const free = bill.lines.find((l) => l.kind === "free-month")?.words.split(" / ")[0] ?? "";
   const off = [free, bill.discount && `${bill.discount} off`].filter(Boolean).join(", ");
   const detail: Record<PartId, string> = {
-    fee: off || "Website and stockroom", running: open ? `${month}, as it's heading` : bill.lines.find((l) => l.kind === "running-cost")?.words.replace(/^[^,]*,\s*/, "") ?? "",
+    fee: off || "Shop plan", running: open ? `${month}, as it's heading` : bill.lines.find((l) => l.kind === "running-cost")?.words.replace(/^[^,]*,\s*/, "") ?? "",
     helper: open ? `Used so far in ${month}` : "", bank: open && bankFeed ? `${bankFeed.banks} ${bankFeed.banks === 1 ? "bank" : "banks"} connected` : "", texts: open ? `${costs!.texts?.count ?? 0} sent in ${month}` : "", tax: "Listed on every bill",
   };
   const parts = (["fee", "running", "helper", "bank", "texts"] as PartId[]).filter((id) => id === "fee" || groups.has(id))
