@@ -5415,4 +5415,80 @@ describe("closed by the control room", () => {
     expect((await t.pub({ action: "bookingCancel", id: body.id, key: body.key })).statusCode).toBe(200);
     expect((await t.adm({ op: "saveSettings", settings: {} })).statusCode).not.toBe(403);
   });
+
+  const LESSON = { name: "Lesson", minutes: 60, gapAfter: 0, payment: "full", priceMinor: 5000, packVisits: 2, packPriceMinor: 9000, packDays: 30, extras: [{ id: "tape", name: "Recording", minutes: 0, priceMinor: 500 }] };
+  const shut = (t) => t.db.collection("platform").doc("features").set({ bookings: true, closed: { bookings: true } });
+
+  test("a paid pack still books its own visits until they run out, and nothing else", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("bookingServices").doc("lesson").set(LESSON);
+    await t.pub({ action: "bookingPackBuy", serviceId: "lesson", ...CUSTOMER });
+    const pack = decodeURIComponent(t.opened.at(-1).params.success_url.split("pack=")[1]);
+    Object.assign(t.sessions.get("cs_test_00000000"), { payment_status: "paid", payment_intent: "pi_pack" });
+    await t.pub({ action: "bookingPackView", pack });
+    await shut(t);
+    const start = (hhmm, more = {}) => t.pub({ action: "bookingStart", serviceId: "lesson", start: at("2026-11-18", hhmm), ...CUSTOMER, ...more });
+
+    // Without the pack (or with a made-up one) Bookings is closed as before.
+    expect((await t.pub({ action: "bookingInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "bookingInfo", pack: "ABCD-EFGH-JKLM" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "bookingTimes", serviceId: "lesson", from: "2026-11-18", days: 1 })).statusCode).toBe(404);
+    expect((await start("10:00")).statusCode).toBe(404);
+
+    // With it, only its own service shows, with nothing on it to buy.
+    const { services } = (await t.pub({ action: "bookingInfo", pack })).body;
+    expect(services.map((s) => s.id)).toEqual(["lesson"]);
+    expect(services[0]).toMatchObject({ prepaid: true });
+    expect([services[0].packVisits, services[0].extras]).toEqual([undefined, undefined]);
+    expect((await t.pub({ action: "bookingTimes", serviceId: "lesson", from: "2026-11-18", days: 1, pack })).body.days["2026-11-18"].length).toBeGreaterThan(0);
+    expect((await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-18", "13:00"), ...CUSTOMER, pack })).statusCode).toBe(404);
+    expect((await t.pub({ action: "bookingPackBuy", serviceId: "lesson", ...CUSTOMER, pack })).statusCode).toBe(404);
+
+    const cards = t.opened.length;
+    const first = await start("10:00", { pack });
+    expect(first.body.status).toBe("confirmed");
+    expect((await start("11:00", { pack })).body.status).toBe("confirmed");
+    expect(t.opened).toHaveLength(cards);
+    expect((await start("13:00", { pack })).statusCode).toBeGreaterThanOrEqual(400);
+    expect((await t.pub({ action: "bookingInfo", pack })).body).toEqual({ on: false });
+    // A visit that goes back onto the pack can be booked again.
+    await t.pub({ action: "bookingCancel", id: first.body.id, key: first.body.key });
+    expect((await start("13:00", { pack })).body.status).toBe("confirmed");
+  });
+
+  test("a member books the visits their plan includes, for one person, and never pays for another", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("bookingServices").doc("lesson").set({ ...LESSON, payment: "atShop", allowGroup: true, maxGroup: 3 });
+    await t.db.collection("membershipPlans").doc("plan1").set({ name: "Studio Member", interval: "month", priceMinor: 9900, bookingPercent: 20, includedVisits: 1, includedServiceIds: ["lesson"] });
+    await t.db.collection("memberships").doc("mem1").set({ email: "ada@example.com", planId: "plan1", state: "active" });
+    await shut(t);
+    const as = async (email, body) => {
+      const r = { statusCode: 200, body: null, set() { return this; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+      await t.desk.handlePublic({ body, who: { email } }, r);
+      return r;
+    };
+    const visit = { action: "bookingStart", serviceId: "lesson", start: at("2026-11-19", "10:00"), name: "Ada", email: "ada@example.com" };
+    expect((await as("bo@example.com", { action: "bookingInfo" })).body).toEqual({ on: false });
+    expect((await as("ada@example.com", { action: "bookingInfo" })).body.services.map((s) => [s.id, s.prepaid])).toEqual([["lesson", true]]);
+    // Not asking for the included visit, asking for somebody else, or bringing friends, is an ordinary booking.
+    expect((await as("ada@example.com", visit)).body.code).toBe("prepaid");
+    expect((await as("ada@example.com", { ...visit, email: "bo@example.com", useMemberPerk: true, redeemIncluded: true })).body.code).toBe("prepaid");
+    expect((await as("ada@example.com", { ...visit, useMemberPerk: true, redeemIncluded: true, guests: 2 })).statusCode).toBe(409);
+    expect((await as("ada@example.com", { ...visit, useMemberPerk: true, redeemIncluded: true })).body.status).toBe("confirmed");
+    // Used up: closed again, with no member price in its place.
+    expect((await as("ada@example.com", { action: "bookingInfo" })).body).toEqual({ on: false });
+    expect((await as("ada@example.com", { ...visit, start: at("2026-11-19", "13:00"), useMemberPerk: true, redeemIncluded: true })).statusCode).toBe(404);
+    expect([...t.db.store.keys()].filter((k) => k.startsWith("bookings/"))).toHaveLength(1);
+  });
+
+  test("with only Classes closed, a class pass still books a class and visits stay open to everyone", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("platform").doc("features").set({ bookings: true, ways: ["classes"], closed: { classes: true } });
+    const info = (await t.pub({ action: "bookingInfo" })).body;
+    expect(info).toMatchObject({ on: true, someClosed: true });
+    expect(info.services.some((s) => s.prepaid)).toBe(false);
+  });
 });

@@ -601,18 +601,34 @@ function bookingActions({
     const snap = await services().limit(MAX_SERVICES).get();
     return snap.docs.map((d) => cleanService(d.data(), d.id)).filter((s) => !s.problem).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   }
-  /** The services somebody new may book: all of them, less any kind the control room closed. */
-  async function openServices() {
+  /**
+   * The services this person may book: all of them, less any kind the control room closed. With `req`, a closed one stays
+   * open to somebody who already paid for visits of it: the pack named in the request, or visits left this month in the
+   * signed-in member's plan. Those come marked `prepaid`, with nothing on them that costs money.
+   */
+  async function openServices(req = null) {
     const [all, open] = await Promise.all([readServices(), openToNew(db)]);
-    return open ? all.filter(open) : all;
+    if (!open) return all;
+    const shut = all.filter((s) => s.active && !open(s));
+    if (!req || !shut.length) return all.filter(open);
+    const today = dayOf(now().getTime(), zone());
+    const pack = String(req.body?.pack || "").trim() ? await loadPack(req.body.pack) : null;
+    const who = pack ? null : await identify(req);
+    const paid = await Promise.all(shut.map(async (s) => (pack
+      ? !isCourse(s) && !packProblem(pack, s.id, today, weeklyClass(s))
+      : !!who?.email && s.payment !== "free" && ((await activeMemberBenefit(who.email, s.id, today.slice(0, 7)))?.includedLeft || 0) > 0)));
+    const prepaid = new Set(shut.filter((_, i) => paid[i]).map((s) => s.id));
+    return all.filter((s) => open(s) || prepaid.has(s.id)).map((s) => (prepaid.has(s.id) ? prepaidOnly(s) : s));
   }
+  /** A closed service as somebody who already paid for it books it: one visit, one person, no paid extras, no pack to buy. */
+  const prepaidOnly = (s) => ({ ...s, prepaid: true, extras: (s.extras || []).filter((x) => !(x.priceMinor > 0)), packVisits: 0, packPriceMinor: 0, introPriceMinor: 0, repeats: false, allowGroup: false });
   /**
    * A service as a public action sees it: active, and a course as someone signing up now gets it (only the dates left,
    * at their price, when it lets people join late). A course that can't be joined any more comes back whole, so the
    * "already started" answer still applies. null when there is no such active service.
    */
-  async function publicService(id) {
-    const s = (await openServices()).find((x) => x.id === id && x.active);
+  async function publicService(id, req = null) {
+    const s = (await openServices(req)).find((x) => x.id === id && x.active);
     return s ? joinableCourse(s, zone(), now().getTime()) ?? s : null;
   }
   /**
@@ -2301,9 +2317,10 @@ function bookingActions({
       if (action === "bookingInfo") {
         if (!settings.live) return res.status(200).json({ on: false });
         // A course already under way that lets people join late is offered as the dates left, at their price.
-        const list = (await openServices()).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        const list = (await openServices(req)).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        const closed = await openToNew(db);
         // Everything it sells was closed by the platform: the page says it isn't taking bookings.
-        if (!list.length && (await openToNew(db))) return res.status(200).json({ on: false });
+        if (!list.length && closed) return res.status(200).json({ on: false });
         const calc = list.some((s) => s.chargeTax) && shopTax ? await shopTax() : null;
         const taxes = await Promise.all(list.map((s) => taxOn(s, s.priceMinor, calc)));
         // The rate as tax on a million cents, so the page works out the tax on a price with add-ons or a person's own
@@ -2330,8 +2347,12 @@ function bookingActions({
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
           ...(activeLocations(settings).length >= 2 ? { locations: activeLocations(settings).map(({ id, name, address, phone }) => ({ id, name, address, ...(phone ? { phone } : {}) })) } : {}),
           ...(settings.links ? { links: settings.links } : {}),
-          services: list.map(({ id, name, description, searchTitle, searchDescription, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds }, i) => ({
+          // Some kinds are closed to anybody new: a signed-in member asks again, to see the ones their plan includes.
+          ...(closed ? { someClosed: true } : {}),
+          services: list.map(({ id, name, description, searchTitle, searchDescription, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds, prepaid }, i) => ({
             id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places,
+            // Closed to anybody new, and open to this person because the visit is already paid for.
+            ...(prepaid ? { prepaid: true } : {}),
             // The owner's own words for Google (Marketing › Search), for the service's own page.
             ...(searchTitle ? { searchTitle } : {}), ...(searchDescription ? { searchDescription } : {}),
             ...(allowGroup ? { allowGroup: true, maxGroup: maxGroup || 4 } : {}),
@@ -2418,7 +2439,7 @@ function bookingActions({
       }
       if (action === "bookingTimes") {
         if (!settings.live) return res.status(200).json({ on: false });
-        const listed = await publicService(req.body?.serviceId);
+        const listed = await publicService(req.body?.serviceId, req);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
         const locRes = resolveLocation(settings, listed, req.body?.locationId);
         if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
@@ -2470,7 +2491,7 @@ function bookingActions({
       }
       if (action === "bookingNextAvailable") {
         if (!settings.live) return res.status(200).json({ on: false, found: false });
-        const listed = await publicService(req.body?.serviceId);
+        const listed = await publicService(req.body?.serviceId, req);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
         const locRes = resolveLocation(settings, listed, req.body?.locationId);
         if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
@@ -2667,7 +2688,7 @@ function bookingActions({
       if (action === "bookingPack") {
         // Try a pack's code on the booking form; booking checks it again and counts the visit.
         if (!settings.live) return fail(res, 409, "Bookings are closed right now.");
-        const service = await publicService(req.body?.serviceId);
+        const service = await publicService(req.body?.serviceId, req);
         if (!service) return fail(res, 404, "This service isn't taking bookings right now.");
         const p = await loadPack(req.body?.pack);
         const when = Date.parse(String(req.body?.start || ""));
@@ -2695,7 +2716,7 @@ function bookingActions({
       }
       if (action === "bookingStart") {
         if (!settings.live) return fail(res, 409, "Bookings are closed right now.");
-        const listed = await publicService(req.body?.serviceId);
+        const listed = await publicService(req.body?.serviceId, req);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
         const locRes = resolveLocation(settings, listed, req.body?.locationId);
         if (locRes.problem) return fail(res, locRes.status, locRes.problem, locRes.code);
@@ -2786,6 +2807,8 @@ function bookingActions({
             }
           }
         }
+        // Closed to anybody new: only a visit already paid for, for one person, goes through.
+        if (listed.prepaid && ((!pack && memberPerk?.kind !== "included") || Number(req.body?.guests) > 1)) return refuse(res, 409, "Bookings are closed right now, except for visits you've already paid for.", "prepaid");
         // Sales tax (a service with chargeTax) goes on top of the price after any code; the booking's price includes it.
         const tax = await taxOn(service, taxBase(service, before));
         const price = before + (tax?.taxMinor || 0);

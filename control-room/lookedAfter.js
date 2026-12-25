@@ -4,7 +4,8 @@
 // member page and ticket working and its owner keeps the page; only the ways in close. With nothing there, the feature
 // simply goes.
 const RECORDS = {
-  bookings: { in: "bookings" },
+  // Visits paid for ahead count too: a pack with visits on it, and a plan that includes some.
+  bookings: [{ in: "bookings" }, { in: "bookingPacks", limit: 100, counts: (pack) => pack?.status !== "closed" }, { in: "membershipPlans", limit: 100, counts: (plan) => Number(plan?.includedVisits) > 0 }],
   events: { in: "events" },
   classes: { in: "bookingServices", limit: 100, counts: (one) => Number(one?.places) > 1 },
   giving: { in: "gifts" },
@@ -16,12 +17,15 @@ const RECORDS = {
 
 /** Whether the shop has anything of this feature to look after. Not being able to look counts as yes: nobody is dropped. */
 export async function stillThere(shopData, shopId, id) {
-  const look = RECORDS[id];
-  if (!look) return false;
+  const looks = [RECORDS[id] ?? []].flat();
+  if (!looks.length) return false;
   if (!shopData?.find) return true;
   try {
-    const found = await shopData.find(shopId, look.in, { limit: look.limit ?? 1 });
-    return found.some((doc) => (look.counts ? look.counts(doc.data) : true));
+    for (const look of looks) {
+      const found = await shopData.find(shopId, look.in, { limit: look.limit ?? 1 });
+      if (found.some((doc) => (look.counts ? look.counts(doc.data) : true))) return true;
+    }
+    return false;
   } catch { return true; }
 }
 
