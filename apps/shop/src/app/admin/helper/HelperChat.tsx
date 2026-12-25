@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { studioHash } from "../../lib/studioLocation";
-import { ArrowUp, CalendarClock, CalendarDays, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowRight, ArrowUp, CalendarClock, CalendarDays, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { TileArt, type TileArtName } from "../riso/tileArt";
 import { HelperLogo, type Mood } from "./HelperLogo";
-import { addPhotos, takeFiles, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, takeFiles, takeStep, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
 import { OpenCard } from "./FinishCard";
+import { useSuggestions } from "./Composer";
 import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
@@ -345,6 +346,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   };
   // A starting point picked beside the chat (the tab's list).
   useEffect(() => { if (start) begin(start.skill); }, [start?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const newest = messages.findLast((m) => m.next?.length)?.id;
   // The newest message, or the top of the last question when its answer is taller than the chat.
   useEffect(() => {
     const el = scroller.current;
@@ -353,9 +355,10 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
     const asked = [...el.querySelectorAll<HTMLElement>('.hp-msg[data-from="you"]')].at(-1);
     const top = asked ? asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity;
     el.scrollTop = Math.min(el.scrollHeight, top);
-  }, [messages.length, thinking, notices.length]);
+  }, [messages.length, thinking, notices.length, newest]);
   const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); tell(words); };
   const tell = (text: string) => { if (studio) studio.say(text, find); else void say(text, find); };
+  const typing = useSuggestions({ words, on: !studio && !thinking, bookings: skills.includes(BOOKED), box: input, setWords, send: tell });
   return (
     <div className="hp-chat" data-compact={compact || undefined} {...drop}>
       {over && <div className="hp-drop"><FileText size={28} aria-hidden /><strong>{thinking ? "One moment, I’m still on the last one" : "Drop it here"}</strong><span>Receipts, bills, packing slips, photos and spreadsheets</span></div>}
@@ -394,6 +397,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
               {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void say(words, find)} />}
+              {!!m.next?.length && m.id === newest && <div className="hp-next" role="group" aria-label="What usually comes next"><span aria-hidden>Next, maybe</span>{m.next.map((step) => <button key={step.label} type="button" disabled={thinking} onClick={() => void takeStep(m.id, step)}>{step.label}<ArrowRight size={14} aria-hidden /></button>)}</div>}
               {m.quick && <button type="button" className="hp-quick" disabled={thinking} onClick={() => void ask(m.quick!, find)}>Not what you meant? Let me look closer</button>}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
@@ -415,7 +419,8 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
         {thinking && <div className="hp-msg" data-from="helper"><Who mood="thinking" says={<span className="hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></span>} /></div>}
       </div>
       <div className="hp-foot">
-        <ul className="hp-pills" data-phone-only={!compact || undefined}>{studio
+        {typing.list}
+        <ul className="hp-pills" hidden={typing.open || (!!newest && newest === messages.at(-1)?.id)} data-phone-only={!compact || undefined}>{studio
           ? studio.pills.map((s) => <li key={s.label}><button type="button" disabled={thinking} onClick={() => { if (s.start) { setWords(s.start); input.current?.focus(); } else tell(s.asks || s.label); }}>{s.label}</button></li>)
           : skills.filter((s) => compact || !fresh || !s.lead).map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
@@ -424,7 +429,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
         <input ref={anyInput} type="file" accept={`${SPREADSHEET_ACCEPT},.json,.xml,.rss,.atom,image/*,application/pdf`} multiple hidden onChange={(e) => { void takeFiles([...(e.target.files || [])]); e.target.value = ""; }} />
         <form className="hp-composer" onSubmit={send}>
           {!studio && <button type="button" className="hp-round" aria-label="Add a photo or file" title="Add a photo or file" disabled={thinking} onClick={() => anyInput.current?.click()}><Paperclip size={19} aria-hidden /></button>}
-          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder={studio?.placeholder || "Ask, or add a photo or file"} onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length && !studio) { e.preventDefault(); void takeFiles(files); } }} data-alone={studio ? true : undefined} aria-label="Message the helper" />
+          <input ref={input} {...typing.props} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder={studio?.placeholder || "Ask, or add a photo or file"} onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length && !studio) { e.preventDefault(); void takeFiles(files); } }} data-alone={studio ? true : undefined} aria-label="Message the helper" />
           <button type="submit" className="hp-round hp-send" aria-label="Send" disabled={!words.trim() || thinking}><ArrowUp size={19} aria-hidden /></button>
         </form>
         <p className="hp-promise">{studio?.promise || "You see every change before it happens."}</p>

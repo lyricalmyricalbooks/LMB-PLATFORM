@@ -6,6 +6,7 @@ import { needsDescribing } from "../photoStartAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
 import { helperData } from "./data";
 import { FINISHERS, type FinishCheck } from "./finish";
+import { afterChange, afterFinish, MOST_STEPS, type NextStep, type Offer } from "./nextSteps";
 import { MAX_PHOTOS, type PhotoReview } from "./photos";
 import type { StockChoice, StockLine } from "./slip";
 import { fileAnswer, photosAnswer, priceListAnswer, slipAnswer, type FileCard, type FileKind } from "./filesIn";
@@ -47,6 +48,8 @@ export type HelperMessage = {
   finish?: HelperOpen[];
   /** Answered from the shop's records with no AI (quickAsks.ts): the words, for asking the AI after all. */
   quick?: string;
+  /** What usually comes after the job above, until it is pressed or the job is undone (nextSteps.ts). */
+  next?: NextStep[];
   /** What it looked at for the answer. */
   looked?: string[];
   /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
@@ -276,10 +279,46 @@ export async function settle(id: number, op: "apply" | "undo" | "dismiss", picks
   patch(id, { busy: op, error: "" });
   try {
     const reply = await shopActionsApi.call({ op, id: message.change.id, ...(picks ? { picks } : {}) });
-    patch(id, { busy: undefined, change: reply.change || message.change });
+    const now = reply.change || message.change;
+    patch(id, { busy: undefined, change: now, next: undefined });
+    if (op === "apply") void offer(id, afterChange(now));
     // Marketing › Search may be open beside the chat: it checks again.
     if (op !== "dismiss" && message.change.action === "search.words") window.dispatchEvent(new Event(SEARCH_WORDS_CHANGED));
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** Keeps the steps this shop can take now: not switched off by the platform, about products in the shop, and with nothing
+ *  its own card would stop on. Anything that can't be read is left out: a step is an extra, never an error. */
+async function offer(id: number, offers: Offer[]) {
+  if (!offers.length) return;
+  const off = await helperData.off().catch(() => null);
+  if (!off) return;
+  const kept = await Promise.all(offers.filter((o) => !o.needs || !off.includes(o.needs)).map(async ({ needs: _needs, checks, ...step }) => {
+    try {
+      const { action, products, product } = (step.request || {}) as { action?: string; products?: string[]; product?: string };
+      if (action !== "product.publish" && (products?.length || product)) {
+        const live = await helperData.live(products?.length ? products : [product!]);
+        if (!live.length) return null;
+        if (products?.length) step = { ...step, request: { ...step.request, products: live } };
+      }
+      return checks && (await FINISHERS[checks.run].check(checks.args)).stop ? null : step;
+    } catch { return null; }
+  }));
+  const next = kept.filter((step): step is NextStep => !!step).slice(0, MOST_STEPS), m = messages.find((x) => x.id === id);
+  // Undone while it was looking: there is nothing to follow up.
+  const status = m?.change?.status || [m?.open, ...(m?.finish || [])].find((o) => o?.finish?.status === "done")?.finish?.status;
+  if (next.length && (status === "done" || status === "partly")) patch(id, { next });
+}
+
+/** One of those buttons: its card, filled in here, or an answer from the shop's records. No AI either way. */
+export function takeStep(id: number, step: NextStep) {
+  if (thinking) return;
+  const m = messages.find((x) => x.id === id);
+  if (m?.next) patch(id, { next: m.next.filter((s) => s !== step) });
+  if (step.say) return say(step.say);
+  return job({ text: step.label }, async () => (step.op === "open"
+    ? { open: (await shopActionsApi.call({ op: "open", request: step.request! })).open }
+    : { change: (await shopActionsApi.call({ op: "propose", request: step.request! })).change }));
 }
 
 /** What the owner ticked or typed on a list of new Google words. */
@@ -321,6 +360,7 @@ export async function finishIt(id: number, at: number, seen: Extract<FinishCheck
   try {
     const said = await does.run(args, finish.id);
     set({ busy: undefined, status: "done", said });
+    void offer(id, afterFinish(card()!.finish!, card()!.rows));
     await wrote("done");
   } catch (error) {
     set({ busy: undefined, status: "failed", said: `${messageOf(error)} Look on its page before you try again.` });
@@ -338,6 +378,7 @@ export async function finishUndo(id: number, at: number) {
   try {
     const said = await undo(finish.args, finish.id);
     set({ busy: undefined, status: "undone", said });
+    patch(id, { next: undefined });
     await shopActionsApi.call({ op: "finishEnd", id: finish.id, status: "undone" }).catch(() => {});
   } catch (error) { set({ busy: undefined, said: messageOf(error) }); }
 }

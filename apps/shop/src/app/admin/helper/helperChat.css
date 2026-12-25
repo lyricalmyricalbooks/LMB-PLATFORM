@@ -274,3 +274,23 @@
 .rp .hp-quick { justify-self: start; min-height: 32px; padding: 4px 2px; border: 0; background: none; color: var(--rp-text-muted); font: 500 13px var(--rp-font-body); text-align: start; cursor: pointer; }
 .rp .hp-quick:hover { color: var(--rp-text); text-decoration: underline; }
 @media (max-width: 900px) { .rp .hp-quick { min-height: 44px; } }
+
+/* What usually comes after a job, under its card. */
+.hp-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hp-next > span { color: var(--rp-text-muted); font: 500 13px var(--rp-font-body); padding-inline: 2px 4px; }
+.rp .hp-next button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 14px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 14px var(--rp-font-body); cursor: pointer; }
+@media (hover: hover) { .rp .hp-next button:hover { background: var(--rp-surface-2); } }
+.rp .hp-next button:disabled { opacity: .5; cursor: default; }
+.hp-next svg { flex: none; color: var(--rp-text-muted); }
+/* What they may be about to ask, over the box. */
+.hp-pills[hidden] { display: none; }
+.hp-suggest { display: grid; gap: 2px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--rp-border); border-radius: 22px; background: var(--rp-surface); }
+.hp-suggest li { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 42px; padding: 6px 12px; border-radius: 16px; color: var(--rp-text); font: 500 15px/1.35 var(--rp-font-body); cursor: pointer; }
+.hp-suggest li:hover, .hp-suggest li[data-at] { background: var(--rp-surface-2); }
+.hp-suggest svg { color: var(--rp-text-muted); }
+.hp-suggest em { padding: 2px 9px; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 600 12px var(--rp-font-body); }
+@media (max-width: 900px) {
+  .hp-next { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .rp .hp-next button { justify-content: space-between; min-height: 46px; padding-inline: 16px; border-radius: 16px; text-align: start; }
+  .hp-suggest li { min-height: 46px; }
+}

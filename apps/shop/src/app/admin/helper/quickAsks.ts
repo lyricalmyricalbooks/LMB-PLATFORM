@@ -26,7 +26,7 @@ const SALES = [
 ];
 const BEST = new RegExp(`^(?:show me )?(?:(?:what|which) (?:is|are|was|were) )?(?:whats )?(?:my |our |the )?(?:best|top) (?:sellers?|selling products?|products?)(?: (?:of )?${SPAN})?$`);
 const BEST_TOO = new RegExp(`^(?:whats|(?:what|which)(?: products?)?(?: is| are| was| were)?) (?:selling|sells|sold)(?: the)? (?:best|most)(?: ${SPAN})?$`);
-const LEFT = [/^how many (.{2,60}?) (?:do (?:i|we) have|have (?:i|we) got|are|is there|are there)(?: left| in stock| on hand)?(?: in stock)?$/, /^how many (.{2,60}?) (?:left|in stock)$/, /^(?:is|are) (?:the |my |our )?(.{2,60}?) (?:in stock|sold out|out of stock)$/, /^(?:do (?:i|we) have) (?:any |enough )?(.{2,60}?) left$/];
+const LEFT = [/^how many are left of (.{2,60})$/, /^how many (.{2,60}?) (?:do (?:i|we) have|have (?:i|we) got|are|is there|are there)(?: left| in stock| on hand)?(?: in stock)?$/, /^how many (.{2,60}?) (?:left|in stock)$/, /^(?:is|are) (?:the |my |our )?(.{2,60}?) (?:in stock|sold out|out of stock)$/, /^(?:do (?:i|we) have) (?:any |enough )?(.{2,60}?) left$/];
 const NEEDS = /^(?:(?:what|does anything|is there anything that|anything that) needs? (?:me|my attention|doing)|what (?:should|do) i (?:need to )?do (?:today|first|next)|whats (?:next|on today|waiting for me|on my list)|what is waiting for me|(?:is there )?anything (?:i should know|for me)(?: today)?|what needs (?:me|my attention|doing) today)$/;
 /** Not things on a shelf: questions about these belong to another answer. */
 const NOT_GOODS = /\b(orders?|sales?|customers?|people|visitors?|bookings?|subscribers?|reviews?|messages?|tickets?|members?|days?|products?|things?|items?|returns?|emails?|appointments?|spots?|places?|seats?|gift cards?|points)\b/;
