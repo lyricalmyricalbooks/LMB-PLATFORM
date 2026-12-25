@@ -13,6 +13,7 @@
   import { installErrorReporting } from "./app/lib/errorReport";
   import { installStaleBuildReload } from "./app/lib/staleBuild";
   import { registerStoreSw } from "./app/lib/pwaRegister";
+  import { firstPageCode } from "./app/lib/firstPageCode";
   import { startLanguage } from "./app/features/site/siteLanguage";
 
   // A shopper's browser that hits an error tells the shop (Settings › General › Tools & records › Shop errors).
@@ -41,5 +42,5 @@
   if (arrivedPrerendered()) preloadSiteData()?.catch(() => {});
 
   // A shop in more than one language: go to the one this shopper chose, or bring its words, before anything is drawn.
-  void startLanguage().then((staying) => { if (staying) createRoot(document.getElementById("root")!).render(<App />); });
+  void Promise.all([startLanguage(), firstPageCode()]).then(([staying]) => { if (staying) createRoot(document.getElementById("root")!).render(<App />); });
   

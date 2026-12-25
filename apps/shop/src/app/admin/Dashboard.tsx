@@ -103,10 +103,10 @@ import { leaveSeed } from "./ads/adsView";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
 import { useExtrasShown } from "./extrasApi";
+// Studio itself is large and only opened when asked for: its code comes by fetchDesigner.ts.
+import { StudioWorkspace } from "./studio/StudioWorkspace";
 import { useWebsiteLinksFollowWays } from "./waysWebsite";
 
-// Studio is large and only opened from Settings › Design, so it loads in its own chunk.
-const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
 // Heavy admin pages load in their own chunks when first opened.
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
 const ActivityLogDialog = lazy(() => import("./ActivityLogDialog").then(m => ({ default: m.ActivityLogDialog })));
@@ -1531,7 +1531,7 @@ export function Dashboard() {
               className="fixed inset-0 z-[200] bg-black"
             >
               <AdminPageBoundary resetKey={String(studioLocation?.key || "")}><Suspense fallback={<div className="rp" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
-              <StudioEditor
+              <StudioWorkspace
                 key={studioLocation?.key}
                 initialLocation={studioLocation || undefined}
                 appearance={appearance}
