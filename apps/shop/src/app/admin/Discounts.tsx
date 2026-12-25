@@ -5,10 +5,13 @@ import { Pan } from "./riso/popup";
 import { plainError } from "./plainError";
 import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
-import { Link2, Plus, Trash2, Upload } from "lucide-react";
+import { Clock, Link2, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
-import { FilterTabs, Meter } from "./riso/board";
+import { Bars, Board, BoardTile, FilterTabs, Meter, RankBars, TileList, TileRow, RowPic } from "./riso/board";
+import { DiscountStory } from "./DiscountStory";
+import { averageWithout, discountNudges, discountResults, discountWeeks } from "./discountResults";
+import { getOrdersCached } from "./ordersCache";
 import { discountTicket, ticketTone } from "./discountTicket";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { SetOfferForm } from "./SetOfferForm";
@@ -47,6 +50,7 @@ const TYPE_OPTIONS = [
 ];
 
 
+const wholeMoney = (n: number) => `${MONEY_SIGN}${Math.round(n).toLocaleString("en-US")}`;
 const isAutomatic = (d: any) => d?.method === "automatic";
 /** The name the owner knows a discount by: its code, or an automatic offer's title. */
 const discountName = (d: any) => (isAutomatic(d) ? d.title || "Automatic offer" : d.code);
@@ -431,6 +435,10 @@ export function Discounts() {
   const [shopCategories, setShopCategories] = useState<any[] | null>(null);
   // The code just created: its share link opens straight away so it can be sent by email etc.
   const [sharing, setSharing] = useState<string | null>(null);
+  // What each discount brought in, from the orders the admin already shares. Without them the page is as before.
+  const [orders, setOrders] = useState<any[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => { let on = true; getOrdersCached().then((o) => on && setOrders(o), () => {}); return () => { on = false; }; }, []);
 
   useEffect(() => { load(); }, []);
   // The whole catalog (drafts too) for the book pickers and free-gift names. Best-effort.
@@ -497,19 +505,28 @@ export function Discounts() {
   const countOf = (k: string) => discounts.filter((d) => kindOf(d) === k).length;
   const shownRows = show === "all" ? rows : rows.filter((d) => kindOf(d) === show);
 
-  const edit = (d: any) => { setEditing(d); setFormOpen(true); };
-  const actionsOf = (d: any) => (
-    <ActionMenu label={`Actions for ${discountName(d)}`} actions={[
-      { label: "Edit", onSelect: () => edit(d) },
+  const results = useMemo(() => (orders ? discountResults(discounts, orders) : null), [discounts, orders]);
+  const weeks = useMemo(() => (orders ? discountWeeks(orders, wholeMoney) : null), [orders]);
+  const nudges = useMemo(() => discountNudges(discounts), [discounts]);
+  const best = useMemo(() => discounts.map((d) => ({ d, revenue: results?.get(d.id)?.revenue || 0 })).filter((x) => x.revenue > 0).sort((a, b) => b.revenue - a.revenue).slice(0, 4), [discounts, results]);
+  const byId = (id: string | null) => discounts.find((d) => d.id === id);
+  const opened = byId(openId);
+  const keep = async (d: any, patch: Record<string, unknown>, done: string) => {
+    try { await adminApi.updateDiscount(d.id, patch); setDiscounts((list) => list.map((x) => (x.id === d.id ? { ...x, ...patch } : x))); toast.success(done); }
+    catch (err: any) { toast.error(plainError(err, "It couldn't be changed")); }
+  };
+
+  const edit = (d: any) => { setOpenId(null); setEditing(d); setFormOpen(true); };
+  const choicesOf = (d: any) => [
       { label: d.isActive ? "Pause" : "Activate", onSelect: () => handleToggle(d) },
-      { label: "Duplicate", onSelect: () => { setEditing(duplicateDiscount(d, discounts.filter(x => !isAutomatic(x)).map(x => x.code))); setFormOpen(true); } },
+      { label: "Duplicate", onSelect: () => { setOpenId(null); setEditing(duplicateDiscount(d, discounts.filter(x => !isAutomatic(x)).map(x => x.code))); setFormOpen(true); } },
       ...(isAutomatic(d) ? [] : [
         { label: "Share link", onSelect: () => setSharing(d.code) },
         { label: "Copy code", onSelect: () => { void copyText(d.code); } },
       ]),
-      { label: "Delete", tone: "danger", onSelect: () => setDeleting(d) },
-    ]} />
-  );
+      { label: "Delete", tone: "danger" as const, onSelect: () => { setOpenId(null); setDeleting(d); } },
+  ];
+  const actionsOf = (d: any) => <ActionMenu label={`Actions for ${discountName(d)}`} actions={[{ label: "Edit", onSelect: () => edit(d) }, ...choicesOf(d)]} />;
 
   if (loading) return <LoadingState label="Loading discounts…" />;
   if (failed) return <ErrorState description="Discount codes could not be loaded." onRetry={load} />;
@@ -532,6 +549,23 @@ export function Discounts() {
         </SectionCard>
       ) : (
         <>
+        {weeks && best.length > 0 && (
+          <Board label="What your discounts bring in">
+            <BoardTile title="Sales with a discount" tone="mint" aside="Last 12 weeks">
+              <p className="rp-btile-big">{wholeMoney(weeks.revenue)}</p>
+              <p className="rp-btile-line">{weeks.orders} {weeks.orders === 1 ? "order" : "orders"}, {wholeMoney(weeks.given)} taken off</p>
+              <Bars bars={weeks.bars} label="Sales with a discount each week" ends />
+            </BoardTile>
+            {nudges.length ? (
+              <BoardTile title="Worth a look" tone="apricot" phone>
+                <TileList label="Discounts worth a look">{nudges.slice(0, 3).map((n) => { const d = byId(n.id); return <TileRow key={n.id} media={<RowPic icon={n.why === "ending" ? Clock : Tag} />} name={discountName(d)} note={n.note} onOpen={() => setOpenId(n.id)} />; })}</TileList>
+              </BoardTile>
+            ) : <BoardTile title="Worth a look" tone="lilac" art="tag"><p className="rp-btile-line">Nothing is about to end or run out.</p></BoardTile>}
+            <BoardTile title="What brings in the most">
+              <RankBars label="Sales by discount" rows={best.map(({ d, revenue }) => ({ key: d.id, name: discountName(d), value: revenue, text: wholeMoney(revenue) }))} />
+            </BoardTile>
+          </Board>
+        )}
         <div className="rp-ftabs-bar">
           <FilterTabs label="Which discounts" value={show} onChange={setShow} tabs={[
             { id: "all", label: "All", count: discounts.length },
@@ -547,11 +581,12 @@ export function Discounts() {
             const t = discountTicket(d, books || []);
             const auto = isAutomatic(d);
             return (
-              <li key={d.id} className="dt" data-tone={t.live ? ticketTone(d.type) : undefined} onClick={() => edit(d)}>
+              <li key={d.id} className="dt" data-tone={t.live ? ticketTone(d.type) : undefined} onClick={() => setOpenId(d.id)}>
                 <div className="dt-main">
                   <h2 className="dt-offer">{t.offer}</h2>
                   <p className="dt-who">{w(t.who)}{auto && t.live ? ", applies by itself" : ""}</p>
-                  <button type="button" className={auto ? "dt-name" : "dt-name is-code"} aria-label={`Edit ${discountName(d)}`} onClick={(e) => { e.stopPropagation(); edit(d); }}>{discountName(d)}</button>
+                  <button type="button" className={auto ? "dt-name" : "dt-name is-code"} aria-label={`Open ${discountName(d)}`} onClick={(e) => { e.stopPropagation(); setOpenId(d.id); }}>{discountName(d)}</button>
+                  {results?.get(d.id)?.revenue ? <span className="dt-made">{wholeMoney(results.get(d.id)!.revenue)} brought in</span> : null}
                 </div>
                 <div className="dt-stub">
                   <div className="dt-top"><strong className="dt-used">{t.used.toLocaleString("en-US")}</strong><span onClick={(e) => e.stopPropagation()}>{actionsOf(d)}</span></div>
@@ -566,6 +601,9 @@ export function Discounts() {
         </>
       )}
 
+
+      {opened && <DiscountStory discount={opened} name={discountName(opened)} books={books || []} results={results?.get(opened.id) || null} usual={orders ? averageWithout(orders) : null}
+        link={isAutomatic(opened) ? undefined : shareLinkFor(opened.code)} actions={choicesOf(opened)} onEdit={() => edit(opened)} onKeep={(patch, done) => keep(opened, patch, done)} onClose={() => setOpenId(null)} />}
 
       {moving && <DiscountMoveDialog existing={discounts.filter(d => !isAutomatic(d)).map(d => String(d.code || ""))}
         onClose={() => setMoving(false)} onDone={() => { void load(); }} />}

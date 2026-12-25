@@ -31,7 +31,7 @@ function ownPrice(book: any): number {
 
 function Cover({ book, width }: { book: any; width: number }) {
   const src = smallPhotoUrl(choicePhoto(book, null), width * 2);
-  return src ? <img className="so-cover" src={src} alt="" loading="lazy" /> : <span className="so-cover is-blank" aria-hidden="true">{String(book.title || "").slice(0, 1)}</span>;
+  return src ? <img className="p3-cover" src={src} alt="" loading="lazy" /> : <span className="p3-cover is-blank" aria-hidden="true">{String(book.title || "").slice(0, 1)}</span>;
 }
 
 export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
@@ -78,10 +78,10 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
     <>
       <PageHead title={isEdit ? initial.title || "Pick any three" : `Pick any ${words}`} description="Shoppers pick from a shelf and pay one price for the set." back={{ label: "Discounts", onClick: () => { void close(); } }} />
       <PageActions><PrimaryButton disabled={saving} onClick={() => { void save(); }}>{saving ? "Saving…" : isEdit ? "Save changes" : "Put it in the shop"}</PrimaryButton></PageActions>
-      <div className="so">
-        <div className="so-main">
-          <section className="so-card" aria-labelledby="so-offer">
-            <div className="so-card-head"><CardMark title="The offer" /><h2 id="so-offer">The offer</h2></div>
+      <div className="p3">
+        <div className="p3-main">
+          <section className="p3-card" aria-labelledby="p3-offer">
+            <div className="p3-card-head"><CardMark title="The offer" /><h2 id="p3-offer">The offer</h2></div>
             <FormChoice label="How many they pick" value={String(size)} onChange={(v) => setSizeOf(Number(v))} options={SET_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
             <FormRow>
               <FormField label="Price for the set" required empty={!(price > 0)} prefix={MONEY_SIGN} error={errors.value}>
@@ -93,23 +93,23 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
             </FormRow>
           </section>
 
-          <section className="so-card" aria-labelledby="so-shelf">
-            <div className="so-card-top">
-              <div className="so-card-head"><CardMark title="What's on the shelf" /><h2 id="so-shelf">What's on the shelf</h2></div>
+          <section className="p3-card" aria-labelledby="p3-shelf">
+            <div className="p3-card-top">
+              <div className="p3-card-head"><CardMark title="What's on the shelf" /><h2 id="p3-shelf">What's on the shelf</h2></div>
               {shelf.length > 0 && <SecondaryButton onClick={() => setChoosing(true)}>Choose items</SecondaryButton>}
             </div>
             {!shelf.length ? (
-              <button type="button" className="so-empty" onClick={() => setChoosing(true)} disabled={books === null}>
+              <button type="button" className="p3-empty" onClick={() => setChoosing(true)} disabled={books === null}>
                 <Plus size={22} aria-hidden /><strong>{books === null ? "Loading your products…" : "Choose items"}</strong>
                 <span>Pick {size} or more, close in price.</span>
               </button>
             ) : (
               <>
-                <ul className="so-covers">
+                <ul className="p3-covers">
                   {chosen.slice(0, 12).map((b) => <li key={b.id} title={b.title}><Cover book={b} width={110} /></li>)}
-                  {chosen.length > 12 && <li className="so-more">+{chosen.length - 12}</li>}
+                  {chosen.length > 12 && <li className="p3-more">+{chosen.length - 12}</li>}
                 </ul>
-                <p className="so-line">
+                <p className="p3-line">
                   {w(chosen.length === 1 ? "1 book" : `${chosen.length} books`)}{prices.length > 0 && `, ${span(Math.min(...prices), Math.max(...prices))}${chosen.length > 1 ? " each" : ""}`}.{" "}
                   {away > 0 ? `${away} can't be bought right now, so shoppers don't see ${away === 1 ? "it" : "them"}.` : "Anything sold out leaves the shelf by itself."}
                 </p>
@@ -119,7 +119,7 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
           </section>
 
           {range && price > 0 && (
-            <section className="so-figures" aria-label="What you take">
+            <section className="p3-figures" aria-label="What you take">
               <div><span>You take at least</span><strong>{money(Math.min(price, range.least))}</strong></div>
               <dl>
                 <div><dt>Cheapest {words}, one by one</dt><dd>{money(range.least)}</dd></div>
@@ -131,14 +131,14 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
           )}
         </div>
 
-        <figure className="so-side">
-          <div className="so-phone" aria-hidden="true">
-            <div className="so-phone-top"><b>{shopName || "Your shop"}</b><span>Bag</span></div>
-            <p className="so-phone-title">{title || "Your offer"}</p>
-            <div className="so-phone-shelf">
+        <figure className="p3-side">
+          <div className="p3-phone" aria-hidden="true">
+            <div className="p3-phone-top"><b>{shopName || "Your shop"}</b><span>Bag</span></div>
+            <p className="p3-phone-title">{title || "Your offer"}</p>
+            <div className="p3-phone-shelf">
               {(shown.length ? shown.slice(0, 4) : [null, null, null, null]).map((s, i) => (
                 <div key={s?.book.id || i} data-in={(s && i === 0) || undefined}>
-                  <span className="so-phone-photo">{s ? <Cover book={s.book} width={120} /> : <span className="so-cover is-blank" />}{s && i === 0 && <i><Check size={14} strokeWidth={3} /></i>}</span>
+                  <span className="p3-phone-photo">{s ? <Cover book={s.book} width={120} /> : <span className="p3-cover is-blank" />}{s && i === 0 && <i><Check size={14} strokeWidth={3} /></i>}</span>
                   <b>{s?.book.title || " "}</b>
                   <small>{s ? `${money(s.editions[0].price)} on its own` : " "}</small>
                   <em>{s && i === 0 ? "In your set" : "Add to set"}</em>

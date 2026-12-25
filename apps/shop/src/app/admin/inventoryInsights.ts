@@ -32,6 +32,19 @@ export interface InventoryRow {
   book: any;
 }
 
+/** How long the stock should last at the pace of the last 30 days, in words. */
+export function lastsWords(r: Pick<InventoryRow, "kind" | "stock" | "sold30" | "coverDays">): string {
+  if (r.kind !== "stock") return "—";
+  if (r.stock <= 0) return r.sold30 ? "Sold out" : "None left";
+  const d = r.coverDays;
+  if (d === null) return "Not selling now";
+  if (d < 14) return d <= 1 ? "About a day" : `About ${d} days`;
+  if (d < 60) return `About ${Math.round(d / 7)} weeks`;
+  return d < 365 ? `About ${Math.round(d / 30)} months` : "Over a year";
+}
+/** On the shelf, and nobody has bought one in 30 days. */
+export const isSitting = (r: Pick<InventoryRow, "kind" | "stock" | "sold30">) => r.kind === "stock" && r.stock > 0 && r.sold30 === 0;
+
 export const DEFAULT_LOW_STOCK = 5;
 export const STATUS_LABELS: Record<StockStatus, string> = {
   out: "Out of stock", low: "Low stock", reprint: "Reprint soon", ok: "In stock", digital: "Digital",

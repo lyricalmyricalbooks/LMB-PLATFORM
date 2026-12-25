@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { deriveOnHand } from "@stockroom/inventory.js";
 import { MERGED_SETTING_KEYS, mergeSettingDoc } from "@stockroom/merge-state.js";
 import {
-  addOrder, closeOrder, deliveryCost, deliveryId, draftLines, likelySupplier, linesProblem, nextNumber, onTheWay, orderables, orderTotal, readDesk, recordDelivery,
+  addOrder, closeOrder, deliveryCost, deliveryId, draftLines, findOrderable, likelySupplier, linesProblem, nextNumber, onTheWay, orderables, orderTotal, readDesk, recordDelivery,
   splitDelivery, stillToOrder, stockDelivery, supplierProblem, type NewOrder,
 } from "./supplierOrders";
 
@@ -106,5 +106,14 @@ describe("the count", () => {
   it("lists every counted product once, with what one costs", () => {
     const all = orderables({ books: [book], states: { tide: state }, taxCenter: null } as never, [{ id: "web-tide", title: "Low Tide", stockLevel: 4 }, { id: "tee", title: "Tee", stockLevel: 3, trackInventory: true }]);
     expect(all).toEqual([{ key: "s:tide", title: "Low Tide", onHand: 9, cost: 4.5 }, { key: "w:tee", title: "Tee", onHand: 3, cost: null }]);
+  });
+});
+
+describe("a product another page asks to order more of", () => {
+  const all = [{ key: "s:tee", title: "Tee", onHand: 3, cost: 4 }, { key: "w:tee-s", title: "Tee, Small", onHand: 1, cost: null }];
+  it("takes its own size first, then the product by name", () => {
+    expect(findOrderable(all, { title: "tee", edition: "small" })?.key).toBe("w:tee-s");
+    expect(findOrderable(all, { title: "Tee", edition: "Large" })?.key).toBe("s:tee");
+    expect(findOrderable(all, { title: "Mug" })).toBeUndefined();
   });
 });

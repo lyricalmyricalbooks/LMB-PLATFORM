@@ -3,17 +3,20 @@
 // and its products in the owner's order, and its own page on the website at /collections/<address>.
 // Rules in collections.ts; saved through adminApi.changeCollections (settings/website.collections).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Link2, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import "./collections.css";
 import "./lists.css";
-import { Photo } from "./riso/board";
+import { Board, BoardTile, Photo, RankBars, TileList, TileRow } from "./riso/board";
+import { copyText } from "./clipboard";
+import { getOrdersCached } from "./ordersCache";
+import { inNoCollection, putInOrder, soldFrom, soldLately, type ShelfOrder } from "./collectionSales";
 import { adminApi } from "./api";
 import { useHandOver } from "./helper/handOver";
 import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
 import {
-  ConfirmDialog, EmptyState, ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SaveBar,
+  ActionMenu, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PageActions, PageHead, PrimaryButton, SaveBar,
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle,
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
@@ -25,13 +28,15 @@ import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type
 import { shopTags } from "./productTags";
 import { normalizeCategories } from "../features/site/categoryMembership.mjs";
 import { amountText, MONEY_SIGN } from "./moneySign";
-import { collectionProblem, moveItem, newCollection, productCount, withoutMissing, type ShopCollection } from "./collections";
+import { collectionProblem, moveItem, newCollection, productCount, setProductCollections, withoutMissing, type ShopCollection } from "./collections";
 import { priceInfo } from "./catalogList";
 import { useShopWords } from "./shopWords";
 import { isExampleProduct } from "./exampleProducts";
 
 const IDEAS = ["Staff picks", "Gifts under $40", "New this month"];
 const siteLink = (slug: string) => `${import.meta.env.BASE_URL || "/"}collections/${slug}`;
+/** The page's whole address, to paste in a post or an email. */
+const fullLink = (slug: string) => new URL(siteLink(slug), window.location.origin).href;
 const money = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
 export default function Collections() {
@@ -41,6 +46,9 @@ export default function Collections() {
   const [categories, setCategories] = useState<unknown[]>([]);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Copies sold in 90 days, from the orders the admin already shares. Null: not read, so nothing about sales shows.
+  const [sold, setSold] = useState<Map<string, number> | null>(null);
+  useEffect(() => { let on = true; getOrdersCached().then((o) => on && setSold(soldLately(o)), () => {}); return () => { on = false; }; }, []);
   useHandOver<{ id: string }>("collection", (c) => setOpenId(c.id));
 
   const load = async () => {
@@ -69,16 +77,20 @@ export default function Collections() {
 
   const open = openId ? list.find((c) => c.id === openId) : null;
   if (open) {
-    return <CollectionEditor key={open.id} collection={open} list={list} books={books} categories={categories}
+    return <CollectionEditor key={open.id} collection={open} list={list} books={books} categories={categories} sold={sold}
       onBack={() => setOpenId(null)} onSaved={setList} onDeleted={(next) => { setList(next); setOpenId(null); }} />;
   }
-  return <CollectionList list={list} books={books} categories={categories} onOpen={setOpenId} onCreate={create} w={w} />;
+  return <CollectionList list={list} books={books} categories={categories} sold={sold} onList={setList} onOpen={setOpenId} onCreate={create} w={w} />;
 }
 
-function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
-  list: ShopCollection[]; books: any[]; categories: unknown[]; onOpen: (id: string) => void; onCreate: (name: string, start?: Pick<ShopCollection, "productIds" | "rules">) => Promise<void>; w: (t: string) => string;
+function CollectionList({ list, books, categories, sold, onList, onOpen, onCreate, w }: {
+  list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null; onList: (list: ShopCollection[]) => void; onOpen: (id: string) => void; onCreate: (name: string, start?: Pick<ShopCollection, "productIds" | "rules">) => Promise<void>; w: (t: string) => string;
 }) {
   const [naming, setNaming] = useState(false);
+  const [placing, setPlacing] = useState<any | null>(null);
+  const selling = useMemo(() => (sold ? list.map((c) => ({ c, n: soldFrom(c, books, categories, sold) })) : []), [list, books, categories, sold]);
+  const alone = useMemo(() => inNoCollection(list, books, categories, sold || new Map()), [list, books, categories, sold]);
+  const best = selling.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
   const [busy, setBusy] = useState(false);
   const add = async (n: string, start?: Pick<ShopCollection, "productIds" | "rules">) => { setBusy(true); try { await onCreate(n.trim(), start); setNaming(false); } finally { setBusy(false); } };
   const thumbs = (c: ShopCollection) => {
@@ -101,38 +113,83 @@ function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
             </div>} />
         </SectionCard>
       ) : (
-        <ul className="cv-list" aria-label="Your collections">
+        <>
+        {(best.length > 0 || alone.length > 0) && (
+          <Board label="Your collections at a glance" wide>
+            {best.length > 0 ? (
+              <BoardTile title="What sells from each one" aside="Last 90 days" chart="sky">
+                <RankBars label="Sold from each collection" rows={best.map(({ c, n }) => ({ key: c.id, name: c.name, value: n, text: `${n} sold`, tone: "sky" }))} />
+              </BoardTile>
+            ) : <BoardTile title="What sells from each one" tone="sky" art="shelf"><p className="rp-btile-line">Sales from each collection show here after your first orders.</p></BoardTile>}
+            {alone.length > 0 ? (
+              <BoardTile title="In no collection" tone="apricot" aside={alone.length} phone>
+                <TileList label={w("Books in no collection")}>{alone.slice(0, 3).map((b) => <TileRow key={b.id} media={<Photo src={photoOf(b)} name={b.title} size={46} />} name={b.title || "Untitled"} note={sold?.get(b.id) ? `${sold.get(b.id)} sold lately` : "Pick where it goes"} onOpen={() => setPlacing(b)} />)}</TileList>
+              </BoardTile>
+            ) : <BoardTile title="In no collection" tone="mint"><p className="rp-btile-big" data-size="words">Everything has a place</p></BoardTile>}
+          </Board>
+        )}
+        <ul className="cvt-list" aria-label="Your collections">
           {list.map((c) => {
             const auto = cleanRules(c.rules);
             const count = auto ? books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)).length : withoutMissing(c, books).length;
             const inside = thumbs(c);
             return (
               <li key={c.id}>
-                <button type="button" className="cv" onClick={() => onOpen(c.id)}>
-                  <span className="cv-art" data-n={c.photoUrl ? 1 : inside.length || 1}>
+                <button type="button" className="cvt" onClick={() => onOpen(c.id)}>
+                  <span className="cvt-art" data-n={c.photoUrl ? 1 : inside.length || 1}>
                     {c.photoUrl ? <Photo src={c.photoUrl} name={c.name} />
                       : inside.length ? inside.map((b: any) => <Photo key={b.id} src={photoOf(b)} name={b.title} />)
-                        : <span className="cv-none">{w("Add books to fill this page")}</span>}
+                        : <span className="cvt-none">{w("Add books to fill this page")}</span>}
                     {c.hidden ? <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge> : count ? null : <StatusBadge tone="warning" glyph={false}>Empty</StatusBadge>}
                   </span>
-                  <span className="cv-words">
-                    <span className="cv-name">{c.name}</span>
-                    <span className="cv-count">{productCount(count, w("book"))}</span>
-                    <span className="cv-sub">{auto ? `Fills itself: ${describeRules(auto, money)}` : "Picked by hand"}</span>
+                  <span className="cvt-words">
+                    <span className="cvt-name">{c.name}</span>
+                    <span className="cvt-count">{productCount(count, w("book"))}</span>
+                    <span className="cvt-sub">{auto ? `Fills itself: ${describeRules(auto, money)}` : "Picked by hand"}</span>
                   </span>
                 </button>
               </li>
             );
           })}
         </ul>
+        </>
       )}
+      {placing && <PlaceProduct key={placing.id} book={placing} list={list} onClose={() => setPlacing(null)} onSaved={(next) => { onList(next); setPlacing(null); }} onNew={() => { setPlacing(null); setNaming(true); }} />}
       {naming && <NewCollectionWindow books={books} categories={categories} busy={busy} onClose={() => setNaming(false)} onAdd={(name, start) => void add(name, start)} />}
     </div>
   );
 }
 
-function CollectionEditor({ collection, list, books, categories, onBack, onSaved, onDeleted }: {
-  collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[];
+/** Puts one product in the collections picked by hand. The ones that fill themselves go by their own rules. */
+function PlaceProduct({ book, list, onClose, onSaved, onNew }: { book: any; list: ShopCollection[]; onClose: () => void; onSaved: (list: ShopCollection[]) => void; onNew: () => void }) {
+  const open = list.filter((c) => !cleanRules(c.rules));
+  const [ids, setIds] = useState<string[]>(() => open.filter((c) => c.productIds.includes(book.id)).map((c) => c.id));
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      onSaved(await adminApi.changeCollections((live) => setProductCollections(live, book.id, ids), `Put "${book.title}" in ${ids.length === 1 ? "a collection" : "collections"}`));
+      toast.success(`${book.title} is in ${ids.map((id) => list.find((c) => c.id === id)?.name).join(" and ")}.`);
+    } catch { toast.error("Couldn't save. Check your connection and try again."); setSaving(false); }
+  };
+  return (
+    <Dialog open onClose={onClose} title="Where does it go?" description={book.title}
+      footerStart={<SecondaryButton onClick={onNew}>New collection</SecondaryButton>}
+      footer={open.length ? <PrimaryButton disabled={saving || !ids.length} onClick={() => void save()}>{saving ? "Saving…" : "Add it"}</PrimaryButton> : undefined}>
+      {open.length ? (
+        <ul className="col-place" aria-label="Collections">{open.map((c) => {
+          const on = ids.includes(c.id);
+          return <li key={c.id}><button type="button" aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== c.id) : [...ids, c.id])}>
+            <span><strong>{c.name}</strong>{c.hidden ? <span>Hidden from your website</span> : null}</span><i aria-hidden="true">{on ? <Check size={16} /> : null}</i>
+          </button></li>;
+        })}</ul>
+      ) : <p className="rp-hint">Your collections fill themselves by their rules. Make one you pick by hand to put this in.</p>}
+    </Dialog>
+  );
+}
+
+function CollectionEditor({ collection, list, books, categories, sold, onBack, onSaved, onDeleted }: {
+  collection: ShopCollection; list: ShopCollection[]; books: any[]; categories: unknown[]; sold: Map<string, number> | null;
   onBack: () => void; onSaved: (list: ShopCollection[]) => void; onDeleted: (list: ShopCollection[]) => void;
 }) {
   const w = useShopWords();
@@ -176,6 +233,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
     } catch { toast.error("Couldn't delete the collection. Check your connection and try again."); }
   };
   const move = (from: number, to: number) => set({ productIds: moveItem(draft.productIds, from, to) });
+  const order = (by: ShelfOrder) => { set({ productIds: putInOrder(draft.productIds, by, books, sold || new Map()) }); toast.success("New order. Save to put it on your website."); };
   const back = () => { if (dirty) setLeaving(true); else onBack(); };
 
   const snippetTitle = draft.seoTitle.trim() || draft.name;
@@ -185,6 +243,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
     <div className="col-page">
       <PageHead title={draft.name || "Untitled collection"} description={`Collection · ${productCount(items.length, w("book"))}`} back={{ label: "Collections", onClick: back }} />
       <PageActions>
+        {!draft.hidden && items.length > 0 && <SecondaryButton icon={<Link2 size={16} aria-hidden />} onClick={() => void copyText(fullLink(start.slug), "Link")}>Copy link</SecondaryButton>}
         {!draft.hidden && items.length > 0 && <a className="rp-btn rp-btn-secondary" href={siteLink(start.slug)} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden /> View on website</a>}
       </PageActions>
       <div className="col-grid">
@@ -226,7 +285,13 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
           ) : (
           <SectionCard flush title={w("Books in this collection")}
             description={items.length > 1 ? "Drag to change the order shoppers see them in." : w("Add the books you want on this page.")}
-            actions={<SecondaryButton onClick={() => setPicking(true)}><Plus size={16} aria-hidden /> {w("Add books")}</SecondaryButton>}>
+            actions={<>
+              {items.length > 1 && <ActionMenu label="Put them in order" text="Sort" actions={[
+                ...(sold ? [{ label: "Best sellers first", onSelect: () => order("best") }] : []),
+                { label: "Newest first", onSelect: () => order("newest") }, { label: "Sold out ones last", onSelect: () => order("soldOutLast") },
+              ]} />}
+              <SecondaryButton onClick={() => setPicking(true)}><Plus size={16} aria-hidden /> {w("Add books")}</SecondaryButton>
+            </>}>
             {items.length === 0 ? (
               <EmptyState inline title={w("No books yet")} description={w("Add books and they show on the collection's page in the order you set here.")}
                 action={<PrimaryButton onClick={() => setPicking(true)}><Plus size={16} aria-hidden /> {w("Add books")}</PrimaryButton>} />
@@ -242,7 +307,7 @@ function CollectionEditor({ collection, list, books, categories, onBack, onSaved
                     {photoOf(b) ? <img src={photoOf(b)} alt="" width={36} height={48} loading="lazy" decoding="async" className="col-item-photo" /> : <span className="col-item-photo col-art-blank" />}
                     <span className="col-item-who">
                       <span className="col-item-title">{b.title || "Untitled"}</span>
-                      <span className="col-sub">{priceInfo(b).text}{b.status && b.status !== "published" ? ` · ${b.status === "draft" ? "Draft, not on your website" : "Archived, not on your website"}` : ""}</span>
+                      <span className="col-sub">{priceInfo(b).text}{sold?.get(b.id) ? ` · ${sold.get(b.id)} sold lately` : ""}{b.status && b.status !== "published" ? ` · ${b.status === "draft" ? "Draft, not on your website" : "Archived, not on your website"}` : ""}</span>
                     </span>
                     <span className="col-item-act">
                       <button type="button" className="col-icon" aria-label={`Move ${b.title || "Untitled"} up`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp size={16} aria-hidden /></button>

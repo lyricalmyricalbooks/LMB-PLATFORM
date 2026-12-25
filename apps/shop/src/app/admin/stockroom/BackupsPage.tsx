@@ -75,7 +75,7 @@ export function BackupsPage() {
 
       <ListCard label="Your copies">
         <div className="sb-listhead"><h2>Your copies</h2></div>
-        <ul className="bk-list">
+        <ul className="bkup-list">
           <li>
             <span className="sb-jobpic" data-tone="sky" aria-hidden="true"><Boxes size={21} /></span>
             <button type="button" className="bk-main" onClick={() => setOpen("copies")} aria-label="Show the stockroom copies"><b>Stockroom copies</b><span>{copiesLine(copies.list, copies.failed)}</span></button>

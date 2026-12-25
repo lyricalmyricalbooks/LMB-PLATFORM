@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildInventory, inventorySummary, inventoryToCsv, lowStockThreshold, parseCost, parseReceive, parseStock,
+  buildInventory, inventorySummary, inventoryToCsv, isSitting, lastsWords, lowStockThreshold, parseCost, parseReceive, parseStock,
   planStockChange, statusOf, waitingReaders, wakesRestockEmails,
 } from "./inventoryInsights";
 
@@ -95,4 +95,13 @@ describe("planStockChange (a sale made meanwhile is never undone)", () => {
     expect(waitingReaders(alerts, null)).toBe(1);
     expect(waitingReaders(alerts, "v")).toBe(1);
   });
+});
+
+describe("how long stock should last, in words", () => {
+  const r = (stock: number, sold30: number, kind: any = "stock") => ({ kind, stock, sold30, coverDays: sold30 ? Math.floor(stock / (sold30 / 30)) : null });
+  it("says days, then weeks, then months", () => {
+    expect([r(1, 30), r(10, 30), r(20, 20), r(12, 3), r(400, 10), r(9, 0), r(0, 4), r(0, 0), r(0, 0, "digital")].map(lastsWords))
+      .toEqual(["About a day", "About 10 days", "About 4 weeks", "About 4 months", "Over a year", "Not selling now", "Sold out", "None left", "—"]);
+  });
+  it("calls only stock that nobody buys sitting", () => expect([r(9, 0), r(0, 0), r(9, 1), r(0, 0, "bundle")].map(isSitting)).toEqual([true, false, false, false]));
 });
