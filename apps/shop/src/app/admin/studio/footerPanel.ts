@@ -1,6 +1,7 @@
 // The footer as one part of the website (option A of the footer designs, 23 December 2026): six layouts, the pieces in it,
 // and its links in groups the owner names. Pure: what the panel shows and what each choice writes. The panel itself is
 // StudioFooterPart.tsx; the storefront side is StoreFooter.tsx, footerStyle.ts and footerNavigation.ts (features/site).
+import { isBilingual } from "../../features/site/shopLanguage";
 import { POLICY_KEYS } from "../../features/site/policyPages";
 import {
   footerGroup, footerLinkGroups, GROUP_COPY, isAutomatic, LINK_COPY, namedFooterItems, namedGroups, automaticFooterItems, type FooterLinkGroup,
@@ -58,7 +59,7 @@ export function footerPieceShown(design: any, settings: any, id: FooterPieceId):
     // On until switched off, but a shop with no accounts, policies or second language has nothing to show yet.
     case "social": return look.showSocialInFooter === true || (look.showSocialInFooter !== false && shopSocialLinks(settings).length > 0);
     case "policies": return look.hideFooterPolicies !== true && writtenPolicies(settings).length > 0;
-    case "language": return look.bilingual === true && look.hideFooterLanguage !== true;
+    case "language": return isBilingual(look) && look.hideFooterLanguage !== true;
     case "payment": return look.showPaymentBadges !== false;
     case "hours": return look.showFooterHours === true;
     case "currency": return look.showFooterCurrency === true;

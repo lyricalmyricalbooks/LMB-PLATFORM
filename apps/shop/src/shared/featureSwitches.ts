@@ -52,6 +52,11 @@ export const FEATURE_SWITCHES = {
   newsletter: { pages: ["newsletter"], look: { hideNewsletter: true }, parts: ["newsletterPanel", "constructionSignup"], sections: ["NewsletterSection", "NewsletterPopupSection"], settings: (s) => ({ ...s, welcomeOffer: null }) },
   friend: { pages: ["tellFriend"], parts: ["checkoutFriend", "accountFriend"], settings: (s) => ({ ...s, referrals: { ...s.referrals, on: false } }) },
   points: { pages: ["points"], parts: ["accountPoints", "accountBirthday", "bookingsPoints"], settings: (s) => ({ ...s, extras: { ...s.extras, points: false } }) },
+  countries: { pages: ["countries"], settings: (s) => ({ ...s, extras: { ...s.extras, countries: false } }) },
+  // English and French side by side was there before this list and stays.
+  languages: { pages: ["languages"], settings: (s) => ({ ...s, extras: { ...s.extras, languages: false } }) },
+  // Two tabs inside Analytics rather than a page: they go with the extra's own switch (extraFeatures.ts `extraChoice`).
+  reports: { settings: (s) => ({ ...s, extras: { ...s.extras, reports: false } }) },
   bringback: { pages: ["bringBack"] },
   welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
   campaign: { pages: ["campaignLinks"] },

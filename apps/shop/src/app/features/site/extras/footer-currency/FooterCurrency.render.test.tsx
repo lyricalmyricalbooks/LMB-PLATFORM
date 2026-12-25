@@ -28,7 +28,7 @@ it("uses the Text & labels words and changes the currency", async () => {
   await act(async () => root!.render(h(CurrencyProvider, null, h(FooterCurrency, { design }), h(Probe))));
   expect(el.textContent).toContain("Prices in");
   const select = el.querySelector("select")!;
-  expect([...select.options].map((o) => o.value)).toEqual(["CAD", "USD", "EUR"]);
+  expect([...select.options].map((o) => o.value)).toEqual(["CAD", "USD", "EUR", "GBP", "AUD"]);
   expect(select.options[2].textContent).toBe("Euro");
   await act(async () => { select.value = "EUR"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(seen).toBe("EUR");

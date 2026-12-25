@@ -33,6 +33,8 @@ import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
 import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
 import type { BirthdayChoice } from "../../shared/birthdayTreat";
+import { cleanWebsiteWords, type ShopLanguage, type Translation, type WebsiteWords } from "../../shared/shopLanguages";
+import type { CountryCurrency, CountryPrice } from "../../shared/countryPrices";
 import { EXTRA_FEATURES, type ExtraId } from "../../shared/extraFeatures";
 import { cleanQuestions, type CheckoutQuestion } from "../../shared/checkoutQuestions";
 import type { SwitchAnswer } from "./platformPayments";
@@ -878,7 +880,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `shopFilters` only by saveShopFilters, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { featuresOff: _ownedByThePlatform, waysClosed: _alsoThePlatform, channelPlaces: _ownedByChannels, extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
+    const { featuresOff: _ownedByThePlatform, waysClosed: _alsoThePlatform, channelPlaces: _ownedByChannels, countryPrices: _ownedByCountriesPage, languages: _ownedByLanguagesPage, extras: _ownedByExtraFeatures, welcomeOffer: _ownedByWelcomeOffer, analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, shopFilters: _ownedByFiltersPage, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, checkoutQuestions: _ownedByQuestionsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -892,6 +894,29 @@ export const adminApi = {
     else await setDoc(doc(db, "settings", "website"), { extras: { [id]: on } }, { mergeFields: [`extras.${id}`] });
     await adminApi.recordAuditLog("settings", `${EXTRA_FEATURES.find((f) => f.id === id)?.label} is ${on ? "on" : "off"}`)
       .catch(error => console.warn("Extra feature saved; audit log unavailable", error));
+  },
+
+  /** Products › Prices by country: only this writes `countryPrices`, one country at a time (shared/countryPrices.ts). */
+  setCountryPrice: async (code: CountryCurrency, rule: CountryPrice): Promise<void> => {
+    await setDoc(doc(db, "settings", "website"), { countryPrices: { [code]: rule } }, { mergeFields: [`countryPrices.${code}`] });
+    await adminApi.recordAuditLog("settings", `Prices in ${code} ${rule.on ? "saved" : "switched off"}`)
+      .catch(error => console.warn("Prices saved; audit log unavailable", error));
+  },
+
+  /** Online store › Languages: only this writes `languages`, one at a time (shared/shopLanguages.ts). */
+  setShopLanguage: async (lang: ShopLanguage, on: boolean): Promise<void> => {
+    await setDoc(doc(db, "settings", "website"), { languages: { [lang]: on } }, { mergeFields: [`languages.${lang}`] });
+    await adminApi.recordAuditLog("settings", `The website in ${lang.toUpperCase()} is ${on ? "on" : "off"}`)
+      .catch(error => console.warn("Language saved; audit log unavailable", error));
+  },
+  /** The website's own words in one language: `settings/words-<lang>`. */
+  getWebsiteWords: async (lang: ShopLanguage): Promise<WebsiteWords> => cleanWebsiteWords((await getDoc(doc(db, "settings", `words-${lang}`))).data()),
+  saveWebsiteWords: async (lang: ShopLanguage, words: WebsiteWords): Promise<void> => {
+    await setDoc(doc(db, "settings", `words-${lang}`), { ...cleanWebsiteWords(words), updatedAt: new Date().toISOString() });
+  },
+  /** One product, page or post in another language. Nothing else on it is touched. */
+  saveTranslation: async (kind: "books" | "pages" | "posts", id: string, lang: ShopLanguage, words: Translation): Promise<void> => {
+    await updateDoc(doc(db, kind, id), { [`translations.${lang}`]: words, updatedAt: new Date().toISOString() });
   },
 
   /** Marketing › Tell a friend: only this writes `referrals`, so a settings form holding an older copy never turns it back. */

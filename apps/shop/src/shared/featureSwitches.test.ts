@@ -7,6 +7,8 @@ import { NAV } from "../app/admin/riso/nav";
 import { STOCKROOM_PAGES, COMBINED_PAGES } from "../app/admin/combined";
 import { FEATURE_SWITCHES } from "./featureSwitches";
 import { extraChoice } from "./extraFeatures";
+import { countryPriceFor } from "./countryPrices";
+import { otherLanguages } from "./shopLanguages";
 import { REGION_GROUPS } from "../app/features/site/storefrontRegions";
 
 describe("the switches", () => {
@@ -40,6 +42,15 @@ describe("the switches", () => {
   it("take pages out of the menu, except one kept for what was already sold", () => {
     expect(pagesOff(adminFeatures({ off: ["giftcards", "reviews"], kept: ["giftcards"] }))).toEqual(["reviews"]);
     expect(adminFeatures(undefined)).toEqual({ off: [], kept: [], closed: [] });
+  });
+  it("charge home prices and show one language, wherever the settings are read from, and leave English and French alone", () => {
+    const shop: any = { extras: { countries: true, languages: true, reports: true }, countryPrices: { USD: { on: true, percent: 10 } }, languages: { es: true }, design: { bilingual: true } };
+    expect([!!countryPriceFor(shop, "USD", "CAD"), otherLanguages(shop)]).toEqual([true, ["fr", "es"]]);
+    const off = { ...shop, featuresOff: ["countries", "languages", "reports"] };
+    // As saved (the server) and as the website reads it.
+    for (const seen of [off, withFeaturesOff(off)]) {
+      expect([countryPriceFor(seen, "USD", "CAD"), otherLanguages(seen), extraChoice(seen, "reports")]).toEqual([null, ["fr"], false]);
+    }
   });
   it("name real admin pages and real parts of the shop", () => {
     const settingsPages = NAV.find((n) => n.children)!.children!.map((c) => `settings/${c.id}`);

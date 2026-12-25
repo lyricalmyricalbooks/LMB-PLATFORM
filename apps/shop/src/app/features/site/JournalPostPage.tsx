@@ -1,3 +1,4 @@
+import { PAGES_BASE, ROUTER_BASENAME } from "./languageAddress";
 import { journalLinks, namedProducts } from "./journalDiscovery";
 import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
@@ -20,7 +21,7 @@ import type { JournalPost } from "../../../shared/journalPosts";
 import { featureOn } from "../../../shared/featureSwitches";
 import type { Book } from "./types";
 import { productHref } from "../../lib/productHref";
-import { activeLanguageFromPath } from "./shopLanguage";
+import { dateLocale, readingLanguage } from "./shopLanguage";
 import { getCopy } from "./storeCopy";
 import { useCurrency } from "../../CurrencyContext";
 
@@ -30,7 +31,7 @@ export function JournalPostPage() {
   const { settings, books } = useSiteData();
   const blogOn = featureOn(settings, "blog");
   const design = settings?.design;
-  const links = journalLinks(location.pathname, design);
+  const links = journalLinks();
   const { formatPrice } = useCurrency();
   const [found, setPost] = useState<JournalPost | null | undefined>(undefined);
   const [broken, setFailed] = useState(false);
@@ -38,7 +39,7 @@ export function JournalPostPage() {
   const sample = useMemo(() => (showsSamplePosts() ? samplePosts(books || [], design).find((p) => p.slug === slug) : undefined), [books, slug, design]);
   const post = found || (found === undefined && !broken ? undefined : sample || found), failed = broken && !sample;
   const [retry, setRetry] = useState(0);
-  const lang = activeLanguageFromPath(location.pathname, design);
+  const lang = readingLanguage(design);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,15 +77,15 @@ export function JournalPostPage() {
 
   const articleLd = useMemo(() => {
     if (!post) return undefined;
-    const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
-    const url = shopOrigin() + links.article(post.slug);
+    const siteBase = new URL(PAGES_BASE, shopOrigin()).href;
+    const url = shopOrigin() + ROUTER_BASENAME + links.article(post.slug);
     return [
       blogPostingData({
         headline: title, description: seoDescription || undefined, url, image: post.coverImage || undefined, authorName: post.authorName || undefined,
         publisherName: getCopy(design, "siteName"), publisherUrl: siteBase,
         datePublished: post.publishedAt || "", dateModified: post.updatedAt || undefined, language: lang,
       }),
-      breadcrumbData([{ name: getCopy(design, "breadcrumbHome"), url: siteBase }, { name: getCopy(design, "journalTitle"), url: shopOrigin() + links.index() }, { name: title, url }]),
+      breadcrumbData([{ name: getCopy(design, "breadcrumbHome"), url: siteBase }, { name: getCopy(design, "journalTitle"), url: shopOrigin() + ROUTER_BASENAME + links.index() }, { name: title, url }]),
     ];
   }, [post, title, seoDescription, lang, location.pathname, design]);
 
@@ -121,7 +122,7 @@ export function JournalPostPage() {
               <div className="fm-journal-top">
                 <header {...regionProps("journalPostHead")} className="fm-journal-head">
                   <span className="fm-journal-meta">{[
-                    post.publishedAt ? new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(post.publishedAt)) : "",
+                    post.publishedAt ? new Intl.DateTimeFormat(dateLocale(lang), { dateStyle: "long", timeZone: SHOP_TZ }).format(new Date(post.publishedAt)) : "",
                     post.authorName].filter(Boolean).join(" · ")}</span>
                   <h1>{title}</h1>
                   {excerpt && <p className="fm-journal-intro">{excerpt}</p>}
@@ -140,7 +141,7 @@ export function JournalPostPage() {
                   <h2>{getCopy(design, "journalFeaturedHeading")}</h2>
                   <div>
                     {featuredBooks.map((b) => (
-                      <Link key={b.id} to={links.local(productHref(b.slug || b.id))}>
+                      <Link key={b.id} to={productHref(b.slug || b.id)}>
                         {b.photos?.[0]?.url && <img src={b.photos[0].url} alt="" loading="lazy" decoding="async" />}
                         <span>{b.title}</span>
                         <span>{formatPrice(b.isOnSale && b.salePrice ? b.salePrice : b.retailPrice)}</span>

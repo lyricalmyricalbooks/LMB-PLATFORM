@@ -19,7 +19,7 @@ const crypto = require("crypto");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { accountChoices } = require("./shared/orderChanges");
-const { emailLanguage } = require("./emailFrench");
+const { emailLanguage, emailLocale } = require("./emailFrench");
 
 const MAX_LINES = 50;
 const DEFAULT_DAYS = 30;
@@ -57,7 +57,7 @@ function addOnParentProblem(order) {
  * The day a link closes, as the customer reads it ("November 5, 2026"), in the shop's time zone. Every place that names
  * the day (the order's history, the payment link email, the reminder) uses this same day.
  */
-const closingDay = (iso, language = "en") => new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { timeZone: shopTimeZone(), year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
+const closingDay = (iso, language = "en") => new Intl.DateTimeFormat(emailLocale(language), { timeZone: shopTimeZone(), year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
 
 /**
  * Checks what the admin sent and returns the cleaned link: { customer, lines, shipping, note, days }. Throws

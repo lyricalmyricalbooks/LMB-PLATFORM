@@ -7,7 +7,9 @@ exports.SUPPORTED_DISPLAY_CURRENCIES = void 0;
 exports.isZeroDecimalCurrency = isZeroDecimalCurrency;
 exports.toStripeMinorUnits = toStripeMinorUnits;
 exports.formatCurrencyAmount = formatCurrencyAmount;
-exports.SUPPORTED_DISPLAY_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "JPY"];
+/** What shoppers can see prices in: exactly what checkout can charge (functions/paymentGuards.js CHECKOUT_CURRENCIES).
+ *  No yen: the server counts in hundredths everywhere, so a yen order would be charged a hundred times over. */
+exports.SUPPORTED_DISPLAY_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD"];
 const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "PYG", "UGX", "ISK"]);
 function isZeroDecimalCurrency(code) {
     return ZERO_DECIMAL.has(String(code || "").trim().toUpperCase());

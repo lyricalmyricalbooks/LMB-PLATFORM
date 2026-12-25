@@ -167,6 +167,27 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "filters" },
   },
   {
+    id: "topic-countries",
+    label: "Prices by country · US dollars, euros, pounds",
+    group: "Settings",
+    keywords: ["currency", "currencies", "country", "international", "abroad", "usd", "euro", "pounds", "exchange rate", "rounding"],
+    target: { kind: "page", page: "countries" },
+  },
+  {
+    id: "topic-languages",
+    label: "Languages · your website in Spanish, French, German",
+    group: "Settings",
+    keywords: ["language", "translate", "translation", "spanish", "french", "german", "multilingual", "bilingual"],
+    target: { kind: "page", page: "languages" },
+  },
+  {
+    id: "topic-reports",
+    label: "Analytics · your own reports, and notes on days",
+    group: "Settings",
+    keywords: ["report", "custom report", "saved report", "note", "annotation", "newsletter", "by country", "by month", "compare"],
+    target: { kind: "page", page: "analytics" },
+  },
+  {
     id: "topic-launches",
     label: "Launches · Waiting lists for something new",
     group: "Settings",

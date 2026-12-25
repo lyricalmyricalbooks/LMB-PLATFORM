@@ -2,7 +2,7 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Repeat, Star, Target, type LucideIcon } from "lucide-react";
+import { ChartNoAxesColumn, Globe, Handshake, Languages, Repeat, Star, Target, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { featureOn } from "../../shared/featureSwitches";
 import { adminApi } from "./api";
@@ -12,7 +12,7 @@ import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], ads: [Target, "sky"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], ads: [Target, "sky"], countries: [Globe, "mint"], languages: [Languages, "lilac"], reports: [ChartNoAxesColumn, "apricot"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();
@@ -47,7 +47,7 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
     try {
       await adminApi.setExtraFeature(feature.id, on);
       setSettings((was: any) => ({ ...was, extras: { ...was?.extras, [feature.id]: on } }));
-      toast.success(on ? `${feature.label} is on. It's in your menu now.` : `${feature.label} is off. ${feature.kept}`);
+      toast.success(on ? `${feature.label} is on. ${feature.place ?? "It's in your menu now."}` : `${feature.label} is off. ${feature.kept}`);
     } catch {
       toast.error("Couldn't save that. Check your connection and try again.");
     } finally { setBusy(null); }

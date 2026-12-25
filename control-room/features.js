@@ -31,6 +31,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("rentals", "Rentals", "Rent things by the hour or the day.", "key", "Rentals already paid for can still be picked up and brought back.", way),
     f("repeats", "Repeat deliveries", "The same order, every week or month.", "refresh", "Repeats customers already have keep going until they stop them.", { keeps: true }),
     f("trade", "Trade accounts", "Other shops buy at trade prices.", "shops", "Trade shops are kept. They pay the normal price until it is back on."),
+    f("countries", "Prices by country", "Set prices in dollars, euros or pounds.", "globe", "The prices they set are kept. Shoppers pay the home price at the day’s rate."),
     f("giftcards", "Gift cards", "Bought online, spent like money.", "gift", "Cards already bought can still be spent, always.", { keeps: true }),
     f("paylinks", "Payment links", "An order the owner makes and sends.", "link", "Links already sent can still be paid."),
     f("till", "Fair till", "Sell at a market, even with no signal.", "phone", "Sales already rung up still reach the books."),
@@ -48,6 +49,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
     f("nearyou", "In stock near you", "Google shows people nearby what is on the shelf.", "pin", "", { needs: "google" }),
     f("domains", "Own web addresses", "A web address of their own.", "globe", "Addresses already connected keep working. Nobody new can connect one.", ask("custom-domains", "all")),
+    f("languages", "More languages", "Read the shop in Spanish, French or German.", "text", "The words they wrote are kept. A shop already in English and French stays that way."),
   ] },
   { name: "Marketing", tint: "lilac", features: [
     f("discounts", "Discounts", "Codes and automatic offers.", "tag", "Codes stop working at checkout. Orders already paid stay as they are."),
@@ -67,6 +69,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("invoices", "Invoices and quotes", "Send, chase and mark paid.", "file", "Invoices already sent can still be paid."),
     f("suppliers", "Orders to suppliers", "Buy more before it runs out.", "truck"),
     f("tax", "Tax and bookkeeping", "Costs, receipts, tax and reports.", "chart", "Every figure is kept, and sales keep being counted."),
+    f("reports", "Reports and notes", "Their own sales reports, and notes on days.", "list", "Reports and notes already made are kept."),
     f("shares", "Shares and royalties", "What each maker earned.", "people", "What makers are owed is kept.", { needs: "tax" }),
     f("receiptmail", "Receipts by email", "Forward a receipt, and it is filed.", "mail", "Receipts already filed stay. A shop with its address already open keeps it.", { ...ask("receipt-mail"), needs: "tax" }),
     f("bank", "Bank feed", "Bank lines arrive by themselves.", "card", "A shop already paying for it keeps it. Nobody new can add it.", { ...ask("bank-feed"), needs: "tax" }),

@@ -1,3 +1,6 @@
+import { noteOwnLanguage } from "./orderLanguage";
+import { otherLanguages, primaryLanguage } from "../../shared/shopLanguages";
+import { noteOtherLanguages } from "../features/site/shopLanguage";
 import { AdminShortcuts } from "./AdminShortcuts";
 import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
@@ -140,6 +143,8 @@ import { TestShopBar } from "./TestShopBar";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
+const LanguagesPage = lazy(() => import("./languages/LanguagesPage").then(m => ({ default: m.LanguagesPage })));
+const CountriesPage = lazy(() => import("./countries/CountriesPage").then(m => ({ default: m.CountriesPage })));
 const PointsPage = lazy(() => import("./points/PointsPage").then(m => ({ default: m.PointsPage })));
 const TradeAccounts = lazy(() => import("./trade/TradeAccounts").then(m => ({ default: m.TradeAccounts })));
 const RepeatDeliveries = lazy(() => import("./repeats/RepeatDeliveries").then(m => ({ default: m.RepeatDeliveries })));
@@ -422,16 +427,19 @@ export function Dashboard() {
   const repeatsOn = extrasShown.includes("repeats");
   const tradeOn = extrasShown.includes("trade");
   const pointsOn = extrasShown.includes("points");
+  const countriesOn = extrasShown.includes("countries");
+  const languagesOn = extrasShown.includes("languages");
   const adsRunning = useAdsRunning();
   const adsShown = extrasShown.includes("ads") || adsRunning;
   // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts). An ad still running
   // keeps its page, so it can always be paused or ended.
   const features = useAdminFeatures(!!user, adsRunning ? RUNNING_ADS : NONE_RUNNING);
+  const reportsOn = extrasShown.includes("reports") && !features.off.includes("reports");
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsShown && (adsOn || activeTab === "ads") ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(pointsOn ? [] : ["points"]), ...(countriesOn ? [] : ["countries"]), ...(languagesOn ? [] : ["languages"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
@@ -731,6 +739,10 @@ export function Dashboard() {
       setUcSaving(false);
     }
   }
+
+  // The designer shows and hides the language choice by what the shop offers (features/site/shopLanguage.ts).
+  noteOtherLanguages(otherLanguages(settings));
+  noteOwnLanguage(primaryLanguage(settings?.design));
 
   async function loadSettings() {
     try {
@@ -1129,7 +1141,8 @@ export function Dashboard() {
     const waysButton = <PrimaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</PrimaryButton>;
     const extrasButton = <PrimaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</PrimaryButton>;
     // Opened from a link or a bookmark while the control room has it off.
-    if (features.hidden.has(openPageId)) return <EmptyState title="This page is away for now" description="Colophon has switched it off. Everything you made with it is safe, and comes back with it." action={<PrimaryButton onClick={() => { void goTo("overview"); }}>Back to Home</PrimaryButton>} />;
+    const awayPage = <EmptyState title="This page is away for now" description="Colophon has switched it off. Everything you made with it is safe, and comes back with it." action={<PrimaryButton onClick={() => { void goTo("overview"); }}>Back to Home</PrimaryButton>} />;
+    if (features.hidden.has(openPageId)) return awayPage;
     // Starting an ad is asking for the feature: it switches Ads on, so the server takes the ad and the page stays in the menu.
     const wantAds = () => { if (!extrasShown.includes("ads")) adminApi.setExtraFeature("ads", true).catch(() => toast.error("Ads couldn't be switched on. Check your connection and try again.")); };
     const adsClosed = features.off.includes("ads");
@@ -1138,7 +1151,7 @@ export function Dashboard() {
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
-        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
+        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} reportsOff={reportsOn ? undefined : features.off.includes("reports") ? awayPage : <EmptyState title="Reports and notes is switched off" description="Switch it on to build your own reports and note what happened on a day." action={extrasButton} />} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} />;
@@ -1166,6 +1179,8 @@ export function Dashboard() {
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
       case "points": return !pointsOn ? <EmptyState title="Points is switched off" description="Switch it on to give customers points when they buy." action={extrasButton} /> : <PointsPage settings={settings} bookings={bookingsOn} onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
+      case "languages": return !languagesOn ? <EmptyState title="More languages is switched off" description="Switch it on to let people read your shop in Spanish, French or German." action={extrasButton} /> : settings ? <LanguagesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
+      case "countries": return !countriesOn ? <EmptyState title="Prices by country is switched off" description="Switch it on to set what people pay in US dollars, euros or pounds." action={extrasButton} /> : settings ? <CountriesPage settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "campaignLinks": return <CampaignLinks settings={settings} />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
@@ -1218,7 +1233,7 @@ export function Dashboard() {
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
-            onOpenExtra={(page: string) => goTo(page)}
+            onOpenExtra={(page: string) => { void goTo(page === "reports" ? "analytics" : page).then((ok) => { if (ok && page === "reports") openSubTab("an-reports", "analytics"); }); }}
           />
         );
     }

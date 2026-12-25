@@ -14,6 +14,7 @@ import { shopCurrency } from "../lib/shopProfile";
 import { chosenUnitPrice } from "../shared/payWhatYouWant";
 import { minSteps, soldAmount, type SoldAmount } from "../shared/soldByAmount";
 import { limitRoom, productLimitOf, sizeLimitOf } from "../shared/orderLimit";
+import { unitPrice, type PricedFor } from "../shared/countryPrices";
 import { isRepeatEvery, repeatOfferFor, repeatUnitPrice } from "../shared/repeatDeliveries";
 
 /** A paid extra on one copy (signed copy, inscription, gift wrap). Price is per copy, CAD, from the catalog. */
@@ -66,6 +67,8 @@ export interface CartItem {
   repeat?: string;
   /** Sold by the metre or the gram: the quantity counts steps of this size, never fewer than the smallest amount. */
   amount?: SoldAmount;
+  /** Priced for this country (shared/countryPrices); left out at the shop's own prices. */
+  pricedFor?: PricedFor;
   /** Identity of the line (book + edition + add-ons + gift recipient). Derived; see cartLineKey. */
   lineKey?: string;
 }
@@ -110,7 +113,15 @@ export function cartLineKey(line: { id: string; variantId?: string | null; addOn
 
 const lineKeyOf = (line: CartItem) => line.lineKey || cartLineKey(line);
 const sameEdition = (line: CartItem, id: string, variantId?: string) => line.id === id && (line.variantId || undefined) === (variantId || undefined);
-const round2 = (n: number) => Math.round(n * 100) / 100;
+/**
+ * The same amount in the shopper's own money: the line was priced for another country, or the day's rate moved under a
+ * price the owner set for theirs. The bag follows quietly; "the price changed" would be untrue or no news.
+ */
+function onlyCountryMoved(line: CartItem, price: number, now: PricedFor | undefined): boolean {
+  if (!line.pricedFor && !now) return false;
+  if (line.pricedFor?.currency !== now?.currency) return true;
+  return Math.abs(line.price * line.pricedFor!.rate - price * now!.rate) < 0.006;
+}
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Copies of the same book + edition already on other lines (they share its stock). */
@@ -200,7 +211,7 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
       drop(line);
       continue;
     }
-    const price = round2(base + picked.price);
+    const price = unitPrice(base + picked.price, book);
     const tracked = !giftCard && book.trackInventory === true && book.allowBackorder !== true && !(variant?.allowBackorder);
     const stock = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel);
     const stockLimit = tracked && Number.isFinite(stock) ? Math.max(0, stock) : 999;
@@ -217,8 +228,11 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     const preorder = preorderActive(book);
     const releaseDate = preorder ? releaseDateOf(book) : "";
     if (!!line.preorder !== preorder || (line.releaseDate || "") !== releaseDate) changed = true;
-    if (Math.abs(price - line.price) > 0.0001) repriced.push(line.title || line.id);
-    if (Math.abs(price - line.price) > 0.0001 || quantity !== line.quantity || stockLimit !== line.stockLimit) changed = true;
+    const quiet = onlyCountryMoved(line, price, book.pricedFor);
+    const moved = Math.abs(price - line.price) > 0.0001;
+    if (moved && !quiet) repriced.push(line.title || line.id);
+    if (!sameJson(line.pricedFor, book.pricedFor)) changed = true;
+    if (moved || quantity !== line.quantity || stockLimit !== line.stockLimit) changed = true;
     const addOns = picked.addOns.length ? picked.addOns : undefined;
     if (!sameJson(addOns, line.addOns?.length ? line.addOns : undefined) || !sameJson(gift, line.giftCardDetails)) changed = true;
     const bundleCount = bundleCountOf(book);
@@ -232,7 +246,8 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     if (!early) delete next.earlyPass;
     Object.assign(next, limits);
     if (again !== null || base === listed) delete next.chosenPrice; else next.chosenPrice = base;
-    delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount; delete next.amount;
+    delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount; delete next.amount; delete next.pricedFor;
+    if (book.pricedFor) next.pricedFor = book.pricedFor;
     if (addOns) next.addOns = addOns;
     if (amount) next.amount = amount;
     if (gift) { next.giftCardDetails = gift; next.giftCard = true; }
@@ -244,7 +259,7 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     const room = Math.min(next.quantity, limitRoom(out, next), lineQuantityCap(lineStock(stockLimit, allocated)));
     if (room < Math.max(1, least)) { drop(line); continue; }
     if (room !== next.quantity) { next.quantity = room; changed = true; }
-    if (next.quantity !== line.quantity || Math.abs(price - line.price) > 0.0001 || !sameJson(amount, line.amount)) {
+    if (next.quantity !== line.quantity || (moved && !quiet) || !sameJson(amount, line.amount)) {
       changes?.push({ before: line, after: next });
     }
     out.push(next);
@@ -391,7 +406,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {
       return false; // the product page validates first and shows Text & labels wording
     }
-    const price = round2(base + picked.price);
+    const price = unitPrice(base + picked.price, product);
     const bundleCount = bundleCountOf(product);
     // Sold by amount: never fewer steps than the smallest amount, and only when that much is in stock.
     const amount = soldAmount(product) || undefined;
@@ -415,6 +430,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...(bundleCount > 0 ? { bundle: true, bundleCount } : {}),
       ...(options?.repeat ? { repeat: options.repeat } : base !== listed ? { chosenPrice: base } : {}),
       ...(amount ? { amount } : {}),
+      ...(product.pricedFor ? { pricedFor: product.pricedFor } : {}),
       ...(early ? { earlyPass: options?.earlyPass } : {}),
       ...limitsOf(product, variant, options?.earlyPass),
     };
@@ -433,7 +449,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (existing.quantity >= limit) return prev;
         // Adding again with another amount (pay what you want) keeps the latest amount for every copy.
         const amount = draft.chosenPrice === undefined ? (({ chosenPrice: _c, ...rest }) => rest)(existing) : { ...existing, chosenPrice: draft.chosenPrice };
-        return prev.map(i => i === existing ? { ...amount, price: draft.price, lineKey: key, quantity: nextCartQuantity(existing.quantity, quantity, limit) } : i);
+        return prev.map(i => i === existing ? { ...amount, price: draft.price, pricedFor: draft.pricedFor, lineKey: key, quantity: nextCartQuantity(existing.quantity, quantity, limit) } : i);
       }
       if (limit < least) return prev;
       return [...prev, { ...draft, quantity: Math.max(least, nextCartQuantity(0, quantity, limit)) }];
@@ -444,7 +460,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (addBehaviour.current === "notice" && !isCartOpen) setLastAdded({ item: { ...draft, quantity }, quantity, at: Date.now() });
       else setIsCartOpen(true);
     }
-    ga4Event("add_to_cart", { currency: shopCurrency(), value: round2(price * quantity), items: ga4Items([{ ...draft, quantity }]) });
+    ga4Event("add_to_cart", { currency: shopCurrency(), value: Math.round(price * quantity * 100) / 100, items: ga4Items([{ ...draft, quantity }]) });
     void adPixelsEvent("add", { items: adItems([{ ...draft, quantity }]), value: price * quantity, currency: shopCurrency() });
     emitShopSignal("bookAdd", product.id);
     return true;

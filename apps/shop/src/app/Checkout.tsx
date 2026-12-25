@@ -1,3 +1,7 @@
+import { LANGUAGE_LOCALES } from "../shared/shopLanguages";
+import { inShopperLanguage } from "./features/site/inShopperLanguage";
+import { dateLocale, readingLanguage } from "./features/site/shopLanguage";
+import { PAGES_BASE } from "./features/site/languageAddress";
 import { parcelSignature, preferredShipping, readCartDestination, prefillCartAddress } from "./features/site/cartDestination";
 import { freeDownloadNewsShown } from "./features/site/freeDownloadNews";
 import { orderAcquisition } from "./lib/visitSource";
@@ -381,7 +385,7 @@ export function Checkout() {
         // check the shop makes, so it equals a Firestore read now); otherwise the live Firestore reads. The server
         // still prices every payment and checkout confirms a changed total before charging.
         const file = await currentStorefrontData(fetchStorefrontDataFile, publicApi.getCatalogVersion, { fresh: true });
-        const [profiles, readSettings, bookList] = file ? await Promise.all([
+        const [profiles, ownSettings, ownBooks] = file ? await Promise.all([
           shippingProfilesFrom(file) || adminApi.getShippingProfiles(),
           withTryout(publicApi.publicSettingsFrom(file.settings as any)),
           file.books as any[],
@@ -391,6 +395,7 @@ export function Checkout() {
           // Same ID-ordered reader as the shop, so books saved without createdAt are not missing here.
           loadCatalog((size, cursor) => adminApi.getStorefrontBooks(size, cursor))
         ]);
+        const [bookList, readSettings] = await inShopperLanguage([ownBooks as any[], ownSettings, []], publicApi.getWebsiteWords);
         // Features the control room has off read as ones the shop never set up.
         const siteSettings = withFeaturesOff(readSettings);
         setShippingProfiles(profiles);
@@ -1533,6 +1538,8 @@ export function Checkout() {
         ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
         ...sentAnswers,
         ...poNumber,
+        // The language this shopper reads the shop in: their order emails follow it (functions/emailFrench.js).
+        locale: LANGUAGE_LOCALES[readingLanguage(checkoutDesign)],
         addressVerified,
         addressError,
         items: cart.map(item => ({
@@ -1624,7 +1631,7 @@ export function Checkout() {
         // The usual double opt-in: a confirmation email; the order never waits on it or fails because of it.
         if (joinNews && newsTickShown) await subscribeNewsletter(customer.email, "free-download").catch(() => {});
         purchaseNavigating.current = true;
-        window.location.href = `${window.location.origin}${import.meta.env.BASE_URL}checkout?success=true&order_id=${encodeURIComponent(freeOrderId)}`;
+        window.location.href = `${window.location.origin}${PAGES_BASE}checkout?success=true&order_id=${encodeURIComponent(freeOrderId)}`;
         return;
       }
 
@@ -1658,6 +1665,7 @@ export function Checkout() {
               ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
               ...sentAnswers,
               ...poNumber,
+              locale: orderData.locale,
               ...(digitalConsentNeeded && digitalConsent ? { digitalConsent: true } : {}),
               ...(tipMinor > 0 ? { tipMinor } : {}),
             },
@@ -1676,13 +1684,13 @@ export function Checkout() {
 
       if (isManual) {
         purchaseNavigating.current = true;
-        window.location.href = `${window.location.origin}${import.meta.env.BASE_URL}checkout?success=true&order_id=${orderId}&manual=true`;
+        window.location.href = `${window.location.origin}${PAGES_BASE}checkout?success=true&order_id=${orderId}&manual=true`;
         return;
       }
 
       if (selectedPaymentMethod === "paypal") {
         if (tradeOn) await claimTradePricing(orderId, savedOrderAccess(orderId));
-        const returnUrl = `${window.location.origin}${import.meta.env.BASE_URL}checkout`;
+        const returnUrl = `${window.location.origin}${PAGES_BASE}checkout`;
         const paypalResponse = await functionFetch("createPayPalOrder", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1713,7 +1721,7 @@ export function Checkout() {
       // Tell the backend exactly where this checkout page lives. On GitHub
       // Pages the site sits under a sub-path, so origin alone is not enough
       // for Stripe's success/cancel redirects.
-      const returnUrl = `${window.location.origin}${import.meta.env.BASE_URL}checkout`;
+      const returnUrl = `${window.location.origin}${PAGES_BASE}checkout`;
 
       const successUrl = `${returnUrl}?success=true&order_id=${encodeURIComponent(orderId)}`;
 
@@ -1841,7 +1849,7 @@ export function Checkout() {
         // Never charge twice: open the earlier, paid order's confirmation instead.
         pendingCardOrder.current = null;
         purchaseNavigating.current = true;
-        window.location.href = `${window.location.origin}${import.meta.env.BASE_URL}checkout?success=true&order_id=${encodeURIComponent(err.previousPaidOrderId)}&previous_paid=true`;
+        window.location.href = `${window.location.origin}${PAGES_BASE}checkout?success=true&order_id=${encodeURIComponent(err.previousPaidOrderId)}&previous_paid=true`;
         return;
       }
       if (err?.nothingToCharge) {
@@ -2376,7 +2384,7 @@ export function Checkout() {
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}
               savedAddresses={accountHome?.addresses} onSavedAddress={sendToSaved}
               between={asked.length > 0 && <CheckoutQuestions c={c} marker={mark("questions")} questions={asked} answers={answers} setAnswer={setAnswer} problems={answerProblems} today={today}
-                locale={(checkoutDesign?.__shopperLang ?? checkoutDesign?.language) === "fr" ? "fr-CA" : "en-CA"} disabled={isCompleting} photoOf={ids => cart.find(item => ids.includes(item.id))?.photoUrl || ""} />} />
+                locale={dateLocale(readingLanguage(checkoutDesign))} disabled={isCompleting} photoOf={ids => cart.find(item => ids.includes(item.id))?.photoUrl || ""} />} />
 
             {!digitalOnly && (
             <CheckoutDeliveryStep reviewEstimate={reviewEstimate} c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
@@ -2454,6 +2462,7 @@ export function Checkout() {
                   stripeAccount={platformCard?.stripeAccount}
                   amountCents={Math.round(convertPrice(finalTotal) * 100)}
                   currency={currency}
+                  locale={LANGUAGE_LOCALES[readingLanguage(checkoutDesign)]}
                   loadingText={c("coStripeLoading")}
                   errorText={c("coStripeLoadError")}
                   validationText={c("coCardValidationError")}

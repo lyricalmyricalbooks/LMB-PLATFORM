@@ -4,7 +4,8 @@ import { getCopy } from "../features/site/storeCopy";
 import { inThemePreview } from "../features/site/themePreview";
 
 import { canonicalUrl, shopOrigin } from "./canonicalUrl";
-import { activeLanguageFromPath, hreflangLinks, noteShopLanguage, shopLanguageOf } from "../features/site/shopLanguage";
+import { hreflangLinks, noteShopLanguage, readingLanguage } from "../features/site/shopLanguage";
+import { BASE } from "../features/site/languageAddress";
 import { shopCountry } from "../../lib/shopProfile";
 
 type SEO = {
@@ -81,7 +82,8 @@ function clearJsonLd(id: string) {
 
 /** og:locale for the shop's language and country: French shops fr_CA, US shops en_US, the rest en_CA. */
 export function ogLocale(design: any, country: string = shopCountry()): string {
-  if (shopLanguageOf(design) === "fr") return "fr_CA";
+  const lang = readingLanguage(design);
+  if (lang !== "en") return { fr: "fr_CA", es: "es_ES", de: "de_DE" }[lang];
   return country === "US" ? "en_US" : "en_CA";
 }
 
@@ -132,10 +134,10 @@ export function useSEO(seo: SEO) {
     }
     setMeta('meta[name="twitter:card"]', "content", image ? "summary_large_image" : "summary");
     setMeta('meta[property="og:site_name"]', "content", getCopy(design, "siteName"));
-    setMeta('meta[property="og:locale"]', "content", activeLanguageFromPath(location.pathname, design) === "fr" ? "fr_CA" : ogLocale(design));
-    noteShopLanguage(design, location.pathname);
+    setMeta('meta[property="og:locale"]', "content", ogLocale(design));
+    noteShopLanguage(design);
     document.head.querySelectorAll('link[rel="alternate"][data-fm-hreflang]').forEach((el) => el.remove());
-    for (const alt of hreflangLinks(shopOrigin(), location.pathname, design)) {
+    for (const alt of hreflangLinks(shopOrigin() + BASE, location.pathname, design)) {
       const link = document.createElement("link");
       link.rel = "alternate";
       link.hreflang = alt.hreflang;

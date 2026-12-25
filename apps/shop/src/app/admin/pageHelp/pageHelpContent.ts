@@ -69,6 +69,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
       { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
       { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
+      { title: "Your reports and Notes", text: "Build a report from a sentence, or note a busy day. Turn them on in Settings, Extra features.", at: ["Your reports"] },
     ],
   },
   orders: {
@@ -114,6 +115,24 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Groups", text: "New, came back, best and drifting away. Tap one to see just them.", at: ["Drifting away", TABS] },
       { title: "Search and sort", text: "Find someone by name or email, or sort by what they spent.", at: ["$input[type=search]", "Search customers"] },
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
+    ],
+  },
+  languages: {
+    intro: "Let people read your shop in another language. You write your own words; the shop knows the rest.",
+    parts: [
+      { title: "A language", text: "How much you've written so far. Press it to see what's left.", at: ["$.lw-tile"] },
+      { title: "On and off", text: "On puts it on your website, with a menu to choose. Off keeps your words.", at: ["$.lw-tile .rp-fk-switch"] },
+      { title: "Still to write", text: "Your products, pages and headings. Press one to write it beside the original.", at: ["$.lw-list"] },
+      { title: "Done for you", text: "Buttons, checkout and order emails already speak each language.", at: ["$.lw-ready"] },
+    ],
+  },
+  countries: {
+    intro: "What people pay when they shop in US dollars, euros or pounds. You always get your own money.",
+    parts: [
+      { title: "Home", text: "The prices you type on each product. Every other price starts from these.", at: ["$.cp-home"] },
+      { title: "A country", text: "Ask a little more or less, round the price, or type your own for one product.", at: ["$.cp-country", "$.cp-first"] },
+      { title: "On and off", text: "Off keeps your prices for later. Shoppers go back to the day's exchange rate.", at: ["$.cp-country .rp-fk-switch"] },
+      { title: "Everywhere else", text: "Your home prices, changed into their money at the day's rate.", at: ["$.cp-rest"] },
     ],
   },
   points: {

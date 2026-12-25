@@ -1,3 +1,4 @@
+import { PAGES_BASE } from "./languageAddress";
 import { StoreFooter } from "./StoreFooter";
 import { NotFoundContent } from "./NotFoundPage";
 import { useMissingRedirect } from "./useMissingRedirect";
@@ -102,7 +103,7 @@ export function PageView() {
     // The page's own sharing image, else its first uploaded picture; seo.ts falls back to the shop's share image.
     image: seoPage ? seoPage.seoImage || (isPost(seoPage) ? postCover(seoPage) : firstBodyImage(String(seoPage.body || ""))) || undefined : undefined,
     jsonLd: seoPage ? (() => {
-      const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
+      const siteBase = new URL(PAGES_BASE, shopOrigin()).href;
       const post = isPost(seoPage);
       const crumbs = breadcrumbData([
         { name: getCopy(settings?.design, "breadcrumbHome"), url: siteBase },

@@ -25,10 +25,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { endPrerenderedHandoff, prerenderedHtml, whenPrerenderedReady } from "./lib/prerenderedPage";
 import { bagIsPage } from "./features/site/bagMode";
 import { preloadSiteData, useSiteData } from "./features/site/useSiteData";
+import { ROUTER_BASENAME } from "./features/site/languageAddress";
 
-// import.meta.env.BASE_URL is the Vite `base` config (e.g. "/shop/").
-// Strip the trailing slash so React Router treats it as a basename.
-const ROUTER_BASENAME = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
 // Storefront animations use the slim `m` components; their engine arrives in its own small chunk.
 const loadMotionFeatures = () => import("./lib/motionFeatures").then(m => m.default);
@@ -252,32 +250,7 @@ export default function App() {
                   <Route path="/journal" element={<JournalPage />} />
                   <Route path="/journal/tag/:tag" element={<JournalPage />} />
                   <Route path="/journal/:slug" element={<JournalPostPage />} />
-                  {/* Bilingual storefront routes (/fr/* and /en/*) */}
-                  <Route path="/fr" element={
-                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
-                  } />
-                  <Route path="/fr/books/:slug" element={<BookDetail />} />
-                  <Route path="/fr/products/:slug" element={<BookDetail />} />
-                  <Route path="/fr/collections/:slug" element={
-                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
-                  } />
-                  <Route path="/fr/page/:slug" element={<PageView />} />
-                  <Route path="/fr/journal" element={<JournalPage />} />
-                  <Route path="/fr/journal/tag/:tag" element={<JournalPage />} />
-                  <Route path="/fr/journal/:slug" element={<JournalPostPage />} />
-                  <Route path="/en" element={
-                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
-                  } />
-                  <Route path="/en/books/:slug" element={<BookDetail />} />
-                  <Route path="/en/products/:slug" element={<BookDetail />} />
-                  <Route path="/en/collections/:slug" element={
-                    <MainSite setShowCatalog={setShowCatalog} showCatalog={showCatalog} setCurrentPage={setCurrentPage} currentPage={currentPage} nextPage={nextPage} prevPage={prevPage} />
-                  } />
-                  <Route path="/en/page/:slug" element={<PageView />} />
-                  <Route path="/en/journal" element={<JournalPage />} />
-                  <Route path="/en/journal/tag/:tag" element={<JournalPage />} />
-                  <Route path="/en/journal/:slug" element={<JournalPostPage />} />
-                <Route path="*" element={<NotFoundPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Routes>
                 <PageDrawn />
           </Suspense>

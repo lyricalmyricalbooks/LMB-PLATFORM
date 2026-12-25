@@ -79,6 +79,7 @@ const { chosenUnitPrice } = require("./shared/payWhatYouWant");
 const { amountLine, formatAmount } = require("./shared/soldByAmount");
 const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
 const { extraOn } = require("./shared/extraFeatures");
+const { priceBookFor, unitPrice } = require("./shared/countryPrices");
 const { tradePricer, tradeActions } = require("./tradeDesk");
 const { orderEditActions } = require("./orderEdits");
 const { disputeActions, disputeNews } = require("./disputes");
@@ -528,7 +529,7 @@ function customerTotalsTable(order, say, pictures) {
 }
 
 // What the shopper answered to the shop's own checkout questions, in their order's language.
-const answersSection = (order, say) => answersHtml(order, { heading: say("What you told us"), french: emailFrench.emailLanguage(order) === "fr" });
+const answersSection = (order, say) => answersHtml(order, { heading: say("What you told us"), language: emailFrench.emailLanguage(order) });
 
 // Each product's first photo, for the lines of an order email. An email never waits on or fails for a picture.
 async function orderPictures(order) {
@@ -1047,7 +1048,7 @@ function validateDiscountCustomer(discount, email) {
 // Exchange rates (functions/exchangeRates.js): checkout charges the saved daily copy in settings/exchangeRates,
 // the same numbers the storefront shows. The scheduled job below refreshes it.
 // Every rate is from the shop's own currency (shopConfig.currency: CAD, or USD for a shop that sells in US dollars).
-const { fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
+const { chargeRate, fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
 const getExchangeRates = createRateReader({ db, base: () => shopConfig.currency });
 // What a live carrier quote is priced in (checkoutRate.js rateAmount): the shop's currency and the day's rates from it.
 // A failed rate read leaves the rates out, so a quote already in the shop's currency still prices.
@@ -1059,13 +1060,15 @@ const FALLBACK_RATES = Object.freeze({
   get cad() { return fallbackRatesFor(shopConfig.currency).cad; },
   get usd() { return fallbackRatesFor(shopConfig.currency).usd; },
   get eur() { return fallbackRatesFor(shopConfig.currency).eur; },
+  get gbp() { return fallbackRatesFor(shopConfig.currency).gbp; },
+  get aud() { return fallbackRatesFor(shopConfig.currency).aud; },
 });
 // The currency a checkout is paid in: the one the shopper picked, else the shop's own.
 function checkoutCurrencyOf(value) { return checkoutCurrencyIn(value, shopConfig.currency); }
 
 exports.refreshExchangeRates = onSchedule({ schedule: "every 3 hours", name: "refreshExchangeRates", timeoutSeconds: 60 }, async () => {
   const saved = await refreshStoredRates({ db, base: shopConfig.currency });
-  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
+  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur", "gbp", "aud"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
   else console.warn("Exchange-rate refresh failed: the shop keeps its last saved rates.");
 });
 
@@ -1416,22 +1419,34 @@ async function checkoutTipFor(order, { link }) {
 /** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
 const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
 
-async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false } = {}) {
+async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false, currency = "" } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
   }
+  // Prices by country (shared/countryPrices): a shopper paying in a currency the owner priced for is charged those
+  // prices. Every product is read through `getBook`, so the switch is looked up once, before the first one.
+  let countryRate = 0, countrySettings = null;
+  const loadCountryPrices = async () => {
+    if (!currency || currency === shopConfig.currency.toLowerCase()) return;
+    const found = knownSettings || (await db.collection("settings").doc("website").get()).data() || {};
+    if (!extraOn(found, "countries")) return;
+    countrySettings = found;
+    countryRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, currency);
+  };
   const booksById = {};
   const getBook = async id => {
     if (typeof id !== "string" || !id || id.includes("/")) return null;
     if (!(id in booksById)) {
       const snap = await db.collection("books").doc(id).get();
-      booksById[id] = snap.exists ? snap.data() : null;
+      booksById[id] = snap.exists ? (countrySettings ? priceBookFor(snap.data(), id, countrySettings, currency, countryRate, shopConfig.currency) : snap.data()) : null;
     }
     return booksById[id];
   };
   const items = [];
   const link = draftLink || await paymentLinkFor(db, orderId, order);
   if (link && linkProblem(link)) throw new PricingError(LINK_MESSAGES[linkProblem(link)], "payment_link_closed");
+  // A payment link is the owner's own deal at the prices on it.
+  if (!link) await loadCountryPrices();
   // Items added to a paid order (plan 24.6) can't be paid for once that order is cancelled or refunded.
   if (link && !draftLink && order.shipsWith) {
     const parent = typeof order.shipsWith === "string" && order.shipsWith && !order.shipsWith.includes("/") ? await db.collection("orders").doc(order.shipsWith).get() : null;
@@ -1567,7 +1582,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       title: book.title || requested.title || "",
       variantName: variant ? (variant.name || null) : null,
       quantity,
-      price: Math.round((unitBase + picked.price) * 100) / 100,
+      price: unitPrice(unitBase + picked.price, book),
       ...(wholesaleLine ? { wholesale: true } : {}),
       ...(memberLine ? { memberPrice: true } : {}),
       ...(repeat ? { repeat } : {}),
@@ -1740,18 +1755,19 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const giftCardAmount = redemptions.reduce((sum, r) => sum + r.minor, 0) / 100;
   const total = Math.round((beforeGiftCards - giftCardAmount) * 100) / 100;
   return {
-    items, booksById, settings, testMode, subtotal, discount, appliedDiscount, verifiedDiscount,
+    items, booksById, settings, testMode, subtotal: countrySettings ? Math.round(subtotal * 100) / 100 : subtotal, discount, appliedDiscount, verifiedDiscount,
     shipping, shippingMethod: shipResult.method || null, shippingEstimate: shipResult.estimate || null, fulfillment: shipResult.fulfillment || null,
     tax, taxLines, taxWhy, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
+    // Before rounding to the shop's own cent, so a price set for another country converts back to exactly itself.
+    exactTotal: countrySettings ? beforeGiftCards - giftCardAmount : total,
   };
 }
 
 async function recalculateOrder(orderRef, order, checkoutCurrency, orderId = "") {
-  const priced = await priceOrder(order, { orderId });
+  const priced = await priceOrder(order, { orderId, currency: checkoutCurrency });
   const { items, subtotal, discount, appliedDiscount, shipping, tax, total, settings } = priced;
-  const rates = await getExchangeRates();
-  const exchangeRate = rates[checkoutCurrency] || FALLBACK_RATES[checkoutCurrency] || 1;
-  const convertedTotal = Math.round(total * exchangeRate * 100) / 100;
+  const exchangeRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, checkoutCurrency);
+  const convertedTotal = Math.round(priced.exactTotal * exchangeRate * 100) / 100;
   const update = {
     items: items.map(({ shippingProfileId, ...item }) => item), subtotal, discount, appliedDiscount,
     shipping, tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,
@@ -3012,9 +3028,11 @@ async function sendLateRefundEmail(orderId, order, { amountMinor, currency, paym
     order_id: order.orderId || orderId,
     total_price: refundAmountText({ refund: { amount: Number(amountMinor || 0) / 100, currency: String(currency || "").toUpperCase() } }),
     button_url: await orderTrackUrl(orderId, order),
-  }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">${emailFrench.emailLanguage(order) === "fr"
-    ? "Votre paiement nous est parvenu après la fermeture du paiement : les articles n'étaient plus réservés pour vous et cette commande n'a pas été passée. Nous avons remboursé le montant au complet. N'hésitez pas à commander de nouveau."
-    : `Your payment reached us after the checkout had closed, so ${sellsBooks(notificationSettings.sells) ? "the books were" : "your items were"} no longer set aside for you and this order wasn't placed. We've refunded the full amount. You're welcome to order again.`}</p>`, { language: emailFrench.emailLanguage(order) });
+  }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(order), {
+    fr: "Votre paiement nous est parvenu après la fermeture du paiement : les articles n'étaient plus réservés pour vous et cette commande n'a pas été passée. Nous avons remboursé le montant au complet. N'hésitez pas à commander de nouveau.",
+    es: "Tu pago nos llegó cuando el pago ya se había cerrado: los artículos ya no estaban reservados para ti y este pedido no se hizo. Te hemos devuelto el importe completo. Puedes volver a hacer el pedido cuando quieras.",
+    de: "Deine Zahlung kam an, als die Kasse schon geschlossen war: Die Artikel waren nicht mehr für dich reserviert und diese Bestellung wurde nicht aufgegeben. Wir haben den vollen Betrag erstattet. Du kannst gern noch einmal bestellen.",
+    en: `Your payment reached us after the checkout had closed, so ${sellsBooks(notificationSettings.sells) ? "the books were" : "your items were"} no longer set aside for you and this order wasn't placed. We've refunded the full amount. You're welcome to order again.` })}</p>`, { language: emailFrench.emailLanguage(order) });
   await sendOrderEmailOnce(orderId, `latePaymentRefund_${paymentIntentId}`, {
     to, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value(),
   });
@@ -4311,7 +4329,7 @@ const isLocalOrder = order => ["pickup", "local_delivery"].includes(localMethodO
 function pickupTimeLine(pickupAt, say = text => text) {
   const at = new Date(String(pickupAt || ""));
   if (!pickupAt || !Number.isFinite(at.getTime())) return "";
-  const locale = say("Shipping") !== "Shipping" ? "fr-CA" : "en-CA";
+  const locale = emailFrench.emailLocale(say.language || "en");
   const when = new Intl.DateTimeFormat(locale, { timeZone: shopTimeZone(), weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at);
   return `${say("Pickup time:")} ${when}`;
 }
@@ -4399,8 +4417,8 @@ function getTrackingUrl(carrier, trackingNum, customUrl) {
   return `https://www.google.com/search?q=${encodeURIComponent(carrier + " " + cleanNum)}`;
 }
 
-// `language` "fr" sends the French words (emailFrench.js, code plan 25.9) where the email has them. `transform`
-// rewrites the body that is sent (both languages), for example to drop tracking lines when there is no tracking number.
+// `language` sends the French, Spanish or German words (emailFrench.js) where the email has them. `transform`
+// rewrites the body that is sent (every language), for example to drop tracking lines when there is no tracking number.
 function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null } = {}) {
   const brand = settings.brand || {};
   // {{shop_name}} is known to every email; a caller's own value wins.
@@ -4410,17 +4428,17 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   const brandColor = brand.brandColor || "#a9e8c6";
   
   // An emptied field falls back to this shop's default words (plan 10.23: settings.sells from loadNotificationSettings).
-  const french = language === "fr" ? emailFrench.frenchTemplate(templateId, settings) : null;
-  const fallback = french || emailDefaultsFor(settings.sells, DEFAULT_NOTIFICATIONS)[templateId];
-  const template = french || settings[templateId] || fallback;
-  if (french) vars = emailFrench.frenchValues(vars);
+  const translated = language === "en" ? null : emailFrench.translatedTemplate(templateId, settings, language);
+  const fallback = translated || emailDefaultsFor(settings.sells, DEFAULT_NOTIFICATIONS)[templateId];
+  const template = translated || settings[templateId] || fallback;
+  if (translated) vars = emailFrench.translatedValues(vars, language);
   let subject = template.subject || fallback.subject;
   // A required line (the gift-card code) comes back even if an edit removed it.
-  let body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
+  let body = withRequiredPlaceholders(templateId, template.body || fallback.body, translated ? language : "en");
   if (transform) body = transform(body);
   // The last cart reminder with no offer says nothing about one.
   if (templateId === "abandoned_cart_step3" && !vars.offer) {
-    subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
+    subject = cartReminderWords.subjectWithoutOffer(subject, !!translated);
     body = cartReminderWords.bodyWithoutOffer(body);
   }
   if (templateId === "welcome_offer" && !vars.expires) body = bodyWithoutLastDay(body);
@@ -4487,7 +4505,7 @@ async function emailGiftCard(cardId, card, { to = "", notificationSettings = nul
     amount: `${shopSign()}${(Number(card.initialMinor) / 100).toFixed(2)}`,
     code: card.code,
     message: card.message || "",
-    expires: card.expiresOn ? (emailFrench.emailLanguage(card) === "fr" ? `Elle est valide jusqu'au ${card.expiresOn}.` : `It can be used until ${card.expiresOn}.`) : "",
+    expires: card.expiresOn ? emailFrench.inWords(emailFrench.emailLanguage(card), { en: `It can be used until ${card.expiresOn}.`, fr: `Elle est valide jusqu'au ${card.expiresOn}.`, es: `Puedes usarla hasta el ${card.expiresOn}.`, de: `Er ist bis zum ${card.expiresOn} gültig.` }) : "",
     button_url: siteLink("/"),
     shop_url: siteLink("/"),
   }, undefined, { language: emailFrench.emailLanguage(card) });
@@ -4824,9 +4842,12 @@ async function handleOrderUpdated(event) {
         paymentConfirmedSection = `
           <div style="margin-top:28px;padding:24px;background:#ecfdf5;border-radius:16px;border:1px solid #10b98120;">
             <h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:#10b981;">${say("Payment Verified")}</h3>
-            <p style="font-size:12px;color:#065f46;margin-bottom:0;line-height:1.6;">${say === emailFrench.sayer("en") || say("Shipping") === "Shipping"
-              ? `We have verified your payment via <strong>${escapeHtml(order.paymentMethod)}</strong>. Your order is now confirmed${isPhysicalAny(order) ? " and being prepared for shipment" : ""}.`
-              : `Nous avons vérifié votre paiement par <strong>${escapeHtml(order.paymentMethod)}</strong>. Votre commande est maintenant confirmée${isPhysicalAny(order) ? " et en préparation pour l'envoi" : ""}.`}</p>
+            <p style="font-size:12px;color:#065f46;margin-bottom:0;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(order), {
+              en: `We have verified your payment via <strong>${escapeHtml(order.paymentMethod)}</strong>. Your order is now confirmed${isPhysicalAny(order) ? " and being prepared for shipment" : ""}.`,
+              fr: `Nous avons vérifié votre paiement par <strong>${escapeHtml(order.paymentMethod)}</strong>. Votre commande est maintenant confirmée${isPhysicalAny(order) ? " et en préparation pour l'envoi" : ""}.`,
+              es: `Hemos comprobado tu pago por <strong>${escapeHtml(order.paymentMethod)}</strong>. Tu pedido está confirmado${isPhysicalAny(order) ? " y lo estamos preparando para el envío" : ""}.`,
+              de: `Wir haben deine Zahlung per <strong>${escapeHtml(order.paymentMethod)}</strong> geprüft. Deine Bestellung ist jetzt bestätigt${isPhysicalAny(order) ? " und wird für den Versand vorbereitet" : ""}.`,
+            })}</p>
           </div>
         `;
       }
@@ -5054,7 +5075,7 @@ async function handleOrderUpdated(event) {
     const newLabel = answered?.state === "approved" && answered.label?.addedAt && answered.label.addedAt !== was?.label?.addedAt;
     if ((newAnswer || newLabel) && after.customer?.email && notificationSettings.return_answer?.enabled !== false) {
       const language = emailFrench.emailLanguage(after);
-      const labelLine = !answered.label ? "" : language === "fr" ? "Votre étiquette de retour est prête à imprimer sur la page de votre commande." : "Your return label is ready to print on your order page.";
+      const labelLine = !answered.label ? "" : emailFrench.inWords(language, { en: "Your return label is ready to print on your order page.", fr: "Votre étiquette de retour est prête à imprimer sur la page de votre commande.", es: "Tu etiqueta de devolución está lista para imprimir en la página de tu pedido.", de: "Dein Rücksendeetikett kannst du auf deiner Bestellseite ausdrucken." });
       const compiled = compileEmailTemplate("return_answer", notificationSettings, {
         customer_name: after.customer?.name || "there",
         order_id: after.orderId || orderId,
@@ -5181,9 +5202,11 @@ async function handleOrderUpdated(event) {
       const giftSection = facts.giftText ? `
           <div style="margin-top:28px;padding:20px 24px;border:2px solid #111;">
             <h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">${say("Gift card")}</h3>
-            <p style="font-size:13px;margin:4px 0;line-height:1.6;">${emailFrench.emailLanguage(after) === "fr"
-              ? `${escapeHtml(facts.giftText)} ${facts.cards ? `est de retour sur votre carte-cadeau ${escapeHtml(facts.cards)}` : "est de retour sur votre carte-cadeau"} et peut être utilisé tout de suite.`
-              : `${escapeHtml(facts.giftText)} is back on your gift card${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} and can be used right away.`}</p>
+            <p style="font-size:13px;margin:4px 0;line-height:1.6;">${emailFrench.inWords(emailFrench.emailLanguage(after), {
+              fr: `${escapeHtml(facts.giftText)} ${facts.cards ? `est de retour sur votre carte-cadeau ${escapeHtml(facts.cards)}` : "est de retour sur votre carte-cadeau"} et peut être utilisé tout de suite.`,
+              es: `${escapeHtml(facts.giftText)} vuelve a estar en tu tarjeta regalo${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} y puedes usarlo ya.`,
+              de: `${escapeHtml(facts.giftText)} ist wieder auf deinem Gutschein${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} und sofort einlösbar.`,
+              en: `${escapeHtml(facts.giftText)} is back on your gift card${facts.cards ? ` ${escapeHtml(facts.cards)}` : ""} and can be used right away.` })}</p>
           </div>` : "";
       const compiled = compileEmailTemplate("order_refunded", notificationSettings, {
         customer_name: after.customer?.name || "there",

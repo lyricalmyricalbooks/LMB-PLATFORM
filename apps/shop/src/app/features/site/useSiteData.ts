@@ -10,7 +10,9 @@ import { setRentalsLive } from "./rentalsLive";
 import { setShopSocial } from "./shopSocial";
 import { useLocation } from "react-router";
 import { consentAllows, CONSENT_EVENT } from "../../lib/consent";
-import { noteShopLanguage } from "./shopLanguage";
+import { noteOtherLanguages, noteShopLanguage } from "./shopLanguage";
+import { inShopperLanguage } from "./inShopperLanguage";
+import { otherLanguages } from "../../../shared/shopLanguages";
 import { isLiveBook } from "./liveBook";
 import { resolveSurfaceDesign } from "./surfaceDesign";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -29,6 +31,9 @@ import { configureClarity } from "../../lib/clarity";
 import { configureTawk } from "../../lib/tawkChat";
 import { adIdsOf, configureAdPixels } from "../../lib/adPixels";
 import { applyBackorderPolicy } from "./backorder";
+import { countryPriceFor, priceBookFor } from "../../../shared/countryPrices";
+import { useShopperRate } from "../../CurrencyContext";
+import { shopCurrency } from "../../../lib/shopProfile";
 import { withBundleStock } from "./bundleStock";
 import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
@@ -63,7 +68,7 @@ function loadSiteData() {
   if (!siteDataRequest || Date.now() - siteDataLoadedAt >= SITE_DATA_FRESH_MS) {
     // Infinity marks an in-flight request, which every consumer should join.
     siteDataLoadedAt = Infinity;
-    siteDataRequest = readSiteData().then(result => {
+    siteDataRequest = readSiteData().then(data => inShopperLanguage(data, publicApi.getWebsiteWords)).then(result => {
       siteDataLoadedAt = Date.now();
       lastSiteData = result;
       return result;
@@ -123,6 +128,8 @@ export function useSiteData() {
   });
   // A feature the control room has off reads as one the shop never set up (shared/featureSwitches.ts).
   const settings = useMemo(() => withFeaturesOff(saved), [saved]);
+  // The language choice in the header and footer reads the shop's other languages from here (shopLanguage.ts).
+  noteOtherLanguages(otherLanguages(settings));
   const [savedPages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
   // No post opens anywhere while the blog is off.
   const pages = useMemo(() => (featureOn(settings, "blog") ? savedPages : savedPages.filter((page) => !isPost(page))), [savedPages, settings]);
@@ -290,6 +297,13 @@ export function useSiteData() {
   const adKey = JSON.stringify(adIdsOf(settings));
   useEffect(() => { configureAdPixels(settings); }, [adKey]);
 
+  // Prices by country (shared/countryPrices): the owner's own prices for the currency this shopper browses in. Done once,
+  // here, so every page, the bag and checkout show what the server will charge.
+  const shopper = useShopperRate();
+  const home = shopCurrency();
+  const countryOn = !!shopper && !!countryPriceFor(settings, shopper.currency, home);
+  const forCountry = countryOn ? `${shopper!.currency}:${shopper!.rate}` : "";
+
   // Shoppers only ever see live books. Drafts/scheduled books show only inside a real
   // Studio preview (the editor's snapshot is present) — "?preview=true" alone isn't enough.
   const studioPreview = isPreviewUrl() && Boolean((window as any).__studioPreviewState);
@@ -297,8 +311,9 @@ export function useSiteData() {
     const now = new Date().toISOString();
     const visible = studioPreview ? books : books.filter(book => isLiveBook(book as any, now));
     // Box sets show the stock their books allow (parts are read from the whole catalog, drafts included, like the server).
-    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(settings, book));
-  }, [books, studioPreview, settings]);
+    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(settings, book))
+      .map(book => (countryOn ? priceBookFor(book, (book as any).id, settings, shopper!.currency, shopper!.rate, home) : book));
+  }, [books, studioPreview, settings, forCountry]);
 
   // Shoppers read the shop's own name and the words of what it sells now (admin/sells.ts withShopStartFor), under the
   // owner's own words.

@@ -1,3 +1,4 @@
+import { ROUTER_BASENAME } from "../features/site/languageAddress";
 import { backgroundImageValue } from "../features/site/backgroundSources";
 export { ProductMainSection, ProductRelatedSection, ProductReviewsSection, ProductRecentSection, ShopMainSection } from "./productParts";
 import { m, useMotionValue, useSpring } from "motion/react";
@@ -427,7 +428,7 @@ export function HeroSection({ settings, onCtaClick, enableAnimations }: any) {
                 if (!url) { onCtaClick?.(); return; }
                 if (/^https?:\/\//i.test(url)) { window.open(url, "_blank", "noopener"); return; }
                 // Site-relative URLs need the GitHub Pages sub-path prefix.
-                const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+                const base = ROUTER_BASENAME;
                 window.location.assign(keepPreviewParam(url.startsWith("/") ? base + url : url));
               }}
               className={`px-8 py-3.5 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase ${
@@ -529,7 +530,7 @@ function siteHref(url: string | undefined | null): string | undefined {
   // No link set: no href at all, so the button/card renders the same but isn't a dead "#" jump to the top.
   if (!url || !String(url).trim()) return undefined;
   if (!url.startsWith("/") || url.startsWith("//")) return url;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+  const base = ROUTER_BASENAME;
   return keepPreviewParam(base + url);
 }
 
@@ -561,7 +562,7 @@ function keepPreviewParam(href: string) {
 function followBannerLink(url: string | undefined, fallback?: () => void) {
   if (!url) return fallback?.();
   if (/^https?:\/\//i.test(url)) return window.open(url, "_blank", "noopener");
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+  const base = ROUTER_BASENAME;
   window.location.assign(keepPreviewParam(url.startsWith("/") ? base + url : url));
 }
 

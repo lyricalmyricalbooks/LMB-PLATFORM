@@ -1,3 +1,4 @@
+import { ADDRESS_LANGUAGE } from "./languageAddress";
 import type { SiteSettings } from "./types";
 import { RISO_NOIR_ID, RISO_NOIR_TOKENS } from "./risoNoir";
 import { STARTING_BOOK_MENUS } from "../../../shared/shopSells";
@@ -22,7 +23,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   design: { ...RISO_NOIR_TOKENS, themeLibraryPreset: RISO_NOIR_ID } as any,
 };
 
-export const SITE_CACHE_KEY = "site-bootstrap-v1";
+/** The shop as last read, kept apart per language (languageAddress.ts). */
+export const SITE_CACHE_KEY = `site-bootstrap-v1${ADDRESS_LANGUAGE ? `-${ADDRESS_LANGUAGE}` : ""}`;
 
 /**
  * The picture shown for a product with no photo: the owner's own (Studio › Style › Product cards & grid), else the filler

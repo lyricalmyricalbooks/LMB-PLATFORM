@@ -95,6 +95,9 @@ export async function shopUse(row, { shopData, stockroomData = null, installs = 
     use("friend", website?.referrals?.on === true);
     use("bringback", ["abandoned_cart", "still_thinking", "missed_you", "first_hello"].some((key) => emails?.[key]?.enabled === true));
     use("points", bookingSettings?.loyalty?.on === true || emails?.birthday_treat?.enabled === true);
+    use("countries", website?.extras?.countries === true && Object.values(website.countryPrices ?? {}).some((rule) => rule?.on === true));
+    use("languages", website?.extras?.languages === true && Object.values(website.languages ?? {}).includes(true));
+    use("reports", website?.extras?.reports === true);
     use("welcome", emails?.welcome_offer?.enabled === true);
     use("campaign", campaign);
     use("social", socials);

@@ -2,10 +2,11 @@ const { isPaymentId } = require("./payments/ids");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { stillComingSoon } = require("./shared/launchDay");
 
-// Currencies the shop prices in (exchange rates exist only for these). Any other
+// Currencies the shop prices in (exchange rates exist only for these, and the storefront offers exactly these:
+// src/shared/zeroDecimalCurrency.ts, checked by countryPrices.test.js). Any other
 // value would fall back to a 1:1 rate and let a shopper pay e.g. 100 INR for a
 // CA$100 order, so it is refused before a payment is created.
-const CHECKOUT_CURRENCIES = ["cad", "usd", "eur"];
+const CHECKOUT_CURRENCIES = ["cad", "usd", "eur", "gbp", "aud"];
 
 // A refund the platform's payment service, or Square behind it, certainly refused (payments/platform.js serviceError).
 // Not a 409 (a call still in flight, or "already_refunded": a refund whose answer was lost may have gone through) and

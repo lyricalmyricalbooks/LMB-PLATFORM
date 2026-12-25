@@ -4,6 +4,8 @@
 // marks a card order paid (only stripeWebhook does). Moved out of index.js as is (functions/CLAUDE.md › Cloud Functions
 // › Action table): index.js passes in its own db, payments module (functions/payments), pricing and stock helpers, so
 // the vm-based handler tests' fakes still apply.
+const { emailLanguage, inWords } = require("./emailFrench");
+const { chargeRate } = require("./exchangeRates");
 const { cleanReferralCode } = require("./shared/referrals");
 const { openedPage } = require("./paymentPages");
 const { formatAmount } = require("./shared/soldByAmount");
@@ -212,7 +214,7 @@ function checkoutPaymentActions({
       //      shipping, tax and gift cards. Client-supplied prices are never trusted.
       let priced;
       try {
-        priced = await priceOrder(order, { orderId, repeatOk: paymentElement === true, ...(practice ? { settings: practice.settings } : {}) });
+        priced = await priceOrder(order, { orderId, repeatOk: paymentElement === true, currency: checkoutCurrency, ...(practice ? { settings: practice.settings } : {}) });
       } catch (pricingErr) {
         if (pricingErr instanceof PricingError) return res.status(400).json({ error: pricingErr.message, ...(pricingErr.code ? { code: pricingErr.code } : {}) });
         throw pricingErr;
@@ -242,8 +244,7 @@ function checkoutPaymentActions({
         if (!checkoutCurrencyOf(charged)) return res.status(409).json({ error: "Card payments aren't available in this shop right now. Please contact the shop.", code: "card_currency_unsupported" });
         checkoutCurrency = checkoutCurrencyOf(charged);
       }
-      const rates = await getExchangeRates();
-      const exchangeRate = rates[checkoutCurrency] || FALLBACK_RATES[checkoutCurrency] || 1.0;
+      const exchangeRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, checkoutCurrency);
 
       // The connecting address is the right-most non-proxy hop (clientIpOf), never the client-typed left-most one. The
       // country comes from the platform's own geo header only; no shopper address is sent to a third-party lookup (#109).
@@ -445,7 +446,7 @@ function checkoutPaymentActions({
       const sessionMinute = Math.floor(Date.now() / 60000);
       const session = await card.createCheckoutSession({
         line_items: owedOnly
-          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: String(order.locale || "").startsWith("fr") ? "Reste à payer" : "What's left to pay" }, unit_amount: chargeMinor }, quantity: 1 }]
+          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: inWords(emailLanguage(order), { en: "What's left to pay", fr: "Reste à payer", es: "Lo que falta por pagar", de: "Noch zu zahlen" }) }, unit_amount: chargeMinor }, quantity: 1 }]
           : lineItems,
         mode: "payment",
         client_reference_id: orderId,

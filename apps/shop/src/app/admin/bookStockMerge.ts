@@ -61,7 +61,7 @@ export function changedBookFields(form: any, initial: any, live: any): Record<st
 export const WRITE_ONCE_DEFAULTS = ["status", "trackInventory", "chargeTax", "allowBackorder"] as const;
 
 /** Never removed by a save even when the form no longer carries them. */
-const KEEP_KEYS = new Set(["id", "_lastDoc", "createdAt", "updatedAt"]);
+const KEEP_KEYS = new Set(["id", "_lastDoc", "createdAt", "updatedAt", "translations"]);
 
 /**
  * Fields the owner took away in the editor (they were on the book when it opened and are gone from the form,
