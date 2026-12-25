@@ -1,6 +1,7 @@
 // Admin › Gift cards: every card the shop has sold or issued, its balance and history.
 // Cards are read straight from Firestore (admin-only); every change (issue, disable, adjust,
 // resend) goes through the server's giftCardAdmin action, which keeps balances and history right.
+import { useAdminFeatures } from "./featuresApi";
 import { recordMoveStep } from "./moveProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Plus, Upload } from "lucide-react";
@@ -378,6 +379,8 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(openId || null);
   const [issuing, setIssuing] = useState(false);
+  // Switched off by the platform: the cards already out there are looked after, and no new one is made.
+  const noNew = useAdminFeatures().off.includes("giftcards");
   const [importing, setImporting] = useState(false);
 
   const load = async () => {
@@ -423,7 +426,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // sky ones brought over. A card that can't be spent is white and says why. Opening one shows its code and history.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
+      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"
@@ -459,7 +462,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
               </li>
             );
           })}
-          {show === "all" && !query && <li className="gc-give"><button type="button" onClick={() => setIssuing(true)}><strong>Give a gift card</strong><span>As a thank you, a prize or to put something right</span></button></li>}
+          {show === "all" && !query && !noNew && <li className="gc-give"><button type="button" onClick={() => setIssuing(true)}><strong>Give a gift card</strong><span>As a thank you, a prize or to put something right</span></button></li>}
         </ul>}
         </>
       )}

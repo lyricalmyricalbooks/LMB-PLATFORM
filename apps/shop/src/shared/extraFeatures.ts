@@ -3,6 +3,8 @@
 // settings/website `extras.<id>`; while it is off its page stays out of the menu, shoppers never meet it, and what was
 // made with it is kept. The server checks the same switch, so hiding a page is never the only thing that stops it.
 
+import { featureOn } from "./featureSwitches";
+
 export type ExtraId = "repeats" | "trade" | "points" | "ads";
 
 export interface ExtraFeature {
@@ -22,8 +24,9 @@ export const EXTRA_FEATURES: ExtraFeature[] = [
   { id: "ads", label: "Ads", line: "Advertise your products on the places you connect.", kept: "Ads already running keep going until you end them." },
 ];
 
-/** What the owner chose: on, off, or null when they never touched the switch. */
+/** What the owner chose: on, off, or null when they never touched the switch. Off whenever the control room has it off. */
 export function extraChoice(settings: any, id: ExtraId): boolean | null {
+  if (!featureOn(settings, id)) return false; // the control room has it off
   const value = settings?.extras?.[id];
   return typeof value === "boolean" ? value : null;
 }

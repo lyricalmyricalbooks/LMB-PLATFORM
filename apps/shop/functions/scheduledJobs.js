@@ -3,6 +3,7 @@
 // (functions/CLAUDE.md › Cloud Functions › Action table): index.js passes in its own Firebase wrappers, db and email
 // helpers, so the vm-based handler tests' fakes still apply, and keeps each `exports.<name> =` line.
 
+const { shopHas } = require("./featureGate");
 const { withPlatformKey } = require("./platformKey");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { SHOP_ZONE } = require("./tick");
@@ -409,6 +410,7 @@ function scheduledJobs({
 
   // Early access (earlyAccess.js): settles who is in just before it opens, then sends each of them their own link.
   const earlyAccessRun = async deadline => {
+    if (!(await shopHas(db, "launches"))) return;
     const coming = (await db.collection("books").where("comingSoon", "==", true).limit(300).get()).docs.filter(d => earlyAccessOf(d.data()));
     if (!coming.length) return;
     await launchDesk.open(coming);

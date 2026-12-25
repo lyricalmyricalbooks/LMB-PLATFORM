@@ -3,6 +3,7 @@
 // (functions/CLAUDE.md › Cloud Functions › Action table): index.js passes in its own db, admin SDK, email sender and
 // guards, so the vm-based handler tests' fakes still apply.
 
+const { shopHas } = require("./featureGate");
 const crypto = require("crypto");
 const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
@@ -39,6 +40,7 @@ function privacyActions({
     if (!(await hitLimit(db, "track", req, LIMITS.track))) return res.status(429).json({ error: "too_many" });
     const email = normMarketingEmail(req.body?.email);
     if (!/^[^\s@/]+@[^\s@/]+\.[^\s@/]{2,}$/.test(email) || email.length > 254) return res.status(400).json({ error: "invalid" });
+    if (!(await shopHas(db, "newsletter"))) return res.status(409).json({ error: "off" });
     try {
       const ref = db.collection("newsletter").doc(email);
       const existing = await ref.get();

@@ -3,6 +3,7 @@
 // paid, the sharer is emailed a gift card. Nothing the browser sends is trusted: the code must be on file, the friend
 // must not be the sharer and must not have bought before. `referralCodes/{code}` holds the sharer's email and is read
 // and written only by the server.
+const { featureOn } = require("./shared/featureSwitches");
 const { referralCodeFor, referralProgram, referralOffer, cleanReferralCode, referralRewardEarned } = require("./shared/referrals");
 const { emailIdentity } = require("./discountClaims");
 const { newGiftCardCode, giftCardId, last4 } = require("./giftCards");
@@ -44,7 +45,7 @@ async function sharerOf(db, code) {
  * and the code are checked; pricing an order always passes the email.
  */
 async function friendOffer({ db, settings, code: raw, email = "", orderId = "", locale = "" }) {
-  const program = referralProgram(settings?.referrals);
+  const program = referralProgram(featureOn(settings, "friend") ? settings?.referrals : null);
   const code = cleanReferralCode(raw);
   if (!program.on || !code) return null;
   const sharer = await sharerOf(db, code);
@@ -73,7 +74,7 @@ async function rewardSharer({ db, orderId, settings, shopName = "", held = () =>
   const orderRef = db.collection("orders").doc(orderId);
   const first = (await orderRef.get()).data();
   if (!first || first.referralReward || first.paymentStatus !== "paid" || first.source === "import") return null;
-  const program = referralProgram(settings?.referrals);
+  const program = referralProgram(featureOn(settings, "friend") ? settings?.referrals : null);
   const code = cleanReferralCode(first.referralCode);
   if (!program.on || !code) return null;
   const sharer = await sharerOf(db, code);

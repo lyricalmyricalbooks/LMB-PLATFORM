@@ -53,6 +53,10 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
     try { current = live ? (await live()).referrals : null; } catch { current = null; }
     return settleOffer({ ...settings.referrals, ...(current ?? {}) });
   }
+  /** Whether shops can invite now (What shops get › Features). Off: no new invites; what was already earned still goes on. */
+  async function openNow() {
+    try { return (live ? (await live()).referrals : settings.referrals)?.on !== false; } catch { return settings.referrals?.on !== false; }
+  }
   /** What one shop is given, in its own currency: its own fee once or twice, or the set amount. */
   const worth = (offer, row) => (offer.cents > 0 ? offer.cents : ownPrice(row).amount * offer.months);
 
@@ -160,7 +164,7 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
      */
     async welcome({ from, row, isNew }) {
       if (!from || !isNew || from === row.shopId || row.referredBy) return {};
-      const shop = await inviter(from);
+      const shop = (await openNow()) ? await inviter(from) : null;
       if (!shop) return {};
       const offer = await offerNow();
       const cents = worth(offer, row);
@@ -214,7 +218,7 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
 
     /** Who sent an invite, for the sign-up page (public): { name, offer } or null. Only a shop's own public name. */
     async invite(from) {
-      const shop = await inviter(from);
+      const shop = (await openNow()) ? await inviter(from) : null;
       if (!shop) return null;
       const offer = await offerNow();
       return { name: shop.pressName || from, offer: { months: offer.cents > 0 ? 0 : offer.months, cents: offer.cents } };

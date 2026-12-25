@@ -34,10 +34,10 @@ const type = async (label: string, value: string) => {
     el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
   });
 };
-const show = async (making = false) => {
+const show = async (making = false, closed = false) => {
   const el = document.body.appendChild(document.createElement("div"));
   root = createRoot(el);
-  await act(async () => { root!.render(h(ToastProvider, null, h(Ads, { making, onMaking, onChannels, shopName: "Moth Press", settings: {} }))); });
+  await act(async () => { root!.render(h(ToastProvider, null, h(Ads, { making, closed, onMaking, onChannels, shopName: "Moth Press", settings: {} }))); });
   await flush();
 };
 const steps = (step: string) => api.ads.mock.calls.filter((c) => c[0] === step);
@@ -141,5 +141,12 @@ describe("a new ad", () => {
     await show(true);
     await click("Start the ad");
     expect(text()).toContain("Pick at least one product.");
+  });
+
+  it("with Ads off in the control room, a running ad can be paused and ended but no new one can be made", async () => {
+    world.status = { ...world.status, ads: [AD] };
+    await show(false, true);
+    expect(buttons("Make an ad")).toHaveLength(0);
+    expect(buttons("Pause Night Moths")).toHaveLength(1);
   });
 });

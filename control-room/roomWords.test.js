@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { askBefore, askIdeas } from "./ui/askUi.js";
 import { aboutShop, sinceWords, waitedWords, waitingLine } from "./ui/inboxUi.js";
-import { appsLine, changeWords, namesLine, searchLine, starterLine, startersLine, startersToSave, waysLine } from "./ui/offerUi.js";
+import { appsLine, changeWords, namesLine, searchLine, starterLine, startersLine, startersToSave } from "./ui/offerUi.js";
 import { findResults } from "./palette.js";
 import { orderNumber } from "./shopSearch.js";
 
@@ -70,7 +70,6 @@ test("the other pages' lines", () => {
   assert.equal(namesLine(["A", "B", "C", "D"]), "A, B and 2 more");
   assert.equal(appsLine(1, 2), "1 app waits for your yes. 2 apps aren’t getting their alerts");
   assert.equal(appsLine(0, 0), "No app is waiting for you");
-  assert.equal(waysLine({ shops: [{ ways: ["events"] }, { ways: [] }] }), "1 shop sells something besides products");
   assert.equal(changeWords({ from: "products", to: "both", website: "website followed" }), "From products to products and services, website followed");
   assert.equal(searchLine({ at: null, shops: [] }), "The first check runs tonight");
   assert.equal(searchLine({ at: "t", shops: [{ problems: [{ level: "warning" }] }] }), "Google can find every live website");

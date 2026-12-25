@@ -850,3 +850,20 @@ describe("the shop's booking fee", () => {
     expect(await t.doc("eventOrders", "order0001")).toMatchObject({ totalMinor: 0, chargedMinor: 0, status: "paid" });
   });
 });
+
+describe("closed by the control room", () => {
+  test("nobody new can buy, while a ticket already sold still opens and the owner still sees it", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub({ action: "eventStart", eventId: "launch01", tickets: { gen: 1 }, ...BUYER });
+    t.pay(0);
+    await t.desk.sweep();
+    await t.db.collection("platform").doc("features").set({ ways: { events: true }, closed: { events: true } });
+    expect((await t.pub({ action: "eventsInfo" })).body).toEqual({ on: false });
+    expect((await t.pub({ action: "eventStart", eventId: "launch01", tickets: { gen: 1 }, ...BUYER })).body).toEqual({ on: false });
+    expect(t.opened).toHaveLength(1);
+    const key = new URL(t.opened[0].params.success_url).searchParams.get("key");
+    expect((await t.pub({ action: "eventView", orderId: "order0001", key })).body.order.tickets).toHaveLength(1);
+    expect((await t.adm({ op: "list" })).statusCode).toBe(200);
+  });
+});

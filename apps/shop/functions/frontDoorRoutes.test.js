@@ -164,7 +164,7 @@ describe("readCatalog", () => {
     expect([...out.pages].sort()).toEqual(["about", "policy-returns", "policy-terms"]);
     expect(out.redirects.get("/books/old")).toBe("/books/a");
     expect(seen.every(path => path.startsWith("shops/press-a/"))).toBe(true);
-    expect(seen).toContain("shops/press-a/books select slug,title,status");
+    expect(seen).toContain("shops/press-a/books select slug,title,status,productType");
     expect(out.aiCrawlers).toBe(true);
   });
 });

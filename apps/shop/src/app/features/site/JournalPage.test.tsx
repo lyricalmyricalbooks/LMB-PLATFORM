@@ -16,7 +16,8 @@ vi.mock("./StoreChrome", () => ({ StoreChrome: ({ children }: any) => children }
 vi.mock("./StoreHeader", () => ({ StoreHeader: () => null }));
 vi.mock("./StoreFooter", () => ({ StoreFooter: () => null }));
 vi.mock("./StorefrontThemeStyle", () => ({ StorefrontThemeStyle: () => null }));
-vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: { design: { bilingual: true } } }) }));
+const off = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: { featuresOff: off.list, design: { bilingual: true } } }) }));
 
 it("recovers a failed read, keeps the French topic and searches without leaking terms into links", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -52,4 +53,20 @@ it("recovers a failed read, keeps the French topic and searches without leaking 
     el.remove();
     vi.unstubAllGlobals();
   }
+});
+
+it("has no blog and no post while the control room has the blog off", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  off.list = ["blog"];
+  article.mockResolvedValue({ id: "a", title: "Summer", slug: "summer", body: "Text" });
+  load.mockResolvedValue([{ id: "a", title: "Summer", slug: "summer" }]);
+  for (const at of ["/journal", "/journal/summer"]) {
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    await act(async () => root.render(<MemoryRouter initialEntries={[at]}><Routes><Route path="/journal" element={<JournalPage />} /><Route path="/journal/:slug" element={<JournalPostPage />} /></Routes></MemoryRouter>));
+    expect(el.textContent, at).toBe("Missing");
+    act(() => root.unmount());
+  }
+  off.list = [];
+  vi.unstubAllGlobals();
 });

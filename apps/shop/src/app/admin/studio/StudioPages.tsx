@@ -46,7 +46,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -58,6 +58,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   onReorder?: (ordered: Page[]) => void;
   /** Opens this page's editor (set by Studio's Find anything); `nonce` re-triggers the same slug. */
   openSlug?: { slug: string; nonce: number } | null;
+  /** The platform's control room has the blog off: posts are kept, and not shown here or on the website. */
+  blogOff?: boolean;
   /** All pages › Add a page: opens the list of pages to start from. */
   newPageRequest?: number;
   /** Opens the finished pages (StudioAddPage.tsx). */
@@ -468,7 +470,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           </p>
         </div>
       ))}
-      <div role="region" className="space-y-2 border-t border-neutral-200 pt-3" aria-label="Blog posts" data-studio-blog>
+      {!blogOff && <div role="region" className="space-y-2 border-t border-neutral-200 pt-3" aria-label="Blog posts" data-studio-blog>
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-sm font-bold">Blog posts</p>
@@ -493,7 +495,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
