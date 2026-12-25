@@ -222,6 +222,32 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Books", cartPagePicksHeading: "On the same shelf", footerLinkShop: "All books", newsletterHeading: "A letter when a new book is out", newsletterText: "", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", notFoundTitle: "This page is missing", notFoundBody: "The link may be old, or the page may have moved.", notFoundShop: "See all books", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Books", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "On the same shelf", productDescriptionLabel: "", specDimensions: "Size", specDelivery: "Delivery", specDeliveryText: "Leaves in two working days.", specDeliveryLink: "More", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
   },
+  "starter-riso": {
+    words: {
+      about: page(p("Second Drum is two people, one printing machine and a lot of tins. The machine was made to print school newsletters. We bought it from a school."), p("It prints one ink at a time, so a picture in three colours goes through three times. We take a photo, turn it into dots, and split it into its inks. Then we find out if we were right."), p("Everything here was printed by us, in this room. We print a small run, and when it's gone we usually start on something else.")),
+      contact: page(p("Ask us about an order, a shop that would like to sell our prints, or something you'd like printed.")),
+      shipping: page(h2("How it's packed"), p("A4 prints, zines and cards go flat between two stiff boards. A3 prints and posters go in a tube."), h2("When it leaves"), p("Within two working days. We email you a tracking link."), h2("Cost"), p("Worked out at checkout from your address. Prints that go in the same tube share the postage."), h2("If it arrives bent"), p("Send us a photo within 14 days and we post another one. Keep the bent one."), h2("Changed your mind"), p("Send it back unframed within 30 days and we refund it."), h2("Will the ink rub off?"), p("A little, if you try. It's the kind of ink newspapers use, so handle it by the edges and frame it behind glass.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/second-drum/printer.webp", alt: "The printer at the press, in a striped jumper and a blue apron", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Ask us about an order, a shop that would like to sell our prints, or something you'd like printed.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoInside: true, photoSide: "left", titleOverride: "Two people and a loud machine", showTitle: true, showBody: true, imageUrl: "/starters/second-drum/printer.webp", imageUrl__focalX: 50, imageUrl__focalY: 20, imageAlt: "The printer at the press, in a striped jumper and a blue apron" } },
+        { type: "MulticolumnSection", settings: { cardStyle: "plain", photoShape: "4:5", textTransform: "uppercase", phoneColumns: "1", headingSize: 56, mobileHeadingSize: 36, title: "How we print", subtitle: "", columns: 3, align: "left", items: [
+          { title: "Dots", body: "A photo becomes thousands of dots. Big ones make the dark parts, small ones the light.", imageUrl: "/starters/second-drum/dog2.webp", imageAlt: "A dog's eye close up, made of blue dots" },
+          { title: "Ink", body: "Each colour is its own tin and its own trip through the machine. We have nine.", imageUrl: "/starters/second-drum/shelves.webp", imageAlt: "Tins of ink and a row of red rollers on a studio wall" },
+          { title: "Overlap", body: "Where two inks cross you get a third for free. Pink and blue make this purple.", imageUrl: "/starters/second-drum/okay2.webp", imageAlt: "Pink and blue dots crossing to make purple" } ] } },
+        plainRow("Printed this month", "Shop all", "/collections/all", { gridStyle: "", textTransform: "uppercase", headingSize: 56, mobileHeadingSize: 36, productSource: "manual", productSort: "picked", manualSlugs: "good-dog, heron, birds-mostly, a-ok", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", photoInside: true, photoSide: "left", title: "Contact", subtitle: "Ask us about an order, a shop that would like to sell our prints, or something you'd like printed.", buttonLabel: "Send message", nameLabel: "Name", showPhone: false, showSubject: false, note: "hello@seconddrum.example", imageUrl: "/starters/second-drum/portrait.webp", imageUrl__focalX: 50, imageUrl__focalY: 20, imageAlt: "The printer in a striped jumper and a blue apron, facing the camera" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "story", titleBeside: true, bodyRows: "side", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", footerLinkShop: "Everything", navShopLabel: "Shop", newsletterHeading: "Hear when the ink is dry", newsletterText: "One email a month, with the new sheets in it.", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", notFoundTitle: "Nothing printed here", notFoundBody: "The link may be old, or the page may have moved.", notFoundShop: "See everything", cartCheckoutButton: "Check out", cartTitle: "Bag", cartPagePicksHeading: "Room for one more", relatedHeading: "Hang it next to", specDimensions: "Size", trackTitle: "Track your order" },
+  },
   "starter-denim": {
     words: {
       about: page(p("Garrick began with one pair of jeans that wouldn't stay mended. We unpicked them, saw where they had been skimped, and made a better pair."), p("We still work that way. Each batch is about sixty pairs. We cut on Monday, sew through the week, and post them the week after."), p("What's left on the floor goes into the jackets.")),

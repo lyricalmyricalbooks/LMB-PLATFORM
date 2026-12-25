@@ -109,7 +109,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], whenOn: "showCatalogControls", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: ["link", "only"] }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: ["link", "only", "off"] }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
   { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
@@ -138,7 +138,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
  * Starters whose every screen the full check walks on each pull request (the playbook's stage 6). A starter joins once
  * its screens are drawn and built; the rest are walked only when asked (`SCREENS=all`), as a report.
  */
-export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks"];
+export const FULLY_CHECKED_STARTERS: string[] = ["starter-riso", "starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks"];
 
 /**
  * Screens every starter walks on each pull request, fully checked or not (sizes and colours plan step 10: choosing a

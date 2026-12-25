@@ -17,7 +17,7 @@ describe("each starter's own pages", () => {
       for (const pageId of look.content.starterPages) {
         const words = set.words[pageId as "about"];
         // The approved About pages of Homeware, Denim and Photo books (24 and 25 December 2026) are a few short paragraphs under one large title; the others need headings.
-        expect(words, `${id} ${pageId}`).toMatch(["starter-homeware", "starter-denim", "starter-photobooks"].includes(id) ? /<p>/ : /<h2>/);
+        expect(words, `${id} ${pageId}`).toMatch(["starter-homeware", "starter-denim", "starter-photobooks", "starter-riso"].includes(id) ? /<p>/ : /<h2>/);
         expect(words).not.toMatch(/\[|\]|@|review|★|Example/i);
       }
     });
@@ -33,7 +33,7 @@ describe("each starter's own pages", () => {
       // The shared About is the page words then a photo beside the story; a starter with its own About page (Larder's
       // bakery page) keeps the words and at least one part with photos, in its own order.
       const about = sections["page:about"].map((s) => s.type);
-      if (look.content.sections?.["page:about"]) expect(about.includes("PageContentSection") && about.some((t) => ["ImageWithTextSection", "CollectionListSection", "ImageCollageSection"].includes(t))).toBe(true);
+      if (look.content.sections?.["page:about"]) expect(about.includes("PageContentSection") && about.some((t) => ["ImageWithTextSection", "CollectionListSection", "ImageCollageSection", "MulticolumnSection"].includes(t))).toBe(true);
       else expect(about).toEqual(["PageContentSection", "ImageWithTextSection"]);
       expect(sections["page:contact"].map((s) => s.type)).toContain("ContactFormSection");
       expect(existsSync(`public${set.about.photo}`), set.about.photo).toBe(true);

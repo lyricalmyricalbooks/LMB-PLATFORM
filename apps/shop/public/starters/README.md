@@ -81,6 +81,11 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
   Both folders: people and things are cut out and set on a coloured tile (mint, apricot, sky, lilac), and a maker's name, a tag and a sign were taken
   out. The part around the tile is see-through (WebP), so the page colour shows in every colour of the website (`photosNoBackdrop`).
 
+- `second-drum/` (added 25 December 2026): every print, poster, zine and card is our own artwork, a photograph split into two or three inks and
+  printed as dots by a script, then set on a coloured sheet. Photographs used: snapper 31024081; cactus 17879990; heron 20211797; orange 7214589;
+  berry 10150447; dog and opening 30881136; mother 29240776; loose 9017575; ways and crossing 5641953; lemon 8647195, 34105481, 12515931; birds
+  12634713, 9028203, 20211797; swim 5641954; okay 9486676; pack also 7214898, 11317179. The studio (one shoot): press-print 5641933; printer
+  5641936; shelves 5641956; portrait 5641957.
 - `drawings/`: drawings any shop may use (Style › Your drawing). `branch.svg` is a print traced from the leaves in `tilbrook/hero.jpg`.
   `darn.svg` (a darned patch), `rising-sun.svg`, `half-disc.svg` and `coin.svg` (half a coin, for the sample shop Halfpenny Books only) are our own.
 

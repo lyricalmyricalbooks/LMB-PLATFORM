@@ -2228,6 +2228,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "still", label: "Hold still (spread the lines across one row)", kind: "toggle", defaultValue: false },
     { key: "speed", label: "Scroll duration", kind: "range", min: 5, max: 120, step: 1, suffix: "s" },
     { key: "fontSize", label: "Font size", kind: "range", min: 10, max: 120, step: 1, suffix: "px" },
+    { key: "headingLetters", label: "Use your heading font", kind: "toggle", defaultValue: false },
     { key: "bold", label: "Bold", kind: "toggle", defaultValue: true },
     { key: "fontWeight", label: "Font weight override", kind: "number", min: 100, max: 900, step: 100 },
     { key: "letterSpacing", label: "Letter spacing (em)", kind: "number", min: 0, max: 0.5, step: 0.02 },

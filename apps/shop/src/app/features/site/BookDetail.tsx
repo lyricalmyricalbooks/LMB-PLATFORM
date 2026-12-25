@@ -432,7 +432,7 @@ export default function BookDetail() {
   const infoColumnRef     = useRef<HTMLDivElement | null>(null);
   const stickyPhotos      = useStickyPhotos(photoColumnRef, infoColumnRef, (STICKY_PHOTO_LAYOUTS as readonly string[]).includes(productPageLayout(tokenSource)));
   const bodyFontName      = tokenSource.font || tokenSource.bodyFont || "Inter";
-  const pageFontNames     = Array.from(new Set([headingFontName, bodyFontName, ...productPageFontNames(tokenSource)].filter(Boolean).map(String)));
+  const pageFontNames     = Array.from(new Set([headingFontName, bodyFontName, tokenSource.navFont, tokenSource.wordmarkFont, ...productPageFontNames(tokenSource)].filter(Boolean).map(String)));
   const titleAutoSize     = productTitleSize === "medium" ? "clamp(28px, 3.4vw, 44px)" : productTitleSize === "xlarge" ? "clamp(40px, 6vw, 84px)" : undefined;
 
   const css = `
@@ -455,6 +455,7 @@ export default function BookDetail() {
       --heading-font: ${headingFontName ? `'${String(headingFontName).replace(/['"\\;{}<>]/g, "")}', Impact, sans-serif` : "inherit"};
     }
     [data-fm-store] :where(h1,h2,h3,h4,h5,h6){font-family:var(--heading-font);}
+    ${tokenSource.navFont ? `[data-fm-store] header[data-section="navigation"]{font-family:'${String(tokenSource.navFont).replace(/['"\\;{}<>]/g, "")}',sans-serif;}` : ""}
     [data-fm-store] .custom-btn {
       background-color: var(--btn-bg) !important;
       color: var(--btn-text) !important;
@@ -2185,7 +2186,7 @@ export default function BookDetail() {
                 <h2
                   className={relatedAsHeading ? "fm-related-title" : "text-[10px] font-black tracking-[0.5em] text-white/30 uppercase"}
                   style={relatedAsHeading
-                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: Number(tokenSource.relatedHeadingSize) > 0 ? "var(--related-head)" : pageGridOn(tokenSource) ? "clamp(30px, 2.8vw, 40px)" : "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
+                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: Number(tokenSource.relatedHeadingSize) > 0 ? "var(--related-head)" : pageGridOn(tokenSource) ? "clamp(30px, 2.8vw, 40px)" : "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: tokenSource.themeStyle === "riso" && tokenSource.risoUppercaseHeadings !== false ? "uppercase" : "none", color: "var(--text-color)" }
                     : { fontFamily: "var(--body-font)" }}
                 >
                   {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}

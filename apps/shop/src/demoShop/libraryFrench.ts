@@ -11,6 +11,7 @@ export const LIBRARY_FRENCH: Record<string, { bestFor: string[]; strengths: [str
   "starter-workshop": { bestFor: ["Cours et ateliers", "Studios d’artisanat", "Des cours et une petite boutique"], strengths: ["Les cours en grandes photos, avec les prix", "Ce qui est compris, dit une fois en grand", "Des articles à acheter sous les cours"] },
   "starter-expedition": { bestFor: ["Plein air et camping", "Équipement de sport", "Une grande gamme"], strengths: ["Vos catégories en très grandes lettres", "Une photo où l’on peut acheter", "Réparations et questions expliquées"] },
   "starter-ritual": { bestFor: ["Maquillage", "Beauté et soins de la peau", "Produits colorés"], strengths: ["Un mur de photos et de couleurs en ouverture", "Un point sur la photo pour voir le produit", "Teintes, recharges et retours expliqués"] },
+  "starter-riso": { bestFor: ["Tirages, affiches et fanzines", "Petites marques audacieuses", "Boutiques de musique, de planche et d’art"], strengths: ["Un titre fort sur une image pleine largeur", "Des produits encadrés, avec une ombre vive et nette", "Votre nom en très grandes lettres au pied de la page"] },
   "starter-photobooks": { bestFor: ["Livres, fanzines et tirages", "Petites maisons d'édition", "Boutiques qui montrent l'œuvre elle-même"], strengths: ["Chaque produit à sa vraie taille, à côté des autres", "Les éditions en rangées, chacune avec son prix", "Votre emblème dans un pied de page d'une seule couleur vive"] },
   "starter-denim": { bestFor: ["Jeans et vêtements de travail", "Vêtements en petites séries", "Boutiques avec de belles photos"], strengths: ["Une grande photo qui remplit le premier écran", "Les vêtements portés, quatre par rangée", "Une photo de votre tissu derrière le pied de page"] },
   "starter-homeware": { bestFor: ["Vaisselle et maison", "Petites gammes", "Boutiques avec de belles photos"], strengths: ["Votre titre sur le côté vide d’une photo", "Une photo de votre étagère à côté des prix", "De grandes photos à côté du bouton d’achat"] },
@@ -24,5 +25,5 @@ export const COLOUR_FRENCH: Record<string, string> = {
   Turquoise: "Turquoise", Pink: "Rose", Dark: "Sombre", Orange: "Orange", Blue: "Bleu", Navy: "Marine", Red: "Rouge", Amber: "Ambre", Black: "Noir",
   White: "Blanc", Grey: "Gris", Moss: "Mousse", Brick: "Brique", Olive: "Olive", Yellow: "Jaune", Green: "Vert", Coral: "Corail", Blackboard: "Ardoise",
   "Red clay": "Argile rouge", Charcoal: "Anthracite", Rust: "Rouille", "Green and yellow": "Vert et jaune", "White and yellow": "Blanc et jaune",
-  "Black and orange": "Noir et orange", "Navy and sky": "Marine et ciel", Mint: "Menthe", Blush: "Rose pâle", Taupe: "Taupe", Lilac: "Lilas", Wine: "Bordeaux", Indigo: "Indigo", Brown: "Brun",
+  "Black and orange": "Noir et orange", "Navy and sky": "Marine et ciel", Mint: "Menthe", Cream: "Crème", Blush: "Rose pâle", Taupe: "Taupe", Lilac: "Lilas", Wine: "Bordeaux", Indigo: "Indigo", Brown: "Brun",
 };

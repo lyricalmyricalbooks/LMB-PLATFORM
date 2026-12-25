@@ -390,6 +390,8 @@ ${RISO_TEXT_FLOOR}
   border-radius:var(--rp-card-radius);
   box-shadow:var(--rp-shadow-x) var(--rp-shadow-x) 0 var(--rp-shadow-color);
 }
+[data-fm-store]{font-synthesis-weight:none;}
+[data-fm-store][data-fm-store] .fm-half-title{text-transform:var(--rp-heading-transform,uppercase);}
 [data-fm-store] .custom-btn,[data-fm-store] button.custom-btn{
   border:var(--rp-outline-w) solid var(--rp-outline);border-radius:0;box-shadow:2px 2px 0 var(--rp-shadow-color);
   text-transform:uppercase;letter-spacing:.09em;font-weight:800;

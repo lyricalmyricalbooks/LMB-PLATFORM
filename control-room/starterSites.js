@@ -49,12 +49,13 @@ export const STARTERS = Object.freeze([
   { id: "starter-homeware", name: "Homeware", version: 1, styles: [{ id: "wine", name: "Wine" }, { id: "olive", name: "Olive" }, { id: "harbour", name: "Blue" }, { id: "night", name: "Dark" }] },
   { id: "starter-denim", name: "Denim", version: 1, styles: [{ id: "indigo", name: "Indigo" }, { id: "leather", name: "Brown" }, { id: "forest", name: "Green" }, { id: "black", name: "Black" }] },
   { id: "starter-photobooks", name: "Photo books", version: 1, styles: [{ id: "orange", name: "Orange" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "black", name: "Black" }] },
+  { id: "starter-riso", name: "Riso Press", version: 1, styles: [{ id: "black", name: "Black" }, { id: "cream", name: "Cream" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }] },
 ]);
 /**
  * New starters wait for the owner's yes: with no saved record they show as
  * "waiting" here and shops don't offer them (the shop's lookGallery.ts AWAITING_YES mirrors this list).
  */
-export const AWAITING_YES = Object.freeze(["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks"]);
+export const AWAITING_YES = Object.freeze(["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware", "starter-denim", "starter-photobooks", "starter-riso"]);
 /** Every style that can be hidden (all but each starter's own), as `starter/style`. */
 const HIDEABLE_STYLES = STARTERS.flatMap((s) => s.styles.slice(1).map((x) => `${s.id}/${x.id}`));
 const styleList = (value) => [...new Set((Array.isArray(value) ? value : []).filter((id) => HIDEABLE_STYLES.includes(id)))];
