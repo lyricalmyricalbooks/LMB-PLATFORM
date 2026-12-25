@@ -123,6 +123,8 @@ export default defineConfig(({ command }) => ({
   },
   assetsInclude: ['**/*.svg', '**/*.csv'],
   test: {
+    // Closes whatever page a test file leaves open.
+    setupFiles: ["./scripts/testSetup.ts"],
     // Vitest 5 caches transformed files on disk by default, and the cache doesn't notice a new file joining an
     // import.meta.glob (e.g. a new release note in admin/updates), so tests would read a stale list.
     fsModuleCache: false,

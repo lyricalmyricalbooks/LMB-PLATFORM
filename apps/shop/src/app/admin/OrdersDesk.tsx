@@ -13,7 +13,7 @@ import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./ordersStore";
 import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
-import { NEEDS_ME_QUEUES, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
+import { guideMarks, NEEDS_ME_QUEUES, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
 import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printPackingBatch, type SlipShop } from "./orderPrint";
@@ -342,7 +342,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               const meta = [o.orderId || o.id, itemCount(o), when].filter(Boolean).join(" · ");
               return (
                 <li key={o.id}>
-                  <button type="button" className={`od-sheet-row${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openOnPhone(o.id)}
+                  <button type="button" {...guideMarks(o)} className={`od-sheet-row${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openOnPhone(o.id)}
                     aria-label={`${o.customer?.name || "No name"}, order ${o.orderId || o.id}, ${m.text}, ${badgeText(badge.text)}`}>
                     <Photo src={cover} name={String(o.items?.[0]?.title || "")} size={52} />
                     <span className="od-sheet-body">
@@ -524,7 +524,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                   const refund = refundState(o);
                   const todo = rowAct(o);
                   return (
-                    <tr key={o.id} data-open="" onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
+                    <tr key={o.id} {...guideMarks(o)} data-open="" onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
                       <td className="od-photo-col"><PhotoStack items={photosOf(o)} /></td>
                       <td><button type="button" className="rp-row-name" aria-label={`Open order ${o.orderId || o.id}, ${o.customer?.name || o.customer?.email || "no name"}`} onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.customer?.name || o.customer?.email || "No name"}</button>

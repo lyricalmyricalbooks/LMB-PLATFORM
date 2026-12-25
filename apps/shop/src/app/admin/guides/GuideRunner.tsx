@@ -127,11 +127,11 @@ export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
         </div>
         <div aria-live="polite">
           <h2>{w(stop.title)}</h2>
-          <p>{!spot && lost ? "This isn't on the page you're on. Start again and we'll take you there." : w(stop.text)}</p>
+          <p>{!spot && lost ? stop.none ? w(stop.none) : "This isn't on the page you're on. Start again and we'll take you there." : w(stop.text)}</p>
         </div>
         <div className="gd-foot">
           {at > 0 && !guide.stops[at - 1].press && <GhostButton onClick={() => setAt(at - 1)}>Back</GhostButton>}
-          {!spot && lost && <PrimaryButton onClick={() => { setAt(0); setLost(false); if (guide.page) onGo(guide.page); }}>Start again</PrimaryButton>}
+          {!spot && lost && !stop.none && <PrimaryButton onClick={() => { setAt(0); setLost(false); if (guide.page) onGo(guide.page); }}>Start again</PrimaryButton>}
           {spot && !stop.press && !stop.until && <PrimaryButton onClick={next}>{last ? "Done" : "Next"}</PrimaryButton>}
           {stop.press && spot && last && <PrimaryButton onClick={onDone}>Done</PrimaryButton>}
         </div>

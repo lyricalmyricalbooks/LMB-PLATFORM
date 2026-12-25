@@ -9,6 +9,7 @@ vi.mock("./stockroomWrite", () => ({
   describeResult: (r: { message?: string }) => ({ tone: "error", text: r.message || "Refused." }),
 }));
 import { stockroomWriteApi } from "./stockroomWrite";
+import { stockroomApi } from "./stockroomData";
 import { Till } from "./TillPage";
 import { addTillLine, cashKept, readTillDay, writeTillDay, keepTillDay, retryTillDays, cartLines, cashChange, findItems, initials, leftFor, newTillSale, readQueue, tillItems, totalsOf, uploadLine, waitingCopies, writeQueue } from "./till";
 import type { StockroomRecords } from "./stockroomData";
@@ -125,6 +126,17 @@ describe("the Till page", () => {
     await act(async () => { root.render(<Till records={records()} now={() => clock.t} />); });
     return host;
   }
+
+  it("drops the names of who sells when they arrive after the page is closed", async () => {
+    let answer!: (value: unknown) => void;
+    const setting = vi.spyOn(stockroomApi, "setting").mockReturnValue(new Promise((resolve) => { answer = resolve; }) as never);
+    await mount({ t: 0 });
+    await act(async () => { roots.splice(0).forEach((r) => r.unmount()); });
+    const kept = JSON.stringify({ ...localStorage });
+    await act(async () => { answer(["Robin"]); });
+    expect(JSON.stringify({ ...localStorage })).toBe(kept);
+    setting.mockRestore();
+  });
 
   it("rings up a sale, waits out the undo, then stores each line", async () => {
     const clock = { t: new Date(2026, 10, 11, 14).getTime() };

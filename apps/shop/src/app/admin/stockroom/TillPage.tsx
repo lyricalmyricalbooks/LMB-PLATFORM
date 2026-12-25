@@ -134,7 +134,11 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   const [whoOpen, setWhoOpen] = useState(false);
   const setSeller = (name: string) => { setSellerState(name); keepSeller(name); };
   const namesChanged = (value: unknown) => { const names = cleanSellers(value); setSellers(names); keepSellers(names); };
-  useEffect(() => { stockroomApi.setting(PEOPLE_SETTING).then(namesChanged, () => { /* the names kept on this device stand */ }); }, []);
+  useEffect(() => {
+    let open = true; // an answer that lands after the page is closed is dropped
+    stockroomApi.setting(PEOPLE_SETTING).then((value) => { if (open) namesChanged(value); }, () => { /* the names kept on this device stand */ });
+    return () => { open = false; };
+  }, []);
   const selling = sellers.includes(seller) ? seller : "";
 
   /** What the server still has to hear about, kept on the device; in memory while the browser refuses to store it. */
