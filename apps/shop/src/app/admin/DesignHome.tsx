@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CircleHelp, FileText, Home, Mail, Newspaper, ShieldCheck, Truck, Users, type LucideIcon } from "lucide-react";
 import { adminApi } from "./api";
-import { openWorkspace, publishDesign, type Workspace } from "./themeStore";
+import { fetchDesignerSoon } from "./studio/fetchDesigner";
+import { openWorkspace, openWorkspaceSoon, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
 import { normalizeDesign } from "./studio/studioModel";
 import { liveLookName, pageRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
@@ -85,9 +86,10 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
 
   const known = !!books && !!pageList;
   // The designer is large: its files are fetched while the owner looks at this page, so the button opens it at once.
+  const soon = () => { fetchDesignerSoon(); openWorkspaceSoon(now); };
   useEffect(() => {
     if (!known || (navigator as any).connection?.saveData) return;
-    const timer = setTimeout(() => { void import("./studio/StudioWorkspace").catch(() => { /* fetched again when it is opened */ }); }, 1500);
+    const timer = setTimeout(fetchDesignerSoon, 1500);
     return () => clearTimeout(timer);
   }, [known]);
 
@@ -169,7 +171,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       {confirmNode}
       {/* A website's own page takes the whole of this one while it is open. */}
       {!looking && <>
-        <PageActions><PrimaryButton onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
+        <PageActions><PrimaryButton onPointerEnter={soon} onPointerDown={soon} onFocus={soon} onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
         <section className="rp-site-live" aria-label="Your website" data-testid="your-website">
           <div className="rp-site-stage">
             <ShopPicture className="rp-site-desk" width={1280} state={liveState} name="Your shop" onDrawn={() => setLiveDrawn(true)} />

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { fetchDesignerSoon } from "./studio/fetchDesigner";
 import { AdminBootScreen, AdminOpenFailed } from "./AdminBootScreen";
 
 // The /admin route. This small file arrives first and shows the Colophon loading screen while the admin itself
@@ -7,6 +8,9 @@ import { AdminBootScreen, AdminOpenFailed } from "./AdminBootScreen";
 const Dashboard = lazy(() => import("./Dashboard")
   .then(m => ({ default: m.Dashboard }))
   .catch(() => ({ default: AdminOpenFailed })));
+
+// A link, a bookmark or a reload that opens the designer: its code comes in beside the admin's own.
+if (/^#designer\b/.test(window.location.hash)) fetchDesignerSoon();
 
 export default function AdminOpening() {
   return <Suspense fallback={<AdminBootScreen />}><Dashboard /></Suspense>;

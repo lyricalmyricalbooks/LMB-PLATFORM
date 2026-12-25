@@ -81,6 +81,8 @@ async function readSavedThemes(): Promise<any[]> {
 async function openFirestore(settings: any): Promise<Workspace> {
   const olderDraft = settings?.draftDesign ?? settings?.design ?? {};
   const olderThemes = Array.isArray(settings?.savedThemes) ? settings.savedThemes : [];
+  // Both are asked for at once: the designer opens a trip to the database sooner.
+  let themes = readSavedThemes().catch(() => olderThemes);
   try {
     let snap: any = await getDoc(WORKSPACE());
     if (!snap.exists()) {
@@ -92,11 +94,12 @@ async function openFirestore(settings: any): Promise<Workspace> {
         const batch = writeBatch(firestore);
         for (const theme of olderThemes) if (theme?.id) batch.set(doc(db, "savedThemes", String(theme.id)), clone(theme));
         await batch.commit();
+        themes = readSavedThemes().catch(() => olderThemes);
       }
       snap = await getDoc(WORKSPACE());
     }
     const data: any = snap.data() || {};
-    let savedThemes = await readSavedThemes().catch(() => olderThemes);
+    let savedThemes = await themes;
     // Remove the public copies only once the private ones hold the same content.
     const copiedThemes = olderThemes.every((t: any) => savedThemes.some((s: any) => s.id === t.id));
     if ((settings?.draftDesign !== undefined || olderThemes.length) && sameDesign(data.draft, olderDraft) && copiedThemes) {
@@ -186,6 +189,27 @@ export function setThemeBackend(next: ThemeBackend): () => void {
 /** Open Studio's working copy (draft, revision, My themes). */
 export function openWorkspace(settings: any): Promise<Workspace> { return backend.open(settings); }
 
+/** How long a draft read a moment early may still be used. Anything another device saves meanwhile arrives by `watchWorkspace`. */
+const EARLY_MS = 3000;
+let asked: { at: number; draft: Promise<Workspace> } | null = null;
+/** The owner's pointer is on "Open designer": read the draft now, for the designer that opens next. */
+export function openWorkspaceSoon(settings: any) {
+  if (asked && Date.now() - asked.at < EARLY_MS) return;
+  const mine = asked = { at: Date.now(), draft: backend.open(settings) };
+  mine.draft.catch(() => { if (asked === mine) asked = null; });
+}
+/** What the designer itself opens with: the early read when there is a fresh one, once. Everything else reads anew. */
+export function openWorkspaceForDesigner(settings: any): Promise<Workspace> {
+  const early = asked;
+  asked = null;
+  return early && Date.now() - early.at < EARLY_MS ? early.draft : openWorkspace(settings);
+}
+/** A save from this tab makes a draft read before or during it out of date. */
+async function saving<T>(write: () => Promise<T>): Promise<T> {
+  asked = null;
+  try { return await write(); } finally { asked = null; }
+}
+
 /**
  * Follow the working copy while Studio is open, so a save from another tab or device shows up at once
  * instead of only as a conflict on the next save. Backends without live updates return a no-op.
@@ -196,27 +220,27 @@ export function watchWorkspace(onChange: (remote: RemoteWorkspace) => void, onEr
 
 /** Save draft. Returns the new revision. Throws ThemeConflictError when another tab saved first. */
 export async function saveDraft(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
-  return backend.write(expectedRev, upgradeDesign(clone(design)));
+  return saving(() => backend.write(expectedRev, upgradeDesign(clone(design))));
 }
 
 /** Publish: the live design and the draft change together in one transaction. */
 export async function publishDesign(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
   const snapshot = upgradeDesign(clone(design));
-  const rev = await backend.write(expectedRev, snapshot, snapshot);
+  const rev = await saving(() => backend.write(expectedRev, snapshot, snapshot));
   await auditLog.record("settings", "Published the website design").catch(() => {});
   return rev;
 }
 
 /** Discard draft: the working copy goes back to the published design. */
 export async function discardDraft(_ws: Workspace, published: any, expectedRev: number): Promise<number> {
-  const rev = await backend.write(expectedRev, upgradeDesign(clone(published)));
+  const rev = await saving(() => backend.write(expectedRev, upgradeDesign(clone(published))));
   await auditLog.record("settings", "Discarded unpublished theme changes").catch(() => {});
   return rev;
 }
 
 /** Store My themes. Only themes that changed are written; removed ones are deleted. */
 export function saveSavedThemes(_ws: Workspace, previous: any[], next: any[]): Promise<void> {
-  return backend.saveThemes(previous, next);
+  return saving(() => backend.saveThemes(previous, next));
 }
 
 /**
@@ -224,7 +248,7 @@ export function saveSavedThemes(_ws: Workspace, previous: any[], next: any[]): P
  * the under-construction wall). Keeps the draft in step and bumps the revision, so an open Studio
  * follows it (live sync) instead of later saving or publishing its older copy over the new value.
  */
-export function draftFieldUpdate(fields: Record<string, any>) { return backend.fieldUpdate(fields); }
+export function draftFieldUpdate(fields: Record<string, any>) { return saving(() => backend.fieldUpdate(fields)); }
 
 /** Read the current draft value of one field (for transactions that append to it). */
 export function readDraftField(key: string, _settingsData?: any): Promise<any> { return backend.readField(key); }

@@ -34,3 +34,13 @@ it("maps navigation and composition gaps to real CSS properties",()=>{
  expect(property("gridGap",{getAttribute:()=>"gap"})).toBe("gap");
  expect(property("paddingLeft",{getAttribute:()=>null})).toBe("padding-left");
 });
+
+it("tidies each of the shop's wordings once, however many words the pointer passes over", () => {
+  const norm = PREVIEW_BRIDGE_SOURCE.match(/function norm\(t\)\{[^}]*\}/)![0];
+  const reads = PREVIEW_BRIDGE_SOURCE.match(/var tidy=new WeakMap\(\);\n.*/)![0];
+  const same = new Function(`${norm}\n${reads}\nreturn reads`)() as (item: { text: string }, words: string) => boolean;
+  let looked = 0;
+  const item = { get text() { looked++; return "  Add to\n Cart "; } };
+  expect(["add to cart", "sold out", "add to cart"].map(words => same(item, words))).toEqual([true, false, true]);
+  expect(looked).toBe(1);
+});
