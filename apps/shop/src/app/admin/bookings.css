@@ -619,7 +619,7 @@
 .rp .bkg-wgrid-tools > button:not(.bkg-waiting) { grid-area: list; margin: -8px -6px -8px 0; }
 .rp .bkg-wgrid-tools .bkg-waiting { grid-area: wait; justify-self: start; margin-top: 4px; padding: 2px 8px; font-size: 11px; }
 .rp .bkg-wgrid-head[data-today] .bkg-day-name { display: inline-flex; align-self: start; justify-self: start; padding: 0 8px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); }
-.rp .bkg-wgrid-head[data-closed] .bkg-day-name { color: var(--rp-text-muted); }
+.rp .bkg-wgrid-head[data-closed]:not([data-today]) .bkg-day-name { color: var(--rp-text-muted); }
 .rp .bkg-wgrid-col { position: relative; margin-top: 8px; border-radius: 14px; background: var(--rp-bg); cursor: copy;
   background-image: repeating-linear-gradient(to bottom, var(--rp-divider) 0 1px, transparent 1px calc(var(--bkg-min) * 60)); }
 .rp .bkg-wgrid-col[data-past] { opacity: 0.72; }

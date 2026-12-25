@@ -45,13 +45,14 @@ const LOW_LINE = (r: Low | undefined, onHand: number) => {
 };
 
 /** "50 Salt Letters" for one thing, "260 in all" for several. */
-export function waitingWords(o: SupplierOrder): string {
+export function waitingWords(o: SupplierOrder, w: (text: string) => string): string {
   const open = o.lines.filter((l) => left(l) > 0);
-  return open.length === 1 ? `${left(open[0])} ${open[0].title}` : `${open.reduce((n, l) => n + left(l), 0)} in all, ${open.length} titles`;
+  return open.length === 1 ? `${left(open[0])} ${open[0].title}` : `${open.reduce((n, l) => n + left(l), 0)} in all, ${open.length} ${w("book") === "book" ? "titles" : "products"}`;
 }
 
 /** The orders still on their way, oldest first: press one when its boxes arrive. */
 export function OnTheWayTile({ desk, photoOf, onOpen }: { desk: SupplierDesk; photoOf: PhotoFinder; onOpen: (o: SupplierOrder) => void }) {
+  const w = useShopWords();
   const open = openOrders(desk);
   const today = dayOf(Date.now());
   const shown = open.slice(0, 3);
@@ -61,7 +62,7 @@ export function OnTheWayTile({ desk, photoOf, onOpen }: { desk: SupplierDesk; ph
         {shown.map((o) => {
           const first = o.lines.find((l) => left(l) > 0) || o.lines[0];
           const late = !!o.dueBy && o.dueBy < today;
-          return <TileRow key={o.id} media={<Photo src={photoOf(first)} name={first.title} size={48} />} name={waitingWords(o)} warn={late}
+          return <TileRow key={o.id} media={<Photo src={photoOf(first)} name={first.title} size={48} />} name={waitingWords(o, w)} warn={late}
             note={`From ${o.supplier}${o.dueBy ? `, ${late ? "was due" : "due"} ${fmtD(o.dueBy)}` : ""}`} onOpen={() => onOpen(o)} />;
         })}
       </TileList>
@@ -281,7 +282,7 @@ export function OrderArrived({ order: opened, records, photoOf, onDesk, onStock,
       {shelved ? (
         <BoardTile title={`Order ${order.number}`} tone="mint">
           <p className="rp-btile-big">{shelved.total} <small>{w("copies")} added to your count</small></p>
-          {order.status === "sent" && <p className="rp-btile-line">{waitingWords(order)} still to come.</p>}
+          {order.status === "sent" && <p className="rp-btile-line">{waitingWords(order, w)} still to come.</p>}
           {billed && <p className="rp-btile-line">Their bill is in Bills to pay.</p>}
         </BoardTile>
       ) : (<div className="so-two">
@@ -359,6 +360,7 @@ function BillDialog({ order, lines, onClose, onSaved }: { order: SupplierOrder; 
 /** Every order so far, newest first. */
 export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk: SupplierDesk; records: StockroomRecords | null; onArrived: (o: SupplierOrder) => void; onAgain: (o: SupplierOrder) => void; onBack: () => void }) {
   const settings = cleanInvoiceSettings(records?.invoiceSettings, shopProfile.name || "");
+  const w = useShopWords();
   const said = (o: SupplierOrder) => (o.status === "cancelled" ? "Cancelled" : o.status === "arrived" ? `Arrived ${fmtD(dayOf(o.closedAt || o.sentAt))}` : o.deliveries.length ? "Some arrived" : "On the way");
   const coming = desk.orders.filter((o) => o.status === "sent");
   return (
@@ -367,7 +369,7 @@ export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk
       {desk.orders.length > 0 && <Board label="Your orders at a glance">
         <BoardTile title="On the way" media={<TileArt name="truck" />} tone={coming.length ? "sky" : undefined}>
           <p className="rp-btile-big">{coming.length} <small>{coming.length === 1 ? "order" : "orders"}</small></p>
-          <p className="rp-btile-line">{coming[0] ? `${waitingWords(coming[0])} from ${coming[0].supplier}` : "Nothing is on its way."}</p>
+          <p className="rp-btile-line">{coming[0] ? `${waitingWords(coming[0], w)} from ${coming[0].supplier}` : "Nothing is on its way."}</p>
           {coming[0] && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onArrived(coming[0])}>It arrived</SecondaryButton></div>}
         </BoardTile>
         <BoardTile title="Arrived" art="parcel" tone="mint" phone>

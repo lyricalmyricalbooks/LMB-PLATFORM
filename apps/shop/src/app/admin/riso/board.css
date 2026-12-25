@@ -127,7 +127,7 @@
 
 .rp-rankbars { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
 .rp-rankbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; font-size: 13.5px; line-height: 1.3; }
-.rp-rankbars-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-rankbars-name { font-weight: 600; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rp-rankbars-text { font-variant-numeric: tabular-nums; }
 .rp-rankbars i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--rp-chart); }
 

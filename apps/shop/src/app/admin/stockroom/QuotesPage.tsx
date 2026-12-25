@@ -187,7 +187,7 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
                 <tr key={r.id} data-open="" onClick={() => view(r)}>
                   <td className="sb-pic"><Initials name={r.billedTo} /></td>
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open ${r.num || "quote"} for ${r.billedTo}`}>{r.billedTo}</button>
-                    <span className="rp-row-sub">{r.num || "Quote"}{r.person && <span className="rp-wide-only">, not a stockist</span>}</span></td>
+                    <span className="rp-row-sub">{r.num || "Quote"}{!r.person && <span className="rp-wide-only">, stockist</span>}</span></td>
                   <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
                   <td className="rp-wide">{badge(r)}{(r.status === "sent" || r.status === "expired") && r.validUntil && <span className="rp-row-sub">{r.status === "sent" ? "Good until" : "Ran out"} {fmtD(r.validUntil)}</span>}</td>
                   <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{STATUS[r.status].word}</span></span></td>
