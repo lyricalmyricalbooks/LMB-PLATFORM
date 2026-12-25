@@ -1132,7 +1132,7 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
 installBank();
 
 // --- Stockroom money pages (Tax centre, Expenses, Ask about your sales): sample records, only for those pages ---
-if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|artists)/.test(window.location.search) && !EMPTY_STOCKROOM) {
+if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|artists|bkreports)/.test(window.location.search) && !EMPTY_STOCKROOM) {
   stockroomApi.load = async (): Promise<StockroomRecords> => ({
     books: [
       { id: "salt-hours", title: "Salt Hours", author: "Ada Example", currency: "CA$", maxPrint: 200, threshold: 10, listPrice: 20, productionCost: 0, profitTiers: [{ revenueUpTo: null, artistPct: 50 }] },
@@ -2137,7 +2137,7 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const state = new URLSearchParams(location.search).get("approval");
   if (state) {
     const wine: any = { id: "wine", slug: "house-red", title: "House Red", kind: "other", typeId: "alcohol", retailPrice: 24, status: "draft",
-      trackInventory: true, stockLevel: 12, categories: ["Wine"], photos: (A11Y_BOOKS[0] as any).photos, description: "<p>A light red.</p>" };
+      trackInventory: true, stockLevel: 12, categories: ["Wine"], photos: (A11Y_BOOKS[0] as any).photos, description: "A light red." };
     const products = [wine, ...A11Y_BOOKS.map((b: any) => ({ ...b, kind: "other" }))];
     const api = adminApi as any;
     api.getFirstWeek = async () => ({ publishes: "food", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
@@ -2163,7 +2163,7 @@ if (new URLSearchParams(location.search).get("variants")) {
   const stockOf: Record<string, number> = { "S/Black": 6, "S/Natural": 0, "M/Black": 12, "M/Natural": 3, "L/Black": 8, "L/Natural": 5 };
   const tee: any = {
     id: "tee", slug: "studio-tee", title: "Studio Tee", kind: "clothing", authorName: "Ada Example", retailPrice: 32, status: "published",
-    trackInventory: true, sku: "TEE", categories: ["Clothing"], photos: (A11Y_BOOKS[0] as any).photos, description: "<p>Heavy cotton.</p>",
+    trackInventory: true, sku: "TEE", categories: ["Clothing"], photos: (A11Y_BOOKS[0] as any).photos, description: "Heavy cotton.",
     options: [{ name: "Size", values: sizes }, { name: "Colour", values: colours }],
     variants: sizes.flatMap((size) => colours.map((colour) => {
       const stock = stockOf[`${size}/${colour}`];
