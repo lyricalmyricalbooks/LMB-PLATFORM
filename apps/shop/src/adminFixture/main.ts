@@ -480,7 +480,7 @@ const writeSent = new Map<string, number>();
     if (op === "orders") return { orders: guests.filter((g) => g.eventId === body.eventId) };
     if (op === "writeGuests") {
       const all = guests.filter((g) => g.eventId === body.eventId && (!body.orderIds || (body.orderIds as string[]).includes(g.id)));
-      return writeSome(body, all.length, () => all.forEach((g) => { g.notes = [...(g.notes || []), { id: String(body.messageId), at: new Date().toISOString(), subject: String(body.subject) }]; }));
+      return writeSome(body, all.length, () => all.forEach((g) => { g.notes = [...(g.notes || []).filter((n) => n.id !== body.messageId), { id: String(body.messageId), at: new Date().toISOString(), subject: String(body.subject) }]; }));
     }
     if (op === "moveOrder") {
       const order = guests.find((g) => g.id === body.orderId);
