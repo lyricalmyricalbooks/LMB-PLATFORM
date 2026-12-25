@@ -4,6 +4,7 @@ import { queueOf, terminal, preorderShipDate, disputeOpen, addressIssues, addres
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { isArchived, orderTime } from "./orderListHelpers";
 import { providerName } from "./providerWords";
+import { soldOn } from "../../shared/marketplaceSale";
 
 export type DeskView = "needs" | "preorders" | "shipped" | "all";
 
@@ -22,6 +23,12 @@ export const awaitingWebhook = (o: any) =>
 
 /** The desk's queue: fulfillment.queueOf, except money waiting on the webhook needs a look too. */
 export const deskQueue = (o: any) => (awaitingWebhook(o) ? "Needs attention" : queueOf(o));
+
+/** Marks on an order's row for the "Show me how" guides (guides/guides.ts), so they ring an order the job can be done on. */
+export const guideMarks = (o: any) => ({
+  "data-to-pack": deskQueue(o) === "Ready to pack" || undefined,
+  "data-can-refund": (o?.paymentStatus === "paid" && o.source !== "import" && !soldOn(o)) || undefined,
+});
 
 /** Sent, delivered or fully fulfilled. Cancelled, refunded and refund-pending orders never count. */
 const shippedOut = (o: any) => SHIPPED_QUEUES.includes(queueOf(o)) && !terminal(o);

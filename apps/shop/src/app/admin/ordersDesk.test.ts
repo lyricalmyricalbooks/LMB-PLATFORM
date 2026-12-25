@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deskOrders, deskCounts, nextToOpen, rowStatus, stepOrder, mergeOrder, rowBooks, rowCover, refundState } from "./ordersDesk";
+import { deskOrders, deskCounts, nextToOpen, rowStatus, stepOrder, mergeOrder, rowBooks, rowCover, refundState, guideMarks } from "./ordersDesk";
 
 const reviewed = (o: any) => ({ ...o, customer: { name: "Reader", email: "r@x.com", address: { street: "1 Main", city: "Toronto", state: "ON", zip: "M1M1M1", country: "Canada" } } });
 const paid = (id: string, paidAt: string, extra: any = {}) => {
@@ -111,5 +111,15 @@ describe("a Square payment made after checkout closed (code plan 5.1)", () => {
     expect(rowStatus(late())).toEqual({ tone: "warning", text: "◷ Paid after checkout closed — refunded" });
     expect(rowStatus(late({ lateRefundPending: true }))).toEqual({ tone: "danger", text: "⚠ Paid after checkout closed — refund not made yet" });
     expect(rowStatus(late({ paymentMismatch: { paidAfterHold: true, resolvedAt: "2026-10-28T12:40:00Z" } })).text).not.toMatch(/checkout closed/);
+  });
+});
+
+describe("marks for the guides", () => {
+  it("only a paid order from this shop can be refunded", () => {
+    expect(guideMarks({ paymentStatus: "paid", items: [] })["data-can-refund"]).toBe(true);
+    for (const o of [{ paymentStatus: "unpaid" }, { paymentStatus: "refunded" }, { paymentStatus: "paid", source: "import" }]) expect(guideMarks({ items: [], ...o })["data-can-refund"]).toBeUndefined();
+  });
+  it("an unpaid order is never the one to pack", () => {
+    expect(guideMarks({ paymentStatus: "unpaid", items: [] })["data-to-pack"]).toBeUndefined();
   });
 });

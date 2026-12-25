@@ -12,6 +12,8 @@ export interface GuideStop {
   at?: string[];
   /** Ring the whole thing around it: its nearest parent that matches. */ around?: string;
   /** Finds it another way (the "?" panel's own parts). */ find?: () => HTMLElement | null;
+  /** Said when there is nothing like it on the page yet, in place of starting again. */
+  none?: string;
   /** The owner's own press on it moves the guide on. */
   press?: boolean;
   /** Something to finish before going on: no Next, and the guide follows when it closes. Names the button that closes it
@@ -41,7 +43,7 @@ export const GUIDES: Guide[] = [
     { title: "Check it", text: "Pick a country and see what a shopper there would pay.", at: ["#spw-try"], around: "section, .rp-card" },
   ] },
   { id: "send-order", name: "Send an order", tone: "apricot", art: "parcel", page: "orders", answers: ["send-order", "new-order"], side: "products", stops: [
-    { title: "Open an order", text: "Pick one that says Ready to pack.", at: [".rp-page-body tbody tr:nth-child(2)", ".rp-page-body tbody tr", "li:nth-child(2) > .od-sheet-row", ".od-sheet-row"], press: true },
+    { title: "Open an order", text: "Pick one that says Ready to pack.", at: ["[data-to-pack]"], none: "Nothing is waiting to be packed. Come back when an order comes in.", press: true },
     { title: "Tick what you pack", text: "Tick each thing as it goes in the box.", at: ["=Tick all", ".fw-item", "~Pack and ship"] },
     { title: "Mark it packed", text: "Then buy a label or type a tracking number. Your customer gets an email when it ships.", at: ["=Mark as packed", "~Pack and ship"] },
   ] },
@@ -75,7 +77,7 @@ export const GUIDES: Guide[] = [
     { title: "Use this website", text: "It goes in your draft with your own products. Shoppers see nothing until you publish.", at: [".rp-site-use"] },
   ] },
   { id: "refund", name: "Refund an order", tone: "apricot", art: "returns", page: "orders", answers: ["refund-order"], pages: ["sales"], stops: [
-    { title: "Open the order", text: "Pick one that's been paid.", at: [".rp-page-body tbody tr:nth-child(2)", ".rp-page-body tbody tr", "li:nth-child(2) > .od-sheet-row", ".od-sheet-row"], press: true },
+    { title: "Open the order", text: "Pick one that's been paid.", at: ["[data-can-refund]"], none: "None of the orders here can be refunded. Come back when one has been paid.", press: true },
     { title: "Press the three dots", text: "Everything else you can do with an order is in here.", at: ["[aria-label='More order actions']"], press: true },
     { title: "Choose Refund order", text: "Nothing is refunded yet.", at: ["=Refund order"], press: true },
     { title: "Say how much", text: "Everything, some of the items, or another amount. Leave the switch on if the products go back on your shelf.", at: [".rp-dialog"] },
