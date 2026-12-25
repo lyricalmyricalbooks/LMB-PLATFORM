@@ -1,0 +1,17 @@
+/* Who someone is, beside their order or their message (CustomerBrief.tsx). Tokens only. */
+.cb { display: grid; gap: 12px; min-width: 0; }
+.rp .cb p { margin: 0; }
+.rp .cb-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-size: 14px; line-height: 1.4; }
+.cb-line strong { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.cb-line span { color: var(--rp-text-muted); }
+.cb-last { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--rp-text); font: 400 var(--rp-text-sm)/1.4 var(--rp-font-body); text-align: left; cursor: pointer; }
+.cb-last > span:last-child { min-width: 0; }
+.cb-last strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cb-last span span { color: var(--rp-text-muted); }
+.cb-last:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.cb-note { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.rp .cb-note > p:not(.cb-tags) { white-space: pre-wrap; color: inherit; }
+.rp .cb-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.cb-tags span { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: 13px; font-weight: 500; }
+.cb-page { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 24px; color: var(--rp-text); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+.cb :is(.cb-last, .cb-page):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 3px; border-radius: 8px; }

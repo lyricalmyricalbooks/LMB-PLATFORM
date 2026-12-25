@@ -136,3 +136,12 @@
 .rp .rv-list .rv-stars b { color: var(--rp-on-tile); }
 .rp .rv-list .rv-stars i { color: color-mix(in srgb, var(--rp-on-tile) 30%, transparent); }
 @media (max-width: 767px) { .rp .rv-list > li { padding-block: 20px; gap: 12px; } }
+
+/* Replying to a review: what they said, then ready-made words to start from (ReviewsModeration.tsx). */
+.rv-start { display: grid; gap: 10px; margin-bottom: 16px; }
+.rp .rv-start > p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.rv-start blockquote { max-height: 130px; margin: 0; padding: 12px 16px; overflow: auto; border-radius: 16px; background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rv-chips .rp-pop-chip { min-height: 34px; padding: 0 13px; background: var(--rp-surface-2); }
+.rv-chips .rp-pop-chip:hover { background: var(--rp-surface-inset); }
+.rv-chips > span { margin-right: 4px; }

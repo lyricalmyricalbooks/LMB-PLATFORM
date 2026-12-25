@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { amountText, MONEY_SIGN, US_SHOP } from "./moneySign";
+import type { PostalPlace } from "./peopleStore";
 import { PersonFinder } from "./PersonFinder";
 import { productPhoto } from "./productPhoto";
 import { ProductPicks } from "./ProductPicks";
@@ -14,7 +15,7 @@ import { useShopWords } from "./shopWords";
 
 const cash = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
-export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, start = null, addTo = null }: {
+export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, start = null, addTo = null, customer = null }: {
   open: boolean;
   onClose: () => void;
   /** The catalog (public fields are enough). */
@@ -26,6 +27,8 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
   start?: QuoteRequest | null;
   /** A paid order to add items to (code plan 24.6): the form starts with its customer and address, and the new order ships with it. */
   addTo?: any;
+  /** Opened from a customer's own page: who it is for, and where their last parcel went. */
+  customer?: { name: string; email: string; phone: string; address?: PostalPlace } | null;
 }) {
   const w = useShopWords();
   const [books, setBooks] = useState<any[] | null>(null);
@@ -41,10 +44,11 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
 
   useEffect(() => {
     if (!open) return;
-    setForm(addTo ? linkFormForAddOn(addTo) : emptyLinkForm());
+    const blank = emptyLinkForm();
+    setForm(addTo ? linkFormForAddOn(addTo) : customer ? { ...blank, name: customer.name, email: customer.email, phone: customer.phone, ...customer.address, country: customer.address?.country || blank.country } : blank);
     setShown(false);
     setFailure("");
-    setSentBefore(false);
+    setSentBefore(!addTo && !!customer?.address);
     setRound((n) => n + 1);
     let alive = true;
     setBooks(null);
@@ -93,7 +97,7 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
       open={open}
       onClose={onClose}
       size="wide"
-      unsaved={!!used.length || !!form.name || !!form.email}
+      unsaved={!!used.length || (!customer && (!!form.name || !!form.email))}
       title={addTo ? `Add items to order ${addTo.orderId || addTo.id}` : "New order to pay"}
       description={addTo
         ? "They pay for just these items from a private link, and you pack them with the order they already paid for."

@@ -23,6 +23,12 @@ describe("admin route ↔ hash", () => {
     expect(hashForRoute({ tab: "orders", orderId: "abc/12" })).toBe("#orders/abc%2F12");
   });
 
+  it("opens one customer's page, and Back from it returns to the list", () => {
+    expect(routeFromHash("#customers/ada%40example.com")).toEqual({ tab: "customers", customerKey: "ada@example.com" });
+    expect(hashForRoute({ tab: "customers", customerKey: "ada@example.com" })).toBe("#customers/ada%40example.com");
+    expect(sameSection("#customers", "#customers/ada%40example.com")).toBe(false);
+  });
+
   it("opens Social posts, and the composer on a book from its row (plan 27.6)", () => {
     expect(routeFromHash("#social-posts")).toEqual({ tab: "socialPosts" });
     expect(routeFromHash("#social-posts/book/abc123")).toEqual({ tab: "socialPosts", bookId: "abc123" });

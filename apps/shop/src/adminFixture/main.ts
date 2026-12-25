@@ -44,6 +44,8 @@ import { typeApprovalData } from "../app/admin/typeApprovalApi";
 import { clientVisitsData } from "../app/admin/clientVisitsApi";
 import { clientFilesData } from "../app/admin/clientFilesApi";
 import { messagesData } from "../app/admin/messagesApi";
+import { savedRepliesStore } from "../app/admin/savedReplies";
+import type { SavedReply } from "../app/admin/savedReplyRules";
 import type { ContactMessage } from "../app/admin/Messages";
 import { clientFileFolder, type ClientFile } from "../app/admin/clientFiles";
 import { emailHash } from "../app/admin/emailHash";
@@ -1066,11 +1068,22 @@ if (/page=stockroom(\/|%2F)qrcodes/.test(window.location.search) && !EMPTY_STOCK
     { id: "msg-2", name: "Ola Example", email: "ola@example.com", subject: "Gift card question", message: "Do your gift cards work on the website too?", status: "read", createdAt: ago(26) },
     { id: "msg-3", name: "Sam Example", email: "sam@example.com", subject: "Thank you", message: "Loved the workshop, thank you.", status: "replied", replies: [{ at: ago(40).toISOString(), body: "So glad you came!" }], createdAt: ago(48) },
   ];
+  if (new URLSearchParams(location.search).get("busy")) kept = [
+    { id: "msg-4", name: "Jules Martin", email: "jules@example.com", subject: "Is there a set of four plates?", message: "I love the dinner plates from my last order. Could I get four more in the same glaze, and could they come together?", status: "new", createdAt: ago(20) },
+    { id: "msg-5", name: "Priya Nair", email: "priya@example.com", subject: "Gift wrap", message: "Thank you for wrapping the mugs so nicely!", status: "replied", replies: [{ at: ago(24 * 11).toISOString(), body: "It was a pleasure. Say hello to your sister from us." }], createdAt: ago(24 * 11 + 5) },
+    ...kept,
+  ];
   messagesData.counts = async () => ({ all: kept.length, unread: kept.filter((m) => m.status === "new" || m.status === "emailed").length, archived: kept.filter((m) => m.status === "archived").length });
   messagesData.page = async () => ({ messages: kept, cursor: null, more: false });
   messagesData.setStatus = async (id, status) => { kept = kept.map((m) => (m.id === id ? { ...m, status } : m)); };
   messagesData.erase = async (id) => { kept = kept.filter((m) => m.id !== id); };
-  messagesData.ordersFor = async () => ({ docs: [], full: false });
+  messagesData.from = async (emails) => kept.filter((m) => emails.includes(m.email));
+  messagesData.reply = async (id, body) => { const reply = { at: new Date().toISOString(), body }; kept = kept.map((m) => (m.id === id ? { ...m, status: "replied", replies: [...(m.replies || []), reply] } : m)); return reply; };
+  let replies: SavedReply[] = [{ id: "r-1", name: "Opening hours", body: "Hi {name},\n\nWe're open Wednesday to Sunday, 11 to 6." }];
+  savedRepliesStore.load = async () => replies;
+  savedRepliesStore.save = async (list) => { replies = list; };
+  // Everyone's orders, from the same sample orders the rest of the preview shows.
+  messagesData.ordersFor = async (email) => ({ docs: (await adminApi.getFulfillmentOrders()).filter((o: any) => String(o.customer?.email || "").toLowerCase() === email), full: false });
 }
 
 // Tax & Bookkeeping › Money in and out: the bank's lines (`?bank=…`, see bank.ts).
@@ -2992,6 +3005,15 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getOrders = paged(orders);
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
+  // Their private note and the emails that went out, for the order page.
+  const julesNote = { id: await emailHash("jules@example.com"), email: "jules@example.com", note: "Collects the sage glaze. Leave parcels with the neighbour at 14.", tags: ["wholesale"], updatedAt: new Date().toISOString() };
+  api.listCustomerNotes = async () => [julesNote];
+  api.getCustomerNote = async (id: string) => (id === julesNote.id ? julesNote : null);
+  api.getOrderEmailLog = async (id: string) => {
+    const o = orders.find((x) => x.id === id);
+    if (!o?.paidAt) return [];
+    return [{ id: "em-1", at: o.paidAt, to: o.customer.email, subject: `Order ${o.orderId} is confirmed`, status: "sent" }, ...(o.shippedAt ? [{ id: "em-2", at: o.shippedAt, to: o.customer.email, subject: "Your parcel is on its way", status: "sent" }] : [])];
+  };
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   const { changeApi } = await import("../app/admin/orderChange/changeApi");
   const { sampleChange } = await import("./sampleChange");

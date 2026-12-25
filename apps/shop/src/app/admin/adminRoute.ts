@@ -8,7 +8,7 @@ import { APP_IDS } from "./apps/appIds";
 import { PLACE_IDS } from "./channels/placeIds";
 import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 
-export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
+export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; /** The customer whose page is open: their email in small letters. */ customerKey?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
 export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "repeats", "customers", "trade", "inventory", "catalog", "collections", "filters", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
@@ -75,6 +75,8 @@ export function routeFromHash(hash: string, combined: boolean = combinedAdmin())
   if (head === "bring-people-back") return { tab: "bringBack" };
   if (head === "campaign-links") return { tab: "campaignLinks" };
   if (head === "search-check" || head === "searchCheck") return withSub({ tab: "searchCheck" }, rest);
+  // One customer's page (24 December 2026): `#customers/<email>`.
+  if (head === "customers") return { tab: "customers", ...(decode(rest).includes("@") ? { customerKey: decode(rest).trim().toLowerCase() } : {}) };
   if (head === "orders") return { tab: "orders", ...(rest ? { orderId: decode(rest) } : {}) };
   // Social posts (`#social-posts`), and a post started from a book (`#social-posts/book/<id>`).
   if (head === "social-posts" || head === "socialPosts") {
@@ -133,6 +135,7 @@ export function hashForRoute(r: AdminRoute): string {
   if (r.tab === "shipping" || r.tab === "payments") return `#settings/${r.tab}${sub}`;
   if (r.tab === "settings") return r.settingsTab === "designer" ? "#designer" : `#settings/${page}${sub}`;
   if (r.tab === "orders") return r.orderId ? `#orders/${encodeURIComponent(r.orderId)}` : "#orders";
+  if (r.tab === "customers") return r.customerKey ? `#customers/${encodeURIComponent(r.customerKey)}` : "#customers";
   if (r.tab === "giftCards") return "#gift-cards";
   if (r.tab === "socialPosts") return "#social-posts";
   if (r.tab === "takePayment") return "#take-payment";
@@ -151,6 +154,8 @@ export function sameSection(a: string, b: string): boolean {
   const orders = (h: string) => /^#?orders(\/|$)/.test(h);
   if (orders(a) && orders(b)) return true;
   const [ra, rb] = [routeFromHash(a), routeFromHash(b)];
+  // A customer's page is a page of its own too, so Back returns to the list.
+  if (ra?.customerKey !== rb?.customerKey) return false;
   // Each stockroom page is a page of its own (a Back step), though they share one route tab.
   return !!(ra && rb && ra.tab !== "orders" && ra.tab === rb.tab && ra.settingsTab === rb.settingsTab
     && (ra.tab !== STOCKROOM_TAB || ra.subTab === rb.subTab));

@@ -24,7 +24,7 @@ import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { MoreMenu } from "./riso/calm";
 import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo, PhotoStack, StepTrack, TileList, TileRow, longWord } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
-import { nextUp, onTheWay, orderContents, orderProgress, ordersByDay } from "./orderBoard";
+import { nextUp, onTheWay, orderContents, orderProgress, rowAct, type RowAct, ordersByDay } from "./orderBoard";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
 import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
@@ -384,8 +384,9 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const tick = (id: string, on: boolean) => setPicked((p) => { const next = new Set(p); if (on) next.add(id); else next.delete(id); return next; });
     // Bulk steps on the Orders table: pack, ship (orders with a bought label) and delivered.
     // Each order goes through the same server action as its own page, one by one; failures stay ticked.
-    const runBatch = async (kind: BatchKind) => {
-      const { act, skipped } = batchOf(orders || [], picked, kind);
+    // `just`: the one order whose own row button was pressed; what is ticked stays ticked.
+    const runBatch = async (kind: BatchKind, just?: string) => {
+      const { act, skipped } = batchOf(orders || [], just ? new Set([just]) : picked, kind);
       const words = BATCH_WORDS[kind];
       if (!act.length) { toast(words.none); return; }
       if (kind !== "pack" && !(await confirm({ title: words.title(act.length), message: words.ask, confirmLabel: words.button }))) return;
@@ -404,11 +405,17 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         } catch { failedIds.push(o.orderId || o.id); }
       }
       setPacking(null);
-      setPicked(new Set(failedIds.length ? act.filter((o) => failedIds.includes(o.orderId || o.id)).map((o) => o.id) : []));
+      if (!just) setPicked(new Set(failedIds.length ? act.filter((o) => failedIds.includes(o.orderId || o.id)).map((o) => o.id) : []));
       void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true));
       const parts = [done ? words.done(done) : "", skipped ? words.skipped(skipped) : ""].filter(Boolean);
       if (failedIds.length) toast.error(`${parts.join(". ")}${parts.length ? ". " : ""}Couldn't save ${failedIds.join(", ")}: open ${failedIds.length === 1 ? "it" : "them"} to see why.`);
       else toast.success(parts.join(". ") + ".");
+    };
+    const doRow = (o: any, act: RowAct["act"]) => {
+      const batch = act === "label" ? labelBatchOf(orders || [], new Set([o.id])) : null;
+      if (batch?.act.length) setLabelling(batch);
+      else if (act === "open" || act === "label") openInStation(o.id);
+      else void runBatch(act, o.id);
     };
     const printTicked = async (pickList: boolean) => {
       const list = printableOf(orders || [], picked);
@@ -506,21 +513,23 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             )}
             <table className="rp-listtable od-table">
               <thead className="rp-sr-only">
-                <tr><th scope="col">Select</th><th scope="col">Photo</th><th scope="col">Customer</th><th scope="col">Items</th><th scope="col">Progress</th><th scope="col">Total</th></tr>
+                <tr><th scope="col">Select</th><th scope="col">Photo</th><th scope="col">Customer</th><th scope="col">Items</th><th scope="col">Progress</th><th scope="col">Next step</th><th scope="col">Total</th></tr>
               </thead>
               <tbody>
                 {page.map((o) => {
                   const at = orderProgress(o);
                   const where = shipsTo(o);
                   const refund = refundState(o);
+                  const todo = rowAct(o);
                   return (
                     <tr key={o.id} data-open="" onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
                       <td className="od-photo-col"><PhotoStack items={photosOf(o)} /></td>
                       <td><button type="button" className="rp-row-name" aria-label={`Open order ${o.orderId || o.id}, ${o.customer?.name || o.customer?.email || "no name"}`} onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.customer?.name || o.customer?.email || "No name"}</button>
-                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.operations?.marks?.[0] ? <> <StatusBadge tone="warning" glyph={false}>{o.operations.marks[0]}</StatusBadge></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
+                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span className="ml-1.5" title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.operations?.marks?.[0] ? <> <StatusBadge tone="warning" glyph={false}>{o.operations.marks[0]}</StatusBadge></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
                       <td>{orderContents(o) || itemCount(o)}{where ? <span className="rp-row-sub">{where}</span> : null}</td>
                       <td className="od-steps-col"><StepTrack step={at.step} text={at.text} warn={at.warn} strong={at.strong} /></td>
+                      <td className="od-todo-col">{todo && <SecondaryButton size="sm" disabled={!!packing} aria-label={`${todo.label}, order ${o.orderId || o.id}`} onClick={(e) => { e.stopPropagation(); doRow(o, todo.act); }}>{todo.label}</SecondaryButton>}</td>
                       <td className="rp-num" data-refunded={refund === "full" || undefined}>{orderMoney(o).text}</td>
                     </tr>
                   );
@@ -692,6 +701,11 @@ const DESK_CSS = `
 .od-grid-foot>.od-link,.od-grid-foot>:last-child:not(.od-link ~ *){margin-left:auto}
 .od-list-page .od-photo-col{width:132px}
 .od-list-page .od-steps-col{width:230px}
+.od-list-page .od-todo-col{width:138px;text-align:right;white-space:nowrap}
+.rp:not(.studio-editor) .od-todo-col .rp-btn-secondary{border-color:transparent;background:var(--rp-surface-2)}
+.rp:not(.studio-editor) .od-table tr[data-picked] .od-todo-col .rp-btn-secondary,.rp:not(.studio-editor) .od-table tr:hover .od-todo-col .rp-btn-secondary{background:var(--rp-surface-inset)}
+@media (max-width:1500px){.od-list-page .od-photo-col{width:112px}.od-list-page .od-steps-col{width:172px}.od-list-page .od-todo-col{width:128px}}
+@media (max-width:1180px){.od-list-page .od-todo-col{display:none}}
 .od-list-page .od-table .od-check-col{width:52px;padding-right:0!important}
 .od-list-page td[data-refunded]{color:var(--rp-text-muted);text-decoration:line-through}
 .od-tickall{display:flex;align-items:center;gap:12px;padding:12px 24px 6px;border-top:1px solid var(--rp-divider);font-size:var(--rp-text-sm);color:var(--rp-text-muted);cursor:pointer}

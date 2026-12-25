@@ -22,7 +22,7 @@ const lastVisit = (list: readonly Booking[], now: number): LastVisit | undefined
     extras: (b.extras || []).map((x) => x.id).filter(Boolean), lengthId: b.lengthId || "" };
 };
 
-const lastPlace = (orders: readonly any[]): PostalPlace | undefined => {
+export const lastPlace = (orders: readonly any[]): PostalPlace | undefined => {
   const a = [...orders].sort((x, z) => String(z?.createdAt || "").localeCompare(String(x?.createdAt || ""))).map((o) => o?.customer?.address).find((x) => x?.street && x?.city);
   const say = (v: unknown) => String(v || "").trim();
   return a && { street: say(a.street), unit: say(a.unit), city: say(a.city), state: say(a.state), zip: say(a.zip), country: say(a.country) };

@@ -76,14 +76,15 @@ import {
   SectionCard,
   SelectField,
   StatusBadge,
-  Tabs,
   TextField,
-  TextArea,
   type BadgeTone,
   PageActions,
   PageHead,
 } from "./riso/components";
 import { StatusBar } from "./riso/FormKit";
+import { OrderHistory } from "./OrderHistory";
+import { paymentWord } from "./orderHistoryRules";
+import { CustomerBrief, useOrdersOf } from "./customers/CustomerBrief";
 import { orderNextStep, type OrderNextAct } from "./orderNextStep";
 import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { HowTo } from "./settingsLayout";
@@ -150,6 +151,8 @@ export function OrderDetail({
       .then((list) => { if (alive) setBooks(Object.fromEntries(list.filter(Boolean).map((b: any) => [b.id, b]))); });
     return () => { alive = false; };
   }, [bookIds]);
+  // The customer's other orders, for "Their 3rd order" on the Customer card.
+  const theirs = useOrdersOf(order?.customer?.email);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [note, setNote] = useState("");
@@ -188,9 +191,6 @@ export function OrderDetail({
   }, [orderId]);
   const [confirmAction, setConfirmAction] = useState<null | "markPaid" | "mismatch" | "giftConflict" | "requestHandled" | "resendConfirmation" | "resetDownloads" | "restockRefunded" | "invoicePaid">(null);
   const [confirmReleasePreorder, setConfirmReleasePreorder] = useState(false);
-  const [timelineFilter, setTimelineFilter] = useState<
-    "all" | "event" | "note"
-  >("all");
   const [confirming, setConfirming] = useState<null | "cancel">(null);
 
   useEffect(() => {
@@ -656,15 +656,6 @@ export function OrderDetail({
     order.paymentMethod &&
     order.paymentMethod !== "Stripe" &&
     order.paymentMethod !== "PayPal";
-  const activity = [
-    ...(order.activity || []),
-    ...(order.operations?.activity || []),
-  ]
-    .sort(
-      (a: any, b: any) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    )
-    .filter((e: any) => timelineFilter === "all" || e.type === timelineFilter);
   const money = (n?: number) => `${MONEY_SIGN}${amountText(Number(n || 0))}`;
 
   const queue = queueOf(order);
@@ -694,7 +685,7 @@ export function OrderDetail({
       {/* v4 (mockup 1b): the order is its own page; the shell's header carries its number, the way back and the buttons. */}
       <PageHead title={order.orderId} description={[order.customer?.name, placedAt(order.createdAt)].filter(Boolean).join(" · ")}
         back={{ label: "Orders", onClick: onClose }}
-        badge={{ label: paid ? "Paid" : String(order.paymentStatus || "unpaid").replace(/_/g, " "), tone: payTone }} />
+        badge={{ label: paymentWord(order), tone: payTone }} />
       <PageActions>
       <div className="fw-toolbar" data-print="hide">
         {onNavigate && queueIndex >= 0 && queueIds.length > 1 && (
@@ -1044,6 +1035,7 @@ export function OrderDetail({
               {telHref(order.customer?.phone) ? <a href={telHref(order.customer?.phone)}>{order.customer?.phone}</a> : order.customer?.phone || ""}
               {order.stockistId && <><br />Trade account{order.poNumber ? <>, their order number <strong>{order.poNumber}</strong></> : ""}</>}
             </p>
+            {!order.isTest && <CustomerBrief email={order.customer?.email} name={order.customer?.name} orders={theirs.orders} full={theirs.full} order={order} />}
             {order.gift === true && (
               <div className="fw-notice" style={{ marginTop: 16 }}>
                 <div>
@@ -1234,6 +1226,9 @@ export function OrderDetail({
           <StoreCreditCard order={order} />
         </aside>
       </div>
+      <OrderHistory order={order} emails={emailLog} emailsFailed={emailLogFailed} onRetryEmails={loadEmailLog}
+        noEmails="No emails recorded for this order yet (emails sent before October 2026 aren't linked to orders)."
+        note={note} onNote={setNote} onAddNote={handleAddNote} busy={working} />
       {next && (
         <div data-print="hide" className="fw-nextbar">
           <StatusBar status={{ tone: next.blocked ? "warn" : "good", text: next.text }} primaryLabel={next.label}
@@ -1241,86 +1236,6 @@ export function OrderDetail({
             onBlocked={() => goToStep(next.step)} onPrimary={() => doNext(next.act)} />
         </div>
       )}
-      <details className="fw-notes" data-print="hide">
-        <summary>
-          Activity & internal notes{" "}
-          <span className="rp-hint">({activity.length})</span>
-        </summary>
-        <div className="fw-note-form">
-          <div>
-            <TextArea
-              rows={2}
-              label="Internal note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={2000}
-              placeholder="Visible to your team only"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  handleAddNote();
-                }
-              }}
-            />
-          </div>
-          <SecondaryButton
-            disabled={working || !note.trim()}
-            onClick={handleAddNote}
-          >
-            Add note
-          </SecondaryButton>
-        </div>
-        <Tabs<"all" | "event" | "note">
-          label="Activity filter"
-          value={timelineFilter}
-          onChange={setTimelineFilter}
-          tabs={[
-            { id: "all", label: "All entries" },
-            { id: "event", label: "Events" },
-            { id: "note", label: "Notes" },
-          ]}
-        />
-        {activity.length ? (
-          <ol className="fw-activity" aria-label="Order activity">
-            {[...activity].reverse().map((e: any, i: number) => (
-              <li key={i}>
-                <time className="rp-hint" dateTime={e.createdAt}>
-                  {new Date(e.createdAt).toLocaleString()}
-                </time>
-                <p>{e.message}</p>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="rp-hint">No activity recorded yet.</p>
-        )}
-        <h3 className="rp-label" style={{ marginTop: 16 }}>Emails about this order</h3>
-        {emailLog === null ? (
-          <p className="rp-hint">Loading delivery log…</p>
-        ) : emailLogFailed ? (
-          <p className="rp-hint" role="alert">
-            Couldn't load the delivery log for this order.{" "}
-            <SecondaryButton size="sm" onClick={loadEmailLog}>Retry</SecondaryButton>
-          </p>
-        ) : emailLog.length ? (
-          <ol className="fw-activity" aria-label="Emails about this order">
-            {emailLog.map((row: any) => (
-              <li key={row.id}>
-                <time className="rp-hint" dateTime={row.at}>{row.at ? new Date(row.at).toLocaleString() : ""}</time>
-                <p>
-                  <StatusBadge tone={row.status === "sent" ? "success" : row.status === "failed" ? "danger" : "warning"}>
-                    {row.status === "sent" ? "Sent" : row.status === "failed" ? "Failed" : row.status === "queued" ? "Waiting to retry" : String(row.status || "")}
-                  </StatusBadge>{" "}
-                  {row.subject} → {row.to}
-                </p>
-                {row.error && <p className="rp-hint">{row.error}</p>}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="rp-hint">No emails recorded for this order yet (emails sent before October 2026 aren't linked to orders).</p>
-        )}
-      </details>
       <PartShipmentDialog open={shipPartOpen} order={order} onClose={() => setShipPartOpen(false)}
         emailOn={emailSettingsFailed ? null : emailOn("shipping_confirmation")}
         onDone={() => { setShipPartOpen(false); loadOrder(); }} />

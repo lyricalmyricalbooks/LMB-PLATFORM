@@ -7,7 +7,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
-import type { ContactMessage } from "./Messages";
+import type { ContactMessage } from "./messageState";
 
 /** Where the next page starts: opaque to the page. */
 export type MessagesCursor = unknown;
@@ -45,6 +45,11 @@ export const messagesData = {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `The email service answered ${response.status}. Try again in a moment.`);
     return data.reply;
+  },
+  /** The newest 50 messages someone sent, by any spelling of their address given here. */
+  async from(emails: string[]): Promise<ContactMessage[]> {
+    const snap = await getDocs(query(col(), where("email", "in", [...new Set(emails.filter(Boolean))].slice(0, 10)), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
   },
   async setStatus(id: string, status: ContactMessage["status"]): Promise<void> {
     await updateDoc(doc(db, "contactMessages", id), { status });
