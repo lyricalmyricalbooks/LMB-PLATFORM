@@ -16,8 +16,8 @@ describe("each starter's own pages", () => {
     it("writes every starter page it brings in its own words: no prompts, no email address, no reviews", () => {
       for (const pageId of look.content.starterPages) {
         const words = set.words[pageId as "about"];
-        // Homeware's approved pages (24 December 2026) are four short paragraphs under one large title; the others need headings.
-        expect(words, `${id} ${pageId}`).toMatch(id === "starter-homeware" ? /<p>/ : /<h2>/);
+        // The approved About pages of Homeware, Denim and Photo books (24 and 25 December 2026) are a few short paragraphs under one large title; the others need headings.
+        expect(words, `${id} ${pageId}`).toMatch(["starter-homeware", "starter-denim", "starter-photobooks"].includes(id) ? /<p>/ : /<h2>/);
         expect(words).not.toMatch(/\[|\]|@|review|★|Example/i);
       }
     });
@@ -54,7 +54,8 @@ describe("starter story blocks", () => {
   it.each(STARTER_SITES.map((id) => [id]))("%s gives every picture-and-words block a real button", (id) => {
     const look: any = THEME_LIBRARY.find((t: any) => t.id === id);
     for (const [where, list] of Object.entries(look.content.sections as Record<string, any[]>)) {
-      for (const s of list.filter((s) => s.type === "ImageWithTextSection")) {
+      // The wide photo draws no button until it has words, so it may do without one.
+      for (const s of list.filter((s) => s.type === "ImageWithTextSection" && (s.settings.design !== "wide" || s.settings.ctaText))) {
         expect(s.settings.ctaText, `${id} ${where} ${s.settings.title}`).toBeTruthy();
         expect(s.settings.ctaUrl, `${id} ${where} ${s.settings.title}`).toMatch(/^\//);
       }

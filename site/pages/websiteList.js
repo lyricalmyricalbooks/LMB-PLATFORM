@@ -1,10 +1,12 @@
 // Every website to pick from, in the order the public website shows them: the design's id in the sample shops
 // (/demo/starters/<id>), its name, and what it suits. pages.test.js fails when a design is missing or has another name.
 export const WEBSITES = Object.freeze([
+  ["starter-denim", "Denim", "Jeans, jackets and workwear", "Jeans, vestes et vêtements de travail"],
   ["starter-homeware", "Homeware", "Cups, bowls and things for the home", "Tasses, bols et objets pour la maison"],
   ["starter-gallery", "Gallery", "Prints and art, with large photos", "Affiches et œuvres, avec de grandes photos"],
   ["starter-toolroom", "Toolroom", "Tools, plants and garden things", "Outils, plantes et articles de jardin"],
   ["starter-commission", "Commission", "Work made to order", "Travail sur commande"],
+  ["starter-photobooks", "Photo books", "Photo books, zines and prints", "Livres photo, fanzines et tirages"],
   ["starter-wardrobe", "Wardrobe", "Clothing in sizes and colours", "Vêtements en plusieurs tailles et couleurs"],
   ["juniper-catalogue", "Catalogue", "Stationery and small ranges", "Papeterie et petites gammes"],
   ["starter-salon", "Salon", "Appointments, with a price list", "Rendez-vous, avec une liste de prix"],

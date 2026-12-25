@@ -6,8 +6,8 @@ import { pagePhoto, showsTopPhoto } from "./pageLook";
 
 /** Wraps the words of a short page. The wrapper is always there, so choosing a photo never restarts a half-filled form. */
 export function PageBeside({ design, children }: { design: any; children: ReactNode }) {
-  const photo = pagePhoto(design), beside = photo && photo.place !== "top" ? photo : null;
-  return <div className={beside ? "fm-beside" : "contents"} data-side={beside?.place}>
+  const photo = pagePhoto(design), beside = photo && (photo.place === "left" || photo.place === "right") ? photo : null;
+  return <div className={beside ? "fm-beside" : "contents"} data-side={beside?.place} data-inset={beside && design?.pagePhotoInside === true ? "" : undefined}>
     <div data-page-words className={beside ? "fm-beside-words" : "contents"}>{children}</div>
     {beside && <div className="fm-beside-photo" data-studio-target="style:colors" data-studio-label="Photo on this page"><ResponsiveImage src={beside.url} media={beside.media} alt={beside.alt} sizes="(min-width: 900px) 50vw, 100vw" style={{ objectPosition: beside.position }} decoding="async" /></div>}
   </div>;

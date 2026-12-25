@@ -22,6 +22,8 @@ export const PICTURES = Object.freeze({
   "starter-ritual": { plum: "#ffffff", moss: "#ffffff", midnight: "#151114", apricot: "#ffffff" },
   "starter-residence": { fern: "#ffffff", clay: "#ffffff", slate: "#ffffff", evening: "#171b22" },
   "starter-wardrobe": { mono: "#ffffff", bone: "#ffffff", noir: "#111111", rouge: "#ffffff" },
+  "starter-photobooks": { orange: "#ffffff", blue: "#ffffff", pink: "#fffdfb", black: "#141413" },
+  "starter-denim": { indigo: "#f1f2f6", leather: "#ffffff", forest: "#f0f3f0", black: "#15171b" },
   "starter-homeware": { wine: "#ffffff", olive: "#ffffff", harbour: "#ffffff", night: "#191412" },
   "starter-toolroom": { amber: "#ffffff", daylight: "#ffffff", cobalt: "#ffffff", ember: "#141715" },
 });

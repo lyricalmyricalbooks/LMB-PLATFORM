@@ -1,4 +1,4 @@
-import { footerDesign } from "./footerStyle";
+import { footerSignupLarge } from "./footerStyle";
 import { useState } from "react";
 import { m } from "motion/react";
 import { Send } from "lucide-react";
@@ -13,7 +13,7 @@ import { WelcomeLine } from "./WelcomeLine";
 // ──────────────────────────────
 /** `footerLook`: the footer's own sign-up (footerSignupCss) draws the button, so it takes no inline colours. */
 export function NewsletterBox({ design, inFooter = false, footerLook = false }: { design?: any; inFooter?: boolean; footerLook?: boolean }) {
-  const signupFirst = footerLook && footerDesign(design) === "signup";
+  const signupFirst = footerLook && footerSignupLarge(design);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 

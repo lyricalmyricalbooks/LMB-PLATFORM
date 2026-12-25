@@ -59,18 +59,20 @@ export function colourProblems(name: string, c: Recipe["colours"]): string[] {
 /** The maker's own checks, before the starter tests. A recipe that fails one doesn't become a starter. */
 export function recipeProblems(r: Recipe): string[] {
   const out = colourProblems(r.name, r.colours);
-  const categories = new Set(r.products.map((p) => p.category));
+  const categories = new Set(r.products.flatMap((p) => [p.category, ...((p.alsoIn as string[]) || [])]));
   const need = r.shortShelf ? SHORT_SHELF : RANGE;
   if (r.products.length < need.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${need.products}`);
   if (categories.size < need.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${need.categories}`);
-  for (const name of categories) if (r.products.filter((p) => p.category === name).length < 2) out.push(`${r.name}: only one product in ${name}`);
+  for (const name of categories) if (r.products.filter((p) => p.category === name || (p.alsoIn as string[] | undefined)?.includes(String(name))).length < 2) out.push(`${r.name}: only one product in ${name}`);
   if (!r.products.some((p) => p.soldOut)) out.push(`${r.name}: no sold-out product, so its sold-out page can't be checked`);
   for (const s of settingsOf(r)) if (s.imageUrl && !s.imageAlt) out.push(`${r.name}: the picture ${s.imageUrl} has no description`);
   return out;
 }
 
 export type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
-const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", g.footerDesign || "", g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
+/** "Side by side" with the shop's name large at its foot, and without it (a mark stands there instead), are two footers. */
+const footerOf = (design: string, bigName: unknown) => (design === "sides" && bigName === false ? "sides-mark" : design);
+const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", footerOf(g.footerDesign || "", g.footerBigName), g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
 
 /** Words like "Order confirmed" and a form's mistake, readable on the paper they sit on: light ones on a dark website. */
 export const statusColours = (paper: string) => luminance(paper) < 0.2
@@ -84,7 +86,7 @@ export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Par
   const found: { frame: Parts; cost: number }[] = [];
   f.header.forEach((header, a) => f.product.forEach((product, b) => f.card.forEach((card, c) => f.shop.forEach((shop, d) => f.footer.forEach((footer, e) => f.bag.forEach((bag, g) => {
     if ([product, card, shop, footer].filter(Boolean).length + (bag !== "right" ? 1 : 0) < 2) return;
-    const mine = [header, product, card, shop, footer, bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
+    const mine = [header, product, card, shop, footerOf(footer, r.extra?.footerBigName), bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
     if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i] && (i !== 3 || v)).length > 2)) return;
     found.push({ frame: { header, product, card, shop, footer, bag }, cost: a + b + c + d + e + g });
   }))))));

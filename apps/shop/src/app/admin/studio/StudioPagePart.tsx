@@ -56,6 +56,8 @@ export function PageLead({ spec, surface, design, schemes, books, change, onNoti
     {hasPhoto && <div className="studio-page-photo">
       <img src={own.pagePhotoUrl} alt="" />
       <div><button type="button" className="studio-text-button" data-page-photo onClick={onPhoto}>Change photo</button>
+        {(own.pagePhotoPlace === "left" || own.pagePhotoPlace === "right") && <button type="button" className="studio-text-button" data-photo-inside aria-pressed={own.pagePhotoInside === true}
+          onClick={() => set({ pagePhotoInside: own.pagePhotoInside === true ? undefined : true }, { label: "Photo inside the margins" })}>{own.pagePhotoInside === true ? "Let the photo reach the edge" : "Keep it inside the margins"}</button>}
         {spec.photoNote && <p className="studio-hint">{spec.photoNote}</p>}</div>
     </div>}
     {spec.choices?.map(c => <Tiles key={c.key} title={c.title} options={c.options} value={look[c.key] || c.fallback} art={pageArt} onAny={c.shows && (() => onShows(c.shows!))}

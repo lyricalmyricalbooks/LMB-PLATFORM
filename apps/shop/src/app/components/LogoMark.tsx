@@ -38,6 +38,13 @@ export function wordmarkTyped(design?: any): Record<"whole" | "first" | "second"
   return { whole: {}, first: { "data-studio-style-text": "wordmarkPrimary" }, second: { "data-studio-style-text": "wordmarkSecondary" } };
 }
 
+/** Style › Logo & wordmark › "Small picture before the name" (25 December 2026): one flat shape in one colour. Decoration only. */
+export function LogoPicture({ design, plain = false }: { design?: any; /** Takes the colour of the words beside it. */ plain?: boolean }) {
+  const url = String(design?.wordmarkMarkUrl || "").trim(), colour = plain ? "" : design?.wordmarkMarkColor;
+  if (!url) return null;
+  return <span aria-hidden="true" className="fm-logo-mark" style={{ "--fm-mark": `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`, ...(colour ? { color: colour } : {}) } as any}><img src={url} alt="" /></span>;
+}
+
 export function LogoMark({ design, defaultText }: { design?: any; defaultText?: string }) {
   const height = Math.max(20, Math.min(64, design?.logoHeight ?? 24));
   const logoColor = design?.logoColor;
@@ -46,11 +53,14 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
   const text = design?.logoText ?? defaultText ?? name;
   const words = wordmarkWords(name);
 
+  const spacing = Number.isFinite(design?.wordmarkTracking) ? `${Math.max(-0.08, Math.min(0.3, design.wordmarkTracking))}em` : undefined;
+  const markPic = <LogoPicture design={design} />;
   // Two-part wordmark (the site name's first word, then the rest): both words share the same
   // size and (heading) font; the second word can be muted.
   if (design?.wordmarkStyle === "two-part") {
     const size = design?.wordmarkSize ?? 1.75;
     const weight = design?.wordmarkWeight ?? 600;
+    const phoneSize = Math.max(0, Math.min(48, Number(design?.wordmarkSizePhone) || 0));
     const typed = wordmarkTyped(design);
     return (
       <span
@@ -58,13 +68,16 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
         className="fm-logo flex items-baseline gap-2 whitespace-nowrap normal-case"
         style={{
           ...((design?.wordmarkFont || design?.headingFont) ? { fontFamily: `'${design.wordmarkFont || design.headingFont}', serif` } : {}),
-          fontSize: `min(${size}rem, 6vw)`, // shrinks on phones so the header never overflows
+          // Shrinks on phones so the header never overflows, unless the owner set a size for phones.
+          fontSize: phoneSize ? `var(--fm-word-size, ${size}rem)` : `min(${size}rem, 6vw)`,
+          ...(phoneSize ? { "--fm-word-phone": `${phoneSize}px` } as any : {}),
           fontWeight: weight,
-          letterSpacing: "-0.01em",
+          letterSpacing: spacing || "-0.01em",
           lineHeight: 1,
           ...(logoColor ? { color: logoColor } : {}),
         }}
       >
+        {markPic}
         <span {...typed.first}>{design?.wordmarkPrimary ?? words.first}</span>{" "}
         <span {...typed.second} className={design?.phoneLogoFirstWord === true ? "fm-logo-rest" : undefined} style={wordmarkSecondaryStyle(design, 0.56)}>
           {design?.wordmarkSecondary ?? words.rest}
@@ -108,9 +121,9 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
   // font keeps the phone header to one row; the rest of the name is hidden below the phone breakpoint (CSS .fm-logo-rest).
   const short = design?.phoneLogoFirstWord === true ? String(text ?? "").match(/^(\S+)(\s.*)$/s) : null;
   if (short) {
-    return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{short[1]}<span className="fm-logo-rest">{short[2]}</span></span>;
+    return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{markPic}{short[1]}<span className="fm-logo-rest">{short[2]}</span></span>;
   }
-  return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{text}</span>;
+  return <span className="fm-logo" data-studio-style-text="logoText" style={logoColor ? { color: logoColor } : undefined}>{markPic}{text}</span>;
 }
 
 export default LogoMark;

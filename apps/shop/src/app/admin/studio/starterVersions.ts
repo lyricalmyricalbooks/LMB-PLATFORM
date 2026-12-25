@@ -273,6 +273,18 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     ],
     looks: { amber: "10fdt2p", daylight: "ob0vw8", cobalt: "2mxalj", ember: "acccfk" },
   },
+  "starter-photobooks": {
+    releases: [
+      { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },
+    ],
+    looks: { orange: "13ue4xr", blue: "10ds832", pink: "19no2w8", black: "w7gqli" },
+  },
+  "starter-denim": {
+    releases: [
+      { version: 1, date: "2026-12-25", note: "The first version, in Indigo, Brown, Green and Black." },
+    ],
+    looks: { indigo: "jl0fon", leather: "vun0xf", forest: "10mr5u0", black: "16oyna3" },
+  },
   "starter-homeware": {
     releases: [
       { version: 1, date: "2026-12-24", note: "The first version, in Wine, Olive, Blue and Dark." },

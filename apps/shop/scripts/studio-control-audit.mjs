@@ -95,10 +95,23 @@ const KEY_ROUTES = {
   surfaceRaisedColor: ROUTES.cartPage, // checkout's order summary panel
   // The missing page's own switches (Style › Custom pages) only draw on a missing page.
   showNotFoundMessage: ROUTES.page404, showNotFoundBack: ROUTES.page404, showNotFoundSearch: ROUTES.page404, showNotFoundProducts: ROUTES.page404,
+  bagPageLook: "/cart", bagSummaryColor: "/cart",
   notFoundDesign: ROUTES.page404, notFoundDrawing: ROUTES.page404,
 };
 /** A setting that only shows beside another choice: it is tried with that choice made. */
-const WITH = { footerCardRadius: { footerDesign: "card" }, hideCheckoutPolicyLinks: { requireCheckoutTerms: false } };
+const PICTURE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'%3E%3Ccircle cx='40' cy='30' r='28'/%3E%3C/svg%3E";
+const SIDES = { footerDesign: "sides", footerSignup: true }, DRAWN = { shopDrawingUrl: PICTURE, footerDrawing: true };
+const WITH = {
+  footerCardRadius: { footerDesign: "card" }, hideCheckoutPolicyLinks: { requireCheckoutTerms: false },
+  footerBigName: SIDES, footerSignupBox: SIDES, footerSignupBoxBg: { ...SIDES, footerSignupBox: "box" },
+  footerPhotoShade: { footerPhotoUrl: PICTURE }, wordmarkMarkColor: { wordmarkMarkUrl: PICTURE },
+  footerDrawingPlace: DRAWN, shopDrawingColor: { ...DRAWN, shopDrawingOneColour: true },
+  pageGridSidePhone: { pageGrid: true }, phoneNameSide: { logoPosition: "center" },
+  bagPageLook: { cartDrawerSide: "page" }, bagSummaryColor: { cartDrawerSide: "page" },
+  pdpWholePhotos: { pdpLayout: "stack" },
+};
+/** The choice the fixture's products have something to show for. */
+const TRY = { cardLine1: ["creator"], cardLine2: ["creator"] };
 const pageFor = (f) => {
   if (KEY_ROUTES[f.key]) return { route: KEY_ROUTES[f.key] };
   const where = f.where || {};
@@ -262,6 +275,7 @@ async function effectOf(before, after) {
 // ── values to try ────────────────────────────────────────────────
 const get = (o, path) => path.split(".").reduce((a, k) => a?.[k], o);
 function trialValues(f, cur) {
+  if (TRY[f.key]) return TRY[f.key];
   const eff = cur ?? f.defaultValue;
   switch (f.kind) {
     case "color": return [String(eff || "").toLowerCase() === "#13a37f" ? "#a31357" : "#13a37f"];

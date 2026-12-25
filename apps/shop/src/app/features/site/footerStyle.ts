@@ -1,5 +1,5 @@
 import { DEVICE_MEDIA } from "./breakpoints";
-import { contrastRatio, elementScheme } from "./colorSchemes";
+import { contrastRatio, elementScheme, readableOn } from "./colorSchemes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
 // Spacing always has a value (the defaults are the footer's own look); colours are emitted only
@@ -30,8 +30,10 @@ export function footerLinksAlign(d: any): FooterLinksAlign {
  *                 sit (Larder's Berry Market design, 30 November 2026). The separate newsletter box above it goes away.
  *   - "signup":   a large sign-up line first, the links in columns under it and the small print last, with room for the
  *                 shop's own drawing in the corner (24 December 2026).
+ *   - "sides":    the sign-up on the left, the links on the right, and the shop's name large at the foot with the small
+ *                 print beside it (25 December 2026).
  */
-export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card", "signup"] as const;
+export const FOOTER_DESIGNS = ["", "wordmark", "line", "centred", "contact", "card", "signup", "sides"] as const;
 export type FooterDesign = (typeof FOOTER_DESIGNS)[number];
 export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "", label: "Columns: name and about on the left, link groups beside (default)" },
@@ -41,6 +43,7 @@ export const FOOTER_DESIGN_OPTIONS: { value: FooterDesign; label: string }[] = [
   { value: "contact", label: "Contact first: your email and address large, then the links" },
   { value: "card", label: "Card: a rounded card with the newsletter sign-up beside the links" },
   { value: "signup", label: "Sign-up first: a large newsletter line, your links under it" },
+  { value: "sides", label: "Side by side: the newsletter line beside your links, your name large at the foot" },
 ];
 export function footerDesign(d: any): FooterDesign {
   return (FOOTER_DESIGNS as readonly string[]).includes(d?.footerDesign) ? d.footerDesign : "";
@@ -58,15 +61,25 @@ export function giantNameSize(name: string, scale: unknown = 100): string {
 const TALL_FONTS = /^(Anton|Bebas Neue|Oswald|Archivo Black|Big Shoulders)/;
 
 /** The CSS each footer design adds on top of the footer's own rules. */
+/** Designs whose sign-up is a large line of the footer's own, drawn by the design itself. */
+export const footerSignupLarge = (d: any): boolean => footerDesign(d) === "signup" || footerDesign(d) === "sides";
+/** The shop's name set large: always in "Big name", and in "Side by side" until it's switched off. */
+export const footerBigName = (d: any): boolean => footerDesign(d) === "wordmark" || (footerDesign(d) === "sides" && d?.footerBigName !== false);
+/** A photo behind the whole footer (`footerPhotoUrl`), under a shade of the footer's own colour so the words stay readable. */
+export const footerPhoto = (d: any): { url: string; shade: number } | null => {
+  const url = String(d?.footerPhotoUrl || "").trim();
+  return url ? { url, shade: num(d?.footerPhotoShade, 50, 0, 90) / 100 } : null;
+};
+
 /** Whether the footer carries the newsletter sign-up where the name and about words sit: the Card design always does,
  *  any other design when Style › Footer › "Newsletter sign-up in the footer" is on; never while the newsletter is hidden. */
 export function footerSignup(d: any = {}): boolean {
-  return !d?.hideNewsletter && (footerDesign(d) === "card" || footerDesign(d) === "signup" || d?.footerSignup === true);
+  return !d?.hideNewsletter && (footerDesign(d) === "card" || footerSignupLarge(d) || d?.footerSignup === true);
 }
 
 /** The sign-up in a footer that isn't the Card: a big heading, an outlined box and the button in the accent colour. */
 function footerSignupCss(d: any): string {
-  if (!footerSignup(d) || footerDesign(d) === "card" || footerDesign(d) === "signup") return "";
+  if (!footerSignup(d) || footerDesign(d) === "card" || footerSignupLarge(d)) return "";
   // Repeated attributes outrank the footer design and newsletter rules with no forced rules.
   const s = `${FOOTER_SCOPE}[data-footer-signup][data-footer-signup]:not(#fm-x)`;
   // On a footer in the accent colour itself, the button takes the footer's own two colours the other way round.
@@ -156,14 +169,74 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${t} .fm-footer-copy{font-size:15px;letter-spacing:0;text-transform:none;opacity:.86;}`
         + `${phone}{${t} .fm-footer-signup h3{font-size:${Math.round(size * .6875)}px;}${t} .fm-footer-groups{margin-top:64px;gap:40px 48px;}${t} .fm-footer-bar{padding-bottom:32px;}}`;
     }
+    case "sides": {
+      const t = `${FOOTER_SCOPE}[data-footer-design="sides"][data-footer-design][data-footer-design]:not(#fm-x)`;
+      const size = num(d.footerSignupSize, 44, 20, 140), px = num(d.footerTextSize, 12, 10, 18), space = num(d.footerLinksSpace, 120, 24, 300);
+      const text = ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? ownColour(d.footerTextColor) : "inherit";
+      const big = footerBigName(d), box = d.footerSignupBox === "box", r = num(d.buttonRadius, 0, 0, 999);
+      // The white box: its words are near-black or white, whichever reads better on the box's own colour.
+      const paper = ownColour(d.footerSignupBoxBg) || "var(--bg-color, #fff)";
+      const ink = ownColour(d.footerSignupBoxBg) ? readableOn(ownColour(d.footerSignupBoxBg)) : "rgb(var(--fg-rgb, 26, 26, 26))";
+      const phone = `@media${DEVICE_MEDIA.mobile}`;
+      const form = box
+        ? `${t} .fm-footer-signup form{gap:0;max-width:460px;margin-top:32px;padding:5px;background:${paper};border-radius:${Math.min(r, 32)}px;}`
+          + `${t} .fm-footer-signup input{height:48px;padding:0 14px;border:0;background:none;font-size:${px}px;color:${ink};}${t} .fm-footer-signup input::placeholder{color:${ink};opacity:.72;}`
+          + `${t} .fm-footer-signup .fm-newsletter-btn{min-height:48px;padding:0 24px;border:0;border-radius:${Math.min(r, 28)}px;background:var(--btn-bg, var(--accent));color:var(--btn-text, var(--on-accent));box-shadow:none;font-size:${px}px;font-weight:600;letter-spacing:0;text-transform:none;}`
+          + `${t} .fm-footer-signup .fm-newsletter-btn:hover{background:var(--btn-hover-bg, var(--btn-bg, var(--accent)));color:var(--btn-hover-text, var(--btn-text, var(--on-accent)));transform:none;}`
+        : `${t} .fm-footer-signup form{gap:0;max-width:440px;margin-top:22px;border-bottom:1.5px solid ${text === "inherit" ? "currentColor" : text};}`
+          + `${t} .fm-footer-signup input{height:48px;padding:0;border:0;border-radius:0;background:none;font-size:${px}px;color:${text};}${t} .fm-footer-signup input::placeholder{color:${text};opacity:.82;}`
+          + `${t} .fm-footer-signup .fm-newsletter-btn{min-height:48px;padding:0 0 0 16px;border:0;background:none;box-shadow:none;font-size:${px}px;font-weight:600;letter-spacing:0;text-transform:none;color:${text};}`
+          + `${t} .fm-footer-signup .fm-newsletter-btn:hover{text-decoration:underline;text-underline-offset:5px;transform:none;}`;
+      return `${t}{border-top-width:0;}`
+        + `${t} .fm-footer-main{display:block;padding-bottom:0;}`
+        + `${t} .fm-footer-brand{display:block;width:auto;max-width:none;border:0;padding:0;margin:0;text-align:left;}`
+        + `${t} .fm-footer-signup{border:0;padding:0;margin:0;}`
+        + `${t} .fm-footer-signup h3{margin:0;max-width:${big ? 16 : 32}ch;font-family:var(--heading-font, inherit);font-weight:var(--rp-heading-weight, 600);font-size:${size}px;line-height:${big ? 1.08 : 1.3};letter-spacing:-.025em;text-wrap:balance;color:${text};}`
+        + `${t} .fm-footer-signup p{max-width:44ch;font-size:${px}px;letter-spacing:0;text-transform:none;color:${text};}${t} .fm-footer-signup h3 + p:not([data-empty]){margin-top:16px;}${t} .fm-footer-signup p[data-empty]{display:none;}`
+        + form + `${t} .fm-footer-signup .fm-newsletter-btn svg{display:none;}`
+        + `${t} .fm-footer-groups{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:36px var(--page-gap, 16px);justify-self:stretch;margin-top:56px;}`
+        + `${t} .fm-footer-groups nav{min-width:0;}${t} .fm-footer-heading:has(> span:empty){display:none;}`
+        + `${t} .fm-footer-rule{border:0;}`
+        + `${t} .fm-footer-legal.fm-footer-bar{padding:32px 0 0;}`
+        + `${t} .fm-footer-copy{font-size:${px}px;letter-spacing:0;text-transform:none;opacity:1;}`
+        // The name keeps its size from its letters (--fm-giant), so a long one never runs into the small print beside it.
+        + `${t} .fm-footer-giant{margin:0 0 0 -.045em;padding:0;font-weight:700;font-size:var(--fm-giant);line-height:.86;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.065em"};white-space:nowrap;color:${text};}`
+        + `${phone}{${t} .fm-footer-signup h3{font-size:${Math.max(24, Math.round(size * .77))}px;}${t} .fm-footer-bar:last-child{padding:36px 0 28px;}${t} .fm-footer-giant{font-size:var(--fm-giant-phone);margin-top:64px;}}`
+        + `@media (min-width:768px){${t} > .px-6{display:grid;grid-template-columns:minmax(0, 1fr) auto;gap:0 var(--page-gap, 16px);}`
+        + `${t} .fm-footer-main{grid-column:${big ? "1 / -1" : "1"};display:grid;grid-template-columns:repeat(12, minmax(0, 1fr));gap:0 var(--page-gap, 16px);align-items:start;}`
+        + `${t} .fm-footer-brand{grid-column:1 / 7;}${t} .fm-footer-groups{grid-column:${big ? "8 / 13" : "8 / 12"};grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0, 1fr);margin-top:0;}${t} .fm-footer-main > .fm-footer-groups:first-child{grid-column:1 / 7;}`
+        + `${t} .fm-footer-legal{grid-column:1 / -1;}`
+        + `${t} .fm-footer-giant{grid-column:1;align-self:end;margin-top:${space}px;padding-bottom:30px;}`
+        + (big ? `${t} .fm-footer-bar:last-child{grid-column:2;align-self:end;padding:0 0 36px;max-width:44ch;gap:0;justify-content:flex-end;text-align:right;}`
+          : `${t} .fm-footer-bar:last-child{grid-column:2;grid-row:1;align-self:start;align-items:flex-end;flex-direction:column;padding:var(--fm-footer-pad) 0 0;max-width:26ch;text-align:right;}`)
+        + `}`;
+    }
     default:
       return "";
   }
 }
 
+/** "Side by side": the name fills about two thirds of a computer's width and most of a phone's, less for a long one. */
+export function sidesNameSizes(name: string, scale: unknown = 100): { desktop: string; phone: string } {
+  const letters = Math.max(4, Array.from(String(name || "").trim()).length), k = num(scale, 100, 30, 100) / 100;
+  return { desktop: `min(${(105 * k / letters).toFixed(2)}vw, ${Math.round(260 * k)}px)`, phone: `min(${(200 * k / letters).toFixed(2)}vw, ${Math.round(160 * k)}px)` };
+}
+
+/** A photo behind the footer: the photo, the shade over it, then everything else. */
+export function footerPhotoCss(shade: number): string {
+  const s = `${FOOTER_SCOPE}[data-footer-photo]`;
+  return `${s}{position:relative;overflow:hidden;}${s} > .px-6{position:relative;z-index:1;}`
+    + `${s} .fm-footer-photo{position:absolute;inset:0;z-index:0;}${s} .fm-footer-photo img{width:100%;height:100%;object-fit:cover;}`
+    + `${s} .fm-footer-photo::after{content:"";position:absolute;inset:0;background:var(--fm-footer-shade);opacity:${shade};}`;
+}
+
 /** The shop's own drawing in the footer's bottom right corner, a little past both edges, behind the words. */
-export function footerDrawingCss(size: number): string {
+export function footerDrawingCss(size: number, place: unknown = ""): string {
   const s = `${FOOTER_SCOPE}[data-footer-drawing]`;
+  // "middle": standing on the foot of the footer, under everything else, so nothing is ever behind the words.
+  if (place === "middle") return `${s}{display:flex;flex-direction:column;}${s} > .px-6{width:100%;}`
+    + `${s} .fm-footer-drawing{order:9;width:min(${size}px, 88vw);margin:72px auto 0;}`
+    + `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-drawing{width:min(${Math.max(200, Math.round(size * .434))}px, 88vw);margin-top:44px;}}`;
   return `${s}{position:relative;overflow:hidden;}${s} > .px-6{position:relative;z-index:1;}`
     + `${s} .fm-footer-drawing{position:absolute;right:-20px;bottom:-52px;width:min(${size}px, 56vw);z-index:0;}`
     + `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-drawing{right:-6px;bottom:-26px;width:min(${Math.max(200, Math.round(size * .46))}px, 90vw);}`

@@ -97,15 +97,17 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         const wide = set.layout === "image-top" ? null : smaller(set.titleSizePx, 6.5), phone = smaller(set.titleSizePxMobile, 10);
         return put({ ...opening, ...(wide ? { titleSizePx: wide.size } : {}), ...(phone ? { titleSizePxMobile: phone.size } : {}) });
       }
-      case "PhotoOpeningSection": case "ImageBannerSection": return put(opening);
-      case "ImageCollageSection": return set.layout === "opening" ? put({ ...opening, items: (set.items || []).map((i: any) => ({ ...i, alt: "" })) }) : put({ items: (set.items || []).map((i: any) => ({ ...i, alt: "", caption: "", ...(set.layout === "tiles" ? { title: i.imageUrl ? "" : t("Shop all", "Tout voir"), linkUrl: "/collections/all" } : {}) })) });
+      // Words at an exact spot fit the starter's own photo only: over another photo they go at its foot, on a shade.
+      case "PhotoOpeningSection": return put({ ...opening, ...(set.layout === "clear" && set.wordsWidth > 0 ? { layout: "bottom", wordsWidth: 0, textColor: "" } : {}) });
+      case "ImageBannerSection": return put(opening);
+      case "ImageCollageSection": return set.layout === "opening" ? put({ ...opening, items: (set.items || []).map((i: any) => ({ ...i, alt: "" })) }) : put({ items: (set.items || []).map((i: any) => ({ ...i, alt: "", caption: "", ...(set.layout === "joined" ? { title: "", linkText: "", linkUrl: "/collections/all" } : {}), ...(set.layout === "tiles" ? { title: i.imageUrl ? "" : t("Shop all", "Tout voir"), linkUrl: "/collections/all" } : {}) })) });
       case "CollectionListSection": {
         const items = shelves.map((name) => ({ title: name, linkUrl: `/collections/${slugOf(name, 0).replace(/-1$/, "")}`, imageUrl: withPhoto.find((b) => b.categories[0] === name)?.photos[0].url || "" })).filter((i) => i.imageUrl).slice(0, 4);
         return items.length >= 2 ? put({ title: t("Shop by category", "Par catégorie"), eyebrow: "", items, columns: items.length }) : null;
       }
       case "ProductShowcaseGridSection":
         grids += 1;
-        return grids > 1 ? null : put({ title: t("In the shop", "À la boutique"), eyebrow: "", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }), linkText: set.linkText ? t("Shop all →", "Tout voir →") : "", linkUrl: "/collections/all" });
+        return grids > 1 ? null : put({ title: t("In the shop", "À la boutique"), eyebrow: "", note: "", productSource: "all", productCategory: "", ...(books.some((b) => money(b) > 0) ? {} : { showPrices: false }), linkText: set.linkText ? t("Shop all →", "Tout voir →") : "", linkUrl: "/collections/all" });
       case "GallerySection": {
         const items = withPhoto.slice(0, 6).map((b) => ({ imageUrl: b.photos[0].url, alt: b.title, caption: b.title, meta: "", group: b.categories[0] || "" }));
         return items.length >= 3 ? put({ title: "", items }) : null;
@@ -114,7 +116,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         if (set.design === "cta" || set.design === "quote") return null;
         const b = take();
         return b ? put({ eyebrow: b.categories[0] || "", title: b.title, body: b.description, ctaText: money(b) ? t("See it", "Voir") : "", ctaUrl: `/books/${b.slug}`, imageUrl: b.photos[0].url, imageAlt: b.title,
-          fact1Title: "", fact1Text: "", fact2Title: "", fact2Text: "", fact3Title: "", fact3Text: "" }) : null;
+          subtitle: "", note: "", fact1Title: "", fact1Text: "", fact2Title: "", fact2Text: "", fact3Title: "", fact3Text: "" }) : null;
       }
       default: return null;
     }

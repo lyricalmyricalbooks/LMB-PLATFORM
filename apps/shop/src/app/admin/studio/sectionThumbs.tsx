@@ -84,6 +84,7 @@ function opening(o: Draw) {
     const [v, h] = String(s.wordsAt || "").split("-");
     if (s.layout === "words") return [words(o, [7, 6, 106, 60], { size: 22, lines: 2, at: v || "center", align: h || "left", more: false })];
     if (s.layout === "drawing") return [<circle key="mark" cx="60" cy="29" r="15" fill="none" stroke="currentColor" strokeWidth="1.6" />, <path key="mark2" d="M52 33 Q60 18 68 33" fill="none" stroke="currentColor" strokeWidth="1.6" />, words(o, [20, 50, 80, 14], { size: 8, lines: 1, at: "top", align: "center", more: false })];
+    if (s.layout === "under") return [box(4, 4, 112, 44, true, "p1", o), words(o, [5, 52, 70, 16], { size: 9, lines: 1, at: "top", more: false }), <rect key="link" x="96" y="55" width="20" height="2" fill="currentColor" fillOpacity="0.5" />];
     if (s.layout === "pair" && s.pairWords === "on") return [box(0, 0, 59, 72, true, "p1", o), box(61, 0, 59, 72, true, "p2", o), shade(), words(o, [6, 6, 108, 60], { size: 14, at: "bottom", ink: "#fff" })];
     if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
     const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
@@ -161,7 +162,8 @@ function shapes(kind: string, o: Draw) {
       return [b(photoX, 8, 46, 56, true, "photo"), headline(textX, 46, 22, { ...o, d: { ...d, align: d.align === "center" ? "left" : d.align } }, 10),
         line(textX, 30, 36), line(textX, 36, 40), line(textX, 42, 30), button(textX, 50, 26, o)];
     }
-    case "beside": if (o.s.design === "over") return [b(d.photoRight ? 32 : 0, 4, 88, 58, true, "photo"), <rect key="card" x={d.photoRight ? 6 : 62} y="18" width="52" height="46" fill={o.page || "Canvas"} stroke="currentColor" strokeOpacity="0.25" />,
+    case "beside": if (o.s.design === "wide") return [b(d.photoRight ? 40 : 4, 6, 76, 60, true, "photo"), words(o, [d.photoRight ? 4 : 85, 6, 32, 16], { size: 7, lines: 2, at: "top", more: false }), ...[50, 56, 62].map((y, i) => line(d.photoRight ? 4 : 85, y, [30, 28, 18][i]))];
+      if (o.s.design === "over") return [b(d.photoRight ? 32 : 0, 4, 88, 58, true, "photo"), <rect key="card" x={d.photoRight ? 6 : 62} y="18" width="52" height="46" fill={o.page || "Canvas"} stroke="currentColor" strokeOpacity="0.25" />,
       words(o, [d.photoRight ? 11 : 67, 22, 43, 22], { size: 8, lines: 2, more: false }), line(d.photoRight ? 11 : 67, 47, 40), button(d.photoRight ? 11 : 67, 53, 20, o)];
       return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 7 : 67, 8, 46, 24], { size: 9, lines: 2, more: false }),
       ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
@@ -178,6 +180,7 @@ function shapes(kind: string, o: Draw) {
     case "logos": return [...[0, 1, 2, 3, 4].map(i => box(6 + i * 22, 28, 18, 14, true, `g${i}`))];
     case "quotes": {
       if (o.s.layout === "huge") return [words({ ...o, s: { title: o.s.items?.[0]?.quote || o.s.title } }, [7, 10, 104, 40], { size: 13, lines: 3, at: "top", more: false }), line(7, 60, 26)];
+      if (o.s.layout === "beside") return [words({ ...o, s: { title: o.s.items?.[0]?.quote || o.s.title } }, [6, 14, 68, 44], { size: 9, lines: 3, at: "top", more: false }), ...[18, 25, 32, 44].map((y, i) => line(84, y, [30, 28, 20, 16][i], i === 3, `n${i}`))];
       if (o.s.layout === "columns") return [line(6, 10, 30, true), ...[0, 1, 2].flatMap(i => [<rect key={`r${i}`} x={6 + i * 37} y="20" width="34" height="0.8" fill="currentColor" />, line(6 + i * 37, 28, 32, true, `q1${i}`), line(6 + i * 37, 35, 28, true, `q2${i}`), line(6 + i * 37, 42, 31, true, `q3${i}`), line(6 + i * 37, 56, 16, false, `q4${i}`)])];
       if (o.s.layout === "grid") return [0, 1, 2].flatMap(i => [box(6 + i * 37, 14, 33, 44, false, `q${i}`), line(11 + i * 37, 24, 22, true, `q1${i}`), line(11 + i * 37, 32, 23, false, `q2${i}`), line(11 + i * 37, 46, 14, false, `q3${i}`)]);
       if (o.type === "PraiseQuotesSection" || o.s.quoteSize) return [<text key="q" x="60" y="24" textAnchor="middle" fontSize="24" fill={o.accent}>“</text>, line(16, 28, 88, true), line(24, 38, 72, true), line(44, 52, 32)];
@@ -203,7 +206,8 @@ function shapes(kind: string, o: Draw) {
       const n = Number(o.s.columns) || 3, w = (108 - 4 * (n - 1)) / n, h = n === 2 ? 60 : n === 3 ? 28 : 18, rows = n === 2 ? 1 : n === 3 ? 2 : 3;
       return Array.from({ length: rows * n }, (_, i) => b(6 + (i % n) * (w + 4), 6 + Math.floor(i / n) * (h + 4), w, h, true, `gl${i}`));
     }
-    case "collage": if (o.s.layout === "joined") return [b(0, 4, 60, 64, true, "j0"), b(60, 4, 60, 64, true, "j1"), ...[0, 1].map(i => <text key={`jw${i}`} x={6 + i * 60} y="19" fontSize="11" fontWeight="600" fill={o.lit ? "#fff" : "currentColor"} style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined }}>{["One", "Two"][i]}</text>)];
+    case "collage": if (o.s.layout === "joined" && o.s.photosLayout === "lead") return [b(4, 2, 112, 28, true, "l0"), line(4, 33, 34), b(4, 38, 38, 24, true, "l1"), line(4, 65, 24), b(46, 38, 70, 24, true, "l2"), line(46, 65, 30)];
+      if (o.s.layout === "joined") return [b(0, 4, 60, 64, true, "j0"), b(60, 4, 60, 64, true, "j1"), ...[0, 1].map(i => <text key={`jw${i}`} x={6 + i * 60} y="19" fontSize="11" fontWeight="600" fill={o.lit ? "#fff" : "currentColor"} style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined }}>{["One", "Two"][i]}</text>)];
       if (o.s.layout === "strip") return [0, 1, 2, 3].map(i => b(i * 30, 18, 30, 38, true, `st${i}`));
       if (o.s.layout === "stagger") return [0, 1, 2, 3].map(i => b(6 + i * 28, i % 2 ? 20 : 6, 24, 44, true, `sg${i}`));
       return [b(8, 8, 52, 56, true), b(64, 8, 24, 26, true), b(92, 8, 20, 26, true), b(64, 38, 48, 26, true)];

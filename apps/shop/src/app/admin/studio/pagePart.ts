@@ -46,7 +46,7 @@ export const PAGE_PARTS: Record<string, PagePartSpec> = {
   wishlistPage: { title: "Wishlist page", layouts: BESIDE, look: true, regions: "wishlistLayout", main: ["wishlistEmpty"], photoNote: "The photo shows while the list is empty." },
   page404: { title: "Page not found", main: ["notFoundPanel"], layouts: [
     { id: "", label: "Centred", set: { notFoundDesign: "", pagePhotoPlace: undefined } }, { id: "large", label: "Large title", set: { notFoundDesign: "large", pagePhotoPlace: undefined } },
-    ...BESIDE.slice(1)] },
+    ...BESIDE.slice(1), { id: "behind", label: "Photo behind", set: { pagePhotoPlace: "behind" } }] },
   bookingsPage: { title: "Book a time page", layouts: ABOVE, choices: [{ title: "Services", key: "bookingsLayout", fallback: "menu", options: [{ id: "menu", label: "List" }, { id: "tiles", label: "Photo cards" }, { id: "cards", label: "Simple cards" }] }], regions: "bookingsLayout", main: ["bookingsServices"] },
   eventsPage: { title: "Events page", layouts: ABOVE, regions: "eventsLayout", main: ["eventsList"] },
   classesPage: { title: "Classes page", layouts: ABOVE, regions: "classesLayout", main: ["classesWeek"] },

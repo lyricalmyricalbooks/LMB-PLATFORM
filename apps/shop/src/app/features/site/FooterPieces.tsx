@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { getCopy } from "./storeCopy";
-import { giantNameSize } from "./footerStyle";
+import { footerDesign, giantNameSize, sidesNameSizes } from "./footerStyle";
 
 // Pieces of the footer with something of their own to work out (StoreFooter.tsx draws the rest).
 
@@ -32,12 +32,14 @@ export function FooterHours({ design, headingClass, className = "" }: { design: 
  */
 export function FooterGiantName({ design, name, style }: { design: any; name: string; style?: CSSProperties }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const fit = design?.footerNameFit === true;
+  // "Side by side": the size is worked out from the letters alone (computer and phone), so it needs no measuring.
+  const sides = footerDesign(design) === "sides" ? sidesNameSizes(name, design?.footerGiantSize) : null;
+  const fit = design?.footerNameFit === true && !sides;
   const size = giantNameSize(name, design?.footerGiantSize);
   const scale = Math.max(30, Math.min(100, Number(design?.footerGiantSize) || 100)) / 100;
   useLayoutEffect(() => {
     const el = ref.current, words = el?.firstElementChild as HTMLElement | null;
-    if (!el || !words) return undefined;
+    if (!el || !words || sides) return undefined;
     let width = 0;
     const measure = () => {
       width = el.clientWidth;
@@ -56,6 +58,6 @@ export function FooterGiantName({ design, name, style }: { design: any; name: st
     let live = true;
     void document.fonts?.ready?.then(() => { if (live) measure(); });
     return () => { live = false; watch?.disconnect(); };
-  }, [fit, name, scale, size, style?.fontFamily]);
-  return <p ref={ref} className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ ...style, fontSize: size }}><span>{name}</span></p>;
+  }, [fit, name, scale, size, Boolean(sides), style?.fontFamily]);
+  return <p ref={ref} className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ ...style, ...(sides ? { "--fm-giant": sides.desktop, "--fm-giant-phone": sides.phone } as CSSProperties : { fontSize: size }) }}><span>{name}</span></p>;
 }

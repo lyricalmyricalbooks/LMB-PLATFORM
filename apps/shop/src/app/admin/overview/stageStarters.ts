@@ -7,10 +7,10 @@ import { startersForKind } from "../websiteChoice";
 
 type Made = { id: string; words: string };
 /** The websites that fit each kind of goods, best first: the first one the control room offers is shown. */
-const CLOTHES: Made[] = [{ id: "starter-wardrobe", words: "clothing" }, { id: "aurel-editorial", words: "bags and clothing" }];
+const CLOTHES: Made[] = [{ id: "starter-wardrobe", words: "clothing" }, { id: "aurel-editorial", words: "bags and clothing" }, { id: "starter-denim", words: "jeans and workwear" }];
 const BAGS: Made[] = [{ id: "aurel-editorial", words: "bags and accessories" }];
 const MADE_FOR: Record<string, Made[]> = {
-  books: [{ id: "juniper-catalogue", words: "paper goods" }],
+  books: [{ id: "starter-photobooks", words: "books and prints" }, { id: "juniper-catalogue", words: "paper goods" }],
   art: [{ id: "starter-gallery", words: "art and prints" }],
   clothing: CLOTHES, shoes: CLOTHES, bags: BAGS, jewelry: BAGS,
   food: [{ id: "starter-larder", words: "food and drink" }],

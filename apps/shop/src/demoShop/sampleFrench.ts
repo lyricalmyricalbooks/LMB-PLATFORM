@@ -7,6 +7,8 @@ import { LISGAR_FRENCH } from "./french/lisgar";
 import { MARCHMOUNT_FRENCH } from "./french/marchmount";
 import { TARLOW_FRENCH } from "./french/tarlow";
 import { TILBROOK_FRENCH } from "./french/tilbrook";
+import { GARRICK_FRENCH } from "./french/garrick";
+import { HALFPENNY_FRENCH } from "./french/halfpenny";
 import { BRUNTON_FRENCH } from "./french/brunton";
 import { CARLAW_FRENCH } from "./french/carlaw";
 import { NORTHLINE_FRENCH } from "./french/northline";
@@ -382,14 +384,19 @@ const words: Record<string, string> = {
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
   ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
-  ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
+  ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 
-const translate = (value: string) => Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;
-const textFields = /^(title|contactText|addText|addedText|soldOutText|viewText|closeText|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|secondImageAlt|leadImageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading|subjectLabel|subjectChoices|messageLabel|visitTitle|visitHours)$/;
+const known = (value: string) => Object.prototype.hasOwnProperty.call(words, value);
+/** A page's text goes paragraph by paragraph. */
+const translate = (value: string): string => known(value) ? words[value]
+  : /^<\w/.test(value) ? value.replace(/>([^<>]+)</g, (_all, text) => `>${known(text) ? words[text] : text}<`) : value;
+const textFields = /^(title|titleOverride|note|quote|pagePhotoAlt|shopPhotoAlt|material|contactText|addText|addedText|soldOutText|viewText|closeText|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|secondImageAlt|leadImageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading|subjectLabel|subjectChoices|messageLabel|visitTitle|visitHours)$/;
 
 function sampleWords(value: any, key = ""): any {
   if (typeof value === "string") return textFields.test(key) ? translate(value) : value;
+  // A product's facts keep their words in `value`, a name that elsewhere holds an address or a setting.
+  if (key === "detailRows" && Array.isArray(value)) return value.map(row => ({ ...sampleWords(row), ...(typeof row?.value === "string" ? { value: translate(row.value) } : {}) }));
   if (Array.isArray(value)) return value.map(item => sampleWords(item, key));
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.entries(value).map(([field, child]) => [field, sampleWords(child, field)]));

@@ -23,7 +23,7 @@ import { linePreorderNote } from "../features/site/preorder";
 import { useCurrency } from "../CurrencyContext";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { bagIsPage } from "../features/site/bagMode";
-import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth } from "../features/site/cartDrawerStyle";
+import { cartDrawerCss, cartDrawerFontNames, cartDrawerWidth, relatedHeadCss } from "../features/site/cartDrawerStyle";
 import { googleFontHref } from "../features/site/fonts";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { catalogFulfillmentItems } from "../features/site/checkoutFulfillment";
@@ -45,6 +45,7 @@ import { canSaveForLater, saveForLaterOn } from "../features/site/saveForLater";
 import { emptyBagPicks, emptyBagPicksCount, emptyBagPicksOn } from "../features/site/emptyBagPicks";
 import { bookSlug } from "../features/site/staffNotes";
 import { tabReminderApplies, tabReminderOn, tabReminderTitle, titleToRestore } from "../features/site/extras/cart-tab-reminder/tabReminder";
+import { CardLines } from "../features/site/CardLines";
 import { everyWords } from "../features/site/extras/pdp-repeat/repeatSay";
 import { productHref } from "../lib/productHref";
 import { lineAmountText, minSteps, perLabel, pricePerUnit } from "../../shared/soldByAmount";
@@ -315,7 +316,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
   const inside = (
           <>
             <StorefrontThemeStyle design={design} />
-            <style>{cartDrawerCss(design)}</style>
+            <style>{cartDrawerCss(design) + (page ? relatedHeadCss(design, ".fm-bag-page") : "")}</style>
             {cartDrawerFontNames(design).map((n) => <link key={n} rel="stylesheet" href={googleFontHref(n)} />)}
 
             {/* Header: title, count, close */}
@@ -572,13 +573,14 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
               </div>
             )}
             {page && showUpsell && pagePicks.length > 0 && (
-              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks">
-                <h2 className="fm-names-head">{getCopy(design, "cartPagePicksHeading")}</h2>
+              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks" style={{ "--pick-ratio": /^\d+:\d+$/.test(String(design?.storefront?.imageAspectRatio || "")) ? design.storefront.imageAspectRatio.replace(":", " / ") : undefined, "--pick-weight": design?.cardTitleWeight || undefined } as any}>
+                <h2 className="fm-names-head" style={Number(design?.relatedHeadingSize) > 0 ? { fontSize: "var(--related-head)" } : undefined}>{getCopy(design, "cartPagePicksHeading")}</h2>
                 <ul>
                   {pagePicks.map((book: any) => (
                     <li key={book.id}><Link to={productHref(bookSlug(book) ?? "")}>
                       {book.photos?.[0]?.url && <img loading="lazy" decoding="async" src={smallPhotoUrl(book.photos[0], 640)} alt="" />}
                       <span className="fm-bag-pick-line"><span>{book.title}</span><span translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</span></span>
+                      <CardLines design={design} product={book} />
                     </Link></li>
                   ))}
                 </ul>

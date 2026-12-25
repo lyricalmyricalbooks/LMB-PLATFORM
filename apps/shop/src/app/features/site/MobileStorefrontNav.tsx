@@ -21,6 +21,9 @@ import { resolveHref, type MenuItem } from "./storeMenu";
 import { getCopy } from "./storeCopy";
 import { layerDesign } from "./designModel";
 import { drawingIn, ShopDrawing } from "./shopDrawing";
+import { footerPhoto } from "./footerStyle";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
+import { LogoPicture } from "../../components/LogoMark";
 import { useCart } from "../../CartContext";
 import { useStudioOverlay } from "./studioOverlay";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
@@ -50,7 +53,7 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   const close = () => { if (ref.current) ref.current.open = false; };
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   if (d.showMobileNavigation === false && !everywhere) return null;
-  const groups = headerNav(d, d.categories || [], pages, getCopy(design, "navShopLabel"));
+  const groups = headerNav(d, d.categories || [], pages, getCopy(design, "navShopLabel"), undefined, true);
   const primary = groups.primary;
   const linkClass = "block min-h-11 px-6 py-3 hover:opacity-70";
   // The link for the page on screen wears Style › Navigation links › "Current page link color".
@@ -108,6 +111,14 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
 const PANEL_CSS = `@media (prefers-reduced-motion: no-preference){.fm-menu-panel{animation:fm-menu-panel-in .28s cubic-bezier(.2,.7,.2,1)}}
 @keyframes fm-menu-panel-in{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}`;
 
+/** Style › Header › the drawing in the full-screen phone menu: its width and the side it stands on. Unset draws it large in the right corner. */
+function menuDrawingStyle(d: any): CSSProperties {
+  const width = Number(d.phoneMenuDrawingSize) || 0, side = d.phoneMenuDrawingSide;
+  if (!width && !side) return {};
+  return { ...(width ? { width: `min(${Math.max(60, Math.min(500, width))}px, 95vw)`, bottom: side === "middle" ? 0 : 28 } : {}),
+    ...(side === "left" ? { right: "auto", left: "var(--page-side, 20px)" } : side === "middle" ? { right: "auto", left: "50%", transform: "translateX(-50%)", bottom: 0 } : width ? { right: "var(--page-side, 20px)" } : {}) };
+}
+
 /** A main link in the full-screen menu; `every` gives search, the saved list and sign-in the same size as the pages. */
 type BigLink = { className: string; style: CSSProperties; every?: boolean };
 
@@ -137,6 +148,7 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
   const size = Number(d.phoneMenuLinkSize) || 0;
   const asFooter = d.phoneMenuFooterColours === true;
   const drawing = drawingIn(d, "phoneMenuDrawing");
+  const photo = asFooter ? footerPhoto(design) : null;
   const { cartCount, setIsCartOpen } = useCart();
   const big: BigLink = { every: word && size > 0, className: `block min-h-12 px-6 ${size ? "" : "py-2.5 text-[1.75rem] leading-tight"} hover:opacity-70`, style: { fontFamily: "var(--heading-font, inherit)", paddingInline: "var(--page-side, 24px)", ...(size ? { fontSize: size, lineHeight: 1.18, letterSpacing: "-.035em", fontWeight: "var(--rp-heading-weight, 600)" as any } : {}) } };
   return <div className="relative shrink-0" data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation">
@@ -158,10 +170,11 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
         }}>
         <style>{PANEL_CSS}</style>
-        {drawing && <ShopDrawing design={d} className="fm-menu-drawing" />}
+        {photo && <div className="fm-menu-photo" style={{ "--fm-menu-shade": design?.footerBg || "var(--bg-color)", "--fm-menu-shade-by": photo.shade } as CSSProperties}><ResponsiveImage src={photo.url} media={design?.footerPhotoUrl__media} alt="" decoding="async" sizes="100vw" /></div>}
+        {drawing && <ShopDrawing design={d} className="fm-menu-drawing" style={menuDrawingStyle(d)} />}
         {word ? (
           <div className="fm-hdr-row relative z-[1] flex min-h-16 items-center justify-between gap-4 px-6">
-            <Link to="/" onClick={close} className="fm-menu-name min-w-0 truncate">{getCopy(design, "siteName")}</Link>
+            <Link to="/" onClick={close} className="fm-menu-name min-w-0 truncate" style={Number(design?.wordmarkSizePhone) > 0 ? { "--fm-word-phone": `${Number(design.wordmarkSizePhone)}px` } as CSSProperties : undefined}><LogoPicture design={design} plain={asFooter} />{getCopy(design, "siteName")}</Link>
             <span className="flex shrink-0 items-center gap-6">
               {d.hideCartButton !== true && <button type="button" className="fm-hdr-word min-h-11" onClick={() => { setOpen(false); setIsCartOpen(true); }}>{getCopy(design, "cartLabel")} <span translate="no">({cartCount})</span></button>}
               <button type="button" className="fm-hdr-word min-h-11" onClick={close}>{getCopy(design, "navMenuCloseWord")}</button>

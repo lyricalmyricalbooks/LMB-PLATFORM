@@ -158,6 +158,27 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
     { id: "ember", name: "Black", swatches: ["#141715", "#f3f5f1", "#c5b3f2"], feels: ["bold"],
       global: { ...palette({ bg: "#141715", text: "#f3f5f1", accent: "#c5b3f2", second: "#232825", surface: "#232825", block: "#c5b3f2", muted: "#b1b9b3", border: "#3f4742", button: "#f3f5f1", buttonText: "#141715", hover: "#c5b3f2", hoverText: "#141715", footer: "#232825", footerText: "#f3f5f1", footerHeading: "#b1b9b3", announce: "#c5b3f2", announceText: "#141715", overlay: "#000000", raised: "#2c322e" }), cartDrawerSurface: "#232825", cartDrawerBorder: "#3f4742", linkColorHover: "#f3f5f1", navLinkActiveColor: "#f3f5f1" } },
   ],
+  "starter-photobooks": [
+    { id: "orange", name: "Orange", swatches: ["#ffffff", "#1b1a17", "#f0682f"], feels: ["bold", "classic"] },
+    { id: "blue", name: "Blue", swatches: ["#ffffff", "#14181f", "#1f47c4"], feels: ["bold", "calm"],
+      global: { ...palette({ bg: "#ffffff", text: "#14181f", accent: "#1f47c4", second: "#eaecf0", surface: "#eaecf0", muted: "#5b6270", border: "#d3d7df", button: "#1f47c4", buttonText: "#ffffff", hover: "#14181f", hoverText: "#ffffff", footer: "#1f47c4", footerText: "#ffffff", footerHeading: "#dbe3ff", announce: "#1f47c4", announceText: "#ffffff" }), wordmarkMarkColor: "#1f47c4", navLinkActiveColor: "#14181f", pdpChipBorderColor: "#c3c8d2", pdpChipActiveBg: "#ffffff", pdpChipActiveText: "#14181f", pdpChipTextColor: "#14181f" } },
+    { id: "pink", name: "Pink", swatches: ["#fffdfb", "#241519", "#f4a6b8"], feels: ["calm"],
+      global: { ...palette({ bg: "#fffdfb", text: "#241519", accent: "#b03a5a", second: "#f2ebe9", surface: "#f2ebe9", muted: "#6d5b5f", border: "#e0d5d3", button: "#241519", buttonText: "#ffffff", hover: "#5b2b38", hoverText: "#ffffff", footer: "#f4a6b8", footerText: "#241519", footerHeading: "#4a2630", announce: "#f4a6b8", announceText: "#241519" }), wordmarkMarkColor: "#d9607c", linkColorHover: "#241519", navLinkActiveColor: "#241519", pdpChipBorderColor: "#cdbfbf", pdpChipActiveBg: "#fffdfb", pdpChipActiveText: "#241519", pdpChipTextColor: "#241519" } },
+    { id: "black", name: "Black", swatches: ["#141413", "#f3f1ec", "#f0682f"], feels: ["bold"],
+      global: { ...palette({ bg: "#141413", text: "#f3f1ec", accent: "#f0682f", second: "#242321", surface: "#242321", muted: "#b3afa6", border: "#403e3a", button: "#f0682f", buttonText: "#141413", hover: "#ff7f49", hoverText: "#141413", footer: "#f0682f", footerText: "#141413", footerHeading: "#2b1509", announce: "#f0682f", announceText: "#141413", overlay: "#000000", raised: "#2c2a28" }), headingFont: "Libre Franklin", headingWeight: 600, bodyFont: "Libre Franklin", wordmarkMarkColor: "#f0682f", linkColorHover: "#f3f1ec", navLinkActiveColor: "#f3f1ec", pdpChipBorderColor: "#55524c", pdpChipActiveBg: "#141413", pdpChipActiveText: "#f3f1ec", pdpChipTextColor: "#f3f1ec" } },
+  ],
+  "starter-denim": [
+    { id: "indigo", name: "Indigo", swatches: ["#f1f2f6", "#14233a", "#d99a4e"], feels: ["calm", "bold"] },
+    { id: "leather", name: "Brown", swatches: ["#ffffff", "#211a16", "#6b3a1c"], feels: ["classic"],
+      global: { ...palette({ bg: "#ffffff", text: "#211a16", accent: "#6b3a1c", second: "#ebe8e5", surface: "#ebe8e5", muted: "#635852", border: "#d9d3ce", button: "#6b3a1c", buttonText: "#ffffff", hover: "#211a16", hoverText: "#ffffff", footer: "#211a16", footerText: "#ffffff", footerHeading: "#d9cfc8", announce: "#6b3a1c", announceText: "#ffffff" }), headingFont: "Bitter", bodyFont: "Hanken Grotesk", navLinkActiveColor: "#211a16", pdpChipTextColor: "#211a16", pdpChipBorderColor: "#cfc7c1", footerPhotoShade: 84 },
+      sections: { ImageWithTextSection: { panelColor: "#6b3a1c" } } },
+    { id: "forest", name: "Green", swatches: ["#f0f3f0", "#17271e", "#24523a"], feels: ["calm", "classic"],
+      global: { ...palette({ bg: "#f0f3f0", text: "#17271e", accent: "#24523a", second: "#dee4df", surface: "#dee4df", muted: "#4f6056", border: "#cbd4cd", button: "#17271e", buttonText: "#ffffff", hover: "#24523a", hoverText: "#ffffff", footer: "#12241a", footerText: "#ffffff", footerHeading: "#cddbd2", announce: "#17271e", announceText: "#ffffff" }), navLinkActiveColor: "#17271e", pdpChipTextColor: "#17271e", pdpChipBorderColor: "#c1ccc4", footerPhotoShade: 84 },
+      sections: { ImageWithTextSection: { panelColor: "#17271e" } } },
+    { id: "black", name: "Black", swatches: ["#111317", "#f0f2f6", "#e0a55b"], feels: ["bold"],
+      global: { ...palette({ bg: "#111317", text: "#f7f8fb", accent: "#e0a55b", second: "#23262c", surface: "#23262c", muted: "#aeb4bf", border: "#3e434c", button: "#f0f2f6", buttonText: "#15171b", hover: "#e0a55b", hoverText: "#15171b", footer: "#0b0c0f", footerText: "#f0f2f6", footerHeading: "#b9bfca", announce: "#e0a55b", announceText: "#15171b", overlay: "#000000", raised: "#2c3037" }), navLinkActiveColor: "#f0f2f6", pdpChipBg: "#23262c", pdpChipTextColor: "#f0f2f6", pdpChipBorderColor: "#4b515c", footerPhotoShade: 74, transparentHeader: false },
+      sections: { ImageWithTextSection: { panelColor: "#23262c" }, ContactFormSection: { fieldColor: "#23262c" } } },
+  ],
   "starter-homeware": [
     { id: "wine", name: "Wine", swatches: ["#ffffff", "#1f1613", "#4d1812"], feels: ["calm", "classic"] },
     { id: "olive", name: "Olive", swatches: ["#ffffff", "#1a1d14", "#39401f"], feels: ["calm"],
@@ -179,7 +200,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
 };
 
 /** The made websites' colour versions: their "saved" and "something went wrong" words follow the paper too. */
-for (const id of ["juniper-slow-season", "juniper-catalogue", "starter-larder", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-salon", "starter-workshop", "starter-commission", "starter-homeware"]) {
+for (const id of ["juniper-slow-season", "juniper-catalogue", "starter-larder", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-salon", "starter-workshop", "starter-commission", "starter-homeware", "starter-denim"]) {
   for (const style of STARTER_STYLES[id]) if (style.global) style.global = { ...statusColours(style.global.backgroundColor), ...style.global };
 }
 

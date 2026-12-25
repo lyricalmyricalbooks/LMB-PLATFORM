@@ -77,6 +77,7 @@ import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
 import { cardFormats } from "../features/site/cardFormats";
 import { cardCreator } from "../features/site/cardCreator";
+import { CardLines } from "../features/site/CardLines";
 import CardRatingStars from "../features/site/CardRatingStars";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
@@ -222,7 +223,10 @@ export function resolveTypography(design: any) {
   // Modular type scale (Type Scale Designer): a ratio like 1.25 computes h1–h6
   // from the base size. 0/undefined = off (Tailwind sizes stay untouched).
   const typeScale = design?.typeScale || 0;
-  return { body, heading, base, tracking, lineHeight, headingWeight, bodyWeight, typeScale };
+  // Headings follow the words' spacing until they have their own (Heading letter spacing).
+  const own = Number(design?.headingTracking);
+  const headingTracking = own ? `${Math.max(-0.08, Math.min(0.2, own))}em` : tracking;
+  return { body, heading, base, tracking, headingTracking, lineHeight, headingWeight, bodyWeight, typeScale };
 }
 
 function TypographyTokens({ design }: { design: any }) {
@@ -257,7 +261,7 @@ function TypographyTokens({ design }: { design: any }) {
 [data-fm-store] h1,[data-fm-store] h2,[data-fm-store] h3,[data-fm-store] h4,[data-fm-store] h5,[data-fm-store] h6{
   font-family:'${t.heading}',sans-serif;
   font-weight:${t.headingWeight};
-  letter-spacing:${t.tracking};
+  letter-spacing:${t.headingTracking};
 }
 [data-fm-store] a:hover, [data-fm-store] button.hover-text-accent:hover {
   color: var(--link-hover-color) !important;
@@ -1144,6 +1148,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                               </span>
                             )}
                           </div>
+                          <CardLines design={storefrontDesign} product={item} />
                           {showCardCreator && (() => {
                             const credit = cardCreator(item);
                             return credit ? (

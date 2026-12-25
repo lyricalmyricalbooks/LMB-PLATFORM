@@ -383,6 +383,14 @@
     "nodes": 217,
     "images": 0
   },
+  "starter-denim book": {
+    "nodes": 242,
+    "images": 1
+  },
+  "starter-denim home": {
+    "nodes": 172,
+    "images": 1
+  },
   "starter-expedition book": {
     "nodes": 272,
     "images": 0
@@ -414,6 +422,14 @@
   "starter-larder home": {
     "nodes": 225,
     "images": 0
+  },
+  "starter-photobooks book": {
+    "nodes": 247,
+    "images": 4
+  },
+  "starter-photobooks home": {
+    "nodes": 178,
+    "images": 4
   },
   "starter-residence book": {
     "nodes": 257,

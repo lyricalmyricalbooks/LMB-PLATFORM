@@ -62,7 +62,7 @@ export type StarterSampleProduct = {
   dimensions?: string;
   specs?: { label: string; value: string }[];
   /** The order of its facts, as the product editor saves it (features/site/detailRows.ts). */
-  detailRows?: { key: string; label?: string; value?: string }[];
+  detailRows?: { key: string; label?: string; value?: string; hidden?: boolean }[];
   /** Titles of the sample products it goes well with, in order (the product editor's "Goes well with"). */
   goesWith?: string[];
   /** Sold out in the sample shop, so its sold-out page and back-in-stock sign-up can be seen (starter playbook part 2). */
@@ -74,6 +74,11 @@ export type StarterSampleProduct = {
   swatches?: Record<string, Record<string, string>>;
   choicePhotos?: Record<string, string[]>;
   notMade?: string[];
+  /** Choices that are sold out in every combination ("26"), and what a choice costs when it isn't the product's price. */
+  soldOutChoices?: string[];
+  choicePrices?: Record<string, number>;
+  /** More categories the product sits in, after its own. */
+  alsoIn?: string[];
   /**
    * Products round two, step 17: short details shoppers filter by (`{ Room: "Kitchen" }`, `{ Fit: "Relaxed" }`), as a
    * shop's ready-made details are saved (`kindFacets`), so the shop page's filters show a detail row.
@@ -97,7 +102,8 @@ export function starterSampleBooks(preset: any, now = Date.now()): any[] {
     const notMade = new Set(p.notMade || []);
     const variants = optionCombinations(options).map((picks, v) => {
       const name = variantLabel(options, picks);
-      return { id: `v${v + 1}`, name, options: picks, price: p.price, stockLevel: p.soldOut ? 0 : 8, ...(notMade.has(name) ? { notMade: true } : {}) };
+      const chosen = Object.values(picks) as string[], own = chosen.map((value) => p.choicePrices?.[value]).find((n) => n != null);
+      return { id: `v${v + 1}`, name, options: picks, price: own ?? p.price, stockLevel: p.soldOut || chosen.some((value) => p.soldOutChoices?.includes(value)) ? 0 : p.soldOutChoices?.length ? 40 : 8, ...(notMade.has(name) ? { notMade: true } : {}) };
     });
     const choiceOf = (url: string) => Object.keys(p.choicePhotos || {}).find((value) => p.choicePhotos![value].includes(url)) || "";
     const swatches = p.swatches ? Object.fromEntries(Object.entries(p.swatches).map(([option, dots]) =>
@@ -105,9 +111,9 @@ export function starterSampleBooks(preset: any, now = Date.now()): any[] {
     return {
       id: `starter-sample-${i + 1}`, slug: sampleSlug(p.title), title: p.title, authorName: p.maker || "", author: p.maker || "",
       // Only a sold-out sample counts its stock: the others stay "not tracked", so no stock line appears on their pages.
-      ...(p.soldOut ? { trackInventory: true } : {}),
-      retailPrice: p.price, stockLevel: p.soldOut ? 0 : 8, status: "published", isFeatured: i < 4, featured: i < 4,
-      categories: [p.category || "Featured"], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => {
+      ...(p.soldOut || p.soldOutChoices?.length ? { trackInventory: true } : {}),
+      retailPrice: p.price, stockLevel: p.soldOut ? 0 : p.soldOutChoices?.length ? 40 : 8, status: "published", isFeatured: i < 4, featured: i < 4,
+      categories: [p.category || "Featured", ...(p.alsoIn || [])], photos: [p.photo, ...(p.morePhotos || [])].map((url, n) => {
         const choice = choiceOf(url);
         return { id: n ? `s${i + 1}-${n + 1}` : `s${i + 1}`, url, alt: choice ? `${p.title}, ${choice}` : p.title, ...(choice ? { choice } : {}) };
       }),
@@ -121,7 +127,7 @@ export function starterSampleBooks(preset: any, now = Date.now()): any[] {
       ...(p.goesWith ? { relatedBookIds: p.goesWith.map((t) => `starter-sample-${list.findIndex((x) => x.title === t) + 1}`) } : {}),
       ...(options.length ? { options, variants } : {}),
       ...(options.length && swatches ? { swatches } : {}),
-      ...(sizeGuide && options.some((o) => /^size$/i.test(o.name)) ? { sizeChart: sizeGuide } : {}),
+      ...(sizeGuide && options.some((o) => /^(size|waist)$/i.test(o.name)) ? { sizeChart: sizeGuide } : {}),
       ...(p.details ? { kindFacets: sampleFacets(p.details) } : {}),
       createdAt: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(), sample: true,
     };

@@ -38,7 +38,7 @@ type StyleInfo = { label: string; group: string; color: boolean };
 const STYLE_INFO = new Map<string, StyleInfo>();
 for (const g of STYLE_GROUPS) for (const f of g.fields) if (!STYLE_INFO.has(f.key)) STYLE_INFO.set(f.key, { label: f.label, group: g.title, color: f.kind === "color" });
 // A built-in page's own look (pagePart.ts): settings of that page, not of the shop.
-for (const [key, label] of Object.entries({ pageLook: "Look of this page", pageSchemeId: "Colours of this page", pageOwnColours: "Its own colours", pagePhotoPlace: "Where its photo sits", pagePhotoUrl: "Its photo", pagePhotoAlt: "What its photo shows" }))
+for (const [key, label] of Object.entries({ pageLook: "Look of this page", pageSchemeId: "Colours of this page", pageOwnColours: "Its own colours", pagePhotoPlace: "Where its photo sits", pagePhotoUrl: "Its photo", pagePhotoAlt: "What its photo shows", pagePhotoInside: "Its photo inside the margins" }))
   STYLE_INFO.set(key, { label, group: "This page", color: false });
 const COPY_INFO = new Map<string, { label: string; group: string }>();
 for (const g of COPY_SCHEMA) for (const f of g.fields) if (!COPY_INFO.has(f.key)) COPY_INFO.set(f.key, { label: f.label, group: g.group });

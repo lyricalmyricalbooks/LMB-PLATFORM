@@ -195,6 +195,61 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", newsletterHeading: "New things, a few times a year", newsletterText: "", notFoundTitle: "This page isn't here", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", specDimensions: "Size", specMaterial: "Made of", relatedHeading: "Goes with", productDescriptionLabel: "", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
   },
+  "starter-photobooks": {
+    words: {
+      about: page(p("Halfpenny Books began with a second-hand press that nobody else would move. It came with its manual, a tin of orange ink and three missing bolts."), p("We make books of photographs that would be lost on a phone. Each starts as a box of prints on the table, and stays there until the order feels right."), p("We print small runs, usually 600. When a book sells out we ask the photographer whether to print it again.")),
+      contact: page(p("Write to us about an order, a shop that would like to stock our books, or a box of photographs you think could be one.")),
+      shipping: page(h2("Packing"), p("Every book is wrapped in paper and posted in a stiff card box, so the corners arrive as they left."), h2("When it leaves"), p("Within two working days. We email you a tracking link."), h2("Cost"), p("Worked out at checkout from your address and the weight of the books."), h2("Damaged in the post"), p("Send us a photo within 14 days and we post another copy."), h2("Changed your mind"), p("Return it unread within 30 days and we refund the book."), h2("Shops"), p("We sell to bookshops at trade price. Write to us and ask for the list.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/halfpenny/printer.webp", alt: "The printer standing beside a black press", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Write to us about an order, a shop that would like to stock our books, or a box of photographs you think could be one.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "half", photoInside: true, photoSide: "left", titleOverride: "One printer, one press, a few books a year", showTitle: true, showBody: true, imageUrl: "/starters/halfpenny/printer.webp", imageUrl__focalX: 50, imageUrl__focalY: 80, imageAlt: "The printer standing beside a black press" } },
+        { type: "ImageCollageSection", settings: { layout: "joined", photosInside: true, wordsAt: "under", title: "", gap: 0, photoHeight: 704, photoHeightPhone: 268, items: [{ title: "", caption: "The paper wall. Every cover colour starts here.", imageUrl: "/starters/halfpenny/paper.webp", alt: "Shelves of orange, pink and red paper" }] } },
+        { type: "MulticolumnSection", settings: { cardStyle: "plain", photoShape: "3:4", quietBody: true, phoneColumns: "1", headingSize: 28, mobileHeadingSize: 24, title: "How we make a book", subtitle: "", columns: 3, align: "left", items: [
+          { title: "", body: "The first sheet is checked against the photographer's own print.", imageUrl: "/starters/halfpenny/bench.webp", imageAlt: "Laying a sheet on the press by hand" },
+          { title: "", body: "Each sheet goes through once for every colour.", imageUrl: "/starters/halfpenny/drum.webp", imageAlt: "Orange ink on the drum of the press" },
+          { title: "", body: "Then it is folded, sewn, glued and pressed overnight.", imageUrl: "/starters/halfpenny/cards.webp", imageAlt: "Two finished books, standing" } ] } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", photoInside: true, photoSide: "left", title: "Contact", subtitle: "Write to us about an order, a shop that would like to stock our books, or a box of photographs you think could be one.", buttonLabel: "Send message", nameLabel: "Name", showPhone: false, showSubject: false, note: "hello@halfpenny.example", imageUrl: "/starters/halfpenny/press.webp", imageAlt: "The printer behind two finished books" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "story", titleBeside: true, bodyRows: "side", rowHeads: "plain", titleOverride: "Delivery and returns", showTitle: true, showBody: true } },
+        { type: "ImageCollageSection", settings: { layout: "joined", photosInside: true, title: "", gap: 0, photoHeight: 704, photoHeightPhone: 268, items: [{ title: "", imageUrl: "/starters/halfpenny/reading.webp", alt: "Someone turning the pages of a photo book" }] } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Books", cartPagePicksHeading: "On the same shelf", footerLinkShop: "All books", newsletterHeading: "A letter when a new book is out", newsletterText: "", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", notFoundTitle: "This page is missing", notFoundBody: "The link may be old, or the page may have moved.", notFoundShop: "See all books", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Books", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "On the same shelf", productDescriptionLabel: "", specDimensions: "Size", specDelivery: "Delivery", specDeliveryText: "Leaves in two working days.", specDeliveryLink: "More", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
+  },
+  "starter-denim": {
+    words: {
+      about: page(p("Garrick began with one pair of jeans that wouldn't stay mended. We unpicked them, saw where they had been skimped, and made a better pair."), p("We still work that way. Each batch is about sixty pairs. We cut on Monday, sew through the week, and post them the week after."), p("What's left on the floor goes into the jackets.")),
+      contact: page(p("Ask about sizes, repairs or an order. We answer within one working day.")),
+      shipping: page(h2("Delivery"), p("Orders leave within two working days. We email you a tracking link when the parcel is on its way."), h2("Cost"), p("Worked out at checkout from your address and the weight of the parcel."), h2("Wrong size"), p("Send them back within 30 days, unworn, and we post the next size up or down."), h2("Refunds"), p("You get your money back the day the parcel reaches us."), h2("Repairs"), p("Free for as long as you own them. You pay the postage to us and we pay it back.")),
+    },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/garrick/sewwide.webp", alt: "Sewing dark blue cloth at a white machine", ctaText: "", ctaUrl: "" },
+    contact: { title: "Contact", subtitle: "Ask about sizes, repairs or an order. We answer within one working day.", buttonLabel: "Send message" },
+    sections: {
+      "page:about": [
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", titleOverride: "Four people, five machines and a lot of denim", showTitle: true, showBody: false } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 420, paddingTop: 0, items: [{ title: "", imageUrl: "/starters/garrick/sewwide.webp", imageUrl__focalX: 84, imageUrl__focalY: 40, alt: "Sewing dark blue cloth at a white machine" }] } },
+        { type: "PageContentSection", settings: { design: "story", wordsStart: "edge", showTitle: false, showBody: true, imageUrl: "/starters/garrick/quilt2.webp", imageAlt: "A jacket quilted from triangles of leftover denim" } },
+        { type: "MulticolumnSection", settings: { cardStyle: "plain", photoShape: "3:4", quietBody: true, title: "", subtitle: "", columns: 3, align: "left", items: [
+          { title: "Cut", body: "By hand, a few layers at a time.", imageUrl: "/starters/garrick/scissors.webp", imageAlt: "Gold-handled scissors" },
+          { title: "Sewn", body: "One person makes the whole pair.", imageUrl: "/starters/garrick/sewclose.webp", imageAlt: "Cloth passing under the needle" },
+          { title: "Washed", body: "Once, twice, or not at all.", imageUrl: "/starters/garrick/stackwide.webp", imageAlt: "Finished jeans in a stack" } ] } },
+        { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 420, items: [{ title: "", imageUrl: "/starters/garrick/trio.webp", imageUrl__focalX: 50, imageUrl__focalY: 78, alt: "Three people in denim jackets, jeans and a skirt" }] } },
+      ],
+      "page:contact": [
+        { type: "ContactFormSection", settings: { layout: "photo", fieldLook: "boxes", fieldColor: "#ffffff", title: "Contact", subtitle: "Ask about sizes, repairs or an order. We answer within one working day.", buttonLabel: "Send message", showPhone: false, showSubject: false, note: "hello@garrick.example", imageUrl: "/starters/garrick/line.webp", imageUrl__focalX: 50, imageUrl__focalY: 20, imageAlt: "Reaching up to a washing line hung with denim" } },
+      ],
+      "page:shipping-returns": [
+        { type: "PageContentSection", settings: { design: "half", bodyRows: "lines", titleOverride: "Delivery and returns", showTitle: true, showBody: true, imageUrl: "/starters/garrick/stackwide.webp", imageUrl__focalX: 70, imageUrl__focalY: 100, imageAlt: "Folded jeans in a stack" } },
+      ],
+    },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "", navShopLabel: "Everything", cartPagePicksHeading: "Wear them with", footerLinkShop: "Everything", newsletterHeading: "Hear when a new batch is ready", newsletterText: "", newsletterButton: "Sign up", newsletterPlaceholder: "Your email", footerCopyright: "© {year} {name}", notFoundTitle: "We can't find that page", notFoundBody: "It may have moved, or the link may be wrong.", notFoundShop: "Go to the shop", cartCheckoutButton: "Check out", cartTitle: "Bag", cartSubtotalLabel: "Items", cartShippingLabel: "Delivery", cartShippingValue: "Next step", cartTotalLabel: "Total", relatedHeading: "Wear them with", productDescriptionLabel: "", tabSizeGuide: "Size help", specDelivery: "Delivery", specDeliveryText: "Leaves within two working days.", specDeliveryLink: "Delivery and returns", coSummary: "Your order", trackTitle: "Track your order", coSlipFooter: "" },
+  },
   "starter-residence": {
     words: {
       about: page(p("Lisgar makes sofas and chairs in our own workshop, and buys tables, shelves and lamps from people we know. There are eleven of us."), h2("How a sofa is made"), p("The frame is beech, glued and screwed. One person covers it from start to finish and signs the underside, so you can see who to thank."), h2("Repairs"), p("We fix our own sofas for as long as you own them. New cushions cost $90 each, and new covers are about a third of the price of the sofa.")),
