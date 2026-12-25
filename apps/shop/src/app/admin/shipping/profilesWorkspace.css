@@ -137,3 +137,5 @@
 .spw-prof small, .spw-book small { font: 400 13px/1.35 var(--rp-font-body); }
 .spw-prof[aria-current="true"] :is(small, span:not(.rp-photo, .rp-photostack, .rp-photo *)) { color: inherit; }
 @media (max-width: 480px) { .spw-goods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spw-goods li { gap: 8px; padding: 6px; font-size: 13px; } }
+/* On a window's white button row a white pill has no shape; give the quiet one the same grey as other windows. */
+.rp-dialog-foot .spw-pill:not(.ink, .danger) { background: var(--rp-surface-2); }

@@ -71,6 +71,7 @@
 .rp button.lm-name:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .rp button.lm-name:focus-visible { outline: none; } .rp button.lm-name:focus-visible::after { outline: 3px solid var(--rp-focus); outline-offset: -3px; border-radius: 14px; }
 .rp .lm-rows .rp-menu-wrap { position: relative; z-index: 1; }
+.rp .lm-rows .rp-menu-wrap:has(.rp-menu) { z-index: 5; }
 .rp .lm-new em { flex: none; } .rp .lm-new span:last-child { flex: none; }
 
 /* Plan a launch, and changing its date. */

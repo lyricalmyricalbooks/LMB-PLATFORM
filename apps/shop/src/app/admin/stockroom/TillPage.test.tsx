@@ -144,9 +144,9 @@ describe("the Till page", () => {
     const host = await mount(clock);
     await act(async () => { host.querySelector<HTMLButtonElement>("[aria-label^='Add Salt Almanac']")!.click(); });
     await act(async () => { host.querySelector<HTMLButtonElement>("[aria-label^='Add Salt Almanac']")!.click(); });
-    expect(host.querySelector(".rp-till-total")!.textContent).toContain("$36.00");
+    expect(host.querySelector(".rp-till-total")!.textContent).toContain("CA$36.00");
     await pay(host, "Cash");
-    expect(host.querySelector(".rp-till-sold")!.textContent).toContain("Sold · $36.00 · Cash");
+    expect(host.querySelector(".rp-till-sold")!.textContent).toContain("Sold · CA$36.00 · Cash");
     expect(readQueue()).toHaveLength(1);
     expect(save).not.toHaveBeenCalled();
     clock.t += 9000;
@@ -172,13 +172,13 @@ describe("the Till page", () => {
     const clock = { t: Date.now() };
     const host = await mount(clock);
     await act(async () => { host.querySelector<HTMLButtonElement>("[aria-label^='Add Salt Almanac']")!.click(); });
-    expect(host.querySelector(".rp-till-pay button")!.textContent).toBe("Charge $18.00");
+    expect(host.querySelector(".rp-till-pay button")!.textContent).toBe("Charge CA$18.00");
     await pay(host, "Cash", "10");
     expect(readQueue()).toEqual([]);
     expect(document.querySelector(".rp-till-change")!.getAttribute("data-tone")).toBe("short");
-    expect(document.querySelector(".rp-till-sheet-warn")!.textContent).toBe("$8.00 still to pay");
-    await act(async () => { button(document.body, "$50").click(); });
-    expect(document.querySelector(".rp-till-change")!.textContent).toBe("Change due$32.00");
+    expect(document.querySelector(".rp-till-sheet-warn")!.textContent).toBe("CA$8.00 still to pay");
+    await act(async () => { button(document.body, "CA$50").click(); });
+    expect(document.querySelector(".rp-till-change")!.textContent).toBe("Change dueCA$32.00");
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>(".rp-dialog-foot button")].pop()!.click(); });
     expect(readQueue()).toHaveLength(1);
     expect(readQueue()[0].method).toBe("Cash");
@@ -238,9 +238,9 @@ describe("tips, split payments and the cash drawer", () => {
   it("adds a tip to the charge and the change, keeps it off the line, and counts it for the day", async () => {
     await open();
     await click(button(document.body, "15%"));
-    expect(charge().textContent).toBe("Charge $20.70");
+    expect(charge().textContent).toBe("Charge CA$20.70");
     await type(document.querySelector<HTMLInputElement>(".rp-till-cash input")!, "30");
-    expect(document.querySelector(".rp-till-change")!.textContent).toBe("Change due$9.30");
+    expect(document.querySelector(".rp-till-change")!.textContent).toBe("Change dueCA$9.30");
     await click(charge());
     const [sale] = readQueue();
     expect(sale.tipCents).toBe(270);
@@ -259,7 +259,7 @@ describe("tips, split payments and the cash drawer", () => {
     await type(amounts()[1], "10");
     await click(charge());
     expect(readQueue()).toEqual([]);
-    expect(document.querySelector(".rp-till-sheet-warn")!.textContent).toBe("$8.00 still to pay");
+    expect(document.querySelector(".rp-till-sheet-warn")!.textContent).toBe("CA$8.00 still to pay");
     await type(amounts()[0], "10");
     await click(charge());
     const [sale] = readQueue();

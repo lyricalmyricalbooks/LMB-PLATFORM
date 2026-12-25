@@ -109,3 +109,6 @@
   .rp .evt-bento > .evt-next:has(.evt-next-ring) { padding-right: 104px; }
   .rp .evt-next-ring { right: 16px; width: 76px; }
 }
+
+/* On a narrow laptop the amount goes under the name, so event names are not cut off. */
+@media (min-width: 721px) and (max-width: 1360px) { .rp .bkg-tile .rp-rankbars li { grid-template-columns: minmax(0, 1fr); } }

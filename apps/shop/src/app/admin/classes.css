@@ -1,7 +1,7 @@
 /* Admin › Classes (beta). Tiles, the week grid and the day pills come from bookings.css; this file holds only what a
    class card and the class list add. Tokens only (riso/adminThemes.css): no colour is named here. */
 .rp .cls-bento { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
-.rp .cls-session { display: grid; gap: 4px; width: 100%; min-width: 0; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); text-align: left; cursor: pointer; font: inherit; }
+.rp .cls-session { display: grid; gap: 4px; width: 100%; min-width: 0; padding: 10px 8px; border: 0; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); text-align: left; cursor: pointer; font: inherit; }
 .rp .cls-session:hover { filter: brightness(0.97); }
 .rp .cls-session:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .rp .cls-session[data-full] { background: var(--rp-tile-mint); }

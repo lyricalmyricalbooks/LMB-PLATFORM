@@ -26,7 +26,7 @@ describe("rentals admin", () => {
     expect(samplePrices({ ...form, day: "" }, money)).toEqual([]);
   });
   test("one moment reads in the shop's own time", () => {
-    expect(momentText(Date.parse("2026-12-24T02:30:00Z"), "America/Toronto")).toBe("Wed, Dec 23, 9:30 PM");
+    expect(momentText(Date.parse("2026-12-24T02:30:00Z"), "America/Toronto")).toBe("Wed, Dec 23, 9:30\u00a0PM");
   });
   test("figures and times read plainly", () => {
     const now = Date.parse("2026-11-18T17:00:00Z");

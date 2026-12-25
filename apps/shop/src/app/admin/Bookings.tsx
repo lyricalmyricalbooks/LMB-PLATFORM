@@ -175,7 +175,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
       <PageActions>
         <MoreMenu actions={[
           { label: "Block time", icon: <CalendarOff size={16} aria-hidden />, onSelect: () => setBlocking({}) },
-          { label: `Waitlist${waitlistRows.length ? ` (${waitlistRows.length})` : ""}`, icon: <Hourglass size={16} aria-hidden />, onSelect: () => { void reloadWaitlist(); setTab("calendar"); setWaitlistOpen(true); } },
+          { label: "Waitlist", hint: waitlistRows.length ? String(waitlistRows.length) : undefined, icon: <Hourglass size={16} aria-hidden />, onSelect: () => { void reloadWaitlist(); setTab("calendar"); setWaitlistOpen(true); } },
           { label: "Figures", onSelect: () => setTab("figures") },
           !noServices && { label: "Share your booking page", icon: <QrCode size={16} aria-hidden />, onSelect: () => setSharing(true) },
           { label: "View your booking page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open(bookPageUrl(), "_blank", "noopener"); } },
@@ -3419,7 +3419,7 @@ function PersonDialog({ person, services, onClose, onSave, onRemove }: {
     } finally { setSaving(false); }
   };
   return (
-    <Dialog open onClose={onClose} title={person.id ? `Edit ${person.name}` : "Add a person"}
+    <Dialog open onClose={onClose} title={person.id ? `Edit ${person.name}` : "Add a person"} mark={dialogMark("person")}
       footerStart={onRemove ? <DestructiveButton onClick={() => void onRemove()} disabled={saving}>Remove</DestructiveButton> : undefined}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={() => void save()} busy={saving} disabled={!form.name.trim() || (!!form.email && !EMAIL_SHAPE.test(form.email)) || !!shareProblem || !!hourlyProblem || !!stepsProblem}>Save</PrimaryButton></>}>
       <div className="bkg-form">

@@ -4,6 +4,7 @@ import { Download, History, Minus, PackagePlus, Pencil, Plus } from "lucide-reac
 import { combinedAdmin } from "./combined";
 import { adminApi } from "./api";
 import { copyWord, useShopWords } from "./shopWords";
+import { wholeShares } from "./wholeShares";
 import { getOrdersCached } from "./ordersCache";
 import { inventoryApi, type InventoryLogEntry } from "./inventoryApi";
 import { CountStock, type CountItem } from "./CountStock";
@@ -343,7 +344,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
   };
 
   const columns: Column<InventoryRow>[] = [
-    { key: "title", header: "Title", lead: true, render: (r) => (
+    { key: "title", header: w("book") === "book" ? "Title" : "Product", lead: true, render: (r) => (
       <div className="iv-name"><Photo src={rowCoverUrl(r)} name={r.title} size={44} /><div style={{ overflowWrap: "anywhere", minWidth: 130 }}>
         {onEditBook
           ? <button type="button" className="rp-row-link"
@@ -465,7 +466,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             <p className="rp-btile-big">{onShelf.copies.toLocaleString("en-US")} <small>{onShelf.copies === 1 ? (w("book") === "book" ? "copy" : "item") : w("copies")}</small></p>
             <div className="iv-levels">
               <PartBar tall parts={levels.map((l) => ({ key: l.name, name: l.name, value: l.n, look: l.look }))} />
-              <dl>{levels.filter((l) => l.n).map((l) => <div key={l.name} data-look={l.look}><dt>{l.name}</dt><dd>{Math.round((l.n / shelf.length) * 100)}%</dd></div>)}</dl>
+              <dl>{wholeShares(levels.map((l) => l.n), shelf.length).map((pct, i) => levels[i].n ? <div key={levels[i].name} data-look={levels[i].look}><dt>{levels[i].name}</dt><dd>{pct}%</dd></div> : null)}</dl>
             </div>
           </BoardTile>
           {lowest.length ? (

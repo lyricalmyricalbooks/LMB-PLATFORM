@@ -1,6 +1,7 @@
 // Stockroom › Ask about your sales, drawn by the admin itself (read-only). Ready-made questions answered straight from
 // your records by the stockroom's own read-only tools (the ones its assistant is grounded in), so nothing is sent
 // anywhere and no AI key is needed. Typing a question in your own words is not part of this page yet.
+import { wholeShares } from "../wholeShares";
 import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
@@ -211,7 +212,7 @@ export function InsightsView({ records, now = new Date(), onOpen }: { records: S
         <BoardTile title="Best channel" chart="sky">
           {places.length ? <>
             <p className="rp-btile-big" data-size="name">{places[0][0]}</p>
-            <RankBars label="Share of what sold in each place" rows={places.slice(0, 4).map(([name, qty]) => ({ key: name, name, value: qty, text: `${Math.round((qty / total) * 100)}%`, tone: channelTile(name) }))} />
+            <RankBars label="Share of what sold in each place" rows={wholeShares(places.map(([, qty]) => qty), total).slice(0, 4).map((pct, i) => ({ key: places[i][0], name: places[i][0], value: places[i][1], text: `${pct}%`, tone: channelTile(places[i][0]) }))} />
           </> : nothing}
         </BoardTile>
         <BoardTile title="Busiest day" chart="lilac">

@@ -492,7 +492,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       <ConfirmDialog open={leaving} title="Leave without saving?" confirmLabel="Leave without saving"
         message="Your changes in the table aren't saved yet. They'll be lost." tone="danger"
         onConfirm={() => { setLeaving(false); setTableDirty(false); setView(leavingTo); }} onCancel={() => setLeaving(false)} />
-      <ConfirmDialog open={!!deleting} title="Delete this title?" confirmLabel="Delete title"
+      <ConfirmDialog open={!!deleting} title={w("book") === "book" ? "Delete this title?" : "Delete this product?"} confirmLabel={w("book") === "book" ? "Delete title" : "Delete product"}
         message={deleting ? `Are you sure you want to delete “${deleting.title}”? This cannot be undone.${referenceText}` : ""}
         onConfirm={() => { const b = deleting; setDeleting(null); deleteOne(b); }} onCancel={() => setDeleting(null)} />
     </div>

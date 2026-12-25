@@ -147,5 +147,6 @@ export function unitsLine(item: RentalItem): string {
 export const momentText = (ms: number, zone: string) => {
   const at = new Date(ms);
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone, weekday: "short", month: "short", day: "numeric" }).format(at);
-  return `${day}, ${new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(at)}`;
+  // "4:00 AM" never breaks in two on a narrow tile.
+  return `${day}, ${new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(at).replace(/\s(?=[AP]M$)/, "\u00a0")}`;
 };

@@ -161,7 +161,7 @@ export function FulfillmentWorkbench({
           {/* v4 (mockup 1b): Paid → Packed → Shipped → Delivered. A tap goes to the step below that does it. */}
           {([
             { key: "pack", done: true, now: false, title: "Paid", sub: "" },
-            { key: addressActive ? "address" : "pack", done: packed, now: addressActive || packingActive, title: "Packed", sub: packed ? "" : w(`${toSend} book${toSend === 1 ? "" : "s"}`) },
+            { key: addressActive ? "address" : "pack", done: packed || ["In transit", "Completed"].includes(queue), now: addressActive || packingActive, title: "Packed", sub: packed || ["In transit", "Completed"].includes(queue) ? "" : w(`${toSend} book${toSend === 1 ? "" : "s"}`) },
             { key: "ship", done: ["In transit", "Completed"].includes(queue), now: shippingActive, title: "Shipped",
               sub: ["In transit", "Completed"].includes(queue) ? order.trackingNumber || "Sent" : order.labelUrl ? "Label bought" : "" },
             { key: "ship", done: queue === "Completed", now: queue === "In transit", title: "Delivered", sub: "" },
@@ -341,7 +341,7 @@ export function FulfillmentWorkbench({
             {packed ? <Check size={18} /> : <Package size={18} />}
           </span>
           <div>
-            <h3>{shipping ? w("Books to pack") : "Order items"}</h3>
+            <h3>{!shipping ? "Order items" : ["In transit", "Completed"].includes(queue) ? w("Books") : w("Books to pack")}</h3>
             <span className="rp-hint">
               {packed
                 ? w("All books packed")

@@ -106,8 +106,8 @@ export function ExpensesView({ records, model, allRows, books, states, span, spa
   const gaps = model.gaps.gaps.length, coming = sortedPending(tc, today).length;
   const more = [
     ...(missing.length ? [{ label: "Only costs missing a receipt", checked: missingOnly, onSelect: () => { setTab("costs"); setMissingOnly((v) => !v); } }] : []),
-    { label: gaps ? `Costs that may be missing (${gaps})` : "Costs that may be missing", onSelect: () => setSide("gaps") },
-    ...(canChange ? [{ label: coming ? `Costs to come (${coming})` : "Costs to come", onSelect: () => setSide("coming") }, { label: "Log several at once", onSelect: onSeveral }] : []),
+    { label: "Costs that may be missing", hint: gaps ? String(gaps) : undefined, onSelect: () => setSide("gaps") },
+    ...(canChange ? [{ label: "Costs to come", hint: coming ? String(coming) : undefined, onSelect: () => setSide("coming") }, { label: "Log several at once", onSelect: onSeveral }] : []),
     { label: "Trips and events", onSelect: () => setSide("trips") },
     ...(canChange ? [{ label: "Sorting rules", onSelect: () => setSide("rules") }, ...(mail?.available ? [{ label: "Receipts by email", onSelect: () => setSide("email") }] : [])] : []),
     ...(onExport ? [{ label: "Export for accountant", onSelect: onExport }] : []),
