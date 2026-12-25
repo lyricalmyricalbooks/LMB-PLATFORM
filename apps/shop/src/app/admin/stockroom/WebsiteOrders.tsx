@@ -115,7 +115,7 @@ export function WebsiteOrdersCard() {
   );
   return (
     <SectionCard title="Website orders" foldKey="stockroom-website-orders"
-      actions={needs ? <StatusBadge tone="warning">{needs} need you</StatusBadge> : view.running ? <StatusBadge tone="info" glyph={false}>Bringing in…</StatusBadge> : <StatusBadge tone="success">Up to date</StatusBadge>}>
+      actions={needs ? <StatusBadge tone="warning">{needs} need you</StatusBadge> : view.running ? <StatusBadge tone="info" glyph={false}>Bringing in…</StatusBadge> : view.error || view.publishError ? <StatusBadge tone="danger">Not up to date</StatusBadge> : <StatusBadge tone="success">Up to date</StatusBadge>}>
       <div className="rp-wl">
         {!!view.error && <p className="rp-wl-error" role="alert">{view.error}</p>}
         {!!view.publishError && <p className="rp-wl-error" role="status">{view.publishError}</p>}

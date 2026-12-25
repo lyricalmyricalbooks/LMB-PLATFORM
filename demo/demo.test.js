@@ -45,6 +45,8 @@ test("both profiles pass the apps' own profile checks", async () => {
   const profile = shopProfile();
   assert.match(profile.siteUrl, /^https:\/\/[^/\s]+$/);
   assert.deepEqual(Object.keys(profile.firebase).sort(), ["apiKey", "appId", "authDomain", "messagingSenderId", "projectId", "storageBucket"]);
+  // The admin's Stockroom half opens the same database as the stockroom app, or its pages stay empty.
+  assert.deepEqual(profile.stockroom, stockroomProfile().stockroom);
   assert.match(profileScript(profile), /^\/\/.*\nwindow\.__SHOP_PROFILE__ = \{/);
 });
 

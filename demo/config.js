@@ -60,6 +60,8 @@ export function shopProfile() {
     functionsRegion: "us-central1",
     siteUrl: `https://${DEMO_PROJECT}.web.app`,
     apps: { shop: true, stockroom: true },
+    // The admin's Stockroom half reads the stockroom's own database, as every real shop's profile names it.
+    stockroom: { firestoreDatabase: STOCKROOM_DATABASE, storageBucket: STOCKROOM_BUCKET },
   };
 }
 
@@ -68,7 +70,6 @@ export function stockroomProfile() {
   return {
     ...shopProfile(),
     firebase: { ...firebaseWeb, databaseURL: `https://${RTDB_NAMESPACE}.firebaseio.com` },
-    stockroom: { firestoreDatabase: STOCKROOM_DATABASE, storageBucket: STOCKROOM_BUCKET },
   };
 }
 

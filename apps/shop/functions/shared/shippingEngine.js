@@ -1,7 +1,7 @@
 // GENERATED from src/shared/shippingEngine.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.parseWeightGrams = void 0;
+exports.parseWeightGrams = exports.daysOnly = void 0;
 exports.rateEligible = rateEligible;
 exports.quoteShipping = quoteShipping;
 exports.pickQuote = pickQuote;
@@ -24,6 +24,9 @@ exports.pickQuote = pickQuote;
 //   minWeight/maxWeight cart grams range          minItems/maxItems  cart item count
 // Profile fields: handlingFee (once per order), freeShippingOver, defaultItemWeightG.
 const shippingZones_1 = require("./shippingZones");
+/** "3–5 days" and "2 business days" as the number alone: every place that shows it adds the word itself. */
+const daysOnly = (value) => String(value ?? "").trim().replace(/(\d)\s*(?:(?:business|working)\s+)?days?\.?$/i, "$1");
+exports.daysOnly = daysOnly;
 const num = (v, d = 0) => {
     if (v === "" || v === null || v === undefined)
         return d;
@@ -124,7 +127,7 @@ function quoteShipping(items, address, profiles, opts = {}) {
             }
             perGroup.push({ g, rates: new Map([["standard shipping", {
                             id: "legacy", name: p.serviceName || "Standard Shipping", base: num(p.base, 15), additional: num(p.additional, 5),
-                            deliveryDays: p.deliveryDays || undefined, freeOver: p.freeThreshold,
+                            deliveryDays: (0, exports.daysOnly)(p.deliveryDays) || undefined, freeOver: p.freeThreshold,
                         }]]) });
             continue;
         }
@@ -169,8 +172,8 @@ function quoteShipping(items, address, profiles, opts = {}) {
             variable += ch.variable;
             if (ch.fixed || ch.variable || (c.rate.type || "flat") === "flat")
                 handling = Math.max(handling, num(c.rate.handlingFee));
-            if (c.rate.deliveryDays)
-                days.push(String(c.rate.deliveryDays));
+            if ((0, exports.daysOnly)(c.rate.deliveryDays))
+                days.push((0, exports.daysOnly)(c.rate.deliveryDays));
         });
         const profileHandling = Math.max(0, ...charges.map((c) => num(c.g.profile && c.g.profile.handlingFee)));
         let price = fixed + variable + handling + profileHandling;

@@ -2,7 +2,7 @@
 // what stops Save, the "Try it" answer and the list of writes Save makes. The workspace keeps every edit as a draft.
 import { MONEY_SIGN } from "../moneySign";
 import { computeShippingCost, findCountry, matchShippingZone, regionList } from "../../features/site/shippingZones";
-import { quoteShipping } from "../../features/site/shippingEngine";
+import { daysOnly, quoteShipping } from "../../../shared/shippingEngine";
 import { isEmpty, picksOf } from "./zonePlaces";
 
 export const GENERAL = "general-profile";
@@ -57,7 +57,7 @@ export function tryIt(profile: any, dest: string, count: number, unit: number): 
   const [cc, rc] = dest.split("-");
   const zones = (profile?.zones || []).map((z: any) => {
     const r = zoneRate(z) || {};
-    return { ...z, base: num(r.base) || 0, additional: num(r.additional) || 0, days: String(r.deliveryDays || "") };
+    return { ...z, base: num(r.base) || 0, additional: num(r.additional) || 0, days: daysOnly(r.deliveryDays) };
   });
   const country = findCountry(cc);
   const zone: any = matchShippingZone(country?.name || cc, zones, rc ? regionList(cc).find(([c]) => c === rc)?.[1] || rc : undefined);

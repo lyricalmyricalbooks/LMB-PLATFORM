@@ -122,7 +122,7 @@ export function StockDetail({ item, onBack, places, edit, onReorder, onCountStoc
                 <td><span className="rp-row-name">{buyerOf(r) || r.channel}</span><span className="rp-row-sub">{count(r.qty)} {unit(w, r.qty)}<span className="rp-narrow">, {dayName(r.date)}</span></span></td>
                 <td className="rp-wide">{buyerOf(r) && <PlaceTag channel={r.channel} />}</td>
                 <td className="rp-wide">{dayName(r.date)}</td>
-                <td className="rp-num">{r.gift ? "Gift" : fmt(r.total || 0, r.currency)}</td>
+                <td className="rp-num">{r.refunded ? "Refunded" : r.gift ? "Gift" : fmt(r.total || 0, r.currency)}</td>
               </tr>
             ))}</tbody>
           </table>

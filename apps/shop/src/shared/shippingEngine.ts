@@ -18,6 +18,10 @@
 // Profile fields: handlingFee (once per order), freeShippingOver, defaultItemWeightG.
 import { matchShippingZone } from "./shippingZones";
 
+/** "3–5 days" and "2 business days" as the number alone: every place that shows it adds the word itself. */
+export const daysOnly = (value: unknown): string =>
+  String(value ?? "").trim().replace(/(\d)\s*(?:(?:business|working)\s+)?days?\.?$/i, "$1");
+
 export type ShippingQuote = { id: string; name: string; price: number; deliveryDays?: string; type: string };
 export type ShippingItem = { price: number; quantity: number; shippingProfileId?: string | null; weightGrams?: number | null };
 
@@ -110,7 +114,7 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
       if ((Array.isArray(p.zones) && p.zones.length) || anyZones) { perGroup.push({ g, rates: new Map(), none: true }); continue; }
       perGroup.push({ g, rates: new Map<string, any>([["standard shipping", {
         id: "legacy", name: p.serviceName || "Standard Shipping", base: num(p.base, 15), additional: num(p.additional, 5),
-        deliveryDays: p.deliveryDays || undefined, freeOver: p.freeThreshold,
+        deliveryDays: daysOnly(p.deliveryDays) || undefined, freeOver: p.freeThreshold,
       }]]) });
       continue;
     }
@@ -149,7 +153,7 @@ export function quoteShipping(items: ShippingItem[], address: ShippingDestinatio
       fixed = Math.max(fixed, ch.fixed);
       variable += ch.variable;
       if (ch.fixed || ch.variable || (c.rate.type || "flat") === "flat") handling = Math.max(handling, num(c.rate.handlingFee));
-      if (c.rate.deliveryDays) days.push(String(c.rate.deliveryDays));
+      if (daysOnly(c.rate.deliveryDays)) days.push(daysOnly(c.rate.deliveryDays));
     });
     const profileHandling = Math.max(0, ...charges.map((c: any) => num(c.g.profile && c.g.profile.handlingFee)));
     let price = fixed + variable + handling + profileHandling;

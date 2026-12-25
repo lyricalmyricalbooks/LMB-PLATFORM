@@ -24,6 +24,21 @@ export function comparableForm(form: any, opts: { defaultProfileId?: string; ini
   return out;
 }
 
+/**
+ * A book's photos, each with an id of its own. The page finds the photo it removes, describes or moves by its id, and a
+ * photo brought in from a spreadsheet has none: without this, removing one of two such photos removed both.
+ */
+export function withPhotoIds(photos: any): any[] {
+  if (!Array.isArray(photos)) return [];
+  const used = new Set<string>();
+  return photos.filter((p) => p && typeof p === "object").map((photo, i) => {
+    let id = String(photo.id || "") || `photo-${i + 1}`;
+    for (let n = 2; used.has(id); n++) id = `${photo.id || `photo-${i + 1}`}-${n}`;
+    used.add(id);
+    return photo.id === id ? photo : { ...photo, id };
+  });
+}
+
 export function editorDirty(form: any, initial: any, opts: { defaultProfileId?: string; extraDirty?: boolean } = {}): boolean {
   if (opts.extraDirty) return true;
   if (!initial) return false;

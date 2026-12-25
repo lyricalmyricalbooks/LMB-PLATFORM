@@ -29,7 +29,9 @@ export type SaleRow = {
   /** Recorded in another currency than the item is priced in now: the stockroom marks these. */
   foreignCurrency: boolean;
   voided: boolean;
+  /** Recorded at no price: a gift, or a refunded website order whose copies didn't come back (`refunded`). */
   gift: boolean;
+  refunded?: boolean;
   pendingArtist: boolean;
   notes: string;
   enteredBy: string;
@@ -80,11 +82,12 @@ export function buildSalesRows(records: StockroomRecords): SaleRow[] {
       }
       const h = row.h || {};
       const gift = !!h.gratuity || h.chan === "Gratuity";
+      const refunded = gift && !!h.webRefunded;
       const code = h.cur ? normalizeCurrencyCode(h.cur, bookCode) : bookCode;
       rows.push({
-        ...base, key: `${book.id}:${row.i}`, kind: "sale", num: text(h.num), channel: channelLabel(gift ? "Gratuity" : h.chan), date: dayOf(h.date),
+        ...base, key: `${book.id}:${row.i}`, kind: "sale", num: text(h.num), channel: channelLabel(gift && !refunded ? "Gratuity" : h.chan), date: dayOf(h.date),
         qty: num(h.qty), unit: gift ? null : num(h.price), total: gift ? null : num(h.qty) * num(h.price), currency: code, foreignCurrency: code !== bookCode,
-        voided: !!h.voided, gift, pendingArtist: !!h.artistPending, notes: text(h.notes),
+        voided: !!h.voided, gift, refunded, pendingArtist: !!h.artistPending, notes: text(h.notes),
         enteredBy: text(h.enteredBy) || (h.artistPending ? "Artist" : "Publisher"),
         payment: paymentSummary(h.payment, book, h), movement: "", raw: h,
         descriptor: { ...row, bookId: book.id },
@@ -118,6 +121,8 @@ export type SalesTotals = {
   /** Copies sold (gifts left out), as the stockroom's "sold". */
   copies: number;
   gifts: number;
+  /** Copies sent on website orders that were refunded and didn't come back. Not a sale and not a gift. */
+  refunded: number;
   voided: number;
   /** Money taken, per currency (an item's own currency; never added across currencies). */
   revenue: Record<string, number>;
@@ -125,11 +130,12 @@ export type SalesTotals = {
 
 /** The figures for these rows, from the stockroom's own tally of an item's history. Voided sales count for nothing. */
 export function salesTotals(rows: SaleRow[]): SalesTotals {
-  const totals: SalesTotals = { sales: 0, copies: 0, gifts: 0, voided: 0, revenue: {} };
+  const totals: SalesTotals = { sales: 0, copies: 0, gifts: 0, refunded: 0, voided: 0, revenue: {} };
   const perBook = new Map<string, { code: string; hist: unknown[] }>();
   for (const r of rows) {
     if (r.kind !== "sale") continue;
     if (r.voided) { totals.voided++; continue; }
+    if (r.refunded) { totals.refunded += r.qty; continue; }
     totals.sales++;
     if (r.gift) totals.gifts += r.qty;
     // One tally per item and currency: a sale kept in another currency is never added into the item's own.

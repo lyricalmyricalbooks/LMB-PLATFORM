@@ -54,6 +54,13 @@ describe("sales records", () => {
     expect(totals.revenue).toEqual({ CAD: 2 * 20 + 20 + 18, USD: 25 });
   });
 
+  it("calls a refunded website order whose copies didn't come back refunded, not a gift", () => {
+    const refunded = { num: "#W1", chan: "Website", qty: 1, price: 0, date: "2026-10-10", gratuity: true, webRefunded: true };
+    const more = buildSalesRows({ ...records, states: { ...records.states, b: { hist: [refunded] } } } as any);
+    expect(more.find((r) => r.num === "#W1")).toMatchObject({ channel: "Website", refunded: true, total: null });
+    expect(salesTotals(more)).toMatchObject({ sales: 4, gifts: 1, refunded: 1 });
+  });
+
   it("flags a sale recorded in another currency", () => {
     expect(rows.find((r) => r.num === "1005")).toMatchObject({ currency: "USD", foreignCurrency: true, bookCurrency: "CAD" });
   });

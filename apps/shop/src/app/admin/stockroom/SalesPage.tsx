@@ -50,7 +50,7 @@ function SaleDetail({ row }: { row: SaleRow }) {
       <Facts items={row.kind === "consign" ? [
         [w("Book"), row.bookTitle], ["What happened", row.movement], ["Date", fmtD(row.date)], [w("Copies"), row.qty], ["Notes", row.notes], [w("Copies") + " left after this", row.after],
       ] : [
-        ["Order", row.num || "—"], [w("Book"), row.bookTitle], ["Channel", row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
+        ["Order", row.num || "—"], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
         [w("Copies"), row.qty], ["Price each", row.gift ? "" : money(row.unit, row.currency)], ["Total", row.gift ? "" : money(row.total, row.currency)],
         ["Recorded in", row.foreignCurrency ? `${row.currency}, not the ${row.bookCurrency} this ${w("book")} is priced in now` : ""],
         ["Payment", row.payment], ["Customer", str(h.shipName || h.customer)], ["Email", str(h.shipEmail || h.email)],
@@ -126,7 +126,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
       {dialog}
       {all.length > 0 && (
         <SalesBoard title={`Takings, ${(PERIODS.find((p) => p.id === period)?.label || "All time").toLowerCase()}`} aside={totals.sales === 1 ? "1 sale" : `${totals.sales.toLocaleString()} sales`}
-          taken={<MoneyLines by={totals.revenue} />} note={[totals.gifts ? `${totals.gifts} given away` : "", totals.voided ? `${totals.voided} voided, not counted` : ""].filter(Boolean).join(", ")}
+          taken={<MoneyLines by={totals.revenue} />} note={[totals.gifts ? `${totals.gifts} given away` : "", totals.refunded ? `${totals.refunded} refunded` : "", totals.voided ? `${totals.voided} voided, not counted` : ""].filter(Boolean).join(", ")}
           sales={sold} today={isoDay(new Date())} from={filter.from} money={(n, code) => fmt(n, code)} photoOf={photoOf} />
       )}
       {all.length ? (
@@ -150,9 +150,9 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
                   <td className="rp-sr-photo"><Photo src={photoOf({ id: r.bookId, title: r.bookTitle })} name={r.bookTitle} size={48} /></td>
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>{r.bookTitle}<span className="rp-sr-only">, {label(r)}, {fmtD(r.date)}</span></button>
                     <span className="rp-row-sub">{[r.kind === "consign" ? r.movement : r.num ? `Order ${r.num}` : "", fmtD(r.date)].filter(Boolean).join(", ")}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</span></td>
-                  <td className="rp-wide"><PlaceTag channel={r.gift ? "Gift" : r.channel} /></td>
+                  <td className="rp-wide"><PlaceTag channel={r.channel} /></td>
                   <td className="rp-wide rp-sr-quiet">{r.kind === "consign" || r.gift || r.qty === 1 ? r.qty : `${r.qty} at ${money(r.unit, r.currency)}`}</td>
-                  <td className="rp-num">{r.kind === "consign" ? <span className="rp-sr-quiet">No sale</span> : r.gift ? "Gift" : money(r.total, r.currency)}</td>
+                  <td className="rp-num">{r.kind === "consign" ? <span className="rp-sr-quiet">No sale</span> : r.refunded ? "Refunded" : r.gift ? "Gift" : money(r.total, r.currency)}</td>
                 </tr>
               ))}
             </tbody>
