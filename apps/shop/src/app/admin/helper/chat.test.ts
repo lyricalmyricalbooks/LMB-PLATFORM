@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { photoSchema: vi.fn(), places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { off: vi.fn(), live: vi.fn(), photoSchema: vi.fn(), places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", async (real) => ({ ...(await real<typeof import("../aiWriter")>()), askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { addPublish, ask as askHelper, askInChat, askInStudio, sayInStudio, siteWaiting, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
+import { takeStep, addPublish, ask as askHelper, askInChat, askInStudio, sayInStudio, siteWaiting, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -29,6 +29,29 @@ describe("the helper's conversation", () => {
     await settle(last().id, "apply");
     expect(ask).toHaveBeenLastCalledWith({ op: "apply", id: "c1" });
     expect(last().change!.status).toBe("done");
+  });
+
+  it("offers what comes next once it is made, only what this shop can do, and takes it back with an undo", async () => {
+    const lower = { ...change, action: "product.update", changes: [{ product: "Vase", productId: "vase", variantId: "", field: "retailPrice", label: "Price", from: 20, to: 15 }] };
+    const wait = () => new Promise((r) => setTimeout(r, 0));
+    data.off.mockResolvedValue(["social", "wishlist"]); data.live.mockResolvedValue(["vase"]);
+    ask.mockResolvedValueOnce({ change: lower });
+    await say("make the vase 15");
+    const { id } = last();
+    ask.mockResolvedValueOnce({ change: { ...lower, status: "done" } });
+    await settle(id, "apply"); await wait(); await wait();
+    expect(last().next).toEqual([{ label: "Put it on the home page", op: "propose", request: { action: "site.products", title: "Now for less", products: ["vase"], where: "top" } }]);
+    ask.mockResolvedValueOnce({ change: { ...change, id: "c2" } });
+    await takeStep(id, last().next![0]);
+    expect(ask).toHaveBeenLastCalledWith({ op: "propose", request: expect.objectContaining({ action: "site.products" }) });
+    expect(last().change!.id).toBe("c2");
+    ask.mockResolvedValueOnce({ change: { ...lower, status: "undone" } });
+    await settle(id, "undo");
+    // A product that isn't in the shop has nothing to tell.
+    data.live.mockResolvedValue([]);
+    ask.mockResolvedValueOnce({ change: { ...lower, status: "done" } });
+    await settle(id, "apply"); await wait(); await wait();
+    expect(last().next).toBeUndefined();
   });
 
   it("sends what was just said with a follow-up, and shows that the change it corrects was replaced", async () => {

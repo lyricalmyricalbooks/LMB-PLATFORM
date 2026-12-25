@@ -1,7 +1,9 @@
 // What the chat reads and writes besides the helper itself, in one object so the admin fixture can swap in samples.
 import { adminApi } from "../api";
 import { inventoryApi } from "../inventoryApi";
-import { auth } from "../../../lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../../../lib/firebase";
+import { adminFeatures, type FeatureId } from "../../../shared/featureSwitches";
 import { uploadBookPhoto } from "../bookPhotoUpload";
 import { messagesData } from "../messagesApi";
 import { hasStockroom, shopProfile } from "../../../lib/shopProfile";
@@ -24,6 +26,14 @@ export const helperData = {
   /** Every order and product, for the ready-made reports. */
   orders: () => getOrdersCached() as Promise<any[]>,
   books: () => adminApi.getAllBooks() as Promise<any[]>,
+  /** Which of these are in the shop now, in the same order. */
+  live: async (ids: string[]): Promise<string[]> => {
+    const books: any[] = ids.length > 3 ? await adminApi.getAllBooks({ includePrivate: false }) : await Promise.all(ids.map((id) => adminApi.getBook(id)));
+    const shown = new Set(books.filter((b) => b?.status === "published" && b.slug).map((b) => b.id));
+    return ids.filter((id) => shown.has(id));
+  },
+  /** What the platform has switched off for this shop. */
+  off: async (): Promise<FeatureId[]> => adminFeatures((await getDoc(doc(db, "platform", "features"))).data() || {}).off,
   pages: () => adminApi.getPages() as Promise<any[]>,
   settings: () => adminApi.getSettings() as Promise<any>,
   /** What each website part can hold, for finding its photos. The designer's own list, so it loads only when asked. */

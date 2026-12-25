@@ -7,6 +7,8 @@ const order = (day: string, total: number, items: [string, number][], over = {})
 const orders = [order("2026-12-24", 30, [["mug", 1], ["towel", 2]]), order("2026-12-22", 40, [["mug", 4]]), order("2026-12-17", 20, [["towel", 2]]), order("2026-12-15", 10, [["mug", 1]]), order("2026-12-24", 99, [["mug", 9]], { isTest: true }), order("2026-12-24", 88, [["mug", 8]], { paymentStatus: "unpaid" })];
 const book = (id: string, title: string, over = {}) => ({ id, title, status: "published", trackInventory: true, stockLevel: 5, ...over }) as any;
 
+it("reads the sentence it offers itself while the owner types", () => { expect(quickAsk("How many are left of Winter print, A3?")).toEqual({ kind: "left", name: "winter print a3" }); });
+
 describe("which questions are everyday ones", () => {
   it("knows the plain ones, however politely", () => {
     const asks: [string, unknown][] = [

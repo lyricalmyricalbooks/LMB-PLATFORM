@@ -2697,6 +2697,12 @@ let helperShown = false;
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
       if (body.op === "open") {
+        const r0 = body.request as any;
+        // The buttons under a finished job (helper/nextSteps.ts), filled in as the server does.
+        const next = (run: string, tab: string, title: string, button: string, args: object, rows: string[][]) => ({ open: { finish: { run, args, id: `f-${run}-${Math.random()}`, request: {} }, tab, title, button, prefill: {}, rows } }) as any;
+        if (r0.action === "product.tell_savers") return next("tellSavers", `products/${r0.product}`, "Tell people it's cheaper now", "Open the product", { id: r0.product, was: r0.was }, [["Product", "Cedar and smoke candle"], ["It was", `$${r0.was}`]]);
+        if (r0.action === "social.draft") return next("socialPost", "socialPosts", "Social post", "Open it in Social posts", { bookId: r0.product, caption: r0.words, where: [], sendAt: "" }, [["Shows", "Cedar and smoke candle"], ["Words", r0.words], ["When", "Now"]]);
+        if (r0.action === "newsletter.draft") return next("sendNewsletter", "newsletter", "Send this newsletter", "Open it in Newsletter", { subject: r0.subject, body: r0.body, itemIds: r0.products }, [["Subject", r0.subject], ["Words", r0.body]]);
         const r = body.request as any, card = (run: string, title: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}-${Math.random()}`, request: {} }, tab: "stockroom/expenses", title, button: "Open Expenses and receipts", prefill: {}, rows } }) as any;
         if (r.action === "bill.add") return card("addBill", `Add the bill from ${r.supplier}`, { supplier: r.supplier, amount: r.amount, due: r.due, what: r.what, number: r.number, day: r.bill_day || "", cat: "", currency: "", note: "", file: r.file });
         if (r.action === "expense.receipt") return card("addReceipt", `Put a receipt on "${r.what}"`, { find: { what: r.what, amount: r.amount, day: r.day || "" }, file: r.file });
@@ -2774,11 +2780,15 @@ let helperShown = false;
         line("Round bud vase", "metaTitle", "Search title", "", "Round bud vase in hand-thrown terracotta"), line("Round bud vase", "metaDescription", "Search description", "", "A small terracotta vase with a narrow neck, thrown by hand for a stem or two of dried grass or a single flower."),
         line("Studio mug", "metaDescription", "Search description", "", "A stoneware mug that holds a proper cup of tea, glazed in moss or sand and fired twice so it stands up to every day."),
       ] })) };
+      if (body.op === "propose" && (body.request as any)?.action === "site.products") return { change: (current = plan(`Show “${(body.request as any).title}” on the home page`, { action: "site.products", changes: [{ ...line("Home page", "home", "New row of products", null, ""), path: "settings/website", show: { from: "Not there", to: `${(body.request as any).title}: Cedar and smoke candle` } }] })) };
+      if (body.op === "propose" && (body.request as any)?.action === "site.announcement") return { change: (current = plan("Set the announcement bar", { action: "site.announcement", changes: [{ ...line("Announcement bar", "bar", "It says", null, ""), path: "settings/website", show: { from: "Nothing", to: (body.request as any).words } }] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "finishStart" || body.op === "finishEnd") return {};
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        // A lower price, with what usually comes next once it is made.
+        if (/candle.* to .?18/i.test(body.words)) return { change: (current = plan("Change 1 product", { action: "product.update", changes: [{ ...line("Cedar and smoke candle", "retailPrice", "Price", 24, 18), productId: "c" }] })) };
         if (/best sell/i.test(body.words)) return { say: "Your best sellers in the last 30 days:\nStoneware mug: 42 sold\nBeeswax candle, set of two: 31 sold\nTea towel: 18 sold\nBotanical print: 9 sold\nPress shirt: 4 sold\nThe mugs are close to running out.", looked: ["sales, last 30 days"] };
         if (/how did november/i.test(body.words)) return { say: "November was your best month since June.\nSales: $1,284\nOrders: 31\nMore than October: $212, up 19.8%", looked: ["sales, November 2026 and October 2026"] };
         if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
@@ -2885,7 +2895,12 @@ let helperShown = false;
     helperData.products = async () => [
       { id: "v", title: "Round bud vase", trackInventory: true, stockLevel: 1 },
       { id: "m", title: "Studio mug", trackInventory: true, variants: [{ id: "moss", name: "Moss", stockLevel: 6 }, { id: "sand", name: "Sand", stockLevel: 9 }] },
+      ...[["c", "Cedar and smoke candle"], ["t", "Linen tea towel"], ["p", "Winter print, A3"]].map(([id, title]) => ({ id, title, status: "published", photoUrl: `https://photos.example/${id}.jpg` })),
     ];
+    helperData.off = async () => [];
+    helperData.live = async (ids) => ids;
+    { const book = (adminApi as any).getBook; (adminApi as any).getBook = async (id: string) => (await book(id)) || (await helperData.products()).find((b) => b.id === id) || null; }
+    if (!new URLSearchParams(location.search).get("told")) (adminApi as any).getPriceDropPeople = async () => ({ on: true, people: 17, initials: [], address: true, dropPercent: 10, everyDays: 30 });
     helperData.upload = async (file) => URL.createObjectURL(file);
     // The ready-made reports, from a small shop: a good week, one order to sort out, two products that never sold.
     const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
