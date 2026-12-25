@@ -82,14 +82,16 @@ export default function LinksHub() {
 
   const formatNext = (slot: BatchSlot) => {
     if (today && slot.day === today) {
-      return c("bookTimeLinksTodayAt", { time: slotText(slot.start, "shop", zone) });
+      return c("bookTimeLinksTodayAt", { time: slotText(slot.start, zone, zone) });
     }
-    return `${longDayText(slot.day)} · ${slotText(slot.start, "shop", zone)}`;
+    return `${longDayText(slot.day)} · ${slotText(slot.start, zone, zone)}`;
   };
 
   return (
     <StoreChrome surface="bookingsPage">
-      <StorefrontThemeStyle />
+      {/* The colours and card styles only reach what sits inside this wrapper, as on the booking page. */}
+      <div data-fm-store className="fm-track min-h-screen fm-page text-white font-sans">
+      <StorefrontThemeStyle design={design} />
       <style>{TRACKING_CSS + BOOK_TIME_CSS}</style>
       <main className="max-w-md mx-auto px-4 py-8 sm:py-12 space-y-6">
         <header className="text-center space-y-2">
@@ -159,7 +161,7 @@ export default function LinksHub() {
               <ChevronRight size={16} className="fm-muted" aria-hidden="true" />
             </Link>
           )}
-          {linksCfg.showMemberships !== false && (
+          {linksCfg.showMemberships !== false && (settings as any).membershipsLive && (
             <Link to="/membership" className="fm-track-card p-3.5 flex items-center justify-between gap-3 no-underline">
               <span className="text-sm font-medium">{c("bookTimeLinksQuickMemberships")}</span>
               <ChevronRight size={16} className="fm-muted" aria-hidden="true" />
@@ -195,6 +197,7 @@ export default function LinksHub() {
           </footer>
         )}
       </main>
+      </div>
     </StoreChrome>
   );
 }
