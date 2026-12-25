@@ -64,7 +64,7 @@ import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
 import { StoreFooter } from "../features/site/StoreFooter";
 import { designNumber } from "../features/site/designNumber";
-import { catalogAutoLoadOn, catalogPageSize, nextShown, shouldAutoLoad, visibleCount } from "../features/site/catalogPaging";
+import { catalogAutoLoadOn, catalogPageSize, nextShown, pictureCards, shouldAutoLoad, visibleCount } from "../features/site/catalogPaging";
 import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
 import { regionProps } from "../features/site/storefrontRegions";
@@ -359,11 +359,10 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   useEffect(() => {
     if (isCatalogPreview && setShowCatalog) setShowCatalog(true);
   }, [isCatalogPreview, setShowCatalog]);
-  // The designer's page pictures visit the shop page and then Home in one hidden frame: Home must open as Home again.
+  // The designer goes from the shop page to Home inside one frame (openInFrame in studioWorkflow.ts): Home must open as Home again.
   useEffect(() => {
-    if (location.pathname === "/" && !isCatalogPreview && window.parent !== window && setShowCatalog
-      && window.frameElement?.hasAttribute("data-studio-camera")) setShowCatalog(false);
-  }, [location.pathname, isCatalogPreview, setShowCatalog]);
+    if (location.pathname === "/" && !isCatalogPreview && location.state?.studioPage && setShowCatalog) setShowCatalog(false);
+  }, [location, isCatalogPreview, setShowCatalog]);
   
   // Real-time preview override
   const activeDesign = useThemePreview(settings);
@@ -555,10 +554,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [autoRounds, setAutoRounds] = useState(0);
   // A new category, search, sort or filter starts again from the first page.
   useEffect(() => { setShownCount(0); setAutoRounds(0); }, [baseFilteredItems, searchQuery, sort, inStockOnly, catalogFilters]);
-  const pageItems = useMemo(
-    () => filteredItems.slice(0, visibleCount(filteredItems.length, pageSize, shownCount)),
-    [filteredItems, pageSize, shownCount],
-  );
+  const paged = visibleCount(filteredItems.length, pageSize, shownCount);
+  const drawn = Math.min(paged, pictureCards());
+  const pageItems = useMemo(() => filteredItems.slice(0, drawn), [filteredItems, drawn]);
   // While "Sold out" or the sale tags are being styled in the designer, the first cards show what they look like.
   const shownItems = useSampleCards(pageItems);
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
@@ -567,7 +565,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
   const showMoreRef = useRef<HTMLDivElement>(null);
-  const hasMoreBooks = shownItems.length < filteredItems.length;
+  const hasMoreBooks = paged < filteredItems.length;
   useEffect(() => {
     const el = showMoreRef.current;
     if (!el || !hasMoreBooks || !shouldAutoLoad(autoLoad, autoRounds) || typeof IntersectionObserver === "undefined") return;
@@ -1254,7 +1252,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             return piece(p.id, hasMoreBooks && (
               <div ref={showMoreRef} {...regionProps("catalogShowMore")} data-studio-target="style:catalog|copy:Catalog & empty states" data-studio-label="Show more books" className="fm-catalog-more mt-12 flex flex-col items-center gap-3">
                 <p aria-live="polite" className="text-[10px] tracking-[0.2em] uppercase fm-muted">
-                  {getCopy(activeDesign, "catalogShowingCount", { shown: shownItems.length, total: filteredItems.length })}
+                  {getCopy(activeDesign, "catalogShowingCount", { shown: paged, total: filteredItems.length })}
                 </p>
                 <button
                   type="button"

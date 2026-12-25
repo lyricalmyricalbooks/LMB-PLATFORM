@@ -153,16 +153,27 @@ export function toCloneable<T>(value: T): T {
   return JSON.parse(JSON.stringify(value, (key, v) => (key === "_lastDoc" ? undefined : v)));
 }
 
-/** Build the single authoritative snapshot sent to the storefront iframe. */
+/** Copies already made of things that stay the same while the owner designs: the shop's products, pages and settings. They are
+ *  most of a snapshot, and copying 300 products for every step of a slider is what made a full shop slow. */
+const copies = new WeakMap<object, unknown>();
+function copyOnce<T extends object>(value: T, make: (value: T) => unknown = toCloneable): any {
+  if (!copies.has(value)) copies.set(value, make(value));
+  return copies.get(value);
+}
+const NOTHING: any[] = [];
+
+/** Build the single authoritative snapshot sent to the storefront iframe. The design is copied each time; the rest is
+ *  copied once for as long as Studio holds the same list, so the storefront also sees that it is the same. */
 export function buildPreviewState(settings: any, design: any, pages: any[], books: any[]) {
-  return toCloneable({
+  const shown = toCloneable(design);
+  return {
     type: "STUDIO_PREVIEW_STATE" as const,
-    settings: { ...settings, design, draftDesign: design },
-    design,
+    settings: { ...(settings && copyOnce(settings, ({ design: _live, draftDesign: _draft, ...rest }: any) => toCloneable(rest))), design: shown, draftDesign: shown },
+    design: shown,
     // Draft pages ride along so Studio can preview them; storefront menus still list published pages only.
-    pages: (pages || []).filter((page) => page.status === "published" || page.slug),
-    books: books || [],
-  });
+    pages: copyOnce(pages || NOTHING, list => toCloneable(list.filter((page: any) => page.status === "published" || page.slug))) as any[],
+    books: copyOnce(books || NOTHING) as any[],
+  };
 }
 
 /** Channel that carries the unsaved snapshot to a full-screen "Preview in new tab" window. */
@@ -178,7 +189,10 @@ export function withDraftPage(pages: any[], draft: any | null | undefined) {
   return pages.some(match) ? pages.map((p) => (match(p) ? { ...p, ...draft } : p)) : [...pages, { ...draft, id: draft.id || `draft-${draft.slug}` }];
 }
 
-/** Deliver through postMessage plus a same-origin fallback for iframe load races. */
+/**
+ * Give a snapshot to the storefront in a frame. It is handed over directly; only a frame that did not take it (still
+ * loading, another origin) also gets it posted, to find when it is ready. Doing both drew every change twice.
+ */
 export function deliverPreviewState(
   frame: Window | null | undefined,
   state: ReturnType<typeof buildPreviewState>,
@@ -186,18 +200,33 @@ export function deliverPreviewState(
 ) {
   if (!frame) return;
   try {
-    frame.postMessage(state, origin);
-  } catch (err) {
-    // Never let one undeliverable post stop the direct same-origin dispatch below.
-    console.warn("[Studio] preview postMessage failed", err);
-  }
-  try {
-    if (frame.location.origin !== origin) return;
-    const source = typeof window === "undefined" ? null : window;
-    frame.dispatchEvent(new MessageEvent("message", { data: state, origin, source }));
+    if (frame.location.origin === origin) {
+      const source = typeof window === "undefined" ? null : window;
+      frame.dispatchEvent(new MessageEvent("message", { data: state, origin, source }));
+      // previewTab.ts keeps what it accepted here.
+      const taken = (frame as any).__studioPreviewState;
+      if (taken && taken.books === state.books && taken.settings === state.settings) return;
+    }
   } catch {
-    // Cross-origin frames still receive the normal postMessage above.
+    // Cross-origin frames still receive the normal postMessage below.
   }
+  try { frame.postMessage(state, origin); } catch (err) { console.warn("[Studio] preview postMessage failed", err); }
+}
+
+/** Open another page of the shop already loaded in a frame, without loading the shop again. False when it can't, or when it
+ *  may not `move` from the page it is on. */
+export function openInFrame(win: Window, address: string, move = true): boolean {
+  try {
+    const to = new URL(address);
+    if (win.location.origin !== to.origin || !win.document.querySelector("#root")?.childElementCount) return false;
+    if (samePreviewPage(win.location.href, address)) return true;
+    if (!move) return false;
+    // `studioPage`: Home opens as Home, also right after the shop page (MainSite.tsx). Replaced, not added: the browser's own Back button must not walk through the pages that were designed.
+    win.history.replaceState({ ...(win.history.state || {}), usr: { studioPage: true }, key: Math.random().toString(36).slice(2, 10) }, "", to.pathname + to.search);
+    win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
+    win.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    return true;
+  } catch { return false; }
 }
 
 /** One in-flight write, with an immutable baseline even if editing continues. */

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { normalizeDesign } from "./studioModel";
-import { resolveSaveConflict, applyPageStyle, buildPreviewState, createSnapshotWriter, deliverPreviewState, parseRecovery, previewRoute, samePreviewPage, updateBlocks, withDraftPage, mergeDesigns, newestRecovery } from "./studioWorkflow";
+import { resolveSaveConflict, applyPageStyle, buildPreviewState, createSnapshotWriter, deliverPreviewState, parseRecovery, previewRoute, samePreviewPage, updateBlocks, withDraftPage, mergeDesigns, newestRecovery, openInFrame } from "./studioWorkflow";
 
 describe("Studio workflow", () => {
   it("normalization is idempotent and never nests page surfaces inside one another", () => {
@@ -149,6 +149,36 @@ describe("Studio workflow", () => {
     deliverPreviewState(frame, state, origin);
     expect(received).toHaveLength(2);
     expect(received.every((event) => event.data.design.primaryColor === "#f00")).toBe(true);
+  });
+  it("hands a snapshot over once: a storefront that took it isn't sent it again", () => {
+    const origin = "https://shop.example", state = buildPreviewState({}, {}, [], []);
+    let posts = 0;
+    const frame: any = { location: { origin }, postMessage: () => { posts += 1; }, dispatchEvent: (e: MessageEvent) => { frame.__studioPreviewState = { ...e.data }; return true; } };
+    deliverPreviewState(frame, state, origin);
+    expect(posts).toBe(0);
+  });
+  it("copies the products, pages and settings once, and the design every time", () => {
+    const books = [{ id: "b", title: "One" }], pages = [{ slug: "about", status: "published" }], settings = { siteTitle: "Shop", design: { old: 1 } };
+    const a = buildPreviewState(settings, { x: 1 }, pages, books), b = buildPreviewState(settings, { x: 2 }, pages, books);
+    expect(b.books).toBe(a.books);
+    expect(b.pages).toBe(a.pages);
+    expect(a.books).not.toBe(books);
+    expect([a.settings.design.x, b.settings.design.x, b.settings.draftDesign.x, b.settings.siteTitle]).toEqual([1, 2, 2, "Shop"]);
+    expect(buildPreviewState(settings, {}, pages, [...books, { id: "c" }]).books).toHaveLength(2);
+  });
+  it("opens another page inside the shop that is already loaded, and never moves one it may not", () => {
+    document.body.innerHTML = '<div id="root"><main></main></div>';
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {}), moved = vi.fn(), was = window.location.href;
+    window.addEventListener("popstate", moved);
+    const to = `${window.location.origin}/cart?preview=true`;
+    expect(openInFrame(window, to, false)).toBe(false);
+    expect(openInFrame(window, "https://other.example/cart")).toBe(false);
+    expect(openInFrame(window, to)).toBe(true);
+    expect([window.location.pathname, moved.mock.calls.length, window.history.state.usr.studioPage]).toEqual(["/cart", 1, true]);
+    expect(openInFrame(window, to, false)).toBe(true);
+    document.querySelector("#root")!.innerHTML = "";
+    expect(openInFrame(window, `${window.location.origin}/`)).toBe(false);
+    window.removeEventListener("popstate", moved); scroll.mockRestore(); window.history.replaceState(null, "", was);
   });
   it("does not directly dispatch into a cross-origin preview", () => {
     let posts = 0, dispatches = 0;

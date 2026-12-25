@@ -12,7 +12,7 @@ import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
-import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { sampleSectionList } from "./presetContent";
 import { BeforeAfter } from "./BeforeAfter";
@@ -88,7 +88,7 @@ import { buildStudioIndex, contextCommands, searchedDevice, searchStudio, sugges
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { autoFitSections, autoFitRegions } from "./autoMobile";
-import { applyCanvasAction, applyPageStyle, buildPreviewState, deliverPreviewState, findSectionOwner, moveBlockTo, moveSectionTo, PAGE_STYLE_GROUPS, PREVIEW_CHANNEL, previewRoute, samePreviewPage, sectionEntries, updateSectionsById, withDraftPage, writeSections } from "./studioWorkflow";
+import { applyCanvasAction, applyPageStyle, buildPreviewState, deliverPreviewState, findSectionOwner, openInFrame, moveBlockTo, moveSectionTo, PAGE_STYLE_GROUPS, PREVIEW_CHANNEL, previewRoute, samePreviewPage, sectionEntries, updateSectionsById, withDraftPage, writeSections } from "./studioWorkflow";
 import { sectionStyleFields, SPACING_CARD_KEYS } from "./sectionStyleSchema";
 import type { OutlineActions } from "./StudioOutline";
 import { useStudioPersistence } from "./useStudioPersistence";
@@ -176,6 +176,7 @@ const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
 import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import { previewPath } from "./previewPaths";
+import { createPreviewPace } from "./previewPace";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
 import { StudioAddPage } from "./StudioAddPage";
 import { finishedPage, finishedPagesFor, type FinishedPage } from "./finishedPages";
@@ -1004,6 +1005,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost }));
   }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
+  // Another page opens inside the shop that is already loaded, as a link in it would. Only a shop that hasn't loaded yet,
+  // that hit an error, or that was used as a shopper (a search, an open bag, a filled-in form) is loaded again from the start (a new `load`).
+  const [frame, setFrame] = useState({ url: previewUrl, load: 0 }), frameReady = useRef(false), browsed = useRef(false), framed = useRef({ url: previewUrl, again: previewRevision });
+  useLayoutEffect(() => {
+    const win = iframeRef.current?.contentWindow, was = framed.current;
+    if (was.url === previewUrl && was.again === previewRevision) return;
+    framed.current = { url: previewUrl, again: previewRevision };
+    if (was.again === previewRevision && frameReady.current && win && openInFrame(win, previewUrl, !browsed.current)) return;
+    frameReady.current = false; browsed.current = mode === "browse"; setFrame(f => ({ url: previewUrl, load: f.load + 1 }));
+  }, [previewUrl, previewRevision]);
 
   // ── Pictures of the shop's own pages and parts (pageCamera.ts): Add a part, All pages ──
   const cameraRef = useRef<PageCamera | null>(null);
@@ -1109,7 +1120,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openPreviewTab = () => { window.open(viewWebsiteUrl, "_blank"); };
   // Saving or publishing changes what the View website tab's banner says, even when the design itself didn't change.
   useEffect(() => { if (tabSeenRef.current) sendPreviewRef.current(); }, [dirtyDraft, unpublished]);
-  useEffect(() => { const t = setTimeout(sendPreviewState, 100); return () => clearTimeout(t); }, [design, sendPreviewState]);
+  // The page follows every change as it is made (previewPace.ts).
+  const [pace] = useState(() => createPreviewPace(() => sendPreviewRef.current()));
+  useEffect(() => { pace.start(); return () => pace.stop(); }, [pace]);
+  useEffect(() => { pace.ask(); }, [design, sendPreviewState, pace]);
   // Tell the preview which strings are editable copy, so a click types in them.
   const sendCopyMap = useCallback(() => {
     const items = COPY_SCHEMA.flatMap((g) => g.fields.map((f) => ({ key: f.key, group: g.group, label: f.label, multiline: Boolean(f.multiline), editable: !/[{}]/.test(designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), text: (designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? "") })));
@@ -1182,7 +1196,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { highlight(selectedId); }, [selectedId, highlight]);
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
   useEffect(() => { const t = setTimeout(() => { highlight(selectedId, false, blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
+  useEffect(() => { if (mode === "browse") browsed.current = true; iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // A product shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being
   // edited, never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
   const [askedSample, setAskedSample] = useState<ProductSample | null>(null), [samplesHidden, setSamplesHidden] = useState(false);
@@ -1508,8 +1522,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       take(e.data);
     };
     const take = (d: any) => {
+      if (d.type === "PREVIEW_ERROR") frameReady.current = false;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
+      if (d.type === "PREVIEW_READY") { frameReady.current = true; setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
       if (d.type === "TYPE_HERE_DONE") { typeHere.current = null; typedForPrompt.current = true; }
       // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
       if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
@@ -3177,7 +3192,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </div>
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a product in All pages to see this page.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} fill={zoom === "fit" && (narrow ? device === "mobile" : device === "desktop" && desktopWidth === 1200)} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
-            <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
+            <iframe ref={iframeRef} key={frame.load} src={frame.url} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
           {helperDesign && <BeforeAfter side={helperSide} onSide={setHelperSide} />}
           {workbenchPanel}

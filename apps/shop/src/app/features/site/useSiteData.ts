@@ -116,6 +116,17 @@ function preloadedSiteData() {
   return { books, settings: { ...settings }, pages };
 }
 
+const NO_BOOKS: Book[] = [];
+
+/** Two readings of the settings that differ in nothing but the design, which the designer changes many times a second. */
+export function sameButDesign(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) if (key !== "design" && key !== "draftDesign" && !Object.is(a[key], b[key])) return false;
+  return true;
+}
+
 export function useSiteData() {
   const location = useLocation();
   const [cached] = useState(() => typeof window !== "undefined" ? readSiteCache() || preloadedSiteData() : null);
@@ -307,13 +318,16 @@ export function useSiteData() {
   // Shoppers only ever see live books. Drafts/scheduled books show only inside a real
   // Studio preview (the editor's snapshot is present) — "?preview=true" alone isn't enough.
   const studioPreview = isPreviewUrl() && Boolean((window as any).__studioPreviewState);
+  // What is sold, and at what price, never depends on the design: a colour being dragged must not price 300 products again.
+  const [sellSettings, setSellSettings] = useState(settings);
+  if (sellSettings !== settings && !sameButDesign(sellSettings, settings)) setSellSettings(settings);
   const sellableBooks = useMemo(() => {
     const now = new Date().toISOString();
     const visible = studioPreview ? books : books.filter(book => isLiveBook(book as any, now));
     // Box sets show the stock their books allow (parts are read from the whole catalog, drafts included, like the server).
-    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(settings, book))
-      .map(book => (countryOn ? priceBookFor(book, (book as any).id, settings, shopper!.currency, shopper!.rate, home) : book));
-  }, [books, studioPreview, settings, forCountry]);
+    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).filter(book => soldHere(sellSettings, book))
+      .map(book => (countryOn ? priceBookFor(book, (book as any).id, sellSettings, shopper!.currency, shopper!.rate, home) : book));
+  }, [books, studioPreview, sellSettings, forCountry]);
 
   // Shoppers read the shop's own name and the words of what it sells now (admin/sells.ts withShopStartFor), under the
   // owner's own words.
@@ -348,7 +362,7 @@ export function useSiteData() {
   useEffect(() => { setBookingsLead(bookingsLead); }, [bookingsLead]);
   // A shop whose type is Services shows none of the products it had as a product shop: a product address then reads
   // "not found" and the grids are empty, the same set the site map lists (scripts/sitemapData.mjs listedProducts).
-  const listedBooks = useMemo(() => ((settings as any)?.shopKind === "services" ? [] : sellableBooks), [settings, sellableBooks]);
+  const listedBooks = useMemo(() => ((settings as any)?.shopKind === "services" ? NO_BOOKS : sellableBooks), [settings, sellableBooks]);
   // Site name / default title / share image (Studio › Text & labels › Site & sharing) feed every page's <head>.
   // With no share image chosen, a page without a picture of its own is shared with the first product's photo, as the home page is.
   const sharePhoto = (listedBooks.find((b: any) => b?.photos?.[0]?.url) as any)?.photos[0].url as string | undefined;
