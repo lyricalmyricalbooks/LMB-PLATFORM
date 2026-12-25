@@ -63,6 +63,7 @@ Not connected yet (`notConnected.js`). Each answers in plain words, never with m
 | --- | --- | --- |
 | health-checks | every 5 minutes | on |
 | shop-maker | every minute | paused |
+| ads | every hour | on (reads each running ad; does nothing until `ADS_PLACES` names a place) |
 | shop-pages | every 5 minutes | on (starts a drawing run on Google when a shop changed: `services/release-runner/drawing.js`) |
 | web-addresses | every 10 minutes | paused until the shared system is on |
 | press-messages | every hour, at 7 past | on |

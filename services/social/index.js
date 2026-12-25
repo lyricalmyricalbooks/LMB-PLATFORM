@@ -13,7 +13,7 @@ export { handleSocial } from "./http.js";
  * @param {object} deps.registry deps.auditLog deps.connections deps.states deps.sent (social.js has the shapes;
  *   connections, states and sent are platform-project collections in the real service)
  */
-export function createSocialFromEnv({ env, fetch, registry, auditLog, connections, states, sent, now }) {
+export function createSocialFromEnv({ env, fetch, registry, auditLog, connections, states, sent, beforeDisconnect, now }) {
   const config = readSocialConfig(env);
-  return createSocialService({ clients: createNetworkClients({ fetch, config, now }), registry, auditLog, connections, states, sent, config, now });
+  return createSocialService({ clients: createNetworkClients({ fetch, config, now }), registry, auditLog, connections, states, sent, config, beforeDisconnect, now });
 }

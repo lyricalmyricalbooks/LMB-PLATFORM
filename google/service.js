@@ -123,7 +123,7 @@ function peopleAsked(people) {
   return [...new Set(people.map(personAsked))];
 }
 
-export function createGoogleService({ config, google, tokens, people = null, states, registry, connect, teardown, now = () => Date.now() }) {
+export function createGoogleService({ config, google, tokens, people = null, states, registry, connect, teardown, beforeAdsStop = null, now = () => Date.now() }) {
   // On for every shop once Google approved the sign-in screen (GOOGLE_CONNECT_ENABLED). Before that, with the keys in
   // place, only the platform's test shop gets it: Google's "testing" sign-in lets its listed test users in (config.js).
   const isOn = (row) => Boolean(config.app) && (config.enabled || (config.testing === true && row?.testShop === true));
@@ -137,6 +137,14 @@ export function createGoogleService({ config, google, tokens, people = null, sta
       // Reading a sheet the press brings in rides on the Drive box (plan 23.42).
       ...(extras.includes("drive") ? SCOPES.sheets : []),
     ];
+  }
+
+  /** Ads the shop is paying for are switched off before its Google sign-in, or the Ads part of it, goes (services/ads). */
+  async function pauseAds(shopId) {
+    if (!beforeAdsStop) return;
+    try { await beforeAdsStop(shopId); } catch (err) {
+      throw new GoogleLinkError(Number(err?.status) || 502, err?.code || "still_running", err?.message || "Google didn't answer. Try again in a minute.");
+    }
   }
 
   /** Extras the press switched off stop at once; what they made in the press's Google account stays theirs. */
@@ -388,12 +396,14 @@ export function createGoogleService({ config, google, tokens, people = null, sta
       if (!tokens.live(conn)) throw new GoogleLinkError(409, "not_connected", "Connect Google first.");
       const on = conn.extras ?? [];
       if (!Array.isArray(extras) || !extras.length || extras.some((e) => !on.includes(e))) throw bad("extras must be ones that are on");
+      if (extras.includes("ads")) await pauseAds(row.shopId);
       const keep = on.filter((e) => !extras.includes(e));
       await tokens.setExtras(row.shopId, keep);
       await stopDropped(row.shopId, on, keep);
       return status(await registry.getShop(row.shopId).then((r) => ({ ...r, shopId: row.shopId })));
     },
     async "google.disconnect"(row) {
+      await pauseAds(row.shopId);
       await teardown.disconnect(row.shopId);
       return status(await registry.getShop(row.shopId).then((r) => ({ ...r, shopId: row.shopId })));
     },
@@ -489,6 +499,13 @@ export function createGoogleService({ config, google, tokens, people = null, sta
         await registry.updateShop(saved.shopId, { google: { ...(row.google ?? {}), refusedSignIn: { at: new Date(now()).toISOString(), triedEmail: String(accountEmail).slice(0, 200), times: (tries?.times ?? 0) + 1 } } })
           .catch((err) => console.error(`Noting the refused Google sign-in for ${saved.shopId} failed:`, err?.message || err));
         return backTo(saved.returnUrl, "other_account");
+      }
+      // Signing in again with Ads unticked: its running ads stop first, while the old sign-in still allows it.
+      if (tokens.live(before) && (before.extras ?? []).includes("ads") && !(saved.extras ?? []).includes("ads")) {
+        try { await pauseAds(saved.shopId); } catch (err) {
+          console.error(`${saved.shopId} still has ads running:`, err?.message || err);
+          return backTo(saved.returnUrl, "failed");
+        }
       }
       await tokens.save(saved.shopId, granted, { accountEmail, extras: saved.extras ?? [] });
       // The right account got through, so the control room's "turned away a sign-in" note is answered: take it off.

@@ -4,14 +4,17 @@ import { analyticsKey } from "../../lib/analyticsKeys";
 import { cleanAcquisition } from "../../lib/visitSource";
 import { addDays, isRealPaidOrder, orderDay, refundedAmount, shopDayKey, type Order } from "../overview/overviewInsights";
 import type { Bar } from "../riso/board";
-import { PLACES, type Place, type PlaceId } from "./places";
+import { MARKETS, type Market } from "./market";
+import { PLACES, type Place } from "./places";
 
 export const SALES_WEEKS = 4;
-export type PlaceSales = { place: Place; visits: number; orders: number; sold: number; bars: Bar[] };
-export type ChannelSales = { rows: PlaceSales[]; sold: number; orders: number; of: (id: PlaceId) => PlaceSales };
+type Seller = Place | Market;
+const ALL: Seller[] = [...PLACES, ...MARKETS];
+export type PlaceSales = { place: Seller; visits: number; orders: number; sold: number; bars: Bar[] };
+export type ChannelSales = { rows: PlaceSales[]; sold: number; orders: number; of: (id: Seller["id"]) => PlaceSales };
 
-const PLACE_OF = new Map(PLACES.flatMap((p) => p.sources.map((s) => [s, p.id] as const)));
-export const placeOfSource = (source: unknown): PlaceId | undefined => PLACE_OF.get(analyticsKey(String(source ?? "").trim().toLowerCase()));
+const PLACE_OF = new Map(ALL.flatMap((p) => p.sources.map((s) => [s, p.id] as const)));
+export const placeOfSource = (source: unknown): Seller["id"] | undefined => PLACE_OF.get(analyticsKey(String(source ?? "").trim().toLowerCase()));
 /** The first and last day the page counts, in the shop's own time. */
 export const salesWindow = (now = Date.now()) => ({ from: addDays(shopDayKey(now), -(SALES_WEEKS * 7 - 1)), to: shopDayKey(now) });
 const dayName = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" }).replace(".", "");
@@ -19,8 +22,8 @@ const dayName = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString
 /** `daily` are the shop's traffic days. Rows come best sellers first, then most visited; `rows` holds only places that brought someone. */
 export function channelSales(orders: Order[], daily: Array<Record<string, any>>, now = Date.now()): ChannelSales {
   const { from, to } = salesWindow(now);
-  const byWeek = new Map(PLACES.map((p) => [p.id, Array<number>(SALES_WEEKS).fill(0)]));
-  const all = new Map(PLACES.map((place) => [place.id, { place, visits: 0, orders: 0, sold: 0, bars: [] } as PlaceSales]));
+  const byWeek = new Map(ALL.map((p) => [p.id, Array<number>(SALES_WEEKS).fill(0)]));
+  const all = new Map(ALL.map((place) => [place.id, { place, visits: 0, orders: 0, sold: 0, bars: [] } as PlaceSales]));
   const starts = Array.from({ length: SALES_WEEKS }, (_, i) => addDays(from, i * 7));
   for (const row of daily) {
     const day = String(row.date || row.id || "");

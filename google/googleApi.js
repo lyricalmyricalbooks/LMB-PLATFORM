@@ -34,7 +34,9 @@ export function createGoogleApi({ fetch = globalThis.fetch, app, redirectUrl, no
     const answer = response.status === 204 ? {} : await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = answer?.error ?? {};
-      throw new GoogleError(response.status, error.message || `Google answered ${response.status}`, { reason: error.status ?? error.errors?.[0]?.reason ?? null });
+      // Google Ads keeps its real reason one level down.
+      const inner = error.details?.find?.((d) => Array.isArray(d?.errors))?.errors?.[0]?.message;
+      throw new GoogleError(response.status, inner || error.message || `Google answered ${response.status}`, { reason: error.status ?? error.errors?.[0]?.reason ?? null });
     }
     return answer;
   }
@@ -246,5 +248,15 @@ export function createGoogleApi({ fetch = globalThis.fetch, app, redirectUrl, no
       }),
     removeProductLink: (token, customerId, resourceName) =>
       call("POST", `${ADS}/customers/${enc(customerId)}/productLinks:remove`, token, { body: { resourceName } }),
+    /** Rows of a Google Ads query (services/ads/google.js). */
+    async adsSearch(token, customerId, query) {
+      const answer = await call("POST", `${ADS}/customers/${enc(customerId)}/googleAds:search`, token, { body: { query } });
+      return answer.results ?? [];
+    },
+    /** Several changes in one go, all or none; answers the names of what was made, in the same order. */
+    async adsMutate(token, customerId, mutateOperations) {
+      const answer = await call("POST", `${ADS}/customers/${enc(customerId)}/googleAds:mutate`, token, { body: { mutateOperations } });
+      return (answer.mutateOperationResponses ?? []).map((r) => Object.values(r)[0]?.resourceName ?? null);
+    },
   };
 }

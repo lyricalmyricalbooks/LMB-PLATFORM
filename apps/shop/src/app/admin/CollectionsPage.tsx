@@ -18,6 +18,7 @@ import {
 } from "./riso/components";
 import { ImageUploadButton } from "./studio/ImageUploadButton";
 import { ProductPicker } from "./ProductPicker";
+import { productPhoto as photoOf } from "./productPhoto";
 import { NewCollectionWindow } from "./NewCollectionWindow";
 import { CollectionRulesCard } from "./CollectionRulesCard";
 import { cleanRules, describeRules, matchesRules, ruleProblem, sortByRules, type CollectionRule } from "../features/site/collectionRules";
@@ -31,7 +32,6 @@ import { isExampleProduct } from "./exampleProducts";
 
 const IDEAS = ["Staff picks", "Gifts under $40", "New this month"];
 const siteLink = (slug: string) => `${import.meta.env.BASE_URL || "/"}collections/${slug}`;
-const photoOf = (b: any) => b?.photoUrl || b?.photos?.[0]?.url || "";
 const money = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
 export default function Collections() {

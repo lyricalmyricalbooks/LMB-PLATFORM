@@ -296,6 +296,9 @@ export function fakeGoogle({ failOnce = [], refuse = [] } = {}) {
     },
     listBusinessAccounts: async (token) => (who(token, "businessProfile"), [...world.businessAccounts]),
     listAdsCustomers: async (token) => (who(token, "ads"), [...world.adsCustomers]),
+    // Google Ads itself is pretended in services/ads/fakes.js; here every account is an ordinary open one.
+    async adsSearch(token, customerId, query) { who(token, "ads"); return world.ads ? world.ads.search(customerId, query) : [{ customer: { id: customerId, status: "ENABLED", manager: false } }]; },
+    async adsMutate(token, customerId, operations) { who(token, "ads"); change("adsMutate", customerId, operations.length); return world.ads.mutate(customerId, operations); },
     async createProductLink(token, customerId, merchantId) {
       who(token, "ads");
       change("createProductLink", customerId, merchantId);

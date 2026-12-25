@@ -9,11 +9,12 @@
 //                                                     before; `keep(catalogId)` saves a new catalog before its feed is
 //                                                     made, so a try that stops half-way never makes a second one
 //   publish(tokens, place, post, extra)               -> { remoteId } (Meta, Pinterest, TikTok)
+//   api(tokens, path, options)                        one call as the shop, for the ads service (all but TikTok posting)
 //   revoke(tokens)                                    gives the press's permission back (best effort)
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
 // SocialApiError; `lost` marks a token that no longer works (the press must connect again).
-import { META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
+import { AMAZON, EBAY, META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
 
 export class SocialApiError extends Error {
   constructor(network, status, message, { lost = false, code = null } = {}) {
@@ -51,7 +52,7 @@ async function send(fetch, network, url, { method = "GET", headers = {}, body, t
 
 // ── Meta: Facebook Pages and their Instagram accounts ─────────────────────────────────────────────────────────────
 
-export function createMetaClient({ fetch, app, version = META_VERSION, now = () => Date.now() }) {
+export function createMetaClient({ fetch, app, version = META_VERSION, ads = false, now = () => Date.now() }) {
   const graph = META.graph(version);
   async function gx(path, { method = "GET", token, query = {}, fields } = {}) {
     const isGet = method === "GET" || method === "DELETE";
@@ -71,7 +72,7 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
   return {
     network: "meta",
     authorizeUrl: ({ state, redirectUrl }) => withQuery(META.authorize(version), {
-      client_id: app.id, redirect_uri: redirectUrl, state, response_type: "code", scope: META.scopes.join(","),
+      client_id: app.id, redirect_uri: redirectUrl, state, response_type: "code", scope: [...META.scopes, ...(ads ? META.adsScopes : [])].join(","),
     }),
     async exchangeCode({ code, redirectUrl }) {
       const short = await gx("/oauth/access_token", { query: { client_id: app.id, client_secret: app.secret, redirect_uri: redirectUrl, code } });
@@ -79,6 +80,8 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
       const long = await gx("/oauth/access_token", { query: { grant_type: "fb_exchange_token", client_id: app.id, client_secret: app.secret, fb_exchange_token: short.access_token } });
       return { accessToken: long.access_token, accessExpiresAt: secondsFrom(now(), long.expires_in) };
     },
+    /** One call as the shop, for the ads service (services/ads/meta.js). */
+    api: (tokens, path, options) => gx(path, { ...options, token: tokens.accessToken }),
     async refresh(tokens) { return tokens; },
     async places(tokens) {
       const me = await gx("/me", { token: tokens.accessToken, query: { fields: "id,name" } });
@@ -142,7 +145,7 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
 
 // ── Pinterest ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function createPinterestClient({ fetch, app, now = () => Date.now() }) {
+export function createPinterestClient({ fetch, app, ads = false, now = () => Date.now() }) {
   const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
   async function px(path, { method = "GET", token, json, query } = {}) {
     const url = withQuery(`${PINTEREST.api}${path}`, query);
@@ -169,9 +172,11 @@ export function createPinterestClient({ fetch, app, now = () => Date.now() }) {
   return {
     network: "pinterest",
     authorizeUrl: ({ state, redirectUrl }) => withQuery(PINTEREST.authorize, {
-      client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: PINTEREST.scopes.join(","), state,
+      client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: [...PINTEREST.scopes, ...(ads ? PINTEREST.adsScopes : [])].join(","), state,
     }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
+    /** One call as the shop, for the ads service (services/ads/pinterest.js). */
+    api: (tokens, path, options) => px(path, { ...options, token: tokens.accessToken }),
     async refresh(tokens) {
       const fresh = await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken });
       return { ...tokens, ...fresh, refreshExpiresAt: fresh.refreshExpiresAt ?? tokens.refreshExpiresAt ?? null };
@@ -313,6 +318,11 @@ export function createTikTokAdsClient({ fetch, app }) {
   }
   return {
     network: "tiktokads",
+    /** One call as the shop, for the ads service (services/ads/tiktok.js). Lists go in an address as JSON; `asApp` adds the app's own keys. */
+    api: (tokens, path, { query, json, asApp = false } = {}) => tx(path, {
+      token: tokens.accessToken, json,
+      query: { ...Object.fromEntries(Object.entries(query ?? {}).map(([k, v]) => [k, v !== null && typeof v === "object" ? JSON.stringify(v) : v])), ...(asApp ? { app_id: app.id, secret: app.secret } : {}) },
+    }),
     authorizeUrl: ({ state, redirectUrl }) => withQuery(TIKTOK_ADS.authorize, { app_id: app.id, state, redirect_uri: redirectUrl }),
     /** The answer comes back as `auth_code`; its `code` is an older name for the same thing. [TA] */
     codeOf: (query) => query.auth_code || query.code,
@@ -355,8 +365,8 @@ export function createTikTokAdsClient({ fetch, app }) {
 
 export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
   /** Snapchat puts each answer in a list, each with its own yes or no. [S] */
-  async function sx(path, { method = "GET", token, json, list, item } = {}) {
-    const { status, ok, answer } = await send(fetch, "snapchat", `${SNAPCHAT.api}${path}`, {
+  async function sx(path, { method = "GET", token, query, json, list, item, any = false, at = "api" } = {}) {
+    const { status, ok, answer } = await send(fetch, "snapchat", withQuery(`${SNAPCHAT[at]}${path}`, query), {
       method, headers: { Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined,
     });
     const rows = Array.isArray(answer[list]) ? answer[list] : [];
@@ -364,7 +374,7 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
     if (!ok || no || String(answer.request_status ?? "SUCCESS").toUpperCase() !== "SUCCESS") {
       throw new SocialApiError("snapchat", ok ? 400 : status, no?.sub_request_error_reason || answer.display_message || answer.debug_message || "Snapchat refused the call.", { lost: status === 401, code: answer.error_code ?? null });
     }
-    return rows.map((r) => r[item]).filter((r) => r?.id);
+    return rows.map((r) => (item ? r?.[item] : r)).filter((r) => (any ? r : r?.id));
   }
   async function tokenCall(fields) {
     const { status, ok, answer } = await send(fetch, "snapchat", SNAPCHAT.token, {
@@ -375,6 +385,8 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
   }
   return {
     network: "snapchat",
+    /** One call as the shop, for the ads service (services/ads/snapchat.js). `any`: rows that carry no id of their own; `at`: "profiles" for its other address. */
+    api: (tokens, path, options) => sx(path, { ...options, token: tokens.accessToken }),
     authorizeUrl: ({ state, redirectUrl }) => withQuery(SNAPCHAT.authorize, { client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: SNAPCHAT.scopes.join(" "), state }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
     refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
@@ -410,8 +422,8 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
 export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
   const agent = { "User-Agent": REDDIT.userAgent };
-  async function rx(path, { method = "GET", token, data } = {}) {
-    const { status, ok, answer } = await send(fetch, "reddit", `${REDDIT.api}${path}`, {
+  async function rx(path, { method = "GET", token, query, data } = {}) {
+    const { status, ok, answer } = await send(fetch, "reddit", withQuery(`${REDDIT.api}${path}`, query), {
       method, headers: { ...agent, Authorization: `Bearer ${token}`, ...(data ? { "Content-Type": "application/json" } : {}) }, body: data ? JSON.stringify({ data }) : undefined,
     });
     if (!ok) throw new SocialApiError("reddit", status, answer.error?.message || answer.message || "Reddit refused the call.", { lost: status === 401, code: answer.error?.code ?? null });
@@ -427,6 +439,8 @@ export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   }
   return {
     network: "reddit",
+    /** One call as the shop, for the ads service (services/ads/reddit.js). */
+    api: (tokens, path, options) => rx(path, { ...options, token: tokens.accessToken }),
     // "permanent" is what makes Reddit give a refresh token; without it the connection ends after an hour. [R]
     authorizeUrl: ({ state, redirectUrl }) => withQuery(REDDIT.authorize, { client_id: app.id, response_type: "code", state, redirect_uri: redirectUrl, duration: "permanent", scope: REDDIT.scopes.join(" ") }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
@@ -459,13 +473,105 @@ export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   };
 }
 
+export function createEbayClient({ fetch, app, now = () => Date.now() }) {
+  const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
+  let own = null; // the platform's own access, for what needs no shop
+  async function ex(url, { method = "GET", token, query, json, language } = {}) {
+    const { status, ok, answer } = await send(fetch, "ebay", withQuery(url, query), {
+      method, timeoutMs: 30000,
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(language ? { "Content-Language": language, "Accept-Language": language } : {}), ...(json ? { "Content-Type": "application/json" } : {}) },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    if (ok) return answer;
+    const first = answer.errors?.[0] ?? {};
+    const err = new SocialApiError("ebay", status, first.longMessage || first.message || "eBay refused the call.", { lost: status === 401, code: first.errorId ?? null });
+    err.errors = answer.errors ?? [];
+    throw err;
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "ebay", EBAY.token, {
+      method: "POST", headers: { Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form(fields),
+    });
+    if (!ok || !answer.access_token) throw new SocialApiError("ebay", ok ? 400 : status, String(answer.error_description || answer.error || "eBay refused the sign-in."), { lost: fields.grant_type === "refresh_token" && refused(status) });
+    return answer;
+  }
+  const kept = (answer, refreshToken) => ({
+    accessToken: answer.access_token, refreshToken: answer.refresh_token ?? refreshToken ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in),
+    ...(answer.refresh_token_expires_in ? { refreshExpiresAt: secondsFrom(now(), answer.refresh_token_expires_in) } : {}),
+  });
+  return {
+    network: "ebay",
+    /** One call as the shop, for the marketplaces service (services/marketplaces/ebay.js). */
+    api: (tokens, path, options) => ex(`${EBAY.api}${path}`, { ...options, token: tokens.accessToken }),
+    /** One call as the platform itself: checking that a notice really came from eBay. */
+    async appApi(path, options) {
+      if (!own || own.accessExpiresAt - now() < 60_000) own = kept(await tokenCall({ grant_type: "client_credentials", scope: EBAY.appScope }));
+      return ex(`${EBAY.api}${path}`, { ...options, token: own.accessToken });
+    },
+    authorizeUrl: ({ state }) => withQuery(EBAY.authorize, { client_id: app.id, response_type: "code", redirect_uri: app.ruName, scope: EBAY.scopes.join(" "), state }),
+    exchangeCode: async ({ code }) => kept(await tokenCall({ grant_type: "authorization_code", code, redirect_uri: app.ruName })),
+    refresh: async (tokens) => ({ ...tokens, ...kept(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken, scope: EBAY.scopes.join(" ") }), tokens.refreshToken) }),
+    async places(tokens) {
+      const me = await ex(EBAY.identity, { token: tokens.accessToken });
+      const name = me.username || "eBay account";
+      return { accountName: name, places: me.userId ? [{ id: `ebay:${me.userId}`, kind: "seller", name }] : [], placeTokens: {} };
+    },
+    publish: noPosts("ebay"),
+    async revoke(tokens) {
+      if (!tokens.refreshToken) return;
+      await send(fetch, "ebay", EBAY.revoke, { method: "POST", headers: { Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form({ token: tokens.refreshToken, token_type_hint: "refresh_token" }) });
+    },
+  };
+}
+
+/** Amazon. Its answer names the seller beside the code, and every call about a listing needs that name, so it is kept with the tokens. */
+export function createAmazonClient({ fetch, app, now = () => Date.now() }) {
+  async function ax(path, { method = "GET", token, query, json } = {}) {
+    const { status, ok, answer } = await send(fetch, "amazon", withQuery(`${AMAZON.api}${path}`, query), {
+      method, timeoutMs: 30000, headers: { "x-amz-access-token": token, "User-Agent": AMAZON.userAgent, Accept: "application/json", ...(json ? { "Content-Type": "application/json" } : {}) },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    if (ok) return answer;
+    const first = answer.errors?.[0] ?? {};
+    throw new SocialApiError("amazon", status, first.message || "Amazon refused the call.", { lost: status === 401, code: first.code ?? null });
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "amazon", AMAZON.token, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ ...fields, client_id: app.id, client_secret: app.secret }),
+    });
+    if (!ok || !answer.access_token) throw new SocialApiError("amazon", ok ? 400 : status, String(answer.error_description || answer.error || "Amazon refused the sign-in."), { lost: fields.grant_type === "refresh_token" && refused(status) });
+    return { accessToken: answer.access_token, refreshToken: answer.refresh_token ?? fields.refresh_token ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in) };
+  }
+  return {
+    network: "amazon",
+    /** One call as the shop, for the marketplaces service (services/marketplaces/amazon.js). */
+    api: (tokens, path, options) => ax(path, { ...options, token: tokens.accessToken }),
+    authorizeUrl: ({ state, country }) => withQuery(AMAZON.authorize[country] ?? AMAZON.authorize.US, { application_id: app.appId, state, ...(app.draft ? { version: "beta" } : {}) }),
+    codeOf: (query) => query.spapi_oauth_code,
+    async exchangeCode({ code, redirectUrl, query }) {
+      const sellerId = String(query?.selling_partner_id ?? "");
+      if (!/^[A-Z0-9]{8,20}$/.test(sellerId)) throw new SocialApiError("amazon", 400, "Amazon's answer didn't name the seller.");
+      return { ...(await tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl })), sellerId };
+    },
+    refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
+    async places(tokens) {
+      const found = (await ax("/sellers/v1/marketplaceParticipations", { token: tokens.accessToken })).payload ?? [];
+      const name = found.find((p) => p?.participation?.isParticipating && p.storeName)?.storeName || "Amazon account";
+      return { accountName: name, places: [{ id: `amazon:${tokens.sellerId}`, kind: "seller", name }], placeTokens: {} };
+    },
+    publish: noPosts("amazon"),
+    async revoke() { /* The seller takes the app away in Seller Central. The tokens are deleted here. */ },
+  };
+}
+
 const MAKERS = {
   meta: (deps, config) => createMetaClient({ ...deps, version: config.metaVersion || undefined }),
   pinterest: createPinterestClient, tiktok: createTikTokClient, tiktokads: createTikTokAdsClient, snapchat: createSnapchatClient, reddit: createRedditClient,
+  ebay: createEbayClient, amazon: createAmazonClient,
 };
 
 /** One client for each network whose keys are set. */
 export function createNetworkClients({ fetch, config, now }) {
   return Object.fromEntries(Object.entries(MAKERS).filter(([network]) => config.apps[network])
-    .map(([network, make]) => [network, make({ fetch, app: config.apps[network], now }, config)]));
+    .map(([network, make]) => [network, make({ fetch, app: config.apps[network], ads: Boolean(config.adsPlaces?.includes(network)), now }, config)]));
 }

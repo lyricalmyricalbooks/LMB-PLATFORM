@@ -8,6 +8,7 @@ vi.mock("./api", () => ({ adminApi: { setExtraFeature } }));
 vi.mock("../../lib/firebase", () => ({ db: {} }));
 import { ExtraFeaturesCard } from "./ExtraFeaturesCard";
 import { extrasData, useExtrasShown } from "./extrasApi";
+import { shareAds } from "./ads/adsOn";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const shop = (settings: any, left: string[] = []) => {
@@ -45,6 +46,15 @@ describe("Extra features", () => {
     shop({ extras: { repeats: false, trade: false } }, ["repeats", "trade"]);
     await show(<Shown />);
     expect(box.textContent).toBe("repeats");
+  });
+  it("offers Ads only once a place takes them", async () => {
+    shop({});
+    await show(<ExtraFeaturesCard onOpen={() => {}} />);
+    expect(named("Ads")).toBeUndefined();
+    await act(async () => { shareAds({ enabled: true, places: [{ place: "google", connected: true }] as any, ads: [] }); });
+    expect(isOn("Ads")).toBe("false");
+    await click(named("Ads"));
+    expect(setExtraFeature).toHaveBeenCalledWith("ads", true);
   });
   it("trade shops approved before the switch keep their page", async () => {
     shop({}, ["trade"]);

@@ -514,6 +514,14 @@ await check("anon can't write the first week", assertFails(setDoc(doc(anon, "fir
 await check("anon can't write a crash report", assertFails(setDoc(doc(anon, "clientErrors/x"), { message: "fake", count: 1 })));
 await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clientErrors/x"))));
 
+// marketplaces: what is listed on eBay and how far its sales were read; the server alone, not even the owner's browser
+{
+  const who = ["admin", { email: "owner@example.com", email_verified: true }];
+  await check("anon can't read marketplaces", assertFails(getDoc(doc(anon, "marketplaces/ebay"))));
+  await check("owner can't change marketplaces from a browser", assertFails(setDoc(doc(signedIn(...who), "marketplaces/ebay"), { since: "2026-12-24T00:00:00.000Z" })));
+  await check("this shop's owner can't read another shop's marketplaces", assertFails(getDoc(doc(signedIn(...who, { shop: "s2" }), "marketplaces/ebay"))));
+}
+
 // Team roles (functions/roles.js): the owner address or a role on the pass opens the admin; only owners manage the Team
 {
   const owner = signedIn("o1", { email: "owner@example.com", email_verified: true });
