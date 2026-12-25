@@ -234,6 +234,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Addresses", "words", /^account(Address|Abort|Field|Street|SaveAddress)/],
       ["Your data", "eye", /^yourData/],
       ["Gift cards", "card", /^accountCards/],
+      ["Birthday", "star", /^accountBirthday/],
       ["Points & rewards", "star", /^account(Points|Reward)/],
       ["Leave a review", "star", /^accountAskReview/],
       ["Tell a friend", "link", /^referral/],
