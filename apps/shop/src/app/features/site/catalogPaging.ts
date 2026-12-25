@@ -15,6 +15,13 @@ export function visibleCount(total: number, pageSize: number, shown: number): nu
   return Math.min(total, Math.max(pageSize, shown));
 }
 
+/** The designer's page pictures show only the top of the shop page (admin/studio/pageCamera.ts sets the mark), so a full
+ *  shop isn't drawn from top to bottom for each one. Everywhere else: no limit. */
+export const PICTURE_CARDS = 36;
+export function pictureCards(win: Window | undefined = typeof window === "undefined" ? undefined : window): number {
+  try { return win && win.parent !== win && win.frameElement?.getAttribute("data-studio-camera") === "picture" ? PICTURE_CARDS : Infinity; } catch { return Infinity; }
+}
+
 /** The next count after pressing Show more. */
 export function nextShown(total: number, pageSize: number, shown: number): number {
   return Math.min(total, visibleCount(total, pageSize, shown) + pageSize);

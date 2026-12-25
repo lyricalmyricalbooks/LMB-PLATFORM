@@ -290,7 +290,7 @@ await check("page picker searches pages, collections and books, and keeps the wo
   await page.waitForFunction(() => document.querySelector("[aria-label='Page to edit']")?.textContent?.includes("Paper Weather"));
   const pressed = await rail(page, "Style").getAttribute("aria-pressed");
   if (pressed !== "true") throw new Error("switching page left Style");
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/books/paper-weather"));
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow?.location.href.includes("/books/paper-weather"));
 });
 
 await check("find anything opens a setting", desktop, async page => {
@@ -1408,7 +1408,7 @@ await check("blog: a new post saves with its date, the blog page lists it, and t
   const made = (await calls(page)).filter(c => c.method === "createPage").pop()?.args[0];
   if (made?.kind !== "post" || made.publishedOn !== "2026-11-30" || made.showInNav !== false) throw new Error(`post saved as ${JSON.stringify(made)}`);
   const frame = () => page.frames().find(f => /preview=true/.test(f.url()));
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/spring-titles"), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow?.location.href.includes("/page/spring-titles"), null, { timeout: 8000 });
   await frame().waitForSelector("[data-post-date] time[datetime='2026-11-30']", { timeout: 10000 });
   await pill(page).click();
   await page.getByRole("button", { name: "All pages" }).click();
@@ -1418,7 +1418,7 @@ await check("blog: a new post saves with its date, the blog page lists it, and t
   await page.getByLabel(/Published/).check();
   await page.getByRole("button", { name: "Create page" }).click();
   await expectText(page, "Page saved");
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/journal"), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow?.location.href.includes("/page/journal"), null, { timeout: 8000 });
   await frame().waitForSelector("[data-post-list] [data-blog-post='/page/spring-titles']", { timeout: 10000 });
 });
 
@@ -2583,7 +2583,7 @@ await check("Check every page: audits each kind of page in a hidden preview, Sto
   // Open the row directly: an open <details> has open="" (falsy), so toggling on the attribute would close it.
   await book.locator("details").evaluate(d => { d.open = true; });
   await book.getByRole("button", { name: "Open this page" }).click();
-  await page.waitForFunction(() => /\/books\//.test(document.querySelector('iframe[title="Live preview"]')?.getAttribute("src") || ""), null, { timeout: 10000 });
+  await page.waitForFunction(() => /\/books\//.test(document.querySelector('iframe[title="Live preview"]')?.contentWindow.location.pathname || ""), null, { timeout: 10000 });
 });
 
 await check("Check every page scrolls through so sections that fade in lower down are checked; Open this page on the current page re-checks it", desktop, async page => {
@@ -3002,7 +3002,7 @@ await check("Pages shows the page being edited in the canvas, with unsaved words
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Pages").click();
   await page.getByRole("button", { name: "Edit About" }).click();
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/about"), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow?.location.href.includes("/page/about"), null, { timeout: 5000 });
   await expectText(page, "Preview connected", 30000);
   await page.locator(".studio-page-body .ql-editor").click();
   await page.keyboard.type(" Unsaved canvas words");
@@ -3034,7 +3034,7 @@ await check("a page that loads after the draft changed still shows the unsaved d
   await page.getByRole("button", { name: "Page to edit" }).click();
   await page.getByRole("combobox", { name: "Find a page, collection or book" }).fill("Order tracking");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/track"), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow?.location.href.includes("/track"), null, { timeout: 5000 });
   await page.frameLocator("iframe").first().getByText("Where is my parcel").first().waitFor({ timeout: 15000 });
 });
 
@@ -4018,7 +4018,7 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await board.locator("[data-every-page]").waitFor();
   await board.locator('[data-page-card="storefront"]').click();
   await board.waitFor({ state: "detached", timeout: 5000 });
-  await page.waitForFunction(() => document.querySelector('iframe[title="Live preview"]')?.getAttribute("src")?.includes("catalog=true"), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('iframe[title="Live preview"]')?.contentWindow?.location.href.includes("catalog=true"), null, { timeout: 5000 });
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Page to edit" }).click();
@@ -4679,6 +4679,44 @@ await check("Ask the Helper changes the page, waits for Keep it, and publishes o
   const live = await page.evaluate(() => window.__studioFixture.settings.design?.backgroundColor);
   if (live?.toLowerCase() !== "#f8e9d6") throw new Error(`shoppers don't see it (${live})`);
 }, "?helper=1#designer?tab=sections");
+
+// "Make the designer faster, it's laggy" (25 December 2026).
+await check("The page moves while a slider is dragged, not only once it is let go", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const f = await previewFrame(page), shop = page.frameLocator('iframe[title="Live preview"]');
+  const part = shop.locator("[data-fm-section]").filter({ has: page.locator("[data-theme-field=title]") }).nth(1);
+  await part.scrollIntoViewIfNeeded(); await part.click({ position: { x: 8, y: 8 } });
+  await page.locator("#studio-left [data-studio-more-toggle]").first().click();
+  await page.locator("#studio-left [data-studio-more-group]").filter({ hasText: /spac/i }).first().locator("> .studio-topic-row").click();
+  const slider = page.locator("#studio-left input[type=range]").first();
+  await slider.scrollIntoViewIfNeeded();
+  const track = await slider.boundingBox(), y = track.y + track.height / 2;
+  const heights = () => f.evaluate(() => [...document.querySelectorAll("[data-fm-section]")].map(el => el.offsetHeight).join());
+  const seen = new Set();
+  await page.mouse.move(track.x + 10, y); await page.mouse.down();
+  for (let i = 1; i <= 30; i++) { await page.mouse.move(track.x + 10 + i * (track.width - 20) / 30, y); await page.waitForTimeout(40); seen.add(await heights()); }
+  await page.mouse.up();
+  if (seen.size < 4) throw new Error(`the page changed ${seen.size - 1} times during the drag`);
+}, "?starter=starter-gallery&starterPages=1#designer");
+
+await check("Another page opens in the shop that is already loaded, and Home is Home after the shop page", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const f = await previewFrame(page);
+  await f.locator("[data-fm-section]").first().waitFor();
+  await f.evaluate(() => { window.__sameShop = true; });
+  const at = () => page.evaluate(() => { const w = document.querySelector('iframe[title="Live preview"]').contentWindow; return { same: w.__sameShop === true, path: w.location.pathname, parts: w.document.querySelectorAll("[data-fm-section]").length }; });
+  const open = async (id, path) => {
+    await page.getByRole("button", { name: "Page to edit" }).click();
+    await page.locator(`[data-page-card="${id}"]`).click();
+    await page.waitForFunction(p => new RegExp(p).test(document.querySelector('iframe[title="Live preview"]').contentWindow.location.pathname), path, { timeout: 10000 });
+    await page.waitForTimeout(600);
+  };
+  const home = await at();
+  await open("productPage", "/books/"); await open("storefront", "/$"); await open("heroPage", "/$");
+  const back = await at();
+  if (!back.same) throw new Error("the shop was loaded again");
+  if (back.parts !== home.parts) throw new Error(`Home shows ${back.parts} parts, it had ${home.parts}`);
+}, "?starter=starter-gallery&starterPages=1#designer");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

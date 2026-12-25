@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_LOAD_ROUNDS, catalogAutoLoadOn, catalogPageSize, nextShown, shouldAutoLoad, visibleCount } from "./catalogPaging";
+import { AUTO_LOAD_ROUNDS, catalogAutoLoadOn, catalogPageSize, nextShown, PICTURE_CARDS, pictureCards, shouldAutoLoad, visibleCount } from "./catalogPaging";
 
 describe("catalog paging", () => {
   it("is off unless a positive page size is set", () => {
@@ -32,5 +32,15 @@ describe("loading more books by themselves", () => {
     expect(shouldAutoLoad(true, 0)).toBe(true);
     expect(shouldAutoLoad(true, AUTO_LOAD_ROUNDS - 1)).toBe(true);
     expect(shouldAutoLoad(true, AUTO_LOAD_ROUNDS)).toBe(false);
+  });
+});
+
+describe("the designer's small pictures of the shop page", () => {
+  const frame = (mark: string | null) => ({ parent: {}, frameElement: { getAttribute: () => mark } }) as unknown as Window;
+  it("draw only the products a picture can show", () => expect(pictureCards(frame("picture"))).toBe(PICTURE_CARDS));
+  it("limit nothing for shoppers, for the page being designed or for a check of the whole page", () => {
+    expect(pictureCards(undefined)).toBe(Infinity);
+    expect(pictureCards(frame(null))).toBe(Infinity);
+    expect(pictureCards(frame("look"))).toBe(Infinity);
   });
 });

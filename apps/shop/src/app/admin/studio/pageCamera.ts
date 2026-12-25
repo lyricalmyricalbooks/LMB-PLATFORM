@@ -1,7 +1,7 @@
 // Pictures of the shop's own pages and parts (designer step 3, 23 December 2026). One hidden copy of the real storefront
 // is shown a design, and what it drew is kept as plain HTML: no scripts, nothing to click, nothing that can write. A
 // picture is then a still frame scaled to its card (PagePicture.tsx), so twenty cards cost one storefront, not twenty.
-import { deliverPreviewState, type buildPreviewState } from "./studioWorkflow";
+import { deliverPreviewState, openInFrame, type buildPreviewState } from "./studioWorkflow";
 
 /** `paper` is the page's own background, for a card taller than the part on it. */
 export type Snap = { html: string; width: number; height: number; paper?: string };
@@ -112,13 +112,13 @@ function snapPart(frame: HTMLIFrameElement, id: string): Snap | null {
 
 /** Resolves once the page at `address` is the one drawn, has something on it and has stopped changing. A page that never
  *  stops (moving banners) or that is nearly empty (a bag with nothing in it) is taken a moment after it is there. */
-function settled(frame: HTMLIFrameElement, address: string): Promise<void> {
+function settled(frame: HTMLIFrameElement, address: string, wanted: () => boolean): Promise<void> {
   return new Promise(resolve => {
     const win = frame.contentWindow as Window & typeof globalThis, doc = frame.contentDocument!, start = Date.now();
     let timer = 0, here = 0;
     const drawn = () => { const at = doc.documentElement.dataset.pageDrawn; return at === undefined || at === address; };
     const has = () => (doc.querySelector("main")?.textContent || "").trim().length > 20;
-    const over = () => Date.now() - start > LONGEST || (here > 0 && Date.now() - here > (has() ? MOVING : EMPTY));
+    const over = () => !wanted() || Date.now() - start > LONGEST || (here > 0 && Date.now() - here > (has() ? MOVING : EMPTY));
     const check = () => { if (!here && drawn()) here = Date.now(); if ((here && has()) || over()) end(); else arm(); };
     const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(check, QUIET); };
     const watch = new win.MutationObserver(() => { if (!here && drawn()) here = Date.now(); if (over()) end(); else arm(); });
@@ -152,29 +152,26 @@ export function createPageCamera(): PageCamera {
     const onMessage = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === "PREVIEW_READY") end(true); };
     const timer = window.setTimeout(() => end(false), FIRST_LOAD);
     window.addEventListener("message", onMessage);
-    el.src = url(path); el.tabIndex = -1; el.title = ""; el.setAttribute("aria-hidden", "true"); el.setAttribute("data-studio-camera", "");
+    el.src = url(path); el.tabIndex = -1; el.title = ""; el.setAttribute("aria-hidden", "true"); el.setAttribute("data-studio-camera", "picture");
     // On screen but see-through: a browser holds back drawing and timers in a frame that is off it.
     Object.assign(el.style, { position: "fixed", left: "0", top: "0", width: `${PICTURE_WIDTH}px`, height: `${TALL}px`, border: "0", opacity: "0", pointerEvents: "none", zIndex: "-1" });
     (el as any).inert = true;
     document.body.append(el);
   });
 
-  const shoot = <T,>(path: string, state: State, width: number, take: (frame: HTMLIFrameElement) => T, wanted: () => boolean = () => true): Promise<T | null> => {
+  const shoot = <T,>(path: string, state: State, width: number, take: (frame: HTMLIFrameElement) => T, wanted: () => boolean = () => true, use: "picture" | "look" = "picture"): Promise<T | null> => {
     const run = async () => {
       if (over || !wanted()) return null;
       window.clearTimeout(idle);
       try {
         if (!frame && !await open(path)) { drop(); return null; }
         frame!.style.width = `${width}px`;
+        frame!.setAttribute("data-studio-camera", use);
         const win = frame!.contentWindow as Window & typeof globalThis, to = new URL(url(path));
-        if (win.location.pathname + win.location.search !== to.pathname + to.search) {
-          win.history.pushState(null, "", to.pathname + to.search);
-          win.dispatchEvent(new win.PopStateEvent("popstate"));
-          win.scrollTo(0, 0);
-        }
+        openInFrame(win, to.href);
         deliverPreviewState(win, state, window.location.origin);
-        await settled(frame!, to.pathname + to.search);
-        return over ? null : take(frame!);
+        await settled(frame!, to.pathname + to.search, wanted);
+        return over || !wanted() ? null : take(frame!);
       } catch (err) {
         console.warn("[Studio] a page picture could not be made", err);
         drop();
@@ -189,7 +186,7 @@ export function createPageCamera(): PageCamera {
   return {
     page: (path, state, wanted, width = PICTURE_WIDTH) => shoot(path, state, width, f => snapPage(f, width), wanted),
     parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted)) || {},
-    look: (path, state, width, at, wanted) => shoot(path, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted),
+    look: (path, state, width, at, wanted) => shoot(path, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted, "look"),
     dispose: () => { over = true; window.clearTimeout(idle); drop(); },
   };
 }

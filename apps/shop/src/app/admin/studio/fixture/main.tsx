@@ -99,6 +99,16 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
       variants: [{ w: 1300, h: 1600, url, path: `assets/media/goods-${i}/1.jpg`, bytes: 90_000 }], createdAt: "2026-10-08T12:00:00.000Z", updatedAt: "2026-10-08T12:00:00.000Z" })) as any;
   }
 }
+// `?many=300`: a shop with that many products, each with a real description and photos, to time the designer on a full shop
+// (scripts/studio-speed-check.mjs). It repeats the products the shop already has.
+{
+  const many = Number(new URLSearchParams(location.search).get("many")) || 0, own = fixture.books.filter((b: any) => b.status === "published");
+  const words = "Printed on uncoated stock, sewn and bound by hand in a small run. Each copy is numbered and signed by the maker. ".repeat(12);
+  for (let i = fixture.books.length; i < many; i++) {
+    const from: any = own[i % own.length];
+    fixture.books.push({ ...from, id: `many-${i}`, slug: `${from.slug}-${i}`, title: `${from.title} ${i}`, description: from.description || words, longDescription: words });
+  }
+}
 // `?starter=aurel-editorial` (or `aurel-editorial/sand`) shows Studio as a new shop sees it right after picking that
 // starter: the whole starter in the draft (Make it yours, opened with `#designer?yours=1`), nothing published yet.
 {
