@@ -105,7 +105,10 @@ describe("Settings › Close shop", () => {
     await act(async () => { why.value = "moving"; why.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(tile.textContent).toContain("ready to take with you");
     await act(async () => buttons(c, "Pause my shop")[0].click());
-    await act(async () => buttons(document.body, "Yes, pause my shop")[0].click());
+    // The same window as on Plan and billing, already on the months picked here.
+    const pauseWindow = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(pauseWindow.textContent).toContain("What shoppers see");
+    await act(async () => buttons(pauseWindow, "Pause my shop")[0].click());
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(calls.some(([step]) => step === "pause")).toBe(true);
   });
@@ -146,6 +149,6 @@ describe("the rules behind it", () => {
   });
 
   it("points to it from the Plan page", () => {
-    expect(readFileSync(join(__dirname, "BillingHub.tsx"), "utf8")).toContain("#settings/close");
+    expect(readFileSync(join(__dirname, "planBilling/PlanBillingPage.tsx"), "utf8")).toContain("#settings/close");
   });
 });

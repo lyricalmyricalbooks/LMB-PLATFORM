@@ -13,8 +13,8 @@ export type BillingStatus = {
   trialEnd: string | null; trialDaysLeft: number | null; currentPeriodEnd: string | null; nextPaymentAt: string | null;
   cancelAtPeriodEnd: boolean; hasCard: boolean;
   /** A season's break running now, or what one would cost (null when this plan can't take one). */
-  seasonPause?: { resumeAt: string; price: string } | null;
-  pauseOffer?: { months: number[]; price: string } | null;
+  seasonPause?: { resumeAt: string; price: string; /** The owner's own line for shoppers. */ message?: string } | null;
+  pauseOffer?: { months: number[]; price: string; /** What a month of it saves on the fee. */ less?: string } | null;
   /** The day a cancel (asked for, or asked for now) closes the shop; a press paying as they sell leaves at its month's end. */
   cancelEndsAt?: string | null;
   card: { brand: string; last4: string; expMonth: number | null; expYear: number | null; words: string } | null;
@@ -38,17 +38,19 @@ export type BillingStatus = {
 export type BankFeedAddOn = { on: boolean; price: string; extraPrice: string; included: number; banks: number; plusTax?: boolean };
 export type StatusAnswer = { billing: BillingStatus | null; accountPage: string; changesNeedTwoStep: boolean };
 export type PlanPreview = { plan: PlanId; planName: string; price: string; from: PlanId | null; adds: string[]; closes: string[]; immediate: boolean; closesAt: string | null; downloadUntil: string | null; prorate: boolean; prorated: { amount: number; text: string } | null };
-export type SavedCard = { id: string; words: string; brand: string; last4: string; expMonth: number | null; expYear: number | null; primary: boolean; expired: boolean };
-export type BillingDetails = { name: string; email: string; address: { line1: string; line2: string; city: string; state: string; postalCode: string; country: string } | null; taxNumber: string; taxLabel: string; plusTax: boolean; currency?: string; country?: string };
-export type UpcomingBill = { date: string | null; lines: Array<{ words: string; amount: string }>; subtotal: string; discount: string; tax: string; total: string; cents?: BillCents };
+export type SavedCard = { id: string; words: string; brand: string; last4: string; expMonth: number | null; expYear: number | null; primary: boolean; expired: boolean; /** Tried when the paying card is declined. */ backup?: boolean };
+export type BillingDetails = { name: string; email: string; address: { line1: string; line2: string; city: string; state: string; postalCode: string; country: string } | null; taxNumber: string; taxLabel: string; plusTax: boolean; currency?: string; country?: string; /** Someone else who gets every bill. */ copyTo?: string; /** Where bills were last sent. */ bookkeeper?: string };
+/** One line of a bill. `kind` says what it is for ("fee", "running-cost", "helper", "bank-feed", "texts"); an older platform sends neither. */
+export type BillLine = { words: string; amount: string; kind?: string; cents?: number };
+export type UpcomingBill = { date: string | null; lines: BillLine[]; subtotal: string; discount: string; tax: string; total: string; cents?: BillCents };
 /** What a bill says, for the printed copy in the Colophon look (services/billing billPaper); every amount is Stripe's. */
 export type BillPaper = {
   from: { name: string; address: string; taxNumbers: string[] };
   to: { name: string; email: string; address: string[]; taxNumbers: string[] };
-  currency: string; lines: Array<{ words: string; amount: string }>; subtotal: string; discount: string;
+  currency: string; lines: BillLine[]; subtotal: string; discount: string;
   taxes: Array<{ words: string; amount: string }>; total: string; paid: string; due: string; paidAt: string | null;
 };
-export type Bill = { id: string; number: string; date: string | null; covers?: { from: string | null; to: string | null } | null; amount: string; tax: string; status: string; pdfUrl: string | null; pageUrl: string | null; paper?: BillPaper | null };
+export type Bill = { id: string; number: string; date: string | null; covers?: { from: string | null; to: string | null } | null; amount: string; tax: string; status: string; pdfUrl: string | null; pageUrl: string | null; paper?: BillPaper | null; totalCents?: number | null; taxCents?: number | null };
 export type PaymentWayView = { way: string | null; title: string; lines: string[]; button: { label: string; to: string } | null; note: string };
 
 /** A refusal from the platform, in its own words; `twoStep` when it needs the account page's two-step sign-in. */
@@ -271,6 +273,8 @@ export type CostTracker = {
   alert: { cents: number; text: string; on: boolean; watched: Money | null; passing: boolean; used: number | null; sent: boolean };
   /** Booking reminders sent by text this month, when any went: billed at cost as their own line on the next bill. */
   texts?: { count: number; cents: number; text: string };
+  /** Why the month is heading up or down against the last one, biggest first. */
+  reasons?: string[];
 };
 
 /** The tracker's line about text reminders, or "" when none went this month. */
@@ -285,30 +289,13 @@ export function textsWords(costs: CostTracker): string {
 /** The next bill's cents, when the platform sends them: the tracker taxes its estimate at that bill's rate. */
 export type BillCents = { beforeTax: number; tax: number };
 
+/** "CA$1,008.36" as 1008.36. 0 when there is no number in it. */
+export const billAmount = (words: string) => Number(String(words ?? "").replace(/[^0-9.]/g, "")) || 0;
+
 /** An amount written like another the platform already wrote ("$3.04" after "$5.00", "US$3.04" after "US$5.00"). */
 export function moneyLike(sample: string, cents: number): string {
   const sign = sample.replace(/[\d.,\s]+$/, "") || "$";
   return `${sign}${(Math.max(0, cents) / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-/**
- * The month's bill as the tracker estimates it: fee, running cost, tax, total. The tax is worked
- * out at the rate of the press's next bill (`bill`), so it follows their own province or state; with no bill to go by,
- * `taxLater` says tax comes on top. Null until the month has been measured.
- */
-export function billEstimate(costs: CostTracker, bill: BillCents | null | undefined): { total: string; parts: string[]; taxLater: boolean; free: boolean } | null {
-  const { fee, running, beforeTax, freeTrial } = costs.estimate;
-  if (!fee || !running || !beforeTax) return null;
-  const rated = bill && Number.isInteger(bill.tax) && Number.isInteger(bill.beforeTax) && bill.beforeTax > 0 && bill.tax >= 0;
-  const tax = costs.plusTax && rated ? Math.round((beforeTax.cents * bill!.tax) / bill!.beforeTax) : 0;
-  const taxLater = costs.plusTax && !rated;
-  const parts = [`${fee.text} fee`];
-  parts.push(`${running.text} running cost`);
-  if (tax > 0) parts.push(`${moneyLike(fee.text, tax)} tax`);
-  // A trial month is free; "after that" is the fee plus a whole month like this one.
-  const usual = fee.cents + (costs.monthEnd?.cents ?? 0);
-  const usualTax = costs.plusTax && rated ? Math.round((usual * bill!.tax) / bill!.beforeTax) : 0;
-  return { total: moneyLike(fee.text, freeTrial ? usual + usualTax : beforeTax.cents + tax), parts, taxLater, free: freeTrial };
 }
 
 /** "12% more than October" / "About the same as October" / "" when there's no month to compare with. */

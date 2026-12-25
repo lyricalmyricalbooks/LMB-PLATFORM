@@ -5,6 +5,7 @@ import { DownloadShopButton } from "./DownloadShopCard";
 import { Problem, useBillingStatus, useChange } from "./BillingHub";
 import { billingCall, LEAVING_CHOICES, type BillingStatus } from "./platformBilling";
 import { hubReady, planDate, storesPage, type PlatformPlan } from "./platformPlan";
+import { PauseWindow } from "./planBilling/PauseWindow";
 import { closeShopStage, closesOn, deletedOn, type CloseStage } from "./closeShop";
 import "./closeShop.css";
 
@@ -114,10 +115,6 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
     const done = await change.run("close", () => billingCall(plan, "close", { ...(reason ? { reason } : {}), ...(words.trim() ? { words: words.trim() } : {}) }));
     if (done !== undefined) setAsking(false);
   };
-  const pause = async () => {
-    const done = await change.run("pause", () => billingCall(plan, "pause", { months: pausing }));
-    if (done !== undefined) setPausing(0);
-  };
   const reopen = () => change.run("reopen", async () => {
     const answer = await billingCall<{ url?: string; opened?: boolean }>(plan, "reopen");
     if (answer.url) window.location.assign(answer.url);
@@ -188,14 +185,7 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
         <Problem error={change.error} />
       </Dialog>
 
-      <Dialog open={pausing > 0} onClose={() => setPausing(0)} title={`Pause your shop for ${pausing === 1 ? "1 month" : `${pausing} months`}?`}
-        description={`Shoppers see a short-break page and can't order. You pay ${billing?.pauseOffer?.price ?? billing?.seasonPause?.price ?? ""} a month plus your running cost, and you can open it again any day.`}
-        footer={<>
-          <SecondaryButton onClick={() => setPausing(0)}>No, keep it open</SecondaryButton>
-          <PrimaryButton busy={change.busy === "pause"} onClick={() => void pause()}>Yes, pause my shop</PrimaryButton>
-        </>}>
-        <Problem error={change.error} />
-      </Dialog>
+      {pausing > 0 && billing?.pauseOffer && <PauseWindow plan={plan} offer={billing.pauseOffer} months={pausing} change={change} onClose={() => setPausing(0)} />}
     </>
   );
 }

@@ -520,13 +520,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "settings/plan": {
-    intro: "Your plan, your card, your bills and what next month will cost.",
+    intro: "What you pay, why it changed and every bill you've had.",
     parts: [
-      { title: "Your plan", text: "What you pay, when, and what's included.", at: ["Your plan"] },
-      { title: "Next bill", text: "What the next bill will be, line by line.", at: ["Next bill"] },
-      { title: "Running costs", text: "What your shop has used this month, and an estimate for month end.", at: ["Running costs"] },
-      { title: "Bills", text: "Past bills to download.", at: ["Bills"] },
-      { title: "Close your shop", text: "What happens if you leave, step by step.", at: ["Close your shop"] },
+      { title: "Your next bill", text: "What's coming and when, line by line, and what a busier month would cost.", at: ["Your next bill"] },
+      { title: "What you're paying for", text: "Your plan and the extras. Switch an extra on or off any day.", at: ["What you're paying for"] },
+      { title: "What it costs to run", text: "What your shop has used this month, and the amount we email you about.", at: ["What it costs to run"] },
+      { title: "Your bills", text: "Open, print, download or send them. On your bills holds your name, address and tax number.", at: ["Your bills"] },
+      { title: "Need a quiet month?", text: "Pause for a small fee, or close your shop.", at: ["Need a quiet month?"] },
     ],
   },
 

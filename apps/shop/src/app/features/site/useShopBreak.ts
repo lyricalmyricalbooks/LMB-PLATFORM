@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { lite } from "../../../lib/lite";
-import { shopBreakState, type ShopBreak } from "./shopBreak";
+import { shopBreakState, shopPauseOf, type ShopBreak, type ShopPause } from "./shopBreak";
 
 const isPreviewUrl = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
 
@@ -9,18 +9,19 @@ const isPreviewUrl = () => typeof window !== "undefined" && new URLSearchParams(
  * platform/status document. Null while reading, when open, or when it can't be read (the server still refuses orders on
  * a paused plan). Studio's own preview never shows it.
  */
-export function useShopBreak(): ShopBreak | null {
-  const [state, setState] = useState<ShopBreak | null>(null);
+export function useShopBreak(): { state: ShopBreak; pause: ShopPause | null } | null {
+  const [found, setFound] = useState<{ state: ShopBreak; pause: ShopPause | null } | null>(null);
   useEffect(() => {
     if (isPreviewUrl()) return;
     let alive = true;
     lite()
       .then(async ({ doc, getDoc, liteDb }) => {
         const snap = await getDoc(doc(liteDb, "platform", "status"));
-        if (alive) setState(shopBreakState(snap.exists() ? snap.data() : null));
+        const status = snap.exists() ? snap.data() : null, state = shopBreakState(status);
+        if (alive) setFound(state ? { state, pause: shopPauseOf(status) } : null);
       })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
-  return state;
+  return found;
 }

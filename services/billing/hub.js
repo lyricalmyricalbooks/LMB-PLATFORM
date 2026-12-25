@@ -8,6 +8,10 @@
 //   and the tax.
 // - pay now: after a declined payment, try the bill again at once with the primary card (the bank may want the press to
 //   confirm it on Stripe's own page; the answer says so).
+// - the backup card (24 December 2026): a second saved card, tried once when the paying card is declined, before the
+//   press is told anything. Kept on the billing row as `backupCard`; it never becomes the paying card by itself.
+// - copies of bills: `billCopyTo` on the row (someone else who gets every receipt) and one email of chosen bills to a
+//   bookkeeper (`sendBills`).
 //
 // Composed inside createBilling (billing.js) with its Stripe call (retries included), store and save, so every change
 // is kept, copied to the registry and the shop, and logged exactly like the rest of billing.
@@ -31,6 +35,10 @@ export function taxNumberOf(text, BillingError) {
   if (!kind) throw new BillingError(400, "That tax number isn't in a form we know. A GST/HST number looks like 123456789 RT 0001, and a QST number like 1234567890 TQ 0001.");
   return { type: kind.type, value };
 }
+
+/** How many bills one email to a bookkeeper carries, and how many of those emails a shop sends a day. */
+export const BILLS_PER_EMAIL = 24;
+export const BILL_EMAILS_A_DAY = 5;
 
 const clip = (text, max) => String(text ?? "").trim().slice(0, max);
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
@@ -72,7 +80,7 @@ export function invoiceTax(invoice) {
 
 const https = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 
-export function createBillingHub({ call, rowFor, save, logChange, subscriptions, settings, tax, BillingError, money, iso, nowIso, refresh, cardNowPays, syncInvoiceLanguage = async () => {}, currencyOf = () => settings.currency }) {
+export function createBillingHub({ call, rowFor, save, logChange, subscriptions, settings, tax, BillingError, money, iso, nowIso, refresh, cardNowPays, syncInvoiceLanguage = async () => {}, currencyOf = () => settings.currency, bills = null, sendTo = null }) {
   const cardOf = (method) => ({
     id: method.id, brand: method.card?.brand ?? "card", last4: method.card?.last4 ?? "", expMonth: method.card?.exp_month ?? null, expYear: method.card?.exp_year ?? null,
   });
@@ -119,10 +127,10 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const nowDate = new Date(Date.parse(nowIso()));
       const month = nowDate.getUTCFullYear() * 12 + nowDate.getUTCMonth();
       const list = (await cards(row)).map((card) => ({
-        ...card, words: cardWords(card), primary: card.id === row.card?.id,
+        ...card, words: cardWords(card), primary: card.id === row.card?.id, backup: card.id === row.backupCard?.id && card.id !== row.card?.id,
         expired: Number.isInteger(card.expYear) && Number.isInteger(card.expMonth) && card.expYear * 12 + (card.expMonth - 1) < month,
       }));
-      list.sort((a, b) => Number(b.primary) - Number(a.primary));
+      list.sort((a, b) => Number(b.primary) - Number(a.primary) || Number(b.backup) - Number(a.backup));
       return { cards: list };
     },
 
@@ -134,8 +142,47 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       if (row.card?.id === cardId && row.hasCard) return { changed: false };
       // The same path as adding a card: a paused plan reopens and a first card makes the press a paying one (billing.js).
       await cardNowPays(shopId, card, { key: `primary-${shopId}-${cardId}-${row.cardChanges ?? 0}`, what: "card-made-primary" });
+      if (row.backupCard?.id === cardId) await save(shopId, { backupCard: null }, null);
       await logChange(shopId, "card-made-primary", { card: cardWords(card) });
       return { changed: true };
+    },
+
+    /** A saved card becomes the backup (`cardId`), or there is none any more (`cardId` empty). The paying card can't be both. */
+    async setBackup({ shopId, cardId }) {
+      const row = await rowFor(shopId);
+      if (!cardId) {
+        if (!row.backupCard) return { changed: false };
+        await save(shopId, { backupCard: null }, null);
+        await logChange(shopId, "backup-card-removed", { card: cardWords(row.backupCard) });
+        return { changed: true };
+      }
+      if (row.card?.id === cardId) throw new BillingError(409, "This card already pays your bills. Pick another one as the backup.");
+      if (row.backupCard?.id === cardId) return { changed: false };
+      const card = (await cards(row)).find((c) => c.id === cardId);
+      if (!card) throw new BillingError(404, "That card isn't saved on your account any more. Reload the page.");
+      await save(shopId, { backupCard: card }, null);
+      await logChange(shopId, "backup-card-chosen", { card: cardWords(card) });
+      return { changed: true };
+    },
+
+    /**
+     * The paying card was declined: tries the backup card on that bill, once a bill. True when it paid. The try is
+     * written down before Stripe is asked, so an event delivered twice can't charge or ask twice; a decline of the
+     * backup is no error here, the caller tells the press about the bill as always.
+     */
+    async tryBackup(row, invoiceId, eventId) {
+      const backup = row.backupCard;
+      if (!backup?.id || !invoiceId || backup.id === row.card?.id || row.backupTried?.invoiceId === invoiceId) return false;
+      await save(row.shopId, { backupTried: { invoiceId, eventId, at: nowIso() } }, null);
+      try {
+        const paid = await call("POST", `/v1/invoices/${invoiceId}/pay`, { params: { payment_method: backup.id }, idempotencyKey: `backup-${invoiceId}` });
+        if (paid?.status !== "paid") return false;
+      } catch (error) {
+        await logChange(row.shopId, "backup-card-declined", { card: cardWords(backup), code: error?.code ?? null });
+        return false;
+      }
+      await logChange(row.shopId, "backup-card-paid", { card: cardWords(backup), invoice: invoiceId });
+      return true;
     },
 
     /** Removes a saved card that pays nothing. The primary card of a running plan stays until another is primary. */
@@ -152,6 +199,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       }
       if (await payingElsewhere(row, cardId)) throw new BillingError(409, "This card pays the plan of another shop on your account. Change that shop's card first.");
       await call("POST", `/v1/payment_methods/${cardId}/detach`, { idempotencyKey: `detach-${cardId}` });
+      if (row.backupCard?.id === cardId) await save(shopId, { backupCard: null }, null);
       await logChange(shopId, "card-removed", { card: cardWords(card) });
       return { removed: true };
     },
@@ -163,7 +211,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const ids = await call("GET", `/v1/customers/${row.customerId}/tax_ids`, { params: { limit: 10 } });
       const taxId = (ids?.data ?? []).find((t) => TAX_NUMBERS.some((k) => k.type === t.type));
       return {
-        name: customer?.name ?? "", email: customer?.email ?? row.billingEmail ?? "",
+        name: customer?.name ?? "", email: customer?.email ?? row.billingEmail ?? "", copyTo: row.billCopyTo ?? "", bookkeeper: row.bookkeeperEmail ?? "",
         address: customer?.address && customer.address.line1 ? { line1: customer.address.line1 ?? "", line2: customer.address.line2 ?? "", city: customer.address.city ?? "", state: customer.address.state ?? "", postalCode: customer.address.postal_code ?? "", country: customer.address.country ?? "CA" } : null,
         taxNumber: taxId?.value ?? "", taxLabel: TAX_NUMBERS.find((k) => k.type === taxId?.type)?.label ?? "", plusTax: tax,
         // The currency the press pays in, and the country a new address starts in (a press billed in US dollars: US).
@@ -172,11 +220,14 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
     },
 
     /** Saves the details on the account's Stripe customer; the email is also where Colophon's billing emails go. */
-    async saveBillingDetails({ shopId, name, email, address, taxNumber }) {
+    async saveBillingDetails({ shopId, name, email, address, taxNumber, copyTo }) {
       const row = await rowFor(shopId);
       const cleanName = clip(name, 120);
       const cleanEmail = clip(email, 200).toLowerCase();
       if (!cleanEmail || !EMAIL.test(cleanEmail)) throw new BillingError(400, "Give the email address your bills should go to.");
+      // Left out by an older page: the one saved stays. Empty takes it off.
+      const cleanCopy = copyTo === undefined ? row.billCopyTo ?? "" : clip(copyTo, 200).toLowerCase();
+      if (cleanCopy && !EMAIL.test(cleanCopy)) throw new BillingError(400, "The second email address doesn't look right. Check it, or leave it empty.");
       const cleanAddress = addressOf(address, BillingError);
       const number = taxNumberOf(taxNumber, BillingError);
       // Counted before the first Stripe call: a save that fails halfway gets fresh keys next time, never a key Stripe
@@ -202,10 +253,40 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       }
       // The province says which language the platform's emails go in when the press hasn't chosen one (Quebec: French
       // first, templatesFr.js mailLanguage). Only a Canadian address has one that counts.
-      await save(shopId, { billingEmail: cleanEmail }, null);
+      await save(shopId, { billingEmail: cleanEmail, billCopyTo: cleanCopy && cleanCopy !== cleanEmail ? cleanCopy : null }, null);
       if (cleanAddress) await setProvince(row, cleanAddress);
       await logChange(shopId, "billing-details-changed", { taxNumber: number ? number.type : null, address: Boolean(cleanAddress) });
       return { saved: true };
+    },
+
+    /**
+     * Emails chosen bills to the press's bookkeeper: { sent, to }. Only this shop's own bills, by id; each is a link to
+     * Stripe's copy. At most five of these emails a day.
+     */
+    async sendBills({ shopId, email, invoiceIds }) {
+      const row = await rowFor(shopId);
+      const to = clip(email, 200).toLowerCase();
+      if (!EMAIL.test(to)) throw new BillingError(400, "Type your bookkeeper's email address.");
+      const wanted = new Set((Array.isArray(invoiceIds) ? invoiceIds : []).filter((id) => typeof id === "string").slice(0, BILLS_PER_EMAIL));
+      if (!wanted.size) throw new BillingError(400, "Pick at least one bill to send.");
+      const today = nowIso().slice(0, 10);
+      const sentToday = row.billEmails?.day === today ? row.billEmails.count : 0;
+      if (sentToday >= BILL_EMAILS_A_DAY) throw new BillingError(429, "That's enough for today. You can send more bills tomorrow.");
+      const found = [];
+      let after = null;
+      for (let page = 0; page < 3 && found.length < wanted.size; page += 1) {
+        const list = await bills(shopId, { after, limit: 48 });
+        found.push(...list.invoices.filter((bill) => wanted.has(bill.id) && (bill.pdfUrl || bill.pageUrl)));
+        if (!list.more) break;
+        after = list.after;
+      }
+      if (!found.length) throw new BillingError(404, "Those bills aren't here any more. Reload the page.");
+      await save(shopId, { bookkeeperEmail: to, billEmails: { day: today, count: sentToday + 1 } }, null);
+      await sendTo(shopId, to, "bills-for-bookkeeper", {
+        bills: found.map((bill) => ({ date: bill.date, number: bill.number, amount: bill.amount, tax: bill.tax, url: bill.pdfUrl ?? bill.pageUrl })),
+      }, `bills-copy/${shopId}/${today}/${sentToday + 1}`);
+      await logChange(shopId, "bills-sent", { bills: found.length });
+      return { sent: found.length, to };
     },
 
     /**
@@ -222,7 +303,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const taxAmount = invoiceTax(preview);
       return {
         date: iso(preview.next_payment_attempt ?? preview.period_end) ?? row.currentPeriodEnd ?? row.trialEnd,
-        lines: (preview.lines?.data ?? []).map((line) => ({ words: clip(line.description ?? `${settings.platformName} plan`, 200), amount: money(line.amount ?? 0, currency), kind: line.metadata?.lmb_kind ?? "fee" })),
+        lines: (preview.lines?.data ?? []).map((line) => ({ words: clip(line.description ?? `${settings.platformName} plan`, 200), amount: money(line.amount ?? 0, currency), kind: line.metadata?.lmb_kind ?? "fee", cents: line.amount ?? 0 })),
         subtotal: money(preview.subtotal ?? preview.amount_due ?? 0, currency),
         discount: discount ? money(discount, currency) : "",
         tax: taxAmount ? money(taxAmount, currency) : "",

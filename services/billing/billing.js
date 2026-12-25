@@ -69,7 +69,7 @@ import { withRetries } from "./stripeRetry.js";
 import { createBillingHub, invoiceTax } from "./hub.js";
 import { siteUrlOf } from "../domains/names.js";
 import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents } from "./runningCost.js";
-import { trackerAnswer, trackerFigures } from "./costTracker.js";
+import { costReasons, monthsBefore, trackerAnswer, trackerFigures } from "./costTracker.js";
 import { PAY_AS_YOU_SELL_PLANS } from "../payments/payAsYouSell.js";
 
 export { CARD_WARNING_DAYS, cardEnds, cardWords };
@@ -117,6 +117,12 @@ export function billCovers(invoice) {
   return best ? { from: iso(best.start), to: iso(best.end) } : null;
 }
 
+/** A declined backup card sends Stripe's "failed" event again for the same bill; within this it's the same news. */
+const BACKUP_ECHO_MS = 10 * 60_000;
+
+/** The press's own line on the short-break page: plain text, one or two sentences. */
+export const pauseMessage = (text) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
+
 /** A date the way the emails say it: "14 November 2026", Toronto time. */
 export function dateText(isoTime) {
   if (!isoTime) return "";
@@ -132,7 +138,9 @@ const TAX_ID_WORDS = { ca_gst_hst: "GST/HST number", ca_qst: "QST number", ca_ps
  * tax id Stripe gave by id. Null when the bill has no lines.
  */
 export async function billPaper(invoice, { named, money, settings }) {
-  const lines = (invoice?.lines?.data ?? []).map((line) => ({ words: String(line.description ?? settings.platformName).slice(0, 200), amount: money(line.amount ?? 0) }));
+  // `kind` and `cents` say what each line is for (the plan's fee has none of its own), so the bills list can say why one
+  // bill was higher than the last.
+  const lines = (invoice?.lines?.data ?? []).map((line) => ({ words: String(line.description ?? settings.platformName).slice(0, 200), amount: money(line.amount ?? 0), kind: line.metadata?.lmb_kind ?? "fee", cents: line.amount ?? 0 }));
   if (!lines.length) return null;
   const taxes = [];
   for (const tax of Array.isArray(invoice.total_taxes) ? invoice.total_taxes : []) {
@@ -301,7 +309,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     const { plan, status, access, trialEnd, currentPeriodEnd, hasCard } = row;
     // "Cancelled" is the press's own choice: Stripe's cancel of a pay-as-you-sell plan is the switch (paymentWayState.js).
     const { cancelling: cancelAtPeriodEnd, endsAt } = planEnding(row);
-    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
+    await registry.updateShop(shopId, { billing: { plan, status, access, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, endsAt, hasCard, appsClosing: row.appsClosing ?? null, appDrops: row.appDrops ?? [], seasonPause: row.seasonPause ?? null, hasBackupCard: !!row.backupCard, billsCopied: !!row.billCopyTo, billsToBookkeeper: !!row.bookkeeperEmail, updatedAt: row.updatedAt, leaving: row.leaving ?? null, troubleSince: row.troubleSince ?? null, remindedAt: row.remindedAt ?? null, noBillingEmail: !row.billingEmail, language: row.language ?? null, province: row.province ?? null, lastRunningCost: row.lastRunningCost ?? null, currency: cur(row), ...(Number.isInteger(row.feeCents) ? { amount: row.feeCents } : {}) } });
   }
 
   // The shop's own platform/plan and platform/status (shopPlan.js), once its database exists.
@@ -387,13 +395,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     return (list?.data ?? []).find((item) => item.metadata?.lmb_kind === kind && item.metadata?.lmb_shop_id === row.shopId && item.metadata?.lmb_month === month) ?? null;
   }
 
-  async function notify(shopId, kind, data, key) {
+  /** One email about a shop's bills: to the billing address, or to `to` (a copy, or the press's bookkeeper). */
+  async function notify(shopId, kind, data, key, to = null) {
     const row = await subscriptions.get(shopId);
     if (!row?.billingEmail) return null;
     const price = row.plan ? ownPrice(row) : null;
     return email.sendPlatform({
       kind,
-      to: row.billingEmail,
+      to: to ?? row.billingEmail,
       shopId,
       // French for a press that chose it, or French then English for one billed in Quebec (templatesFr.js).
       language: mailLanguage(row),
@@ -707,6 +716,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
   const hub = createBillingHub({
     call, rowFor, save, logChange, subscriptions, settings, tax, BillingError, money: moneyText, cardNowPays, syncInvoiceLanguage, currencyOf: cur,
     iso, nowIso: at,
+    bills: (shopId, page) => api.invoicePage(shopId, page),
+    sendTo: (shopId, to, kind, data, key) => notify(shopId, kind, { ...data, bills: data.bills.map((bill) => ({ ...bill, date: dateText(bill.date) })) }, key, to),
     refresh: async (shopId) => {
       const row = await subscriptions.get(shopId);
       return sync(shopId, await call("GET", `/v1/subscriptions/${row.subscriptionId}`), "stripe-refreshed");
@@ -815,12 +826,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       return saved;
     },
 
-    /** A Stripe page to add or change the card. `returnUrl` must be one of the platform's pages or this shop's admin. */
-    async cardLink({ shopId, returnUrl }) {
+    /** A Stripe page to add or change the card (`backup`: one kept in case the paying card is declined). `returnUrl` must be one of the platform's pages or this shop's admin. */
+    async cardLink({ shopId, returnUrl, backup = false }) {
       const row = await rowFor(shopId);
       if (!(await comesBackHome(shopId, returnUrl))) throw new BillingError(400, "The page to come back to must be on the platform or in this shop's admin.");
       const back = new URL(returnUrl);
-      back.searchParams.set("card", "added");
+      // A backup needs a card that pays first: with none yet, the new card is simply the one that pays.
+      const asBackup = backup === true && Boolean(row.hasCard);
+      back.searchParams.set("card", asBackup ? "backup" : "added");
       const session = await call("POST", "/v1/checkout/sessions", {
         params: {
           mode: "setup",
@@ -828,7 +841,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           currency: cur(row).toLowerCase(),
           success_url: back.toString(),
           cancel_url: returnUrl,
-          metadata: { lmb_shop_id: shopId },
+          metadata: { lmb_shop_id: shopId, ...(asBackup ? { lmb_card: "backup" } : {}) },
           setup_intent_data: { metadata: { lmb_shop_id: shopId } },
         },
       });
@@ -861,8 +874,9 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     /**
      * A season's break of one to three months (retention.js): the shop stops taking orders and shows its short-break
      * page, its address and listings stay, the plan is billed at a fifth of its fee, and it comes back by itself.
+     * `message` is the press's own line for shoppers, shown on that page under the day it opens again.
      */
-    async pause({ shopId, months }) {
+    async pause({ shopId, months, message = "" }) {
       const row = await rowFor(shopId);
       if (row.seasonPause) return row;
       if (!canPause(row)) throw new BillingError(409, "Only a shop on a paid monthly plan, with nothing ending or changing, can be paused.");
@@ -873,7 +887,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         idempotencyKey: `season-pause-${shopId}-${plan.pausedAt}`,
       });
       const saved = await save(shopId, {
-        seasonPause: { months, pausedAt: plan.pausedAt, resumeAt: plan.resumeAt, feeCents: plan.hibernationFeeCents, priceId: row.priceId },
+        seasonPause: { message: pauseMessage(message), months, pausedAt: plan.pausedAt, resumeAt: plan.resumeAt, feeCents: plan.hibernationFeeCents, priceId: row.priceId },
         priceId, access: "paused",
       }, "season-paused");
       await notify(shopId, "season-pause-started", { date: dateText(plan.resumeAt), fee: moneyText(plan.hibernationFeeCents, cur(row)) }, `${shopId}/season-started/${plan.pausedAt}`);
@@ -1130,8 +1144,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         hasCard: row.hasCard, card: row.hasCard && row.card ? { brand: row.card.brand, last4: row.card.last4, expMonth: row.card.expMonth, expYear: row.card.expYear, words: cardWords(row.card) } : null,
         appsClosing: row.appsClosing ?? null, closedApps: row.closedApps ?? {},
         // A season's break: the one running, or what one would cost (null when this plan can't take one).
-        seasonPause: row.seasonPause ? { resumeAt: row.seasonPause.resumeAt, price: moneyText(row.seasonPause.feeCents, cur(row)) } : null,
-        pauseOffer: canPause(row) ? { months: [...SEASONAL_PAUSE_MONTHS], price: moneyText(pauseFeeOf(row), cur(row)) } : null,
+        seasonPause: row.seasonPause ? { resumeAt: row.seasonPause.resumeAt, message: row.seasonPause.message ?? "", price: moneyText(row.seasonPause.feeCents, cur(row)) } : null,
+        pauseOffer: canPause(row) ? { months: [...SEASONAL_PAUSE_MONTHS], price: moneyText(pauseFeeOf(row), cur(row)), less: moneyText(ownPrice(row).amount - pauseFeeOf(row), cur(row)) } : null,
         plans: PLAN_IDS.map((id) => { const p = priceOf(id, row); return { plan: id, name: p.name, price: p.priceText, apps: APPS.filter((app) => PLAN_APPS[id][app]) }; }),
         paymentWay: currentPaymentWay(row, now()),
         // Pay what you use: the flat fee plus last month's running cost, and the "tell me if it may pass" amount.
@@ -1519,13 +1533,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const home = homeCurrency(settings);
       const month = new Date(now()).toISOString().slice(0, 7);
       const record = meters ? await meters.get(shopId, month).catch(() => null) : null;
+      const before = record ? await meters.get(shopId, monthsBefore(month, 1)[0]).catch(() => null) : null;
       const rate = currency === home ? 1 : exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null;
       const alertCents = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
       const fee = row.plan ? ownPrice(row).amount : 0;
       const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, paidFrom: row.trialEnd });
       return trackerAnswer(figures, {
         currency, money: (cents) => moneyText(cents, currency), plusTax: tax, updatedAt: record?.updatedAt ?? null,
-        alertSent: row.costAlert?.sentFor === month,
+        alertSent: row.costAlert?.sentFor === month, reasons: costReasons({ record, before, month, now: now() }),
       });
     },
 
@@ -1648,9 +1663,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         const row = subscriptionId ? await subscriptions.findBySubscriptionId(typeof subscriptionId === "string" ? subscriptionId : subscriptionId.id) : null;
         if (!row) return "not ours";
         if (paidAlready(row, object)) return "already paid";
+        // The backup card, tried once on this bill before anyone is told. Paid with it, Stripe's own "paid" event follows.
+        if (await hub.tryBackup(row, object.id, event.id)) return "paid with the backup card";
         const amount = moneyText(object.amount_due ?? 0, object.currency ?? cur(row));
         await save(row.shopId, { paymentProblem: { kind: "declined", at: at(), invoiceId: object.id ?? null, amount, nextTry: iso(object.next_payment_attempt), pageUrl: httpsOrNull(object.hosted_invoice_url) } }, null);
         await logChange(row.shopId, "payment-failed", { attempt: object.attempt_count ?? null });
+        // The backup's own decline sends a second event for the same bill: the press has just been told once.
+        const tried = row.backupTried;
+        if (tried?.invoiceId === object.id && tried.eventId !== event.id && now() - Date.parse(tried.at) < BACKUP_ECHO_MS) return "backup declined too";
         await notify(row.shopId, "payment-failed", { price: amount, nextTry: dateText(iso(object.next_payment_attempt)) }, event.id);
         return "payment failed";
       }
@@ -1681,13 +1701,15 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           if ((object.amount_paid ?? 0) <= 0) return "paid";
           const period = object.lines?.data?.[0]?.period ?? {};
           const taxCents = invoiceTax(object);
-          await notify(row.shopId, "bill-paid", {
+          const receipt = {
             price: paid, number: typeof object.number === "string" ? object.number : "",
             paidOn: dateText(iso(object.status_transitions?.paid_at) ?? at()),
             from: dateText(iso(period.start)), to: dateText(iso(Number.isFinite(period.end) ? period.end - 1 : null)),
             tax: taxCents > 0 ? moneyText(taxCents, object.currency ?? cur(row)) : "",
             bill,
-          }, `bill-paid/${object.id ?? event.id}`);
+          };
+          await notify(row.shopId, "bill-paid", receipt, `bill-paid/${object.id ?? event.id}`);
+          if (row.billCopyTo) await notify(row.shopId, "bill-paid", receipt, `bill-paid-copy/${object.id ?? event.id}`, row.billCopyTo);
           return "paid";
         }
         await logChange(row.shopId, "payment-recovered", {});
@@ -1708,6 +1730,12 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         // With tax on, the card's billing address is where Stripe Tax places the press, so it goes on the customer first.
         const located = tax && address?.country;
         const details = method?.card ?? {};
+        if (object.metadata?.lmb_card === "backup" && row.hasCard && row.card?.id !== card) {
+          const kept = { id: card, brand: details.brand ?? "card", last4: details.last4 ?? "", expMonth: details.exp_month ?? null, expYear: details.exp_year ?? null };
+          await save(shopId, { backupCard: kept }, null);
+          await logChange(shopId, "backup-card-added", { card: cardWords(kept) });
+          return "backup card added";
+        }
         await cardNowPays(shopId, { id: card, brand: details.brand ?? "card", last4: details.last4 ?? "", expMonth: details.exp_month ?? null, expYear: details.exp_year ?? null }, {
           key: `card-${event.id}`, what: "card-added",
           customer: located ? { address: plainAddress(address) } : {},

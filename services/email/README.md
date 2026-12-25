@@ -80,6 +80,8 @@ within 10 business days (a clickable link waits on the platform being able to re
 
 ## Receipts and account changes (plan 25.1-25.3)
 
+- `bills-for-bookkeeper`: the bills an owner picks, sent to the address they type (Plan and billing, "Send to my bookkeeper"),
+  a button for each bill; at most five of these emails a day (`services/billing/hub.js` `sendBills`).
 - `bill-paid`: a receipt for every paid bill with money on it (Stripe's `invoice.paid`): amount, bill number, the days
   it covers, tax, and buttons to the bill and the billing page. Keyed on the bill (`billing/bill-paid/<invoice id>`), so
   a repeated event never sends two. A bill that settles a failed payment sends `payment-received` instead (with the

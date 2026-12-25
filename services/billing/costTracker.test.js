@@ -1,7 +1,7 @@
 // The running-cost tracker (costTracker.js) and billing.costTracker: the page's figures match what the bill is made from.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { costGroups, monthsBefore, taxOn, trackerFigures } from "./costTracker.js";
+import { costReasons, costGroups, monthsBefore, taxOn, trackerFigures } from "./costTracker.js";
 import { EXAMPLE_SHOPS, meterCost, monthPace } from "./runningCost.js";
 import { createBilling } from "./billing.js";
 import { fakeBillingStores, fakeBillingStripe, fakePlatformEmail } from "./fakes.js";
@@ -121,4 +121,13 @@ test("billing.costTracker for a shop with nothing measured, and for one with no 
   const broken = await w.billing.costTracker({ shopId: "moth-press", meters: { get: async () => { throw new Error("down"); } } });
   assert.equal(broken.measured, false);
   await assert.rejects(w.billing.costTracker({ shopId: "nobody" }), /no plan yet/);
+});
+
+test("why the month is moving: at the month's pace against last month, only what really moved", () => {
+  const before = { egressGb: 10, emails: 1000, storageGb: 2, reads: 1000, writes: 10 };
+  const half = { egressGb: 10, emails: 500, storageGb: 2, reads: 500, writes: 5, updatedAt: "2026-11-15T12:00:00Z" };
+  const reasons = costReasons({ record: half, before, month: "2026-11", now: Date.parse("2026-11-16T00:00:00Z") });
+  assert.deepEqual(reasons, ["More visitors: heading for 20 GB, 10 GB last month"]);
+  assert.deepEqual(costReasons({ record: half, before: null, month: "2026-11", now: NOV_15 }), []);
+  assert.deepEqual(costReasons({ record: { egressGb: 0.1 }, before, month: "2026-11", now: Date.parse("2026-11-02T00:00:00Z") }), [], "too early in the month to say");
 });

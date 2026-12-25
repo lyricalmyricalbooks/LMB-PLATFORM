@@ -53,6 +53,7 @@ const ROWS = [
   ["payment-needs-confirming", "Bank wants a payment confirmed", "bills", "The bank asks the owner to confirm this month's payment", "owner", { price: "$7.40", link: L }],
   ["payment-received", "Payment went through after a problem", "bills", "A payment that had failed goes through", "owner", { price: "$7.40", link: L, bill: L }],
   ["bill-paid", "Receipt for a paid bill", "bills", "Every paid bill with money on it", "owner", { price: "$7.40", number: "C-0042", paidOn: day(0), from: day(-30), to: day(0), tax: "$0.96 HST", bill: L, link: L, planName: "Colophon" }],
+  ["bills-for-bookkeeper", "Bills for a bookkeeper", "bills", "The owner sends bills to their bookkeeper", "person", { bills: [{ date: day(-30), number: "C-0041", amount: "$7.40", tax: "$0.85", url: L }, { date: day(0), number: "C-0042", amount: "$8.05", tax: "$0.93", url: L }] }],
   ["card-changed", "Card that pays changed", "bills", "A card is added or made the one that pays", "owner", { card: "Visa ending 4242", link: L }],
   ["helper-limit", "Shop helper near its limit", "bills", "The month's helper use passes 80% of the owner's limit", "owner", { month: "December 2026", limit: "$5.00", link: L }],
   ["card-expiring", "Card runs out soon", "bills", "The card on file runs out within a month", "owner", { card: "Visa ending 4242", date: day(20), month: "December", link: L }],
