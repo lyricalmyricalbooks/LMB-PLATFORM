@@ -124,7 +124,7 @@ import { googleFontHref } from "./fonts";
 import { productPageCss, productPageFontNames, photosOnTop, productPageLayout, photosFromEdge, titleFitSize } from "./productPageStyle";
 import { roomForBar } from "./roomForBar";
 import { softSignupBoxCss } from "./softPagesStyle";
-import { schemeButtonColors } from "./colorSchemes";
+import { contrastRatio, schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
 import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, variantSalePrice, type GiftCardDetails } from "./promotions";
@@ -1208,7 +1208,7 @@ export default function BookDetail() {
   const descriptionPart = () => bk.description && regionVisible(regionDesign, "productDescription") && (
                       productDescriptionStyle === "designed" ? (
                         <div {...regionProps("productDescription")} className="w-full">
-                          {getCopy(settings?.design, "productDescriptionLabel").trim() && <p className="fm-pdp-meta mb-3" style={{ color: "var(--accent, #e8402a)" }}>
+                          {getCopy(settings?.design, "productDescriptionLabel").trim() && <p className="fm-pdp-meta mb-3" style={{ color: (contrastRatio(settings?.design?.accentColor || "#e8402a", storefrontBg) ?? 21) < 4.5 ? "inherit" : "var(--accent, #e8402a)" }}>
                             {getCopy(settings?.design, "productDescriptionLabel")}
                           </p>}
                           <div className={`fm-pdp-desc-text${ruledCls} text-[15px] leading-[1.8] whitespace-pre-line`}><DescriptionFold design={settings?.design} look={storefrontDesign} text={bk.description}><DescriptionText text={bk.description} /></DescriptionFold></div>

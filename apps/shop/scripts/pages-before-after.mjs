@@ -46,6 +46,9 @@ try {
   const only = (process.env.STARTERS || "").split(",").filter(Boolean);
   const list = JSON.parse(/export const STARTER_SITES = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(root, "src/app/admin/lookGallery.ts"), "utf8"))[1]).filter((id) => !only.length || only.includes(id));
 
+  // A website the older code never had: asked for it, that code shows its first website instead, so there is no "before".
+  const known = new Set(JSON.parse(/export const STARTER_SITES = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(oldShop, "src/app/admin/lookGallery.ts"), "utf8"))[1]));
+
   const open = async (site, id, width, height) => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", locale: "en-CA", timezoneId: "America/Vancouver" });
     const page = await context.newPage();
@@ -93,7 +96,7 @@ try {
     const compare = await browser.newPage();
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const [id, [tag, width, height]] = job;
-      const [a, b] = await Promise.all(sites.map((s) => open(s, id, width, height).catch((e) => ({ error: e }))));
+      const [a, b] = await Promise.all(sites.map((s) => (s === sites[0] && !known.has(id) ? Promise.reject(new Error("new")) : open(s, id, width, height)).catch((e) => ({ error: e }))));
       if (b.error) { worse.push(`${id} on a ${tag}: it doesn't open: ${String(b.error.message).split("\n")[0]}`); await a.context?.().close(); continue; }
       if (a.error) { unread.push(`${id} on a ${tag}: new, nothing to compare with`); await b.context().close(); continue; }
       let product = null;
