@@ -605,6 +605,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const boxInRow = search === "box" && (market || layout === "shelf");
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
+  // The Classic header lists its links in rows on phones; the owner can fold them into the menu button instead.
+  const classicPhoneMenu = phoneMenu && sf?.classicPhoneMenu === true;
   const navBelow = useNavBelow(centered || market || own?.below.includes("links") ? { ...sf, navPlacement: "below" } : own ? { ...sf, navPlacement: "auto" }
     : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef, placed ? JSON.stringify(placed) : "");
   // The side menu always starts with the logo at the top of the rail; the search bar keeps it on the left; Split centres it.
@@ -835,9 +837,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                   <span className="sr-only">{getCopy(design, "ariaCart")}</span>
                 </button>
               )}
+              {classicPhoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
             </div>
             <div className="mt-6" style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
-            <div data-studio-target="menus:header-order|menus:categories|style:navlinks" data-studio-label="Category bar" data-ga-menu="categories" className="fm-ref-catbar py-5 flex flex-wrap items-center text-base font-black" style={{ rowGap: 12 }}>
+            <div data-studio-target="menus:header-order|menus:categories|style:navlinks" data-studio-label="Category bar" data-ga-menu="categories" className={`fm-ref-catbar py-5 flex-wrap items-center text-base font-black ${classicPhoneMenu ? "hidden md:flex" : "flex"}`} style={{ rowGap: 12 }}>
               {oneList && barOf(primaryNav, navRef, true)}
               {!oneList && !linksHidden && referenceNavCategories(categories, sf).map((cat: any, index: number) => {
                 const catName = typeof cat === "string" ? cat : cat.name;
@@ -886,7 +889,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                   wishlistCount={wishlistCount} showAdmin={false} cartButton={null} bookButton={bookButton} />
               </div>}
             </div>
-            <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
+            <div className={classicPhoneMenu ? "hidden md:block" : undefined} style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
         ) : placed ? (
           <div key="own" ref={headerRowRef} data-hdr-own="" className={`fm-hdr-row mx-auto items-center gap-8 px-6 py-4 ${placed.middle.length ? "grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]" : "flex justify-between"}`}

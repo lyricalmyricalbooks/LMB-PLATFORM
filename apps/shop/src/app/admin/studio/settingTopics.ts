@@ -133,7 +133,7 @@ export const TOPICS: Record<string, TopicSpec[]> = {
     topic("scroll", "While scrolling", "move", sw("stickyHeader=Stays at the top", "stickyHeaderHideOnScroll=Hides on the way down"), set("", "headerFloating=Floats over the page")),
     topic("logo", "Logo place", "logo", set("", "logoPosition=Where it sits", "navAroundLogo=Links on both sides of it")),
     topic("size", "Width and line", "space", set("", "catalogHeaderWidth=Width", "catalogHeaderRuleWidth=Line under it")),
-    topic("phones", "On phones", "phone", set("", "phoneCompactHeader=Compact", "phoneHeaderBagOnly=Only menu, name and bag", "phoneNameSide=Where your name sits")),
+    topic("phones", "On phones", "phone", set("", "phoneCompactHeader=Compact", "phoneHeaderBagOnly=Only menu, name and bag", "classicPhoneMenu=Classic header: links in the menu", "phoneNameSide=Where your name sits")),
     topic("where", "Where it shows", "eye", set("", "showStoreChromeOnUtilityPages=On account and order pages", "hideAdminLink=Hide the “Admin” link")),
   ],
   hdrAnnouncement: [

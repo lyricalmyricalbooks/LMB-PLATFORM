@@ -15,7 +15,7 @@ export const TOWN_LENGTH = 7;
 
 // Each starter website's own strong colour, so a building looks like the website in its window.
 const WALLS = {
-  "starter-larder": "#c62a1c", "aurel-editorial": "#f39a12", "starter-homeware": "#5a1d17", "starter-denim": "#23406b", "starter-photobooks": "#f0682f", "starter-ritual": "#f77f97", "starter-warehouse": "#3c4148",
+  "starter-larder": "#c62a1c", "aurel-editorial": "#f39a12", "starter-homeware": "#5a1d17", "starter-denim": "#23406b", "starter-photobooks": "#f0682f", "starter-riso": "#e8402a", "starter-ritual": "#f77f97", "starter-warehouse": "#3c4148",
   "starter-toolroom": "#b9a0ee", "starter-salon": "#0f4d6b", "starter-workshop": "#f0c838", "starter-residence": "#22628c", "starter-gallery": "#4c6b3a",
   "starter-expedition": "#f2a51e", "juniper-catalogue": "#1c4e9c", "juniper-slow-season": "#7cd6cc", "starter-wardrobe": "#93d8a5", "starter-commission": "#1e5a40",
 };

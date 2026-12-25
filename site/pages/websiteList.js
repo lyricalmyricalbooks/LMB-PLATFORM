@@ -6,6 +6,7 @@ export const WEBSITES = Object.freeze([
   ["starter-gallery", "Gallery", "Prints and art, with large photos", "Affiches et œuvres, avec de grandes photos"],
   ["starter-toolroom", "Toolroom", "Tools, plants and garden things", "Outils, plantes et articles de jardin"],
   ["starter-commission", "Commission", "Work made to order", "Travail sur commande"],
+  ["starter-riso", "Riso Press", "Prints, posters and bold brands", "Affiches, tirages et marques audacieuses"],
   ["starter-photobooks", "Photo books", "Photo books, zines and prints", "Livres photo, fanzines et tirages"],
   ["starter-wardrobe", "Wardrobe", "Clothing in sizes and colours", "Vêtements en plusieurs tailles et couleurs"],
   ["juniper-catalogue", "Catalogue", "Stationery and small ranges", "Papeterie et petites gammes"],

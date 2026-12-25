@@ -27,6 +27,7 @@ import { RISO_STOREFRONT_CSS, risoGrainCss, type StorefrontTokenInput } from "./
 import { NAV_DIM_VAR } from "./headerNav";
 import { RADIUS_SCALES, siteCorner } from "./designTokens";
 import { PHOTO_OUTLINES } from "./photoShapes";
+import { cardDesign } from "./cardTypography";
 /**
  * Looks show every header link at full strength. A link the owner dimmed (Navigation links › Inactive link brightness)
  * carries NAV_DIM_VAR in its style, so those rules skip it and the owner's brightness wins.
@@ -865,10 +866,13 @@ export function templateStyleId(design: StorefrontTokenInput | null | undefined)
   return (TEMPLATE_STYLE_IDS as readonly string[]).includes(s) ? (s as TemplateStyleId) : "";
 }
 
+/** Framed cards in the Riso Press look: the outline and the hard shadow its other boxes have (Style › Riso Press). */
+const RISO_FRAMED_CARDS_CSS = "[data-fm-store][data-fm-store] .fm-card{border:var(--rp-outline-w) solid var(--rp-outline);box-shadow:var(--rp-shadow-x) var(--rp-shadow-x) 0 var(--rp-shadow-color);}";
+
 /** The stylesheet of the design's print style: Riso, one of the templates, or nothing for the standard look. */
 export function themeStyleCss(design: StorefrontTokenInput | null | undefined): string {
   const d = design || {};
-  if (d.themeStyle === "riso") return RISO_STOREFRONT_CSS + risoGrainCss(d);
+  if (d.themeStyle === "riso") return RISO_STOREFRONT_CSS + risoGrainCss(d) + (cardDesign(d) === "framed" ? RISO_FRAMED_CARDS_CSS : "");
   const id = templateStyleId(d);
   // The press's own settings come last, so a changed control always wins over the template's look.
   if (id) return TEMPLATE_BASE_CSS + TEMPLATE_CSS[id] + templateKnobCss(d);

@@ -85,13 +85,15 @@ function footerSignupCss(d: any): string {
   // On a footer in the accent colour itself, the button takes the footer's own two colours the other way round.
   const same = d?.footerBg && String(d.footerBg).toLowerCase() === String(d?.primaryColor || "").toLowerCase();
   const button = same ? `background:${d.footerTextColor || "var(--bg-color)"};color:${d.footerBg};` : "background:var(--accent);color:var(--on-accent, var(--bg-color));";
+  // On a strong colour (red, orange) the line under the heading keeps its full ink: softened, it is too faint to read.
+  const faded = (contrastRatio(String(d?.footerTextColor || ""), String(d?.footerBg || "")) ?? 21) < 7 ? 1 : 0.8;
   // Rounded buttons sit beside the box with a gap; square ones join it.
   const r = Math.max(0, Math.min(999, Number(d?.buttonRadius ?? 0) || 0));
   return `${s} .fm-footer-brand{width:100%;max-width:640px;border:0;padding-right:0;justify-self:start;margin-inline:0;align-items:flex-start;text-align:left;}`
     + `${s} .fm-footer-signup{width:100%;border-top:0;padding:0;margin:0;}`
     + `${s} .fm-footer-signup h3{margin:0 0 10px;font-family:var(--heading-font, inherit);font-size:clamp(26px, 3vw, 44px);line-height:1.05;letter-spacing:-.01em;color:inherit;}`
     + `${s} .fm-footer-signup p[data-empty]{display:none;}`
-    + `${s} .fm-footer-signup p{color:inherit;opacity:.8;letter-spacing:0;font-size:14px;}`
+    + `${s} .fm-footer-signup p{color:inherit;opacity:${faded};letter-spacing:0;font-size:14px;}`
     + `${s} .fm-footer-signup form{width:100%;max-width:420px;gap:${r ? 8 : 0}px;}`
     + `${s} .fm-footer-signup input{min-width:0;border-radius:0;background:transparent;color:inherit;border:1px solid currentColor;font-size:14px;}`
     + `${s} .fm-footer-signup input::placeholder{color:inherit;opacity:.6;}`

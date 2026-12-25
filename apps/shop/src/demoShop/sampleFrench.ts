@@ -9,6 +9,7 @@ import { TARLOW_FRENCH } from "./french/tarlow";
 import { TILBROOK_FRENCH } from "./french/tilbrook";
 import { GARRICK_FRENCH } from "./french/garrick";
 import { HALFPENNY_FRENCH } from "./french/halfpenny";
+import { SECOND_DRUM_FRENCH } from "./french/secondDrum";
 import { BRUNTON_FRENCH } from "./french/brunton";
 import { CARLAW_FRENCH } from "./french/carlaw";
 import { NORTHLINE_FRENCH } from "./french/northline";
@@ -383,7 +384,7 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
-  ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
+  ...SECOND_DRUM_FRENCH, ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...TILBROOK_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
   ...GARRICK_FRENCH, ...HALFPENNY_FRENCH, ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 

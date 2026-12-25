@@ -273,6 +273,12 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     ],
     looks: { amber: "10fdt2p", daylight: "ob0vw8", cobalt: "2mxalj", ember: "acccfk" },
   },
+  "starter-riso": {
+    releases: [
+      { version: 1, date: "2026-12-25", note: "The first version, in Black, Cream, Blue and Pink." },
+    ],
+    looks: { black: "1en4rwz", blue: "1ns2n66", cream: "exk2fs", pink: "nooloi" },
+  },
   "starter-photobooks": {
     releases: [
       { version: 1, date: "2026-12-25", note: "The first version, in Orange, Blue, Pink and Black." },

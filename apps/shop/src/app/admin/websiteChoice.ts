@@ -24,6 +24,7 @@ export const STARTER_BLURB: Record<string, string> = {
   "starter-residence": "A whole room where every piece can be bought, then sofas shown large. Made for furniture and home.",
   "starter-wardrobe": "Two big photos side by side, then six pieces across. Made for fashion labels.",
   "starter-toolroom": "A coloured card on a wide photo and a workbench you can shop from. Made for garden and hardware shops.",
+  "starter-riso": "A black page, one hot red and heavy capitals, with boxed products. Made for prints and posters.",
   "starter-photobooks": "A quiet white page with every book at its true size, and a bright footer. Made for books, zines and prints.",
   "starter-denim": "One wide photo, clothes worn four across and your own cloth behind the footer. Made for jeans and workwear.",
   "starter-homeware": "One large photo with your headline beside it, four products across and lots of white. Made for homeware.",

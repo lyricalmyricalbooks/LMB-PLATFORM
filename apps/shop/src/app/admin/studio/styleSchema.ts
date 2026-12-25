@@ -424,6 +424,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showMobileNavigation", label: "Show phone navigation", kind: "toggle", defaultValue: true },
       { key: "phoneCompactHeader", label: "Compact header on phones (thin announcement line, one-line logo, search & bag)", kind: "toggle", defaultValue: true },
       { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }, { value: "icon", label: "Menu button beside the name (one row)" }], defaultValue: "tabs" },
+      { key: "classicPhoneMenu", label: "Classic header: fold its links into the menu button on phones (with Menu button beside the name)", kind: "toggle", defaultValue: false },
       { key: "phoneMenuWord", label: "Menu button as a word at the end of the phone header, after the bag (with Menu button beside the name)", kind: "toggle", defaultValue: false },
       { key: "phoneMenuFooterColours", label: "Full-screen phone menu in the footer's colours", kind: "toggle", defaultValue: false },
       { key: "phoneMenuLinkSize", label: "Full-screen phone menu: size of the links", kind: "range", defaultValue: 28, min: 18, max: 64, step: 1, suffix: "px" },

@@ -1605,6 +1605,7 @@ export function MarqueeSection({ settings }: any) {
             aria-hidden={copy === 1}
             className={`px-6 ${bold ? "font-black" : "font-medium"} ${uppercase ? "uppercase" : ""} tracking-tight`}
             style={{
+              ...(settings.headingLetters ? { fontFamily: "var(--heading-font)" } : {}),
               fontSize,
               color,
               ...(settings.fontWeight != null ? { fontWeight: settings.fontWeight } : {}),

@@ -25,7 +25,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       sw("announcementCountdown=Countdown", "announcementCountdownWithin=Start counting"),
       set("Look", "announcementBg=Background", "announcementColor=Words", "announcementFontSize=Size", "announcementWeight=Thickness", "announcementTracking=Space between letters", "announcementCase=Capitals")),
     topic("phones", "On phones", "phone",
-      set("The header", "phoneCompactHeader=Compact header", "phoneHeaderBagOnly=Only menu, name and bag", "phoneNameSide=Your name", "phoneLogoFirstWord=Short name"),
+      set("The header", "phoneCompactHeader=Compact header", "phoneHeaderBagOnly=Only menu, name and bag", "classicPhoneMenu=Classic header: links in the menu", "phoneNameSide=Your name", "phoneLogoFirstWord=Short name"),
       sw("showMobileNavigation=Links at the bottom", "mobileNavStyle=Style", "mobileNavTabSize=Size of the words")),
     topic("phoneMenu", "Phone menu", "menu",
       set("", "phoneMenuFullScreen=Fills the screen", "phoneMenuWord=“Menu” as a word", "phoneMenuFooterColours=Use the footer's colours", "phoneMenuLinkSize=Size of the links", "phoneMenuFoldSubs=Fold sub-categories", "showSocialInMobileMenu=Social icons")),
