@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { cardDays, cleanLinkPage, linkCardTo, linkPageFrom, linkPageShown, linkedEventId, readLinkInput, starterLinkPage } from "./linkPage";
+import { describe, expect, it, test } from "vitest";
+import { MAX_LINK_CARDS, cardDays, cleanLinkPage, linkAddressFor, linkCardTo, linkPageFrom, linkPageShown, linkedEventId, putOnTop, readLinkInput, starterLinkPage } from "./linkPage";
 
 it("keeps only addresses that are safe to send a shopper to", () => {
   expect(linkCardTo("/products/mug?size=l")).toBe("/products/mug?size=l");
@@ -61,4 +61,29 @@ it("knows which event a card opens", () => {
   expect(linkedEventId("/events?event=evt-launch")).toBe("evt-launch");
   expect(linkedEventId("/events")).toBe("");
   expect(linkedEventId("/book?event=x")).toBe("");
+});
+
+describe("sharing it", () => {
+  test("each place has an address of its own", () => {
+    expect(linkAddressFor("https://shop.example/", "instagram")).toBe("https://shop.example/links?from=instagram");
+    expect(linkAddressFor("https://shop.example")).toBe("https://shop.example/links");
+  });
+  test("a product put on the page goes first, and what was there stays just below", () => {
+    const page = { ...starterLinkPage({ products: true }), on: true };
+    const once = putOnTop(page, "/products/mug")!;
+    expect(once.cards[0]).toMatchObject({ kind: "top", to: "/products/mug" });
+    expect(once.cards).toHaveLength(page.cards.length + 1);
+    const twice = putOnTop(once, "/products/bowl")!;
+    expect(twice.cards.slice(0, 2).map((c) => [c.kind, c.to])).toEqual([["top", "/products/bowl"], ["link", "/products/mug"]]);
+    // Pressing it again, or bringing the first one back, never doubles anything.
+    expect(putOnTop(twice, "/books/bowl")!.cards).toHaveLength(twice.cards.length);
+    const back = putOnTop(twice, "/books/mug")!;
+    expect(back.cards.slice(0, 2).map((c) => c.to)).toEqual(["/books/mug", "/products/bowl"]);
+    expect(new Set(back.cards.map((c) => c.id)).size).toBe(back.cards.length);
+    expect(cleanLinkPage(back)).toEqual(back);
+  });
+  test("a full page says no rather than dropping something", () => {
+    const full = cleanLinkPage({ on: true, cards: Array.from({ length: MAX_LINK_CARDS }, (_, i) => ({ id: `t-${i}`, kind: "text", title: "x" })) });
+    expect(putOnTop(full, "/products/mug")).toBeNull();
+  });
 });

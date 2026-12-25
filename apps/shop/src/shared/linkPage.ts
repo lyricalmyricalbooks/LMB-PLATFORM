@@ -176,3 +176,19 @@ export const isOlderCardId = (id: string): boolean => /^(services|link|gifts|hou
 export function linkTap(raw: any): { card: string; place: LinkPlace } | null {
   return raw && typeof raw === "object" && isLinkCardId(raw.card) ? { card: raw.card, place: Object.hasOwn(LINK_PLACES, raw.place) ? raw.place : "direct" } : null;
 }
+/** The page's address for one place, so a visit from there says so even when the app doesn't. */
+export const linkAddressFor = (siteUrl: string, place?: LinkPlace): string => `${siteUrl.replace(/\/+$/, "")}/links${place && place !== "direct" && place !== "other" ? `?from=${place}` : ""}`;
+
+/** A product (or any page of the shop) made the big card at the top. The one that was there stays, as a link just below;
+ *  a link that already opened the same thing makes room. Null when the page is full. */
+export function putOnTop(page: LinkPage, to: string, now: { photo?: string } = {}): LinkPage | null {
+  // A product may have been saved under either of the shop's two product addresses.
+  const key = (at: string) => at.replace(/^\/(?:products|books)\//, "/products/").replace(/\/+$/, "");
+  const same = (a: string, b: string) => key(a) === key(b);
+  const old = page.cards.find((c) => c.kind === "top");
+  const rest = page.cards.filter((c) => c !== old && !(c.kind === "link" && same(c.to, to)));
+  const top = old && same(old.to, to) ? { ...old, off: false, from: "", until: "" } : newLinkCard("top", page.cards.map((c) => c.id), { to, photo: now.photo || "" });
+  const below = old && old.to && !same(old.to, to) && !old.off && !rest.some((c) => c.kind === "link" && same(c.to, old.to)) ? [newLinkCard("link", page.cards.map((c) => c.id), { to: old.to, title: old.title, note: old.note, photo: old.photo, from: old.from, until: old.until })] : [];
+  const cards = [top, ...below, ...rest];
+  return cards.length > MAX_LINK_CARDS ? null : { ...page, cards };
+}

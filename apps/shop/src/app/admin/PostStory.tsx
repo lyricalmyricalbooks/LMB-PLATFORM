@@ -1,5 +1,6 @@
 // One social post, opened from the list: its photo and words, what happened at each place, and what it sold.
 import { useEffect, useState } from "react";
+import { putOnLinkPage, useLinkPageOn } from "./putOnLinkPage";
 import { BrandLogo } from "../components/brand/BrandLogo";
 import { MONEY_SIGN } from "./moneySign";
 import { OrderRows } from "./OrderRows";
@@ -19,6 +20,7 @@ export function PostStory({ post, posts, photo, slug, busy, onClose, onChange, o
   onChange: () => void; onAgain: () => void; onRetry: () => void; onCancel: () => void;
 }) {
   const [orders, setOrders] = useState<any[] | null>(null);
+  const linkPageOn = useLinkPageOn();
   const went = post.status === "posted" || post.status === "partly";
   useEffect(() => { let live = true; if (went) getOrdersCached().then((o) => { if (live) setOrders(o); }, () => { /* the post alone */ }); return () => { live = false; }; }, [went]);
   const waiting = post.status === "scheduled", trouble = post.status === "failed" || post.status === "partly";
@@ -26,6 +28,7 @@ export function PostStory({ post, posts, photo, slug, busy, onClose, onChange, o
   const badge = postState(post);
   const more = [
     ...(waiting ? [{ label: "Cancel the post", tone: "danger" as const, onSelect: onCancel }] : []),
+    ...(went && slug && linkPageOn ? [{ label: "Put on link page", onSelect: () => { void putOnLinkPage({ slug, title: post.bookTitle }); } }] : []),
     ...(trouble && slug ? [{ label: "Post it again as a new one", onSelect: onAgain }] : []),
   ];
   return (

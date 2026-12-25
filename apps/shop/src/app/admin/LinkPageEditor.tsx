@@ -2,7 +2,7 @@
 // picks what is on it and in what order, and sees it in a phone as they go; prices, stock and free times come from the shop.
 // Rules: shared/linkPage.ts. The page itself: features/site/LinkPage.tsx. Saved by adminApi.saveLinkPage.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Plus, Share2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { shopProfile } from "../../lib/shopProfile";
 import { shopNameFromSettings } from "../../shared/shopIdentity";
@@ -15,7 +15,7 @@ import { askTimetable } from "../features/site/classesAsk";
 import type { TimetableInfo } from "../features/site/classesRules";
 import { askEvents } from "../features/site/eventsAsk";
 import type { EventsInfo } from "../features/site/eventsRules";
-import { cardClasses, cardEvents, eventIsOn, linkedProduct, productNow } from "../features/site/linkPageCards";
+import { cardClasses, cardEvents, eventIsOn, linkedProduct, photoUrl, productNow } from "../features/site/linkPageCards";
 import { addDays, dayOf } from "../../shared/bookingTimes";
 import { getCopy } from "../features/site/storeCopy";
 import { featureOn } from "../../shared/featureSwitches";
@@ -35,6 +35,7 @@ import { RowPic } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { Checkbox, Dialog, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, TextArea, TextField } from "./riso/components";
 import { useSettingsDirty } from "./settingsDirty";
+import { ShareLinkPage } from "./ShareLinkPage";
 import { useShopSells, useShopWords } from "./shopWords";
 import { useDesignerBookings } from "./studio/designerBookings";
 import { linkOptions, type PickOption } from "./studio/pickers";
@@ -64,6 +65,7 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   const [draft, setDraft] = useState<LinkPage | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [counts, setCounts] = useState<LinkCounts | "failed" | null>(null);
   const [orders, setOrders] = useState<any[] | null>(null);
@@ -91,13 +93,13 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
   useEffect(() => { void load(); }, [bookings, ways]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The last four weeks, only for a page that is on; the editor never waits for them.
-  const live = shop?.saved.on === true;
+  const isOn = shop?.saved.on === true;
   useEffect(() => {
-    if (!live) return;
+    if (!isOn) return;
     let here = true;
     void Promise.all([linkPageData.counts().catch(() => "failed" as const), getOrdersCached().catch(() => null)]).then(([c, o]) => { if (here) { setOrders(o); setCounts(c); } });
     return () => { here = false; };
-  }, [live]);
+  }, [isOn]);
   const results = useMemo(() => (counts && counts !== "failed" ? linkResults(counts, orders) : null), [counts, orders]);
 
   const dirty = !!shop && !!draft && JSON.stringify(draft) !== JSON.stringify(shop.saved);
@@ -134,7 +136,8 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
       setDraft(kept);
       onSaved(kept);
       toast.success(done);
-    } catch (err) { toast.error(plainError(err, "That didn't save. Your changes are still on screen")); }
+      return true;
+    } catch (err) { toast.error(plainError(err, "That didn't save. Your changes are still on screen")); return false; }
     finally { setSaving(false); }
   };
   const add = (kind: LinkCardKind) => {
@@ -154,6 +157,9 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
     return product && productNow(product).soldOut ? "Hidden while it's sold out" : "";
   };
   const shown = draft.cards.filter((c) => !c.off).length;
+  // For a Story: the page's own photos first, then the newest products'.
+  const live = shop.books.filter((b) => isLiveBook(b) && !isGiftCardProduct(b)), top = draft.cards.find((c) => c.kind === "top" && !c.off), first = top && linkedProduct(top.to, live);
+  const storyPhotos = !sharing ? [] : [...new Set([top?.photo, draft.photo, ...[...(first ? [first] : []), ...live.slice(0, 8)].map((b) => photoUrl(productNow(b).photo, 1080))])].filter((src): src is string => !!src).slice(0, 5);
   const products = shop.books.filter((b) => isLiveBook(b) && !isGiftCardProduct(b)).map((b) => ({ id: b.id, name: b.title || "No name yet" }));
   const eventNames = (shop.events?.events || []).filter((e) => eventIsOn(e, nowMs)).map((e) => ({ id: e.id, name: `${e.title}, ${new Date(e.start).toLocaleDateString(undefined, { timeZone: zone, day: "numeric", month: "short" })}` }));
   const classNames = [...(shop.weeks?.[0]?.classes || []), ...(shop.weeks?.[0]?.courses || [])].map((k) => ({ id: k.id, name: k.name }));
@@ -172,10 +178,11 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
             </div>
             {saved.on ? (
               <span className="lp-status-acts">
-                <PrimaryButton onClick={() => { void copyText(linkAddress(), "Link"); }}><Copy size={16} aria-hidden /> Copy link</PrimaryButton>
+                <SecondaryButton onClick={() => { void copyText(linkAddress(), "Link"); }}><Copy size={16} aria-hidden /> Copy link</SecondaryButton>
+                <PrimaryButton onClick={() => setSharing(true)}><Share2 size={16} aria-hidden /> Share it</PrimaryButton>
                 <MoreMenu label="More for your link page" actions={[{ label: "Turn the page off", onSelect: () => { void save({ ...draft, on: false }, "Your link page is off. The link opens your shop instead."); } }]} />
               </span>
-            ) : <PrimaryButton onClick={() => { void save({ ...draft, on: true }, "Your link page is on"); }} disabled={saving}>Turn it on</PrimaryButton>}
+            ) : <PrimaryButton onClick={() => { void save({ ...draft, on: true }, "Your link page is on").then((ok) => { if (ok) setSharing(true); }); }} disabled={saving}>Turn it on</PrimaryButton>}
           </section>
           {saved.on && counts === "failed" && <p className="lp-hint lp-quiet">Your visits and sales couldn't be loaded just now.</p>}
           {saved.on && results && <LinkPageNumbers results={results} page={saved} ordersRead={!!orders} nameOf={(id) => { const card = saved.cards.find((c) => c.id === id); return card ? cardName(card, opensOf(card)) : ""; }} />}
@@ -237,6 +244,7 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
         </aside>
       </div>
       <SaveBar dirty={dirty} saving={saving} onSave={() => void save(draft)} onDiscard={() => { setDraft(saved); setOpen(null); }} />
+      {sharing && <ShareLinkPage siteUrl={shopProfile.siteUrl} shop={name} design={settings?.design} photos={storyPhotos} onClose={() => setSharing(false)} />}
       <Dialog open={adding} onClose={() => setAdding(false)} title="Add something" size="md" savesItself mark={null}>
         <ul className="lp-kinds">
           {pickable.map((k) => <li key={k}><button type="button" onClick={() => add(k)}><RowPic icon={KINDS[k].icon} tone={KINDS[k].tone} /><span><strong>{KINDS[k].name}</strong><em>{KINDS[k].about}</em></span></button></li>)}
