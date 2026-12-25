@@ -61,13 +61,14 @@ describe("Studio Style controls are not dead", () => {
   const READ_ELSEWHERE = new Set<string>([]);
 
   it("has a storefront reader for every Style control key", () => {
-    const corpus = sources.map((s) => s.text).join("\n");
+    // Every whole word in the sources, read once: searching them all again for each control took seconds.
+    const words = new Set(sources.flatMap((s) => s.text.match(/\w+/g) ?? []));
     const dead: string[] = [];
     for (const group of STYLE_GROUPS) {
       for (const field of group.fields) {
         const top = field.key.split(".")[0];
         if (READ_ELSEWHERE.has(top)) continue;
-        if (!new RegExp(`\\b${top}\\b`).test(corpus)) dead.push(`${group.id}.${field.key}`);
+        if (!words.has(top)) dead.push(`${group.id}.${field.key}`);
       }
     }
     expect(dead).toEqual([]);
