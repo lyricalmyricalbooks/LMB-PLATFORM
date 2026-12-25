@@ -198,6 +198,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
     const list = FEATURES.filter((x) => !(shop && x.how === "own"));
     const live = (x) => isOn(x, view, shop) && !blockedBy(x, view, shop);
     const state = (x) => (!live(x) ? "off" : !shop && x.how !== "own" && (choiceOf(x, view).scope !== "all" || Object.keys(choiceOf(x, view).except).length) ? "some" : "on");
+    const phone = window.matchMedia?.("(max-width: 767px)").matches;
     const said = { on: "on", some: "on for some shops", off: "off" };
     const last = view.last ? featureOf(view.last.id) : null;
     fill(top,
@@ -206,7 +207,11 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
           el("div", {}, el("h2", { textContent: shop ? shop.name : "Every shop" }), el("p", { className: "cr-figure" }, String(list.filter(live).length), el("small", { textContent: ` of ${list.length} on` }))),
           el("ul", { className: "fx-key", ariaHidden: "true" }, el("li", {}, el("i"), "On"), shop ? null : el("li", { dataset: { is: "some" } }, el("i"), "Some shops"), el("li", { dataset: { is: "off" } }, el("i"), "Off"))),
         el("div", { className: "fx-wall" }, ...FEATURE_GROUPS.filter((g) => g.features.some((x) => list.includes(x))).map((g) => el("div", { className: "fx-col" },
-          el("div", { className: "fx-bricks" }, ...g.features.map((x) => btn("", "", () => openPanel(x.id), { title: x.name, ariaLabel: `${x.name}, ${said[state(x)]}`, dataset: { tint: g.tint, is: state(x), key: `square-${x.id}` } }))),
+          el("div", { className: "fx-bricks" }, ...g.features.map((x) => {
+            const dataset = { tint: g.tint, is: state(x), key: `square-${x.id}` };
+            // Too small to press on a phone, where every feature has its own row just below: there they are only a picture.
+            return phone ? el("i", { ariaHidden: "true", dataset }) : btn("", "", () => openPanel(x.id), { title: x.name, ariaLabel: `${x.name}, ${said[state(x)]}`, dataset });
+          })),
           el("span", { textContent: g.name }))))),
       el("section", { className: "fx-last" }, el("h2", { textContent: "Last change" }),
         ...(last ? [
