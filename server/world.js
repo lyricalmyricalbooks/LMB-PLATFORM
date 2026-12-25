@@ -331,6 +331,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     env, fetch, ...billingStores, registry, auditLog, email, now: nowMs,
     shopPlan: shopPlanCopies({ shopData, stockroomData, registry }),
     live,
+    // Each shop's use, for the estimate in the trial email: made further down, once the shared system is known.
+    meters: { get: async (shopId, month) => (usageMeters ? usageMeters.get(shopId, month) : null) },
     // Who opened a shop's invite and is still answering the questions (Refer a shop).
     presses: firestoreFrontDoorStores(platform).presses,
     // Taking a dropped app's pages down needs the deploy tool; the registry's `closedApps` is written either way.

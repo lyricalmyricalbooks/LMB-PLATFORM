@@ -90,7 +90,7 @@ ${startButton(tools, { type, cls: "small" })}
 };
 
 /** The last tile. While sign-up is closed the page's script swaps the button for the waitlist's email box. */
-const closing = (tools, type) => {
+const closing = (tools, type, ending = "") => {
   const { t, prices } = tools;
   return `<section class="t mint end" id="start"><h2 id="start-title">${t(`Try it free for <span data-days>${prices.trialDays}</span> days`, `Essayez-le gratuitement pendant <span data-days>${prices.trialDays}</span> jours`)}</h2>
 <div id="start-open">${startButton(tools, { type })}<p>${t("No card needed.", "Aucune carte requise.")}</p>${pausedNote(tools)}</div>
@@ -99,7 +99,7 @@ const closing = (tools, type) => {
 <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap"><button class="btn" type="submit">${t("Join the waitlist", "Liste d’attente")}</button></form>
 <p class="error" id="start-error" role="alert" hidden></p><p id="start-status" role="status"></p>
 <p class="fine" id="start-consent">${t("Colophon will email you about your place and the launch, and nothing else. Reply STOP to any of our emails and we'll take you off the list at once.", "Colophon vous écrira au sujet de votre place et du lancement, et rien d’autre. Répondez STOP à un de nos courriels et nous vous retirerons aussitôt de la liste.")}</p></div>
-<p id="sample-press" hidden>${t("Want to look around first?", "Vous voulez d’abord visiter?")} <a href="">${t("Try a sample shop", "Essayez une boutique fictive")}</a>. ${t("Nothing you do there is saved.", "Rien de ce que vous y faites n’est enregistré.")}</p></section>`;
+<p id="sample-press" hidden>${t("Want to look around first?", "Vous voulez d’abord visiter?")} <a href="">${t("Try a sample shop", "Essayez une boutique fictive")}</a>. ${t("Nothing you do there is saved.", "Rien de ce que vous y faites n’est enregistré.")}</p>${ending}</section>`;
 };
 
 const foot = (tools, page) => {
@@ -114,7 +114,7 @@ const foot = (tools, page) => {
  * `title` and `description` go to search engines, `type` is the kind of shop the page is about, `listed` false hides it
  * from search engines (the not-found page).
  */
-export function layout(tools, { page, title, description, body, type = "", listed = true, end = true, scripts = [] }) {
+export function layout(tools, { page, title, description, body, type = "", listed = true, end = true, scripts = [], styles = [], ending = "" }) {
   const { t, fr } = tools;
   const paths = PATHS[page];
   return `<!doctype html>
@@ -128,7 +128,7 @@ ${description ? `<meta name="description" content="${description}">` : ""}${list
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&amp;display=swap">
 <link rel="stylesheet" href="/waitlist/site.css">
-${paths ? `<link rel="alternate" hreflang="en" href="${SITE_URL}${paths.en}">\n<link rel="alternate" hreflang="fr-CA" href="${SITE_URL}${paths.fr}">` : ""}
+${styles.map((href) => `<link rel="stylesheet" href="${href}">\n`).join("")}${paths ? `<link rel="alternate" hreflang="en" href="${SITE_URL}${paths.en}">\n<link rel="alternate" hreflang="fr-CA" href="${SITE_URL}${paths.fr}">` : ""}
 <script type="module" src="/waitlist/site.js"></script>
 ${scripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n")}
 </head>
@@ -138,7 +138,7 @@ ${scripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n"
 ${top(tools, page, type)}
 <main id="main" tabindex="-1">
 ${body}
-${end ? closing(tools, type) : ""}
+${end ? closing(tools, type, ending) : ""}
 </main>
 ${foot(tools, page)}
 </div>

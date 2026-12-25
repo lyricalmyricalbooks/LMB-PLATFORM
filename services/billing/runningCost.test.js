@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBilling } from "./billing.js";
 import { fakeBillingStores, fakeBillingStripe, fakePlatformEmail } from "./fakes.js";
-import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, storageMonthCents, EXAMPLE_SHOPS, examples, meterCost, monthWords, paidShare, previousMonth, projectedCents, runningCostCents } from "./runningCost.js";
+import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, storageMonthCents, EXAMPLE_SHOPS, examples, meterCost, monthWords, paidShare, previousMonth, projectedCents, runningCostCents, trialMonthCents } from "./runningCost.js";
 import { createStripeApi } from "../payments/stripeApi.js";
 import { platformSettings } from "../settings.js";
 import { TEMPLATES } from "../email/templates.js";
@@ -14,8 +14,8 @@ const DAY = 86_400_000;
 
 test("a month of use is priced line by line at cost; junk counts as nothing", () => {
   const { cents, lines } = meterCost({ reads: 1_000_000, egressGb: 10, emails: 1000, writes: -5, storageGb: "lots" });
-  // 1M reads at $0.83 a million, 10 GB of traffic at $0.207, 1,000 emails at $0.0006.
-  assert.equal(cents, Math.round((0.83 + 2.07 + 0.6) * 100));
+  // 1M reads at $0.473 a million, 10 GB of traffic at $0.2151, 1,000 emails at $0.0006.
+  assert.equal(cents, Math.round((0.473 + 2.151 + 0.6) * 100));
   assert.equal(lines.find((l) => l.kind === "writes").amount, 0);
   assert.equal(lines.find((l) => l.kind === "storageGb").cents, 0);
   assert.equal(lines.find((l) => l.kind === "egressGb").words, "Web traffic");
@@ -23,7 +23,7 @@ test("a month of use is priced line by line at cost; junk counts as nothing", ()
 });
 
 test("the meters win; without them the shop's own project's cost; nothing known is null, never zero", () => {
-  assert.equal(runningCostCents({ meters: { egressGb: 10 }, exportCents: 999 }), 207);
+  assert.equal(runningCostCents({ meters: { egressGb: 10 }, exportCents: 999 }), 215);
   assert.equal(runningCostCents({ meters: {}, exportCents: 140 }), 140);
   assert.equal(runningCostCents({ exportCents: -30 }), 0, "a month of free-tier credits costs nothing");
   assert.equal(runningCostCents({}), null);
@@ -48,7 +48,7 @@ test("a month heads where its use so far points; the first day counts as a whole
 test("the example shops: quiet, typical and busy, all from the same prices", () => {
   const list = examples(500);
   assert.deepEqual(list.map((e) => e.id), EXAMPLE_SHOPS.map((e) => e.id));
-  assert.deepEqual(list.map((e) => e.totalCents), [551, 753, 1995]);
+  assert.deepEqual(list.map((e) => e.totalCents), [556, 728, 2140]);
   assert.ok(list.every((e) => e.totalCents === e.runningCents + 500));
   assert.ok(list[2].totalCents < DEFAULT_ALERT_CENTS, "a busy shop isn't told about an ordinary month");
 });
@@ -204,5 +204,15 @@ test("a shop whose files cost more than $5 this month gets one files note on its
   assert.deepEqual((await w.stores.subscriptions.get("moth-press")).costAlert.storage, { month: "2026-12", gb: 160.2, cents: 575, amount: "$5.75", size: "160.2 GB" });
   assert.deepEqual(await w.billing.storageNotes({ month: "2026-12", storage: { "moth-press": { gb: 200, cents: 718 } } }), [], "once a month");
   assert.equal(STORAGE_NOTE_CENTS, 500);
-  assert.equal(storageMonthCents({ storageGb: 160.24 }), 575);
+  assert.equal(storageMonthCents({ storageGb: 160.24 }), 528);
+});
+
+test("a month going by a free trial: counts from every month it touched, sizes once, null when too little is known", () => {
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  const from = "2026-11-25T00:00:00Z"; // ten days, across two months
+  const tenDays = trialMonthCents({ records: [{ egressGb: 6, storageGb: 2 }, { egressGb: 4, storageGb: 3 }], from, now });
+  assert.equal(tenDays, meterCost({ egressGb: 10 * (365 / 12) / 10, storageGb: 3 }).cents);
+  assert.equal(trialMonthCents({ records: [null, {}], from, now }), null);
+  assert.equal(trialMonthCents({ records: [{ egressGb: 1 }], from: "2026-12-04T00:00:00Z", now }), null);
+  assert.equal(trialMonthCents({ records: [{ egressGb: 1 }], from: undefined, now }), null);
 });

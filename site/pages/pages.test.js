@@ -61,7 +61,7 @@ test("prices come from the settings the platform bills with, never typed", () =>
   }
   assert.match(pages["/fr/index.html"], /6,50\u00a0\$ par mois|6,50\u00a0\$<\/span> par mois/);
   const now = publicPages()["/waitlist/pricing.html"];
-  for (const amount of ["$5.51", "$7.53", "$19.95", "$25"]) assert.ok(words(now).includes(amount), amount);
+  for (const amount of ["$7.28", "$1.29", "21.5¢", "$25"]) assert.ok(words(now).includes(amount), amount);
 });
 
 test("Start your shop goes to the front door, in French and for services too", () => {

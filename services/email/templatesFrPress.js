@@ -336,8 +336,21 @@ export const PRESS_TEMPLATES_FR = {
   }),
 
   /** French twin of "trial-ending". */
-  "trial-ending": ({ planName, price, date, link, hasCard }, { settings, pressName }) => {
+  "trial-ending": ({ planName, price, date, link, hasCard, estimate, running }, { settings, pressName }) => {
     const day = frenchDay(date);
+    if (estimate) return layout({
+      subject: `${pressName} coûterait environ ${frenchMoney(estimate)} par mois`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `Soit ${frenchMoney(price)} pour le forfait ${planNameFr(planName)} et environ ${frenchMoney(running)} pour faire fonctionner votre boutique, d'après votre essai jusqu'ici. Nous ne prenons aucune part de vos ventes.`,
+        hasCard
+          ? `Votre essai gratuit se termine le ${day}. Votre carte sera alors débitée de ${frenchMoney(price)}, et les frais de fonctionnement de chaque mois s'ajoutent à la facture suivante. Vous pouvez annuler en tout temps d'ici là.`
+          : `Votre essai gratuit se termine le ${day}. Ajoutez une carte pour rester ouverte. Vous payez alors ${frenchMoney(price)}, et les frais de fonctionnement de chaque mois s'ajoutent à la facture suivante.`,
+        ...(hasCard ? [] : ["Ou ne faites rien : votre boutique sera mise en pause, sans frais. Tout est conservé pendant 60 jours, et l'ajout d'une carte la rouvre."]),
+      ],
+      buttons: [[hasCard ? "Gérer votre forfait" : "Garder ma boutique ouverte", safeLink(link)]],
+      footer: signOff(settings),
+    });
     return layout({
       subject: hasCard ? `Votre essai ${settings.platformName} se termine le ${day}` : `Ajoutez une carte pour garder ${pressName} ouverte après le ${day}`,
       greeting: "Bonjour,",

@@ -21,8 +21,8 @@ test("the groups are plain words, biggest first, and add up to the month's cost 
   const by = Object.fromEntries(groups.map((g) => [g.id, g]));
   assert.equal(by.visitors.used, "6 GB of pages and photos shown");
   assert.equal(costGroups({ ...TYPICAL, fileGb: 0.4 }, 1, total).find((g) => g.id === "visitors").used, "6 GB of pages and photos shown, 400 MB of it downloads");
-  assert.equal(by.emails.used, "500 emails sent");
-  assert.equal(by.storage.used, "2 GB kept");
+  assert.equal(by.emails.used, "460 emails sent");
+  assert.equal(by.storage.used, "750 MB kept");
   for (const g of groups) assert.doesNotMatch(`${g.words} ${g.used}`, /database|egress|invocation|firestore|compute/i);
 });
 
@@ -48,13 +48,13 @@ test("halfway through the month: so far, the month-end estimate, the bill before
 });
 
 test("photos and records kept are a whole month's size: so far is the part gone, the month's end their whole price", () => {
-  const kept = { storageGb: 10, firestoreGb: 1 }; // 35.88¢ + 24.84¢ a month
-  assert.deepEqual(monthPace({ meters: kept, now: NOV_15, month: "2026-11" }), { soFarCents: 30, monthEndCents: 61 });
+  const kept = { storageGb: 10, firestoreGb: 1 }; // 32.98¢ + 23.66¢ a month
+  assert.deepEqual(monthPace({ meters: kept, now: NOV_15, month: "2026-11" }), { soFarCents: 28, monthEndCents: 57 });
   assert.deepEqual(monthPace({ meters: { emails: 100 }, now: NOV_15, month: "2026-11" }).monthEndCents, 2 * monthPace({ meters: { emails: 100 }, now: NOV_15, month: "2026-11" }).soFarCents);
   // On the first day a month's storage isn't counted thirty times over.
-  assert.equal(monthPace({ meters: kept, now: Date.UTC(2026, 10, 1, 5), month: "2026-11" }).monthEndCents, 61);
+  assert.equal(monthPace({ meters: kept, now: Date.UTC(2026, 10, 1, 5), month: "2026-11" }).monthEndCents, 57);
   const f = trackerFigures({ month: "2026-11", now: NOV_15, record: kept, feeCents: 500 });
-  assert.deepEqual([f.soFar, f.monthEnd, f.groups.reduce((sum, g) => sum + g.cents, 0)], [30, 61, 30]);
+  assert.deepEqual([f.soFar, f.monthEnd, f.groups.reduce((sum, g) => sum + g.cents, 0)], [28, 57, 28]);
 });
 
 test("a month heading past the amount says so; 0 turns the watch off; nothing measured promises nothing", () => {

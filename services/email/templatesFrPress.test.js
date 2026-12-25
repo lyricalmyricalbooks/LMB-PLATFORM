@@ -41,7 +41,7 @@ const SAMPLES = {
   "support-received": [{ ticketId: "T-1", subject: "A question", body: "How do I add a book?" }],
   "support-note": [{ subject: "Your web address", body: "Your web address ran out on Monday." }],
   "support-reply": [{ ticketId: "T-1", subject: "A question", body: "Open Books and press Add book." }],
-  "trial-ending": [{ ...BILLING, hasCard: false }, { ...BILLING, hasCard: true }],
+  "trial-ending": [{ ...BILLING, hasCard: false }, { ...BILLING, hasCard: true }, { ...BILLING, hasCard: false, estimate: "$5.62", running: "$0.62" }, { ...BILLING, hasCard: true, estimate: "$5.62", running: "$0.62" }],
   "card-needed": [{ link: LINK }],
   "newsletter-paused": [{ problems: ["3 people marked it as spam (1.5%)", "12 addresses bounced (6%)"], days: 7 }],
   "own-email-paused": [{ domain: "yourpress.example" }],
@@ -149,6 +149,7 @@ test("days, months, cards, roles and newsletter problems are written the French 
   const text = (kind, data) => PRESS_TEMPLATES_FR[kind](data, words).text;
   assert.match(text("platform-fee-changing", SAMPLES["platform-fee-changing"][0]), /À partir du 1er janvier 2027, .* 2 % \(ils sont de 0 %/);
   assert.match(text("trial-ending", SAMPLES["trial-ending"][0]), /le 14 novembre 2026/);
+  assert.match(text("trial-ending", SAMPLES["trial-ending"][2]), /environ 0,62\u00a0\$ pour faire fonctionner/);
   assert.match(text("card-expiring", SAMPLES["card-expiring"][0]), /\(Visa se terminant par 4242\) expire à la fin de novembre/);
   assert.match(text("card-expiring", SAMPLES["card-expiring"][1]), /expire le 30 novembre 2026/);
   assert.match(text("newsletter-paused", SAMPLES["newsletter-paused"][0]), /3 personnes l'ont signalée comme indésirable \(1,5 %\) et 12 adresses ont été refusées \(6 %\)/);

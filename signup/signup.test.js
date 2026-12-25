@@ -229,7 +229,7 @@ test("the plans route lists the three plans with their fee, what shops pay to ru
   const { ask } = make();
   const { body } = await ask("GET", "/api/plans");
   assert.deepEqual(body.plans.map((p) => [p.plan, p.priceText]), [["both", "$5.00"]]);
-  assert.deepEqual([body.usage.feeText, body.usage.sameFee, body.usage.examples.map((e) => e.totalText)], ["$5.00", true, ["$5.51", "$7.53", "$19.95"]]);
+  assert.deepEqual([body.usage.feeText, body.usage.sameFee, body.usage.examples.map((e) => e.totalText)], ["$5.00", true, ["$5.56", "$7.28", "$21.40"]]);
   assert.equal(body.trialDays, 14);
   assert.equal(body.productName, "Colophon");
   // The front door's preview: the fee in the shop's billing currency, and which countries can open a shop today.

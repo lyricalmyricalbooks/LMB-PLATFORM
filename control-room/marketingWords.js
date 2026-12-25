@@ -2,6 +2,8 @@
 // and the few sentences the Marketing pages open with. Pure, and shared with the pages (ui/marketingUi.js), so the server
 // that watches a limit and the page that shows it always count the same.
 
+import { MONTHS, monthUse, useCost } from "../waitlist/bill.js";
+
 const DAY = 86_400_000;
 
 /** Where a campaign runs. `paid` ones ask for a limit; every list ends in Other, with words of its own. */
@@ -33,6 +35,34 @@ export const FOR = Object.freeze([
 ]);
 export const FALLBACK = FOR[FOR.length - 1];
 export const DEFAULT_LINE = "Pick a website, add what you sell and open. Free for 14 days, no card needed.";
+
+/**
+ * Ready posts about the price, and the card for a fair, from the fee and the same sums as the pricing page. `num` is the
+ * one big number, `bars` two amounts side by side. Each id is also the start of its own campaign link.
+ */
+export function pricePosts(feeCents, currency = "CAD") {
+  const money = (cents, whole = true) => `$${(cents / 100).toFixed(whole && cents % 100 === 0 ? 0 : 2)}`;
+  const { visits } = MONTHS.typical;
+  const [some, none] = [monthUse({ visits: 1_000 }), monthUse()];
+  const thousand = money(useCost(Object.fromEntries(Object.keys(some).map((kind) => [kind, some[kind] - none[kind]])), currency).cents, false);
+  const fee = money(feeCents);
+  return [
+    { id: "price-month", name: "A month’s bill", tint: "apricot", art: "store", say: `A shop with ${visits.toLocaleString("en")} visits a month costs`, num: money(feeCents + useCost(monthUse(MONTHS.typical), currency).cents, false), under: `${fee} for the Shop plan, the rest at the price we pay.` },
+    { id: "price-sales", name: "No part of a sale", tint: "mint", art: "card", say: "What we take from each sale", num: "$0", under: "Stripe’s card fee still applies." },
+    { id: "price-visits", name: "What we pay", tint: "sky", say: "We show you what we pay", bars: [["1,000 visits, what we pay", thousand], ["1,000 visits, what you pay", thousand]] },
+    { id: "price-card", name: "Card for a fair", tint: "ink", card: true, say: `${fee} a month, plus what your shop uses, at the price we pay`, under: "Work out yours on our pricing page",
+      aloud: `“It’s ${feeCents === 500 ? "five dollars" : fee} a month, plus what your shop uses, and I charge you what I pay. How many people visit your shop in a month? I’ll show you your bill.”` },
+  ];
+}
+/** What goes with a price post when it is copied: the words, the number and the line under it. */
+export function priceText(post, say) {
+  const ended = (line) => (/[.!?]$/.test(line) ? line : `${line}.`);
+  const first = post.num ? `${say}${/costs$/.test(say) ? "" : ":"} ${post.num}` : say;
+  return [first, ...(post.bars ?? []).map(([name, amount]) => `${name}: ${amount}`), post.under].filter(Boolean).map(ended).join(" ");
+}
+
+/** The price post a campaign was made for, from its link's name. */
+export const pricePostOf = (campaign) => /^price-(month|sales|visits|card)(?=-|$)/.exec(campaign?.id ?? "")?.[0] ?? null;
 
 export const REACH_KINDS = Object.freeze([
   ["market", "Market or fair"], ["newsletter", "Newsletter"], ["podcast", "Podcast"], ["teacher", "Teacher or school"], ["creator", "Someone with a following"],

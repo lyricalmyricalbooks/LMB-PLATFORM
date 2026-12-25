@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMarketing, goPath, marketingPublicRoutes, marketingRoutes } from "./marketing.js";
-import { bestOf, costOfShop, linkName, settled, spentCents } from "./marketingWords.js";
+import { bestOf, costOfShop, linkName, pricePostOf, pricePosts, priceText, settled, spentCents } from "./marketingWords.js";
 import { createGrowth } from "./growth.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeLetters } from "./lettersFakes.js";
@@ -75,6 +75,31 @@ test("a campaign gets its own link and page, which counts people and nobody else
   assert.equal(growth.found.find((row) => row.id === "campaign").visits, 1);
   assert.equal(w.visits.days.size, 1);
   assert.doesNotMatch(JSON.stringify([...w.visits.days.values(), ...w.campaigns.rows.values()]), /iPhone|new@example/, "nothing about a visitor is kept");
+});
+
+test("a campaign can open the pricing page: counted once, and its name travels on", async () => {
+  const w = await world();
+  assert.equal((await w.ask("campaigns/save", { title: "Price post, a month’s bill", link: "price-month", opens: "pricing", place: "instagram" })).body.id, "price-month");
+  const page = await go(w, "price-month");
+  assert.deepEqual([page.status, page.headers.Location], [302, "/pricing?go=price-month"]);
+  assert.equal((await go(w, "price-month", PHONE, "1")).headers.Location, "/pricing", "the owner's own look isn't counted under it");
+  const { campaigns } = await w.read();
+  assert.deepEqual([campaigns[0].pressed, campaigns[0].opens], [1, "pricing"]);
+  assert.equal(w.visits.days.size, 0, "the pricing page counts the visit");
+  await w.ask("campaigns/save", { id: "price-month", opens: "website" });
+  assert.equal((await go(w, "price-month")).status, 200);
+});
+
+test("the price posts follow the fee and the pricing page's own sums", () => {
+  const [month, sales, visits, card] = pricePosts(500);
+  assert.deepEqual([month.num, sales.num, visits.bars.map(([, amount]) => amount)], ["$7.28", "$0", ["$0.95", "$0.95"]]);
+  assert.match(card.aloud, /five dollars a month/);
+  const dearer = pricePosts(650, "USD");
+  assert.match(dearer[0].under, /^\$6\.50 for the Shop plan/);
+  assert.match(dearer[3].aloud, /It’s \$6\.50 a month/);
+  assert.equal(priceText(month, month.say), "A shop with 2,000 visits a month costs $7.28. $5 for the Shop plan, the rest at the price we pay.");
+  assert.equal(priceText(card, card.say), "$5 a month, plus what your shop uses, at the price we pay. Work out yours on our pricing page.");
+  assert.deepEqual(["price-month", "price-card-2", "price-monthly", "potters"].map((id) => pricePostOf({ id })), ["price-month", "price-card", null, null]);
 });
 
 test("words on a campaign's page can't carry code", async () => {

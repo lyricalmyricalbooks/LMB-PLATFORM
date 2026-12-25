@@ -81,6 +81,8 @@ Plan with pictures: "Build it all". Why it works this way: `docs/decisions/2026-
   under it. A name is fixed once made: flyers carry it. Its code is drawn here (`qr.js`). Spend is typed in; the
   ten-minute job emails the owner once when it reaches the limit they set. No ad account is connected.
 - **Posts and ads** (`ui/postMaker.js`): drawn in the browser and saved from there; nothing is stored or sent.
+  **Prices** (25 December) are three posts and a card for a fair, with the numbers from `waitlist/bill.js` and today's fee,
+  so they always match the pricing page. "Give it its own link" makes a campaign that opens the pricing page (`opens`).
 - **Shop stories**: an owner answers on `/n/story` with a key of their own. A yes waits for "Put it on the website"
   (`GET /api/stories`, filled into the front page by `waitlist/site.js`); a no takes it down at once.
 - **People to reach**: a list with reminders, which show on Today (`toReach`) on their day.

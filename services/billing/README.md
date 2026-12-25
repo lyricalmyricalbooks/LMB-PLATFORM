@@ -32,8 +32,8 @@ Each month a press pays the plan fee plus what its shop cost to run the month be
 - **No surprises.** Every day the job projects this month's bill (the fee plus the running cost
   so far drawn as a straight line to the month's end). If it passes the press's amount ($25 unless they choose another
   in Settings › Billing; 0 turns it off), they get one `bill-heads-up` email that month.
-- **What presses see.** The pricing page shows the fee and three example shops priced by `EXAMPLE_SHOPS` (quiet $5.51,
-  typical $7.53, busy $19.95), so its numbers move with the prices. Settings › Billing shows last month's running cost and
+- **What presses see.** The pricing page shows the fee and three example shops priced by `EXAMPLE_SHOPS` (quiet $5.56,
+  typical $7.28, busy $21.40), so its numbers move with the prices. Settings › Billing shows last month's running cost and
   the heads-up amount (`status().usage`, hub call `cost-alert`). The control room's Costs table shows the running cost
   billed next to Google's cost, and Today's monthly income adds it.
 - **Pay as you sell** is off by default for new presses (control room, Money > Prices); a press already on it keeps
@@ -184,7 +184,7 @@ so Stripe sends it again.
 
 | Event | What happens | Email (from services/email, signed Colophon) |
 | --- | --- | --- |
-| `customer.subscription.trial_will_end` | state kept | `trial-ending`: asks for a card, or says when the first charge is |
+| `customer.subscription.trial_will_end` | state kept | `trial-ending`: what a month would cost going by the trial's own use (`trialMonthCents`), asks for a card or says when the first charge is. Without the estimate when no use is measured yet, or when Features › Bill estimate in the trial email is off (`trialEstimate`) |
 | `customer.subscription.paused` | shop paused | `card-needed` |
 | `customer.subscription.deleted` | shop closed | `subscription-ended` |
 | `customer.subscription.created/updated/resumed` | state kept | none |

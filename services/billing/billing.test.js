@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBilling, fromSubscription } from "./billing.js";
 import { readBillingConfig } from "./index.js";
+import { trialMonthCents } from "./runningCost.js";
 import { planList, planPrice } from "./plans.js";
 import { fakeBillingStores, fakeBillingStripe, fakePlatformEmail } from "./fakes.js";
 import { createStripeApi } from "../payments/stripeApi.js";
@@ -15,21 +16,22 @@ const SECRET = "whsec_billing_test";
 const NOW = 1_800_000_000_000;
 const ACCOUNT = { accountId: "acct-owner-1", email: "owner@example.com", name: "Ada" };
 
-function make({ env = {} } = {}) {
+function make({ env = {}, meters = null, live = null, exchange = null } = {}) {
   const stripe = fakeBillingStripe({ clock: () => NOW / 1000 });
   const stores = fakeBillingStores();
+  const clock = { now: NOW };
   const registry = fakeRegistry();
   const auditLog = fakeAuditLog();
   const email = fakePlatformEmail();
   const billing = createBilling({
     stripe: createStripeApi({ fetch: stripe.fetch, keys: { test: "sk_test_fake", live: null } }),
-    mode: "test", settings: platformSettings(env), ...stores, registry, auditLog, email, webhookSecrets: [SECRET], now: () => NOW,
+    mode: "test", settings: platformSettings(env), ...stores, registry, auditLog, email, webhookSecrets: [SECRET], meters, live, exchange, now: () => clock.now,
   });
   const event = (type, object, id = `evt_${Math.random().toString(36).slice(2)}`) => {
     const rawBody = JSON.stringify({ id, type, livemode: false, data: { object } });
-    return billing.handleEvent({ headers: { "Stripe-Signature": signatureHeader(SECRET, rawBody, NOW / 1000) }, rawBody });
+    return billing.handleEvent({ headers: { "Stripe-Signature": signatureHeader(SECRET, rawBody, clock.now / 1000) }, rawBody });
   };
-  return { stripe, stores, registry, auditLog, email, billing, event };
+  return { stripe, stores, registry, auditLog, email, billing, event, clock };
 }
 
 test("every plan's fee is $5 (CAD) a month by default (pay what you use), each from the settings", () => {
@@ -78,6 +80,33 @@ test("starting a trial twice gives the same plan back, and another account can't
 test("a trial set to 0 days starts unpaid, waiting for a card", async () => {
   const { billing } = make({ env: { TRIAL_DAYS: "0" } });
   assert.equal((await billing.startTrial({ account: ACCOUNT, shopId: "moth-press", plan: "shop" })).status, "incomplete");
+});
+
+test("the trial-ending email says what a month would cost, from the trial's own use, and goes without it when it can't", async () => {
+  const used = { egressGb: 5, storageGb: 1 };
+  const ask = async ({ meters, day = 11, ...more }) => {
+    const w = make({ meters, ...more });
+    const row = await w.billing.startTrial({ account: ACCOUNT, shopId: "moth-press", pressName: "Moth Press", plan: "both", ...(more.currency ? { currency: more.currency } : {}) });
+    w.clock.now += day * 86400_000;
+    assert.equal((await w.event("customer.subscription.trial_will_end", w.stripe.subscription(row.subscriptionId))).status, 200);
+    const mails = w.email.list().filter((m) => m.kind === "trial-ending");
+    assert.equal(mails.length, 1, "one email, whatever happens");
+    return mails[0].data;
+  };
+  // The trial runs 15 to 26 January 2027: only January's record is asked for.
+  const asked = [];
+  const data = await ask({ meters: { get: async (_, month) => { asked.push(month); return used; } } });
+  assert.deepEqual(asked, ["2027-01"]);
+  const running = trialMonthCents({ records: [used], from: new Date(NOW).toISOString(), now: NOW + 11 * 86400_000 });
+  assert.ok(running > 0);
+  assert.deepEqual([data.running, data.estimate], [`$${(running / 100).toFixed(2)}`, `$${((500 + running) / 100).toFixed(2)}`]);
+
+  const none = (d) => assert.equal(d.estimate, undefined);
+  none(await ask({ meters: null }));
+  none(await ask({ meters: { get: async () => null } }));
+  none(await ask({ meters: { get: async () => { throw new Error("down"); } } }));
+  none(await ask({ meters: { get: async () => used }, day: 1 }));
+  none(await ask({ meters: { get: async () => used }, live: async () => ({ trialEstimate: false }) }));
 });
 
 test("the trial ending with no card pauses the shop and emails; adding a card opens it again", async () => {
