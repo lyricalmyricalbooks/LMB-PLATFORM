@@ -38,6 +38,13 @@ describe("the admin's web address card", () => {
     expect(calls[0].headers).toMatchObject({ "X-Shop-Id": "moth-press", Authorization: `Bearer ${KEY}` });
   });
 
+  test("connecting passes on a yes and the address it replaces, and nothing else does", async () => {
+    const { run, calls } = make();
+    await run({ step: "connect", domain: "moth.example", sure: true, instead: "mothh.example", extra: 1 });
+    await run({ step: "check", domain: "moth.example", sure: true, instead: "x.example" });
+    expect(calls.map((c) => c.args)).toEqual([{ domain: "moth.example", sure: true, instead: "mothh.example" }, { domain: "moth.example" }]);
+  });
+
   test("list and check map to the service's calls", async () => {
     const { run, calls } = make();
     await run({ step: "list" });

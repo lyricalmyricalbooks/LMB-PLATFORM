@@ -12,15 +12,27 @@ import { hostInZone, normalRecord, relativeHost } from "./domainConnect.js";
  * Domain sellers with their own steps. `match` reads the seller's registered name. Never a rival shop platform.
  * `open` is the seller's own page for a domain's lines, as the seller itself names it (GoDaddy's `urlControlPanel`
  * answer, read 14 November 2026): the card's "Open GoDaddy" button.
+ * The five biggest also carry, read in their own help pages on 25 December 2026: `path`, the words to press in order,
+ * and `boxes`, what their form calls each box (`emptyRoot`: the name box stays empty instead of @). Both are the exact
+ * words on the seller's screen, so like `pick` they may be technical.
  */
 export const SELLERS = Object.freeze([
-  { id: "godaddy", name: "GoDaddy", match: /godaddy/i, open: "https://dcc.godaddy.com/manage/dns", steps: ["Open GoDaddy and choose {zone}.", "Delete each line marked Take out. GoDaddy may show its value as Parked.", "For each line marked Add, press Add New Record, choose the type, then paste the name and value."] },
-  { id: "namecheap", name: "Namecheap", match: /namecheap/i, open: "https://ap.www.namecheap.com/domains/list/", steps: ["Sign in at Namecheap and open Domain List.", "Press Manage next to {zone}, then open the Advanced tab.", "For each line below, press Add New Record, then copy across its kind, name and value, and press the tick to save."] },
-  { id: "cloudflare", name: "Cloudflare", match: /cloudflare/i, open: "https://dash.cloudflare.com/", steps: ["Sign in at Cloudflare and choose {zone}.", "Open Records in the menu on the left.", "For each line below, press Add record, copy across its kind, name and value, and turn the orange cloud off so it shows grey. Then save."] },
-  { id: "porkbun", name: "Porkbun", match: /porkbun/i, open: "https://porkbun.com/account/domainsSpeedy", steps: ["Sign in at Porkbun and open Domain Management.", "Next to {zone}, open Details, then the edit button by the records list.", "For each line below, fill in its kind, name and value, and press Add."] },
+  { id: "godaddy", name: "GoDaddy", match: /godaddy/i, open: "https://dcc.godaddy.com/manage/dns", path: ["{zone}", "DNS", "Add New Record"], boxes: {},
+    steps: ["Open GoDaddy and choose {zone}.", "Delete each line marked Take out. GoDaddy may show its value as Parked.", "For each line marked Add, press Add New Record, choose the type, then paste the name and value.", "Press Save. GoDaddy may ask for a code from your phone or email."] },
+  { id: "namecheap", name: "Namecheap", match: /namecheap/i, open: "https://ap.www.namecheap.com/domains/list/", path: ["Domain List", "Manage", "Advanced DNS", "Add New Record"],
+    boxes: { type: { A: "A Record", AAAA: "AAAA Record", TXT: "TXT Record", CNAME: "CNAME Record" }, name: "Host" },
+    steps: ["Sign in at Namecheap and open Domain List.", "Press Manage next to {zone}, then open the Advanced tab.", "Delete any line Namecheap put there itself with the same name, like a URL Redirect or a parking page.", "For each line marked Add, press Add New Record, fill in the boxes, and press the green tick to save."] },
+  { id: "cloudflare", name: "Cloudflare", match: /cloudflare/i, open: "https://dash.cloudflare.com/", path: ["{zone}", "DNS", "Records", "Add record"],
+    boxes: { value: { A: "IPv4 address", AAAA: "IPv6 address", CNAME: "Target", TXT: "Content", MX: "Mail server" } },
+    steps: ["Sign in at Cloudflare and choose {zone}.", "Open Records in the menu on the left.", "For each line marked Add, press Add record, choose the type and fill in the boxes.", "Turn the orange cloud off, so it shows grey, then press Save."] },
+  { id: "porkbun", name: "Porkbun", match: /porkbun/i, open: "https://porkbun.com/account/domainsSpeedy", path: ["{zone}", "DNS"],
+    boxes: { name: "Host", value: { A: "Answer", AAAA: "Answer", CNAME: "Answer", TXT: "Answer", MX: "Answer" }, emptyRoot: true },
+    steps: ["Sign in at Porkbun and open Domain Management.", "Find {zone} and open its records, just under the name.", "Delete the lines Porkbun put there itself. Their answer ends in porkbun.com.", "For each line marked Add, choose the type, fill in the boxes, and press Add."] },
   { id: "hover", name: "Hover", match: /hover|tucows/i, open: "https://www.hover.com/control_panel/domains", steps: ["Sign in at Hover and choose {zone}.", "Open the tab that lists its records.", "For each line below, press Add a record, copy across its kind, name and value, and save."] },
   { id: "gandi", name: "Gandi", match: /gandi/i, open: "https://admin.gandi.net/domain", steps: ["Sign in at Gandi and open Domain, then choose {zone}.", "Open the Records tab.", "For each line below, press Add record, copy across its kind, name and value, and press Create."] },
-  { id: "ionos", name: "IONOS", match: /ionos|1&1/i, open: "https://my.ionos.com/domains", steps: ["Sign in at IONOS and open Domains.", "Next to {zone}, open the gear menu and the page that lists its records.", "For each line below, press Add record, pick its kind, copy across its name and value, and save."] },
+  { id: "ionos", name: "IONOS", match: /ionos|1&1/i, open: "https://my.ionos.com/domains", path: ["Domains & SSL", "{zone}", "DNS", "Add record"],
+    boxes: { name: "Host name", value: { A: "Points to", AAAA: "Points to", CNAME: "Points to", MX: "Points to" } },
+    steps: ["Sign in at IONOS and open Domains & SSL.", "Next to {zone}, open the menu and the page that lists its records.", "For each line marked Add, press Add record, pick its type, fill in the boxes, and save."] },
   { id: "namecom", name: "Name.com", match: /name\.com/i, open: "https://www.name.com/account/domain", steps: ["Sign in at Name.com and open My Domains.", "Choose {zone}, then Manage records.", "For each line below, fill in its kind, name and value, and press Add Record."] },
   { id: "dynadot", name: "Dynadot", match: /dynadot/i, open: "https://www.dynadot.com/account/domain/name/list.html", steps: ["Sign in at Dynadot and open My Domains, then Manage Domains.", "Choose {zone} and open the records settings.", "For each line below, fill in its kind, name and value, and press Save."] },
   { id: "whc", name: "WHC.ca", match: /web hosting canada|whc\.ca/i, open: "https://my.whc.ca/clientarea.php?action=domains", steps: ["Sign in at WHC.ca and open Domains.", "Next to {zone}, open the Zone Editor or Manage menu.", "For each line below, add a new line and copy across its kind, name and value, then save."] },
@@ -97,7 +109,8 @@ const KINDS = { A: "Address", AAAA: "Address", TXT: "Text", MX: "Mail", CNAME: "
 export function guideFor({ seller = null, zone, domain, records = [] }) {
   const known = SELLERS.find((s) => s.name === seller);
   const steps = (known?.steps ?? GENERIC_STEPS).map((s) => s.replaceAll("{zone}", zone));
-  steps.push("If a name is @ and the box won't take it, leave it empty.");
+  const boxes = known?.boxes;
+  steps.push(boxes?.emptyRoot ? "Where a name says Leave empty, don't type anything." : "If a name is @ and the box won't take it, leave it empty.");
   const lines = [];
   for (const raw of records) {
     const r = normalRecord(raw, domain);
@@ -106,6 +119,8 @@ export function guideFor({ seller = null, zone, domain, records = [] }) {
     const line = { action: r.action, kind, pick: r.type, name: relativeHost(r.host, zone), value: r.value };
     if (r.priority !== undefined) line.priority = r.priority;
     if (raw.status) line.status = raw.status;
+    if (raw.slip) line.slip = raw.slip;
+    if (boxes) line.boxes = { type: boxes.type?.[r.type] ?? r.type, name: boxes.name ?? "Name", value: boxes.value?.[r.type] ?? "Value", ...(boxes.emptyRoot && line.name === "@" ? { empty: true } : {}) };
     if (!lines.some((l) => l.action === line.action && l.kind === line.kind && l.name === line.name && l.value === line.value)) lines.push(line);
   }
   const where = seller ?? "your domain seller";
@@ -121,7 +136,7 @@ export function guideFor({ seller = null, zone, domain, records = [] }) {
       "Thank you!",
     ].join("\n\n"),
   };
-  return { seller, zone, host: hostInZone(domain, zone), steps, lines, message, ...(known?.open ? { openUrl: known.open } : {}) };
+  return { seller, zone, host: hostInZone(domain, zone), steps, lines, message, ...(known?.path ? { path: known.path.map((s) => s.replaceAll("{zone}", zone)) } : {}), ...(known?.open ? { openUrl: known.open } : {}) };
 }
 
 // Endings that are two parts long, so yourpress.co.uk is the domain and not co.uk. Only a fallback: the public lookup

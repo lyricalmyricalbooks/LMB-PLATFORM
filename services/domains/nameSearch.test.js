@@ -93,3 +93,30 @@ test("without the registries there is no Find a name", async () => {
   assert.equal((await t.call("domains.list")).body.finds, undefined);
   assert.equal((await t.call("domains.find", { query: "moth" })).body.error.code, "not_available");
 });
+
+test("connecting a name nobody owns is stopped at once, unless the owner says it is theirs", async () => {
+  const asked = [];
+  const t = await world({ ask: async (n) => (asked.push(n), n === "mothpres.com" ? "free" : "unknown") });
+  const no = await t.call("domains.connect", { domain: "shop.mothpres.com" });
+  assert.equal(no.status, 409);
+  assert.equal(no.body.error.code, "not_registered");
+  assert.equal((await t.registry.getShop(SHOP)).domains, undefined, "nothing was started");
+  assert.equal((await t.call("domains.connect", { domain: "shop.mothpres.com", sure: true })).status, 200);
+  assert.equal((await t.call("domains.connect", { domain: "shop.mothpres.com" })).status, 200, "one it has already carries on");
+  assert.equal((await t.call("domains.connect", { domain: "moth.qc.ca" })).status, 200);
+  assert.deepEqual(asked, ["mothpres.com"], "only asked where the registry's answer is certain");
+});
+
+test("a different address takes an unfinished one's place, www too, but never one that works or before the new one can be taken", async () => {
+  const t = await world({ ask: async () => "taken" });
+  const names = async () => (await t.registry.getShop(SHOP)).domains.map((d) => d.name).sort();
+  await t.call("domains.connect", { domain: "mothpres.com" });
+  assert.equal((await t.call("domains.connect", { domain: "nonsense", instead: "mothpres.com" })).status, 400);
+  assert.deepEqual(await names(), ["mothpres.com", "www.mothpres.com"]);
+  await t.call("domains.connect", { domain: "mothpress.com", instead: "mothpres.com" });
+  assert.deepEqual(await names(), ["mothpress.com", "www.mothpress.com"]);
+  const row = await t.registry.getShop(SHOP);
+  await t.registry.updateShop(SHOP, { domains: row.domains.map((d) => ({ ...d, state: "live" })) });
+  await t.call("domains.connect", { domain: "shop.moth.com", instead: "mothpress.com" });
+  assert.deepEqual(await names(), ["mothpress.com", "shop.moth.com", "www.mothpress.com"]);
+});

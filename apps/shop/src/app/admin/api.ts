@@ -1651,13 +1651,13 @@ export const adminApi = {
 
   // The press's own web address (plan 2.9), through the platform's domain service. A shop without that service answers
   // code "not_available" (the card then shows the older field).
-  customDomains: async (step: DomainStep, domain?: string) => {
+  customDomains: async (step: DomainStep, domain?: string, more: { sure?: boolean; instead?: string } = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin.");
     const response = await functionFetch("createStripeCheckoutSession", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
-      body: JSON.stringify({ action: "customDomains", step, ...(domain === undefined ? {} : { domain }) }),
+      body: JSON.stringify({ action: "customDomains", step, ...(domain === undefined ? {} : { domain, ...more }) }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "Couldn't reach your web addresses."), { code: result.code });

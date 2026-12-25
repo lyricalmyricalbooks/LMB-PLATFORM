@@ -1640,9 +1640,12 @@ inventoryLinkApi.catalog = async () => ({ books: [
 
 // Settings › General › Web address: ?domain=waiting (lines to add, one found), old (one old line left), cloud, locked,
 // allow (one press), ask (another website is open there), prepare, making, padlock (its padlock first), switch, securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
-// name typed starts at "waiting" and gets there by itself. Nothing leaves the page.
+// name typed starts at "waiting" and gets there by itself (one ending in "free.com" belongs to nobody). &seller=Porkbun
+// (GoDaddy, Namecheap, Cloudflare, IONOS) draws that seller's form. slip: a line typed nearly right. slow: a padlock past a
+// day. broken: the first look fails. Nothing leaves the page.
 {
   const mode = new URLSearchParams(window.location.search).get("domain") || "";
+  const asked = new URLSearchParams(window.location.search).get("seller");
   const FREE = "moth-press.shops.example";
   const OWN = "mothpress.example";
   let main = mode === "live" || mode === "wwwleft" ? OWN : FREE;
@@ -1651,7 +1654,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   let moved: string | undefined;
   type Own = { name: string; state: string; sendsTo?: string; found?: number };
   const pair = (name: string, state: string): Own[] => [{ name, state }, { name: `www.${name}`, state: mode === "wwwleft" ? "waiting_dns" : state, sendsTo: name }];
-  let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
+  let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" || mode === "slow" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
   const list = () => ({ domains: [{ name: FREE, state: "live", free: true, main: main === FREE }, ...own.map((d) => ({ name: d.name, state: d.state, sendsTo: d.sendsTo, main: d.name === main }))], own: FREE, main, max: 3, finds: true, ...(wanted ? { wanted } : {}) });
   const line = (action: string, kind: string, pick: string, name: string, value: string, status: string) => ({ action, kind, pick, name, value, status });
   const checkOf = (name: string) => {
@@ -1659,9 +1662,10 @@ inventoryLinkApi.catalog = async () => ({ books: [
     const state = d?.state ?? "live";
     const partner = own.find((x) => x.sendsTo === name);
     const about = { name, state, records: [], paymentDomain: "registered", ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}) };
-    if (state !== "waiting_dns") return about;
+    if (state !== "waiting_dns") return mode === "slow" ? { ...about, slow: true } : about;
     const zone = name.replace(/^www\./, "");
-    const seller = mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy";
+    const seller = asked || (mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy");
+    const [path, name_, values, type] = (FORMS[seller] ?? [undefined]) as [string[]?, string?, Record<string, string>?, string?];
     const text = (status: string) => [line("add", "Text", "TXT", "@", "hosting-site=shops", status), line("add", "Text", "TXT", "_acme-challenge", "k3Jx8vQeTn2LwYb7", status)];
     const move = moved ?? (["ask", "prepare", "making", "switch"].includes(mode) ? mode : mode === "padlock" ? "prepare" : undefined);
     const lines = move === "prepare" ? text(mode === "padlock" ? "in" : "needed")
@@ -1678,20 +1682,32 @@ inventoryLinkApi.catalog = async () => ({ books: [
       ...(mode === "cloud" ? { trouble: [{ kind: "proxy", name }] } : mode === "locked" ? { trouble: [{ kind: "locked", name }] } : {}),
       ...(mode === "old" ? { wait: "1 hour" } : {}),
       guide: {
-        seller, zone, lines, openUrl: "https://example.com/lines",
+        seller, zone, openUrl: "https://example.com/lines", ...(path ? { path: path.map((p) => p.replace("{zone}", zone)) } : {}),
+        lines: lines.map((l) => ({ ...l, ...(mode === "slip" && l.pick === "TXT" ? { slip: "value" } : mode === "slip" && l.name === "www" ? { slip: "name" } : {}), ...(path ? { boxes: { type: `${l.pick}${type ?? ""}`, name: name_ ?? "Name", value: values?.[l.pick] ?? "Value", ...(seller === "Porkbun" && l.name === "@" ? { empty: true } : {}) } } : {}) })),
         steps: [`Open ${seller} and choose ${zone}.`, "Press Add for a new line, choose the type, then paste the name and value.", "If a name is @ and the box won't take it, leave it empty.", "Save, then come back here."],
         message: { subject: `Please connect ${zone} to our shop`, body: "Hello, could you add these lines?" },
       },
     };
   };
+  // As services/domains/sellers.js: the words to press, then what the form calls its boxes.
+  const FORMS: Record<string, [string[], string?, Record<string, string>?, string?]> = {
+    GoDaddy: [["{zone}", "DNS", "Add New Record"]],
+    Namecheap: [["Domain List", "Manage", "Advanced DNS", "Add New Record"], "Host", {}, " Record"],
+    Cloudflare: [["{zone}", "DNS", "Records", "Add record"], "Name", { A: "IPv4 address", CNAME: "Target", TXT: "Content" }],
+    Porkbun: [["{zone}", "DNS"], "Host", { A: "Answer", CNAME: "Answer", TXT: "Answer" }],
+    IONOS: [["Domains & SSL", "{zone}", "DNS", "Add record"], "Host name", { A: "Points to", CNAME: "Points to" }],
+  };
   const NAMES: [string, string, number, string][] = [["com", "free", 11, "The one people try first"], ["ca", "free", 9, "For shops in Canada"], ["shop", "taken", 30, ""], ["store", "free", 42, "Says what you do"], ["studio", "unknown", 40, ""]];
-  (adminApi as any).customDomains = async (step: string, domain?: string) => {
+  (adminApi as any).customDomains = async (step: string, domain?: string, more: { sure?: boolean; instead?: string } = {}) => {
     if (step === "list") return list();
+    if (step === "check" && mode === "broken") throw new Error("offline");
     if (step === "check") return checkOf(domain!);
     if (step === "keepOld" || step === "switchNow") { moved = step === "keepOld" ? "prepare" : "now"; return checkOf(domain!); }
     if (step === "connect" || step === "add") {
       const name = String(domain).trim().toLowerCase();
+      if (name.endsWith("free.com") && !more.sure) throw Object.assign(new Error("Nobody owns that yet."), { code: "not_registered" });
       wanted = undefined;
+      if (more.instead && more.instead !== name) own = own.filter((d) => d.name !== more.instead && d.sendsTo !== more.instead);
       if (!own.some((d) => d.name === name)) own = [...own, ...pair(name, "waiting_dns")];
       return checkOf(name);
     }

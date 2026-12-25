@@ -3,7 +3,7 @@
 // for an address the owner has, one they want to buy, or one that isn't finished. Which page an unfinished address is on
 // comes only from what the platform found (`viewOf`), so closing and coming back always lands on the right one.
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, Check, Clock, Cloud, ExternalLink, Globe, Lock, Mail, Minus, ShieldCheck, Store, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Clock, Cloud, ExternalLink, Globe, Lock, Mail, Minus, Pencil, Search, ShieldCheck, Store, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { adminApi } from "./api";
 import { BrandLogo, isBrandId } from "../components/brand/BrandLogo";
@@ -12,7 +12,7 @@ import { copyText } from "./clipboard";
 import { friendlyError } from "./settingsLayout";
 import { shopNameFromSettings } from "../../shared/shopIdentity";
 import { shopKindOf } from "./servicesSetup";
-import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, guideMailto, handTitle, leaveForSeller, lineTitle, PADLOCK_LINES, RECHECK_MS, viewOf, wwwPartnerOf, type DomainCheck, type DomainView, type FoundName, type GuideLine } from "./customDomains";
+import { BUY_DOMAIN_URL, boughtPartOf, buyAt, cleanDomainDraft, draftProblem, guideMailto, handTitle, leaveForSeller, lineTitle, PADLOCK_LINES, RECHECK_MS, slipNote, viewOf, wwwPartnerOf, type DomainCheck, type DomainGuide, type DomainView, type FoundName, type GuideLine } from "./customDomains";
 import type { OpenerShop } from "./overview/openerShop";
 import "./webAddress.css";
 
@@ -48,6 +48,9 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
   const [byHand, setByHand] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The unfinished address being put right, and a name nobody seems to own yet.
+  const [instead, setInstead] = useState("");
+  const [nobody, setNobody] = useState("");
   const [query, setQuery] = useState(() => shopNameFromSettings(settings || {}) || "");
   const sheet = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -72,7 +75,7 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
     heading?.closest(".rp-wa-words")?.scrollTo?.({ top: 0 });
   }, [shown]);
 
-  const go = (next: Page) => { setError(""); setPage(next); };
+  const go = (next: Page) => { setError(""); setNobody(""); setPage(next); };
   const look = async (which: string, quiet = false) => {
     if (!quiet) { setBusy(true); setError(""); }
     try { setCheck(await adminApi.customDomains("check", which)); }
@@ -86,14 +89,15 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
     catch (err: any) { setError(friendlyError(err, "save that")); }
     finally { setBusy(false); }
   };
-  const connect = async (which: string) => {
+  const connect = async (which: string, sure = false) => {
     if (busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setNobody("");
     try {
-      const answer = await adminApi.customDomains("connect", which);
-      setName(answer.name); setCheck(answer); setByHand(false); setPage("address");
+      const answer = await adminApi.customDomains("connect", which, { ...(sure ? { sure } : {}), ...(instead ? { instead } : {}) });
+      setInstead(""); setName(answer.name); setCheck(answer); setByHand(false); setPage("address");
       onChanged();
     } catch (err: any) {
+      if (err?.code === "not_registered") return setNobody(which);
       // The service answers in plain words ("That address is already connected to another shop").
       setError(err?.code && err?.message ? err.message : friendlyError(err, "connect that address"));
     } finally { setBusy(false); }
@@ -132,11 +136,12 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
   const common = { titleId, error, onClose };
 
   let body: ReactNode;
-  if (page === "own") body = <OwnPage {...common} busy={busy} finds={finds} onConnect={connect} onFind={() => go("find")} picture={picture} />;
+  if (page === "own") body = <OwnPage {...common} busy={busy} finds={finds} instead={instead} nobody={nobody} onTyped={() => setNobody("")} onConnect={connect} onFind={() => go("find")} picture={picture}
+    onBuy={(n) => { setName(n); go("buy"); }} onBack={instead ? () => { setName(instead); setInstead(""); go("address"); } : undefined} />;
   else if (page === "find") body = <FindPage {...common} query={query} setQuery={setQuery} picture={picture} onOwn={() => go("own")} onPick={(n) => { setName(n); go("buy"); }} />;
   else if (page === "buy") body = (
     <Step {...common} tone="lilac" title={`Buy ${name}`} sub="You buy it in your own name, so it's always yours. Then we connect it." onBack={() => go("find")}
-      side={picture(name, { soon: true })} foot={<button type="button" className="rp-wa-link" onClick={() => void connect(name)} disabled={busy}>I've already bought it</button>}>
+      side={picture(name, { soon: true })} foot={<button type="button" className="rp-wa-link" onClick={() => void connect(name, true)} disabled={busy}>I've already bought it</button>}>
       <div className="rp-wa-card">
         {buyAt(name).map((s, i) => (
           <Row key={s.id} icon={isBrandId(s.id) ? <span className="rp-wa-seller">{sellerIcon(s.title, "md")}</span> : <Dot tone="apricot"><Cloud size={20} aria-hidden /></Dot>} title={s.title}
@@ -146,7 +151,7 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
         <Row icon={<Dot tone="plain"><Globe size={20} aria-hidden /></Dot>} title="Somewhere else" note="Any seller works."
           end={<button type="button" className="rp-wa-pill" onClick={() => go("watch")}>I will</button>} />
       </div>
-      <p className="rp-wa-hint">The seller shows the exact price before you pay.</p>
+      <p className="rp-wa-hint">The seller shows the exact price before you pay. Turn on automatic renewal there, so you never lose the name.</p>
     </Step>
   );
   else if (page === "watch") body = (
@@ -154,7 +159,7 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
       sub={bought ? "Is it yours? Then let's connect it to your shop." : "Buy it in the other tab. This page moves on once it's there, and Settings remembers if you close it."}
       side={picture(name, { soon: true })}
       foot={<>
-        <Main busy={busy} onClick={() => void connect(name)}>{bought ? "Connect it" : "I've bought it"}</Main>
+        <Main busy={busy} onClick={() => void connect(name, true)}>{bought ? "Connect it" : "I've bought it"}</Main>
         {finds && <button type="button" className="rp-wa-link" onClick={() => go("find")}>Pick another name</button>}
       </>}>
       <div className="rp-wa-card">
@@ -165,6 +170,7 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
     </Step>
   );
   else body = <AddressPage {...common} name={name} check={check} view={view} busy={busy} isMain={name === main} takesOver={!mainIsOwn} picture={picture}
+    onOther={name === main || check?.state === "live" ? undefined : () => { setInstead(name); go("own"); }}
     onLook={() => void look(name)} onChoose={(keep) => void choose(keep)} onByHand={() => setByHand(true)} onAllow={found === "allow" && byHand ? () => setByHand(false) : undefined} />;
 
   const root = document.querySelector<HTMLElement>(".rp:not(.studio-editor)") ?? document.body;
@@ -178,14 +184,16 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
 
 type StepProps = {
   titleId: string; error?: string; onClose: () => void; onBack?: () => void;
+  /** Leaves an unfinished address for another one. */ onOther?: () => void;
   title: string; sub?: ReactNode; tone?: "sky" | "mint" | "apricot" | "lilac";
   side: ReactNode; foot: ReactNode; children?: ReactNode;
 };
-function Step({ titleId, error, onClose, onBack, title, sub, tone = "sky", side, foot, children }: StepProps) {
+function Step({ titleId, error, onClose, onBack, onOther, title, sub, tone = "sky", side, foot, children }: StepProps) {
   return (
     <>
       <header className="rp-wa-top">
-        {onBack ? <button type="button" className="rp-wa-top-btn" onClick={onBack}><ArrowLeft size={18} aria-hidden />Back</button> : <b>Your web address</b>}
+        {onBack ? <button type="button" className="rp-wa-top-btn" onClick={onBack}><ArrowLeft size={18} aria-hidden />Back</button>
+          : onOther ? <button type="button" className="rp-wa-top-btn" onClick={onOther}><Pencil size={17} aria-hidden />Use a different address</button> : <b>Your web address</b>}
         <button type="button" className="rp-wa-top-btn" onClick={onClose}><X size={18} aria-hidden />Close</button>
       </header>
       <div className="rp-wa-main">
@@ -243,31 +251,43 @@ type Common = { titleId: string; error: string; onClose: () => void; picture: Dr
 
 // ── I have my own ──
 
-function OwnPage({ busy, finds, onConnect, onFind, picture, ...common }: Common & { busy: boolean; finds: boolean; onConnect: (name: string) => void; onFind: () => void }) {
-  const [draft, setDraft] = useState("");
+function OwnPage({ busy, finds, instead, nobody, onTyped, onConnect, onFind, onBuy, onBack, picture, ...common }: Common & {
+  busy: boolean; finds: boolean; /** The unfinished address this one takes the place of. */ instead: string; /** Typed, but nobody owns it. */ nobody: string;
+  onTyped: () => void; onConnect: (name: string, sure?: boolean) => void; onFind: () => void; onBuy: (name: string) => void; onBack?: () => void;
+}) {
+  const [draft, setDraft] = useState(instead);
   const [wrong, setWrong] = useState("");
   const form = useId();
   const { cleaned, suggestion } = cleanDomainDraft(draft);
   const send = (e: FormEvent) => {
     e.preventDefault();
-    if (!/^[^\s.]+(\.[^\s.]+)+$/.test(cleaned)) return setWrong("Type the whole address, like yourshop.com.");
-    setWrong("");
+    const problem = draftProblem(cleaned);
+    setWrong(problem);
+    if (problem) return;
     onConnect(cleaned);
   };
   return (
-    <Step {...common} error={wrong || common.error} title="What's your address?" sub="It stays yours, where you bought it." side={picture(cleaned.includes(".") ? cleaned : "yourshop.com")}
+    <Step {...common} error={wrong || common.error} onBack={onBack} title={instead ? "What's the right address?" : "What's your address?"} sub={instead ? `It takes the place of ${instead}.` : "It stays yours, where you bought it."} side={picture(cleaned.includes(".") ? cleaned : "yourshop.com")}
       foot={<>
-        <Main type="submit" form={form} busy={busy} disabled={!draft.trim()}>Continue</Main>
+        <Main type="submit" form={form} busy={busy} disabled={!draft.trim() || !!nobody}>Continue</Main>
         {finds ? <button type="button" className="rp-wa-link" onClick={onFind}>I don't have one yet</button>
           : <a className="rp-wa-link" href={BUY_DOMAIN_URL} target="_blank" rel="noopener noreferrer">I don't have one yet</a>}
       </>}>
       <form id={form} onSubmit={send} noValidate>
         <input className="rp-wa-input" data-autofocus aria-label="Your address" value={draft} inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="yourshop.com"
-          onChange={(e) => { setDraft(e.target.value); setWrong(""); }} />
+          onChange={(e) => { setDraft(e.target.value); setWrong(""); onTyped(); }} />
       </form>
       <p className="rp-wa-hint">{suggestion
-        ? <button type="button" className="rp-wa-link" data-domain-suggestion onClick={() => setDraft(suggestion)}>Did you mean {suggestion}?</button>
-        : "Paste it any way you like. We tidy it up."}</p>
+        ? <button type="button" className="rp-wa-link" data-domain-suggestion onClick={() => { setDraft(suggestion); setWrong(""); onTyped(); }}>Did you mean {suggestion}?</button>
+        : nobody ? "" : "Paste it any way you like. We tidy it up."}</p>
+      {nobody && (
+        <div className="rp-wa-card" role="alert" data-nobody>
+          <Row icon={<Dot tone="apricot"><Search size={20} aria-hidden /></Dot>} title={`Nobody owns ${boughtPartOf(nobody)} yet`} note="Check the spelling. If it's right, you can buy it."
+            end={finds ? <button type="button" className="rp-wa-pill" onClick={() => onBuy(boughtPartOf(nobody))}>Buy it</button> : <a className="rp-wa-pill" href={BUY_DOMAIN_URL} target="_blank" rel="noopener noreferrer">Buy it</a>} />
+          <Row icon={<Dot tone="plain"><Clock size={20} aria-hidden /></Dot>} title="Just bought it?" note="A new name can take a few minutes to show."
+            end={<button type="button" className="rp-wa-pill" disabled={busy} onClick={() => onConnect(nobody, true)}>It's mine</button>} />
+        </div>
+      )}
     </Step>
   );
 }
@@ -318,12 +338,12 @@ function FindPage({ query, setQuery, onOwn, onPick, picture, ...common }: Common
 // ── An address on its way ──
 
 function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLook, onChoose, onByHand, onAllow, ...common }: Common & {
-  name: string; check?: DomainCheck; view: DomainView; busy: boolean; isMain: boolean; takesOver: boolean; onLook: () => void; onChoose: (keep: boolean) => void; onByHand: () => void; onAllow?: () => void;
+  name: string; check?: DomainCheck; view: DomainView; busy: boolean; isMain: boolean; takesOver: boolean; onLook: () => void; onChoose: (keep: boolean) => void; onByHand: () => void; onAllow?: () => void; onOther?: () => void;
 }) {
   const seller = check?.seller || null;
   const guide = check?.guide;
   const www = check?.partner?.name ?? null;
-  const share = guide && <a className="rp-wa-link" href={guideMailto(guide)}>Send this to someone</a>;
+  const share = guide && <Share guide={guide} />;
   const openSeller = guide?.openUrl && seller
     ? <a className="rp-wa-main-btn" href={guide.openUrl} target="_blank" rel="noopener noreferrer" data-open-seller>{sellerIcon(seller)}Open {seller}<ExternalLink size={17} aria-hidden /></a>
     : <Main busy={busy} onClick={onLook}>Look again now</Main>;
@@ -363,8 +383,9 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
         : check!.soldBy ? `You bought it at ${check!.soldBy}, but ${seller || "another company"} looks after it now, so the lines go there. We tick each one off as it arrives.` : "We tick each line off as it arrives."}
       side={<>{picture(name, { soon: true, ...(check!.move ? { old: check!.move === "prepare" ? "Stays open" : "Open until you switch" } : {}) })}<Notes move={check!.move} /></>}
       foot={<>{openSeller}{share}</>}>
-      <Lines lines={guide.lines} />
-      <details className="rp-wa-how"><summary>{seller ? `Where to find this at ${seller}` : "Where to find this"}</summary><ol>{guide.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
+      {guide.path && <p className="rp-wa-path" aria-label={`Where to go at ${seller}: ${guide.path.join(", then ")}`}>{guide.path.map((p, i) => <span key={i} aria-hidden="true">{p}{i < guide.path!.length - 1 && <ChevronRight size={16} />}</span>)}</p>}
+      <Lines lines={guide.lines} zone={guide.zone} />
+      <details className="rp-wa-how"><summary>{guide.path ? "Show me step by step" : seller ? `Where to find this at ${seller}` : "Where to find this"}</summary><ol>{guide.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
       {check!.move === "prepare" && <button type="button" className="rp-wa-link" disabled={busy} onClick={() => onChoose(false)}>Switch right away instead</button>}
       <div className="rp-wa-phone"><Notes move={check!.move} /></div>
     </Step>
@@ -376,13 +397,13 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
     if (cloud) return (
       <Step {...common} tone="apricot" title="Turn the orange cloud grey" sub={`At Cloudflare, each line has a small cloud beside it. While it's orange, Cloudflare stands in front of your shop and the padlock can't be added.`}
         side={picture(name, { soon: true })} foot={<>{openSeller}{share}</>}>
-        {!!guide?.lines.length && <Lines lines={guide.lines.filter((l) => l.action === "add" && l.status !== "in")} note="If a line with this name is there already, change it to this. Then press its cloud." />}
+        {!!guide?.lines.length && <Lines lines={guide.lines.filter((l) => l.action === "add" && l.status !== "in")} zone={guide.zone} note="If a line with this name is there already, change it to this. Then press its cloud." />}
       </Step>
     );
     if (old.length) return (
       <Step {...common} tone="apricot" title={old.length === 1 ? "One old line is in the way" : "Some old lines are in the way"} sub={`Some visitors still land on your old website. Take ${old.length === 1 ? "this line" : "these lines"} out and you're done.`}
         side={picture(name, { soon: true, old: "Some visitors see this" })} foot={<>{openSeller}{share}</>}>
-        <Lines lines={old} />
+        <Lines lines={old} zone={guide!.zone} />
         {check.wait && <p className="rp-wa-hint">After that, it can take up to {check.wait} to reach everyone.</p>}
       </Step>
     );
@@ -417,9 +438,15 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
     </Step>
   );
 
+  // The first look failed: it is tried again by itself, but the owner isn't left with "a moment" that never ends.
+  if (!check && common.error) return (
+    <Step {...common} tone="apricot" title="We couldn't look just now" side={picture(name, { soon: true })}
+      foot={<><Main busy={busy} onClick={onLook}>Try again</Main><button type="button" className="rp-wa-link" onClick={common.onClose}>Later</button></>} />
+  );
+
   const securing = check?.state === "securing" || view === "wait";
   return (
-    <Step {...common} title={securing ? "Connected. Adding the padlock now" : `Getting ${name} ready`} sub={securing ? "Usually a few hours, a day at most. You can close this. We'll email you." : "This takes a moment."}
+    <Step {...common} title={securing ? "Connected. Adding the padlock now" : `Getting ${name} ready`} sub={securing ? check?.slow ? "This one is taking longer than usual. It normally finishes by itself, and there's nothing for you to do. We'll email you." : "Usually a few hours, a day at most. You can close this. We'll email you." : "This takes a moment."}
       side={picture(name, { soon: true })} foot={<><Main onClick={common.onClose}>Done</Main><span className="rp-wa-note">Your free address works meanwhile.</span></>}>
       <ol className="rp-wa-track">
         <li><Dot tone={securing ? "mint" : "sky"}>{securing ? <Check size={20} aria-hidden /> : <Clock size={20} aria-hidden />}</Dot><span><b>{securing ? "Connected" : "Connecting"}</b><small>{www ? `${name} and www point to your shop.` : `${name} points to your shop.`}</small></span></li>
@@ -427,6 +454,20 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
         <li><Dot tone="plain"><Store size={20} aria-hidden /></Dot><span><b>Open for visitors</b><small>{takesOver ? "It becomes your main address by itself." : "It brings people to your shop too."}</small></span></li>
       </ol>
     </Step>
+  );
+}
+
+/** The lines for whoever looks after the address: by email, or copied into any chat. */
+function Share({ guide }: { guide: DomainGuide }) {
+  const [open, setOpen] = useState(false);
+  const first = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { if (open) first.current?.focus(); }, [open]);
+  if (!open) return <button type="button" className="rp-wa-link" onClick={() => setOpen(true)}>Send this to someone</button>;
+  return (
+    <span className="rp-wa-send">
+      <a ref={first} className="rp-wa-link" href={guideMailto(guide)}>Email it</a>
+      <button type="button" className="rp-wa-link" onClick={() => copyText(guide.message.body, "Message")}>Copy it</button>
+    </span>
   );
 }
 
@@ -440,7 +481,7 @@ const Notes = ({ move }: { move?: DomainCheck["move"] }) => (
 );
 
 /** The lines to add or take out, each ticked as it shows. The first one still to do is open. */
-function Lines({ lines, note }: { lines: GuideLine[]; note?: string }) {
+function Lines({ lines, zone, note }: { lines: GuideLine[]; zone: string; note?: string }) {
   const todo = lines.findIndex((l) => l.status !== "in");
   const [open, setOpen] = useState<number | null>(null);
   const at = open ?? todo;
@@ -448,25 +489,27 @@ function Lines({ lines, note }: { lines: GuideLine[]; note?: string }) {
     <div className="rp-wa-card" data-lines>
       {lines.map((line, i) => {
         const done = line.status === "in";
-        const title = lineTitle(line);
+        const title = lineTitle(line), slip = slipNote(line, zone), boxes = line.boxes;
+        const nameBox = boxes?.name ?? "Name", valueBox = boxes?.value ?? "Value";
         return (
           <div key={`${line.action}-${line.kind}-${line.name}-${line.value}`} data-guide-line data-open={at === i || undefined}>
             <button type="button" className="rp-wa-row" aria-expanded={at === i} onClick={() => setOpen(at === i ? -1 : i)}>
               <Dot tone={done ? "mint" : line.action === "remove" ? "apricot" : "plain"}>{done ? <Check size={20} /> : line.action === "remove" ? <Minus size={20} /> : i + 1}</Dot>
-              <span className="rp-wa-row-words"><b>{title}</b><small>{done ? "We can see it." : line.action === "remove" ? "Delete this line." : note ?? "Copy this into a new line."}</small></span>
-              <span className="rp-wa-status" data-tone={done ? "mint" : line.status === "in_the_way" ? "apricot" : "plain"}>{done ? "Found" : line.status === "in_the_way" ? "Still there" : line.status ? "Not yet" : "Checking"}</span>
+              <span className="rp-wa-row-words"><b>{title}</b><small>{done ? "We can see it." : line.action === "remove" ? "Delete this line." : slip ?? note ?? "Copy this into a new line."}</small></span>
+              <span className="rp-wa-status" data-tone={done ? "mint" : slip || line.status === "in_the_way" ? "apricot" : "plain"}>{done ? "Found" : slip ? "Nearly" : line.status === "in_the_way" ? "Still there" : line.status ? "Not yet" : "Checking"}</span>
             </button>
-            {at === i && <Cells copy={line.action === "add"} cells={[...(line.pick ? [["Type", line.pick]] : []), ["Name", line.name], ["Value", line.value], ...(line.priority !== undefined ? [["Priority", String(line.priority)]] : [])] as [string, string][]} />}
+            {at === i && <Cells copy={line.action === "add"} cells={[...(line.pick ? [["Type", boxes?.type ?? line.pick]] : []), [nameBox, boxes?.empty ? "" : line.name], ...(line.priority !== undefined ? [["Priority", String(line.priority)]] : []), [valueBox, line.value]] as [string, string][]} />}
           </div>
         );
       })}
     </div>
   );
 }
+/** One line as the seller's own form shows it: a box each, named as theirs are. An empty one is left empty. */
 function Cells({ cells, copy = true }: { cells: [string, string][]; copy?: boolean }) {
   return (
     <dl className="rp-wa-cells">
-      {cells.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd>{copy && k !== "Type" && k !== "Tag" && <button type="button" className="rp-wa-link" aria-label={`Copy ${k.toLowerCase()}`} onClick={() => copyText(v, k)}>Copy</button>}</div>)}
+      {cells.map(([k, v]) => <div key={k} data-box={k === cells.at(-1)![0] && !cells.some(([c]) => c === "Tag") ? "wide" : undefined}><dt>{k}</dt><dd data-empty={!v || undefined}>{v || "Leave empty"}</dd>{copy && v && k !== "Type" && k !== "Tag" && <button type="button" className="rp-wa-link" aria-label={`Copy ${k.toLowerCase()}`} onClick={() => copyText(v, k)}>Copy</button>}</div>)}
     </dl>
   );
 }
