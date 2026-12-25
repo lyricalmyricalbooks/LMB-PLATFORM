@@ -186,6 +186,9 @@ ${GRID_ARRANGE_SOURCE}
 ${PHOTO_TOOLS_SOURCE}
 ${TEXT_TOOLS_SOURCE}
   function norm(t){return String(t||'').replace(/\s+/g,' ').trim().toLowerCase();}
+  // The shop has thousands of wordings: each is tidied once, not again for every word the pointer passes over.
+  var tidy=new WeakMap();
+  function reads(item,words){var own=tidy.get(item);if(own===undefined){own=norm(item.text);tidy.set(item,own);}return own===words;}
   // Resolve only schema-backed fields. Plain text never flattens a formatted field or a composite label.
   // A tap that lands between the parts of a two-part heading (the gap above an accent line) picks the nearest part.
   function textAtPoint(e){var t=resolveTextTarget(e.target);if(t)return t;var n=e.target;
@@ -205,7 +208,7 @@ ${TEXT_TOOLS_SOURCE}
       if(field)return null;
       for(var m=node,depth=0;m&&m!==section&&depth<4;m=m.parentElement,depth++){
         if(m.querySelector&&m.querySelector('a,button,input,svg'))continue;
-        var hits=editMap.filter(function(x){return x.sectionId===sid(section)&&x.blockId===blockId&&x.editable&&x.text&&norm(x.text)===norm(m.textContent);});
+        var said=norm(m.textContent),hits=editMap.filter(function(x){return x.sectionId===sid(section)&&x.blockId===blockId&&x.editable&&x.text&&reads(x,said);});
         if(hits.length===1)return Object.assign({},hits[0],{node:m,kind:'section'});
       }
       return null;
@@ -213,7 +216,7 @@ ${TEXT_TOOLS_SOURCE}
     for(var n=node,level=0;n&&n!==document.body&&level<4;n=n.parentElement,level++){
       if(!n.textContent||n.querySelector&&n.querySelector('a,button,input,svg'))continue;
       var region=closest(n,TGT),targets=region&&(region.getAttribute('data-studio-target')||''),group=targets&&targets.split('|').find(function(t){return t.indexOf('copy:')===0;});
-      var candidates=copyMap.filter(function(c){return c.editable&&c.text&&norm(c.text)===norm(n.textContent)&&(!group||c.group===group.slice(5));});
+      var words=norm(n.textContent),candidates=copyMap.filter(function(c){return c.editable&&c.text&&reads(c,words)&&(!group||c.group===group.slice(5));});
       if(candidates.length===1)return Object.assign({},candidates[0],{node:n,kind:'copy'});
     }
     return null;

@@ -8,7 +8,7 @@ import { starterTheme } from "./websiteChoice";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 // The shop's private copy, in memory: choosing, recolouring and publishing all write here.
-const store = vi.hoisted(() => ({ draft: null as any, savedThemes: [] as any[], published: [] as any[], fail: false }));
+const store = vi.hoisted(() => ({ draft: null as any, savedThemes: [] as any[], published: [] as any[], early: [] as string[], fail: false }));
 const applied = vi.hoisted(() => ({ calls: [] as any[] }));
 vi.mock("./api", () => ({
   adminApi: {
@@ -18,7 +18,9 @@ vi.mock("./api", () => ({
     getFirstWeek: () => Promise.resolve({ sells: "other" }),
   },
 }));
+vi.mock("./studio/fetchDesigner", () => ({ fetchDesignerSoon: () => { store.early.push("code"); } }));
 vi.mock("./themeStore", () => ({
+  openWorkspaceSoon: () => { store.early.push("draft"); },
   openWorkspace: async () => { if (store.fail) throw new Error("offline"); return { rev: 1, draft: store.draft, savedThemes: store.savedThemes }; },
   publishDesign: async (_ws: any, design: any) => { store.published.push(design); store.draft = design; return 2; },
 }));
@@ -31,7 +33,7 @@ vi.mock("./RedirectsCard", () => ({ RedirectsCard: () => h("div", { "data-testid
 
 const gallery = (style?: string) => ({ themeBase: { id: "starter-gallery", name: "Gallery", ...(style ? { style } : {}) }, tokens: { bg: "#ffffff" } });
 let root: Root | null = null;
-beforeEach(() => { store.draft = gallery("stone"); store.savedThemes = []; store.published = []; store.fail = false; applied.calls = []; });
+beforeEach(() => { store.draft = gallery("stone"); store.savedThemes = []; store.published = []; store.early = []; store.fail = false; applied.calls = []; });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 const flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
 const mount = async (design: any = gallery("stone")) => {
@@ -56,6 +58,13 @@ describe("Online store", () => {
     expect(onOpenStudio).toHaveBeenCalled();
     // Its own website isn't offered again.
     expect(document.querySelector("[data-starter-card='starter-gallery']")).toBeNull();
+  });
+
+  it("fetches the designer and the draft as soon as the button is reached", async () => {
+    await mount();
+    expect(store.early).toEqual([]);
+    await act(async () => { button("Open designer").focus(); });
+    expect(store.early).toEqual(["code", "draft"]);
   });
 
   it("a card's colour goes with it to the website's page, and Use this website makes a draft without leaving", async () => {
