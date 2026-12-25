@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Clock, Link2, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
-import { Bars, Board, BoardTile, FilterTabs, Meter, RankBars, TileList, TileRow, RowPic } from "./riso/board";
+import { BigFigure, Bars, Board, BoardTile, FilterTabs, Meter, RankBars, TileList, TileRow, RowPic } from "./riso/board";
 import { DiscountStory } from "./DiscountStory";
 import { averageWithout, discountNudges, discountResults, discountWeeks } from "./discountResults";
 import { getOrdersCached } from "./ordersCache";
@@ -554,7 +554,7 @@ export function Discounts() {
         {weeks && best.length > 0 && (
           <Board label="What your discounts bring in">
             <BoardTile title="Sales with a discount" tone="mint" aside="Last 12 weeks">
-              <p className="rp-btile-big">{wholeMoney(weeks.revenue)}</p>
+              <BigFigure text={wholeMoney(weeks.revenue)} />
               <p className="rp-btile-line">{weeks.orders} {weeks.orders === 1 ? "order" : "orders"}, {wholeMoney(weeks.given)} taken off</p>
               <Bars bars={weeks.bars} label="Sales with a discount each week" ends />
             </BoardTile>

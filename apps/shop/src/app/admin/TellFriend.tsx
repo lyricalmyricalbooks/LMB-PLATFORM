@@ -104,7 +104,7 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
               <span data-tone="mint"><Gift /><b>{reward}</b><i>for the sharer</i></span>
             </div>
           )}>
-            <p className="rp-btile-big" data-size="name">Give {saving1}, get {reward}</p>
+            <p className="rp-btile-big" data-size="name">Give {saving1.replace(/ /g, "\u00a0")}, get{"\u00a0"}{reward}</p>
             <p className="rp-btile-line">You pay nothing until a friend buys.</p>
             <div className="rp-btile-foot tf-switch"><FormToggle label="Let customers share a link" checked={draft.on} onChange={(on) => setDraft({ ...draft, on })} /></div>
           </BoardTile>

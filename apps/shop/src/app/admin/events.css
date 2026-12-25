@@ -4,6 +4,7 @@
 .rp .evt-next { position: relative; min-height: 176px; }
 .rp .evt-next:has(.evt-next-photo:not([hidden])) { padding-right: calc(42% + 20px); }
 .rp .evt-next:has(.evt-next-ring) { padding-right: 172px; }
+.rp .evt-next .bkg-next-when span { margin-left: 0; }
 .rp .evt-next-photo { position: absolute; inset: 10px 10px 10px auto; width: 40%; height: calc(100% - 20px); border-radius: 14px; object-fit: cover; }
 .rp .evt-next-photo[hidden], .rp .evt-photo[hidden] { display: none; }
 .rp .evt-next-ring { position: absolute; top: 50%; right: 24px; width: 124px; transform: translateY(-50%); }

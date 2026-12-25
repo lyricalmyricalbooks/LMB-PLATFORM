@@ -116,6 +116,9 @@ export function Bars({ bars, label, tone = "soft", ends }: { bars: Bar[]; label:
   );
 }
 
+/** A tile's big amount. It gets smaller as it gets longer, so CA$12,525.80 stays on one line in a narrow tile. */
+export const BigFigure = ({ text }: { text: string }) => <p className="rp-btile-big" data-size="figure" style={{ "--chars": text.length } as CSSProperties}>{text}</p>;
+
 /** Ranked bars that lie down: a name, its amount and a bar in proportion to the biggest. */
 export function RankBars({ rows, label }: { rows: Array<{ key: string; name: string; value: number; text: string; tone?: BoardTone }>; label: string }) {
   const max = Math.max(...rows.map((r) => r.value), 0) || 1;

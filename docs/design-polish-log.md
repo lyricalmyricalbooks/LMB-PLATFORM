@@ -484,3 +484,29 @@ Sales tax, Google, Your data, Close shop. Tax & Bookkeeping, order pages and Stu
 - Emails: the sample email is headed "Your Press" in a shop with another name (in the preview pages).
 - Invoices and Quotes: "not a stockist" repeats on most rows. Count's three shares can add up to 101%.
 - Your shop: YouTube and Mastodon each sit alone on a row.
+
+## 25 December 2026 (desktop only, about 50 shop admin pages)
+
+**Screens reviewed** (1440, and 1280 for the changed ones): the newest pages (Ads, Channels and each channel's page, Launches, Points,
+Trade accounts, Filters, Prices by country, Languages, Repeat deliveries, Analytics reports and notes, Customer accounts, Checkout
+questions, Alerts), the rest of Marketing, Ways to sell, Customers, Count, Collections, Team, Security, Help.
+
+**Fixed** (one PR)
+- Big amounts broke in the middle of the number ("CA$1,525.8 / 0" on Channels). `BigFigure` (riso/board) shrinks an amount to
+  what its tile fits; every tile whose headline is one amount uses it.
+- Marketing with Ads is ten tabs, and Channels dropped to a second row. Ten stay on one row from 1280 up.
+- Events: the next date split as "Sun, Jan / 3". Tell a friend left "$5" alone on a line, Points left "off".
+- Settings menu: "Checkout questions" wrapped inside its pill.
+- Analytics › Notes: the cards' figures sat at different heights.
+- Ads and channel pages: the first week's label was not under its bar. Ads: the sold column lines up with longer amounts.
+- Channels and marketplace pages: "CA$151" beside "CA$611.80"; amounts in a list all show cents.
+- Points and Languages: the search boxes match the other lists. Members: a plan's Edit and Copy no longer touch.
+- Launches: "in 22 days" starts with a capital like the line below it. Repeat deliveries: shorter "Card refused" line.
+- Error messages no longer say their title twice.
+
+**Noticed, left for later**
+- Tax & Bookkeeping: Reports drops to a second row of tabs at 1280.
+- "Change" is drawn three ways on Trade accounts and Points; Bring people back has a mint switch where Search has a black one.
+- Events: "Money taken" cuts event names short ("Autumn l…").
+- Filters: a shade it doesn't know shows as white. Analytics › Notes: a note's name covers the line.
+- Tell a friend: "$5" on the pictures, "CA$" elsewhere.

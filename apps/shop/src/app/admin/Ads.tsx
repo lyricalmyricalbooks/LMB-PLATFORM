@@ -14,7 +14,7 @@ import { getOrdersCached } from "./ordersCache";
 import { addDays } from "./overview/overviewInsights";
 import { plainError } from "./plainError";
 import { productPhoto as photoOf } from "./productPhoto";
-import { Bars, Board, BoardTile, FilterTabs, ListCard, Meter, Photo, PhotoStack } from "./riso/board";
+import { BigFigure, Bars, Board, BoardTile, FilterTabs, ListCard, Meter, Photo, PhotoStack } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { Dialog, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, TextField, useConfirm } from "./riso/components";
 import { useShopWords } from "./shopWords";
@@ -121,7 +121,7 @@ export function Ads({ making, closed = false, onMaking, onChannels, shopName, se
           <Board label="At a glance">
             <BoardTile title="Sold from ads" aside="Last 4 weeks" tone="mint" media={best && shots(best.ad).some((p) => p.src) ? shots(best.ad).filter((p) => p.src).slice(0, 3).map((p, i) => <Photo key={i} {...p} />) : undefined}>
               {known ? <>
-                <p className="rp-btile-big">{adMoney(board.sold)}</p>
+                <BigFigure text={adMoney(board.sold)} />
                 <p className="rp-btile-line">{back || `From ${board.orders.toLocaleString("en-CA")} ${board.orders === 1 ? "order" : "orders"}.`}</p>
                 <p className="ad-small">Counts shoppers who say yes to cookies.</p>
               </> : <>
@@ -131,8 +131,8 @@ export function Ads({ making, closed = false, onMaking, onChannels, shopName, se
             </BoardTile>
             <BoardTile title="Spent" aside="Last 4 weeks" chart="apricot" phone>
               {board.currency ? <>
-                <p className="rp-btile-big">{adMoney(board.spent, board.currency)}</p>
-                {board.spent > 0 ? <Bars ends label="Spent each week" bars={board.bars} /> : <p className="rp-btile-note">Each company charges your card itself, and says here what it charged.</p>}
+                <BigFigure text={adMoney(board.spent, board.currency)} />
+                {board.spent > 0 ? <Bars label="Spent each week" bars={board.bars} /> : <p className="rp-btile-note">Each company charges your card itself, and says here what it charged.</p>}
               </> : <><p className="rp-btile-big" data-size="words">In more than one currency</p><p className="rp-btile-note">Each ad below shows what it spent.</p></>}
             </BoardTile>
           </Board>

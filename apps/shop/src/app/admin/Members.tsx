@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { BadgeCheck, Check, Copy, ExternalLink, Package, Pencil, Plus, RefreshCw, Send, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, PageBadge, ActionMenu } from "./riso/components";
-import { Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
+import { BigFigure, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { membersAdmin, type AdminMember, type MembersList } from "./membersApi";
 import { addressText, blankPlanForm, copyPlan, everyText, ordinal, nextText, planFormOf, planGets, stateBadge, type PlanForm } from "./membersView";
@@ -106,7 +106,7 @@ export function Members() {
 
       <Board label="At a glance">
         <BoardTile title="Comes in each month" tone="mint" aside="Yearly plans counted as a twelfth">
-          <p className="rp-btile-big">{money(totals.monthlyMinor)}</p>
+          <BigFigure text={money(totals.monthlyMinor)} />
           {soon.length > 0 ? <TileList label="Next payments">{soon.map((m) => <TileRow key={m.id} media={<Initials name={m.name || m.email} plain />} name={m.name || m.email} note={nextText(m)} />)}</TileList>
             : <p className="rp-btile-note">The next payments show here once people join.</p>}
         </BoardTile>

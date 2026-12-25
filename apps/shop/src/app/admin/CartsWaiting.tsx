@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { MONEY_SIGN } from "./moneySign";
 import { usePhotoFinder } from "./productPhotos";
-import { Board, BoardTile, Photo, PhotoStack } from "./riso/board";
+import { BigFigure, Board, BoardTile, Photo, PhotoStack } from "./riso/board";
 import { Drawer, SecondaryButton } from "./riso/components";
 import "./bringBack.css";
 
@@ -42,13 +42,13 @@ export function CartsWaiting({ waiting, won, now = Date.now() }: { waiting: Wait
       <Board label="Carts" wide>
         <BoardTile title="Left in carts this week" tone="lilac" className="bb-waiting" media={waiting.length ? waiting.flatMap(pics).filter((p) => p.src).slice(0, 2).map((p, i) => <Photo key={i} {...p} />) : undefined}>
           {waiting.length ? (<>
-            <p className="rp-btile-big">{money(total)}</p>
+            <BigFigure text={money(total)} />
             <p className="rp-btile-line">{waiting.length} {waiting.length === 1 ? "person" : "people"}. {soon ? `${cartNext(soon, now)}.` : "No reminders are due."}</p>
             <div className="rp-btile-foot"><SecondaryButton onClick={() => setOpen(true)}>See what they left</SecondaryButton></div>
           </>) : <p className="rp-btile-line">Nobody has left a full cart this week.</p>}
         </BoardTile>
         <BoardTile title="Brought back" aside="Last 90 days" tone="mint" phone>
-          <p className="rp-btile-big">{won.soldMinor ? money(won.soldMinor) : won.orders}</p>
+          <BigFigure text={won.soldMinor ? money(won.soldMinor) : `${won.orders}`} />
           <p className="rp-btile-note">{won.soldMinor ? `${won.orders} ${won.orders === 1 ? "order" : "orders"} soon after a reminder` : won.orders ? `${won.orders === 1 ? "order" : "orders"} soon after a reminder` : "Orders that follow a reminder count here."}</p>
         </BoardTile>
       </Board>

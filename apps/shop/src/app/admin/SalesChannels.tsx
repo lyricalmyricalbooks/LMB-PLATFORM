@@ -21,11 +21,11 @@ import { PLACES, addedPlaces, checkPlace, listedProducts, placeById, type AddedP
 import { usePhotoSides } from "./channels/usePhotoSides";
 import { copyText } from "./clipboard";
 import { useGoogleConnect } from "./googleConnect";
-import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { getOrdersCached } from "./ordersCache";
 import { priceInfo } from "./catalogList";
 import { plainError } from "./plainError";
-import { Board, BoardTile, Meter, PhotoStack } from "./riso/board";
+import { BigFigure, Board, BoardTile, Meter, PhotoStack } from "./riso/board";
 import { ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { connectOutcome, socialError, type NetworkStatus, type SocialNetwork, type SocialStatus } from "./socialChannels";
 import { useShopWords } from "./shopWords";
@@ -214,14 +214,14 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
         <BoardTile title="Sold from other places" aside="Last 4 weeks" tone="mint" className="ch-sold" media={topSold.length ? (
           <ul className="ch-rank">{topSold.map((r) => (
             <li key={r.place.id}><PlaceLogo id={r.place.logos[0]} /><span>
-              <span><b>{r.place.name}</b><em>{r.sold ? money(r.sold) : plural(r.visits, "visit", "visits")}</em></span>
-              <Meter value={r.sold} of={most} label={`${r.place.name}: ${money(r.sold)}`} /></span></li>))}</ul>
+              <span><b>{r.place.name}</b><em>{r.sold ? `${MONEY_SIGN}${amountText(r.sold)}` : plural(r.visits, "visit", "visits")}</em></span>
+              <Meter value={r.sold} of={most} label={`${r.place.name}: ${MONEY_SIGN}${amountText(r.sold)}`} /></span></li>))}</ul>
         ) : <ul className="ch-logos" aria-hidden="true">{PLACES.flatMap((p) => p.logos.slice(0, 2)).slice(0, 9).map((id) => <li key={id}><BrandLogo id={id} size="lg" /></li>)}</ul>}>
           {sales === "failed" ? <>
             <p className="rp-btile-big" data-size="words">Your sales couldn't be read</p>
             <div className="rp-btile-foot"><SecondaryButton onClick={loadSales}>Try again</SecondaryButton></div>
           </> : !sold ? <p className="rp-btile-big">…</p> : sold.orders ? <>
-            <p className="rp-btile-big">{money(sold.sold)}</p>
+            <BigFigure text={money(sold.sold)} />
             <p className="rp-btile-line">{plural(sold.orders, "order", "orders")} from there.</p>
           </> : <>
             <p className="rp-btile-big" data-size="words">Nothing sold from other places yet</p>

@@ -8,7 +8,7 @@
 .rp .pp-path { grid-column: span 2; display: grid; align-content: space-between; gap: 34px; padding: 26px; border-radius: 28px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp .pp-path header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .rp .pp-path header .rp-btn { flex: none; background: var(--rp-surface); color: var(--rp-text); }
-.rp .pp-path h2 { font-size: 40px; line-height: 1.05; letter-spacing: -.05em; }
+.rp .pp-path h2 { font-size: 40px; line-height: 1.05; letter-spacing: -.05em; text-wrap: balance; }
 .rp .pp-path ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rp .pp-path li { position: relative; padding-right: 22px; font: 400 15px/1.4 var(--rp-font-body); }
 .rp .pp-path li::before { content: ""; position: absolute; left: 64px; right: 0; top: 31px; height: 3px; background: color-mix(in srgb, currentColor 30%, transparent); }

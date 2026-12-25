@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 import { FileText } from "lucide-react";
 import { usePhotoFinder } from "../productPhotos";
-import { Bars, Board, BoardTile, Photo, RowBar } from "../riso/board";
+import { BigFigure, Bars, Board, BoardTile, Photo, RowBar } from "../riso/board";
 import { EmptyState, ErrorState, GhostButton, LoadingState, StatusBadge } from "../riso/components";
 import { getOrdersCached, invalidateOrders } from "../ordersCache";
 import type { NativePageProps } from "./nativePages";
@@ -32,7 +32,7 @@ export function PaymentsView({ orders, records, onOpen, now = Date.now() }: { or
     <div className="rp-sr">
       <Board stack label="Card money">
         <BoardTile title="Paid into your bank" aside="Last 30 days" tone="mint">
-          <p className="rp-btile-big">{money(m.paidOut30Cents)}</p>
+          <BigFigure text={money(m.paidOut30Cents)} />
           <p className="rp-btile-note">{plural(m.paidOut30Count, "payout", "payouts")}</p>
           {sent.length > 1 && <Bars tone="ink" ends label="Your latest payouts" bars={sent.map((p, i) => ({ key: p.payoutId, value: Math.max(0, p.netCents), strong: i === top, tip: `${day(p.date)}: ${money(p.netCents)}`, axis: i === 0 || i === sent.length - 1 ? day(p.date) : undefined }))} />}
         </BoardTile>

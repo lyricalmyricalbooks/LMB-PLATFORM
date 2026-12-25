@@ -103,7 +103,7 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
         <BoardTile title={`Visits from ${place.name}`} aside="Last 4 weeks" chart="sky" phone>
           {sales === "failed" ? <><p className="rp-btile-big" data-size="words">Couldn't be read</p><div className="rp-btile-foot"><SecondaryButton onClick={onSalesRetry}>Try again</SecondaryButton></div></> : <>
             <p className="rp-btile-big">{row ? row.visits.toLocaleString("en-CA") : "…"}</p>
-            {row && row.visits > 0 ? <Bars ends label="Visits each week" bars={row.bars} /> : <p className="rp-btile-note">People who come from {place.name} count here.</p>}
+            {row && row.visits > 0 ? <Bars label="Visits each week" bars={row.bars} /> : <p className="rp-btile-note">People who come from {place.name} count here.</p>}
           </>}
         </BoardTile>
       </Board>

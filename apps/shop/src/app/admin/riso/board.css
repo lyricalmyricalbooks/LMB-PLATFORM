@@ -31,10 +31,13 @@
 .rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="name"][data-long] { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.12; }
 /* An amount of money, always clear of the tile's edge however long it is. */
-.rp-btile-body:has(> .rp-btile-big[data-size="money"]) { container-type: inline-size; }
+.rp-btile-body:has(> .rp-btile-big:is([data-size="money"], [data-size="figure"])) { container-type: inline-size; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 12.4cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
+/* As long as it needs (BigFigure): the usual size, or what fits the tile on one line. */
+.rp:not(.studio-editor) .rp-btile-big[data-size="figure"] { font-size: clamp(18px, calc(165cqi / var(--chars)), clamp(36px, 4vw, 52px)); white-space: nowrap; overflow-wrap: normal; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="words"] { max-width: 20ch; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.14; letter-spacing: -0.03em; }
 .rp-btile-big small { font-size: 0.4em; font-weight: 500; letter-spacing: -0.02em; }
+.rp-btile-big:is([data-size="name"], [data-size="words"]) { text-wrap: balance; }
 .rp-btile :is(.rp-btile-line, .rp-btile-note) { text-wrap: pretty; }
 .rp-btile-line { margin-top: 8px !important; font-size: 15px; line-height: 1.4; }
 .rp-btile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 18px; }
@@ -109,9 +112,9 @@
 .rp-bars li[data-near="start"] .rp-bars-plot b { left: 0; transform: none; }
 .rp-bars li[data-near="end"] .rp-bars-plot b { left: auto; right: 0; transform: none; }
 .rp-bars[data-ends] .rp-bars-axis { overflow: visible; }
-.rp-bars[data-ends] li:first-child .rp-bars-axis { text-align: left; }
-.rp-bars[data-ends] li:last-child .rp-bars-axis { display: flex; justify-content: flex-end; }
-.rp-bars-axis { padding-top: 8px; font-size: 12.5px; line-height: 1.2; text-align: center; white-space: nowrap; color: var(--rp-text-muted); }
+.rp-bars[data-ends] li:first-child .rp-bars-axis { justify-content: flex-start; }
+.rp-bars[data-ends] li:last-child .rp-bars-axis { justify-content: flex-end; }
+.rp-bars-axis { display: flex; justify-content: center; padding-top: 8px; font-size: 12.5px; line-height: 1.2; text-align: center; white-space: nowrap; color: var(--rp-text-muted); }
 .rp-bars li[data-strong] .rp-bars-axis { font-weight: 600; color: var(--rp-text); }
 .rp-bars li:is([data-strong], :hover) .rp-bars-plot i { background: var(--rp-chart); }
 .rp-bars[data-tone="ink"] .rp-bars-plot i { background: color-mix(in srgb, var(--rp-chart) 62%, transparent); }
@@ -144,7 +147,7 @@
 .rp-listcard-head > .rp-ftabs { flex: none; max-width: 100%; }
 .rp-listcard-head > .rp-search { flex: 1 1 150px; min-width: 150px; max-width: 280px; margin-left: auto; }
 .rp-listcard-head > .rp-search:first-child { flex: 1 1 auto; max-width: none; margin-left: 0; }
-.rp:not(.studio-editor) .rp-listcard-head .rp-search .rp-input { min-height: 38px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface-2); }
+.rp:not(.studio-editor) :is(.rp-listcard-head, .pp-list, .lw-list) .rp-search .rp-input { min-height: 38px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]) { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]):hover:not(:disabled) { background: var(--rp-surface-inset); }
 /* On the white card a plain button would lose its edge. */

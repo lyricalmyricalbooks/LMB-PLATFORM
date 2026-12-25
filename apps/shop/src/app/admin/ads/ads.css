@@ -7,7 +7,7 @@
 .rp .ad-small { margin: 10px 0 0; font: 400 13px/1.4 var(--rp-font-body); opacity: .8; }
 
 .rp .ad-list { margin: 0; padding: 4px 22px 8px; list-style: none; }
-.rp .ad-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) 116px 200px 84px 116px auto; align-items: center; gap: 18px; padding: 15px 0; }
+.rp .ad-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) 116px 200px 96px 116px auto; align-items: center; gap: 18px; padding: 15px 0; }
 .rp .ad-list[data-no-sales] li { grid-template-columns: auto minmax(0, 1fr) 116px 200px 116px auto; }
 .rp .ad-list li + li { border-top: 1px solid var(--rp-divider); }
 .rp .ad-list .rp-btn-secondary { justify-self: end; border-color: transparent; background: var(--rp-surface-2); }
