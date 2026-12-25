@@ -53,7 +53,7 @@ export function Giving() {
       <PageActions>
         <MoreMenu actions={[
           { label: "View Support page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/support", "_blank", "noopener"); } },
-          { label: `Blocked tries (${blocked.total})`, icon: <ShieldCheck size={16} aria-hidden />, onSelect: () => setShowGuard(true) },
+          { label: "Blocked tries", hint: String(blocked.total), icon: <ShieldCheck size={16} aria-hidden />, onSelect: () => setShowGuard(true) },
         ]} />
         <PrimaryButton icon={<Settings2 size={16} aria-hidden />} onClick={() => setEditing(true)}>Amounts & choices</PrimaryButton>
       </PageActions>

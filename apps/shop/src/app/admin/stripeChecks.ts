@@ -22,20 +22,20 @@ export function describeKeyReport(report: KeyReport): Check[] {
     const active = mode === report.activeMode;
     const name = `${label(mode)}${active ? " (in use)" : ""}`;
     if (r.source === "none") {
-      out.push({ tone: active ? "danger" : "neutral", text: `${name}: no secret key — ${active ? "checkout can't take payments" : "not set up"}.` });
+      out.push({ tone: active ? "danger" : "neutral", text: `${name}: no Secret key — ${active ? "checkout can't take payments" : "not set up"}.` });
     } else if (r.ok === false) {
-      out.push({ tone: active ? "danger" : "warning", text: `${name}: Stripe rejected the secret key — ${r.error || "check it in the Stripe dashboard"}.` });
+      out.push({ tone: active ? "danger" : "warning", text: `${name}: Stripe rejected the Secret key — ${r.error || "check it in the Stripe dashboard"}.` });
     } else if (r.keyMode && r.keyMode !== mode) {
-      out.push({ tone: active ? "danger" : "warning", text: `${name}: the secret key is a ${r.keyMode} key. Put an sk_${mode}_… key here.` });
+      out.push({ tone: active ? "danger" : "warning", text: `${name}: the Secret key is a ${r.keyMode} key. Put an sk_${mode}_… key here.` });
     } else {
       const who = r.accountName || r.accountId;
-      out.push({ tone: "success", text: `${name}: secret key works${who ? ` (account ${who})` : ""}${r.source === "functions" ? " — from Firebase Functions" : ""}.` });
+      out.push({ tone: "success", text: `${name}: Secret key works${who ? ` (account ${who})` : ""}${r.source === "functions" ? " — set up on the server" : ""}.` });
       if (r.chargesEnabled === false && mode === "live") out.push({ tone: "danger", text: "Live: Stripe hasn't enabled charges on this account yet — finish activation in the Stripe dashboard." });
     }
     if (r.source !== "none" || active) {
-      if (r.publishableKeyMode === "missing") out.push({ tone: active ? "danger" : "neutral", text: `${name}: publishable key is missing.` });
-      else if (r.publishableKeyMode === "invalid") out.push({ tone: active ? "danger" : "warning", text: `${name}: publishable key isn't a Stripe key (pk_${mode}_…).` });
-      else if (r.publishableKeyMode !== mode) out.push({ tone: active ? "danger" : "warning", text: `${name}: publishable key is a ${r.publishableKeyMode} key — it must be pk_${mode}_….` });
+      if (r.publishableKeyMode === "missing") out.push({ tone: active ? "danger" : "neutral", text: `${name}: Publishable key is missing.` });
+      else if (r.publishableKeyMode === "invalid") out.push({ tone: active ? "danger" : "warning", text: `${name}: Publishable key isn't a Stripe key (pk_${mode}_…).` });
+      else if (r.publishableKeyMode !== mode) out.push({ tone: active ? "danger" : "warning", text: `${name}: Publishable key is a ${r.publishableKeyMode} key — it must be pk_${mode}_….` });
     }
   }
   if (report.sameAccount === false) out.push({ tone: "warning", text: "Your live and test keys belong to different Stripe accounts. That's fine only if intended — payments and webhooks are per account." });

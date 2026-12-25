@@ -122,6 +122,7 @@
 .st-policy-tile > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; }
 .st-policy-tile strong { font-size: 38px; font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
 .st-policies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.st-policy:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .st-policy { min-width: 0; border-radius: 20px; background: var(--rp-surface-2); }
 .st-policy[data-open] { grid-column: 1 / -1; }
 .st-policy-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; width: 100%; padding: 18px; border: 0; border-radius: 20px; background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
@@ -166,7 +167,7 @@
 .st-window-wall em { padding: 6px 14px; border-radius: 999px; background: var(--rp-surface); font-size: 12px; font-style: normal; font-weight: 600; }
 
 .st-kept { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.45; }
-.st-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr)); gap: 10px; }
+.st-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 .rp .st-badges .rp-check { min-height: 56px; padding: 8px 16px; border-radius: 16px; background: var(--rp-surface-2); font-weight: 600; }
 .rp .st-badges .rp-check:has(input:checked) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 @media (max-width: 860px) { .st-policies { grid-template-columns: minmax(0, 1fr); } .st-policy:not([data-open]) .st-policy-head { min-height: 0; } }

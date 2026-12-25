@@ -25,7 +25,7 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 const home = (SHOP_COUNTRY === "US" ? "US" : "CA") as "CA" | "US";
 const bookMap = (books: any[]) => Object.fromEntries(books.map((b) => [b.id, b.shippingProfileId || GENERAL]));
-const kindOf = (b: any) => String(b.format || b.kind || b.type || "item").toLowerCase();
+const kindOf = (b: any) => String(b.format || b.kind || b.type || "item").toLowerCase().replace(/^other$/, "item");
 
 const DESTINATIONS: [string, string][] = [
   ["CA-ON", "Canada"], ["CA-YT", "Canada · Yukon"], ["US-NY", "United States"], ["GB", "United Kingdom"],
@@ -262,10 +262,10 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           ))}
           </div>
           <div className="spw-prices spw-profilefields">
-            <label className="spw-field">Free shipping over ($)
+            <label className="spw-field">Free shipping over ({MONEY_SIGN})
               <input inputMode="decimal" placeholder="Optional" value={profile.freeShippingOver ?? ""} onChange={(e) => patch((p) => ({ ...p, freeShippingOver: e.target.value }))} />
             </label>
-            <label className="spw-field">Packing fee per order ($)
+            <label className="spw-field">Packing fee per order ({MONEY_SIGN})
               <input inputMode="decimal" placeholder="0.00" value={profile.handlingFee ?? ""} onChange={(e) => patch((p) => ({ ...p, handlingFee: e.target.value }))} />
             </label>
             <label className="spw-field">{w("Weight of a book with none set (g)")}
@@ -354,8 +354,8 @@ function ZoneCard({ zone, others, showProblems, onPlaces, onRate, onChange, onDe
       {showProblems && problems.includes("places") && <p className="spw-bad">Pick at least one place for this zone.</p>}
       {flat ? (
         <div className="spw-prices">
-          <label className="spw-field">{w("First book ($)")}<input inputMode="decimal" value={rate.base ?? ""} onChange={(e) => setRate("base", e.target.value)} /></label>
-          <label className="spw-field">{w("Each extra ($)")}<input inputMode="decimal" value={rate.additional ?? ""} onChange={(e) => setRate("additional", e.target.value)} /></label>
+          <label className="spw-field">{w(`First book (${MONEY_SIGN})`)}<input inputMode="decimal" value={rate.base ?? ""} onChange={(e) => setRate("base", e.target.value)} /></label>
+          <label className="spw-field">{w(`Each extra (${MONEY_SIGN})`)}<input inputMode="decimal" value={rate.additional ?? ""} onChange={(e) => setRate("additional", e.target.value)} /></label>
           <label className="spw-field">Days<input value={rate.deliveryDays ?? ""} placeholder="3–5" onChange={(e) => setRate("deliveryDays", e.target.value)} /></label>
         </div>
       ) : (
@@ -455,7 +455,7 @@ function NewProfileWizard({ open, onClose, profiles, books, assign, onCreate }: 
             <div key={p.key} className="spw-wizcard">
               <h3>{p.zone}</h3>
               <div className="spw-prices">
-                {([["first", w("First book ($)")], ["extra", w("Each extra book ($)")], ["days", "Delivery days"]] as const).map(([k, label]) => (
+                {([["first", w(`First book (${MONEY_SIGN})`)], ["extra", w(`Each extra book (${MONEY_SIGN})`)], ["days", "Delivery days"]] as const).map(([k, label]) => (
                   <label key={k} className="spw-field">{label}<input inputMode={k === "days" ? undefined : "decimal"} placeholder={k === "days" ? "e.g. 3–5" : undefined} value={p[k]} onChange={(e) => setPrices((all) => all.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></label>
                 ))}
               </div>

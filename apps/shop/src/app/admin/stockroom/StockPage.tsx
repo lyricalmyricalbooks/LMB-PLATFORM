@@ -110,7 +110,7 @@ export function StockDetail({ item, onBack, places, edit, onReorder, onCountStoc
       </Board>
       <p className="rp-stock-note">{item.threshold > 0 ? `Marked as running low at ${count(item.threshold)} or fewer.` : "No low-stock level set for this item."}{item.authorHeld > 0 ? ` ${count(item.authorHeld)} held by the ${w("author")}, ${count(item.publisherOnHand)} with you.` : ""}</p>
       {item.hasPrintRun && item.unaccounted !== 0 && (
-        <p className="rp-stock-warn" role="status">{count(Math.abs(item.unaccounted))} {unit(w, Math.abs(item.unaccounted))} can't be explained by the records ({item.unaccounted > 0 ? "missing" : "extra"}). The {w("print run")} may have been changed after sales began.</p>
+        <p className="rp-stock-warn" role="status">{count(Math.abs(item.unaccounted))} {unit(w, Math.abs(item.unaccounted))} can't be explained by the records ({item.unaccounted > 0 ? "missing" : "extra"}). The {w("book") === "book" ? "print run" : "number made"} may have been changed after sales began.</p>
       )}
       {newest.length > 0 && (
         <ListCard label="Newest sales" head={<h3 className="rp-stock-new">Newest sales</h3>}>

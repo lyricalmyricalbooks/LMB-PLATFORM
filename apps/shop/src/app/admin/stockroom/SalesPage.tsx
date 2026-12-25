@@ -10,7 +10,7 @@ import { PlaceTag, SalesBoard } from "../SalesBoard";
 import { MoreMenu } from "../riso/calm";
 import { usePhotoFinder } from "../productPhotos";
 import { saveTable } from "../xlsxWriter";
-import { useShopWords } from "../shopWords";
+import { copyWord, useShopWords } from "../shopWords";
 import { RecordsGate } from "./RecordsGate";
 import { RecordSaleDialog } from "./SaleBasket";
 import { SaveNoteLine, useStockroomSave, VoidSaleAction } from "./SaleWriter";
@@ -151,7 +151,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
                   <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>{r.bookTitle}<span className="rp-sr-only">, {label(r)}, {fmtD(r.date)}</span></button>
                     <span className="rp-row-sub">{[r.kind === "consign" ? r.movement : r.num ? `Order ${r.num}` : "", fmtD(r.date)].filter(Boolean).join(", ")}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</span></td>
                   <td className="rp-wide"><PlaceTag channel={r.channel} /></td>
-                  <td className="rp-wide rp-sr-quiet">{r.kind === "consign" || r.gift || r.qty === 1 ? r.qty : `${r.qty} at ${money(r.unit, r.currency)}`}</td>
+                  <td className="rp-wide rp-sr-quiet">{r.kind === "consign" || r.gift || r.qty === 1 ? `${r.qty} ${copyWord(w, r.qty)}` : `${r.qty} at ${money(r.unit, r.currency)}`}</td>
                   <td className="rp-num">{r.kind === "consign" ? <span className="rp-sr-quiet">No sale</span> : r.refunded ? "Refunded" : r.gift ? "Gift" : money(r.total, r.currency)}</td>
                 </tr>
               ))}

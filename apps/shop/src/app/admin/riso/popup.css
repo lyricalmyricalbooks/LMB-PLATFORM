@@ -52,7 +52,7 @@
 
 /* Products to tap, each with its photo; how many are in it so far sits on the photo. */
 .rp-pop-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rp-fk-card .rp-pop-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rp-fk-card .rp-pop-picks { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 .rp-pop-picks button { position: relative; display: grid; align-content: start; gap: 7px; width: 100%; height: 100%; padding: 6px 6px 12px; border: 0; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); font: 600 13px/1.25 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp-fk-card .rp-pop-picks button { background: var(--rp-surface-2); }
 .rp-pop-picks button:hover { background: var(--rp-surface-inset); }
@@ -225,3 +225,12 @@
 .rp-pop-chips:not(.rp-pop-pan *) .rp-pop-chip:not([aria-pressed="true"]) { background: var(--rp-surface-2); }
 .rp-dialog-body > div:has(> .rp-pop-chips):not(.rp-pop) { margin-top: 18px; }
 .rp-dialog-body > div:has(> .rp-pop-chips) + * { margin-top: 18px; }
+/* The line above a window's buttons has to show against its grey panels, which are the divider's own grey. */
+:root[data-admin-look="colophon"] .rp-dialog:has(.rp-pop) .rp-dialog-foot { border-top-color: var(--rp-border); }
+/* A form's button row at the foot of a window sits on the right, like every other window's buttons. */
+.rp-dialog-body > .rp-money-actions { justify-content: flex-end; margin-top: 18px; }
+/* Invite someone: the email and name boxes fill the window's width, not two of three columns. */
+@media (min-width: 761px) {
+  .rp .rp-team-invite, .rp-dialog .rp-team-invite { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .rp .rp-team-invite > :nth-child(n+3), .rp-dialog .rp-team-invite > :nth-child(n+3) { grid-column: 1 / -1; }
+}

@@ -5,7 +5,7 @@
 .rp:not(.studio-editor) .rp-stock-name { margin: 0; font: 600 26px/1.15 var(--rp-font-body); letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .rp-stock-by { color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
 .rp-stock-note { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-stock-warn { margin: 0; font-size: var(--rp-text-sm); padding: var(--rp-space-3); border: 1px solid var(--rp-border); }
+.rp-stock-warn { margin: 0; font-size: var(--rp-text-sm); padding: var(--rp-space-3) var(--rp-space-4); border-radius: 14px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
 .rp-stock-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 0; }
 .rp-shelf { margin-top: auto; padding-top: 22px; }
 .rp-shelf dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 12px 0 0; }

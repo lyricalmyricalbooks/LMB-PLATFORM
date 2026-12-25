@@ -160,7 +160,8 @@ function FilterEditor({ items, design, draft, setDraft, w, onOpenProducts }: {
               const group = isColourGroup(value) ? value : null;
               return (
                 <li key={shade} className="fl-shade">
-                  <span className="fl-dot" aria-hidden="true" style={{ background: group === "multi" ? groupDot(group) : dot || (group ? groupDot(group) : undefined) }} />
+                  {/* A shade with no colour we know shows a question mark, never a white dot. */}
+                  <span className="fl-dot" aria-hidden="true" data-unknown={dot || group ? undefined : ""} style={{ background: group === "multi" ? groupDot(group) : dot || (group ? groupDot(group) : undefined) }}>{dot || group ? null : "?"}</span>
                   <span className="fl-shade-name">{shade}</span>
                   <select className="rp-select" aria-label={`Colour for ${shade}`} value={group ?? OWN_NAME} onChange={(e) => setShade(shade, e.target.value)}>
                     {COLOUR_GROUPS.map((g) => <option key={g} value={g}>{groupName(g)}</option>)}

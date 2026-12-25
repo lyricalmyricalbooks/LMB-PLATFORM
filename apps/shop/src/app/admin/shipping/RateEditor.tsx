@@ -78,10 +78,10 @@ export function RateEditor({ open, rate, zoneName, otherNames, canDelete, onSave
         </div>
 
         <div className="spw-prices">
-          {kind === "flat" && <>{field("base", w("First book ($)"))}{field("additional", w("Each extra book ($)"))}</>}
-          {kind === "order" && field("base", "Price per order ($)")}
-          {kind === "weight" && <>{field("base", "Base ($)")}{field("perKg", "Per kg ($)")}</>}
-          {kind === "percent" && <>{field("base", "Base ($)")}{field("percent", "Share of the order (%)")}</>}
+          {kind === "flat" && <>{field("base", w(`First book (${MONEY_SIGN})`))}{field("additional", w(`Each extra book (${MONEY_SIGN})`))}</>}
+          {kind === "order" && field("base", `Price per order (${MONEY_SIGN})`)}
+          {kind === "weight" && <>{field("base", `Base (${MONEY_SIGN})`)}{field("perKg", `Per kg (${MONEY_SIGN})`)}</>}
+          {kind === "percent" && <>{field("base", `Base (${MONEY_SIGN})`)}{field("percent", "Share of the order (%)")}</>}
           {days}
         </div>
         {tried && priceErr && <p className="spw-bad">{priceErr}</p>}
@@ -94,11 +94,11 @@ export function RateEditor({ open, rate, zoneName, otherNames, canDelete, onSave
           {rules && (
             <div className="spw-rules-body">
               <Toggle label="Offer this rate at checkout" checked={r.enabled !== false} onChange={(v) => set("enabled", v)} />
-              <div className="spw-pair">{field("minPrice", "Order at least ($)")}{field("maxPrice", "Order at most ($)")}</div>
+              <div className="spw-pair">{field("minPrice", `Order at least (${MONEY_SIGN})`)}{field("maxPrice", `Order at most (${MONEY_SIGN})`)}</div>
               <div className="spw-pair">{field("minWeight", "Parcel at least (g)")}{field("maxWeight", "Parcel at most (g)")}</div>
               <div className="spw-pair">{field("minItems", "Items at least")}{field("maxItems", "Items at most")}</div>
               {kind !== "free" && kind !== "pickup" && (
-                <div className="spw-pair">{field("freeOver", "Free over ($)", { placeholder: "None" })}{field("handlingFee", "Handling fee ($)", { placeholder: "0.00" })}</div>
+                <div className="spw-pair">{field("freeOver", `Free over (${MONEY_SIGN})`, { placeholder: "None" })}{field("handlingFee", `Handling fee (${MONEY_SIGN})`, { placeholder: "0.00" })}</div>
               )}
               {field("note", "Note for you", { placeholder: "e.g. Tracked, for signed copies", decimal: false })}
             </div>

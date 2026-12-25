@@ -5,6 +5,7 @@ import { plainError } from "./plainError";
 import { useShopSells } from "./shopWords";
 import { sellsServices } from "../../shared/shopSells";
 import { BellRing, CheckCircle2, ShoppingBag } from "lucide-react";
+import { MONEY_SIGN } from "./moneySign";
 
 const ASIDE: Record<string, string> = {
   install: "On iPhone or iPad, first add this page to your Home Screen (Share, then Add to Home Screen). Open the admin from that icon and turn alerts on here.",
@@ -67,7 +68,7 @@ export function PhoneAlertsCard() {
         <>
           <div className="es-note-demo" aria-hidden>
             <span className="es-note-icon"><ShoppingBag size={18} /></span>
-            <span><b>New order · $48.00</b><span>Pat Shopper · 1 item</span></span>
+            <span><b>New order · {MONEY_SIGN}48.00</b><span>Pat Shopper · 1 item</span></span>
             <span className="es-note-when">now</span>
           </div>
           <p className="es-phone-words">A buzz on this phone or computer, even with the admin closed. Free, and each person turns on their own.</p>

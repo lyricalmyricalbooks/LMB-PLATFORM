@@ -528,3 +528,24 @@ Invoices, the Tax & Bookkeeping tabs, and several Settings pages.
 - Payments still shows technical words ("publishable key", "webhook") on the test-sale steps.
 - The till shows "$" where the rest of the admin shows "CA$".
 - Home: "Tidy up 6 small things" cuts its one line off.
+
+## 25 December 2026, more rounds (desktop only, asked by Julian; four sweeps at once)
+
+**Screens reviewed** (1440, many at 1280): daily pages, every Settings page, the stockroom and Tax & Bookkeeping pages, and
+the pop-up windows and menus.
+
+**Fixed** (one PR)
+- Till, Count, Insights, To-do, All sales, Record a sale and Reports: shop-money amounts, shares that add to 100%, plain
+  and non-book wording.
+- Payments, Emails and launch checks: plain words; Stripe's own key names are kept. Shipping prices show the currency.
+- Home rows, Analytics notes, Filters' unknown shade, Events, Classes, Repeats and Rentals: nothing covered or cut off.
+- Order page: a sent order shows Packed ticked and is headed "Products".
+- Pop-ups and menus: counts on the right, visible footer line, admin drop-downs, header pictures back, "Delete product".
+
+**Noticed, left for later**
+- Product editor's description box shows raw page tags; country is typed as two letters in some windows.
+- Home help panel is titled "Overview"; a sale's side panel has technical wording about record numbers.
+- Product table view and Bookings' narrow overlapping entries still need work.
+- Overview and Reports showed different profit on made-up data; likely the fixture, not checked against a real shop.
+- Order page "…" menu, refunds and part shipments were not opened.
+- Plan & billing, Refer a shop, Rules and Google show "not loaded" in the preview pages, so were not reviewed.

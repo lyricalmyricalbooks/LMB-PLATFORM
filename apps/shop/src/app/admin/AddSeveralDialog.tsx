@@ -119,7 +119,7 @@ export function AddSeveralDialog({ groups, onClose, onDone }: {
                     {issues && <span className="as-problem" role="status">{issues.join(" · ")}</span>}
                   </td>
                   <td data-label="Type">
-                    <select className="rp-input as-type" value={row.typeId} aria-label={`Type, ${label}`} onChange={(e) => edit(row.key, { typeId: e.target.value })}
+                    <select className="rp-input rp-select as-type" value={row.typeId} aria-label={`Type, ${label}`} onChange={(e) => edit(row.key, { typeId: e.target.value })}
                       aria-invalid={issues?.includes("Pick a type") || undefined} data-copied={copiedType ? "" : undefined}>
                       <option value="">{copiedType ? `Same: ${rowTypeName(copiedType, own)}` : "Pick a type"}</option>
                       {own.length > 0 && (
