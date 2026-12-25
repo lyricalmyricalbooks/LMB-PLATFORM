@@ -23,8 +23,10 @@ import { WAYS_FINISHERS } from "./finishWays";
 
 /** One order as its card draws it: where it stands, how far along it is (`at`: the step it has reached), what is in it. */
 export type OrderShown = { says: string; steps?: string[]; at: number; items: { id: string; title: string; detail: string; price: string }[] };
+/** A label, what it says, and the place it opens when it is something of its own (goTo.ts). A place may hold an address: it stays in this browser. */
+export type Row = [label: string, value: string, place?: string];
 /** `yes` empty: there is nothing to say yes to, the card only shows what was asked. */
-export type FinishCheck = { yes: string; rows: [string, string][]; order?: OrderShown; stop?: undefined } | { stop: string };
+export type FinishCheck = { yes: string; rows: Row[]; order?: OrderShown; stop?: undefined } | { stop: string };
 export type Finisher = {
   check: (args: any) => Promise<FinishCheck>;
   /** `id`: the card's own, so what it makes can be found again to undo it, and never made twice. */

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { studioHash } from "../../lib/studioLocation";
-import { ArrowRight, ArrowUp, CalendarClock, CalendarDays, Check, Copy, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowRight, ArrowUp, CalendarClock, CalendarDays, Check, Compass, Copy, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { TileArt, type TileArtName } from "../riso/tileArt";
@@ -11,6 +11,7 @@ import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
 import { OpenCard } from "./FinishCard";
 import { useSuggestions } from "./Composer";
+import type { Around } from "./goTo";
 import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
@@ -38,6 +39,7 @@ const SKILLS: Skill[] = [
   { icon: FileText, label: "Read a packing slip", does: "slip", tone: "sky" },
   { icon: MessageSquareReply, label: "Reply to a customer", does: "reply", tone: "lilac" },
   { icon: PencilLine, label: "Change a price", start: "Change the price of " },
+  { icon: Compass, label: "Take me to a page", start: "Take me to ", tone: "lilac" },
   { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday", tone: "lilac" },
 ];
 const BOOKED: Skill = { icon: CalendarClock, label: "What’s booked this week?", asks: "What’s booked this week?" };
@@ -369,7 +371,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
     else if (skill.does === "seo") void improveSeo();
     else if (skill.asks) void say(skill.asks);
     else if (skill.does) void showReport(skill.does);
-    else { setWords(w(skill.start || "")); input.current?.focus(); }
+    else { setWords(w(skill.start || "")); input.current?.focus(); if (skill.icon === Compass) typing.show(); }
   };
   // A starting point picked beside the chat (the tab's list).
   useEffect(() => { if (start) begin(start.skill); }, [start?.at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -384,8 +386,9 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
     el.scrollTop = Math.min(el.scrollHeight, top);
   }, [messages.length, thinking, notices.length, newest]);
   const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); tell(words); };
-  const tell = (text: string) => { if (studio) studio.say(text, find); else void say(text, find); };
-  const typing = useSuggestions({ words, on: !studio && !thinking, bookings: skills.includes(BOOKED), box: input, setWords, send: tell });
+  const around: Around | undefined = help?.pages && { pages: help.pages, off: help.off, open: onOpenTab };
+  const tell = (text: string) => { if (studio) studio.say(text, find); else void say(text, find, around); };
+  const typing = useSuggestions({ words, on: !studio && !thinking, bookings: skills.includes(BOOKED), box: input, setWords, send: tell, pages: help?.pages });
   return (
     <div className="hp-chat" data-compact={compact || undefined} {...drop}>
       {over && <div className="hp-drop"><FileText size={28} aria-hidden /><strong>{thinking ? "One moment, I’m still on the last one" : "Drop it here"}</strong><span>Receipts, bills, packing slips, photos and spreadsheets</span></div>}
@@ -423,7 +426,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.remember && <Remember message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
-              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void say(words, find)} />}
+              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void say(words, find, around)} />}
               {!!m.next?.length && m.id === newest && <div className="hp-next" role="group" aria-label="What usually comes next"><span aria-hidden>Next, maybe</span>{m.next.map((step) => <button key={step.label} type="button" disabled={thinking} onClick={() => void takeStep(m.id, step)}>{step.label}<ArrowRight size={14} aria-hidden /></button>)}</div>}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (

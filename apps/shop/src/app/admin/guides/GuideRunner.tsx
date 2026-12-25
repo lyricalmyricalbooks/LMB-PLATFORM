@@ -24,6 +24,14 @@ export function findStop(stop: GuideStop): HTMLElement | null {
       if (head) return head.closest<HTMLElement>(".rp-btile, fieldset") || head.parentElement;
       continue;
     }
+    if (at.startsWith("@")) {
+      const name = [...document.querySelectorAll<HTMLLabelElement>("main label")].find((l) => (l.textContent || "").trim().startsWith(at.slice(1)) && visible(l)), control = name?.control;
+      // The box with its name over it: the first thing that holds both, unless that is most of the page.
+      let both: HTMLElement | null = name || null;
+      while (both && control && !both.contains(control)) both = both.parentElement;
+      if (name) return both && both.offsetHeight < 260 ? both : (control as HTMLElement | null) || name;
+      continue;
+    }
     const all = at.startsWith("=")
       ? [...document.querySelectorAll<HTMLElement>("main button, main a, [role=dialog] button, .rp-page button")].filter((b) => (b.textContent || "").trim().startsWith(at.slice(1)))
       : [...document.querySelectorAll<HTMLElement>(at)];
@@ -121,8 +129,8 @@ export function GuideRunner({ guide, appearance, onGo, onDone, onClose }: {
       {spot && <div className="gd-ring" aria-hidden="true" style={{ left: spot.left, top: spot.top, width: spot.right - spot.left, height: spot.bottom - spot.top }} />}
       <div ref={card} className="gd-card" data-tone={guide.tone} role="region" aria-label={w(guide.name)} style={place && (spot || lost) ? { left: place.left, top: place.top } : { visibility: "hidden" }}>
         {place?.side && <i className="gd-point" data-side={place.side} style={point} aria-hidden="true" />}
-        <div className="gd-top">
-          <span className="gd-dots" role="img" aria-label={`Step ${at + 1} of ${guide.stops.length}`}>{guide.stops.map((s, i) => <i key={s.title} data-on={i <= at || undefined} />)}</span>
+        <div className="gd-top" data-one={guide.stops.length === 1 || undefined}>
+          {guide.stops.length > 1 && <span className="gd-dots" role="img" aria-label={`Step ${at + 1} of ${guide.stops.length}`}>{guide.stops.map((s, i) => <i key={s.title} data-on={i <= at || undefined} />)}</span>}
           <button type="button" className="gd-x" aria-label="Stop the guide" onClick={onClose}><X size={18} aria-hidden /></button>
         </div>
         <div aria-live="polite">

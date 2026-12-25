@@ -12,10 +12,10 @@ import { shopDate } from "../../../shared/preorder";
 export type ReportRow = { title: string; detail?: string; figure?: string; /** A page, or `orders/<id>`. */ open?: string; /** Or what to ask the Helper, and the button's words. */ ask?: string; askLabel?: string };
 /** What a report's button starts (chat.ts `start`). */
 export type ReportDoes = "restock" | "sale" | "orders" | "week" | "seo" | "alts" | "search" | "whyNot" | "links" | "forward" | "ideas" | "intros";
-export type ReportNext = { label: string; does: ReportDoes } | { label: string; open: string };
+export type ReportNext = { label: string; does: ReportDoes } | { label: string; open: string; /** The black button. */ first?: boolean };
 /** One bar of how sales went (tiles.tsx Spark). `on`: what the figure beside it is about. */
 export type SparkBar = { label: string; value: number; says: string; on?: boolean };
-export type Report = { /** The answer itself, when it is a name and not a figure. */ headline?: string; /** How it went over time, beside the figure. */ spark?: SparkBar[]; /** Where it was read. */ from?: string; /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[]; /** Long rows: the group takes the whole width. */ long?: boolean }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
+export type Report = { /** The answer itself, when it is a name and not a figure. */ headline?: string; /** How it went over time, beside the figure. */ spark?: SparkBar[]; /** Where it was read. */ from?: string; /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac" | "white"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[]; /** Long rows: the group takes the whole width. */ long?: boolean }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
 
 const SHOWN = 12;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -153,10 +153,10 @@ export function weekReport({ orders, books, reorder, now = new Date() }: { order
       { rows: current.length
         ? [{ title: many(t.orders, "order"), detail: versus || undefined, figure: money(t.net) }]
         : [{ title: "No sales last week", detail: previous.length ? `${many(before.orders, "order")} the week before` : undefined }] },
-      ...(current.length ? [{ heading: "What sold", rows: bestSellers(current, 3).map((b) => ({ title: b.title, figure: `${b.units} sold` })) }] : []),
-      ...(slow.length ? [{ heading: "What stalled", rows: [...slow.slice(0, 3).map((r) => ({ title: r.title, detail: r.lastSaleDays === null ? "No sales yet" : `Last sold ${r.lastSaleDays} days ago`, figure: `${r.stock} in stock` })), ...rest(slow.length - 3, "With no sale in 90 days.")] }] : []),
+      ...(current.length ? [{ heading: "What sold", rows: bestSellers(current, 3).map((b) => ({ title: b.title, figure: `${b.units} sold`, open: `products/${b.id}` })) }] : []),
+      ...(slow.length ? [{ heading: "What stalled", rows: [...slow.slice(0, 3).map((r) => ({ title: r.title, detail: r.lastSaleDays === null ? "No sales yet" : `Last sold ${r.lastSaleDays} days ago`, figure: `${r.stock} in stock`, open: `products/${r.id}` })), ...rest(slow.length - 3, "With no sale in 90 days.")] }] : []),
       ...(low.length || send.length ? [{ heading: "Needs you", rows: [
-        ...(send.length ? [{ title: `${many(send.length, "order")} to send`, detail: send[0].ageDays >= 1 ? `The oldest has waited ${many(send[0].ageDays, "day")}` : undefined }] : []),
+        ...(send.length ? [{ title: `${many(send.length, "order")} to send`, detail: send[0].ageDays >= 1 ? `The oldest has waited ${many(send[0].ageDays, "day")}` : undefined, open: "orders" }] : []),
         ...(low.length ? [{ title: `${many(low.length, "product")} to restock`, detail: low.slice(0, 3).map((r) => r.title).join(", ") }] : []),
       ] }] : []),
     ],

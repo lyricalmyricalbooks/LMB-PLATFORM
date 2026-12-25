@@ -5,18 +5,18 @@
 // sky stock and orders, lilac people and plans, alert can't be undone or went wrong. "white" is an answer in words, "plain"
 // a quiet line about something already settled.
 import type { ReactNode } from "react";
-import { Check, CornerUpLeft, TriangleAlert } from "lucide-react";
+import { Check, ChevronRight, CornerUpLeft, TriangleAlert } from "lucide-react";
 import type { HelperChange, HelperLine } from "../shopHelper";
 import { Photo } from "../riso/board";
 import { usePhotoFinder } from "../productPhotos";
 import type { SparkBar } from "./reports";
-import type { OrderShown } from "./finish";
+import type { OrderShown, Row } from "./finish";
 import { isLong, isNew, byProduct, madeRows, valueText } from "./changes";
 import { answerParts, barsFor, comparedParts, headlineOf, lengthOf, partsOf, saidParts, sizeOf, splitFigure, stepParts } from "./tileRules";
 import "./tiles.css";
 
 export type Tone = "mint" | "apricot" | "sky" | "lilac" | "alert" | "plain" | "white";
-export type Row = [string, string];
+export type { Row };
 
 /** The top of a card. `figure`: the answer is a number, and the title says of what. */
 export function Lead({ tone, kicker, title, figure, note, done, side, children }: { tone: Tone; kicker?: string; title: string; figure?: string; note?: string; done?: boolean; /** Beside the words: bars by month. */ side?: ReactNode; children?: ReactNode }) {
@@ -56,12 +56,18 @@ const Was = ({ from, to }: { from: ReactNode; to: ReactNode }) => <><s><span cla
 const SMALL: Record<string, "undo" | "gone"> = { "You can": "undo", Later: "undo", After: "gone" };
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+/** A line about something of its own opens it: the whole line is the button. */
+type OnOpen = (place: string) => void;
+const Item = ({ place, name, onOpen, size, children }: { place?: string; name: string; onOpen?: OnOpen; size?: string; children: ReactNode }) => (place && onOpen
+  ? <div data-size={size} data-opens>{children}<dd className="hb-go"><button type="button" aria-label={`Open ${name}`} onClick={() => onOpen(place)}><ChevronRight size={18} aria-hidden /></button></dd></div>
+  : <div data-size={size}>{children}</div>);
+
 /** Labels and values, one under the other. The small print ("You can: Undo it") goes under them. */
-export function Tiles({ rows }: { rows: Row[] }) {
+export function Tiles({ rows, onOpen }: { rows: Row[]; onOpen?: OnOpen }) {
   const main = rows.filter(([label]) => !Object.hasOwn(SMALL, label) && label !== "Careful"), of = (is: (label: string) => boolean) => rows.filter(([label]) => is(label));
   return (
     <>
-      {!!main.length && <dl className="hb-rows">{main.map(([label, value]) => <div key={label} data-size={sizeOf(value)}><dt>{label}</dt><dd><Value value={value} /></dd></div>)}</dl>}
+      {!!main.length && <dl className="hb-rows">{main.map(([label, value, place]) => <Item key={label} place={place} name={label} onOpen={onOpen} size={sizeOf(value)}><dt>{label}</dt><dd><Value value={value} /></dd></Item>)}</dl>}
       {of((l) => l === "Careful").map(([label, value]) => <p key={value} className="hb-box" data-careful><TriangleAlert size={18} aria-hidden /><span><b>{label}</b> {value}</span></p>)}
       {of((l) => SMALL[l] === "gone").map(([, value]) => <p key={value} className="hb-box"><TriangleAlert size={18} aria-hidden /><b>{`${value.replace(/\.$/, "")}.`}</b></p>)}
       {of((l) => SMALL[l] === "undo").map(([label, value]) => <p key={label} className="hb-small"><CornerUpLeft size={15} aria-hidden />{label === "You can" ? `You can ${lower(value)}` : `${label}: ${lower(value)}`}</p>)}
@@ -73,7 +79,7 @@ export function Tiles({ rows }: { rows: Row[] }) {
 export const CantUndo = ({ children }: { children?: ReactNode }) => <p className="hb-box"><TriangleAlert size={18} aria-hidden /><b>This can’t be undone.{children}</b></p>;
 
 /** One order: where it stands, how far along it is, and what is in it. */
-export function OrderTop({ title, order, rows }: { title: string; order: OrderShown; rows: Row[] }) {
+export function OrderTop({ title, order, rows, onOpen }: { title: string; order: OrderShown; rows: Row[]; onOpen?: OnOpen }) {
   const photo = usePhotoFinder(), pics = order.items.map((i) => photo(i)), some = pics.some(Boolean);
   return (
     <>
@@ -81,26 +87,26 @@ export function OrderTop({ title, order, rows }: { title: string; order: OrderSh
         {order.steps && <ol className="hb-track">{order.steps.map((s, i) => <li key={s} data-at={i < order.at ? "done" : i === order.at ? "now" : undefined}>{s}<span className="rp-sr-only">{i <= order.at ? ", done" : ", not yet"}</span></li>)}</ol>}
       </Lead>
       {!!order.items.length && <dl className="hb-rows hb-list">{order.items.map((item, i) => (
-        <div key={i}><dt>{some && <Photo src={pics[i]} name={item.title} size={48} />}<span>{item.title}{item.detail && <small>{item.detail}</small>}</span></dt><dd>{item.price}</dd></div>
+        <Item key={i} place={item.id ? `products/${item.id}` : undefined} name={item.title} onOpen={onOpen}><dt>{some && <Photo src={pics[i]} name={item.title} size={48} />}<span>{item.title}{item.detail && <small>{item.detail}</small>}</span></dt><dd>{item.price}</dd></Item>
       ))}</dl>}
-      <Tiles rows={rows} />
+      <Tiles rows={rows} onOpen={onOpen} />
     </>
   );
 }
 
 /** Names with their figures: products with their photos, people, places. `of`: what they add up to, drawn as one bar. */
-export function List({ rows, tone = "sky", of, bare }: { rows: Row[]; tone?: Tone; of?: string; /** No bars: these are not all of one kind. */ bare?: boolean }) {
+export function List({ rows, tone = "sky", of, bare, onOpen }: { rows: Row[]; onOpen?: OnOpen; tone?: Tone; of?: string; /** No bars: these are not all of one kind. */ bare?: boolean }) {
   const photo = usePhotoFinder(), pics = rows.map(([title]) => photo({ title })), some = pics.some(Boolean), split = rows.map(([, v]) => splitFigure(v));
   const parts = of ? partsOf(of, rows) : null, bars = !parts && !bare && rows.length > 2 && barsFor(rows.map(([, v], i) => split[i]?.[0] ?? v));
   return (
     <>
       {parts && <div className="hb-share" aria-hidden>{parts.map((p, i) => p > 0 && <i key={i} data-part={i} style={{ flexGrow: p }} />)}{parts.reduce((a, b) => a + b, 0) < 99.5 && <i style={{ flexGrow: 100 - parts.reduce((a, b) => a + b, 0) }} />}</div>}
       <dl className="hb-rows hb-list" data-tone={tone}>
-        {rows.map(([label, value], i) => (
-          <div key={label} data-size={split[i] ? "figure" : sizeOf(value)}>
+        {rows.map(([label, value, place], i) => (
+          <Item key={label} place={place} name={label} onOpen={onOpen} size={split[i] ? "figure" : sizeOf(value)}>
             <dt>{some && <Photo src={pics[i]} name={label} size={48} />}{parts && <i className="hb-key" data-part={parts[i] ? i : undefined} aria-hidden />}<span>{label}{split[i]?.[1] && <small>{split[i]![1]}</small>}{bars && <i className="hb-bar" aria-hidden><i style={{ width: `${bars[i]}%` }} /></i>}</span></dt>
             <dd><Value value={split[i] ? split[i]![0] : value} /></dd>
-          </div>
+          </Item>
         ))}
       </dl>
     </>
@@ -108,9 +114,9 @@ export function List({ rows, tone = "sky", of, bare }: { rows: Row[]; tone?: Ton
 }
 
 /** Something only shown: what it comes to on top, and the rest under it. */
-export function Shown({ tone, title, rows }: { tone: Tone; title: string; rows: Row[] }) {
-  const { rest, ...lead } = headlineOf(title, rows, tone === "lilac"), figures = rest.filter(([, v]) => splitFigure(v)).length;
-  return <><Lead tone={tone} {...lead} />{!!rest.length && (figures > 1 && !rest.some(([l]) => Object.hasOwn(SMALL, l) || l === "Careful") ? <List rows={rest} tone={tone} of={lead.figure} bare={!!lead.figure} /> : <Tiles rows={rest} />)}</>;
+export function Shown({ tone, title, rows, onOpen }: { tone: Tone; title: string; rows: Row[]; onOpen?: OnOpen }) {
+  const { rest, place, ...lead } = headlineOf(title, rows, tone === "lilac"), figures = rest.filter(([, v]) => splitFigure(v)).length;
+  return <><Lead tone={tone} {...lead} side={place && onOpen ? <button type="button" className="hb-open" aria-label={`Open ${lead.title}`} onClick={() => onOpen(place)}><ChevronRight size={20} aria-hidden /></button> : undefined} />{!!rest.length && (figures > 1 && !rest.some(([l]) => Object.hasOwn(SMALL, l) || l === "Careful") ? <List rows={rest} tone={tone} of={lead.figure} bare={!!lead.figure} onOpen={onOpen} /> : <Tiles rows={rest} onOpen={onOpen} />)}</>;
 }
 
 const Line = ({ line }: { line: HelperLine }) => {

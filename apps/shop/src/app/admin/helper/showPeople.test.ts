@@ -44,7 +44,7 @@ describe("who the customers are, in the owner's browser", () => {
   it("counts bookings for a shop that only takes those", async () => {
     shop.orders = [];
     shop.bookings = [{ status: "confirmed", start: "2026-01-02T15:00:00Z", customer: { name: "Cy", email: "cy@example.com" } }];
-    expect(await rows({ about: "best" })).toEqual([["Cy", "1 booking"]]);
+    expect(await rows({ about: "best" })).toEqual([["Cy", "1 booking", "customers/cy@example.com"]]);
   });
   it("shows one whole order with who it is for", async () => {
     const seen = Object.fromEntries(((await showOrder.check({ orderId: "1" })) as any).rows);

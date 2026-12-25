@@ -38,7 +38,7 @@ describe("the answers", () => {
   it("adds up real paid orders only", () => {
     const r = salesReport(orders, "this week", { now: NOW }), [top] = r.groups[0].rows;
     expect(top.title).toBe("2 orders"); expect(top.figure).toContain("70"); expect(top.detail).toMatch(/30.* from 2 orders the same days last week/);
-    expect(r.groups[1].rows).toEqual([{ title: "Blue Mug", figure: "5 sold" }, { title: "Tea Towel", figure: "2 sold" }]);
+    expect(r.groups[1].rows).toEqual([{ title: "Blue Mug", figure: "5 sold", open: "products/mug" }, { title: "Tea Towel", figure: "2 sold", open: "products/towel" }]);
     expect(salesReport([], "today", { now: NOW }).groups[0].rows[0]).toMatchObject({ title: "No orders yet", detail: "Nothing sold the same day last week" });
     expect(salesReport(orders, "today", { now: NOW, counter: true }).groups[0].rows[0].detail).toContain("sold in person");
   });
@@ -49,14 +49,14 @@ describe("the answers", () => {
     expect(salesReport([], "this month", { now: NOW }).spark).toBeUndefined(); expect(salesReport(orders, "in the last 30 days", { now: NOW }).spark).toBeUndefined();
   });
   it("ranks by how many sold", () => {
-    expect(bestReport(orders, "in the last 30 days", { now: NOW }).groups[0].rows[0]).toEqual({ title: "Blue Mug", figure: "6 sold" });
+    expect(bestReport(orders, "in the last 30 days", { now: NOW }).groups[0].rows[0]).toEqual({ title: "Blue Mug", figure: "6 sold", open: "products/mug" });
     expect(bestReport([], "today", { now: NOW }).title).toBe("Nothing sold today");
   });
   it("finds the product by its words, says each size, and gives up when it can't tell", () => {
     const books = [book("mug", "Blue Mug"), book("mug2", "Big Blue Mug", { stockLevel: 0 }), book("shirt", "Press Shirt", { stockLevel: null, variants: [{ id: "s", name: "S", stockLevel: 2 }, { id: "l", name: "L", stockLevel: 0 }] }), book("card", "Card", { trackInventory: false }), book("old", "Old Mug", { status: "archived" })];
     expect(named(books, "blue mugs").map((b) => b.id)).toEqual(["mug"]); expect(named(books, "mugs").map((b) => b.id)).toEqual(["mug", "mug2"]);
     expect(leftReport(books, "blue mugs")!.groups[0].rows).toEqual([{ title: "In your shop", figure: "5 left" }]);
-    expect(leftReport(books, "mugs")!.groups[0].rows).toEqual([{ title: "Blue Mug", figure: "5 left" }, { title: "Big Blue Mug", figure: "Sold out" }]);
+    expect(leftReport(books, "mugs")!.groups[0].rows).toEqual([{ title: "Blue Mug", figure: "5 left", open: "products/mug" }, { title: "Big Blue Mug", figure: "Sold out", open: "products/mug2" }]);
     expect(leftReport(books, "press shirts")!.groups[1].rows).toEqual([{ title: "S", figure: "2 left" }, { title: "L", figure: "Sold out" }]);
     expect(leftReport(books, "card")!.intro).toContain("don't count"); expect(leftReport(books, "teapots")).toBeNull();
   });
