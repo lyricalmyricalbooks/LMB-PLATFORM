@@ -229,7 +229,7 @@
 /* Settings' side menu: each page carries its own colour, and the open one is the black pill used everywhere else. */
 .rp-page-tab-icon { display: inline-grid; place-items: center; }
 @media (min-width: 1024px) {
-  .rp .rp-page-tabs[data-layout="column"] { padding: 14px 12px; gap: 10px; border-radius: 26px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: none; }
+  .rp .rp-page-tabs[data-layout="column"] { flex-wrap: nowrap; padding: 14px 12px; gap: 10px; border-radius: 26px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: none; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab { min-height: 40px; padding: 4px 6px 4px 5px; border-radius: 999px; font-size: 14.5px; font-weight: 500; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-name { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
   .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-icon { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
