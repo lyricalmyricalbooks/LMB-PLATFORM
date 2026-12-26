@@ -46,7 +46,7 @@ const read = async () => {
 const now = (saved: Rec, id: TemplateKey): Rec => ({ ...(usual[id] as Rec), ...(saved[id] || {}) });
 const isOn = (saved: Rec, id: TemplateKey) => (OFF_UNTIL_ON.has(id) ? saved[id]?.enabled === true : saved[id]?.enabled !== false);
 const emails = (plan: (args: Rec, saved: Rec) => { yes: string; rows: Row[]; next: Rec; said: string } | Promise<{ yes: string; rows: Row[]; next: Rec; said: string }>) =>
-  change<Rec>({ page: PAGE, read, plan, save: (next) => adminApi.saveNotificationSettings(next) });
+  change<Rec>({ page: PAGE, read, plan, save: (next, was) => adminApi.saveNotificationSettings(next, was) });
 const put = (saved: Rec, id: string, set: Rec) => ({ ...saved, [id]: { ...(saved[id] || {}), ...set } });
 
 const emailSwitch = emails(async ({ email, on }, saved) => {

@@ -34,7 +34,7 @@ export function countStatus(s: CountSummary, noun = "item"): { tone: "good" | "w
   return { tone: "good", text: "Everything matches", blocked: false };
 }
 
-/** Saved progress ("Save for later"): kept in this browser only, keyed to the rows still in the list. */
+/** Saved progress (written on every change): kept in this browser only, keyed to the rows still in the list. */
 export type CountSession = { startedAt: number; counts: Counts };
 const KEY = "lm:count-session";
 export function readCountSession(): CountSession | null {

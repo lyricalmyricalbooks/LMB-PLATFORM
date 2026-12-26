@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quickAddChoice } from "./buyable";
+import { needsChoice, quickAddChoice } from "./buyable";
 
 describe("quickAddChoice", () => {
   it("picks the first edition with stock", () => {
@@ -23,4 +23,17 @@ it("skips an in-stock edition that has no price", () => {
 it("never quick-adds a Coming soon book, even with stock", () => {
   expect(quickAddChoice({ comingSoon: true, stockLevel: 5 })).toEqual({ inStock: false, comingSoon: true });
   expect(quickAddChoice({ comingSoon: false, stockLevel: 5 }).inStock).toBe(true);
+});
+
+describe("needsChoice", () => {
+  it("is asked for sizes, extras and gift cards, never for a plain product or the one size still made", () => {
+    expect(needsChoice({ variants: [{ id: "s" }, { id: "m" }] })).toBe(true);
+    expect(needsChoice({ addOns: [{ id: "a", label: "Gift wrap", price: 3 }] })).toBe(true);
+    expect(needsChoice({ productType: "giftCard" })).toBe(true);
+    expect(needsChoice({ variants: [{ id: "s" }, { id: "m", notMade: true }] })).toBe(false);
+    expect(needsChoice({})).toBe(false);
+  });
+  it("a size that isn't made is never picked", () => {
+    expect(quickAddChoice({ variants: [{ id: "s", price: 5, stock: 3, notMade: true }, { id: "m", price: 5, stock: 3 }] }).variant?.id).toBe("m");
+  });
 });

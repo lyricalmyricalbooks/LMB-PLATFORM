@@ -76,3 +76,11 @@ describe("a pick any three offer", () => {
     expect(validateDiscountDraft({ ...set, method: "code", code: "THREE" }).applies).toBeTruthy();
   });
 });
+
+it("speaks a shop's own words, so a shop that sells mugs never reads about books", () => {
+  const w = (text: string) => text.replace(/book/g, "product");
+  const say = (form: any, gift?: any) => Object.values(validateDiscountDraft({ usageLimit: "", minOrderAmount: "", minQuantity: "", method: "automatic", title: "T", ...form }, "2026-01-01", [], gift, "", w)).join(" ");
+  expect(say({ type: "gift" })).toContain("Choose the product to give away.");
+  expect(say({ type: "gift", giftBookId: "x" }, { variants: [{}] })).toMatch(/^That product/);
+  expect(say({ type: "percentage", value: 5, appliesTo: "products" })).toContain("at least one product");
+});

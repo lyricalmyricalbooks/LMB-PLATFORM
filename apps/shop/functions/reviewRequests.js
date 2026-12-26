@@ -3,14 +3,15 @@
 // default 14). Runs inside unpaidPaymentSweep. Honours the marketing opt-out and carries an
 // unsubscribe link; the order is claimed (`reviewRequestedAt`) before sending so a re-run never
 // sends twice, and a failed send is released for at most MAX_ATTEMPTS tries.
-// Bounded: one single-field range query on `shippedAt` (no composite index), ≤200 orders, ≤50 sends.
+// Bounded: one single-field range query on `shippedAt` (no composite index), read 200 orders at a time, at most 50 attempts.
 
 const { emailLanguage, inWords } = require("./emailFrench");
 const { productBase } = require("./shared/shopSells");
 const DAY = 86400000;
 const WINDOW_DAYS = 30; // orders shipped longer ago than delay + 30 days are never asked
-const MAX_SCAN = 200;
-const MAX_SENDS = 50;
+const PAGE = 200;
+const MAX_SEND_ATTEMPTS = 50;
+const SWEEP_MS = 60000;
 const MAX_ATTEMPTS = 3;
 
 const isPhysicalLine = item => item && item.giftCard !== true && item.digital !== true && item.isDigital !== true
@@ -55,12 +56,31 @@ async function runReviewRequests(deps) {
   if (template.enabled !== true) return { scanned: 0, sent: 0, skipped: "off" };
   const cutoff = new Date(now - delayDaysOf(template) * DAY).toISOString();
   const earliest = new Date(now - (delayDaysOf(template) + WINDOW_DAYS) * DAY).toISOString();
-  const snap = await db.collection("orders").where("shippedAt", ">=", earliest).where("shippedAt", "<=", cutoff)
-    .orderBy("shippedAt").limit(MAX_SCAN).get();
-  let sent = 0;
-  for (const doc of snap.docs) {
-    if (sent >= MAX_SENDS) break;
+  let sent = 0, scanned = 0, attempts = 0;
+  const deadline = Date.now() + SWEEP_MS;
+  // Resume after the last processed order, even if many share a shipping date.
+  // At the end of the window wrap around so failed deliveries can retry.
+  const progress = db.collection("systemStatus").doc("reviewRequestSweep");
+  const saved = (await progress.get()).data()?.cursor;
+  let cursor = saved && saved.at >= earliest && saved.at <= cutoff ? saved : null;
+  async function* dueOrders() {
+    for (;;) {
+      let query = db.collection("orders").where("shippedAt", ">=", earliest).where("shippedAt", "<=", cutoff)
+        .orderBy("shippedAt").orderBy("__name__");
+      if (cursor) query = query.startAfter(cursor.at, cursor.id);
+      const { docs } = await query.limit(PAGE).get();
+      scanned += docs.length;
+      yield* docs;
+      if (docs.length < PAGE) return;
+    }
+  }
+  for await (const doc of dueOrders()) {
+    if (attempts >= MAX_SEND_ATTEMPTS || Date.now() >= deadline) {
+      await progress.set({ cursor });
+      return { scanned, sent };
+    }
     const order = doc.data();
+    cursor = { at: order.shippedAt, id: doc.id };
     if (reviewRequestProblem(order)) continue;
     const email = String(order.customer.email).trim().toLowerCase();
     if ((await db.collection("marketing-optout").doc(deps.optOutId(email)).get()).exists) {
@@ -96,6 +116,7 @@ async function runReviewRequests(deps) {
       button_url: books[0].url,
     }, `<p style="margin-top:28px;font-size:11px;color:#888;">${inWords(language, { en: "Don't want emails like this?", fr: "Vous ne voulez plus recevoir ce genre de courriel?", es: "¿No quieres recibir correos como este?", de: "Du möchtest solche E-Mails nicht mehr?" })} <a href="${esc(deps.unsubscribeUrl(email))}">${inWords(language, { en: "Unsubscribe", fr: "Se désabonner", es: "Darse de baja", de: "Abmelden" })}</a>.</p>`, { language });
     try {
+      attempts += 1;
       await deps.sendEmail({ to: email, subject: compiled.subject, html: compiled.html, kind: "review-request" });
       sent += 1;
     } catch (err) {
@@ -103,7 +124,8 @@ async function runReviewRequests(deps) {
       await doc.ref.update({ reviewRequestedAt: null, reviewRequestAttempts: (Number(order.reviewRequestAttempts) || 0) + 1, reviewRequestError: String(err?.message || err).slice(0, 200) }).catch(() => {});
     }
   }
-  return { scanned: snap.docs.length, sent };
+  if (saved) await progress.set({ cursor: null });
+  return { scanned, sent };
 }
 
 const REVIEW_REQUEST_TEMPLATE = {

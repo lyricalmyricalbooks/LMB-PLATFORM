@@ -67,7 +67,7 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
     onClose();
   };
   const save = async () => {
-    const e = validateDiscountDraft({ usageLimit: "", minOrderAmount: "", maxDiscountAmount: "", minQuantity: "", ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v != null)) }, undefined, [], undefined, String(initial?.expiryDate || ""));
+    const e = validateDiscountDraft({ usageLimit: "", minOrderAmount: "", maxDiscountAmount: "", minQuantity: "", ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v != null)) }, undefined, [], undefined, String(initial?.expiryDate || ""), w);
     setErrors(e);
     if (Object.keys(e).length) { toast.error(Object.values(e)[0]); return; }
     setSaving(true);

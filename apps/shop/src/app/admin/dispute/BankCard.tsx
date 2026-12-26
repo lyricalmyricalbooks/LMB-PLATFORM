@@ -1,5 +1,6 @@
 // Orders › an order: a customer's bank took the money back, or asks about it. The shop picks its proof, says its side in
 // a few words and sends it once; afterwards the card says where the answer is.
+import { orderDay, shopDayKey } from "../../lib/shopDay";
 import "./bank.css";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check, Download, FileText, HandHelping, MapPin, MessageSquare, Paperclip, Plus, ReceiptText, ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react";
@@ -125,8 +126,8 @@ function AddFile({ open, taken, onClose, onAdd }: { open: boolean; taken: FileKi
 }
 
 function WithBank({ q, money, name }: { q: BankQuestion; money: string; name: string }) {
-  const at = q.sentAt ? new Date(q.sentAt) : null;
-  const on = !at ? "" : at.toDateString() === new Date().toDateString() ? "Today" : at.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const day = orderDay(q.sentAt);
+  const on = !day ? "" : day === shopDayKey(Date.now()) ? "Today" : dayWords(day);
   const steps: [string, string][] = [
     ["You answered", [on, q.sentWith ? `with ${q.sentWith} ${q.sentWith === 1 ? "piece" : "pieces"} of proof` : ""].filter(Boolean).join(", ") || "They have your side"],
     ["The bank reads it", "Often 2 to 3 months"],

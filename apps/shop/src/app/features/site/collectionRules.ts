@@ -3,7 +3,7 @@
 // products picked by hand. The shop page and the admin's preview use these same rules, so what the owner sees in
 // Products › Collections is what shoppers get. Pure.
 import { bookInCategory, collectionAsCategory, inCollectionOrder, normalizeCategories, type ShopCollection } from "./categoryMembership.mjs";
-import { displayPrice, editionPrices, showsSale } from "./displayPrice";
+import { editionPrices, shelfPrice, showsSale } from "./displayPrice";
 import { quickAddChoice } from "./buyable";
 
 export type RuleField = "onSale" | "newWithin" | "priceUnder" | "priceOver" | "inStock" | "category" | "tag";
@@ -69,8 +69,8 @@ export function matchesRule(book: any, rule: CollectionRule, categories: unknown
       const at = Date.parse(String(book?.createdAt || book?.publishedAt || ""));
       return Number.isFinite(at) && at >= now.getTime() - Number(v) * DAY;
     }
-    case "priceUnder": return displayPrice(book, false, now) < Number(v);
-    case "priceOver": return displayPrice(book, false, now) > Number(v);
+    case "priceUnder": return shelfPrice(book, now) < Number(v);
+    case "priceOver": return shelfPrice(book, now) > Number(v);
     case "inStock": return inStock(book);
     case "category": {
       const all = normalizeCategories(categories as any[]);
@@ -90,7 +90,7 @@ export function matchesRules(book: any, rules: CollectionRules, categories: unkn
 /** The matching books in the collection's own order. */
 export function sortByRules<T>(books: T[], sort: RuleSort, now: Date = new Date()): T[] {
   const time = (b: any) => Date.parse(String(b?.createdAt || "")) || 0;
-  const price = (b: any) => displayPrice(b, false, now);
+  const price = (b: any) => shelfPrice(b, now);
   const by: Record<RuleSort, (a: any, b: any) => number> = {
     newest: (a, b) => time(b) - time(a),
     price_asc: (a, b) => price(a) - price(b),

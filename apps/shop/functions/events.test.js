@@ -575,6 +575,11 @@ describe("refunds", () => {
     expect(t.refunds).toHaveLength(0);
     expect(await t.doc("eventPlaces", "launch01")).toMatchObject({ sold: { gen: 2 }, paidMinor: 4500, arrived: 1 });
     expect(t.emails[0].html).toContain("Your ticket was cancelled");
+    // The share kept then stays kept when the rest of the order is refunded.
+    const share = (await t.doc("eventOrders", "order0001")).keptMinor;
+    expect(share).toBeGreaterThan(0);
+    await t.adm({ op: "checkIn", code: "TCKT-222A", value: false });
+    expect((await t.adm({ op: "refund", orderId: "order0001" })).body.amountMinor).toBe(4500 - share);
     const bad = setup({ refundFails: true });
     await bought(bad);
     expect((await bad.adm({ op: "refund", orderId: "order0001" })).statusCode).toBe(502);

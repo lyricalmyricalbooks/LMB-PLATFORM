@@ -15,6 +15,7 @@
 // Givers who unsubscribed from the shop's emails (`marketing-optout`) are skipped, and every email has the link.
 "use strict";
 
+const { isAlreadyExists } = require("./webhookClaim");
 const { isPausedRefusal } = require("./newsletterSend");
 
 const MAX_SUBJECT = 150;
@@ -144,7 +145,12 @@ async function runFundraiserUpdates(deps) {
       const claim = ref.collection("sent").doc(hashId);
       try {
         await claim.create({ at: new Date().toISOString() });
-      } catch {
+      } catch (err) {
+        if (!isAlreadyExists(err)) { // the claim couldn't be saved: this one is tried again, never passed over
+          stop = true;
+          finish.lastError = `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+          break outer;
+        }
         cursor = row.id; // sent already: an earlier run, or another gift by the same person
         continue;
       }

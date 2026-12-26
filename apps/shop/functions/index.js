@@ -175,7 +175,7 @@ const { claimEmailSend, claimEmailSendDetailed, reminderFirstName, nextDailyCoun
 const { paypalCredentials, paypalWebhookId } = require("./paypalCredentials");
 const { shopOrigin, checkoutClosed, planPaused, dailyDigestEnabled, backupStatusRecord, ownCopyDue } = require("./shopSettings");
 const { runInBatches, backupFoldersToPrune } = require("./sweepLimits");
-const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
+const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, staleBookingEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
 
 // Cost ceiling for every function (#147): an anonymous flood can scale a public endpoint or a
 // Firestore trigger only this far. A function that sets its own maxInstances overrides it.
@@ -841,6 +841,10 @@ async function queuedEmailStale(entry) {
     const card = await db.collection("giftCards").doc(entry.giftCardId).get();
     if (!card.exists) return "the gift card no longer exists";
     if (card.data().enabled === false) return "the gift card was disabled since";
+  }
+  if (entry.bookingId) {
+    const booking = await db.collection("bookings").doc(entry.bookingId).get();
+    return staleBookingEmailReason(entry.bookingStart, booking.exists ? booking.data() : null, Date.now());
   }
   return "";
 }
@@ -2056,6 +2060,8 @@ exports.paypalWebhook = onRequest(
   { secrets: withPlatformKey([PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID]) },
   async (req, res) => {
     if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
+    // Set only once this delivery holds the claim: a failure gives it back, so PayPal's next try is worked on.
+    let claimedRef = null;
     try {
       const config = await getPayPalConfig();
       const webhookId = paypalWebhookId({ testMode: config.testMode, settingsPaypal: config.settingsPaypal, fallback: PAYPAL_WEBHOOK_ID.value() });
@@ -2073,6 +2079,7 @@ exports.paypalWebhook = onRequest(
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
       const { claimed } = await claimWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id });
       if (!claimed) return res.json({ received: true, duplicate: true });
+      claimedRef = eventRef;
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         const capture = req.body.resource;
         const orderId = capture.custom_id || capture.invoice_id;
@@ -2111,8 +2118,8 @@ exports.paypalWebhook = onRequest(
       await completeWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
       res.json({ received: true });
     } catch (err) {
-      await releaseWebhookEvent(eventRef);
       console.error("PayPal webhook failed:", err);
+      if (claimedRef) await releaseWebhookEvent(claimedRef);
       res.status(500).send("Webhook processing failed.");
     }
   }
@@ -2950,7 +2957,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
   till: handleTill,
-  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage }).handlePointsPage,
+  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -5804,10 +5811,15 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // Someone who bought in early access already has it: launch day doesn't write to them.
   const bought = book.early?.round && docs.some(doc => isRelease(doc.data())) ? await earlyAccess.earlyBuyers(db, bookId, book.early.round).catch(() => new Set()) : new Set();
 
+  // The wait is over: remove the signup so the shopper can ask again next time; if that fails, mark it notified —
+  // never back to waiting, which would resend.
+  const closeAlert = doc => doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {}));
+
   const sendOne = async doc => {
-    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them.
+    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them. The
+    // signup is removed, not marked: its id is per address + edition, so one left behind would refuse their next one.
     if (isRelease(doc.data()) && (launchOff || bought.has(String(doc.data().email || "").trim().toLowerCase()))) {
-      await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {});
+      await closeAlert(doc);
       return;
     }
     const alert = doc.data();
@@ -5858,14 +5870,12 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
       }
       emailedThisRun.add(keyOf(alert));
     }
-    // Sent: remove the signup (its id is per address + edition) so the shopper can ask again
-    // next time; if that fails, mark it notified — never back to waiting, which would resend.
-    await doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {}));
+    await closeAlert(doc);
   };
 
   const result = await runInBatches(leaders, RESTOCK_BATCH, sendOne, { deadline });
   for (const doc of repeats) {
-    if (emailedThisRun.has(keyOf(doc.data()))) await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {});
+    if (emailedThisRun.has(keyOf(doc.data()))) await closeAlert(doc);
   }
   if (result.skipped.length || result.failed) console.warn(`Back-in-stock for ${bookId}: ${result.skipped.length} left for the sweep, ${result.failed} failed`);
   return result;
@@ -6486,7 +6496,8 @@ exports.unpaidPaymentSweep = onSchedule(
     // "How was your book?" emails N days after shipping, when switched on (own try/catch).
     try {
       const notificationSettings = await loadNotificationSettings();
-      if (notificationSettings.review_request?.enabled === true) {
+      // Once an hour: it reads every order in its window, and nobody needs this email to the minute.
+      if (notificationSettings.review_request?.enabled === true && new Date().getUTCMinutes() < 15) {
         const unsubscribeKey = await marketingUnsubscribeKey();
         const result = await runReviewRequests({
           db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId,

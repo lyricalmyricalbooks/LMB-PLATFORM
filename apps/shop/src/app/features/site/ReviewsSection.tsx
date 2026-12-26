@@ -7,7 +7,7 @@ import { getCopy } from "./storeCopy";
 import { filterAndSortReviews, ratingHistogram, sortQuestions, type ProductQuestion, type ReviewSort } from "./reviewInsights";
 import { PhotoReviewForm, PhotoReviewOpen, ReviewPhotosBand, ReviewPhotoThumbs, goToReviewForm } from "./ReviewPhotos.tsx";
 import { REVIEW_PHOTOS_CSS } from "./reviewPhotosStyle";
-import { listApprovedQuestions, submitProductQuestion } from "../../lib/productQa";
+import { PRODUCT_QUESTIONS_READY, listApprovedQuestions, submitProductQuestion } from "../../lib/productQa";
 
 function Stars({ value, onChange, size = 16, design }: { value: number; onChange?: (v: number) => void; size?: number; design?: any }) {
   const interactive = !!onChange;
@@ -380,7 +380,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
           )}
         </div>}
 
-        <div className="fm-qa mt-14 border-t border-white/10 pt-10 space-y-6">
+        {PRODUCT_QUESTIONS_READY && <div className="fm-qa mt-14 border-t border-white/10 pt-10 space-y-6">
           <div className="flex items-center gap-2">
             <MessageSquare size={16} aria-hidden="true" />
             <h3 className="text-sm font-bold tracking-widest uppercase">{c("qaHeading")}</h3>
@@ -453,7 +453,7 @@ export default function ReviewsSection({ bookId, title: product = "", photo, hid
               </button>
             </form>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

@@ -106,6 +106,12 @@ function validUploadPath(path: string): boolean {
   return /^(?:shops\/[A-Za-z0-9_-]+\/)?order-uploads\/[A-Za-z0-9._/-]+$/.test(path);
 }
 
+/** A shopper's uploaded file as the upload answered it (path, name, type, size); anything else is dropped. */
+export function isAddOnFile(file: any): file is AddOnFileRef {
+  return !!file && typeof file === "object" && typeof file.path === "string" && validUploadPath(file.path) && typeof file.name === "string" && !!file.name
+    && ALLOWED_ADDON_FILE_TYPES.has(file.contentType) && Number.isFinite(file.size) && file.size > 0;
+}
+
 /**
  * The add-ons picked for one line, checked against the catalog (same rule as the server).
  * Throws for an add-on that no longer exists, a missing inscription, or a missing/invalid file. `price` is per copy.

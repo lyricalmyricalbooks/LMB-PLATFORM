@@ -25,6 +25,14 @@ test("the page counts who has points, who is close, and what rewards brought in"
   expect(body.people).toEqual([{ email: "marcus@example.com", name: "", points: 81, buys: 0 }, { email: "ada@example.com", name: "Ada Moreau", points: 40, buys: 2 }]);
 });
 
+test("a refund on a sale paid in another currency takes off its share, not its number", async () => {
+  const { body } = await ask({ op: "look" }, {
+    "bookingSettings/main": { loyalty: { on: true, rewardPoints: 100 } }, "discounts/r1": reward(1),
+    "orders/1": order("r1", 100, { expectedAmountMinor: 7300, checkoutCurrency: "USD", refundedAmountMinor: 3650 }),
+  });
+  expect(body.rewards.spentMinor).toBe(5000);
+});
+
 test("a shop that never used points sees zeros, not an error", async () => {
   const { code, body } = await ask({ op: "look" });
   expect(code).toBe(200);

@@ -124,9 +124,10 @@ function checkoutPaymentActions({
     const email = normMarketingEmail(req.body.email);
     const key = (await readAdminSecret("marketing")).unsubscribeKey;
     if (!email || !tokenMatches(email, String(req.body.token || ""), key)) return res.status(400).json({ error: "invalid_link" });
-    await db.collection("marketing-optout").doc(optOutId(email)).set({ at: new Date().toISOString(), source: "email-link" });
-    // The same link also takes the address off the newsletter list (the opt-out record above is kept as proof).
+    // The same link also takes the address off the newsletter list. First, so a signup confirmed at this very moment
+    // (which clears an earlier opt-out) never clears this one, kept as proof.
     await db.collection("newsletter").doc(email).delete().catch(() => {});
+    await db.collection("marketing-optout").doc(optOutId(email)).set({ at: new Date().toISOString(), source: "email-link" });
     // And forgets what they last looked at and what they saved (stillThinking.js, priceDrop.js).
     await Promise.all(["productLooks", "savedProducts"].map(name => db.collection(name).doc(optOutId(email)).delete().catch(() => {})));
     return res.status(200).json({ unsubscribed: true });

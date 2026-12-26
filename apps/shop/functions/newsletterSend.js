@@ -19,6 +19,7 @@
 // Newsletters skip the press's own Gmail (bulk: its daily cap is low and bulk mail from a personal account risks it)
 // and go through the platform's newsletter stream (or the shop's own Resend key), with an unsubscribe link.
 
+const { isAlreadyExists } = require("./webhookClaim");
 const { mayMail } = require("./newsletter");
 const { LINK } = require("./newsletterResults");
 const { risoPalette } = require("./emailTheme");
@@ -197,7 +198,8 @@ async function runNewsletterIssues(deps) {
       const claim = ref.collection("sent").doc(deps.optOutId(email));
       try {
         await claim.create({ at: new Date().toISOString() });
-      } catch {
+      } catch (err) {
+        if (!isAlreadyExists(err)) { stop = "failed"; finish.lastError = willRetry(err); break outer; } // the claim couldn't be saved: tried again, never passed over
         cursor = row.id; // already sent by an earlier run
         continue;
       }

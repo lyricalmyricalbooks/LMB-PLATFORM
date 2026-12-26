@@ -44,3 +44,17 @@ it("matches a single made option and ranks exact identifiers first", () => {
   expect(searchVariantId({ variants: [item.variants[0], item.variants[0]] }, "BL-001")).toBeNull();
   expect(searchScore(item, "bl001")).toBeGreaterThan(searchScore({ title: "BL001" }, "bl001"));
 });
+
+describe("other alphabets", () => {
+  it("finds a product named in Japanese, Korean, Cyrillic, Greek or Arabic", () => {
+    for (const [title, typed] of [["東京の夜", "東京"], ["ガラスの器", "ガラス"], ["한국 시집", "한국"], ["Война и мир", "война"], ["Ποιήματα", "ποιηματα"], ["كتاب الشعر", "كتاب"]]) {
+      expect(matchesSearch({ title }, typed), title).toBe(true);
+      expect(matchesSearch({ title }, "hobbit"), title).toBe(false);
+    }
+  });
+  it("reads ß, ø and ł the way they are typed without them", () => {
+    expect(matchesSearch({ title: "Straße" }, "strasse")).toBe(true);
+    expect(matchesSearch({ title: "Smørrebrød" }, "smorrebrod")).toBe(true);
+    expect(matchesSearch({ title: "Łódź" }, "lodz")).toBe(true);
+  });
+});

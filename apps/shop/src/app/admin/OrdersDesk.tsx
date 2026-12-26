@@ -7,7 +7,7 @@ import { US_SHOP } from "./moneySign";
 import { OrderDetail } from "./OrderDetail";
 import { PastOrdersDialog } from "./PastOrdersDialog";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
-import { exportOrdersCsv } from "./orderCsv";
+import { exportOrdersCsv, keptOrders } from "./orderCsv";
 import { orderApi } from "../lib/commerce";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
@@ -163,7 +163,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   useEffect(() => setShown(PAGE), [tab, phoneTab, only, gridQuery, sort, showTest, filter]);
   // Export CSV: the paid and refunded orders under the pill, test orders never.
   const exportCsv = () => {
-    const rows = listed.filter((o) => o.isTest !== true);
+    const rows = keptOrders(listed, true);
     if (!rows.length) { toast.error("Nothing to export"); return; }
     orderApi.downloadCsv(`orders-${new Date().toISOString().split("T")[0]}.csv`, exportOrdersCsv(rows, { paidOnly: true }));
     toast.success(`Exported ${rows.length} order${rows.length === 1 ? "" : "s"}`);
@@ -308,6 +308,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     return (
       <div className="rp-stack od-phone" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
+        {confirmNode}
         {shipping && !search ? board(openOnPhone, toPack.length > 1 ? <SecondaryButton onClick={printPickList}>Pick list</SecondaryButton> : null) : null}
         <FilterTabs<PhoneTab> label="Order lists" value={only ? "open" : phoneTab} onChange={pickPhoneTab} tabs={[
           { id: "ship", label: "To ship", count: orders ? stats.toShip : "–" },
@@ -636,6 +637,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   return (
     <div className="rp-stack" style={{ gap: 18 }}>
       <style>{DESK_CSS}</style>
+      {confirmNode}
       {/* v4 (mockup 1b): an open order is its own page on every width; its Back returns to the list. */}
       {selectedId ? null : header}
       <div className="od-desk" data-open={selectedId ? "" : undefined}>

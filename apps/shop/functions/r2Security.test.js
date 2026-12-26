@@ -14,7 +14,7 @@ const source = fs.readFileSync(path.join(here, 'index.js'), 'utf8');
 const { clientIpOf, serverGeoCountry, LIMITS } = realRequire('./rateLimit');
 const { publicErrorMessage } = realRequire('./publicErrors');
 
-function harness({ docs: initial = {}, stripeError = null, discountError = null, token = {} } = {}) {
+function harness({ docs: initial = {}, stripeError = null, discountError = null, token = {}, patch = '' } = {}) {
   const docs = structuredClone(initial);
   const counts = { retrieve: [], bookReads: 0, discountQueries: 0 };
   const globalOptions = [];
@@ -67,7 +67,7 @@ function harness({ docs: initial = {}, stripeError = null, discountError = null,
     return realRequire(name);
   };
   const module = { exports: {} };
-  const patched = `${source}\nsendEmail = async (m) => { __sent.push(m); return { ok: true }; };\nautoApproveShippingAddress = async () => {};`;
+  const patched = `${source}\nsendEmail = async (m) => { __sent.push(m); return { ok: true }; };\nautoApproveShippingAddress = async () => {};${patch}`;
   vm.runInNewContext(patched, { module, exports: module.exports, require: mockRequire, process: { env: { APP_CHECK_MODE: 'off' } }, Buffer, console, setTimeout, clearTimeout, URL, AbortController, __sent: sent, fetch: async () => { throw new Error('no network'); } }, { filename: 'index.js' });
   const call = async (handler, body, headers = {}) => {
     const response = { code: 200, body: null, set() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, send(b) { this.body = b; return this; } };
@@ -226,6 +226,21 @@ describe('#109 location signal', () => {
   test('no shopper address is sent to a third-party lookup', () => {
     expect(source).not.toMatch(/ip-api\.com/);
     expect(source).not.toMatch(/req\.headers\["x-forwarded-for"\]/);
+  });
+});
+
+describe('PayPal notices', () => {
+  test('one that fails part way gives its claim back, so PayPal\'s next try is worked on', async () => {
+    const app = harness({ patch: `
+      getPayPalConfig = async () => ({ testMode: false, settingsPaypal: { webhookId: 'WH-1' } });
+      paypalRequest = async () => ({ verification_status: 'SUCCESS' });
+      let tries = 0; module.exports.paidCalls = () => tries;
+      markOrderPaidFromPayPal = async () => { tries += 1; if (tries === 1) throw new Error('database hiccup'); return true; };` });
+    const notice = { id: 'EV1', event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'CAP1', custom_id: 'A', supplementary_data: { related_ids: { order_id: 'PP1' } } } };
+    expect((await app.call('paypalWebhook', notice)).code).toBe(500);
+    expect((await app.call('paypalWebhook', notice)).body).toEqual({ received: true });
+    expect(app.exports.paidCalls()).toBe(2);
+    expect((await app.call('paypalWebhook', notice)).body).toEqual({ received: true, duplicate: true });
   });
 });
 

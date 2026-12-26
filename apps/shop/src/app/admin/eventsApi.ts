@@ -16,7 +16,7 @@ export type TicketOrder = {
   totalMinor: number; taxMinor: number; chargedMinor: number; currency: string; tickets: { code: string; ticketId: string; name: string; usedAt?: string }[];
   createdAt: string; paidAt: string; test: boolean;
   /** Money already sent back, tickets already given back, and when the last one went (a fully refunded order). */
-  refundedMinor?: number; refundedTickets?: number; refundedAt?: string;
+  refundedMinor?: number; /** Kept on purpose when tickets were cancelled without a refund. */ keptMinor?: number; refundedTickets?: number; refundedAt?: string;
   /** A discount code the buyer used: what they typed and what it took off. */
   discount?: { code: string; amountMinor: number } | null;
   /** Extras bought with the tickets, and what they came to before tax. */

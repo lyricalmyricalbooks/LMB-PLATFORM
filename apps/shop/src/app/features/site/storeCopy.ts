@@ -603,6 +603,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "wishlistSaveSharedDone", label: "Shared wishlist: saved message", default: "{count} added to your wishlist", hint: "Use {count} for the number of books." },
       { key: "wishlistAddAll", label: "Shared wishlist: add all button", default: "Add all to bag" },
       { key: "wishlistAddAllDone", label: "Shared wishlist: added message", default: "Added {count} to your bag", hint: "Use {count} for the number of books." },
+      { key: "wishlistAddAllChoose", label: "Shared wishlist: some need a choice", default: "{count} need a choice first, such as a size", hint: "Use {count} for the number of products." },
       { key: "recentlyViewedHeading", label: "Recently viewed heading", default: "Recently Viewed" },
     ],
   },

@@ -253,7 +253,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           // Older saves left the key in the public doc: move it to adminSecrets now.
           // Blank the on-screen copy only once the move succeeded: otherwise the next Save would erase the only copy.
           try {
-            await adminApi.saveNotificationSettings({ ...dbData, brand: { ...(dbData.brand || {}), resendApiKey: dbData.brand?.resendApiKey || dbData.resendApiKey } });
+            await adminApi.saveNotificationSettings({ ...dbData, brand: { ...(dbData.brand || {}), resendApiKey: dbData.brand?.resendApiKey || dbData.resendApiKey } }, dbData);
             loaded.brand.resendApiKey = "";
             await adminApi.markKeysMigrated("resend").catch(err => console.warn("Could not mark the Resend key as moved:", err));
           } catch (err) {
@@ -309,7 +309,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       const saved = JSON.parse(lastSaved.current);
       try {
         const next = put(saved, patch);
-        await adminApi.saveNotificationSettings(next);
+        await adminApi.saveNotificationSettings(next, saved);
         lastSaved.current = JSON.stringify(next);
         setOriginal(lastSaved.current);
       } catch (err: any) {
@@ -323,7 +323,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     if (loadFailed) { toast.error("Your saved templates didn't load, so nothing can be saved. Reload them first."); return; }
     setSaving(true);
     try {
-      await adminApi.saveNotificationSettings(data);
+      await adminApi.saveNotificationSettings(data, JSON.parse(lastSaved.current));
       setOriginal(JSON.stringify(data));
       setResendDraft("");
       toast.success("Saved");

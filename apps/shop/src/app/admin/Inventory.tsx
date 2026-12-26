@@ -1,3 +1,4 @@
+import { saveCsv } from "./xlsxWriter";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { handOver, useHandOver } from "./helper/handOver";
 import { Download, History, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
@@ -270,12 +271,13 @@ function InventoryPage({ onEditBook }: InventoryProps) {
     try { setHistory(await inventoryApi.history(r.bookId)); } catch { setHistoryError(true); }
   };
 
-  const pendingReceive = rows.filter((r) => r.editable && !linked(r) && receive[r.id]?.trim());
+  // Everything typed counts, also for rows a search or a tab is hiding just now.
+  const pendingReceive = everything.filter((r) => r.editable && !linked(r) && receive[r.id]?.trim());
   const pendingCosts = Object.entries(costDrafts).filter(([id, v]) => parseCost(v) !== undefined && (parseCost(v) ?? 0) !== (costs[id] ?? 0));
   const saveReceiving = async () => {
     const plans = pendingReceive.map((r) => ({ r, ch: parseReceive(receive[r.id]) }));
     const bad = plans.filter((p) => !p.ch);
-    if (bad.length) { toast(`Check ${bad.length} entr${bad.length === 1 ? "y" : "ies"}: type +12, -3 or =40`, { tone: "err" }); return; }
+    if (bad.length) { toast(`Check ${bad.length === 1 ? rowName(bad[0].r) : `${bad.length} entries`}: type +12, -3 or =40`, { tone: "err" }); return; }
     const badCost = Object.values(costDrafts).filter((v) => parseCost(v) === undefined).length;
     if (badCost) { toast("A cost price isn't a number", { tone: "err" }); return; }
     const items = plans.map(({ r, ch }) => {
@@ -301,8 +303,9 @@ function InventoryPage({ onEditBook }: InventoryProps) {
       setCosts(nextCosts);
       const failedCosts = costResults.filter((c) => c.status === "rejected").length;
       setResults(out);
-      setReceive((d) => Object.fromEntries(Object.entries(d).filter(([id]) => out[id] && !out[id].ok)));
-      setCostDrafts({});
+      setReceive((d) => Object.fromEntries(Object.entries(d).filter(([id]) => !out[id]?.ok)));
+      const lostCosts = new Set(pendingCosts.filter((_, i) => costResults[i].status === "rejected").map(([id]) => id));
+      setCostDrafts((d) => Object.fromEntries(Object.entries(d).filter(([id]) => lostCosts.has(id))));
       const okCount = Object.values(out).filter((x) => x.ok).length;
       const failCount = Object.values(out).length - okCount;
       toast(`${okCount} saved${failCount ? `, ${failCount} not saved (still filled in)` : ""}${failedCosts ? `, ${failedCosts} cost price(s) not saved` : ""}`, { tone: failCount || failedCosts ? "warn" : "ok" });
@@ -311,10 +314,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
 
   const exportCsv = () => {
     if (!rows.length) return toast("Nothing to export", { tone: "err" });
-    const url = URL.createObjectURL(new Blob([inventoryToCsv(rows)], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    saveCsv(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, inventoryToCsv(rows));
   };
 
   const firstRowOfBook = new Set<string>();
