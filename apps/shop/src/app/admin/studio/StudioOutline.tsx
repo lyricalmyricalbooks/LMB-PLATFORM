@@ -329,6 +329,6 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
       })}
     </SortableList>
     {searching && !matches.length && <p className="studio-empty">No sections or blocks match “{query}”.</p>}
-    {!sections.length && <p className="studio-empty">Nothing here yet. Add your first section below.</p>}
+    {!sections.length && <p className="studio-empty">Add a part below to put more on this page.</p>}
   </div>;
 }

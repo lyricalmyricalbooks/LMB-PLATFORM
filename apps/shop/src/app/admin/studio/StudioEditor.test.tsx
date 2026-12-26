@@ -72,10 +72,10 @@ const homeSections = (design: any) => (design?.heroPage?.sections || []).map((s:
 describe("Studio editor (mounted with an in-memory API)", () => {
   it("opens on the page outline with every workspace and lists draft pages as templates", async () => {
     await mount();
-    for (const tab of ["Parts", "Add", "Look"]) expect(buttons(tab)).toHaveLength(1);
+    for (const tab of ["Parts", "Add", "Look", "Find"]) expect(buttons(tab)).toHaveLength(1);
     await click(buttons("Designer menu")[0]);
     const rare = [...document.body.querySelectorAll("[role=menuitem]")].map(b => b.textContent);
-    expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Media", "Find anything"]));
+    expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Media"]));
     await click(buttons("Designer menu")[0]);
     await click(buttons("Page to edit")[0]);
     const cards = [...document.querySelectorAll("[data-page-card]")].map(o => o.querySelector(".studio-page-name")?.textContent);

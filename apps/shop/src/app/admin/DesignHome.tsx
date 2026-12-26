@@ -30,8 +30,12 @@ type Props = {
 // Labels for the places a change can be, so the draft's line reads "Home page, footer" rather than code names.
 const PLACES = [
   { id: "heroPage", label: "Home page" }, { id: "storefront", label: "Shop page" }, { id: "productPage", label: "Book pages" },
-  { id: "collectionPage", label: "Collections" }, { id: "cartPage", label: "Bag" }, { id: "page", label: "Pages" },
+  { id: "collectionPage", label: "Collections" }, { id: "cartPage", label: "Checkout" }, { id: "page", label: "Pages" },
 ];
+
+// A colour is shown, not spelled out: its code means nothing to most owners.
+const Swatch = ({ value }: { value?: string }) => value?.startsWith("#") || value?.startsWith("rgb")
+  ? <span role="img" aria-label={`Colour ${value}`} title={value} style={{ display: "inline-block", width: 14, height: 14, verticalAlign: -2, borderRadius: 4, border: "1px solid var(--rp-border-strong)", background: value }} /> : <>{value}</>;
 
 // A small picture for each page, from its name, so the list can be read at a glance.
 const PAGE_ICONS: Array<[RegExp, LucideIcon]> = [
@@ -215,7 +219,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
                   {item.label}
                 </span>
                 <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>
-                  {item.before && item.after ? `${item.before} → ${item.after}` : item.change}
+                  {item.color ? <><Swatch value={item.before} /> → <Swatch value={item.after} /></> : item.before && item.after ? `${item.before} → ${item.after}` : item.change}
                 </span>
               </li>
             ))}

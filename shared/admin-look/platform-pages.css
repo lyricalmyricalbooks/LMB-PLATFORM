@@ -219,6 +219,14 @@ html.cp-page { background: var(--rp-canvas); }
 .cp .incident h2 { margin: 6px 0 8px; font: 600 22px/1.2 var(--rp-font-display); letter-spacing: -0.02em; text-wrap: balance; }
 .cp .incident p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); text-wrap: pretty; }
 .cp .incident .checked { color: var(--cl-on-tile); opacity: .75; }
+/* Work planned ahead (control-room/plannedWork.js). */
+.cp .planned { margin: 0 0 16px; padding: 22px 24px; border-radius: var(--cl-radius-tile); background: var(--cl-sky); color: var(--cl-on-tile); }
+.cp .planned h2 { margin: 0 0 14px; font: 600 20px/1.2 var(--rp-font-display); letter-spacing: -0.02em; }
+.cp .planned ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.cp .planned li { display: flex; gap: 16px; }
+.cp .planned .cp-mark { background: var(--rp-surface) !important; color: var(--rp-text); }
+.cp .planned h3 { margin: 0 0 4px; font: 600 16px/1.35 var(--rp-font-body); }
+.cp .planned p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); text-wrap: pretty; }
 .cp .past { margin: 28px 0 0; padding: 24px; border-radius: var(--cl-radius-tile); background: var(--rp-surface); }
 .cp .past h2 { margin: 0 0 14px; font: 600 20px/1.2 var(--rp-font-display); letter-spacing: -0.02em; }
 .cp .past ol { list-style: none; margin: 0; padding: 0; display: grid; }

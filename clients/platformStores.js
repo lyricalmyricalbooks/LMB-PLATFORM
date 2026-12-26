@@ -17,6 +17,8 @@
 //   firestoreLetters            shopLetters/<id>                         control-room/lettersFakes.js
 //   firestoreMarketing          campaigns|shopStories|peopleToReach/<id> control-room/lettersFakes.js
 //   firestoreShopReports        shopReports/<id>                         control-room/lettersFakes.js
+//   firestoreOwnCosts           ownCosts/<id>                            control-room/lettersFakes.js
+//   firestoreShopIdeas          shopIdeas/<id>                           control-room/lettersFakes.js
 //   firestoreBankDisputes       bankDisputes/<shopId>_<dispute>          control-room/lettersFakes.js
 //   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
@@ -291,6 +293,10 @@ export const firestoreLetters = (firestore) => rowStore(firestore, "shopLetters"
 export const firestoreMarketing = (firestore) => ({ campaigns: rowStore(firestore, "campaigns"), stories: rowStore(firestore, "shopStories"), reach: rowStore(firestore, "peopleToReach") });
 /** Reports about a shop (control-room/reports.js) and banks taking a payment back (control-room/disputes.js). */
 export const firestoreShopReports = (firestore) => rowStore(firestore, "shopReports");
+/** What Colophon itself spends (control-room/books.js). */
+export const firestoreOwnCosts = (firestore) => rowStore(firestore, "ownCosts");
+/** What shops ask for (control-room/ideas.js). */
+export const firestoreShopIdeas = (firestore) => rowStore(firestore, "shopIdeas");
 export const firestoreBankDisputes = (firestore) => rowStore(firestore, "bankDisputes");
 export function firestoreLetterPhotos(firestore) {
   return { get: (id) => firestore.get(`shopLetterPhotos/${safe(id)}`), set: (id, row) => firestore.set(`shopLetterPhotos/${safe(id)}`, row) };

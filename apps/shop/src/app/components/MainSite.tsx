@@ -34,6 +34,7 @@ import { collectionForSlug } from "../features/site/categoryMembership.mjs";
 import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES, siteCorner } from "../features/site/designTokens";
 import { pageGridOn } from "../features/site/pageGrid";
+import { openEdge, openFace } from "../features/site/buttonStyleEverywhere";
 import { SHOP_PHOTO_AFTER, ShopGridPhoto, shopGridPhotoOn } from "../features/site/ShopGridPhoto";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
@@ -1104,9 +1105,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           {!(showQuickAdd && quickAddRound) && <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                             <span
                               style={{
-                                backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
+                                backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : openFace(storefrontDesign),
                                 color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
-                                border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
+                                border: storefrontButtonStyle !== "solid" ? openEdge(storefrontDesign, cardButton.bg) : "none",
                                 borderRadius: storefrontButtonRadius,
                               }}
                               className={`w-full py-3 text-[10px] tracking-[0.2em] font-bold text-center transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 store-btn-primary ${storefrontButtonShadow ? "shadow-xl" : ""} ${storefrontButtonUppercase ? "uppercase" : ""}`}

@@ -35,6 +35,7 @@ const NEEDS: { match: RegExp; key: string; label: string; /** The switch is off 
   { match: /^announcementSpeed$/, key: "announcementScrolling", label: "Scrolling ticker" },
   { match: /^announcement/, key: "showAnnouncement", label: "Show announcement bar" },
   { match: /^footerSocialPlace$/, key: "showSocialInFooter", label: "Show your social media icons" },
+  { match: /^footerAccentLineWidth$/, key: "showFooterAccentLine", label: "Show a coloured line along the top of the footer" },
   { match: /^cartDrawerShow(Secure|Tracked|Returns)Badge$/, key: "showCartTrustBadges", label: "Secure / Tracked / Returns badges" },
   { match: /^backToTopPosition$/, key: "showBackToTop", label: "Show a “Back to top” button once shoppers scroll down" },
   { match: /^pdpShowBackArrow$/, key: "pdpShowBackLink", label: "Show “Back” link above the breadcrumb" },

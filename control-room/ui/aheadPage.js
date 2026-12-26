@@ -17,7 +17,7 @@ const longDay = (key) => dateOf(key).toLocaleDateString("en", { weekday: "long",
 /** kind: [icon, tint, the words of its key]. */
 export const KINDS = Object.freeze({
   own: ["flag", "ink", "Your own dates"], trial: ["clock", "apricot", "Trials ending"], leaving: ["shop", "apricot", "Shops closing"], address: ["globe", "apricot", "Web addresses"],
-  bank: ["card", "apricot", "Banks waiting"], back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
+  renewal: ["card", "mint", "Renewals"], work: ["clock", "sky", "Planned work"], bank: ["card", "apricot", "Banks waiting"], back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
   reminder: ["bell", "lilac", "Reminders"], reach: ["people", "lilac", "People to reach"], delete: ["bin", "paper", "Closed shops"],
 });
 
@@ -139,7 +139,7 @@ export function createAheadPage({ el, api, host, addButton, askYes, openDrawer, 
       el("div", { className: "cr-cal-head" }, el("h2", { textContent: first.toLocaleDateString("en", { month: "long", year: "numeric" }) }), el("div", {}, arrow(-1, "Month before", month > now.slice(0, 7)), arrow(1, "Month after", month < last))),
       el("div", { className: "cr-cal-week", ariaHidden: "true" }, ...["M", "T", "W", "T", "F", "S", "S"].map((d) => el("span", { textContent: d }))),
       el("div", { className: "cr-cal-grid" }, ...cells),
-      el("ul", { className: "cr-cal-key" }, ...[["ink", "Yours"], ["apricot", "Ends or runs out"], ["mint", "Money and reopenings"], ["sky", "Your emails"], ["lilac", "Reminders"]].map(([tint, words]) => el("li", {}, el("i", { dataset: { tint } }), words))));
+      el("ul", { className: "cr-cal-key" }, ...[["ink", "Yours"], ["apricot", "Ends or runs out"], ["mint", "Money and reopenings"], ["sky", "Emails and planned work"], ["lilac", "Reminders"]].map(([tint, words]) => el("li", {}, el("i", { dataset: { tint } }), words))));
   }
 
   function draw(focus = null) {

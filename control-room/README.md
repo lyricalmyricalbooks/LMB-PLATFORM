@@ -713,3 +713,5 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
   decide: both hear about it. Unlooked-at ones come to Today.
 - **Money › Disputes** (`disputes.js`, `ui/disputesPage.js`): payments shoppers' banks took back, in every shop. One with
   three days or less left comes to Today, and each deadline is on Coming up.
+- **Money › Books** (`books.js`, kinds in `bookWords.js`, `ui/booksPage.js`): Colophon's own year, read from Stripe and Marketing plus the costs typed here.
+- **Ideas** (`ideas.js`, `ui/ideasPage.js`), **answer times** (`services/support/speed.js`) and **planned work** (`plannedWork.js`, words in `plannedWords.js`, `ui/plannedWorkUi.js`; shown by `status/page.js`).
