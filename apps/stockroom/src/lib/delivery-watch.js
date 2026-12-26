@@ -62,8 +62,8 @@ export function shipmentsToFollow(rows = [], { now = Date.now(), batch = DELIVER
 }
 
 const DELIVERED = /\bdelivered\b|\bitem (was )?delivered\b|\blivr[ée]\b/i;
-const NOT_DELIVERED = /\bnot delivered\b|\bundeliver|\bcould not be delivered\b|\bunable to deliver\b/i;
-const RETURNING = /return(ed|ing)? to (sender|shipper)|\bundeliverable\b|\brefused\b/i;
+const NOT_DELIVERED = /\bbe delivered\b|\bsera livr[ée]|\bnot delivered\b|\bundeliver|\bcould not be delivered\b|\bunable to deliver\b/i;
+const RETURNING = /(?:return(?:ed|ing)?|delivered) to (?:the )?(?:sender|shipper)|\bundeliverable\b|\brefused\b/i;
 const PICKUP = /notice card|ready for pick ?up|available for pick ?up|attempted|held at|pick ?up at/i;
 
 /**
@@ -86,11 +86,12 @@ export function readDelivery(result, { now = Date.now(), shippedDate = '' } = {}
   const place = String(result.eventLocation || '').trim();
   const base = { status, eventDate, place };
 
+  // A completed return can have a delivery date, but the buyer never received it.
+  if (RETURNING.test(status)) return { ...base, state: 'returning' };
   const actual = String(result.actualDeliveryDate || '').slice(0, 10);
   if (actual || (DELIVERED.test(status) && !NOT_DELIVERED.test(status))) {
     return { ...base, state: 'delivered', deliveredDate: actual || eventDate || new Date(now).toISOString().slice(0, 10) };
   }
-  if (RETURNING.test(status)) return { ...base, state: 'returning' };
   if (PICKUP.test(status) || result.attemptedDate) return { ...base, state: 'pickup' };
 
   const lastMove = dayMs(eventDate || shippedDate);

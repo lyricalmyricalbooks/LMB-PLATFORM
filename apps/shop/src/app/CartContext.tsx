@@ -213,7 +213,7 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     }
     const price = unitPrice(base + picked.price, book);
     const tracked = !giftCard && book.trackInventory === true && book.allowBackorder !== true && !(variant?.allowBackorder);
-    const stock = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel);
+    const stock = Number(variant ? (variant.stockLevel ?? variant.stock) : book.stockLevel);
     const stockLimit = tracked && Number.isFinite(stock) ? Math.max(0, stock) : 999;
     // A book switched back to Coming soon can't be bought until it is out (the server refuses it too).
     const early = boughtEarly(book, line.earlyPass);

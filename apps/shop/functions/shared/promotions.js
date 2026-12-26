@@ -226,7 +226,7 @@ function partStock(book, variantId) {
         return Infinity;
     if (variantId) {
         const variant = (book.variants || []).find((v) => v && v.id === variantId);
-        return variant ? Math.max(0, Number(variant.stock ?? variant.stockLevel) || 0) : 0;
+        return variant ? Math.max(0, Number(variant.stockLevel ?? variant.stock) || 0) : 0;
     }
     return Math.max(0, Number(book.stockLevel) || 0);
 }

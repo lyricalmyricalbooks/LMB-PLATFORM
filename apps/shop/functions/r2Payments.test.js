@@ -284,6 +284,22 @@ const stockistDocs = (extra = {}) => ({
 const stockistOrder = (extra = {}) => ({ customer: { email: 'r@example.com', address: { country: 'CA', state: 'ON' }, billingAddress: { country: 'Canada', state: 'ON' } }, items: [{ id: 'tee', quantity: 2 }, { id: 'hoodie', variantId: 'xl', quantity: 1 }, { id: 'mug', quantity: 1 }], fulfillmentSelection: { method: 'pickup', optionId: 'pickup:shop' }, ...extra });
 const unitPrices = priced => priced.items.map(item => item.price);
 
+test('checkout uses the same edition stock as the cart, including zero and legacy stock', async () => {
+  const order = quantity => stockistOrder({ items: [{ id: 'hoodie', variantId: 'xl', quantity }] });
+  for (const fields of [{ stockLevel: 3 }, { stock: 3 }]) {
+    const docs = stockistDocs();
+    docs.books.hoodie.trackInventory = true;
+    Object.assign(docs.books.hoodie.variants[0], fields);
+    const app = harness({ docs });
+    expect(unitPrices(await app.priceOrder(order(3)))).toEqual([66]);
+    await expect(app.priceOrder(order(4))).rejects.toThrow(/Only 3 left/);
+  }
+  const docs = stockistDocs();
+  docs.books.hoodie.trackInventory = true;
+  Object.assign(docs.books.hoodie.variants[0], { stockLevel: 0, stock: 3 });
+  await expect(harness({ docs }).priceOrder(order(1))).rejects.toThrow(/sold out|out of stock/i);
+});
+
 test('stockists: an order claimed by an approved stockist pays wholesale where a product has it, and the shop price elsewhere', async () => {
   const app = harness({ docs: stockistDocs() });
   const retail = await app.priceOrder(stockistOrder());
