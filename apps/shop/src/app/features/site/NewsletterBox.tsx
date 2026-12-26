@@ -1,3 +1,4 @@
+import { openEdge, openFace } from "./buttonStyleEverywhere";
 import { footerSignupLarge } from "./footerStyle";
 import { useState } from "react";
 import { m } from "motion/react";
@@ -72,9 +73,9 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
               buttonShadow ? "shadow-xl" : ""
             } ${buttonUppercase ? "uppercase" : ""}`}
             style={footerLook ? undefined : {
-              backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+              backgroundColor: buttonStyle === "solid" ? buttonBg : openFace(design),
               color: buttonStyle === "solid" ? buttonText : buttonBg,
-              border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+              border: buttonStyle !== "solid" ? openEdge(design, buttonBg) : "none",
               borderRadius: buttonRadius,
             }}
           >

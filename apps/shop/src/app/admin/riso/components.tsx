@@ -1005,7 +1005,9 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 /* ── ActionMenu: keyboard-accessible overflow menu ───────────────────── */
 
 /** `hint`: a short count or word at the right of the row. `checked`: the row is one of a set of choices (a filter). */
-export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
+export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean;
+  /** Long menus: rows with the same heading sit together under it. */
+  group?: string };
 
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
 export function ActionMenu({ label, actions, text, pressed, size, primary }: {
@@ -1049,11 +1051,12 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
       )}
       {open && (
         <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
-          {actions.map(a => (
-            <button key={a.label} type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
+          {actions.map((a, i) => (<Fragment key={a.label}>
+            {a.group && a.group !== actions[i - 1]?.group && <div className="rp-menu-group" role="presentation">{a.group}</div>}
+            <button type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
               className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
               {a.icon}<span className="rp-menu-item-text">{a.label}</span>{a.hint !== undefined && <span className="rp-menu-hint">{a.hint}</span>}
-            </button>
+            </button></Fragment>
           ))}
         </div>
       )}

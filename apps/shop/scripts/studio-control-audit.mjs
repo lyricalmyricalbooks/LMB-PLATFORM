@@ -109,6 +109,7 @@ const WITH = {
   pageGridSidePhone: { pageGrid: true }, phoneNameSide: { logoPosition: "center" },
   bagPageLook: { cartDrawerSide: "page" }, bagSummaryColor: { cartDrawerSide: "page" },
   pdpWholePhotos: { pdpLayout: "stack" },
+  buttonStyle: { buttonStyleEverywhere: true }, // what picking a style in the designer also sets (lastPick.ts)
 };
 /** The choice the fixture's products have something to show for. */
 const TRY = { cardLine1: ["creator"], cardLine2: ["creator"] };
@@ -171,10 +172,11 @@ async function go(route, overlay, device) {
     current = { route, overlay, device };
     await frame().evaluate(() => window.scrollTo(0, 0));
     baselineState = await frame().evaluate(() => JSON.parse(JSON.stringify({ ...window.__studioPreviewState, design: window.__studioPreviewDesign })));
+    starterDesign ||= baselineState.design;
     await baseline();
   }
 }
-let baselineState = null;
+let baselineState = null, starterDesign = null;
 
 let settle = 350;
 async function send(design) {
@@ -404,6 +406,11 @@ if ((!keysOnly.length || sectionFields.some(f => keysOnly.includes(f.key))) && (
 writeFileSync(process.env.AUDIT_OUT || "studio-control-audit.json", JSON.stringify(results, null, 1));
 const tally = results.reduce((t, r) => ((t[r.status] = (t[r.status] || 0) + 1), t), {});
 console.log(tally);
+// Settings another choice of the starter decides now: Studio says so beside them (quietSettings.ts), so they aren't broken.
+const quiet = new Set(STARTER ? await page.evaluate(async ({ keys, design }) => {
+  const { quietSetting } = await import("/src/app/admin/studio/quietSettings.ts");
+  return keys.filter(k => quietSetting(k, design));
+}, { keys: results.map(r => r.key), design: starterDesign }) : []);
 await browser.close();
 await server?.close();
 
@@ -411,7 +418,7 @@ const idOf = (r) => r.id || r.key;
 if (STARTER) {
   // Controls that reach the plain look (the baseline) but do nothing on this starter: its own styles beat the owner.
   // A control whose switch the starter leaves off (Studio says "Shows once … is on") is waiting, not beaten.
-  const waiting = (r) => r.need && baselineState?.design?.[r.need] === false;
+  const waiting = (r) => (r.need && starterDesign?.[r.need] === false) || (!r.id && quiet.has(r.key));
   const beaten = results.filter(r => r.status === "none" && expected(idOf(r)) && expected(idOf(r)) !== "none" && !waiting(r));
   console.log(`\n${STARTER}: ${beaten.length} control(s) change the plain look but not this starter:`);
   for (const r of beaten) console.log(`- ${r.groupTitle} › ${r.label} (${idOf(r)}) on ${r.route}${r.overlay ? ` (${r.overlay})` : ""} ${r.device}`);

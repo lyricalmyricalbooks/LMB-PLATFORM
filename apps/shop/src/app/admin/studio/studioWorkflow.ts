@@ -300,6 +300,8 @@ export function previewRoute(href: string, base: string, options: {
   if (path.startsWith("collections/")) return { templateId: withAlt("collectionPage"), collection: decodeURIComponent(path.slice(12)) };
   if (path.startsWith("page/")) return { templateId: `page:${decodeURIComponent(path.slice(5))}` };
   if (path === "checkout") return { templateId: "cartPage" };
+  // The bag on its own page has no sections of its own: the page being designed stays the one chosen, with the bag shown.
+  if (path === "cart") return { templateId: "", bag: true };
   if (path === "wishlist") return { templateId: "wishlistPage" };
   if (path === "account" || path.startsWith("account/")) return { templateId: "accountPage" };
   if (path === "track") return { templateId: "trackingPage" };

@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useShopWords } from "../shopWords";
-import { Search } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { Dialog } from "../riso/components";
-import { KIND_LABEL, paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
+import { paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
+import { oneSmallPiece, plainName, PLACE_ENTRIES, shortTrail, STUDIO_PLACES } from "./studioPlaces";
 
 const RECENT_KEY = "studio-find-recent";
 const readRecent = (): string[] => {
@@ -11,10 +12,37 @@ const readRecent = (): string[] => {
 };
 const writeRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* storage blocked */ } };
 
+/** Results shown before "Show more". */
+const FIRST = 8;
+type Group = { title: string; entries: SearchEntry[]; note?: string };
+
+/** What a query finds, in the order an owner needs it: places, then settings and words, then single small pieces. */
+export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean }): { groups: Group[]; more: number } {
+  const groups = paletteGroups([...PLACE_ENTRIES, ...index], query, { ...options, limit: 60 });
+  // Before a word is typed the list of places stands in for the shortcuts; a recent pick stays one press away.
+  if (!query.trim()) return { groups: groups.filter(g => g.title !== "Shortcuts" && g.title !== "Commands").map(g => g.title === "Recent" ? { ...g, entries: g.entries.slice(0, 3) } : g), more: 0 };
+  if (query.trimStart().startsWith(">")) return { groups: groups.map(g => ({ ...g, title: "What the designer can do", entries: g.entries.filter(e => e.target.type !== "place") })), more: 0 };
+  const found = groups.flatMap(g => g.entries), note = groups.find(g => g.note)?.note?.replace(" — ", ": ");
+  const places = note?.startsWith("Closest") ? [] : found.filter(e => e.target.type === "place").slice(0, 3);
+  const seen = new Set<string>();
+  const rest = found.filter(e => {
+    if (e.target.type === "place") return false;
+    const same = `${plainName(e.title)}|${shortTrail(e.trail || e.where)}`;
+    return !seen.has(same) && Boolean(seen.add(same));
+  });
+  const main = rest.filter(e => !oneSmallPiece(e)), small = rest.filter(oneSmallPiece);
+  const ordered = [...main, ...small], shown = options.all ? ordered : ordered.slice(0, FIRST);
+  const out: Group[] = [
+    { title: "Places", entries: places },
+    { title: "Settings and words", entries: shown.filter(e => !oneSmallPiece(e)), note },
+    { title: "One small piece only", entries: shown.filter(oneSmallPiece), note: main.length ? undefined : note },
+  ];
+  return { groups: out.filter(g => g.entries.length), more: ordered.length - shown.length };
+}
+
 /**
- * "Find anything" — one search box over every Style control, text label, page part, page, book,
- * section and action. Before typing it offers commands for the current selection, recent results
- * and shortcuts; ">" lists commands only.
+ * Find: every place of the designer in one list, and one box that looks through all of it (settings, words, pages,
+ * products, parts and actions). Typing ">" lists what the designer can do; the button under the places does the same.
  */
 export function StudioSearch({ open, onClose, index, context = [], onPick }: {
   open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; onPick: (entry: SearchEntry, query: string) => void;
@@ -25,10 +53,11 @@ export function StudioSearch({ open, onClose, index, context = [], onPick }: {
   const [recent, setRecent] = useState<string[]>(readRecent);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const groups = useMemo(() => paletteGroups(index, q, { context, recent }), [index, q, context, recent]);
+  const [all, setAll] = useState(false);
+  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all }), [index, q, context, recent, all]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
-  useEffect(() => { if (open) { setQ(""); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
-  useEffect(() => { setActive(0); }, [q]);
+  useEffect(() => { if (open) { setQ(""); setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
+  useEffect(() => { setActive(0); setAll(false); }, [q]);
   // The first keystroke shouldn't wait for the index to be read: do that once the box has appeared.
   useEffect(() => {
     if (!open || !index.length) return;
@@ -50,47 +79,51 @@ export function StudioSearch({ open, onClose, index, context = [], onPick }: {
     else if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); pick(results[active]); }
   };
 
-  const browse: [string, string][] = [["tab:style", "Browse Style"], ["tab:text", "Browse Text & labels"], ["tab:sections", "Browse Page"]];
+  const type = (words: string) => { setQ(words); inputRef.current?.focus(); };
+  const empty = !q.trim();
   let n = -1;
   return (
-    <Dialog open={open} onClose={onClose} title="Find anything" description="Type what you want in your own words — “logo size”, “button colour”, “footer words”, “publish”. Spelling doesn't have to be perfect. Start with > for commands only.">
+    <Dialog open={open} onClose={onClose} savesItself size="lg" title="Find" mark={null}>
       <div className="studio-find">
         <div className="studio-find-box">
-          <Search size={16} aria-hidden />
+          <Search size={20} aria-hidden />
           <input ref={inputRef} role="combobox" aria-expanded={results.length > 0} aria-controls={listId} aria-activedescendant={results.length ? `${listId}-${active}` : undefined}
             aria-label="Find a setting, text, page, section or action" autoComplete="off" spellCheck={false}
-            placeholder={w("Search settings, words, pages, books, sections…  (> for commands)")} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown} />
+            placeholder="Logo size, sale badge, returns…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown} />
+          {q && <button type="button" aria-label="Clear" onClick={() => type("")}><X size={18} aria-hidden /></button>}
         </div>
-        <ul id={listId} role="listbox" aria-label="Results" className="studio-find-list">
-          {groups.map(g => (
-            <Fragment key={g.title}>
-              {(groups.length > 1 || !q || g.note) && <li role="presentation" className="studio-find-group">{w(g.note || g.title)}</li>}
-              {g.entries.map(r => {
-                const i = ++n;
-                return (
-                  <li key={`${g.title}:${r.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="studio-find-row"
-                    data-active={i === active || undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
-                    <span className="studio-find-kind" data-kind={r.kind}>{w(KIND_LABEL[r.kind])}</span>
-                    <span className="studio-find-main"><strong>{r.title}</strong><small>{r.trail || w(r.where)}</small></span>
-                    {r.keys && <kbd className="studio-find-keys">{r.keys}</kbd>}
-                  </li>
-                );
-              })}
-            </Fragment>
-          ))}
-        </ul>
-        {q.trim() && !results.length && (
-          <div className="studio-empty studio-find-empty" role="status">
-            <p>{q.trimStart().startsWith(">") ? <>No command matches “{q.trimStart().slice(1).trim()}”. Delete the &gt; to search everything.</> : <>Nothing matches “{q.trim()}”. Try one of these:</>}</p>
-            <div className="studio-find-suggest">
-              {suggestSearches(q).map(s => <button key={s} type="button" className="studio-find-chip" onClick={() => { setQ(s); inputRef.current?.focus(); }}>{s}</button>)}
+        <div className="studio-find-scroll">
+          <ul id={listId} role="listbox" aria-label="Results" className="studio-find-list">
+            {groups.map(g => (
+              <Fragment key={g.title}>
+                <li role="presentation" className="studio-find-group">{w(g.title)}{g.note && <small>{g.note}</small>}</li>
+                {g.entries.map(r => {
+                  const i = ++n;
+                  return (
+                    <li key={`${g.title}:${r.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="studio-find-row" data-kind={r.kind}
+                      data-active={i === active || undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
+                      <span className="studio-find-main"><strong>{w(plainName(r.title))}</strong>{shortTrail(r.trail || r.where) && <small>{w(shortTrail(r.trail || r.where))}</small>}</span>
+                      {r.keys ? <kbd className="studio-find-keys">{r.keys}</kbd> : <ChevronRight size={16} aria-hidden />}
+                    </li>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </ul>
+          {more > 0 && <button type="button" className="studio-find-chip" onClick={() => setAll(true)}>{`Show ${more} more`}</button>}
+          {!empty && !results.length && (
+            <div className="studio-find-empty" role="status">
+              <p>Nothing here is called “{q.replace(/^\s*>/, "").trim()}”. Try one of these, or clear the box to see every place.</p>
+              <div className="studio-find-suggest">{suggestSearches(q).map(s => <button key={s} type="button" className="studio-find-chip" onClick={() => type(s)}>{s}</button>)}</div>
             </div>
-            <p>Or look through everything yourself:{" "}
-              {browse.map(([id, label]) => <button key={id} type="button" className="studio-find-chip" onClick={() => pick(index.find(e => e.id === id))}>{label}</button>)}
-            </p>
-          </div>
-        )}
-        <p className="studio-hint" aria-hidden="true">↑ ↓ to move · Enter to open · Esc to close · &gt; for commands</p>
+          )}
+          {empty && <div className="studio-find-places">
+            {STUDIO_PLACES.map(g => <section key={g.id} aria-label={g.title}><h3>{g.title}</h3>
+              {g.places.map(x => <button key={x.go} type="button" data-place={x.go} onClick={() => pick(PLACE_ENTRIES.find(e => e.id === `place:${x.go}`))}>{x.title}</button>)}
+            </section>)}
+          </div>}
+          {empty && <button type="button" className="studio-find-chip" onClick={() => type("> ")}>Everything the designer can do</button>}
+        </div>
       </div>
     </Dialog>
   );
