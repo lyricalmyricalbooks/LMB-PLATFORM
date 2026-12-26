@@ -36,7 +36,7 @@ room for Stripe, a calendar or a spreadsheet. Built in rounds, each its own pull
     (`launch.js` CONNECT_EVENTS), so no shop would have heard from its bank either. The three are on it now, and have to be
     ticked in Stripe by hand.
 
-## Part three: ideas, answer times and planned work
+## Round three: ideas, answer times and planned work
 
 - **Inbox › Ideas** (`control-room/ideas.js`, `shopIdeas/<id>`): a question that is really a wish is counted from its own menu. One shop counts once. Telling everyone answers the question they asked, or starts a conversation, in their language, and marks each shop as it goes, so sending again reaches only those who were missed.
 - **How fast you answer** (`services/support/speed.js`): the middle wait for a first answer over 30 days, in the line at the top of Questions. The middle, not the average, so one slow holiday doesn't hide thirty quick answers.
