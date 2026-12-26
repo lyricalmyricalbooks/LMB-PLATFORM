@@ -103,7 +103,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     if(target.link){var small=innerWidth<600&&toolbar.firstChild,goes=toolButton('Goes to',function(){var link=target.link;finish(false);send({type:'TEXT_LINK',sectionId:target.sectionId,blockId:target.blockId,key:link});},false,'link',small?'':undefined);
       if(small){toolbar.insertBefore(divider(),toolbar.firstChild);toolbar.insertBefore(goes,toolbar.firstChild);}
       else{if(toolbar.childElementCount)toolbar.appendChild(divider());toolbar.appendChild(goes);}}
-    if(target.kind!=='section'||target.shared){var where=document.createElement('span');where.textContent=target.shared?'Everywhere this block is used':'On every page';where.style.cssText='padding:0 8px 0 10px;white-space:nowrap;color:#6b675f;font-weight:500;';toolbar.appendChild(where);}
+    if(target.kind!=='section'||target.shared){var where=document.createElement('span');where.textContent=target.shared?'Everywhere this block is used':"Changes everywhere it's used";where.style.cssText='padding:0 8px 0 10px;white-space:nowrap;color:#6b675f;font-weight:500;';toolbar.appendChild(where);}
     if(toolbar.childElementCount)toolbar.appendChild(divider());
     toolbar.appendChild(primary(toolButton('Done',function(){finish(false);})));toolbar.lastChild.style.border='0';
     // On a phone the bar is swiped sideways; Done stays in reach.
