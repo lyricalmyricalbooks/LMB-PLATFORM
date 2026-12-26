@@ -10,7 +10,7 @@ const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexO
 
 describe('agent guides', () => {
   it('keeps the root guide under its size budget', () => {
-    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(26_000);
+    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(16_000);
   });
   it('has no AGENTS.md beside it (owner, 25 December 2026)', () => {
     expect(existsSync(join(root, 'AGENTS.md')), 'Put rules in CLAUDE.md').toBe(false);

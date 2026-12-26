@@ -24,64 +24,25 @@ When a change trades one of these against another, say so and protect the higher
 An e-commerce storefront + admin (one React single-page app) for any shop on the platform: bookshops, general shops and
 services shops. Firebase (Firestore, Auth, Storage) and Cloud Functions handle payments, email and fulfilment.
 
-## Tech stack
+## Stack and layout
 
-- **React 19 + TypeScript**, built with **Vite 8**.
-- **React Router 8** (`react-router`) — client-side routing in `src/app/App.tsx`.
-- **Tailwind CSS v4** (via `@tailwindcss/vite`) for styling. The admin's components are `src/app/admin/riso/components.tsx`;
-  the unused shadcn/ui kit (`components/ui/`), its Radix packages and recharts were removed on 11 November 2026.
-- **motion** (Framer Motion successor) for animations (MUI/Emotion were removed in October 2026: nothing imported them).
-- **Firebase 13** client SDK (`src/lib/firebaseApp.ts` app + App Check; `src/lib/firebase.ts` full Firestore + Auth;
-  `src/lib/firestoreLite.ts` shopper Firestore Lite — see the site guide, project
-  `lmb-test-shop`). The inventory app's project (`lmb-test-stockroom`) is reached only by
-  Cloud Functions for the inventory app link (see `functions/CLAUDE.md`). The shop switches (plan 1.17: an old
-  stockroom sign-in, old-address forwarding and the stockroom's Gmail and old-shop tools) were retired on 14 November 2026.
-- **Stripe** (or Square) for checkout, **Shippo** for address verification / shipping labels, all wired through Cloud
-  Functions. Shop emails go out from the functions (Resend or SMTP via nodemailer, loaded lazily in `functions/index.js`);
-  the platform's own emails (sign-up, bills) use `services/email` at the repo root (the Google Workspace mailbox).
-- **Vitest** for tests.
+React 19 + TypeScript on Vite 8, React Router 8, Tailwind CSS v4, `motion`, Firebase 13, Vitest. `functions/` is a separate Node 22 package.
 
-## Layout
-
-```
-src/
-  main.tsx                  App entry
-  app/
-    App.tsx                 Routes + top-level providers (Theme, Currency, Cart)
-    CartContext.tsx         Cart state
-    CurrencyContext.tsx     Multi-currency state
-    Checkout.tsx            Checkout flow (calls Stripe via Cloud Functions)
-    admin/                  Admin dashboard (route /admin/*) — catalog, orders,
-                            discounts, reviews moderation, pages, theme editor,
-                            analytics, shop settings. `api.ts` = Firestore calls.
-                            `Dashboard.tsx` = the admin shell, `riso/` = its shared
-                            pieces and Colophon colours.
-    components/             MainSite, CartDrawer, shared storefront components
-    features/site/          Storefront pages: BookDetail, CollectionPage,
-                            Wishlist, Account, OrderTracking, Search, Reviews,
-                            plus constants.ts / storeCopy.ts / types.ts
-    lib/                    seo, wishlist, recentlyViewed, functionsBase helpers
-  lib/                      firebase.ts, shopProfile.ts
-  styles/                   Tailwind/global CSS, fonts
-functions/                  Firebase Cloud Functions (Node 22, separate package)
-  index.js                  All functions (Stripe, webhook, emails, sweeps)
-  shared/                   Generated copies of src/shared rules (shipping, discounts, categories, promotions, addresses, pickup, pre-orders)
-scripts/                    generate-sitemap, check-readability, verify-admin
-firestore.rules / .indexes  Firestore security rules + indexes
-storage.rules               Storage security rules
-firebase.json / .firebaserc Firebase deploy config (project lmb-test-shop)
-```
+- `src/app/App.tsx` holds the routes and providers; `src/app/admin/` the admin (`api.ts` = Firestore calls, `Dashboard.tsx` = the shell, `riso/` = shared
+  pieces and Colophon colours); `src/app/features/site/` the storefront pages; `functions/index.js` every function; `src/shared/` the rules the
+  shop and the server share, copied into `functions/shared/`.
+- Firestore: `src/lib/firestoreLite.ts` for shoppers, `src/lib/firebase.ts` (full Firestore + Auth) for the admin, `src/lib/firebaseApp.ts` for the app
+  and App Check. The Firebase project is `lmb-test-shop`; the inventory app's (`lmb-test-stockroom`) is reached only by Cloud Functions.
+- Shop emails go out from the functions (Resend or SMTP through nodemailer, loaded lazily); the platform's own emails use `services/email` at the repo root.
+- Shippo does address checks and shipping labels. Payments, email and labels all go through Cloud Functions.
 
 ### Routes (`src/app/App.tsx`)
 `/` storefront · `/books/:slug` · `/collections/:slug` · `/wishlist` ·
 `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track`
 
-Pages are lazy-loaded via `React.lazy` + `Suspense`.
-
 ### Firestore collections
 `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`,
-`analytics`, plus a settings doc and audit log. Always check `firestore.rules`
-before changing read/write shapes — rules are enforced server-side.
+`analytics`, plus a settings doc and audit log.
 
 ## Where the rest lives
 
@@ -138,21 +99,17 @@ pnpm run test:studio             # browser checks; also test:a11y, test:admin-ph
 - **Gift-card balances move only with a confirmed payment.** `priceOrder` (functions/index.js) prices every
   checkout path; gift cards are held with stock (`reserveCheckout`) and debited only inside the paid transaction
   (`settleGiftCards`), credited back once by a full refund. Never write `giftCards/*` from the browser (`functions/CLAUDE.md`).
-- **Never trust client-computed totals** for the authoritative charge. Prices,
-  shipping, tax, and discounts that determine what a customer is charged must be
-  computed/validated server-side via the Stripe session. The client may *display*
-  totals but must not *decide* them.
+- **Never trust client-computed totals.** Prices, shipping, tax and discounts that decide a charge are worked out on the server; the
+  browser may show totals, never decide them.
 - **Admin access** is Google sign-in as the shop's owner (`SHOP_OWNER_EMAIL`) or a Team role, checked by the Functions and the
   rules (see Auth & admin access). Never loosen or bypass it, or add an address, without an explicit instruction.
-- **Respect Firestore security rules.** When you change the shape of any
-  read/write, update `firestore.rules` and `firestore.indexes.json` to match —
-  rules are enforced server-side and a mismatch breaks the app in production.
+- **Respect Firestore security rules.** When a read or write changes shape, update `firestore.rules` and `firestore.indexes.json` to match;
+  a mismatch breaks the live app.
 - **Unpublished design work stays private.** The Studio draft and My themes live in admin-only
   `themes/workspace` and `savedThemes/*` (`admin/themeStore.ts`); shoppers read `getPublicSettings()`.
-- **Secrets stay out of client-readable data too.** `settings/*` is publicly readable; never add UI that stores API secrets there (see Security notes).
-- **Secrets stay out of the repo.** `STRIPE_SECRET_KEY`,
-  `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `SHIPPO_API_TOKEN` are Firebase
-  Functions secrets. Never hardcode, log, or commit them.
+- **Secrets stay out of the repo and out of client-readable data.** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY` and
+  `SHIPPO_API_TOKEN` are Functions secrets: never hardcode, log or commit them. `settings/*` is publicly readable, so never store a key
+  there (see Security notes).
 - **Mind the base path.** The shop is served from the root of Firebase Hosting
   (`https://lmb-test-shop.web.app`), but builds can use a sub-path (`SITE_BASE`). Use router-relative
   navigation and `import.meta.env.BASE_URL` for asset/links — never hardcode absolute root paths. The old
@@ -175,8 +132,7 @@ pnpm run test:studio             # browser checks; also test:a11y, test:admin-ph
   `functionsRegion`) for the pages and build scripts (`scripts/shopProfile.mjs`), and from `SITE_URL`/`SHOP_SITE_URL`
   and `SHOP_FUNCTIONS_REGION` for the Cloud Functions (the deploy writes them from the profile). Never write a
   `cloudfunctions.net` or `web.app` address by hand (`functionLink` in `shopConfig.js`).
-- Cloud Functions verify the Firebase ID token and require a verified admin
-  email for privileged endpoints.
+- Privileged Cloud Functions verify the Firebase ID token and need a verified admin email.
 
 ## Verification
 
@@ -201,27 +157,14 @@ pnpm run test:studio             # browser checks; also test:a11y, test:admin-ph
 ## Conventions & gotchas
 
 - Path alias `@` → `src/` (see `vite.config.ts`).
-- `package.json` `pnpm.overrides` pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.5: every `firebase` release (to 13.1)
-  still asks for `@grpc/grpc-js ~1.9`, which has a high advisory. Only Firestore's Node build loads it, never the browser.
-  Keep the override until `@firebase/firestore` moves on. Functions run on firebase-admin 14, which has no
-  `admin.firestore()` / `admin.auth()` namespace API: `functions/adminSdk.js` rebuilds that shape from the modular
-  entry points (index.js, inventoryLinkStore.js and the restore/migration scripts get `admin` through it; the handler
-  tests' fakes pass through unchanged). CI's "Cloud Functions load like the deploy" step requires `functions/index.js`
-  on every PR, so a package update that breaks loading fails before merge instead of in Deploy Firebase.
+- Keep the `pnpm.overrides` for `@grpc/grpc-js` and `protobufjs` in `package.json` (a security advisory). Functions get `admin` through
+  `functions/adminSdk.js`, never straight from firebase-admin 14.
 - React is 19 (react-router 8 needs ≥19.2.7): `inert` takes a boolean (`inert={true}`; an empty string now means off — see `inertWhen` in `StudioEditor.tsx`).
-- **Dependency majors (21 October 2026):** Vite 8 (Rolldown) names shared chunks after any module in them, so find a
-  chunk by `moduleIds` (see `preloadShopChrome` in `vite.config.ts`), never by name. Storefront *and admin* animate with
-  `m.*` from `motion/react` under App's `LazyMotion`: one `motion.*` anywhere puts motion's layout/drag engine into the
-  shop's first load. TypeScript 7 is the native compiler with no JS API: scripts/tests that parse code import
-  `@typescript/typescript6`. lucide-react 1
-  has no brand icons (the social icons are simple-icons paths in `features/site/socialIconPaths.ts`). Vitest 5 benchmarks use the test context's
-  `bench`. React 19's `renderToStaticMarkup` adds `<link rel="preload">` before images (tests that scan markup strip it).
+- Animate with `m.*` from `motion/react`, never `motion.*`: one `motion.*` anywhere puts its whole engine into the shop's first load.
+- Vite 8 names shared chunks after any module in them: find a chunk by `moduleIds`, never by name. TypeScript 7 has no JS API: scripts that
+  parse code import `@typescript/typescript6`.
+- Why each of these, and other package traps: `docs/agent-notes/site/2026-12-26-package-notes.md`.
 - `figma:asset/...` imports resolve to `src/assets/` via a custom Vite plugin.
-- The site lives at the root of its Firebase Hosting address, but builds can still use a sub-path (`SITE_BASE`) — be
-  careful with absolute paths/links; prefer router-relative navigation and `import.meta.env.BASE_URL`.
-- Money/checkout logic is security-sensitive: never trust client-computed totals
-  for the authoritative charge — the Stripe session/webhook path is the source
-  of truth.
 - Admin UI composes `admin/riso/components.tsx` (buttons, fields, Dialog, DataTable, states); don't add a second kit.
 - Tests live next to source as `*.test.ts` (e.g. `features/site/*.test.ts`).
 

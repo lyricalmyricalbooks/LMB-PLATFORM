@@ -8,7 +8,7 @@ for (const folder of ["", "apps/shop/", "apps/stockroom/"]) {
   test(`${folder || "root "}CLAUDE.md is the only guide and stays short enough to load on every task`, () => {
     assert.ok(!existsSync(`${folder}AGENTS.md`), "put rules in CLAUDE.md");
     const size = readFileSync(`${folder}CLAUDE.md`, "utf8").length;
-    assert.ok(size < 26_000, `${size} characters: move detail to an area guide or docs/`);
+    assert.ok(size < 16_000, `${size} characters: move detail to an area guide or docs/`);
   });
 }
 
