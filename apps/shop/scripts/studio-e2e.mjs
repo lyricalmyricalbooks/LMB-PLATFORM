@@ -4617,7 +4617,7 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await page.locator(".studio-look").waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await asks("photo");
-  if (!/4 of 5 done/.test(await prompt.innerText())) throw new Error(`the prompt reads "${await prompt.innerText()}"`);
+  if (!/5 of 6 done/.test(await prompt.innerText())) throw new Error(`the prompt reads "${await prompt.innerText()}"`);
   await page.locator("[data-studio-publish]:visible").first().click();
   const review = page.locator("[data-publish-review]");
   await review.locator('[data-publish-shot="live"] iframe').waitFor({ timeout: 20000 });
