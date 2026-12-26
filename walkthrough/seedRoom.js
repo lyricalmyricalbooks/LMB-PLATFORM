@@ -422,6 +422,11 @@ export async function seedRoom(world) {
     ["Sell gift cards", "", "here", asked(70, "kestrel", "driftwood", "fieldnote")],
     ["A phone app for the stockroom", "The website already works like one on a phone.", "no", asked(55, "lantern-zines")],
   ].entries()) await world.ideaStore.create(`walk-idea-${i + 1}`, { id: `walk-idea-${i + 1}`, title, note, state, at: daysAgo(75 - i), by: "admin@example.com", stateAt: daysAgo(6), asks });
+  // What Colophon itself costs (control-room/books.js).
+  for (const [i, [what, kind, cents, days, every, until]] of [
+    ["Google Workspace", "tools", 1010, 160, "month"], ["Claude", "tools", 2800, 128, "month"], ["colophon.example, the domain", "hosting", 2400, 330, "year"],
+    ["Business insurance", "papers", 18500, 318, "year"], ["Registering the business name", "papers", 6000, 190, ""], ["A drawing for the home page", "people", 12000, 74, ""], ["A spare design tool", "tools", 1500, 150, "month", 60],
+  ].entries()) await world.costStore.create(`walk-cost-${i + 1}`, { id: `walk-cost-${i + 1}`, what, kind, other: "", cents, on: dayOf(days), every: every || null, until: until ? dayOf(until) : null, note: "", at: daysAgo(days), by: "admin@example.com" });
   const work = new Date(Date.parse(daysAgo(-5))); work.setUTCHours(11, 0, 0, 0);
   await world.plannedWork.save(admin(), { what: "admin", startsAt: work.toISOString(), minutes: 60 });
   // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
