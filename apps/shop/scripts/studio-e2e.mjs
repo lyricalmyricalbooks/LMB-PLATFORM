@@ -2036,7 +2036,7 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
   // Only the section's own bar: when the click lands on its photo, the photo brings a small bar of its own.
   const bar = await frame.locator("[role=toolbar]:not([data-studio-photo-bar]) button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
-  if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete") throw new Error(`the bar reads ${bar.join(", ")}`);
+  if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete, More") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
   await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
   await expectText(page, "Your words and photos came along", 10000);
