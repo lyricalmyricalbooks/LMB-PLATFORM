@@ -1,8 +1,9 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { StudioCopyField } from "./StudioCopyField";
+import { StudioProductRow } from "./StudioProductRow";
 import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
-import type { ElementRef, ElementTabs, PickedField } from "./elementCatalog";
+import { wordsShown, type ElementRef, type ElementTabs, type PickedField } from "./elementCatalog";
 import { topicsFor } from "./settingTopics";
 import { SampleNote, samplesOf } from "./settingSamples";
 import { fieldName } from "./fieldName";
@@ -69,10 +70,20 @@ export function StudioElementInspector(p: Props) {
 
   const q = search.trim().toLowerCase();
   const say = (x: PickedField) => w(x.field.short || fieldName(x.field.label, x.field.key).name);
+  // Clicked on one of many words: that one is on top. Worked out once per click, so typing never moves the box being typed in.
+  const clicked = useMemo(() => ((p.lead !== undefined || p.tabs.words.length > 4) && p.element.said ? wordsShown(p.tabs.words, p.design, p.element.said).map(f => f.key) : []), [p.element.key, p.element.said]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = p.tabs.words.filter(f => !q || `${f.label} ${f.default} ${f.key}`.toLowerCase().includes(q));
+  const word = (f: typeof words[number]) => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />;
+  // A part that opens on its own controls (a page, the bag) still answers a click on words: those words come before them.
+  const said = !wordsFirst && clicked.length > 0 ? p.tabs.words.filter(f => clicked.includes(f.key)) : [];
   const wordsBody = () => <>
-    <p className="studio-hint">{p.tabs.wordsNarrowed ? "The words shown in this part." : `All words for ${p.tabs.copyGroups.join(" and ")}.`} Changes apply to every page.</p>
-    {words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
+    {!p.tabs.wordsNarrowed && <p className="studio-hint">Every word for {p.tabs.copyGroups.join(" and ")}.</p>}
+    {!q && !said.length && clicked.length > 0 && <>
+      <div data-words-clicked>{words.filter(f => clicked.includes(f.key)).map(word)}</div>
+      <h3 className="studio-words-rest">Other words here</h3>
+    </>}
+    {words.filter(f => q || said.length || !clicked.includes(f.key)).map(word)}
+    <p className="studio-hint">These words change everywhere they are used{p.tabs.required && !p.lead ? ". Shoppers need this part, so it can't be hidden" : ""}.</p>
   </>;
   const found = q ? topics.flatMap(t => t.fields).filter(x => `${x.field.label} ${x.field.short || ""} ${x.field.key}`.toLowerCase().includes(q)) : [];
   const links = p.element.target.split("|").filter(t => /^(menus:|pages)/.test(t));
@@ -104,9 +115,14 @@ export function StudioElementInspector(p: Props) {
       <h2>{open ? open.title : name}</h2>
     </header>
     {basics && groups.length > 0 && !open && <PanelPages label={name} open={more} onOpen={on => { setMore(on); setGroup(null); setSearch(""); }} />}
-    {p.tabs.required && !open && p.lead === undefined && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
+    {p.tabs.required && !open && p.lead === undefined && (more || !wordsFirst) && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     <div className="studio-inspector-body">
+      {!more && <StudioProductRow />}
       {samples && <SampleNote key={samples[0].says} choices={samples} />}
+      {!more && said.length > 0 && <section className="studio-choice studio-said" data-words-clicked>
+        <h3>The words you clicked</h3>
+        {said.map(word)}
+      </section>}
       {!more && p.lead}
       {!basics && !groups.length && <p className="studio-hint">This part is edited elsewhere. Use the links below.</p>}
       {!more && wordsFirst && <>
@@ -121,8 +137,8 @@ export function StudioElementInspector(p: Props) {
       {!open && p.lead === undefined && <div className="studio-element-links">
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region
-          ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>Open {styleGroupTitle(g)} in Style</button>)
-          : p.tabs.styleGroups.length > 0 && <button type="button" className="studio-link-button" onClick={p.onOpenTheme}>Open in Style</button>}
+          ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>{styleGroupTitle(g)} in Every setting</button>)
+          : p.tabs.styleGroups.length > 0 && <button type="button" className="studio-link-button" onClick={p.onOpenTheme}>Open in Every setting</button>}
         {p.tabs.copyGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenText(g)}>All words: {g}</button>)}
         {links.map(t => <button key={t} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(t)}>{TARGET_LABELS[t] || t}</button>)}
       </div>}

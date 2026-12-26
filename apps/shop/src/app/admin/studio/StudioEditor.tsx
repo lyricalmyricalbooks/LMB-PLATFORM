@@ -110,6 +110,8 @@ import { lastPickShows } from "./lastPick";
 import { quietSetting } from "./quietSettings";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
+import { OpenSettingsContext } from "./SettingsLink";
+import { ClickedProductContext, clickedProduct } from "./StudioProductRow";
 import { WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioTopBar } from "./StudioTopBar";
@@ -136,8 +138,7 @@ import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCru
 import { StudioPlan, type PlanTab, type ScheduleApi } from "./StudioPlan";
 import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
 import { offeredLanguages, shopLanguageOf } from "../../features/site/shopLanguage";
-import { auditDocument, type HealthFinding } from "./healthAudit";
-import { categoryOptions } from "./pickers";
+import { auditDocument, collectionSlugs, type HealthFinding } from "./healthAudit";
 import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageCheck } from "./publishCheck";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaPickerContext } from "./mediaPicker";
@@ -204,7 +205,7 @@ type Toast = { kind: "ok" | "warn" | "err"; text: string; action?: ToastAction; 
 const blockFieldKeys = (type: string) => getBlockFields(type).map((f) => f.key);
 
 function designChecks(design: any) {
-  return buildDesignChecks(design, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
+  return buildDesignChecks(design, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey, label: type => sectionTitle({ type, settings: {} } as any).label });
 }
 
 /** React 19 renders `inert` from a boolean (an empty string now counts as off). */
@@ -312,7 +313,7 @@ type PageMenuSpot = { at: { x: number; y: number }; sectionId: string | null; bl
 /** "Show announcement bar" for "announcement": the switch that turns on what was searched for. */
 const switchFor = (field: { kind?: string; label?: string }, query: string) => field.kind === "toggle" && String(field.label).toLowerCase().replace(/^(show|turn on|use) (the )?/, "").startsWith(query.trim().toLowerCase());
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper }: {
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin }: {
   /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
   helper?: HelperHost;
   appearance?: "light" | "dark";
@@ -327,6 +328,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** Private working copy opened by StudioWorkspace; without it Studio uses the legacy settings fields. */
   workspace?: Workspace;
   onExit: () => void;
+  /** Opens another admin page ("products/<id>", "settings/details", "catalog"). The address bar can't: the dashboard holds it while the designer is open. */
+  onOpenAdmin?: (place: string) => void;
   /** Called after a successful save so the dashboard's copy of settings stays fresh. */
   onPersisted?: (design: any, published: boolean) => void;
 }) {
@@ -1228,6 +1231,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }, 450);
     return () => clearTimeout(timer);
   }, [sampleNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The product a click on the page meant, while the part it sits in is still the one open. */
+  const [clicked, setClicked] = useState<{ of: string; id?: string | null; slug?: string | null } | null>(null);
   const samplePage = useMemo(() => ({ show: setAskedSample, hidden: samplesHidden, onHidden: setSamplesHidden,
     fits: (name: ProductSample) => {
       const b: any = books.find(x => x.slug === productSlug || x.id === productSlug), many = (b?.variants?.length ?? 0) > 1;
@@ -1315,12 +1320,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         ...POLICY_KEYS.map(policySlug),
       ]),
       ...(Array.isArray(design.categories) && design.categories.length
-        ? { collections: new Set(["publications", ...categoryOptions(design.categories).map(o => slugify(o.value))]) } : {}),
+        ? { collections: collectionSlugs(design.categories, settings?.collections) } : {}),
   });
   const runHealth = (): HealthFinding[] | null => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc?.body || !doc.defaultView) return null;
-    try { return auditDocument(doc, doc.defaultView, { device, base: import.meta.env.BASE_URL, known: healthKnown() }); }
+    // A part is called what the list of parts calls it ("Opening"), not "Section".
+    const named = (f: HealthFinding) => { const at = f.owner?.sectionId ? findSectionOwner(designRef.current, f.owner.sectionId)?.section : null; return at ? { ...f, owner: { ...f.owner!, label: sectionTitle(at).label } } : f; };
+    try { return auditDocument(doc, doc.defaultView, { device, base: import.meta.env.BASE_URL, known: healthKnown() }).map(named); }
     catch (err) { console.warn("[Studio] health check failed", err); return null; }
   };
   /** Opens a section wherever it lives (a page or a shared group), as clicking it in the preview does. */
@@ -1570,8 +1577,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
-          region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) };
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); setPagePhoto(photoOf(el)); if (!d.typing) setMobilePanel("settings"); }
+          region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000), ...(typeof d.said === "string" && d.said ? { said: d.said.slice(0, 200) } : {}) };
+        if (d.type === "STUDIO_ELEMENT") { setClicked(typeof d.product === "string" ? { of: el.key, slug: d.product } : null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); setPagePhoto(photoOf(el)); if (!d.typing) setMobilePanel("settings"); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -1594,6 +1601,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
+        setClicked(typeof d.product === "string" || typeof d.blockId === "string" ? { of: d.instanceId, id: d.blockId, slug: d.product } : null);
         // Words were clicked: their own box is brought into sight, whichever tab the panel was on.
         if (typeof d.field === "string" && d.field) {
           setSectionField({ sectionId: d.instanceId, key: d.field, nonce: Date.now() });
@@ -1678,7 +1686,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text");
         // The words being typed in open their own short panel beside the page. On a phone the keyboard has that room.
-        if (!narrowRef.current && !typedForPrompt.current) openPiece(d);
+        if (!narrowRef.current && !typedForPrompt.current) {
+          openPiece(d);
+          // Words outside a section (the Checkout heading) open the part they sit in; not when the green prompt started the typing.
+          if (d.session && !typeHere.current && typeof d.sectionId !== "string") setMobilePanel("settings");
+        }
       }
       if (d.type === "PIECE_PANEL") openPiece(d);
       function openPiece(d: any) {
@@ -2796,7 +2808,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </> : <>
               <strong>{railHome(leftTab) === "style" ? "Look" : workspaceLabel(railHome(leftTab))}</strong>
               <WorkspaceSwitch active={leftTab} onSelect={selectRail} onLooks={railHome(leftTab) === "style" ? () => { setLeftTab("style"); setStyleCategory(null); setStyleFocus(null); setStyleSearch(""); setLookOn(true); } : undefined} />
-              {leftTab !== "style" && <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : "Create pages and edit their content or layout."}</small>}
+              {leftTab !== "style" && <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Every picture on your website. Click one to describe it or see where it is used." : "Create pages and edit their content or layout."}</small>}
             </>}
           </div>
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[leftTab] = e.currentTarget.scrollTop; }}>
@@ -3031,19 +3043,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
                     aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
                 </div>
+                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
+                  changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && !textCategory && (
-                  <div className="p-3 border-b" data-studio-panel="copy:Shop language">
-                    <label htmlFor="studio-shop-language" className="block text-xs font-semibold">Shop language</label>
-                    <select id="studio-shop-language" value={shopLanguageOf(design)} onChange={(e) => void setShopLanguage(e.target.value === "fr" ? "fr" : "en")}
-                      className="mt-1 w-full h-9 border border-neutral-300 rounded-lg px-2 text-xs">
+                  <section className="studio-words-language" data-studio-panel="copy:Shop language">
+                    <h3><label htmlFor="studio-shop-language">Shop language</label></h3>
+                    <select id="studio-shop-language" value={shopLanguageOf(design)} onChange={(e) => void setShopLanguage(e.target.value === "fr" ? "fr" : "en")}>
                       <option value="en">English</option>
                       <option value="fr">Français (Québec)</option>
                     </select>
-                    <p className="mt-1 text-[11px] text-neutral-500">French fills every word you haven't changed. Selling to Quebec? Its language law asks for French pages.</p>
-                  </div>
+                    <p className="studio-hint">French fills every word you haven't changed. Selling to Quebec? Its language law asks for French pages.</p>
+                  </section>
                 )}
-                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
-                  changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textList ? shopWords(textList) : textCategory}
                   blurb={textList ? undefined : textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
                   />}
@@ -3188,6 +3199,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     design, defaults, policies: settings?.policies, phoneChecked: phoneSeen, healthIssues, siteIssues: site.history.length && site.history[site.history.length - 1].failed === 0 ? site.history[site.history.length - 1].issues : null,
     published: settings?.design || publishedNow ? published : null,
   }), [design, defaults, settings, phoneSeen, healthIssues, site.history, publishedNow, published]);
+  /** Another admin page, once the last change is kept. */
+  const openAdmin = (place: string) => leaving(() => { if (onOpenAdmin) onOpenAdmin(place); else window.location.hash = `#${place}`; });
   const toDos = setupItems.filter(i => !i.done).length;
   const goSetup = (item: SetupItem) => {
     const go = item.go;
@@ -3197,7 +3210,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     else if (go.kind === "device") { setDevice(go.device); if (narrow) setMobilePanel("preview"); }
     else if (go.kind === "health") openHealth();
     else if (go.kind === "brand") openBrandKit();
-    else if (go.kind === "admin") { if (typeof window !== "undefined") window.location.hash = go.hash; }
+    else if (go.kind === "admin") openAdmin(go.hash.replace(/^#/, ""));
     else if (go.kind === "section") { if (!openSectionAnywhere(go.id)) say("err", "That section isn't on any page any more."); }
     else if (go.kind === "publish") {
       if (!unpublished && !dirtyDraft) say("ok", "Make a change first: there's nothing new to publish.");
@@ -3248,15 +3261,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const doc = iframeRef.current?.contentDocument, part = doc?.querySelector(`[data-section-id="${CSS.escape(sectionId)}"]`);
       const node = piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part;
       if (!doc || !node) return "";
-      // A space between neighbours, so "Format" beside "Paperback" doesn't read as one word.
+      // One line for each piece of text, so "Format" beside "Paperback" doesn't read as one word. A part's own style sheet isn't
+      // words: it filled the room here, and Reviews opened with nothing in it.
       const walk = doc.createTreeWalker(node, 4 /* text */), out: string[] = [];
-      while (walk.nextNode()) out.push(walk.currentNode.nodeValue || "");
-      return out.join(" ").replace(/\s+/g, " ").slice(0, 6000);
+      while (walk.nextNode()) if (!/^(STYLE|SCRIPT)$/.test(walk.currentNode.parentElement?.tagName || "")) out.push((walk.currentNode.nodeValue || "").replace(/\s+/g, " ").trim());
+      return out.filter(Boolean).join("\n").slice(0, 6000);
     } catch { return ""; }
   };
   /** The product page's and shop page's own part, which takes small pieces (a shipping note) that no section can. */
   const fixedPart = showGlobal ? undefined : sections.find(s => isRequiredPart(s.type));
   const [addPiece, setAddPiece] = useState(false);
+  const ownPage = template.id === "productPage" && !showGlobal && selected?.type === "ProductMainSection";
+  const productRow = { product: beforeShop ? null : ownPage ? clickedProduct(books, { slug: productSlug }) : clicked && clicked.of === (selectedId || selectedElement?.key) ? clickedProduct(books, clicked) : null,
+    open: (p: { id: string; sample?: boolean }) => openAdmin(p.sample ? "catalog" : `products/${p.id}`) };
   const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
   const partPanel = selected && isPagePart(selected.type) && (
           <PartPanel section={selected} blockId={blockId} design={design} settings={settings} surface={productSurface}
@@ -3530,6 +3547,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>
       )}
 
+      <OpenSettingsContext.Provider value={beforeShop ? null : page => openAdmin(`settings/${page}`)}>
+      <ClickedProductContext.Provider value={productRow}>
       <CopyTargetContext.Provider value={openTarget}>
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
@@ -3569,6 +3588,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>
+      </ClickedProductContext.Provider>
+      </OpenSettingsContext.Provider>
       <MediaPickerDialog lib={mediaLib} />
       <StudioTour restart={tipsNonce} hold={makeIt || guided} />
 

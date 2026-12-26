@@ -15,6 +15,7 @@ import { FOOTER_SPOTS, type FooterSpot } from "../../features/site/footerPlaces"
 import { SPOT_NAMES } from "./headerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
+import { SettingsLink } from "./SettingsLink";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/storefrontRegions";
 import type { PickedField } from "./elementCatalog";
@@ -65,7 +66,7 @@ const WAITING: Partial<Record<FooterPieceId, string>> = {
   language: "The language choice shows here once your shop is in two languages.",
 };
 const INTRO: Partial<Record<FooterPieceId, string>> = {
-  payment: "The ways customers can pay you, as small pictures.", policies: "Links to the policies you have written in Settings, under Your shop.",
+  payment: "The ways customers can pay you, as small pictures.", policies: "Links to the policies you have written.",
   currency: "Visitors pick the currency they see prices in. You are still paid in your own.", language: "Visitors switch your website between English and French.",
   top: "A small button that takes visitors back to the top of the page. It shows once they have scrolled down.",
 };
@@ -210,7 +211,7 @@ export function StudioFooterPart(p: FooterPartProps) {
           onChange={e => edit({ label: e.target.value }, "Rename a footer link", `footer-word-${row.id}`)} />
       </label>}
       {automatic && !copyKey && <p className="studio-hint">Only the footer changes. Leave it empty to use the page’s own name.</p>}
-      {row.id === "footer-contact" && <p className="studio-hint">It opens an email to {email || "your shop"}. Change the address in Settings, under Your shop.</p>}
+      {row.id === "footer-contact" && <><p className="studio-hint">It opens an email to {email || "your shop"}.</p><SettingsLink to="general">Change your email</SettingsLink></>}
       {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {own && /^https?:/i.test(resolveHref(own)) && <p className="studio-hint">Links to another website open in a new tab.</p>}
@@ -252,12 +253,14 @@ export function StudioFooterPart(p: FooterPartProps) {
         {word("newsletterHeading", "Heading")}{word("newsletterText", "Words")}{word("newsletterPlaceholder", "Hint inside the box")}{word("newsletterButton", "Button")}
       </>}
       {key === "contact" && <>
-        <p className="studio-hint studio-piece-intro">{email ? `Your email is ${email}. Change it in Settings, under Your shop.` : "Add your shop’s email in Settings, under Your shop. Until then visitors get your Contact page."}</p>
+        <p className="studio-hint studio-piece-intro">{email ? `Your email is ${email}.` : "Your shop has no email yet, so visitors get your Contact page."}</p>
+        <SettingsLink to="general">{email ? "Change your email" : "Add your email"}</SettingsLink>
         {word("footerLocation", "Address or town")}
       </>}
       {key === "small" && word("footerCopyright", "Copyright line", "{year} is this year and {name} is your shop’s name.")}
       {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, such as Mon to Fri 10 to 6")}</>}
-      {key === "social" && <p className="studio-hint studio-piece-intro">{accounts.length ? `${accounts.map(l => l.name).join(", ")}. Change your accounts in Settings, under Your shop.` : "No accounts linked yet, so nothing shows. Add them in Settings, under Your shop."}</p>}
+      {key === "social" && <><p className="studio-hint studio-piece-intro">{accounts.length ? `${accounts.map(l => l.name).join(", ")}.` : "Link your accounts and their icons show here."}</p>
+        <SettingsLink to="general">{accounts.length ? "Change your accounts" : "Link your accounts"}</SettingsLink></>}
       {key === "payment" && p.paymentIcons}
       {key === "top" && word("backToTop", "Word")}
       {first.map(x => p.renderField(x))}

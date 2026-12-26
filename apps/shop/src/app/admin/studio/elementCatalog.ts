@@ -9,6 +9,8 @@ import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 
 /** A part of the page, as the preview reported it (structure row or click). */
 export type ElementRef = { key: string; label: string; target: string; region?: string; text?: string;
+  /** The words right under the click that opened it. */
+  said?: string;
   /** The part of "Header and menu" to show, when it isn't the one the label names (headerPanel.ts). */
   view?: string;
   /** The same for the footer (footerPanel.ts). */
@@ -42,11 +44,20 @@ function fixedPiece(template: string): string {
   return template.split(/\{\w+\}/).map(norm).sort((a, b) => b.length - a.length)[0] || "";
 }
 
-/** Copy fields whose current text shows inside `text`. The longest match first, and each stretch of the page counts once:
- *  "Orders" isn't on a page that only says "See your orders and addresses", nor is "Back" on one that says "Paperback". */
+/** Whether a line of the page is these words and nothing else ("{count} books" is "12 books"; a colon or a star after them is fine). */
+function alone(template: string, line: string): boolean {
+  const says = norm(template).split(/\{\w+\}/).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".{0,60}");
+  return new RegExp(`^${says.trim()}[\\s:*.,…]*$`, "u").test(line);
+}
+
+/** Copy fields whose current text shows inside `text` (one line for each piece of text on the page). The longest match first,
+ *  and each stretch of the page counts once: "Orders" isn't on a page that only says "See your orders and addresses", nor is
+ *  "Back" on one that says "Paperback". A single word has to be a piece of text of its own, so a description with "stiff for
+ *  a week" doesn't bring up the words for repeat deliveries. */
 export function wordsShown(fields: CopyField[], design: any, text: string): CopyField[] {
   let left = norm(text || "");
   if (!left) return [];
+  const lines = (text || "").split("\n").map(norm).filter(Boolean);
   const pieces = fields.map(f => fixedPiece(getCopyTemplate(design, f.key))), found = new Set<string>();
   for (const piece of [...new Set(pieces)].filter(p => p.length >= 3).sort((a, b) => b.length - a.length)) {
     const whole = new RegExp(`(?<![\\p{L}\\p{N}])${piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
@@ -54,7 +65,7 @@ export function wordsShown(fields: CopyField[], design: any, text: string): Copy
     found.add(piece);
     left = left.replace(whole, "\n");
   }
-  return fields.filter((_, i) => found.has(pieces[i]));
+  return fields.filter((f, i) => found.has(pieces[i]) && (/\s/.test(pieces[i]) || lines.some(line => alone(getCopyTemplate(design, f.key), line))));
 }
 
 /** Which group a setting belongs to: its look, its spacing and size, or whether it shows. */

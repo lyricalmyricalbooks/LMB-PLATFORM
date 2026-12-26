@@ -18,6 +18,7 @@ import { buildSalesRows, filterSales, NO_FILTER, salesTotals, trendSales, type S
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
+import { GoToProducts } from "../GoToProducts";
 
 const PAGE = 50;
 const money = (n: number | null, code: string) => (n == null ? "—" : fmt(n, code));
@@ -167,7 +168,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
       )}
         </ListCard>
       ) : (
-        <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
+        <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here." + (records.books.length ? "" : " Add a book first."))} action={recordButton || <GoToProducts />} />
       )}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${fmtD(open.date)}` : undefined}>

@@ -13,9 +13,10 @@ import { Board, BoardTile } from "./riso/board";
 import "./settingsBoards.css";
 import { BACKUP_USED_KEY, appsSetUp, backupApiFor, backupCodesText, codeLooksRight, finishSetup, firebaseTwoStep, startSetup, twoStepWords, type BackupApi, type BackupCodes, type BackupStatus, type TwoStepAuth } from "./adminTwoStep";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
+import { shopDay } from "./shopMoments";
 
 /** "Nov 3, 2026": short enough to keep Turn off on the same line. */
-const setUpDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const setUpDay = (at: string) => shopDay(at);
 
 type Setup = { secret: TotpSecret; key: string; link: string; picture: string };
 

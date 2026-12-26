@@ -5,6 +5,9 @@ type Field = { key: string; kind: string };
 /** Fields whose filled-in value counts as content. Picker kinds hold the same strings text fields did. */
 const CONTENT_KINDS = ["text", "textarea", "richtext", "html", "image", "link", "book", "books", "category", "page", "video"];
 
+/** Built-in parts of the product and shop pages, drawn from the shop's own products and reviews. */
+const SELF_FILLED = /^(Product(Main|Related|Reviews|Recent)|ShopMain)Section$/;
+
 /** Data-only theme checks kept independent of editor components for reliable tests. */
 export function designChecks(
   design: any,
@@ -12,6 +15,8 @@ export function designChecks(
     sectionFields: (type: string) => Field[];
     blockFields: (type: string) => Field[];
     blocksKey: (type: string) => string;
+    /** A part's name as the owner reads it. */
+    label?: (type: string) => string;
   },
 ): { tone: "ok" | "warn"; text: string }[] {
   const sections = [
@@ -41,7 +46,7 @@ export function designChecks(
   });
 
   const results: { tone: "ok" | "warn"; text: string }[] = [];
-  const empty = sections.filter((section: any) => {
+  const empties = sections.filter((section: any) => {
     const fields = schema.sectionFields(section.type).filter(field => [...CONTENT_KINDS, "list"].includes(field.kind));
     const hasText = (text: string) => Boolean(text.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim());
     const hasContent = fields.some(field => {
@@ -51,17 +56,19 @@ export function designChecks(
         : false;
     });
     const blockFields = schema.blockFields(section.type).filter(field => CONTENT_KINDS.includes(field.kind));
+    // The shop's own parts (the product grid, reviews, photos and buying) fill themselves: with no boxes to fill in, none can be empty.
+    if (fields.length === 0 && blockFields.length === 0 || SELF_FILLED.test(section.type)) return false;
     const hasBlockContent = (blocks: any[]): boolean => (blocks || []).some(block =>
       blockFields.some(field => isDynamic(block[field.key]) || (typeof block[field.key] === "string" && hasText(block[field.key]))) || hasBlockContent(block.children || []));
     const key = schema.blocksKey(section.type);
     const blocks = section.settings?.[key]?.length ? section.settings[key] : section.settings?.blocks || [];
     return !hasContent && !hasBlockContent(blocks);
-  }).length;
-  results.push({ tone: empty ? "warn" : "ok", text: empty ? `${empty} section${empty === 1 ? " is" : "s are"} empty or may lack meaningful content.` : "No obviously empty sections." });
+  });
+  const names = [...new Set(empties.map((section: any) => schema.label?.(section.type) || ""))].filter(Boolean);
+  results.push(empties.length ? { tone: "warn", text: `${empties.length === 1 ? "1 part has" : `${empties.length} parts have`} nothing in ${empties.length === 1 ? "it" : "them"} yet${names.length ? `: ${names.join(", ")}` : ""}.` }
+    : { tone: "ok", text: "Every part has something in it." });
   const missingAlt = images.filter(image => !image.alt.trim()).length;
-  results.push({ tone: missingAlt ? "warn" : "ok", text: missingAlt ? `${missingAlt} image${missingAlt === 1 ? " needs" : "s need"} a description.` : "All configured section and block images have descriptions." });
-  // Contrast, picture weight and size, tap targets and links are measured on the rendered page (Studio Health, healthAudit.ts).
-  results.push({ tone: "warn", text: "Contrast, picture sizes, tap targets and links are measured on the page in the preview. Check your other pages and the phone size too." });
+  results.push({ tone: missingAlt ? "warn" : "ok", text: missingAlt ? `${missingAlt} picture${missingAlt === 1 ? " needs" : "s need"} a description.` : "Every picture you added has a description." });
   return results;
 }
 

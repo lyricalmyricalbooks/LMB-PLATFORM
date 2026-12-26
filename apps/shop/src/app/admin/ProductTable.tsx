@@ -89,7 +89,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
     return (
       <td key={field} className={num ? "pt-num" : undefined} data-changed={changed || undefined} data-problem={problem ? "" : undefined}>
         {c.options ? (
-          <select className="pt-input" aria-label={label} value={value} onChange={(e) => setCell(row, field, e.target.value)}>
+          <select className="pt-input rp-select" aria-label={label} value={value} onChange={(e) => setCell(row, field, e.target.value)}>
             {c.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         ) : (
@@ -110,7 +110,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
 
   return (
     <div className="pt-wrap">
-      <p className="pt-intro">Type into any box. Changed boxes are highlighted, and nothing is saved until you press Save.</p>
+      <p className="pt-intro">Type into any box. The ones you change turn orange. Nothing is saved until you press Save.</p>
       <div className="pt-scroll">
         <table className="pt-table">
           <caption className="rp-sr-only">Products, editable</caption>
@@ -125,7 +125,7 @@ export function ProductTable({ books, categories, linked, onSaved, onDirty }: {
                   {row.variantId
                     ? <span className="pt-edition">{row.edition}</span>
                     : <span className="pt-product">
-                      {row.photo ? <img src={row.photo} alt="" width={32} height={32} loading="lazy" decoding="async" /> : <span className="pt-photo" aria-hidden />}
+                      {row.photo ? <img src={row.photo} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <span className="pt-photo" aria-hidden />}
                       <span>{row.title}</span>
                     </span>}
                 </th>

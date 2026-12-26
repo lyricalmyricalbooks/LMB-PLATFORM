@@ -485,7 +485,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         </>}>
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
-          <EmptyState
+          <EmptyState sketch={gridQuery.trim() || filter !== "all" || only || onlyTests ? undefined : "rows"}
             title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? (onlyTests ? "No real orders yet" : "No orders yet") : "Nothing here"}
             description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? (onlyTests ? hiddenTestsWords : "Orders show up here as soon as customers check out.") : "No orders under this filter right now."}
             action={gridQuery.trim() ? <SecondaryButton size="sm" onClick={() => setGridQuery("")}>Clear search</SecondaryButton>

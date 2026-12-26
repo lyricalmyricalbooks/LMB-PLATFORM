@@ -41,3 +41,6 @@
 
 .rp .cls-sessions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rp .cls-class-fill { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
+/* A narrow day (a laptop with the menu open): the count drops its picture so "4 of 8 booked" stays inside. */
+.rp .cls-sessions > li { container-type: inline-size; }
+@container (max-width: 125px) { .rp .cls-session .bkg-class-count { white-space: normal; } .rp .cls-session .bkg-class-count svg { display: none; } }
