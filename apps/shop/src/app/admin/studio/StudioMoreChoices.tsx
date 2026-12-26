@@ -22,6 +22,9 @@ const ICONS: Record<TopicIcon, LucideIcon> = {
   eye: Eye, layout: LayoutTemplate, phone: Smartphone, link: Link2, menu: Menu, clock: Clock, mail: Mail, box: SquareDashed, star: Star, move: Sparkles, code: Code2, search: Search, words: PenLine, inside: Component, reuse: Copy, order: ListOrdered, logo: Blend, list: List, hidden: EyeOff,
 };
 
+/** A topic's own picture, for a list elsewhere (the right click menu). */
+export const TopicMark = ({ icon }: { icon?: TopicIcon }) => { const Icon = ICONS[icon || "list"]; return <Icon size={17} strokeWidth={1.75} />; };
+
 export type MoreGroup = { id: string; title: string; hint?: string; icon?: TopicIcon; /** Settings in it the owner has changed. */ changed?: number; render: () => ReactNode };
 
 /** What a setting is worth now, and whether the owner changed it. Given by the editor; without it every row shows. */

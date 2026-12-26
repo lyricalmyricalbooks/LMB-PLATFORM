@@ -243,7 +243,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   const send = () => void save(kind === "repeat" ? "draft" : editingSent || (!form.editingId ? markSent : form.status !== "draft") ? "sent" : "draft");
   const dueChoices = kind === "quote" ? VALID_CHOICES : DUE_CHOICES;
   const filedUnder = (
-    <FormField label={w("Filed under")} hint={w("The title whose records keep this invoice.")}>
+    <FormField label={w("Filed under")} hint={w("The book whose records keep this invoice.")}>
       {(a) => <select {...a} value={form.ownerBookId} disabled={!!form.editingId} onChange={(e) => set({ ownerBookId: e.target.value, currencyCode: currencyFor(records, e.target.value) })}>
         {owners.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
       </select>}

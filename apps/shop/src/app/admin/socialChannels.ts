@@ -1,6 +1,9 @@
 // Sales channels and Social posts (code plan 27.5, 27.6): the words and small rules both pages share. Pure and tested.
 // The platform's social service (LMB-PLATFORM services/social) does the connecting and posting; see socialLink.js.
 
+import { dateFormat } from "../../shared/dateFormats";
+import { isoToTorontoLocal, SHOP_TZ, torontoLocalToIso } from "../features/site/shopTime";
+
 /** TikTok is two connections, because TikTok runs two programmes: `tiktok` posts, `tiktokads` takes the product list. */
 export type SocialNetwork = "meta" | "pinterest" | "tiktok" | "tiktokads" | "snapchat" | "reddit" | "ebay" | "amazon";
 export type PlaceKind = "facebookPage" | "instagram" | "pinterestBoard" | "tiktok" | "business";
@@ -112,13 +115,10 @@ export function maybeNotJpeg(url: string): boolean {
 
 /** A "datetime-local" value on the press's own clock, and back to a moment. */
 export function localInputValue(ms: number): string {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return isoToTorontoLocal(new Date(ms).toISOString());
 }
 export function fromLocalInput(value: string): string | null {
-  const ms = Date.parse(value);
-  return value && Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  return torontoLocalToIso(value);
 }
 
 /** A post's badge in the list. */
@@ -143,7 +143,7 @@ export function inFilter(post: Pick<SocialPost, "status">, filter: PostFilter): 
 export function whenText(iso: string | undefined): string {
   const ms = Date.parse(iso || "");
   if (!Number.isFinite(ms)) return "";
-  return new Date(ms).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return dateFormat(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: SHOP_TZ }).format(ms);
 }
 
 /**

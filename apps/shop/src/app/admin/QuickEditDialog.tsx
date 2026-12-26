@@ -73,7 +73,7 @@ export function QuickEditDialog({ book, linked, onClose, onSaved }: {
   const firstProblem = Object.values(problems)[0];
   return (
     <Dialog open onClose={onClose} title={book.title || "Untitled"} appearance="light"
-      mark={{ node: <Photo src={book.coverImage || book.cover} name={book.title} size={48} /> }}
+      mark={{ node: <Photo src={book.photoUrl || book.photos?.[0]?.url} name={book.title} size={48} /> }}
       description="Change the price or stock here. Stock changes are kept in your stock history."
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>

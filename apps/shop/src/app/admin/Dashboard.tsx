@@ -1352,7 +1352,7 @@ export function Dashboard() {
                 storesUrl={storesPage(platformPlan)!} addUrl={addStorePage(platformPlan)}
                 onOverview={() => { setSidebarOpen(false); void goTo("overview"); }} />
             ) : (
-              <a className="rp-brand-link" href="#overview" aria-label={COMBINED ? "Admin: go to Overview" : "Website admin: go to Overview"}
+              <a className="rp-brand-link" href="#overview" aria-label={COMBINED ? "Admin: go to Home" : "Website admin: go to Home"}
                 onClick={(e) => { e.preventDefault(); setSidebarOpen(false); void goTo("overview"); }}>
                 <span className="rp-brand-tile" aria-hidden="true">{(shopNameFromSettings(settings) || "S").trim().charAt(0).toUpperCase()}</span>
                 <span className="rp-brand-text">

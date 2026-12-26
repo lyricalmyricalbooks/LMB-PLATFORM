@@ -43,10 +43,14 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   ['pushState','replaceState'].forEach(function(method){var original=history[method];history[method]=function(state,title,url){
     if(url!=null){var next=new URL(url,location.href);if(next.origin===O){next.searchParams.set('preview','true');url=next.href;}}
     var result=original.call(history,state,title,url);setTimeout(route,0);return result;};});
-  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();redraw();scheduleScan();});
+  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();keepClicked();redraw();scheduleScan();});
   // Clicking the footer opens the phone beside the page, which makes the page narrower: the footer stays in view.
   var footAt=0;function keepFoot(){if(Date.now()-footAt<1500)requestAnimationFrame(function(){window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});});}
-  document.addEventListener('click',function(e){footAt=closest(e.target,'footer')?Date.now():0;},true);
+  // A click that closes the phone view beside the page (or opens a panel) makes the page larger: what was clicked stays in sight.
+  var clicked=null;function keepClicked(){if(!clicked||Date.now()-clicked.at>1500)return;var c=clicked;requestAnimationFrame(function(){if(!document.contains(c.node))return;
+    var top=c.node.getBoundingClientRect().top+c.dy;if(top<0||top>innerHeight-160)window.scrollBy({top:top-innerHeight/3,behavior:'instant'});});}
+  document.addEventListener('click',function(e){var foot=closest(e.target,'footer');footAt=foot?Date.now():0;
+    clicked=foot||closest(e.target,'[data-studio-overlay]')||!e.target.getBoundingClientRect?null:{node:e.target,dy:e.clientY-e.target.getBoundingClientRect().top,at:Date.now()};},true);
   var observer=new MutationObserver(function(records){if(editing&&editingNode&&!document.contains(editingNode))editing();if(records.some(function(r){if(closest(r.target,'[data-studio-overlay]'))return false;var nodes=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));return !nodes.length||!nodes.every(function(n){return n.nodeType===1&&n.hasAttribute('data-studio-overlay');});})){refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});redraw();scheduleScan();}});
   observer.observe(document.body,{childList:true,subtree:true});window.addEventListener('pagehide',function(){clearTimeout(scanTimer);if(editing)editing();if(spacingSession)spacingSession.finish(true);observer.disconnect();});
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
@@ -141,7 +145,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,typing:true});}
     else{selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;draw();send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}
     var meta=section?canvasMeta():null;
-    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
+    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,product:productAt(e.target),photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
   },true);
   // Page structure: every section and built-in region in document order, so Studio can list
   // the real page (header, page content, footer, pop-overs) and point at any part of it.

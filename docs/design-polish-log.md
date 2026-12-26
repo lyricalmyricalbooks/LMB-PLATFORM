@@ -591,3 +591,30 @@ the pop-up windows and menus.
 - Dates on the shop's clock in gift cards, payment links, team, security, saved websites, shop errors and social posts.
 - Looked at and left alone: invoices, quotes, repeating, payments, expenses, money in and out, rentals, donations, links,
   link page, social posts, reviews, launches, prices by country, bring people back.
+
+**Round 5, the boxes people type in, and phone lists** (every page and 122 windows measured by script)
+- One look for every typed-in box: 12px corners, no outline until it is used, white on a cream panel so it never vanishes.
+- Phone: bottom menu says "Bookkeeping" (it ran into Invoices); trade accounts and product cards show whole names.
+
+**Round 6, discounts, apps, settings and invoices** (1440)
+- Discount kinds in plain words (Money off; Buy some, get some; Spend more, save more); "Not typed yet" for a dash.
+- White outlined buttons inside forms are now the cream pills used everywhere else (`.rp-fk-pill`).
+- Apps: names line up across a row. Checkout questions: the preview is as tall as its questions.
+- Dates on the shop's clock in apps, booking links, texts, reviews, terms, email deliveries and changed orders.
+- Looked at and left alone: payments, plan and billing, customer accounts, reports, tax centre, sales history, team, parcels,
+  points, messages, collections, customers, new event, class, rental, plan, booking, launch and gift card windows.
+
+**Round 7, the pop-up windows** (102 opened by script at 1440 and 90 at phone width, looked at one of each kind)
+- Product page questions: the title wraps (it ran past the window and pushed the close button outside).
+- Price and stock window: shows the product's photo (it always showed a letter).
+- Block time: first names when three or more bookings share an hour; short bookings no longer cut their name.
+- Sale details: no "Order —"; "You or your team" for "Publisher"; a sale that can't be voided says where to fix the stock.
+- Gift card: "From" only when known. Hang tags: tighter rows. Event guests: cream cards. Late invoices: room under the date.
+- General shops: "Name" and "What it cost to make" when adding a product; "Product page" when cropping a photo.
+- Left: invoice preview reads "Your Press" in the sample shop only.
+
+**Round 8, the shop's clock and names**
+- Social posts read, show and schedule times on the shop's clock (they used the computer's); the time box names the clock.
+- Activity logs, email deliveries and backups: days and times on the shop's clock.
+- Home's help panel and browser tab say "Home", like the menu (they said "Overview").
+- Layout ideas to show, not built: the product page has two checklists on the right; Settings › Shipping has no settings list on the left.
