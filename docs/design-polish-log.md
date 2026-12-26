@@ -608,3 +608,9 @@ the pop-up windows and menus.
 - Gift card: "From" only when known. Hang tags: tighter rows. Event guests: cream cards. Late invoices: room under the date.
 - General shops: "Name" and "What it cost to make" when adding a product; "Product page" when cropping a photo.
 - Left: invoice preview reads "Your Press" in the sample shop only.
+
+**Round 8, the shop's clock and names**
+- Social posts read, show and schedule times on the shop's clock (they used the computer's); the time box names the clock.
+- Activity logs, email deliveries and backups: days and times on the shop's clock.
+- Home's help panel and browser tab say "Home", like the menu (they said "Overview").
+- Layout ideas to show, not built: the product page has two checklists on the right; Settings › Shipping has no settings list on the left.

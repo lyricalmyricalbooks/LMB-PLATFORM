@@ -419,7 +419,7 @@ export function menuItemFor(page: string, menu: Menu = MENU): string {
 const OFF_MENU_HOME: Record<string, string> = { [S("pos")]: SALES_TAB, [S("qrcodes")]: SALES_TAB, [S("history")]: SALES_TAB };
 
 export const PAGE_COPY: Record<string, { title: string; description: string }> = {
-  overview: { title: "Overview", description: "What needs you today, and how sales are going." },
+  overview: { title: "Home", description: "What needs you today, and how sales are going." },
   helper: { title: "Helper", description: "Ask for anything. You say yes before it changes." },
   alerts: { title: "Alerts", description: "Things in your shop that need you, most urgent first." },
   help: { title: "Help", description: "Ask, be shown how, or write to a person." },

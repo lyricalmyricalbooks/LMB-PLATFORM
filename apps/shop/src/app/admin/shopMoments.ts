@@ -15,6 +15,8 @@ function shown(at: When, options: Intl.DateTimeFormatOptions): string {
 
 /** "Dec 26, 2026, 4:16 AM" */
 export const shopMoment = (at: When) => shown(at, { dateStyle: "medium", timeStyle: "short" });
+/** "4:16 AM" */
+export const shopClock = (at: When) => shown(at, { hour: "numeric", minute: "2-digit" });
 /** "Dec 26, 2026" */
 export const shopDay = (at: When) => shown(at, { month: "short", day: "numeric", year: "numeric" });
 /** "Dec 26", with the year only when it isn't this one. */
