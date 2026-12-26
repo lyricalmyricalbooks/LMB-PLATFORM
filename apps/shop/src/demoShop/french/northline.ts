@@ -2,7 +2,7 @@
 export const NORTHLINE_FRENCH: Record<string, string> = {
   "Free delivery over $100": "Livraison offerte dès 100 $",
   "All clothing": "Tous les vêtements",
-  "Hoodies,\nsweats and\nshorts.\nNo logos.": "Hoodies,\nmolletons\net shorts.\nSans logo.",
+  "Hoodies, sweats\nand shorts.\nNo logos.": "Hoodies, molletons\net shorts.\nSans logo.",
   "Shop sweats": "Voir les molletons",
   "Shop everything": "Tout voir",
   "Two drawn people in black hoodies, one waving and one kicking, on an apricot background": "Deux personnes dessinées en coton ouaté noir, l’une saluant et l’autre levant la jambe, sur fond abricot",

@@ -38,7 +38,7 @@ export const NORTHLINE: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "bottom", wordsAt: "top-left", textColor: "#111315", eyebrow: "", title: "Hoodies,\nsweats and\nshorts.\nNo logos.", body: "", linkStyle: "shop", ctaText: "Shop sweats", ctaUrl: "/collections/sweats", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "Two drawn people in black hoodies, one waving and one kicking, on an apricot background" } },
+      { type: "PhotoOpeningSection", settings: { layout: "bottom", wordsAt: "top-left", textColor: "#111315", eyebrow: "", title: "Hoodies, sweats\nand shorts.\nNo logos.", body: "", linkStyle: "shop", ctaText: "Shop sweats", ctaUrl: "/collections/sweats", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "Two drawn people in black hoodies, one waving and one kicking, on an apricot background" } },
       plainRow("Sweats", "All sweats", "/collections/sweats", { headingSize: 38, productSource: "category", productCategory: "Sweats", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 8, showCaptions: false, title: "", items: [
         { imageUrl: at("run"), alt: "A drawing of a person mid-jump in a black top and leggings", title: "", linkUrl: "/collections/bottoms", size: "big" },
