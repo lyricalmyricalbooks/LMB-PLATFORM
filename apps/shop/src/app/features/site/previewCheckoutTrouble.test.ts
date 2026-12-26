@@ -28,6 +28,12 @@ describe("checkout with something wrong, in the designer", () => {
     expect(at("coPaymentCanceled").notice?.tone).toBe("info");
   });
 
+  it("shows one box's own words at that box, and all of them together only when asked", () => {
+    expect(Object.keys(at(troubleOf("coErrFieldZip")!).fields!)).toEqual(["zip"]);
+    expect(Object.keys(at("missing").fields!)).toHaveLength(6);
+    expect(troubleOf("coErrShippingFields")).toBe("coErrShippingFields");
+  });
+
   it("leaves the form as it is for anything else", () => {
     for (const key of ["coPay", "coThanks", "coPreviousPaid", "coHaveCode", "coStripeConfigError"]) expect(troubleOf(key)).toBeUndefined();
     for (const q of ["", "?state=", "?state=paid", "?state=coPay", "?state=<b>"]) expect(troubleFrom(q)).toBeNull();

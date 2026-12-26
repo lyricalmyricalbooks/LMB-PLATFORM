@@ -96,7 +96,7 @@ import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./featur
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart, PREVIEW_ORDER_ID, afterPayingFrom, previewLanding, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
-import { checkoutTrouble, troubleFrom } from "./features/site/previewCheckoutTrouble";
+import { FIELDS_LINE, checkoutTrouble, troubleFrom } from "./features/site/previewCheckoutTrouble";
 import { shopDayKey } from "./lib/shopDay";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -1384,7 +1384,7 @@ export function Checkout() {
   const bagShown = cart.length > 0;
   useEffect(() => {
     if (!troubleState || !bagShown) return;
-    const field = Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
+    const field = troubleState === FIELDS_LINE ? undefined : Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
     const at = field ? document.getElementById(detailInputId(field)) : [noticeRef.current, ...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]")].find(el => el?.offsetParent);
     at?.scrollIntoView({ block: "center" });
   }, [troubleState, bagShown]);

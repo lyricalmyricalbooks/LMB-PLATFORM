@@ -21,17 +21,18 @@ const SAID = [...INFO, "coCardPaymentError", "coCardValidationError", "coStripeL
 /** Reasons, said inside "We couldn't complete checkout". */
 const REASONS = ["coStripeError", "coPaypalError", "coErrPaypalUrl", "coErrNoCheckoutUrl", "coManualOrderError", "coFreeOrderError", "coEarlyEmail", "coEarlyLimit", "coEarlyGone", "coHoldLimit", "coStoreClosed", "coDigitalCountry"];
 const CODE = /^co(DiscountInvalid|DiscountExpired|DiscountUnavailable|Err(MinItems|MinOrder|MinSpend|NeedEmail|VipEmails|EmailDomains|Categories|Products|Bogo|Tiered))$/;
-/** Boxes that are usually filled in already, or that say something else: shown alone, not with the rest. */
-const ALONE: Record<string, DetailField> = { [DETAIL_COPY.emailFormat]: "email", [DETAIL_COPY.country]: "country", [DETAIL_COPY.stateDigital]: "state" };
 const TOGETHER: [DetailField, string][] = [["email", DETAIL_COPY.emailMissing], ["name", DETAIL_COPY.name], ["street", DETAIL_COPY.street], ["city", DETAIL_COPY.city], ["state", DETAIL_COPY.state], ["zip", DETAIL_COPY.zip]];
+/** One box's own words, shown at that box alone. */
+const ALONE: Record<string, DetailField> = { ...Object.fromEntries(TOGETHER.map(([field, word]) => [word, field])), [DETAIL_COPY.emailFormat]: "email", [DETAIL_COPY.country]: "country", [DETAIL_COPY.stateDigital]: "state" };
+/** The line above Pay that goes with empty boxes: the same page as "missing", turned to that line. */
+export const FIELDS_LINE = "coErrShippingFields";
 const HOLDS = ["coHoldWarning", "coHoldWarningUnits"];
 
 /** Which of these pages a word or part is on, or nothing when it is on checkout's own form. */
 export function troubleOf(key: string): string | undefined {
   if (/^(coEmpty|checkoutEmpty)/.test(key)) return "empty";
-  if (key === "coErrShippingFields" || TOGETHER.some(([, word]) => word === key)) return "missing";
   if (/^checkoutHoldWarning/.test(key)) return HOLDS[0];
-  return SAID.includes(key) || REASONS.includes(key) || HOLDS.includes(key) || ALONE[key] || CODE.test(key) ? key : undefined;
+  return SAID.includes(key) || REASONS.includes(key) || HOLDS.includes(key) || ALONE[key] || key === FIELDS_LINE || CODE.test(key) ? key : undefined;
 }
 
 /** The one the address names; anything else is the form as usual. */
@@ -43,8 +44,8 @@ export function troubleFrom(search: string): string | null {
 export function checkoutTrouble(state: string | null, c: (key: string, vars?: Record<string, string | number>) => string, sample: { amount: string; title: string }): CheckoutTrouble | null {
   if (!state) return null;
   if (state === "empty") return { empty: true };
-  if (state === "missing") return { fields: Object.fromEntries(TOGETHER.map(([field, word]) => [field, c(word)])), notice: { tone: "error", text: c("coErrShippingFields") } };
-  if (ALONE[state]) return { fields: { [ALONE[state]]: c(state) }, notice: { tone: "error", text: c("coErrShippingFields") } };
+  if (state === "missing" || state === FIELDS_LINE) return { fields: Object.fromEntries(TOGETHER.map(([field, word]) => [field, c(word)])), notice: { tone: "error", text: c(FIELDS_LINE) } };
+  if (ALONE[state]) return { fields: { [ALONE[state]]: c(state) }, notice: { tone: "error", text: c(FIELDS_LINE) } };
   if (state === "coHoldWarning") return { holds: [{ kind: "perBook", id: "sample", title: sample.title, count: 12, limit: 10 }] };
   if (state === "coHoldWarningUnits") return { holds: [{ kind: "units", count: 60, limit: 50 }] };
   const vars = { ...sample, items: sample.title, count: 3, domains: "example.com", categories: sample.title };

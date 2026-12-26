@@ -5045,6 +5045,10 @@ await check("checkout with something wrong shows in the designer: a card that di
   await inView("Your card said no. Try another one.");
   await find("Email address looks wrong");
   await inView("Check your email address");
+  await find("Field error — postal code empty");
+  await inView("Enter your postal or ZIP code.");
+  await find("Missing shipping details message");
+  await inView("Some details need fixing");
   await find("Empty cart heading");
   await inView("Nothing Here");
   // A refused code shows even in a shop that keeps its discount box off: a shared link can still bring one.
