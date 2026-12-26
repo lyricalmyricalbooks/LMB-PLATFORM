@@ -29,6 +29,9 @@ import { StudioCopyField } from "./StudioCopyField";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { BackPill, type MoreGroup } from "./StudioMoreChoices";
 import { LinkPicker } from "./StudioPickers";
+import { ColourChoice } from "./StudioPartChoices";
+import { placeColours, writePlaceColours } from "./pagePart";
+import type { OwnColours } from "../../features/site/colorSchemes";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type FooterPartProps = {
@@ -44,6 +47,8 @@ export type FooterPartProps = {
   onOpenShared: () => void; sharedCount: number;
   /** Which card and wallet pictures show (the same ticks as Style › Payment icons). */
   paymentIcons: ReactNode;
+  /** The website's colour sets, and keeping the owner's own mix as one every part can use. */
+  schemes: any[]; onSaveColours: (colours: OwnColours) => void;
   onBack: () => void; backLabel: string;
 };
 
@@ -140,6 +145,8 @@ export function StudioFooterPart(p: FooterPartProps) {
           <span className="studio-footer-art" data-art={t.art} aria-hidden="true"><b /><i /><i /><i /><i /></span>{t.label}
         </button>)}
       </div>
+      <ColourChoice id="footer" settings={placeColours(look, "footer")} schemes={p.schemes} design={p.design} onSave={p.onSaveColours}
+        onPatch={(patch, meta) => p.change(d => writePlaceColours(d, "footer", patch), meta || { label: "Colours of the footer" })} />
       <h3 className="studio-part-sub">What is in it</h3>
       <div className="studio-pieces studio-value-rows" data-studio-pieces>
         {rows.map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>

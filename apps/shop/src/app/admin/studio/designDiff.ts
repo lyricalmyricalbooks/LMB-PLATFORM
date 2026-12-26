@@ -4,6 +4,7 @@
 // one item from a version into the draft (one undoable change in Studio). Pure: no React, no Firestore.
 import { isSurfaceKey } from "../../features/site/designModel";
 import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { OWN_SCHEME_ID, SOFT_SCHEME_ID } from "../../features/site/colorSchemes";
 import { displayValue } from "../../features/site/dynamicSources";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS } from "../../features/site/sectionGroups";
 import { STYLE_GROUPS } from "./styleSchema";
@@ -14,7 +15,7 @@ export type DiffChange = "changed" | "added" | "removed" | "moved";
 export type DiffRestore = { kind: "path"; path: string } | { kind: "section"; sectionId: string };
 export type DiffItem = {
   id: string;
-  /** Where it lives: "Style · Colors", "Text & labels · Checkout", "Home page", "Navigation"… */
+  /** Where it lives: "Look · Colors", "Text & labels · Checkout", "Home page", "Navigation"… */
   area: string;
   label: string;
   change: DiffChange;
@@ -34,9 +35,11 @@ export type DiffContext = {
   sectionFields?: (type: string) => { key: string; label: string }[];
 };
 
-type StyleInfo = { label: string; group: string; color: boolean };
+type StyleInfo = { label: string; group: string; color: boolean; options?: { value: string; label: string }[]; suffix?: string };
 const STYLE_INFO = new Map<string, StyleInfo>();
-for (const g of STYLE_GROUPS) for (const f of g.fields) if (!STYLE_INFO.has(f.key)) STYLE_INFO.set(f.key, { label: f.label, group: g.title, color: f.kind === "color" });
+/** The setting's name without the notes in brackets that explain it beside the control. */
+const plainLabel = (label: string) => { let depth = 0; return [...label].filter(c => { if (c === "(") depth++; const keep = !depth; if (c === ")" && depth) depth--; return keep; }).join("").replace(/\s+/g, " ").replace(/ ([:,])/g, "$1").trim() || label; };
+for (const g of STYLE_GROUPS) for (const f of g.fields) if (!STYLE_INFO.has(f.key)) STYLE_INFO.set(f.key, { label: plainLabel(f.label), group: g.title, color: f.kind === "color", options: (f as any).options, suffix: (f as any).suffix });
 // A built-in page's own look (pagePart.ts): settings of that page, not of the shop.
 for (const [key, label] of Object.entries({ pageLook: "Look of this page", pageSchemeId: "Colours of this page", pageOwnColours: "Its own colours", pagePhotoPlace: "Where its photo sits", pagePhotoUrl: "Its photo", pagePhotoAlt: "What its photo shows", pagePhotoInside: "Its photo inside the margins" }))
   STYLE_INFO.set(key, { label, group: "This page", color: false });
@@ -63,10 +66,10 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   alternateTemplates: { area: "Page", label: "Book & collection templates" },
   shopPieces: { area: "Page", label: "Products on the shop page: the pieces and their order" },
   productInfoBlocks: { area: "Page", label: "Photos and buying: the pieces and their order" },
-  elementOwnColours: { area: "Style · Colour schemes", label: "The bag's own colours" },
-  ownFonts: { area: "Style · Typography", label: "Your own fonts" },
-  colorSchemes: { area: "Style · Colour schemes", label: "Colour schemes" },
-  announcements: { area: "Style · Header & announcement bar", label: "Announcement messages" },
+  elementOwnColours: { area: "Look · Colour schemes", label: "Your own colours for the bag, header or footer" },
+  ownFonts: { area: "Look · Typography", label: "Your own fonts" },
+  colorSchemes: { area: "Look · Colour schemes", label: "Colour schemes" },
+  announcements: { area: "Look · Header & announcement bar", label: "Announcement messages" },
 };
 /** Bookkeeping, not design. */
 const IGNORED = new Set(["onePhotoShape", "designFormat", "publishedAt", "updatedAt", "savedAt", "rev"]);
@@ -89,7 +92,16 @@ export function showValue(v: any): string {
   }
   if (v && typeof v === "object" && "$dyn" in v) return String(displayValue(v));
   if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}`;
-  return "Custom settings";
+  return "Your own";
+}
+const SCHEME_NAMES: Record<string, string> = { "": "The page's colours", "scheme-default": "The page's colours", "scheme-inverse": "Bold", "scheme-accent": "Bright", [SOFT_SCHEME_ID]: "Soft", [OWN_SCHEME_ID]: "Your own" };
+/** The value as the setting's own control says it: a choice by its name, a colour set by its tile, a size with its unit. */
+function settingValue(key: string, v: any, design: any): string {
+  if (/^elementSchemes\.|(^|\.)(pageSchemeId|colorSchemeId)$/.test(key)) return SCHEME_NAMES[v ?? ""] ?? design?.colorSchemes?.find?.((s: any) => s?.id === v)?.name ?? "Another colour set";
+  const info = STYLE_INFO.get(key), choice = info?.options?.find(o => o.value === (v ?? ""));
+  if (choice) return choice.label;
+  if (v === undefined || v === null || v === "") return "Not set";
+  return typeof v === "number" && info?.suffix ? `${v} ${info.suffix}`.replace(/ (px|%)$/, "$1") : showValue(v);
 }
 
 function surfaceLabel(surface: string, ctx: DiffContext) {
@@ -107,9 +119,9 @@ function settingInfo(path: string): { area: string; label: string; color: boolea
     return { area: `Text & labels · ${c?.group || "Other words"}`, label: c ? `“${c.label}”` : humanise(path.slice(5)), color: false };
   }
   const s = STYLE_INFO.get(path);
-  if (s) return { area: `Style · ${s.group}`, label: s.label, color: s.color };
-  if (path.startsWith("regions.")) return { area: "Style · Fine-tune single elements", label: humanise(path.slice(8)), color: false };
-  return { area: "Style · Other settings", label: humanise(path), color: false };
+  if (s) return { area: `Look · ${s.group}`, label: s.label, color: s.color };
+  if (path.startsWith("regions.")) return { area: "Look · Fine-tune single elements", label: humanise(path.slice(8)), color: false };
+  return { area: "Look · Other settings", label: humanise(path), color: false };
 }
 
 /** Every setting path that differs inside one settings object (the root, or a page surface). */
@@ -167,7 +179,7 @@ export function diffDesigns(a: any, b: any, ctx: DiffContext = {}): DiffItem[] {
   for (const path of settingPaths(a, b, skipRoot)) {
     const info = settingInfo(path);
     const va = getPath(a, path), vb = getPath(b, path);
-    items.push({ id: `path:${path}`, area: info.area, label: info.label, change: "changed", before: showValue(va), after: showValue(vb),
+    items.push({ id: `path:${path}`, area: info.area, label: info.label, change: "changed", before: settingValue(path, va, a), after: settingValue(path, vb, b),
       color: info.color || (isColor(va) && isColor(vb)), restore: { kind: "path", path } });
   }
   // Structured data with its own editor (menus, categories…).
@@ -184,7 +196,7 @@ export function diffDesigns(a: any, b: any, ctx: DiffContext = {}): DiffItem[] {
       const info = sub in STRUCTURAL ? { label: STRUCTURAL[sub].label, color: false } : settingInfo(sub);
       const va = getPath(a, path), vb = getPath(b, path);
       items.push({ id: `path:${path}`, area: where, label: `${info.label} (this page only)`, change: "changed",
-        before: Array.isArray(va) || Array.isArray(vb) ? undefined : showValue(va), after: Array.isArray(va) || Array.isArray(vb) ? undefined : showValue(vb),
+        before: Array.isArray(va) || Array.isArray(vb) ? undefined : settingValue(sub, va, a), after: Array.isArray(va) || Array.isArray(vb) ? undefined : settingValue(sub, vb, b),
         color: info.color || (isColor(va) && isColor(vb)), restore: { kind: "path", path } });
     }
   }

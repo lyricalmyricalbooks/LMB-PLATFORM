@@ -1,3 +1,4 @@
+import { openEdge, openFace } from "./buttonStyleEverywhere";
 import { PAGES_BASE } from "./languageAddress";
 import { catName, categoryNames } from "./navItems";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
@@ -1131,9 +1132,9 @@ export default function BookDetail() {
           onClick={retry}
           className="text-[10px] font-black tracking-[0.4em] px-8 py-3 transition-all uppercase custom-btn"
           style={{
-            "--btn-bg": buttonStyle === "solid" ? buttonBg : "transparent",
+            "--btn-bg": buttonStyle === "solid" ? buttonBg : openFace(tokenSource),
             "--btn-text": buttonStyle === "solid" ? buttonText : buttonBg,
-            "--btn-border": buttonStyle !== "solid" ? `1px solid ${buttonBg}` : `1px solid ${borderColor}`,
+            "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buttonBg) : `1px solid ${borderColor}`,
             borderRadius: buttonRadius,
           } as React.CSSProperties}
         >
@@ -1182,9 +1183,9 @@ export default function BookDetail() {
           to="/"
           className="fm-missing-btn text-[10px] font-black tracking-[0.4em] px-8 py-3 transition-all uppercase custom-btn"
           style={{
-            "--btn-bg": buttonStyle === "solid" ? buttonBg : "transparent",
+            "--btn-bg": buttonStyle === "solid" ? buttonBg : openFace(tokenSource),
             "--btn-text": buttonStyle === "solid" ? buttonText : buttonBg,
-            "--btn-border": buttonStyle !== "solid" ? `1px solid ${buttonBg}` : `1px solid ${borderColor}`,
+            "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buttonBg) : `1px solid ${borderColor}`,
             borderRadius: buttonRadius,
           } as React.CSSProperties}
         >
@@ -1266,9 +1267,9 @@ export default function BookDetail() {
   const earlyBoxOn = storefrontDesign.showPdpEarlyAccess !== false && regionVisible(regionDesign, "productEarlyAccess");
   // The buy button's own look, also worn by Join the list.
   const buyLook = {
-    "--btn-bg": buttonStyle === "solid" ? buyButton.bg : "transparent",
+    "--btn-bg": buttonStyle === "solid" ? buyButton.bg : openFace(tokenSource),
     "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
-    "--btn-border": buttonStyle !== "solid" ? `1px solid ${buyButton.bg}` : "none",
+    "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buyButton.bg) : "none",
     "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
     borderRadius: buttonRadius,
   } as React.CSSProperties;
@@ -1726,7 +1727,7 @@ export default function BookDetail() {
                     <div key={i} data-photo-at={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: galleryLayout ? undefined : frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
                       {isVideoItem(photo)
                         ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
-                        : <img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} />}
+                        : <PhotoMagnifier on={pdpMagnifier} level={pdpMagnifierLevel}><img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} /></PhotoMagnifier>}
                       <PhotoToneDefs photo={photo} />
                       {/* The same switch as the slider's: Studio › Style › Product page › Click photo to enlarge */}
                       {storefrontDesign.showPhotoLightbox !== false && !isVideoItem(photo) && (
@@ -2154,9 +2155,9 @@ export default function BookDetail() {
                           buttonShadow ? "fm-accent-shadow" : ""
                         } ${buttonUppercase ? "uppercase" : ""}`}
                         style={{
-                          "--btn-bg": buttonStyle === "solid" ? buttonBg : "transparent",
+                          "--btn-bg": buttonStyle === "solid" ? buttonBg : openFace(tokenSource),
                           "--btn-text": buttonStyle === "solid" ? buttonText : buttonBg,
-                          "--btn-border": buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+                          "--btn-border": buttonStyle !== "solid" ? openEdge(tokenSource, buttonBg) : "none",
                           borderRadius: buttonRadius,
                         } as React.CSSProperties}
                       >

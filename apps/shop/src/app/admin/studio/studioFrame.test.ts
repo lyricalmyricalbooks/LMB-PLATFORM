@@ -32,8 +32,10 @@ describe("page picker", () => {
 describe("remembered Studio layout", () => {
   it("keeps valid values and drops anything unexpected", () => {
     expect(parseUiState(JSON.stringify({ leftTab: "style", device: "tablet", zoom: 75, templateId: "page:about" })))
-      .toMatchObject({ leftTab: "style", device: "tablet", zoom: 75, templateId: "page:about" });
-    expect(parseUiState(JSON.stringify({ leftTab: "hack", device: "watch", zoom: 33 }))).toMatchObject({ leftTab: undefined, device: undefined, zoom: undefined });
+      .toMatchObject({ leftTab: "style", device: "tablet", templateId: "page:about" });
+    // The zoom starts fresh, so a page left at 50% never looks broken the next day.
+    expect(parseUiState(JSON.stringify({ zoom: 50 }))).not.toHaveProperty("zoom");
+    expect(parseUiState(JSON.stringify({ leftTab: "hack", device: "watch", zoom: 33 }))).toMatchObject({ leftTab: undefined, device: undefined });
     expect(parseUiState(JSON.stringify({ leftTab: "shared" })).leftTab).toBe("sections");
     expect(parseUiState("not json")).toEqual({});
   });
