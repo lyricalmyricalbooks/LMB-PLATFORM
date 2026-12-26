@@ -135,7 +135,7 @@ try {
   for (const step of answers["GET /control/marketing"].growth.steps) step.count = reached[step.id] ?? step.count;
   let text = JSON.stringify({ madeAt: new Date().toISOString(), answers: Object.fromEntries(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) });
   for (const [from, to] of WORDS) text = text.replaceAll(from, to);
-  text = text.replaceAll('"kestrel"', '"marchmount"').replaceAll('\\"kestrel\\"', '\\"marchmount\\"').replace(/\bkestrel(?=[~.@/-])/g, "marchmount").replace(/(?<=[#/~=])kestrel(?![a-z])/g, "marchmount");
+  text = text.replaceAll('"kestrel"', '"marchmount"').replaceAll('\\"kestrel\\"', '\\"marchmount\\"').replace(/\bkestrel(?=[~.@/_-])/g, "marchmount").replace(/(?<=[#/~=])kestrel(?![a-z])/g, "marchmount");
   // No real person's address, and no shop address that could be somebody's.
   text = text.replace(/[\w.+-]+@gmail\.com/g, "owner@example.com").replace(/\b(?!lmb-)([a-z0-9-]+)\.web\.app\b/g, "$1.example");
   JSON.parse(text);

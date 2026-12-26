@@ -74,3 +74,14 @@
 
 /* A label over its control even where a toolbar sets them side by side. */
 .rp.cl .cr-toolbar .rp-field.cr-over, .rp.cl .cr-toolbar.cr-short > .rp-field.cr-over { display: grid; grid-template: "label" "control" / minmax(0, 1fr); gap: 6px; }
+
+/* Inbox › Reports: what somebody said, in the side panel */
+.rp.cl .cr-report-words { margin: 0 0 18px; padding: 18px 20px; border-radius: 16px; background: var(--rp-canvas); font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rp.cl .cr-report-shop { margin: 4px 0 18px; }
+.rp.cl .cr-drawer .cr-row-facts, .rp.cl .cr-fix .cr-row-facts { margin-bottom: 18px; }
+/* A page of tiles under each other, with three figures on top */
+.rp.cl .cr-desk { display: grid; gap: 16px; }
+.rp.cl .cr-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .rp.cl .cr-three { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+/* Choices in the side panel are all in sight: they wrap, they never scroll away. */
+.rp.cl .cr-write .cr-picks { flex-wrap: wrap; overflow: visible; }

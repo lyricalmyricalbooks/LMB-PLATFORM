@@ -25,12 +25,14 @@ export const GROUPS = [
   ] },
   { id: "inbox", name: "Inbox", tabs: [
     { words: "Questions", pages: [["support"]] },
+    { words: "Reports", pages: [["reports"]] },
     { words: "Lost access", pages: [["recovery"]] },
     { words: "Emails and news", pages: [["messages"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
     { words: "Bills", pages: [["bills"]] },
+    { words: "Disputes", pages: [["disputes"]] },
     { words: "Costs", pages: [["costs"]] },
     { words: "Tax", pages: [["tax"]] },
     { words: "Prices", pages: [["settings"]] },
@@ -85,6 +87,8 @@ export const PLACES = Object.freeze([
   { words: "Test shops", go: "test-lab", group: "Shops", keywords: "test lab shop day-1 onboarding billing preview emails sandbox scenario" },
   { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
   { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
+  { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
+  { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
   { words: "Emails and news to shops", go: "messages", group: "Inbox", keywords: "sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },

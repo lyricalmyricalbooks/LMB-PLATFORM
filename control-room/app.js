@@ -38,6 +38,8 @@ import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
 import { createAheadPage } from "./ui/aheadPage.js";
+import { createDisputesPage } from "./ui/disputesPage.js";
+import { createReportsPage } from "./ui/reportsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
@@ -1350,6 +1352,14 @@ const aheadPage = createAheadPage({
   el, api, host: $("#ahead"), addButton: $("#date-new"), askYes, openDrawer, closeDrawer, unread, say: (words) => { status.textContent = words; },
   waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), openShop: (shopId) => inspectShop(shopId), changed: () => { loadToday().catch(() => {}); },
 });
+// Inbox › Reports (reports.js) and Money › Disputes (disputes.js).
+const deskTools = {
+  el, api, unread, money: (cents, currency) => money(cents, currency), day: dateOnly, say: (words) => { status.textContent = words; }, openDrawer, closeDrawer, askYes,
+  waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), openShop: (shopId, tab) => inspectShop(shopId, tab),
+  me: () => myName(), writeTo: (shop, written, sent) => writeTo({ ...shop, owner: lastToday?.owners?.[shop.shopId] ?? "" }, written, sent), changed: () => { loadToday().catch(() => {}); },
+};
+const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
+const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
 for (const id of ["#campaign-new", "#campaign-new-2"]) $(id).addEventListener("click", () => marketingPage.start("campaign"));
 $("#person-new").addEventListener("click", () => marketingPage.start("person"));
 
@@ -1628,8 +1638,8 @@ function openFix(item) {
 }
 
 /** A note to one shop's owner, in the side panel. `written(owner, me)` drafts it. */
-function writeTo({ shopId, name, owner = "" }, written = null) {
-  const note = buildNote({ el, button, item: { shopId, name, owner }, me: myName() || "Colophon", written, send: noteSender(), changed: () => loadTickets() });
+function writeTo({ shopId, name, owner = "" }, written = null, sent = null) {
+  const note = buildNote({ el, button, item: { shopId, name, owner }, me: myName() || "Colophon", written, send: noteSender(), changed: () => { loadTickets(); sent?.(); } });
   note.box.querySelector("h3").remove();
   openDrawer(`Write to ${owner || name}`, null, [note.box]).classList.add("cr-fix");
   note.write();
@@ -1688,6 +1698,8 @@ function renderToday() {
   // The menu's two numbers come from the same list; the tabs get their own.
   const count = (kinds) => needs.filter((n) => kinds.includes(n.kind)).reduce((sum, n) => sum + (n.count ?? 1), 0);
   setBadge("today", items.length);
+  setBadge("reports", count(["report"]));
+  setBadge("disputes", count(["bank"]));
   if (allShops.length) showShops();
   paintTrouble();
   setBadge("signups", count(["signup"]));
@@ -3006,7 +3018,7 @@ const ACTIVITY_WORDS = {
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
@@ -3217,7 +3229,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

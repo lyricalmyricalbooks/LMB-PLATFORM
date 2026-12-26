@@ -17,7 +17,7 @@ const longDay = (key) => dateOf(key).toLocaleDateString("en", { weekday: "long",
 /** kind: [icon, tint, the words of its key]. */
 export const KINDS = Object.freeze({
   own: ["flag", "ink", "Your own dates"], trial: ["clock", "apricot", "Trials ending"], leaving: ["shop", "apricot", "Shops closing"], address: ["globe", "apricot", "Web addresses"],
-  back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
+  bank: ["card", "apricot", "Banks waiting"], back: ["shop", "mint", "Back from a break"], bill: ["card", "mint", "Bills going out"], letter: ["mail", "sky", "Your emails"],
   reminder: ["bell", "lilac", "Reminders"], reach: ["people", "lilac", "People to reach"], delete: ["bin", "paper", "Closed shops"],
 });
 
