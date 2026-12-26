@@ -175,7 +175,7 @@ const { claimEmailSend, claimEmailSendDetailed, reminderFirstName, nextDailyCoun
 const { paypalCredentials, paypalWebhookId } = require("./paypalCredentials");
 const { shopOrigin, checkoutClosed, planPaused, dailyDigestEnabled, backupStatusRecord, ownCopyDue } = require("./shopSettings");
 const { runInBatches, backupFoldersToPrune } = require("./sweepLimits");
-const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
+const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, staleBookingEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
 
 // Cost ceiling for every function (#147): an anonymous flood can scale a public endpoint or a
 // Firestore trigger only this far. A function that sets its own maxInstances overrides it.
@@ -841,6 +841,10 @@ async function queuedEmailStale(entry) {
     const card = await db.collection("giftCards").doc(entry.giftCardId).get();
     if (!card.exists) return "the gift card no longer exists";
     if (card.data().enabled === false) return "the gift card was disabled since";
+  }
+  if (entry.bookingId) {
+    const booking = await db.collection("bookings").doc(entry.bookingId).get();
+    return staleBookingEmailReason(entry.bookingStart, booking.exists ? booking.data() : null, Date.now());
   }
   return "";
 }
@@ -5792,10 +5796,15 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // Someone who bought in early access already has it: launch day doesn't write to them.
   const bought = book.early?.round && docs.some(doc => isRelease(doc.data())) ? await earlyAccess.earlyBuyers(db, bookId, book.early.round).catch(() => new Set()) : new Set();
 
+  // The wait is over: remove the signup so the shopper can ask again next time; if that fails, mark it notified —
+  // never back to waiting, which would resend.
+  const closeAlert = doc => doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {}));
+
   const sendOne = async doc => {
-    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them.
+    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them. The
+    // signup is removed, not marked: its id is per address + edition, so one left behind would refuse their next one.
     if (isRelease(doc.data()) && (launchOff || bought.has(String(doc.data().email || "").trim().toLowerCase()))) {
-      await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {});
+      await closeAlert(doc);
       return;
     }
     const alert = doc.data();
@@ -5846,14 +5855,12 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
       }
       emailedThisRun.add(keyOf(alert));
     }
-    // Sent: remove the signup (its id is per address + edition) so the shopper can ask again
-    // next time; if that fails, mark it notified — never back to waiting, which would resend.
-    await doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {}));
+    await closeAlert(doc);
   };
 
   const result = await runInBatches(leaders, RESTOCK_BATCH, sendOne, { deadline });
   for (const doc of repeats) {
-    if (emailedThisRun.has(keyOf(doc.data()))) await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {});
+    if (emailedThisRun.has(keyOf(doc.data()))) await closeAlert(doc);
   }
   if (result.skipped.length || result.failed) console.warn(`Back-in-stock for ${bookId}: ${result.skipped.length} left for the sweep, ${result.failed} failed`);
   return result;

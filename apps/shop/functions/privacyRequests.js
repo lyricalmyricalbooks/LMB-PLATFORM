@@ -74,11 +74,21 @@ function privacyActions({
     if (!email || !purposeTokenMatches(email, String(req.body?.token || ""), key, "newsletter-confirm")) return res.status(400).json({ error: "invalid_link" });
     try {
       const ref = db.collection("newsletter").doc(email);
-      const snap = await ref.get();
+      const next = await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return null;
+        const record = snap.data();
+        const confirmed = confirmedRecord(record, new Date().toISOString());
+        if (confirmed !== record) {
+          tx.set(ref, confirmed);
+          // They signed up again after an earlier unsubscribe, which would otherwise keep every email from them. Only when
+          // a pending signup is confirmed: opening an old link again never undoes a later unsubscribe.
+          tx.delete(db.collection("marketing-optout").doc(optOutId(email)));
+        }
+        return confirmed;
+      });
       // No record: it was removed (unsubscribed or erased) after the email went out, so the old link must not revive it.
-      if (!snap.exists) return res.status(410).json({ error: "expired" });
-      const next = confirmedRecord(snap.data(), new Date().toISOString());
-      if (next !== snap.data()) await ref.set(next);
+      if (!next) return res.status(410).json({ error: "expired" });
       const { unsubscribeUrl } = await newsletterLinks(email);
       const welcome = await sendWelcome({ email, record: next, unsubscribeUrl });
       // The browser that opened the link has proven the address, so product pages may name it (stillThinking.js).

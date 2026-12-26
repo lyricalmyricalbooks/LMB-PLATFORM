@@ -13,7 +13,7 @@ function fakeDb() {
   const ref = (path) => ({
     id: path.split("/").pop(), path,
     async get() { return snapOf(path); },
-    async create(d) { if (store.has(path)) throw new Error("exists"); store.set(path, structuredClone(d)); },
+    async create(d) { if (store.has(path)) throw Object.assign(new Error("exists"), { code: 6 }); store.set(path, structuredClone(d)); },
     async update(d) { store.set(path, { ...store.get(path), ...structuredClone(d) }); },
     async delete() { store.delete(path); },
     collection: (c) => ({ doc: (id) => ref(`${path}/${c}/${id}`) }),
@@ -103,6 +103,17 @@ describe("yearly giving summary (G3b)", () => {
     const again = await run();
     expect(again.sent).toBe(0);
     expect(sent).toHaveLength(2);
+  });
+
+  test("a claim the database could not save never passes a giver over: the next run writes to them", async () => {
+    const { db, sent, run } = setup([gift("g1", "ada@example.com", receipt("2026-00001", "2026-02-01", 2500))]);
+    const claim = (path) => path.includes("/sent/");
+    const has = db.store.has.bind(db.store);
+    db.store.has = (path) => { if (claim(path)) throw Object.assign(new Error("UNAVAILABLE"), { code: 14 }); return has(path); };
+    expect(await run()).toMatchObject({ sent: 0, status: "sending" });
+    db.store.has = has;
+    expect(await run()).toMatchObject({ sent: 1, status: "sent" });
+    expect(sent.map((m) => m.to)).toEqual(["ada@example.com"]);
   });
 
   test("a failed send frees its claim and the next run carries on; outside January nothing starts", async () => {
