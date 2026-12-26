@@ -403,7 +403,12 @@ export function billToPersonFrom(inv) {
 // printed page, the emailed copy and the per-title split can never disagree
 // about a figure the customer is being asked to pay.
 
-const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+// Allow for floating point drift at a half cent, including sub-cent
+// consignment prices. Round only after multiplying by the quantity.
+function round2(n) {
+  const cents = (Number(n) || 0) * 100;
+  return Math.round(cents + Math.abs(cents) * Number.EPSILON) / 100;
+}
 const nonNeg = n => Math.max(0, Number(n) || 0);
 
 // A number as people actually type it: "12,5" and "12.5" are both twelve and
@@ -452,7 +457,7 @@ export function invoiceLineGross(item) {
 export function invoiceLineAmount(item) {
   const gross = nonNeg(item && item.qty) * nonNeg(item && item.unitPrice);
   const pct = clampPercent(item && item.discountPct);
-  return round2(gross * (1 - pct / 100));
+  return round2(gross * (100 - pct) / 100);
 }
 
 // True when any line on the invoice carries its own discount — the printed

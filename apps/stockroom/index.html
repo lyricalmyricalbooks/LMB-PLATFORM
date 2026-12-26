@@ -2733,7 +2733,7 @@
     <button type="button" class="btn tx modal-close-btn" onclick="attemptCloseModal('inventory-valuation-modal')" aria-label="Close dialog" title="Close (Esc)">✕</button>
   </div>
   <div style="font-size:var(--text-sm); color:var(--text3); margin-top:-6px; margin-bottom:16px;">
-    Balance Sheet asset audit across warehouse on-hand stock and partner store consignment inventory.
+    Value of unsold copies in the warehouse, with authors and on consignment.
   </div>
 
   <!-- Summary KPI Cards -->
@@ -2751,7 +2751,7 @@
     <div style="background:var(--cream2); border:var(--stroke-hair) solid var(--border); border-radius:var(--r); padding:12px 16px;">
       <div style="font-size:var(--text-2xs); font-weight:700; text-transform:uppercase; color:var(--text3); letter-spacing:.05em;">Unsold Inventory Units</div>
       <div id="iv-stat-unsold-units" style="font-family:var(--font-mono); font-size:var(--text-xl); font-weight:700; color:var(--text); margin:4px 0;">0 units</div>
-      <div id="iv-stat-unsold-sub" style="font-size:var(--text-2xs); color:var(--text3);">0 On-Hand · 0 Consigned</div>
+      <div id="iv-stat-unsold-sub" style="font-size:var(--text-2xs); color:var(--text3);">0 Warehouse · 0 Author-held · 0 Consigned</div>
     </div>
     <div style="background:var(--cream2); border:var(--stroke-hair) solid var(--border); border-radius:var(--r); padding:12px 16px;">
       <div style="font-size:var(--text-2xs); font-weight:700; text-transform:uppercase; color:var(--text3); letter-spacing:.05em;">Weighted Profit Margin</div>
@@ -2768,7 +2768,8 @@
       <thead>
         <tr>
           <th>Book Title &amp; ISBN</th>
-          <th class="r">On-Hand</th>
+          <th class="r">Warehouse</th>
+          <th class="r">Author-held</th>
           <th class="r">Consigned</th>
           <th class="r">Total Unsold</th>
           <th class="r">Unit Cost</th>
