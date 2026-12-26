@@ -26,6 +26,7 @@ import { MONEY_SIGN } from "./moneySign";
 import { MoreMenu, NotesLine } from "./riso/calm";
 import { Board, BoardTile, FilterTabs, ListCard, PartBar, Photo, RankBars, TileList, TileRow } from "./riso/board";
 import "./stockroom/boards.css";
+import { shopMoment } from "./shopMoments";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -516,7 +517,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
               {history.map((h) => (
                 <li key={h.id}>
                   <div style={{ fontWeight: 600 }}>{h.edition ? `${h.edition}: ` : ""}{h.from} → {h.to} <span className="rp-mono">({h.delta > 0 ? "+" : ""}{h.delta})</span></div>
-                  <div className="rp-hint">{h.reason}{h.note ? ` — ${h.note}` : ""} · {new Date(h.at).toLocaleString()}{h.by ? ` · ${h.by}` : ""}</div>
+                  <div className="rp-hint">{h.reason}{h.note ? ` — ${h.note}` : ""} · {shopMoment(h.at)}{h.by ? ` · ${h.by}` : ""}</div>
                 </li>
               ))}
             </ul>

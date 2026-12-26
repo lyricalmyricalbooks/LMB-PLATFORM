@@ -1,4 +1,5 @@
 import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { shopShortDay } from "./shopMoments";
 // Small display and safety rules shared by the Orders desk and the Orders table view. Pure, tested.
 
 const SYMBOL: Record<string, string> = { CAD: "CA$", USD: "US$", EUR: "€" };
@@ -28,12 +29,7 @@ export function waitedText(iso?: string, now = Date.now()): string {
 }
 
 /** "Oct 3" this year, "Oct 3, 2025" for any other year. */
-export function listDate(iso?: string, now: Date = new Date()): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
-}
+export const listDate = (iso?: string, now: Date = new Date()): string => shopShortDay(iso, now);
 
 const KEPT_PAYMENTS = ["paid", "refunded", "refund_pending", "partially_refunded"];
 const LEFT_THE_SHOP = ["shipped", "out_for_delivery", "delivered", "collected"];
