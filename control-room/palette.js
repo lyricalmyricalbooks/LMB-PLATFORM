@@ -11,6 +11,7 @@ import { shopMatches } from "./shopSearch.js";
 export const GROUPS = [
   { id: "today", name: "Today", tabs: [
     { words: "To do", pages: [["today"]] },
+    { words: "Coming up", pages: [["ahead"]] },
     { words: "Live", pages: [["live"]] },
     { words: "The week", pages: [["week"]] },
   ] },
@@ -24,12 +25,14 @@ export const GROUPS = [
   ] },
   { id: "inbox", name: "Inbox", tabs: [
     { words: "Questions", pages: [["support"]] },
+    { words: "Reports", pages: [["reports"]] },
     { words: "Lost access", pages: [["recovery"]] },
     { words: "Emails and news", pages: [["messages"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
     { words: "Bills", pages: [["bills"]] },
+    { words: "Disputes", pages: [["disputes"]] },
     { words: "Costs", pages: [["costs"]] },
     { words: "Tax", pages: [["tax"]] },
     { words: "Prices", pages: [["settings"]] },
@@ -69,6 +72,7 @@ export function placeOf(pageId) {
 /** Every page, and the places on a page worth jumping to. `go` is the address's #; `keywords` keep the old names findable. */
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
+  { words: "What’s coming up", go: "ahead", group: "Today", keywords: "calendar dates schedule deadlines reminders trials ending renewals add a date tax return plan ahead month" },
   { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
   { words: "The week", go: "week", group: "Today", keywords: "monday weekly summary best moments first sale congratulations card shop of the week milestones" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
@@ -83,6 +87,8 @@ export const PLACES = Object.freeze([
   { words: "Test shops", go: "test-lab", group: "Shops", keywords: "test lab shop day-1 onboarding billing preview emails sandbox scenario" },
   { words: "Your four test shops", go: "test-shop", group: "Shops", keywords: "test shop sandbox sample data reset" },
   { words: "Questions from shops", go: "support", group: "Inbox", keywords: "support tickets replies saved" },
+  { words: "Reports about a shop", go: "reports", group: "Inbox", keywords: "report abuse complaint copied copyright stolen scam fake illegal banned order never arrived" },
+  { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
   { words: "Emails and news to shops", go: "messages", group: "Inbox", keywords: "sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },

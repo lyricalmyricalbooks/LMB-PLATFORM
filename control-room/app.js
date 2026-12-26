@@ -37,6 +37,10 @@ import { askedExtra, bookingsExtra, createFeaturesPage } from "./ui/featuresUi.j
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
+import { createAheadPage } from "./ui/aheadPage.js";
+import { createDisputesPage } from "./ui/disputesPage.js";
+import { createReportsPage } from "./ui/reportsPage.js";
+import { createBillCareUi } from "./ui/billCareUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
@@ -945,7 +949,14 @@ function emailSampleView(sample) {
 
 // The shop's platform bills (what Colophon charged it), read when the record opens, each with Stripe's PDF.
 const BILL_WORDS = { paid: ["good", "Paid"], open: ["warn", "Not paid yet"], void: ["none", "Cancelled"], uncollectible: ["bad", "Never paid"] };
-function billsView(shopId) {
+/** A longer trial, free months and money back (billCare.js). Afterwards the shop's page is read again, on the same tab. */
+const billCare = createBillCareUi({ el, api, money: (cents, currency) => money(cents, currency), day: dateOnly, openDrawer, closeDrawer, askYes, say: (words) => { status.textContent = words; }, again: () => { if (shopPage) inspectShop(shopPage.shop.shopId, "money"); } });
+function billCareSlot(record) {
+  const slot = el("div", { dataset: { billCare: "" } });
+  billCare.care({ shopId: record.shopId, name: record.pressName ?? record.shopId }).then((list) => { if (list) slot.replaceChildren(list); else (slot.closest(".cr-tile") ?? slot).hidden = true; }, (failure) => slot.replaceChildren(el("p", { className: "rp-hint", role: "alert", textContent: failure.message })));
+  return slot;
+}
+function billsView(shopId, name = shopId) {
   const slot = el("div", { dataset: { shopBills: shopId } }, el("p", { className: "rp-hint", textContent: "Reading bills…" }));
   let list = null;
   const load = async (after) => {
@@ -956,7 +967,8 @@ function billsView(shopId) {
         const [level, words] = BILL_WORDS[bill.status] ?? ["none", bill.status];
         const link = bill.pdfUrl || bill.pageUrl;
         return {
-          mark: "file", tint: level === "good" ? "mint" : level === "none" ? "paper" : "apricot", title: dateOnly(bill.date), sub: [bill.number, bill.tax ? `${bill.tax} of it is tax` : ""].filter(Boolean).join(", "), level, words, end: bill.amount,
+          mark: "file", tint: level === "good" ? "mint" : level === "none" ? "paper" : "apricot", title: dateOnly(bill.date), sub: [bill.number, bill.tax ? `${bill.tax} of it is tax` : ""].filter(Boolean).join(", "), level, words: bill.backCents ? (bill.canGoBackCents ? `${bill.back} sent back` : "Sent back") : words, end: bill.amount,
+          more: billCare.under({ shopId, name, bill }),
           action: link ? el("a", { className: "rp-btn cr-outline cr-row-btn", href: link, target: "_blank", rel: "noopener noreferrer", textContent: bill.pdfUrl ? "PDF" : "Open", ariaLabel: `The bill of ${dateOnly(bill.date)}` }) : null,
         };
       }), { label: "Bills" });
@@ -981,8 +993,8 @@ function billsView(shopId) {
 function recordView(record, part) {
   const heading = (words) => el("h3", { className: "cr-section", textContent: words });
   const parts = {
-    money: () => [renderPlan({ el, record, day: dateOnly, plan: PLAN_WORDS[record.billing?.plan ?? record.plan] ?? record.plan, provider: CARD_WORDS[record.connections.payments?.provider] ?? record.connections.payments?.provider ?? "?" }), "",
-      ...(record.billing ? [heading("Bills"), billsView(record.shopId)] : []),
+    money: () => [renderPlan({ el, record, day: dateOnly, plan: PLAN_WORDS[record.billing?.plan ?? record.plan] ?? record.plan, provider: CARD_WORDS[record.connections.payments?.provider] ?? record.connections.payments?.provider ?? "?" }), ...(record.billing ? [heading("Look after its bill"), billCareSlot(record)] : []), "",
+      ...(record.billing ? [heading("Bills"), billsView(record.shopId, record.pressName ?? record.shopId)] : []),
       record.paymentReviewAvailable ? heading("Payments with no order") : null, record.paymentReviewAvailable ? paymentReviewPanel(record) : null],
     people: () => [renderOwner({ el, record, terms: termsFact(record.agreement), day: dateOnly }), "",
       ...renderProof({ el, history, when, agreement: record.agreement, changes: record.changes, bannedScan: record.bannedScan, onClear: async (key, button) => {
@@ -1335,6 +1347,19 @@ const marketingPage = createMarketingPage({
   hosts: Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, $(`#marketing-${id}`)])),
   waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), writeTo: (shopIds) => lettersPage.begin("new", null, shopIds),
 });
+// Today › Coming up (ahead.js): the next three months, and your own dates.
+const aheadPage = createAheadPage({
+  el, api, host: $("#ahead"), addButton: $("#date-new"), askYes, openDrawer, closeDrawer, unread, say: (words) => { status.textContent = words; },
+  waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), openShop: (shopId) => inspectShop(shopId), changed: () => { loadToday().catch(() => {}); },
+});
+// Inbox › Reports (reports.js) and Money › Disputes (disputes.js).
+const deskTools = {
+  el, api, unread, money: (cents, currency) => money(cents, currency), day: dateOnly, say: (words) => { status.textContent = words; }, openDrawer, closeDrawer, askYes,
+  waiting: () => el("div", { className: "cr-tile" }, renderStoryWaiting({ el })), openShop: (shopId, tab) => inspectShop(shopId, tab),
+  me: () => myName(), writeTo: (shop, written, sent) => writeTo({ ...shop, owner: lastToday?.owners?.[shop.shopId] ?? "" }, written, sent), changed: () => { loadToday().catch(() => {}); },
+};
+const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
+const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
 for (const id of ["#campaign-new", "#campaign-new-2"]) $(id).addEventListener("click", () => marketingPage.start("campaign"));
 $("#person-new").addEventListener("click", () => marketingPage.start("person"));
 
@@ -1613,8 +1638,8 @@ function openFix(item) {
 }
 
 /** A note to one shop's owner, in the side panel. `written(owner, me)` drafts it. */
-function writeTo({ shopId, name, owner = "" }, written = null) {
-  const note = buildNote({ el, button, item: { shopId, name, owner }, me: myName() || "Colophon", written, send: noteSender(), changed: () => loadTickets() });
+function writeTo({ shopId, name, owner = "" }, written = null, sent = null) {
+  const note = buildNote({ el, button, item: { shopId, name, owner }, me: myName() || "Colophon", written, send: noteSender(), changed: () => { loadTickets(); sent?.(); } });
   note.box.querySelector("h3").remove();
   openDrawer(`Write to ${owner || name}`, null, [note.box]).classList.add("cr-fix");
   note.write();
@@ -1673,6 +1698,8 @@ function renderToday() {
   // The menu's two numbers come from the same list; the tabs get their own.
   const count = (kinds) => needs.filter((n) => kinds.includes(n.kind)).reduce((sum, n) => sum + (n.count ?? 1), 0);
   setBadge("today", items.length);
+  setBadge("reports", count(["report"]));
+  setBadge("disputes", count(["bank"]));
   if (allShops.length) showShops();
   paintTrouble();
   setBadge("signups", count(["signup"]));
@@ -2133,7 +2160,7 @@ function paymentsMenu(current, target, name) {
     }
     move.disabled = false;
   });
-  return el("div", { className: "cr-toolbar cr-short", style: "margin: 0" }, el("label", { className: "rp-field cr-grow" }, el("span", { className: "rp-label", textContent: "Card payments go through" }), choice), move);
+  return el("div", { className: "cr-toolbar cr-short", style: "margin: 0" }, el("label", { className: "rp-field cr-grow cr-over" }, el("span", { className: "rp-label", textContent: "Card payments go through" }), choice), move);
 }
 
 $("#all-payments").append(paymentsMenu("platform", { all: true }, "every live shop"));
@@ -2991,7 +3018,7 @@ const ACTIVITY_WORDS = {
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
@@ -3202,7 +3229,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

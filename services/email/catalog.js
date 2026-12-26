@@ -60,6 +60,9 @@ const ROWS = [
   ["bill-heads-up", "Bill heads-up", "bills", "This month's bill looks set to pass the owner's amount", "owner", { month: "December", projected: "$31.20", limit: "$25", link: L }],
   ["shop-reopened", "Shop open again", "bills", "A card reopens a paused shop", "owner", { card: "Visa ending 4242", price: "$7.40", planName: "Shop", link: L }],
   ["cancel-undone", "Plan kept", "bills", "The owner keeps a plan they had cancelled", "owner", { price: "$7.40", planName: "Shop", link: L }],
+  ["trial-longer", "Trial made longer", "bills", "You give a shop more days to try", "owner", { days: 14, date: day(17), hasCard: false, price: "$5.00", link: L }],
+  ["free-months", "Free months", "bills", "You give a shop free months", "owner", { months: 2, worth: "$10.00", trialing: false, link: L }],
+  ["money-back", "Money back", "bills", "You send back all or part of a bill", "owner", { amount: "$5.65", whole: true, billDate: day(-3), number: "COL-0042", link: L }],
   ["season-pause-started", "Season break started", "bills", "The owner pauses the shop for a season", "owner", { date: day(60), fee: "$1.48", link: L }],
   ["season-pause-ended", "Season break over", "bills", "A season's break ends, or the owner opens early", "owner", { price: "$7.40", link: L }],
   ["subscription-cancelled", "Shop will close", "bills", "The owner cancels; the shop stays open to the end of the paid month", "owner", { date: day(23), link: L }],
@@ -108,6 +111,8 @@ const ROWS = [
   ["chitchats-waiting", "Chit Chats orders waiting", "notices", "Chit Chats orders wait too long or hit a problem", "owner", { late: ["#1042"], days: 3, link: L }],
 
   ["support-received", "Support: we have your question", "tips", "Someone writes to support", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?" }],
+  ["report-received", "Report: we have it", "tips", "Someone reports a shop", "person", {}],
+  ["report-decided", "Report: what we decided", "tips", "You close a report in the Inbox", "person", { words: "We asked the shop, and it has taken the picture down." }],
   ["support-reply", "Support: our answer", "tips", "You answer from the Inbox", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "Go to Settings, then Shipping, and add a zone." }],
   ["support-note", "Support: a note from us", "tips", "You write to a shop's owner from the control room", "owner", { subject: "Your web address", body: "Your web address ran out on Monday. Renew it where you bought it and it comes back by itself." }],
   ["story-ask", "Can we show your shop?", "tips", "You ask a shop from Marketing, Shop stories", "owner", { pressName: "Moth Press", orders: 100, link: L }],

@@ -320,6 +320,8 @@ export function createMarketing({ admins, campaigns, stories, reach, growth, reg
       await reach.remove(String(id ?? ""));
       return { gone: true };
     },
+    /** Everyone on the list, for Coming up (ahead.js). */
+    people: () => reach.list(),
     /** For Today's to-do list: whoever it is time to write to again, from the start of that day where the owner is. */
     async due() {
       return (await reach.list()).filter((p) => p.remindOn && Date.parse(`${p.remindOn}T04:00:00Z`) <= nowMs()).map(({ id, name, note, step, remindOn }) => ({ id, name, note, step, remindOn }));
