@@ -41,6 +41,14 @@ Aurel's crossbody, card holder, leather fob (`key-loop.jpg`), pendant, signet ri
 Every sample product has a second photo, `<name>-2.jpg` (a close-up or the product in use, made 26 November 2026 in the
 same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All starters use their own bespoke photography in `public/starters/`.
 
+## Drawn pictures (from 26 December 2026)
+
+The owner asked for Colophon drawings instead of photos on fifteen starters: tobin, carlaw, northline, dovercourt, palmerston,
+wabash, rushton, haddon, pellerin, osler, lisgar, marchmount, tarlow, brunton and tilbrook. Every picture in those folders
+is now drawn in code (flat colour shapes, no outlines or shading), at the same file name and size as the photo it replaced,
+so shops already using them show the drawings. Keep new pictures for these starters drawn in the same style; never add a
+photo or an AI-made picture to them. The photo numbers below are history only for these folders.
+
 ## Real photographs (from 23 December 2026)
 
 All fourteen starters moved from made-up pictures to real photographs, one shoot for each shop. These come from Pexels under

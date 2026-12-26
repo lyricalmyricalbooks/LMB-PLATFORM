@@ -38,7 +38,7 @@ export const TOBIN: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Bags, clothes and tableware,\nsorted by colour", body: "", ctaText: "Shop everything", ctaUrl: "/collections/all", secondaryCtaText: "Shop bags", secondaryCtaUrl: "/collections/bags", captionLeft: "", captionRight: "", imageUrl: at("pair"), imageAlt: "A man in a yellow tee and a woman in an ecru dress facing each other on an amber background, with daisies flying between them" } },
+      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Bags, clothes and tableware,\nsorted by colour", body: "", ctaText: "Shop everything", ctaUrl: "/collections/all", secondaryCtaText: "Shop bags", secondaryCtaUrl: "/collections/bags", captionLeft: "", captionRight: "", imageUrl: at("pair"), phoneImageUrl: at("pair-phone"), imageAlt: "Drawings of a person in a blue shirt on a yellow tile and a person in a red hoodie on a pink tile" } },
       { type: "CollectionListSection", settings: { design: "wide", title: "Shop by colour", columns: 4, photoShape: "3:4", align: "left", items: [
         { title: "Orange", linkUrl: "/collections/all?q=orange", imageUrl: at("orange") }, { title: "Butter yellow", linkUrl: "/collections/all?q=yellow", imageUrl: at("ruched-bag-2") },
         { title: "Pink", linkUrl: "/collections/all?q=pink", imageUrl: at("romper") }, { title: "Blue", linkUrl: "/collections/all?q=blue", imageUrl: at("denim-vest") } ] } },
