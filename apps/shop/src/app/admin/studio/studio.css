@@ -426,7 +426,10 @@
 .studio-connected .studio-link-button { width: auto; justify-self: start; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 
 /* Page layout › Book page / Collection page template (StudioTemplateCard.tsx, Studio 2.8) */
-.studio-checkout-side { margin: 12px; }
+.studio-checkout-side { display: grid; gap: 10px; margin: 12px; }
+.studio-checkout-side > label { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.studio-checkout-side > label > span { flex: none; color: var(--rp-text-muted); }
+.studio-checkout-side > label > select { flex: 1; min-width: 0; }
 .studio-template-card { margin: 12px; border: var(--rp-stroke, 2px) solid var(--rp-border-strong); background: var(--rp-surface); }
 .studio-template-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; list-style: none; }
 .studio-template-card > summary::-webkit-details-marker { display: none; }

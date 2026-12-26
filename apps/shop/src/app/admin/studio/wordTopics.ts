@@ -160,7 +160,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ],
     "Paying": [
       ["Pay button", "button", /^co(Pay$|PayWithTotal|PayBarLabel|PayPal$|PlaceOrder|PayInvoice|Processing|Guarantee|Trust|SoldBy|PaymentTotalPending)/],
-      ["Ways to pay", "card", /^co(ExpressCheckout|PaymentNote|Card$|Cards|CardBrands|PaypalOption|NoPayment|SquareNote|PrivacyNote|PaymentInstructions|Stripe(Retry|Note|Loading))/],
+      ["Ways to pay", "card", /^co(ExpressCheckout|PaymentNote|Card$|Cards|CardBrands|PaypalOption|NoPayment|SquareNote|PrivacyNote|Stripe(Retry|Note|Loading))/],
       ["Tick boxes & policy lines", "list", /^co(Policy|TermsAgree|DigitalConsent|NewsletterTick)/],
       ["Order note", "words", /^coOrderNote/],
       ["Discount codes", "price", /^co(HaveCode|Discount|Apply)/],
@@ -173,15 +173,16 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Practice & test notices", "eye", /^co(TestMode|PracticeMode|PreviewNoPay)/],
     ],
     "After the order": [
-      ["Thank-you page", "star", /^co(Thanks|Continue|OrderNumber|Success|TrackOrder|OrderPlaced|OrderConfirmed|Finalizing)/],
-      ["Payment still coming", "clock", /^co(Pending|CheckEmail|ConfirmationSent|Confirming|PaymentProcessing)/],
+      ["Thank-you page", "star", /^co(Thanks|Continue|OrderNumber|Success|TrackOrder|OrderConfirmed|ConfirmationSent|PreviousPaid)/],
+      ["Payment still processing", "clock", /^co(Finalizing|PaymentProcessing|Confirming)/],
+      ["Paying later", "mail", /^co(OrderPlaced|PaymentInstructions|CheckEmail|Pending)/],
       ["One more thing", "tag", /^coOffer/],
       ["Make an account", "mail", /^coAccount/],
     ],
     "When something goes wrong": [
       ["A box left empty", "words", /^coErr(Field|Shipping|Terms|DigitalConsent|EmailFormat|PickupBilling)/, "first"],
       ["Discount code refused", "price", /^co(Err(Min|Need|Vip|EmailDomains|Categories|Products|Bogo|Tiered)|Discount(Invalid|Expired|Rejected))/, "first"],
-      ["Payment didn’t work", "card", /^co(Err(Paypal|NoCheckout)|(Stripe|Paypal|Card|FreeOrder|ManualOrder)\w*Error$|PaymentCanceled|PaymentNotFinished|CheckoutFailed|BelowMinimum|PreviousPaid)/, "first"],
+      ["Payment didn’t work", "card", /^co(Err(Paypal|NoCheckout)|(Stripe|Paypal|Card|FreeOrder|ManualOrder)\w*Error$|PaymentCanceled|PaymentNotFinished|CheckoutFailed|BelowMinimum)/, "first"],
       ["The order can’t go through", "soldOut", /^co(ServerRefused|TotalChanged|BagUpdated|Catalog|DigitalCountry|Early|HoldLimit|HoldWarning|StoreClosed|ErrAddressService)/, "first"],
     ],
   }),

@@ -94,7 +94,7 @@ import { askId, clearAnswers, rememberAnswers, savedAnswers, type Answers } from
 import { GIFT_MESSAGE_MAX, giftBoxOn, giftFields } from "./features/site/gift";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
-import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
+import { previewSampleCart, PREVIEW_ORDER_ID, afterPayingFrom, previewLanding, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
 import { shopDayKey } from "./lib/shopDay";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
@@ -1915,10 +1915,17 @@ export function Checkout() {
     // The preview's sample paid order: its Order confirmed screen, with nothing read, charged or cleared (the address
     // keeps ?preview=true, so it is never settled like a real return).
     if (oid === PREVIEW_ORDER_ID && inEditorPreview()) {
-      dispatchFlow({ type: "landed", orderId: oid, manual: false, previousPaid: false });
-      setSuccessOrder(previewSampleOrder((window as any).__studioPreviewState?.books || []));
-      dispatchFlow({ type: "orderSeen", paymentStatus: "paid" });
-      return;
+      const show = () => {
+        // Turned to another page of the shop: this address is no longer the sample order's.
+        if (readReturn(window.location.search, window.location.pathname).orderId !== PREVIEW_ORDER_ID) return;
+        const as = afterPayingFrom(window.location.search);
+        setSuccessOrder(previewSampleOrder((window as any).__studioPreviewState?.books || [], as));
+        previewLanding(as).forEach(dispatchFlow);
+      };
+      show();
+      // The designer turns from one of these pages to another in place (openInFrame), without loading the shop again.
+      window.addEventListener("popstate", show);
+      return () => window.removeEventListener("popstate", show);
     }
     // Drop the one-time return flags so a refresh doesn't replay this landing. A PayPal return keeps its token in the
     // URL until the capture has run, so a refresh mid-capture retries it instead of losing the payment.
@@ -2125,9 +2132,9 @@ export function Checkout() {
             <ThanksOffer design={checkoutDesign} order={successOrder} books={successOrder.sample ? (window as any).__studioPreviewState?.books || books : books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
 
-          {successOrder && !isManual && <FriendShare design={checkoutDesign} settings={settings} email={successOrder.customer?.email || (successOrder.sample ? "reader@example.com" : "")} region="checkoutFriend" />}
+          {successOrder && !isManual && <FriendShare design={checkoutDesign} settings={settings} email={successOrder.customer?.email || ""} region="checkoutFriend" />}
 
-          {!currentUser && accountsEnabled(checkoutDesign) && accountEmail && (
+          {(!currentUser || successOrder?.sample) && accountsEnabled(checkoutDesign) && accountEmail && (
             <section {...regionProps("checkoutAccountOffer")} className="fm-track-notice" style={{ borderColor: "rgba(var(--fg-rgb), 0.35)" }}>
               <div className="space-y-1 text-left">
                 <h3 className="fm-track-mono">{c("coAccountTitle")}</h3>

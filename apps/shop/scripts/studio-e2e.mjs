@@ -4972,6 +4972,42 @@ await check("the thank-you page shows in the designer: by its own switch, by Fin
   await form.waitFor({ timeout: 15000 });
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
 
+await check("every page after paying shows in the designer, and a word only one of them has turns the page to it", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), stands = page.getByRole("combobox", { name: "The payment is" });
+  const find = async words => {
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await page.getByRole("combobox", { name: /^Find a setting/ }).fill(words);
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Enter");
+  };
+  const shows = async (words, value) => {
+    await frame.getByText(words).first().waitFor({ timeout: 15000 });
+    if (value && await stands.count() && await stands.inputValue() !== value) throw new Error(`The list says ${await stands.inputValue()}, not ${value}`);
+  };
+  await find("payment still processing page");
+  await shows("Your bank payment is processing", "processing");
+  // From one to the next without loading the shop again.
+  await frame.locator("body").evaluate(() => { window.__sameShop = true; });
+  for (const [value, words] of [["later", "Your order is pending verification"], ["checking", "Your payment is being confirmed"], ["slow", "Your payment went through"],
+    ["unsure", "We haven’t been able to confirm"], ["again", "Your earlier payment for this order"], ["paid", "A confirmation will be sent"]]) {
+    await stands.selectOption(value);
+    await shows(words, value);
+  }
+  if (!await frame.locator("body").evaluate(() => window.__sameShop)) throw new Error("Turning from one page after paying to another loaded the shop again");
+  await find("Manual payment heading");
+  await shows("Payment Instructions");
+  const word = page.locator('[data-copy-key="coPaymentInstructions"]').getByRole("textbox").first();
+  await word.fill("How to pay us");
+  await shows("How to pay us");
+  await page.locator('[data-copy-key="coPending"]').getByRole("textbox").first().waitFor();
+  await find("Thank-you note (bank payment processing)");
+  await shows("Your bank payment is processing");
+  await find("checkout words");
+  await page.getByRole("button", { name: /^Pay button/ }).first().click();
+  await frame.getByText("Ship to", { exact: true }).first().waitFor({ timeout: 15000 });
+}, "?starter=starter-homeware&goods=starter-homeware#designer");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];
