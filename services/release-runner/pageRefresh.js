@@ -42,12 +42,23 @@ export function drawnShops(rows, projectIds) {
     .sort((a, b) => a.shopId.localeCompare(b.shopId));
 }
 
+/** How long a release is given to finish its checks before a shop it drew is looked at as usual again. */
+const RELEASE_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * True while a release is under way: it drew this shop's pages with its own version, and the shop's record names the
+ * version before until the release's checks are through. Drawing now would put that older version's pages back, and take
+ * away any page only the new one draws (26 December 2026: /links on the test shops). A change made meanwhile is still
+ * newer than the file, so it is drawn right after.
+ */
+const releasing = (row, labels, nowMs) => !!labels.version && labels.version !== row.release?.version && nowMs - Date.parse(labels.readTime) < RELEASE_MS;
+
 /**
  * Why the shop's pages need drawing again, or null when they are up to date.
  * - `readMarker(row)`: when the shop's pages last changed (`lastChange`), or null when they never did.
  * - `readLabels(row)`: the labels on the shop's published catalogue file, or null when it has no file yet.
  */
-export async function stalePages(row, { readMarker, readLabels }) {
+export async function stalePages(row, { readMarker, readLabels, now = () => Date.now() }) {
   const marker = timeKey(await readMarker(row));
   // Never changed (a brand-new shop): there is nothing newer to draw, as before.
   if (!marker) return null;
@@ -55,6 +66,7 @@ export async function stalePages(row, { readMarker, readLabels }) {
   if (!labels) return "it has no catalogue file yet";
   const drawn = timeKey(labels.readTime);
   if (!drawn) return "its catalogue file doesn't say when it was drawn";
+  if (releasing(row, labels, now())) return null;
   return marker > drawn ? "its catalogue changed since its pages were drawn" : null;
 }
 

@@ -41,6 +41,15 @@ test("a shop is drawn again only when its catalogue changed after its file's sna
   assert.equal(await at("2026-11-17T01:00:00Z", {}), "its catalogue file doesn't say when it was drawn", "a file drawn before the label was added is drawn once more");
 });
 
+test("a shop a release has just drawn waits for that release, so older pages never replace its new ones", async () => {
+  const at = (version, clock) => stalePages(row("a", { release: { version: "1.2.1" } }), {
+    readMarker: async () => "2026-11-17T01:10:00Z", readLabels: async () => ({ readTime: "2026-11-17T01:00:00Z", version }), now: () => Date.parse(clock),
+  });
+  assert.equal(await at("1.2.2", "2026-11-17T01:20:00Z"), null, "the release is still checking");
+  assert.equal(await at("1.2.1", "2026-11-17T01:20:00Z"), "its catalogue changed since its pages were drawn", "the release is through");
+  assert.equal(await at("1.2.2", "2026-11-17T03:20:00Z"), "its catalogue changed since its pages were drawn", "a release that stopped halfway holds nothing up for long");
+});
+
 function world({ rows, markers = {}, labels = {}, fail = [] }) {
   const published = [];
   return {

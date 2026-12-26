@@ -160,7 +160,7 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
       if (!record) throw new Error("its record is missing from the shared project");
       const { pictures } = await buildAndPublish({
         shop: { id: row.shopId, record, tenant: record.tenant }, siteFiles: google.siteFiles, projectId: row.projectId,
-        appDir: join(builder.dir(v), "apps", "shop"), print,
+        appDir: join(builder.dir(v), "apps", "shop"), version: v, print,
       });
       await keepSitePictures({ registry, row, pictures, print });
     },

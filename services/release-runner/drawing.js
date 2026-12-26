@@ -89,7 +89,7 @@ export async function startDrawing({ registry, projectIds, readMarker, readLabel
     try {
       const at = await readMarker(row);
       const labels = at ? await readLabels(row) : null;
-      if (await stalePages(row, { readMarker: async () => at, readLabels: async () => labels })) changed.push({ row, changed: at, drawn: labels?.readTime ?? null });
+      if (await stalePages(row, { readMarker: async () => at, readLabels: async () => labels, now })) changed.push({ row, changed: at, drawn: labels?.readTime ?? null });
     } catch {
       unread += 1; // the schedule names it in its own summary
     }

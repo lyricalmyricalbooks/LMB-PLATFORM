@@ -99,14 +99,14 @@ const typeOf = (name) => TYPES[name.slice(name.lastIndexOf("."))] ?? "applicatio
  * Uploads `files` from `workDir` to the shop's site folder, then removes the folder's other files.
  * `siteFiles` is clients/google.js `siteFiles`. Returns { uploaded, removed }.
  */
-export async function publishShopSite({ siteFiles, projectId, shopId, workDir, files, print = () => {} }) {
+export async function publishShopSite({ siteFiles, projectId, shopId, workDir, files, version, print = () => {} }) {
   const folder = siteFolder(shopId);
   if (!files.includes("index.html")) throw new Error(`Shop ${shopId}: the build drew no home page, so nothing was published.`);
   for (const name of files) await siteFiles.upload(projectId, folder, name, await readFile(join(workDir, name)), typeOf(name));
   // The catalogue file's snapshot time goes on the file as a label, so the page refresh (services/release-runner/
-  // pageRefresh.js) can tell whether the shop changed since without fetching the file.
+  // pageRefresh.js) can tell whether the shop changed since without fetching the file; the version that drew it goes along.
   const readTime = files.includes(CATALOGUE_FILE) ? await catalogueReadTime(join(workDir, CATALOGUE_FILE)) : null;
-  if (readTime && typeof siteFiles.label === "function") await siteFiles.label(projectId, folder, CATALOGUE_FILE, { readTime });
+  if (readTime && typeof siteFiles.label === "function") await siteFiles.label(projectId, folder, CATALOGUE_FILE, { readTime, ...(version ? { version } : {}) });
   const keep = new Set(files.map((name) => folder + name));
   const removed = [];
   for (const name of await siteFiles.list(projectId, folder)) {
@@ -119,11 +119,11 @@ export async function publishShopSite({ siteFiles, projectId, shopId, workDir, f
 }
 
 /** Builds and publishes one shop, then clears the build folder. */
-export async function buildAndPublish({ shop, siteFiles, projectId, appDir, distDir, run, env, print }) {
+export async function buildAndPublish({ shop, siteFiles, projectId, appDir, distDir, run, env, version, print }) {
   const workDir = await mkdtemp(join(tmpdir(), "shop-site-"));
   try {
     const { files, indexNow, pictures } = await buildShopSite({ shop, appDir, distDir, workDir, run, env });
-    const result = await publishShopSite({ siteFiles, projectId, shopId: shop.id, workDir, files, print });
+    const result = await publishShopSite({ siteFiles, projectId, shopId: shop.id, workDir, files, version, print });
     // The home page's pictures (services/release-runner/sitePictures.js) are for the caller, never uploaded with the shop's files.
     return { ...result, ...(indexNow ? { indexNow } : {}), ...(pictures ? { pictures } : {}) };
   } finally {

@@ -87,7 +87,7 @@ export async function realPageRefresh({ listOnly = false, packaged = null, env =
       await builder.build(version);
       const { indexNow, pictures } = await buildAndPublish({
         shop: { id: row.shopId, record, tenant: record.tenant }, siteFiles: google.siteFiles, projectId: row.projectId,
-        appDir: join(builder.dir(version), "apps", "shop"), print,
+        appDir: join(builder.dir(version), "apps", "shop"), version, print,
       });
       await keepSitePictures({ registry, row, pictures, at: startedAt, print });
       await tellSearchEngines({ registry, row, indexNow, siteUrl: record.profile?.siteUrl, startedAt, print });
