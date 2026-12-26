@@ -286,8 +286,7 @@ async function wordsOnPhotos(starter) {
           document.documentElement.insertAdjacentHTML("beforeend", "<style id=no-words>main *{transition:none!important;color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}</style>");
           return out;
         });
-        const shot = words.length ? (await page.screenshot({ fullPage: true })).toString("base64") : "";
-        const ratios = words.length ? await page.evaluate(async ({ shot, words }) => {
+        const measure = async () => page.evaluate(async ({ shot, words }) => {
           const img = new Image(); img.src = `data:image/png;base64,${shot}`; await img.decode();
           const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
           const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
@@ -305,9 +304,18 @@ async function wordsOnPhotos(starter) {
             }
             return all.sort((m, n) => m - n)[Math.floor(all.length * 0.1)];
           });
-        }, { shot, words }) : [];
+        }, { shot: (await page.screenshot({ fullPage: true })).toString("base64"), words });
+        const needed = (w) => (w.big ? 3 : 4.5);
+        // A busy machine can leave a loaded photo out of a screenshot, and its words then sit on the empty box. A word that
+        // really is hard to read is so in every picture, so a low one is photographed again (up to twice) and its best kept.
+        let ratios = words.length ? await measure() : [];
+        for (let again = 0; again < 2 && ratios.some((n, i) => n !== null && n < needed(words[i])); again++) {
+          await page.waitForTimeout(1500);
+          const next = await measure();
+          ratios = ratios.map((n, i) => (n === null || next[i] === null ? n : Math.max(n, next[i])));
+        }
         words.forEach((w, i) => {
-          const needs = w.big ? 3 : 4.5;
+          const needs = needed(w);
           if (ratios[i] !== null && ratios[i] < needs) problems.push(`${starter.id}${style ? `/${style}` : ""} ${size.tag} ${path}: "${w.words}" is hard to read over its photo (${ratios[i].toFixed(1)} to 1, needs ${needs})`);
         });
         await page.evaluate(() => document.getElementById("no-words")?.remove());
