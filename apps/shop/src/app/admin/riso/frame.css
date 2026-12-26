@@ -56,8 +56,12 @@
 .rp-first-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
 .rp:not(.studio-editor) .rp-first .rp-btn-primary { border-color: transparent; background: var(--rp-on-tile); color: var(--rp-canvas); }
 .rp:not(.studio-editor) .rp-first :is(.rp-btn-secondary, .rp-btn-ghost) { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
-/* Inside a white card the tile sits in the card's own padding. */
-:is(.rp-card, .rp-listcard, .nl-card) .rp-first { margin: 8px; border-radius: calc(var(--rp-radius-lg) - 8px); }
+.rp:not(.studio-editor) :is(.rp-card, .nl-card, .bkg-tile, .rp-listcard):has(> .rp-first:only-child) { padding: 0; border-color: transparent; background: none; box-shadow: none; }
+/* Under a card's own tabs the tile sits just inside the white card. */
+:is(.rp-card, .rp-listcard) .rp-first:not(:only-child) { margin: 8px; border-radius: calc(var(--rp-radius-lg) - 8px); }
+
+/* The two pages behind Links share this row; each page loads its own sheet, so its gap lives here. */
+.lp-tabs { margin-bottom: 20px; }
 
 .rp-sketch { --card: var(--rp-surface); position: relative; min-width: 0; }
 .rp-sketch > span { background: var(--card); box-shadow: var(--rp-shadow-float); }
@@ -150,6 +154,11 @@
 .rp:not(.studio-editor) .rp-workspace .rp-page-desc { margin: 7px 0 0; font-size: 15px; }
 .rp-page-tab-name { display: inline-flex; align-items: center; gap: 8px; }
 .rp-page-tabs:not([data-layout="column"]) .rp-page-tab { min-height: 42px; padding: 0 16px 0 13px; font-size: 14px; }
+/* Six to eight tabs on a laptop: a little closer together, so the last one doesn't drop to a row of its own. */
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(6)) { gap: 6px; }
+  .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(6)) .rp-page-tab { padding: 0 12px 0 10px; }
+}
 /* Nine tabs or more (Marketing) stay on one line on a laptop: they go without their pictures, then sit closer. */
 @media (min-width: 1024px) and (max-width: 1599.98px) {
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tab:nth-child(9)) .rp-page-tab { padding: 0 16px; }

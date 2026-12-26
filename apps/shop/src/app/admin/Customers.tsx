@@ -328,7 +328,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
               <div className="rp-cust-quiet"><InitialsStack names={quiet.map((c) => c.name || c.email)} />
                 <div><strong>{namesInLine(quiet)}</strong><p className="rp-btile-note">{quiet.length === 1 ? `Last order ${shortDate(quiet[0].lastOrderAt)}` : "No order in six months or more"}</p></div></div>
               <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setSeg("at-risk")}>See who</SecondaryButton></div>
-            </> : <p className="rp-btile-empty">Everyone has ordered in the last six months.</p>}
+            </> : <p className="rp-btile-empty">{stats.total ? "Everyone has ordered in the last six months." : "People who haven’t ordered in six months show here."}</p>}
           </BoardTile>
         </Board>
       )}

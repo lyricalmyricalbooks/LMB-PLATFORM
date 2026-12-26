@@ -65,7 +65,7 @@
 .rp .evt-guest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .rp .evt-guest-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .rp .evt-guest-mail { flex-basis: 100%; font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
-.rp .evt-guest-paid { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp .evt-guest-paid { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp .evt-guest-paid small { display: block; margin-top: 2px; font: 400 12px/1.3 var(--rp-font-body, inherit); color: var(--rp-text-muted); text-align: right; }
 .rp .evt-guest[data-refunded="true"] { background: var(--rp-surface-sunken, transparent); }
 .rp .evt-guest[data-refunded="true"] strong { color: var(--rp-text-muted); }
@@ -112,3 +112,5 @@
 
 /* On a narrow laptop the amount goes under the name, so event names are not cut off. */
 @media (min-width: 721px) and (max-width: 1360px) { .rp .bkg-tile .rp-rankbars li { grid-template-columns: minmax(0, 1fr); } }
+/* The small pictures sit under the words, never on them. */
+@media (min-width: 768px) { .rp .evt-bento:has(.rp-tileart[data-corner]) > .bkg-tile { min-height: 218px; } }

@@ -446,7 +446,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   bringBack: { title: "Bring people back", description: "Emails that go by themselves: about a cart left behind, and after an order." },
   linkPage: { title: "Link page", description: "One page for the link in your Instagram or TikTok bio." },
   campaignLinks: { title: "Campaign links", description: "One link or QR code for each poster, parcel or post, and what each one sold." },
-  giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
+  giftCards: { title: "Gift cards", description: "Every card people bought or you gave, and what's left on it." },
   launches: { title: "Launches", description: "People sign up for something new, and your best customers buy first." },
   filters: { title: "Filters", description: "What shoppers can narrow your shop by." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },

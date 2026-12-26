@@ -123,7 +123,7 @@ export function SummaryRail({ tone = "white", title, value, sub, rows, note, pic
     <div className="rp-fk-summary" data-tone={tone} aria-live="polite">
       {picture ?? (art && <TileArt name={art} />)}
       <div className="rp-fk-summary-title">{title}</div>
-      {value != null && value !== "" && <div className="rp-fk-summary-value">{value}</div>}
+      {value != null && value !== "" && <div className="rp-fk-summary-value" data-long={(typeof value === "string" && value.length > 14) || undefined}>{value}</div>}
       {sub && <div className="rp-fk-summary-sub">{sub}</div>}
       {rows && rows.length > 0 && (
         <dl className="rp-fk-summary-rows">

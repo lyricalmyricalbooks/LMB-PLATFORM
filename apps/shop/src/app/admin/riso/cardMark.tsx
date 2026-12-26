@@ -34,7 +34,7 @@ const MARKS: Record<string, [LucideIcon, Tone]> = {
   "Your counter": [Store, "mint"], "Your shelf": [Package, "sky"], "Before it can show": [Clock, "apricot"],
   Details: [FileText, "sky"], "How products get in": [Shapes, "mint"], "On your website": [Globe, "mint"], "Search words": [Search, "lilac"], Description: [FileText, "lilac"], Price: [Coins, "mint"],
   Shipping: [Truck, "sky"], Stock: [Package, "sky"], Inventory: [Package, "sky"], "Product type": [Shapes, "lilac"], "Pre-order": [CalendarClock, "apricot"], "Coming soon": [CalendarClock, "apricot"],
-  "Sale pricing": [Percent, "apricot"], "Goes well with": [Heart, "lilac"], "Search and sharing": [Search, "sky"], "Categories & tags": [Tag, "mint"], "Sizes, colours and other choices": [Shapes, "sky"],
+  "Sale pricing": [Percent, "apricot"], "Repeat deliveries": [CalendarClock, "mint"], "Goes well with": [Heart, "lilac"], "Search and sharing": [Search, "sky"], "Categories & tags": [Tag, "mint"], "Sizes, colours and other choices": [Shapes, "sky"],
   "More details": [SlidersHorizontal, "lilac"], 
   "Product images": [Image, "lilac"], "Book images": [Image, "lilac"], "Product details": [FileText, "sky"], "Book details": [FileText, "sky"], "Variants & pricing": [Coins, "lilac"], "Editions & pricing": [Coins, "lilac"],
   "Each variant in full": [Coins, "lilac"], "Each edition in full": [Coins, "lilac"], "Gift card amounts": [Gift, "lilac"], "About the maker": [Users, "mint"], "Publishing details": [BookOpen, "mint"], "Codes and measurements": [Ruler, "mint"],

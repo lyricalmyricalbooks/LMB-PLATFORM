@@ -28,6 +28,7 @@ import "./sales.css";
 import "./stockroom.css";
 import "./stockists.css";
 import "./boards.css";
+import { GoToProducts } from "../GoToProducts";
 
 type Rec = Record<string, any>;
 const EACH = { week: "week", month: "month", quarter: "3 months", year: "year" } as const;
@@ -203,7 +204,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
                 <td className="sb-pic"><Initials name={r.billedTo} /></td>
                 <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
                   <span className="rp-row-sub">{sendingWords(r)}</span></td>
-                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "—"}</td>
+                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "None"}</td>
                 <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{fmtD(r.lastMade.date)}</span></> : "Not yet"}</td>
                 <td className="rp-wide">{statusCell(r)}</td>
                 <td className="rp-num">{repeatAmount(r)}<span className="rp-row-sub">{everyWord(r.every)}</span></td>
@@ -219,7 +220,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
           </table>
         </ListCard>
         <p className="rp-hint">Invoices are made when their day comes, while your admin is open on a weekday between 9 and 6. Each one then shows under Invoices, and late ones get your usual reminders.</p>
-      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a title first, then set up repeating invoices here.")} /></section>}
+      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a book first, then set up repeating invoices here.")} action={canMake ? undefined : <GoToProducts />} /></section>}
       {current && <RepeatStory row={current} records={records} busy={acting === current.id} notice={notice} badge={statusCell(current)} onClose={() => setPicked(null)} onEdit={() => edit(current)}
         onPause={() => void pause(current)} onSkip={() => void skip(current)} onDelete={() => void remove(current)} onInvoices={onOpen ? () => onOpen("invoices") : undefined} />}
       {confirmNode}

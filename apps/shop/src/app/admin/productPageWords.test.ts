@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TYPE_GROUPS, PRODUCT_TYPES } from "../../shared/productTypes";
 import { descriptionHint, otherPricesLine, photosHint, saveBarWords } from "./productPageWords";
+import { MONEY_SIGN } from "./moneySign";
 
 describe("product page words follow the type", () => {
   it("never mentions books for a product that isn't one", () => {
@@ -27,7 +28,7 @@ describe("Other prices summary", () => {
     expect(otherPricesLine({})).toBe("Cost to you, wholesale, USD and EUR prices");
   });
   it("lists what is filled in", () => {
-    expect(otherPricesLine({ costPrice: 12, wholesalePrice: "40" })).toBe("Cost $12.00 · wholesale $40.00");
+    expect(otherPricesLine({ costPrice: 12, wholesalePrice: "40" })).toBe(`Cost ${MONEY_SIGN}12.00 · wholesale ${MONEY_SIGN}40.00`);
     expect(otherPricesLine({ manualCurrencyOverrides: true })).toBe("Your own USD and EUR prices");
   });
 });
