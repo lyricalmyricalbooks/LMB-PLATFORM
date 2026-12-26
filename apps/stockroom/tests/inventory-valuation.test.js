@@ -60,11 +60,11 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
   it('correctly constructs a comprehensive multi-column CSV with cost basis, MSRP, consignment stock, and totals row', () => {
     const mockToday = () => '2026-07-14';
     const mockBookList = [
-      { id: 'book-1', title: 'Great Book', isbn: '123-456', format: 'Hardcover', listPrice: 30.00, productionCost: 10.00, currency: 'CA$', maxPrint: 100 },
-      { id: 'book-2', title: 'Euro Classic', isbn: '789-012', format: 'Paperback', listPrice: 20.00, productionCost: 5.00, currency: '€', maxPrint: 50 }
+      { id: 'book-1', title: 'Great Book', isbn: '123-456', format: 'Hardcover', listPrice: 30.00, productionCost: 1000.00, currency: 'CA$', maxPrint: 100 },
+      { id: 'book-2', title: 'Euro Classic', isbn: '789-012', format: 'Paperback', listPrice: 20.00, productionCost: 250.00, currency: '€', maxPrint: 50 }
     ];
     const mockStates = {
-      'book-1': { stock: 15, stores: [{ name: 'Bookstore A', outstanding: 8, sold: 2 }] }, // 8 consigned -> 23 total unsold
+      'book-1': { stock: 15, authorStock: 4, stores: [{ name: 'Bookstore A', outstanding: 8, sold: 2 }] }, // 8 consigned -> 23 total unsold
       'book-2': { stock: 20, stores: [] } // 0 consigned -> 20 total unsold
     };
     const mockDefaultState = () => ({ stock: 0, stores: [], hist: [] });
@@ -120,20 +120,20 @@ describe('Robust Inventory Valuation Suite & CSV Export', () => {
     const lines = createdBlobContent.split('\n');
     expect(lines[0]).toBe('Your Press Book Inventory Valuation Report');
     expect(lines[1]).toBe('Generated on: 2026-07-14');
-    expect(lines[2]).toContain('Active Titles: 2 | Total Unsold Units: 43 (35 Warehouse / 8 Consigned)');
+    expect(lines[2]).toContain('Active Titles: 2 | Total Unsold Units: 43 (31 Warehouse / 4 Author-held / 8 Consigned)');
     expect(lines[3]).toContain('Total Balance Sheet Inventory Asset Cost: CAD $380.00');
 
     // Header line
-    expect(lines[5]).toBe('Book ID,Title,ISBN,Binding / Format,Print Run,Stock On-Hand (Warehouse),Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (CAD),On-Hand Asset Value Cost (CAD),Consigned Asset Value Cost (CAD),TOTAL ASSET VALUE COST (CAD),TOTAL RETAIL VALUE (CAD),POTENTIAL GROSS PROFIT (CAD)');
+    expect(lines[5]).toBe('Book ID,Title,ISBN,Binding / Format,Print Run,Warehouse,Author-held,Stock Consigned (Stores),Total Unsold Inventory,Lifetime Sold Units,Currency,Unit Print Cost (Native),Unit Retail Price (Native),Unit Margin (Native),Unit Margin %,FX Rate (CAD),Warehouse and Author Asset Value Cost (CAD),Consigned Asset Value Cost (CAD),TOTAL ASSET VALUE COST (CAD),TOTAL RETAIL VALUE (CAD),POTENTIAL GROSS PROFIT (CAD)');
 
     // Book 1: 15 on hand, 8 consigned = 23 unsold. Unit cost 10, list price 30. FX=1.0. Total cost=230 CAD, total retail=690 CAD
-    expect(lines[6]).toBe('"book-1","Great Book","123-456","Hardcover",100,15,8,23,2,"CAD",10.00,30.00,20.00,66.7%,1.0000,150.00,80.00,230.00,690.00,460.00');
+    expect(lines[6]).toBe('"book-1","Great Book","123-456","Hardcover",100,11,4,8,23,2,"CAD",10.00,30.00,20.00,66.7%,1.0000,150.00,80.00,230.00,690.00,460.00');
 
     // Book 2: 20 on hand, 0 consigned = 20 unsold. Unit cost 5 EUR, list price 20 EUR. FX=1.5. Total cost=150 CAD, total retail=600 CAD
-    expect(lines[7]).toBe('"book-2","Euro Classic","789-012","Paperback",50,20,0,20,0,"EUR",5.00,20.00,15.00,75.0%,1.5000,150.00,0.00,150.00,600.00,450.00');
+    expect(lines[7]).toBe('"book-2","Euro Classic","789-012","Paperback",50,20,0,0,20,0,"EUR",5.00,20.00,15.00,75.0%,1.5000,150.00,0.00,150.00,600.00,450.00');
 
     // Totals row
-    expect(lines[8]).toContain('TOTALS,"Total Active Titles: 2",,,150,35,8,43,2,CAD,,,,,,300.00,80.00,380.00,1290.00,910.00');
+    expect(lines[8]).toContain('TOTALS,"Total Active Titles: 2",,,150,31,4,8,43,2,CAD,,,,,,300.00,80.00,380.00,1290.00,910.00');
   });
 
   it('divides total print run production cost by maxPrint to derive per-copy unit cost', () => {
