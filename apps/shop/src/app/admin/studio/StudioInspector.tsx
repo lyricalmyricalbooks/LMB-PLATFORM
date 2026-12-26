@@ -105,7 +105,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   useEffect(() => {
     const box = ref.current;
     for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
-  }, [sectionTab, moreOpen]);
+  }, [sectionTab, moreOpen, section.id, blockId]);
   const byHand = useMemo(() => ownLook(section, design), [section, design]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => styleFieldFits(f.key, section.type)), [colorSchemes, section.type]);
   const meta = getSectionMeta(section.type);
@@ -368,16 +368,8 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
           </ol>
         </>}
       </div>}
-      {!block && <>
-        {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
-        <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
-        <GridChoice type={section.type} settings={section.settings} onPatch={onPatch} />
-        <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
-        <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
-        <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}
-          first={positions?.[0]?.id === section.id} last={positions?.[positions.length - 1]?.id === section.id} />
-        {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
-      </>}
+      {/* Its layouts, then what is in it (which products, its photos, its columns), then how it looks. */}
+      {!block && pictured && <LayoutChoice key={section.id} few={top.length > 0 || supportsBlocks} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
       {top.map(field)}
       {!block && supportsBlocks && <div className="studio-section-blocks" data-studio-section-blocks>
         <h3>{plural(meta?.blockLabel || "Block")}</h3>
@@ -390,6 +382,15 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
           {sharedBlocks.filter(shared => !shared.sectionType || shared.sectionType === section.type).map(shared => <SecondaryButton size="sm" key={shared.id} onClick={() => onInsertShared(shared)}>+ {shared.name}</SecondaryButton>)}
         </div>
       </div>}
+      {!block && <>
+        <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
+        <GridChoice type={section.type} settings={section.settings} onPatch={onPatch} />
+        <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
+        <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
+        <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}
+          first={positions?.[0]?.id === section.id} last={positions?.[positions.length - 1]?.id === section.id} />
+        {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
+      </>}
       {!block && showOn && onShowOn && <div className="studio-pill-field">
         <span id="studio-show-on">Show it on</span>
         <div className="studio-pill-row" role="group" aria-labelledby="studio-show-on" data-studio-pills="showOn">
