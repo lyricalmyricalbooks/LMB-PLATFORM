@@ -326,6 +326,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "productCardStyle", label: "Card style", kind: "select", options: opts("card", "minimal", "editorial") },
       { key: "placeholderImageUrl", label: "Image shown for products with no photo (empty: a tile in your colours)", kind: "image" },
       { key: "lowStockCardThreshold", label: "Show “low stock” when this many or fewer are left (cards)", kind: "number", min: 1, max: 100, step: 1 },
+      { key: "fitFewProducts", label: "Bigger cards when a row has room for more products (one, two or three share the width on computers)", kind: "toggle", defaultValue: true },
       { key: "productHoverEffect", label: "Hover effect", kind: "select", options: opts("none", "zoom", "lift") },
       { key: "showCardHoverPhoto", label: "Show the book's second photo when the mouse is over a card (shop grid; books with one photo keep their cover)", kind: "toggle", defaultValue: false },
       { key: "showCardSwatches", label: "Show colour and finish swatches under each card (for products with colour, wood, glaze or finish options)", kind: "toggle", defaultValue: false },

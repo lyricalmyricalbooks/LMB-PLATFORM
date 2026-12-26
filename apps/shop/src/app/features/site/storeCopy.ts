@@ -387,6 +387,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     group: "Catalog & empty states",
     fields: [
       { key: "catalogEmpty", label: "No results message", default: "No publications match these filters." },
+      { key: "catalogSoon", label: "Nothing in the shop yet", default: "The first products are on their way", hint: "Shown on the shop page and on a category while there is nothing in it." },
+      { key: "catalogSoonLine", label: "Nothing in the shop yet: line under it", default: "Leave your email below and be the first to see them.", hint: "Shown while your newsletter sign-up is on. Leave empty to show none." },
       { key: "catalogAllCategories", label: "All-categories chip and shop filter bar “All” button", default: "ALL" },
       { key: "catalogCountOne", label: "Title count (1)", default: "{count} title", hint: "Use {count} for the number." },
       { key: "catalogCountMany", label: "Title count (many)", default: "{count} titles", hint: "Use {count} for the number." },

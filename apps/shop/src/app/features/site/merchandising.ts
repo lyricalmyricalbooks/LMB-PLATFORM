@@ -155,20 +155,28 @@ export function sectionBookQuery(settings: any, categories?: any[]): BookQuery {
   };
 }
 
+/** A row that asks for four across looks half empty with two: up to three products share the width instead. */
+export function fittedColumns(count: number, columns: number, on = true): number {
+  return on && count > 0 && count < columns && count <= 3 ? count : columns;
+}
+
 /** Sections that put the shop's products on a page. */
 const PRODUCT_ROWS = new Set(["ProductShowcaseGridSection", "ProductGridHeaderSection", "ProductCoverCarouselSection"]);
 
 /**
  * A website's rows ask for its sample shop's categories ("Candles"), which the shop that chose it may not have. When that
  * leaves the home page with none of the shop's products, its first row shows the newest ones until a category matches.
- * `__standIn` carries the category it was waiting for, so Studio can say so.
+ * The same goes for a row of hand-picked samples ("snapper, strawberry") in a shop that never had them.
+ * `__standIn` carries the category it was waiting for ("the starter's picks" as true), so Studio can say so. In the designer the starter's samples
+ * (`sample`) fill rows too, but only the shop's own products decide, so the row is the one shoppers will get.
  */
 export function withProductsOnHome(sections: any[], books: any[] | null | undefined, categories: any[] | undefined, words: { title: string; link: string }): any[] {
-  if (!books?.length) return sections;
+  const own = (books || []).filter((b) => !b?.sample);
+  if (!own.length) return sections;
   const rows = sections.filter((s) => PRODUCT_ROWS.has(s.type));
-  const waiting = rows.find((s) => s.type === "ProductShowcaseGridSection" && s.settings?.productSource === "category");
-  if (!waiting || rows.some((s) => selectBooks(books, sectionBookQuery(s.settings, categories)).length)) return sections;
-  return sections.map((s) => (s !== waiting ? s : { ...s, settings: { ...s.settings, productSource: "newest", productCategory: "", productSort: "", eyebrow: "", title: words.title, linkText: words.link, linkUrl: "/collections/all", __standIn: s.settings.productCategory } }));
+  const waiting = rows.find((s) => s.type === "ProductShowcaseGridSection" && (s.settings?.productSource === "category" || (s.settings?.productSource === "manual" && parseSlugList(s.settings.manualSlugs).length > 0)));
+  if (!waiting || rows.some((s) => selectBooks(own, sectionBookQuery(s.settings, categories)).length)) return sections;
+  return sections.map((s) => (s !== waiting ? s : { ...s, settings: { ...s.settings, productSource: "newest", productCategory: "", productSort: "", eyebrow: "", title: words.title, linkText: words.link, linkUrl: "/collections/all", __standIn: s.settings.productSource === "category" ? s.settings.productCategory : true, ...(own.length < books!.length ? { __samples: true } : {}) } }));
 }
 
 /** Featured product: the saved book id, else its slug (or an id the picker saved there), else the first book. */

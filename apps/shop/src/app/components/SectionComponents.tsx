@@ -5,7 +5,7 @@ import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
-import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Users, Navigation, Eye } from "lucide-react";
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -44,7 +44,7 @@ import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletter
 import { WelcomeLine } from "../features/site/WelcomeLine";
 import { slugify } from "../features/site/storeMenu";
 import { productHref, productSlugOf } from "../lib/productHref";
-import { pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
+import { fittedColumns, pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { mediaKey, phonePhoto } from "../features/site/mediaRef";
@@ -2577,15 +2577,26 @@ function cardSizes(book: any): string {
   return size ? size.values.slice(0, 8).join("\u2002") : "";
 }
 
+/** The page is being designed: not a picture of it, and not while the owner sees it as a shopper. */
+const onDesignMode = (told: () => void) => { window.addEventListener("studio:mode", told); return () => window.removeEventListener("studio:mode", told); };
+const designingNow = () => typeof window !== "undefined" && inStudioPreview() && !(window as any).__studioPreviewOnly && document.documentElement.dataset.studioMode !== "browse";
+const useDesigning = () => useSyncExternalStore(onDesignMode, designingNow, designingNow);
+
+/** Says why a row shows the newest products: the shop has none of what the starter's row asks for. */
+function StandInNote({ waiting }: { waiting: unknown }) {
+  if (!useDesigning()) return null;
+  return <p className="mt-2 text-sm fm-muted">{typeof waiting === "string" ? `Your shop has nothing in “${waiting}” yet, so shoppers see your newest products here. Choose a shop category for this row to change it.` : "Shoppers see your newest products here until you choose which ones this row shows."}</p>;
+}
+
 /** Where a layout wants a photo it doesn't have yet: shown only while editing in the designer; a click opens Choose a photo. */
 function PhotoSlot({ field, words = "Add a photo" }: { field: string; words?: string }) {
-  if (!inStudioPreview() || (window as any).__studioPreviewOnly) return null;
+  if (!useDesigning()) return null;
   return <button type="button" className="fm-photo-slot" data-photo-slot={field}><span aria-hidden="true">+</span>{words}</button>;
 }
 
 /** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
 function EmptyProductRow({ settings }: any) {
-  if (!inStudioPreview() || (window as any).__studioPreviewOnly) return null;
+  if (!useDesigning()) return null;
   return (
     <section style={bgStyle(settings)}>
       <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -2603,9 +2614,15 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const { addToCart } = useCart();
   const [quickViewBook, setQuickViewBook] = useState<any>(null);
   const items = useSectionBooks(books, settings).slice(0, Math.max(1, Math.min(24, settings.productLimit ?? 12)));
-  const cols = Math.max(1, Math.min(6, settings.columnsDesktop ?? 3));
-  const mobileCols = Math.max(1, Math.min(2, settings.columnsMobile ?? 1));
-  const aspect = aspectRatioValue(settings.imageAspectRatio, "4 / 5");
+  const room = Math.max(1, Math.min(6, settings.columnsDesktop ?? 3));
+  // One, two or three products share the width instead of standing beside a hole (Studio › Product cards › Grid). A row with
+  // a big photo keeps two places for it.
+  const fit = design?.fitFewProducts !== false, withLead = Boolean(settings.leadImageUrl) && room >= 3;
+  const cols = withLead ? (fit && room > 3 && items.length > 0 && items.length <= 2 ? 3 : room) : fittedColumns(items.length, room, fit);
+  const alone = !withLead && cols === 1 && room > 1;
+  const mobileCols = items.length === 1 && fit ? 1 : Math.max(1, Math.min(2, settings.columnsMobile ?? 1));
+  // Two tall photos as wide as half a screen would fill it twice over.
+  const aspect = aspectRatioValue(cols < room && cols <= 2 && !withLead ? "1:1" : settings.imageAspectRatio, "4 / 5");
   const overlayColor = settings.overlayColor || "";
   const overlayOpacity = Math.max(0, Math.min(1, settings.overlayOpacity ?? 0.22));
   const showHoverPhoto = design?.showCardHoverPhoto === true;
@@ -2614,7 +2631,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const gridId = `showcase-grid-${settings.__sectionId || "section"}`;
   // Gallery's Limestone Plinth (2 December 2026): the first two cards hang staggered like pieces on a wall (computers),
   // each card can carry its number (01, 02…), phones can show fewer cards, and a link can sit beside the heading.
-  const stagger = settings.stagger === true && items.length > 1;
+  const stagger = settings.stagger === true && items.length > 1 && cols === room;
   const numbered = settings.cardNumbers === true;
   const phoneLimit = Math.max(0, Math.min(24, Number(settings.productLimitMobile) || 0));
   const span = 12 / ([1, 2, 3, 4, 6].includes(cols) ? cols : 3);
@@ -2685,9 +2702,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                     {settings.title}
                   </h2>
                 )}
-                {settings.__standIn && inStudioPreview() && !(window as any).__studioPreviewOnly && (
-                  <p className="mt-2 text-sm fm-muted">Your shop has nothing in “{settings.__standIn}” yet, so shoppers see your newest products here. Choose a shop category for this row to change it.</p>
-                )}
+                {settings.__standIn && !settings.__samples && <StandInNote waiting={settings.__standIn} />}
               </div>
               {settings.note && <p className="fm-showcase-note" data-theme-field="note">{settings.note}</p>}
               {settings.linkText && (
@@ -2698,7 +2713,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
             </div>
           )}
         </AnimationContainer>
-        <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}${ruled ? " fm-showcase-ruled" : ""}`}>
+        <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}${ruled ? " fm-showcase-ruled" : ""}${alone ? " fm-showcase-one" : ""}`}>
           {lead}
           {items.map((book: any, idx: number) => {
             const onSale = showsSale(book);

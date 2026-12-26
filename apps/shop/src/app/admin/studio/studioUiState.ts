@@ -15,6 +15,8 @@ export type StudioUiState = {
   phoneBeside?: boolean;
   /** All pages opens as the whole website, side by side. */
   wholeSite?: boolean;
+  /** The starter's sample products were hidden (standInProducts.ts). */
+  samplesOff?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -39,6 +41,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       lookSeen: v.lookSeen === true ? true : undefined,
       phoneBeside: v.phoneBeside === false ? false : undefined,
       wholeSite: v.wholeSite === true ? true : undefined,
+      samplesOff: v.samplesOff === true ? true : undefined,
     };
   } catch { return {}; }
 }

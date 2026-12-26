@@ -4617,7 +4617,7 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await page.locator(".studio-look").waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await asks("photo");
-  if (!/4 of 5 done/.test(await prompt.innerText())) throw new Error(`the prompt reads "${await prompt.innerText()}"`);
+  if (!/5 of 6 done/.test(await prompt.innerText())) throw new Error(`the prompt reads "${await prompt.innerText()}"`);
   await page.locator("[data-studio-publish]:visible").first().click();
   const review = page.locator("[data-publish-review]");
   await review.locator('[data-publish-shot="live"] iframe').waitFor({ timeout: 20000 });
@@ -5063,6 +5063,34 @@ await check("checkout with something wrong shows in the designer: a card that di
   await find("Discount error — specific products only");
   await inView("This code only applies to specific products");
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
+
+// A new shop's samples (26 December 2026): click one, add your own, undo it; shoppers never see a sample.
+for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844, touch: true }]])
+  await check(`a new shop's samples make way for its own products (${where})`, viewport, async page => {
+    const frame = page.frameLocator("[data-studio-editor] iframe").first(), calls = name => page.evaluate(n => window.__studioFixture.calls.filter(c => c.method === n).length, name);
+    const sample = frame.locator(".fm-card:has([data-studio-sample])").first();
+    await sample.waitFor({ timeout: 20000 });
+    await sample.scrollIntoViewIfNeeded();
+    await sample.click({ position: { x: 60, y: 90 } });
+    const box = page.locator("[data-studio-add-here]");
+    await box.waitFor();
+    await box.getByRole("button", { name: "Put it in my shop" }).click();
+    if (!/photo/i.test(await box.getByRole("alert").innerText())) throw new Error("it didn't ask for a photo first");
+    await box.locator(".studio-addhere-photo input").setInputFiles({ name: "wool-hat.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    if (await box.getByLabel("Name").inputValue() !== "Wool hat") throw new Error("the name wasn't taken from the photo");
+    await box.getByLabel("Price").fill("30");
+    await box.getByRole("button", { name: "Put it in my shop" }).click();
+    await page.getByText("Wool hat is in your shop").waitFor({ timeout: 10000 });
+    await frame.locator(".fm-card").filter({ hasText: "Wool hat" }).first().waitFor({ timeout: 10000 });
+    if (await calls("createBook") !== 1) throw new Error("it was not saved once");
+    await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "deleteBook"));
+    if (where === "phone") return;
+    await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
+    await frame.locator("html[data-studio-mode=browse]").waitFor({ state: "attached" });
+    await page.waitForTimeout(800);
+    if (await frame.locator(".fm-card").count()) throw new Error("a shopper would see the samples");
+  }, "?starter=starter-denim&sells=clothing&empty=1#designer");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

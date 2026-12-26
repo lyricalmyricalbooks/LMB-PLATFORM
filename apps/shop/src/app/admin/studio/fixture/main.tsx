@@ -99,6 +99,18 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
       variants: [{ w: 1300, h: 1600, url, path: `assets/media/goods-${i}/1.jpg`, bytes: 90_000 }], createdAt: "2026-10-08T12:00:00.000Z", updatedAt: "2026-10-08T12:00:00.000Z" })) as any;
   }
 }
+// `?empty=1`: a brand new shop that has picked its website and added nothing yet.
+if (new URLSearchParams(location.search).has("empty")) { fixture.books = []; fixture.media = [] as any; }
+if (new URLSearchParams(location.search).has("clean")) fixture.pages = fixture.pages.filter((p: any) => p.status === "published" && !/open.?call/i.test(p.title || ""));
+// `?own=2`: the shop's own first products (up to three), without a category.
+{
+  const own = Number(new URLSearchParams(location.search).get("own")) || 0;
+  if (own) {
+    const names = [["Heavy sweatshirt", 85], ["Wool cardigan", 140], ["Striped tee", 48]] as const;
+    const rest = new URLSearchParams(location.search).get("goods") ? fixture.books : [];
+    fixture.books = names.slice(0, own).map(([title, price], i) => ({ id: `own-${i}`, slug: `own-${i}`, title, retailPrice: price, status: "published", stockLevel: 5, kind: "clothing", categories: [], photos: [{ id: `o${i}`, url: `/samples/clothing/${["sweatshirt","cardigan","striped-tee"][i]}.webp`, alt: title }], createdAt: new Date(Date.UTC(2026, 11, 20 - i)).toISOString() })).concat(rest as any) as any;
+  }
+}
 // `?many=300`: a shop with that many products, each with a real description and photos, to time the designer on a full shop
 // (scripts/studio-speed-check.mjs). It repeats the products the shop already has.
 {

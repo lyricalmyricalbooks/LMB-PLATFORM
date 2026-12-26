@@ -58,7 +58,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   // ── Shop and product pages ──
   products: [
     topic("grid", "Grid", "layout",
-      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "catalogGridGap=Space between cards")),
+      set("", "shopPageLayout=Layout", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "fitFewProducts=Bigger cards when a row isn’t full", "catalogGridGap=Space between cards")),
     topic("card", "The whole card", "card", set("", "cardDesign=Design", "productCardStyle=Frame", "productHoverEffect=When pointed at")),
     topic("photo", "Photo", "photo",
       set("", "imageAspectRatio=Shape", "photoOutline=Outline", "photosNoBackdrop=Nothing behind cut-out photos", "showCardHoverPhoto=Second photo when pointed at", "placeholderImageUrl=When there is no photo")),

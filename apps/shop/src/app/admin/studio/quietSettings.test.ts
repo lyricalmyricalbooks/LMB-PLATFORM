@@ -28,6 +28,11 @@ describe("settings another choice decides", () => {
     }
   });
 
+  it("says when a small shop's products share the width, until that is off or the shop grows", () => {
+    expect(quietSetting("productColumnsDesktop", { productsShown: 2, productColumnsDesktop: 4 })?.id).toBe("few-products");
+    for (const more of [{ productsShown: 5 }, { productsShown: 0 }, { fitFewProducts: false }, { productColumnsDesktop: 2 }]) expect(quietSetting("productColumnsDesktop", { productsShown: 2, productColumnsDesktop: 4, ...more })).toBeNull();
+  });
+
   it("only writes real settings, with a value they offer", () => {
     for (const way of QUIET_WAYS) {
       const field: any = FIELDS.find(f => f.key === way.key);

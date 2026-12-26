@@ -75,6 +75,13 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
     getPages: async () => clone(fixture.pages),
     getBookFields: async () => clone(FIXTURE_BOOK_FIELDS),
     getCategoryBooks: async () => clone(fixture.books),
+    createBook: async (book: any) => {
+      record("createBook", book);
+      const id = `added${fixture.calls.filter(c => c.method === "createBook").length}`;
+      fixture.books = [...fixture.books, { ...clone(book), id, createdAt: new Date().toISOString() }];
+      return { id, ...book };
+    },
+    deleteBook: async (id: string) => { record("deleteBook", id); fixture.books = fixture.books.filter((b: any) => b.id !== id); },
     listThemeVersions: async () => clone(fixture.versions),
     createPreviewLink: async (design: any, name: string, days: number) => {
       if (fixture.previewDenied) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
@@ -152,7 +159,7 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
     getRedirects: async () => clone(fixture.redirects || []),
     saveRedirects: async (items: any[]) => { record("saveRedirects", items); fixture.redirects = clone(items); return clone(items); },
     updateCategoryBooks: async (...args: any[]) => { record("updateCategoryBooks", ...args); return []; },
-    uploadFile: async (_file: File, path: string) => { record("uploadFile", path); return /\.(woff2?|ttf|otf)$/.test(path) ? URL.createObjectURL(_file) : `https://example.invalid/${path}`; },
+    uploadFile: async (_file: File, path: string) => { record("uploadFile", path); return /^products\//.test(path) || /\.(woff2?|ttf|otf)$/.test(path) ? URL.createObjectURL(_file) : `https://example.invalid/${path}`; },
     updateShopCategories: async (categories: any[]) => { record("updateShopCategories", categories); },
   };
   const denied = () => Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
