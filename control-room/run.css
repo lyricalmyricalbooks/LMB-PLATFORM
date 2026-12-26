@@ -93,11 +93,11 @@
 .rp.cl .cr-book-year .cr-year-bar i { max-width: 22px; border-radius: 6px; }
 .rp.cl .cr-book-year .cr-year-bar i:not([style*="height"]) { height: 3px; border-radius: 2px; background: var(--cl-track); }
 .rp.cl .cr-book-year .cr-year-bar i[data-side="in"][style*="height"] { background: var(--rp-primary); }
-.rp.cl .cr-book-year .cr-year-bar i[data-side="out"][style*="height"] { background: var(--cl-apricot); }
+.rp.cl .cr-book-year .cr-year-bar i[data-side="out"][style*="height"] { background: var(--cl-bar-apricot); }
 .rp.cl .cr-book-year .cr-year-bar[data-ahead] { opacity: .45; }
 .rp.cl .cr-book-key { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--rp-text-muted); }
 .rp.cl .cr-book-key li { display: flex; align-items: center; gap: 6px; }
-.rp.cl .cr-book-key li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--cl-apricot); }
+.rp.cl .cr-book-key li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--cl-bar-apricot); }
 .rp.cl .cr-book-key li[data-side="in"]::before { background: var(--rp-primary); }
 .rp.cl .cr-keep[data-short] { background: var(--cl-apricot); }
 .rp.cl .cr-keep[data-short] .cr-keep-bar [data-part="run"] { background: var(--rp-surface); color: var(--rp-text); }
