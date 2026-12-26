@@ -60,7 +60,7 @@
 .rp .evt-guest-none { margin: 0 0 12px; font-size: 14px; color: var(--rp-text-muted); }
 .rp .evt-guest-count { margin: 0 0 12px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-guests { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rp .evt-guest { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; }
+.rp .evt-guest { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--rp-surface-2); }
 .rp .evt-guest > .rp-btn { justify-self: start; }
 .rp .evt-guest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .rp .evt-guest-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }

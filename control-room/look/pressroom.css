@@ -758,7 +758,6 @@ div.rp-listcard-main { cursor: default; }
 .book-editor-riso { background: var(--rp-canvas); color: var(--rp-text); font-family: var(--rp-font-body); min-height: 0; flex: 1; }
 .book-editor-riso .be-head { background: var(--rp-surface); align-items: center; flex-wrap: wrap; gap: 10px; }
 .book-editor-riso .be-title-block { min-width: 0; }
-.book-editor-riso .rp-dialog-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46ch; }
 .book-editor-riso .be-id { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--rp-font-mono); font-size: var(--rp-text-xs); color: var(--rp-text-subtle); letter-spacing: .06em; text-transform: uppercase; }
 .book-editor-riso .be-dirty { color: var(--rp-text); font-weight: 700; }
 .book-editor-riso .be-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

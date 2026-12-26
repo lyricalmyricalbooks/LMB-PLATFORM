@@ -421,7 +421,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
       <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Export customers"
         description={`${exporting.length} customer${exporting.length === 1 ? "" : "s"}${picked.size ? " you ticked" : " in the current view"}.`}
         footer={<><SecondaryButton onClick={() => setExportOpen(false)}>Cancel</SecondaryButton><PrimaryButton onClick={exportCsv}>Download CSV</PrimaryButton></>}>
-        <p>The file includes a <strong>Consented to marketing</strong> column. Only email marketing (newsletters, offers) to customers marked <strong>Yes</strong> — buying from you is not consent to marketing under Canada's anti-spam law (CASL).</p>
+        <p>The file includes a <strong>Consented to marketing</strong> column. Only email marketing (newsletters, offers) to customers marked <strong>Yes</strong>. Buying from you is not consent to marketing under Canada's anti-spam law (CASL).</p>
         {!consent && <p className="rp-hint">Newsletter sign-ups couldn't be read, so every customer shows No.</p>}
       </Dialog>
 

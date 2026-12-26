@@ -269,7 +269,7 @@
 /* Round 3, "Add several at once": the short table in AddSeveralDialog. Rows become cards on a phone. Tokens only. */
 .as-wrap { display: grid; gap: 12px; }
 .as-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; table-layout: fixed; }
-.as-table th { padding: 0 6px 2px; text-align: left; font: 500 var(--rp-text-xs) var(--rp-font-mono); color: var(--rp-text-muted); }
+.as-table th { padding: 0 6px 4px; text-align: left; font: 600 13px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .as-table td { padding: 0 6px; vertical-align: top; }
 .as-table .as-photo-col { width: 56px; }
 .as-table th:nth-child(3) { width: 30%; }
