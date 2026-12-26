@@ -119,6 +119,8 @@ export type Menu = {
   labels?: Record<string, string>;
   /** Pages in headed groups: the item's pages show as a left column under these headings (phones: pills). */
   sections?: { label: string; pages: string[] }[];
+  /** The same groups in the row of tabs, each under its heading, so the page keeps its full width (Marketing). */
+  row?: { label: string; pages: string[] }[];
 }[];
 // Every Settings page, in NAV's order. Both menus' Settings read it, so a page added to Settings (Billing, say) shows
 // in the combined admin too. Design has its own menu item ("Design", or "Online store" in the combined admin).
@@ -143,6 +145,13 @@ const S = (id: string) => STOCKROOM_ITEM_PREFIX + id;
  * shows both (stockroom to-dos, the fair today).
  */
 export type AdminSide = "website" | "stockroom";
+/** Marketing's pages by what the owner wants to do. A page this shop hides just drops out of its group. */
+const MARKETING_SECTIONS = [
+  { label: "Offers", pages: ["discounts", "giftCards", "tellFriend"] },
+  { label: "Write to people", pages: ["newsletter", "bringBack", "socialPosts"] },
+  { label: "Get found", pages: ["searchCheck", "linkPage", "campaignLinks", "channels", "ads"] },
+];
+const MARKETING = { label: "Marketing", icon: Megaphone, pages: MARKETING_SECTIONS.flatMap((g) => g.pages), row: MARKETING_SECTIONS };
 export const WEBSITE_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
@@ -155,12 +164,12 @@ export const WEBSITE_SIDE: Menu = [
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  MARKETING,
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   // QuickBooks moved to the stockroom's Bookkeeping (v3).
   // v4: the stockroom's Google Sheet is Settings › Google's "Sales spreadsheet", listed beside Google.
-  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")],
+  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets"), S("backups")],
     labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /**
@@ -186,8 +195,6 @@ export const STOCKROOM_SIDE: Menu = [
   // Tax & Bookkeeping (Julian's plan, 5 December 2026): one item, six tabs. Receipts and Bills to pay live inside
   // Expenses and receipts now (their old addresses open it, combined.ts MOVED); every download is on Reports.
   TAX_AND_BOOKS,
-  // v4: Backups is one page (the Google Sheet moved to Settings).
-  { label: "Backups", icon: SlidersHorizontal, pages: [S("backups")] },
 ];
 /** Fair mode (v3): the rail an in-person sale needs, and nothing else. Not part of either side's menu. */
 export const FAIR_MENU: Menu = [
@@ -202,11 +209,12 @@ export const FAIR_MENU: Menu = [
  * missing here (one added later) is listed under the last group, so nothing goes missing.
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
-  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan", "refer"] },
-  { label: "Selling", pages: ["shipping", "payments", "taxes", "accounts", "questions", "rules"] },
+  { label: "Shop", pages: ["general", "team", "plan", "refer"] },
+  { label: "Selling", pages: ["payments", "shipping", "taxes", "questions", "accounts"] },
+  { label: "Runs by itself", pages: ["notifications", "rules"] },
   { label: "Connections", pages: ["google", "apps"] },
-  { label: "Safety", pages: ["security", "data", "close"] },
-].map((g) => ({ ...g, pages: g.pages.flatMap((id) => id === "google" ? [SETTINGS_ITEM_PREFIX + id, S("sheets")] : [SETTINGS_ITEM_PREFIX + id]) }));
+  { label: "Data and safety", pages: ["move", "data", "security", "close"] },
+].map((g) => ({ ...g, pages: g.pages.flatMap((id) => id === "google" ? [SETTINGS_ITEM_PREFIX + id, S("sheets")] : id === "data" ? [SETTINGS_ITEM_PREFIX + id, S("backups")] : [SETTINGS_ITEM_PREFIX + id]) }));
 
 /** Settings pages grouped by SETTINGS_SECTIONS, keeping only the given pages (and adding any unlisted ones at the end). */
 /** Settings › Shipping's sections: tabs on the page on a phone, links under Shipping in the settings column on a laptop. */
@@ -249,14 +257,13 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "linkPage", "socialPosts", "searchCheck"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
-  { label: "Settings", icon: Settings, pages: [...SERVICES_SETTINGS, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
+  { label: "Settings", icon: Settings, pages: [...SERVICES_SETTINGS, S("sheets"), S("backups")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** A services shop's second side is its money: invoices, tax and bookkeeping (the stockroom's money pages). */
 export const SERVICES_MONEY_SIDE: Menu = [
   { label: "Invoices", icon: FileText, pages: [S("invoices"), S("quotes"), S("recurring")],
     labels: { [S("invoices")]: "Invoices", [S("quotes")]: "Quotes", [S("recurring")]: "Repeating" } },
   TAX_AND_BOOKS,
-  { label: "Backups", icon: SlidersHorizontal, pages: [S("backups")] },
 ];
 /** The shop-only admin (no stockroom) for a services shop: the same idea in five items. */
 export const SERVICES_MENU: Menu = [
@@ -287,10 +294,10 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  MARKETING,
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
-  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
+  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets"), S("backups")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview"] },
@@ -301,10 +308,10 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "ads", "channels"] },
+  MARKETING,
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design", "languages"] },
-  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
+  { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets"), S("backups")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
 const ORDERS_WITHOUT_BOOKINGS = ["orders", "repeats", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "campaignLinks", "socialPosts", "searchCheck", "messages"];
@@ -388,6 +395,12 @@ export function menuWithout(menu: Menu, hidden: ReadonlySet<string>): Menu {
   return menu.map((g) => ({ ...g, pages: g.pages.filter((id) => !hidden.has(id)) })).filter((g) => g.pages.length);
 }
 
+/** An item's tabs in named groups, or null where they are one plain row. The item's id is its first page still showing. */
+export function rowGroups(menu: Menu, itemId: string, pages: { id: string; label: string; badge?: number }[]) {
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  const row = menu.find((g) => g.row && g.pages.includes(itemId))?.row;
+  return row ? row.map((g) => ({ label: g.label, pages: g.pages.flatMap((id) => byId.get(id) ?? []) })).filter((g) => g.pages.length) : null;
+}
 /** A menu item's pages in its headed groups (Settings uses SETTINGS_SECTIONS), or null when it has none. */
 export function itemSections(menu: Menu, itemId: string, pages: { id: string; label: string; badge?: number }[]) {
   if (itemId.startsWith(SETTINGS_ITEM_PREFIX)) return settingsSections(pages);

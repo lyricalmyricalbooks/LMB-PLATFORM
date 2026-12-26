@@ -37,10 +37,10 @@ describe("the combined admin (shop + stockroom plan)", () => {
 
   it("splits the menu in two sides, website and stockroom, each named by the job", () => {
     expect(WEBSITE_SIDE.map((g) => g.label)).toEqual(["Home", "Helper", "Orders", "Messages", "Books", "Customers", "Ways to sell", "Marketing", "Analytics", "Online store", "Settings"]);
-    expect(STOCKROOM_SIDE.map((g) => g.label)).toEqual(["Inventory", "Sales", "Stockists", "Invoices", "Tax & Bookkeeping", "Backups"]);
+    expect(STOCKROOM_SIDE.map((g) => g.label)).toEqual(["Inventory", "Sales", "Stockists", "Invoices", "Tax & Bookkeeping"]);
     expect(FAIR_MENU.map((g) => g.label)).toEqual(["Till", "Record a sale", "QR codes", "Today's sales", "Stock check"]);
-    // v4: the Google Sheet is Settings › Google's "Sales spreadsheet", on the website side.
-    for (const p of STOCKROOM_PAGES) expect(sideOf(STOCKROOM_ITEM_PREFIX + p.id), p.id).toBe(p.id === "sheets" ? "website" : "stockroom");
+    // The Google Sheet and Backups are in Settings, on the website side.
+    for (const p of STOCKROOM_PAGES) expect(sideOf(STOCKROOM_ITEM_PREFIX + p.id), p.id).toBe(["sheets", "backups"].includes(p.id) ? "website" : "stockroom");
     expect(sideOf("overview")).toBe("website");
     expect(sideOf("orders")).toBe("website");
     expect(sideOf("inventory")).toBe("stockroom");

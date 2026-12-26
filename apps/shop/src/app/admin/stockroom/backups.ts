@@ -1,4 +1,4 @@
-// Stockroom › Backups: the one place for backups, downloads and exports in the combined admin. Pure words for its rows.
+// Settings › Backups: the one place for backups, downloads and exports in the combined admin. Pure words for its rows.
 import type { BackupDay, BackupRecord } from "../backupStatus";
 import type { LocalMeta } from "../localBackup";
 

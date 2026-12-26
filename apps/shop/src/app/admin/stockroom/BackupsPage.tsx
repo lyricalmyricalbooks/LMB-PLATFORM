@@ -1,4 +1,4 @@
-// Stockroom › Backups, the backup itself on top ("Back up now", one mark per day) and one list of copies. It is the one place
+// Settings › Backups, the backup itself on top ("Back up now", one mark per day) and one list of copies. It is the one place
 // for backups, downloads and exports in the combined admin (Settings › General points here): the nightly copy of the
 // whole shop, the stockroom's own daily copies (StockroomCopies.tsx), Download all your data (one zip), a second copy in a folder on this computer, and the spreadsheets.
 // Each row opens a drawer with its details; the parts are the same ones Settings › General shows on a shop-only admin.

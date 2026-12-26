@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Stockroom › Backups: the rows' words, the one list as the mockup shows it, Back up now, and the stock counts file.
+// Settings › Backups: the rows' words, the one list as the mockup shows it, Back up now, and the stock counts file.
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +59,7 @@ describe("the marks on the backup tile", () => {
   });
 });
 
-describe("Stockroom › Backups", () => {
+describe("Settings › Backups", () => {
   let el: HTMLDivElement | null = null;
   let root: ReturnType<typeof createRoot> | null = null;
   afterEach(() => { act(() => root?.unmount()); el?.remove(); });
