@@ -16,6 +16,7 @@
 //   store     get(id); saveRevision(id, ticket, expected); list({ status, limit }) newest first; listByEmail(email); countSince(email, iso)
 //   email     sendPlatform({ kind, to, data, idempotencyKey, shopId? }) (services/email)
 //   registry  getShop(shopId) for the press's name
+import { answerSpeed } from "./speed.js";
 import { createHash, randomBytes } from "node:crypto";
 import { adminOf } from "../../control-room/controlRoom.js";
 import { ticketSla } from "../../control-room/healthScore.js";
@@ -206,6 +207,13 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
           .sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1))
           .map((t) => ({ ...t, sla: ticketSla(t, nowMs) })),
       };
+    },
+
+    /** How long shops wait for a first answer lately (speed.js). */
+    async speed(claims) {
+      adminOf(claims, admins);
+      const lists = await Promise.all(STATUSES.map((status) => store.list({ status, limit: 200 })));
+      return { speed: answerSpeed(lists.flat(), now().getTime()) };
     },
 
     /** Adds an internal admin-only note on a ticket (never visible to the press or emailed). */
