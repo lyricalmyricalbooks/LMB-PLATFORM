@@ -6,9 +6,9 @@ import { Dialog, ErrorState, LoadingState, PrimaryButton, SecondaryButton, Statu
 import { agreeToTerms, readTermsStanding, termsPage, type TermsStanding } from "./termsAgreement";
 import type { PlatformPlan } from "./platformPlan";
 import { friendlyError } from "./settingsLayout";
+import { shopDay } from "./shopMoments";
 
 
-const dayText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric" }) : "");
 
 export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: {
   open: boolean;
@@ -69,7 +69,7 @@ export function TermsAgreeDialog({ open, plan, onClose, onAgreed, appearance }: 
         <p className="rp-hint" style={{ margin: 0 }}>Your shop isn't on a plan yet, so there's nothing to agree to here.</p>
       ) : done ? (
         <div style={{ display: "grid", gap: 12 }}>
-          <StatusBadge tone="success">Agreed{standing.agreedAt ? ` on ${dayText(standing.agreedAt)}` : ""}</StatusBadge>
+          <StatusBadge tone="success">Agreed{standing.agreedAt ? ` on ${shopDay(standing.agreedAt)}` : ""}</StatusBadge>
           <p style={{ margin: 0 }}>You can read the terms again any time. We email you at least 30 days before they change.</p>
           <a className="rp-link" href={link} target="_blank" rel="noreferrer">Read the terms</a>
         </div>

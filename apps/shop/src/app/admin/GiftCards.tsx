@@ -350,7 +350,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
             ))}
           </dl>
           {card.message && <div><span className="rp-label">Message</span><blockquote style={{ margin: "4px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>“{card.message}”</blockquote></div>}
-          {card.note && <div><span className="rp-label">Internal note</span><p style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{card.note}</p></div>}
+          {card.note && <div><span className="rp-label">Your note</span><p style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{card.note}</p></div>}
           <div>
             <span className="rp-label">History</span>
             {history.length === 0 ? <p className="rp-hint">Nothing recorded yet.</p> : (

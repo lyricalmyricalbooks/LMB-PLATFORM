@@ -41,7 +41,7 @@
 
 
 /* Who's coming */
-.rp .evt-door { display: grid; gap: 14px; margin: 0 0 20px; padding: 18px; border: 1px solid var(--rp-border); border-radius: 20px; background: var(--rp-surface-2); }
+.rp .evt-door { display: grid; gap: 14px; margin: 0 0 20px; padding: 18px; border-radius: 20px; background: var(--rp-surface-2); }
 .rp .evt-door-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 .rp .evt-door-count strong { font: 600 40px/1 var(--rp-font-body); letter-spacing: -0.03em; }
 .rp .evt-door-count span { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }

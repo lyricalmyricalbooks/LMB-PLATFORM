@@ -62,7 +62,7 @@
 .ap-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 164px; padding: 20px; border: 0; border-radius: var(--rp-radius-lg);
   background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--rp-dur) var(--rp-ease); }
 .ap-card:hover { transform: translateY(-2px); }
-.ap-card .ap-name { margin-top: auto; padding-top: 16px; }
+.ap-card .ap-name { padding-top: 20px; }
 .ap-card-state { position: absolute; top: 20px; right: 20px; }
 @media (prefers-reduced-motion: reduce) { .ap-card { transition: none; } .ap-card:hover { transform: none; } }
 

@@ -2,6 +2,8 @@
 // services/release-runner/builder.js) stamps every build with its version and time. A build made any other way (a
 // local `vite build`, the setup-mode build) has no stamp and shows nothing.
 
+import { shopMoment } from "./shopMoments";
+
 export type LastUpdated = { at: Date; version: string };
 
 export function lastUpdated(env: Record<string, unknown> = import.meta.env): LastUpdated | null {
@@ -10,8 +12,7 @@ export function lastUpdated(env: Record<string, unknown> = import.meta.env): Las
   return version && !isNaN(at.getTime()) ? { at, version } : null;
 }
 
-/** "Last updated 10 Nov 2026, 11:52 p.m." in the reader's own date style. */
+/** "Last updated Nov 10, 2026, 11:52 PM" on the shop's own clock. */
 export function lastUpdatedLine(stamp: LastUpdated): string {
-  const when = stamp.at.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
-  return `Last updated ${when}`;
+  return `Last updated ${shopMoment(stamp.at)}`;
 }

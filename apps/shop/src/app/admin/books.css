@@ -135,7 +135,7 @@
   .bk-bar > .rp-search { min-width: 0; }
   .bk-view-switch .bk-view { width: 34px; }
   .bk-card-words { padding: 8px 0 4px 5px; }
-  .bk-card-name { font-size: 14px; }
+  .bk-card-name { font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 }
 .bk-table-card { background: var(--rp-surface); border-radius: var(--rp-radius-lg); padding: 8px 22px; overflow-x: auto; }
 .bk-list { width: 100%; border-collapse: collapse; font-size: var(--rp-text-sm); }

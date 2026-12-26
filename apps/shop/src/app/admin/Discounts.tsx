@@ -42,10 +42,10 @@ import { useWaysOn } from "./waysApi";
 
 const TYPE_OPTIONS = [
   { id: "percentage", label: "Percentage", desc: "e.g. 20% off" },
-  { id: "fixed", label: "Fixed amount", desc: "e.g. $10 off" },
+  { id: "fixed", label: "Money off", desc: "e.g. $10 off" },
   { id: "freeship", label: "Free shipping", desc: "Waive shipping cost" },
-  { id: "bogo", label: "Buy X get Y", desc: "BOGO offers" },
-  { id: "tiered", label: "Tiered spend", desc: "Bigger spend, bigger discount" },
+  { id: "bogo", label: "Buy some, get some", desc: "Buy two, get one free" },
+  { id: "tiered", label: "Spend more, save more", desc: "Bigger spend, bigger discount" },
   { id: "set", label: "Pick any three", desc: "One price for a set they pick" },
   { id: "gift", label: "Free gift with purchase", desc: "Adds a free book to the order", automaticOnly: true },
 ];
@@ -186,7 +186,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
     <FormPage rail={
       <SummaryRail art="tag" tone="sky" title="What it does" value={offer} sub={conditions.join(", ")}
         rows={[
-          { label: automatic ? "Offer" : "Code", value: automatic ? (String(form.title || "").trim() || "—") : batching ? `${Number(batch.count) || 0} single-use codes` : (String(form.code || "").trim().toUpperCase() || "—") },
+          { label: automatic ? "Offer" : "Code", value: automatic ? (String(form.title || "").trim() || "No name yet") : batching ? `${Number(batch.count) || 0} single-use codes` : (String(form.code || "").trim().toUpperCase() || "Not typed yet") },
           { label: "Status", value: runs },
         ]} />
     }>
@@ -209,7 +209,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
           </FormRow>
         ) : (
           <div className="rp-fk-row" style={{ alignItems: "flex-end" }}>
-            <FormField label="Code" required empty={!String(form.code || "").trim()} error={errors.code} hint="Not case-sensitive.">
+            <FormField label="Code" required empty={!String(form.code || "").trim()} error={errors.code} hint="Capitals or not, it works the same.">
               {a => <input {...a} value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="AUTUMN10" data-autofocus
                 style={{ fontFamily: "var(--rp-font-mono)", textTransform: "uppercase" }} />}
             </FormField>
@@ -217,7 +217,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
           </div>
         )}
         {!automatic && !isEdit && <FormToggle label="Several single-use codes" hint="Same rules, one use each. Good for a fair or a mailing." checked={batch.on} onChange={v => setBatch(b => ({ ...b, on: v }))} />}
-        <FormField label="Internal note" hint="Only you and your team see this.">
+        <FormField label="A note to yourself" hint="Only you and your team see this.">
           {a => <input {...a} value={form.description || ""} onChange={e => set("description", e.target.value)} placeholder="e.g. Autumn sale 2026" />}
         </FormField>
       </FormSection>
