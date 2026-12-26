@@ -20,6 +20,7 @@ import { addDays, dayOf } from "../../../shared/bookingTimes";
 import type { TimetableInfo } from "./classesRules";
 import { askEvents } from "./eventsAsk";
 import { eventDayParts, lowestPrice, type EventView, type EventsInfo } from "./eventsRules";
+import { routerPath } from "./languageAddress";
 import { LinkSignup } from "./LinkSignup";
 import { cardClasses, cardEvents, cardProducts, cardServices, eventIsOn, giftCardProduct, linkedProduct, photoUrl, productNow, ticketsLeft, type ProductNow } from "./linkPageCards";
 import { featureOn } from "../../../shared/featureSwitches";
@@ -134,8 +135,8 @@ function countTap(e: { target: EventTarget }) {
 
 /** A plain tap on one of the drawn copy's links into the shop: opened without a new page load, so the booking that follows still knows its card. */
 function insideTap(e: MouseEvent): string {
-  const to = (e.target as Element).closest?.("a")?.getAttribute("href") || "";
-  return /^\/(?!\/)/.test(to) && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey ? to : "";
+  const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  return plain ? routerPath((e.target as Element).closest?.("a")?.getAttribute("href") || "") : "";
 }
 
 function Drawn({ answered, all, page, settings, books, info, dates, next, cameFrom, preview }: { answered: boolean; /** Every card, those whose days are still to come among them. */ all: LinkCard[]; page: Page; settings: any; books: any[]; info: BookingInfo | null; dates: Dates; next: Record<string, Slot>; cameFrom: string; preview: boolean }) {
