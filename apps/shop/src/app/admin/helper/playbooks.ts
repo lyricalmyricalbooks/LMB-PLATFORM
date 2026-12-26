@@ -98,7 +98,7 @@ export function runPlaybook(id: PlaybookId, data: PlaybookInputs, now = new Date
       groups: [{
         long: true,
         rows: [
-          { title: "Storefront status", detail: closed ? "Shop is currently paused for visitors." : "Shop is open to orders.", figure: closed ? "Paused" : "Open", open: "spot/status" },
+          { title: "Website status", detail: closed ? "Shop is currently paused for visitors." : "Shop is open to orders.", figure: closed ? "Paused" : "Open", open: "spot/status" },
           { title: "Open paid orders", detail: unpaidOrOpen.length ? "Pack or message before leaving." : "All paid orders are sent.", figure: `${unpaidOrOpen.length}`, open: "orders" },
           { title: "Routines while away", detail: paused ? `Paused until ${paused}.` : autoJobs ? `${many(autoJobs, "routine")} set to run automatically.` : "All routines ask before acting.", figure: paused ? "Snoozed" : `${autoJobs} auto` },
           { title: "Waiting notices", detail: notices.length ? `${many(notices.length, "item")} on your morning list.` : "Nothing pressing right now.", figure: `${notices.length}`, ask: "What needs me?", askLabel: "Review" },
