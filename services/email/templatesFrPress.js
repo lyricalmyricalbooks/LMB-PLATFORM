@@ -8,6 +8,7 @@
 // No import from templatesFr.js: that file imports this one, so the small day helper is copied here.
 import { letterTemplatesFr } from "./letterParts.js";
 import { layout, safeLink } from "./templates.js";
+import { workWhen } from "./pressTemplates.js";
 
 // What the shop sells (code plan 12.18): the French twin of shared/sells goodsWords, for the French emails whose English
 // twin is worded for a shop that doesn't sell books. Only the words these emails use: livres → produits, titre → produit,
@@ -997,6 +998,32 @@ export const PRESS_TEMPLATES_FR = {
       footer: signOff(settings),
     });
   },
+
+  /** French twins of "work-planned" and "work-off". */
+  "work-planned": ({ words, wordsFr, note, link, ...time }, { settings, pressName }) => {
+    const said = String(wordsFr || words || "").trim();
+    if (!said) throw new Error("the planned work has no words");
+    return layout({
+      subject: `Travaux prévus le ${workWhen(time, "fr").split(",")[0]}`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `Nous faisons des travaux prévus sur ${settings.platformName}, et cela peut toucher ${pressName}.`,
+        `Quand : ${workWhen(time, "fr")}.`,
+        `Ce que vous pourriez remarquer : ${said}${note ? ` ${note}` : ""}`,
+        "Vous n'avez rien à faire. La page d'état montre quand c'est terminé.",
+      ],
+      buttons: [["Voir la page d'état", safeLink(link)]],
+      footer: signOff(settings),
+    });
+  },
+
+  "work-off": ({ link, ...time }, { settings }) => layout({
+    subject: "Les travaux prévus n'auront pas lieu",
+    greeting: "Bonjour,",
+    paragraphs: [`Les travaux dont nous vous avons parlé, le ${workWhen(time, "fr")}, sont annulés. Tout continue de fonctionner normalement.`, "Si nous les reprenons, nous vous écrirons d'abord."],
+    buttons: [["Voir la page d'état", safeLink(link)]],
+    footer: signOff(settings),
+  }),
 
   "problem-fixed": ({ title, note, link }, { settings, pressName }) => {
     if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");

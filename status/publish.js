@@ -5,6 +5,7 @@
 import { pathToFileURL } from "node:url";
 import { statusSummary } from "./summary.js";
 import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js";
+import { PLANNED_RECORD, publicPlanned } from "../control-room/plannedWork.js";
 
 export const STATUS_DOC = "publicStatus/current";
 
@@ -13,8 +14,8 @@ export const STATUS_DOC = "publicStatus/current";
  * the team's note about a known problem (the run book's status note, control-room/runbook.js), `{ text, at }` or none;
  * it is shown above the checks' own words.
  */
-export async function publishStatus({ registry, platform, now = () => new Date(), note = null, incidents = null }) {
-  const summary = { ...statusSummary(await registry.listShops(), { now }), incidents: publicIncidents(incidents, { now }) };
+export async function publishStatus({ registry, platform, now = () => new Date(), note = null, incidents = null, planned = null }) {
+  const summary = { ...statusSummary(await registry.listShops(), { now }), incidents: publicIncidents(incidents, { now }), planned: publicPlanned(planned, { now }) };
   const out = note?.text ? { ...summary, note: { text: String(note.text).slice(0, 500), at: note.at ?? summary.updatedAt } } : summary;
   await platform.set(STATUS_DOC, out);
   return out;
@@ -26,8 +27,8 @@ export async function publishStatus({ registry, platform, now = () => new Date()
  */
 export async function republishStatus({ registry, platform, state, now = () => new Date() }) {
   const read = (key) => Promise.resolve(state?.get(key)).catch(() => null);
-  const [note, incidents] = await Promise.all([read("statusNote"), read(INCIDENTS_RECORD)]);
-  return publishStatus({ registry, platform, now, note, incidents: incidents?.items ?? null });
+  const [note, incidents, planned] = await Promise.all([read("statusNote"), read(INCIDENTS_RECORD), read(PLANNED_RECORD)]);
+  return publishStatus({ registry, platform, now, note, incidents: incidents?.items ?? null, planned: planned?.items ?? null });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

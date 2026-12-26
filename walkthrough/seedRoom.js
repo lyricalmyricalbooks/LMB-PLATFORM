@@ -413,6 +413,17 @@ export async function seedRoom(world) {
   await seedLetters(world, { daysAgo, dayOf });
   await seedMarketing(world, { daysAgo, dayOf });
   await seedReportsAndDisputes(world, { daysAgo });
+  // What shops wish for (control-room/ideas.js), and work planned for next week (control-room/plannedWork.js).
+  const asked = (days, ...ids) => ids.map((shopId, i) => ({ who: shopId, shopId, ticketId: null, at: daysAgo(days - i * 3), toldAt: null }));
+  for (const [i, [title, note, state, asks]] of [
+    ["Gift wrapping at checkout", "A tick box with a price, and a line for the card.", "next", asked(40, "kestrel", "fieldnote", "moth-press", "lantern-zines")],
+    ["Print price tags for a fair", "", "thinking", asked(22, "moth-press", "driftwood")],
+    ["Let shoppers save a wish list", "", "thinking", asked(12, "fieldnote")],
+    ["Sell gift cards", "", "here", asked(70, "kestrel", "driftwood", "fieldnote")],
+    ["A phone app for the stockroom", "The website already works like one on a phone.", "no", asked(55, "lantern-zines")],
+  ].entries()) await world.ideaStore.create(`walk-idea-${i + 1}`, { id: `walk-idea-${i + 1}`, title, note, state, at: daysAgo(75 - i), by: "admin@example.com", stateAt: daysAgo(6), asks });
+  const work = new Date(Date.parse(daysAgo(-5))); work.setUTCHours(11, 0, 0, 0);
+  await world.plannedWork.save(admin(), { what: "admin", startsAt: work.toISOString(), minutes: 60 });
   // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
   await world.platformState.set("own-dates", { dates: [["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
     .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });

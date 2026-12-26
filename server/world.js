@@ -152,6 +152,8 @@ import { createGettingStarted, gettingStartedRoutes } from "../control-room/gett
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
+import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
+import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
@@ -209,7 +211,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestoreShopIdeas, firestorePressMessages,
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -567,7 +569,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const reportStore = firestoreShopReports(platform);
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now });
-  const ahead = createAhead({ admins, registry, disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
+  const ideas = createIdeas({ admins, registry, store: firestoreShopIdeas(platform), ticketOf: (id) => supportStore.get(id), inbox: support, activity, now: now });
+  const plannedWork = createPlannedWork({ admins, registry, state: platformState, email, settings, republish: () => republishStatus({ registry, platform, state: platformState, now }), activity, now: now });
+  const ahead = createAhead({ admins, registry, planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
   const broughtOver = createBroughtOver({ admins, registry, shopData, now });
   const dataExportStore = firestoreDataExports(platform);
   const tookData = createTookData({ admins, registry, shopData, exports: dataExportStore, now });
@@ -754,6 +758,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...aheadRoutes(ahead),
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
+    ...ideaRoutes(ideas),
+    ...plannedWorkRoutes(plannedWork),
     ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
