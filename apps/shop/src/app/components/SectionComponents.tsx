@@ -249,18 +249,40 @@ function btnS(s: any): Record<string, any> {
   if (st === "outline") {
     r.backgroundColor = "transparent";
     r.border = `1.5px solid ${s.btnBg || "currentColor"}`;
-    r.color = s.btnText || s.btnBg || undefined;
+    r.color = s.btnText || s.btnBg || "inherit"; // never the words of the filled button: they could vanish
   } else if (st === "ghost") {
     r.backgroundColor = "transparent";
     r.border = "none";
-    r.color = s.btnText || s.btnBg || undefined;
+    r.color = s.btnText || s.btnBg || "inherit";
   } else {
     if (s.btnBg) r.backgroundColor = s.btnBg;
     if (s.btnText) r.color = s.btnText;
   }
-  if (s.btnRadius != null) r.borderRadius = `${s.btnRadius}px`;
-  if (s.btnUppercase != null) r.textTransform = s.btnUppercase ? "uppercase" : "none";
+  // A starter's own corners are drawn with !important; `--own-corner` is where they give way (templateStyles.ts).
+  if (s.btnRadius != null) r.borderRadius = r["--own-corner"] = `${s.btnRadius}px`;
+  // It was a switch once, so parts saved before keep `true`.
+  if (s.btnUppercase != null && s.btnUppercase !== "") r.textTransform = r["--own-case"] = s.btnUppercase && s.btnUppercase !== "none" ? "uppercase" : "none";
   return r;
+}
+
+/** "Follows the mouse" for a button drawn by class: it leans a third of the way to the pointer, and back when it leaves. */
+const leanBack = (e: any) => { e.currentTarget.style.translate = ""; };
+const lean = (e: any) => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const el = e.currentTarget, box = el.getBoundingClientRect(), [x, y] = getComputedStyle(el).translate.split(" ").map(n => parseFloat(n) || 0); // where it is now, mid-way included
+  el.style.translate = `${((e.clientX - box.left - box.width / 2 + x) * MAGNETIC_PULL).toFixed(1)}px ${((e.clientY - box.top - box.height / 2 + (y || 0)) * MAGNETIC_PULL).toFixed(1)}px`;
+};
+/** Everything a part's Buttons settings do to a button drawn by class: spread it on the button. */
+const btnP = (s: any, style = btnS(s)) => (s.btnMagnetic ? { style: { transition: "translate .2s ease-out", ...style }, onMouseMove: lean, onMouseLeave: leanBack } : { style });
+
+/** The second button beside a part's button: the same corners and letters, its own quieter colours. */
+const btnShape = (s: any) => btnS({ btnRadius: s.btnRadius, btnUppercase: s.btnUppercase });
+/** An opening whose button is a plain link: a colour or an outline picked in Buttons draws it as a button. */
+function linkS(s: any): Record<string, any> {
+  const r = btnS(s), box = s.btnBg || s.btnStyle === "outline" || s.btnStyle === "solid";
+  if (!box) return s.btnMagnetic ? { display: "inline-flex", ...r } : r; // words in a line can't be moved
+  if (!r.backgroundColor) r.backgroundColor = "var(--btn-bg, var(--accent))";
+  return { color: "var(--btn-text, var(--on-accent))", border: "none", padding: "0 22px", minHeight: 48, display: "inline-flex", alignItems: "center", textDecoration: "none", ...r };
 }
 
 // ──────────────────────────────
@@ -618,7 +640,7 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
             {(settings.ctaText || settings.secondaryCtaText) && (
               <div className={`${card ? "fm-banner-card-btns " : ""}mt-8 flex flex-wrap gap-3 ${textAlign === "left" ? "justify-start" : textAlign === "right" ? "justify-end" : "justify-center"}`}>
                 {settings.ctaText && (
-                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className={card ? "fm-banner-card-btn store-btn-primary" : "min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]"} style={card ? btnS(settings) : { backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}>
+                  <button type="button" onClick={() => followBannerLink(settings.ctaUrl, onCtaClick)} className={card ? "fm-banner-card-btn store-btn-primary" : "min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]"} {...btnP(settings, card ? undefined : { backgroundColor: settings.accentColor || "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) })}>
                     <span data-theme-field="ctaText">{settings.ctaText}</span>
                   </button>
                 )}
@@ -992,7 +1014,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <p className="fm-iwt-q-quote" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</p>
               {settings.eyebrow && <footer className="fm-iwt-q-who" data-theme-field="eyebrow">{settings.eyebrow}</footer>}
               {settings.body && <p className="fm-iwt-q-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link" {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </blockquote>
           </AnimationContainer>
         </div>
@@ -1016,7 +1038,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               {settings.eyebrow && <p className="fm-iwt-o-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
               <h2 className="fm-iwt-o-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               <p className="fm-iwt-o-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-o-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-o-link" {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </AnimationContainer>
           </div>
         </div>
@@ -1032,7 +1054,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <h2 className="fm-iwt-cta-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               {settings.body && <p className="fm-iwt-cta-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             </div>
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-cta-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-cta-btn" {...btnP(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
           </div>
         </div>
       </section>
@@ -1059,7 +1081,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               {settings.subtitle && <p className="fm-iwt-w-sub" data-theme-field="subtitle">{settings.subtitle}</p>}
               <p className="fm-iwt-w-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
               {settings.note && <p className="fm-iwt-w-note" data-theme-field="note">{settings.note}</p>}
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={settings.linkStyle === "button" ? "fm-page-btn fm-iwt-w-btn" : "fm-names-more"}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={settings.linkStyle === "button" ? "fm-page-btn fm-iwt-w-btn" : "fm-names-more"} {...btnP(settings, settings.linkStyle === "button" ? undefined : linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </AnimationContainer>
           </div>
         </div>
@@ -1090,7 +1112,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <h2 className="fm-iwt-panel-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               <p className="fm-iwt-panel-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
               {settings.ctaText && (
-                <a href={siteHref(settings.ctaUrl)} className={apart ? "fm-names-more" : "fm-iwt-panel-btn"}><span data-theme-field="ctaText">{settings.ctaText}</span></a>
+                <a href={siteHref(settings.ctaUrl)} className={apart ? "fm-names-more" : "fm-iwt-panel-btn"} {...btnP(settings, apart ? linkS(settings) : undefined)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>
               )}
             </AnimationContainer>
           </div>
@@ -1125,7 +1147,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               </dl>
             )}
             {settings.ctaText && (
-              <a href={siteHref(settings.ctaUrl)} className="fm-iwt-edge-btn" style={settings.accentColor ? { color: settings.accentColor } : undefined}>
+              <a href={siteHref(settings.ctaUrl)} className="fm-iwt-edge-btn" {...btnP(settings, { ...(settings.accentColor ? { color: settings.accentColor } : {}), ...btnS(settings) })}>
                 <span data-theme-field="ctaText">{settings.ctaText}</span>
               </a>
             )}
@@ -1164,7 +1186,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
                 <a
                   href={siteHref(settings.ctaUrl)}
                   className="inline-block px-7 py-3 rounded-full text-[10px] font-bold tracking-[0.3em] uppercase"
-                  style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}
+                  {...btnP(settings, { backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) })}
                 >
                   <span data-theme-field="ctaText">{settings.ctaText}</span>
                 </a>
@@ -1232,8 +1254,8 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
           {buttons ? (
             (settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-split-buttons">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top || siteButtons ? " store-btn-primary" : ""}`}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top || siteButtons ? " store-btn-primary" : ""}`} {...btnP(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )
           ) : settings.ctaText && (
@@ -1301,7 +1323,7 @@ function LitOpening({ settings, media, shade, animate, words, names, edit, child
           {words[names.eyebrow] && <p className="fm-po-eyebrow" data-theme-field={names.eyebrow}>{words[names.eyebrow]}</p>}
           {words[names.title] && <h1 className="fm-po-title" style={{ ...fitChars(words[names.title]), ...hStyle(settings) }} data-theme-field={names.title}>{lines(words[names.title])}</h1>}
           {words[names.body] && <p className="fm-po-body" style={bStyle(settings)} data-theme-field={names.body}>{words[names.body]}</p>}
-          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn"><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
+          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn" {...btnP(settings)}><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
         </AnimationContainer>
       </div>
       {children}
@@ -1329,8 +1351,8 @@ function DrawingOpening({ settings, enableAnimations }: any) {
           <h1 className={words ? "fm-po-drawing-title" : "sr-only"} style={words ? hStyle(settings) : undefined} data-theme-field="title">{words ? lines(settings.title) : name}</h1>
           {settings.body && <p className="fm-po-drawing-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {(settings.ctaText || settings.secondaryCtaText) && <p className="fm-po-drawing-links">
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
           </p>}
         </AnimationContainer>
       </div>
@@ -1379,8 +1401,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
           {settings.body && <p className="fm-pair-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {(settings.ctaText || settings.secondaryCtaText) && (
             <div className="fm-pair-links">
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
             </div>
           )}
         </div>
@@ -1404,8 +1426,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
             {settings.body && <p className="fm-under-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           </div>
           {(settings.ctaText || settings.secondaryCtaText) && <div className="fm-pair-links">
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
           </div>}
         </div>
       </section>
@@ -1433,10 +1455,10 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
           {settings.body && <p className="fm-po-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {buttons ? (settings.ctaText || settings.secondaryCtaText) && (
             <div className="fm-po-btns">
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-po-btn fm-po-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-btn" {...btnP(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-po-btn fm-po-btn-ghost" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
             </div>
-          ) : settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
+          ) : settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link" {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
         </AnimationContainer>
       </div>
       {(settings.captionLeft || settings.captionRight) && (
@@ -1485,7 +1507,7 @@ export function FeatureDuoSection({ settings, enableAnimations }: any) {
         </AnimationContainer>
         <div className="fm-duo-detail">
           <p data-theme-field="detail">{settings.detail}</p>
-          {settings.buttonText && <a href={siteHref(settings.buttonUrl)} className="fm-duo-btn custom-btn"><span data-theme-field="buttonText">{settings.buttonText}</span></a>}
+          {settings.buttonText && <a href={siteHref(settings.buttonUrl)} className="fm-duo-btn custom-btn" {...btnP(settings)}><span data-theme-field="buttonText">{settings.buttonText}</span></a>}
         </div>
       </article>
       <article className="fm-duo-b" style={duoPanelStyle(settings.rightBgColor)}>
@@ -1513,7 +1535,7 @@ export function StoryOrbitSection({ settings, enableAnimations }: any) {
             {settings.accentWord && <> <em data-theme-field="accentWord">{settings.accentWord}</em></>}
           </h2>
           {settings.body && <p className="fm-orbit-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-          {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-orbit-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
+          {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-orbit-link" {...btnP(settings, linkS(settings))}><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
         </AnimationContainer>
       </div>
     </section>
@@ -1655,7 +1677,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
                   {item.eyebrow && <p className="fm-mc-split-label">{item.eyebrow}</p>}
                   <h3 className="fm-mc-split-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
                   {item.body && <p className="fm-mc-split-body" style={bStyle(settings)}>{item.body}</p>}
-                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-split-btn">{item.linkText}</a>}
+                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-split-btn" style={btnShape(settings)}>{item.linkText}</a>}
                 </div>
               </li>
             ))}
@@ -1686,7 +1708,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
                     ))}
                   </div>
                 )}
-                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"}>{item.linkText}</a>}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"} {...(idx === 0 ? btnP(settings) : {})}>{item.linkText}</a>}
               </li>
             ))}
           </ul>
@@ -3179,7 +3201,7 @@ export function CountdownSection({ settings, books, enableAnimations }: any) {
             <a
               href={ctaHref}
               className="inline-block mt-10 px-8 py-3.5 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase"
-              style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}
+              {...btnP(settings, { backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) })}
             >
               <span data-theme-field="ctaText">{settings.ctaText}</span>
             </a>
@@ -3302,7 +3324,7 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
                 type="submit"
                 disabled={status === "sending"}
                 className="w-full py-4 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase disabled:opacity-60"
-                style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", borderRadius: "var(--btn-radius, 999px)", ...btnS(settings) }}
+                {...btnP(settings, { backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", borderRadius: "var(--btn-radius, 999px)", ...btnS(settings) })}
               >
                 <span data-theme-field="buttonLabel">{status === "sending" ? (settings.sendingLabel ?? fb("ContactFormSection.sendingLabel")) : (settings.buttonLabel ?? fb("ContactFormSection.buttonLabel"))}</span>
               </button>
@@ -3364,7 +3386,7 @@ function ContactFields({ settings, form, set, status, submit, note = true, plain
                     <textarea required maxLength={5000} rows={5} placeholder={hint("messagePlaceholder")} value={form.message} onChange={set("message")} className="fm-contact-input resize-none" /></label>
                   {status === "error" && <p className="fm-contact-error" role="alert" data-theme-field="errorMessage">{settings.errorMessage ?? fb("ContactFormSection.errorMessage")}</p>}
                   <div className="flex flex-wrap items-center gap-4">
-                    <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={{ ...(settings.accentColor ? { backgroundColor: settings.accentColor } : {}), ...btnS(settings) }}>
+                    <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" {...btnP(settings, { ...(settings.accentColor ? { backgroundColor: settings.accentColor } : {}), ...btnS(settings) })}>
                       <span data-theme-field="buttonLabel">{status === "sending" ? (settings.sendingLabel ?? fb("ContactFormSection.sendingLabel")) : (settings.buttonLabel ?? fb("ContactFormSection.buttonLabel"))}</span>
                     </button>
                     {note && settings.note && <p className="fm-contact-muted text-[13px]" data-theme-field="note">{settings.note}</p>}
@@ -3529,7 +3551,7 @@ function ServiceMenuColumns({ settings, services, info, currency, book }: any) {
             </div>
           ))}
         </div>
-        {settings.showBook !== false && <a href={siteHref("/book")} className="fm-bk-button" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">{book}</a>}
+        {settings.showBook !== false && <a href={siteHref("/book")} className="fm-bk-button" {...btnP(settings, bookButtonStyle(settings))} data-theme-field="buttonLabel">{book}</a>}
       </div>
     </section>
   );
@@ -3650,7 +3672,7 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
               )}
               <a href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${settings.buttonLabel ?? fb("BookTimeSection.buttonLabel")}: ${s.name}`}
                 className="mt-auto self-start inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase transition-opacity hover:opacity-90"
-                style={{ backgroundColor: settings.accentColor || "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)", ...btnS(settings) }}>
+                {...btnP(settings, { backgroundColor: settings.accentColor || "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)", ...btnS(settings) })}>
                 {settings.buttonLabel ?? fb("BookTimeSection.buttonLabel")}
               </a>
             </li>
@@ -3717,7 +3739,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
                 </span>
                 {settings.showBook !== false && (
                   <a href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}
-                    className="inline-flex min-h-11 items-center px-5 py-2 text-[10px] tracking-[0.3em] font-bold uppercase transition-opacity hover:opacity-90" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
+                    className="inline-flex min-h-11 items-center px-5 py-2 text-[10px] tracking-[0.3em] font-bold uppercase transition-opacity hover:opacity-90" {...btnP(settings, bookButtonStyle(settings))} data-theme-field="buttonLabel">
                     {book}
                   </a>
                 )}
@@ -3822,7 +3844,7 @@ export function BookingTeamSection({ settings, enableAnimations }: any) {
                     <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted, rgb(var(--fg-rgb)))", ...bStyle(settings) }}>{p.services.length ? p.services.join(" · ") : c("bookTimeTeamAll")}</p>
                   )}
                 </div>
-                <a href={siteHref(bookWithHref(p.id))} className="mt-auto inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase" style={bookButtonStyle(settings)}>
+                <a href={siteHref(bookWithHref(p.id))} className="mt-auto inline-flex min-h-11 items-center px-6 py-3 text-[10px] tracking-[0.3em] font-bold uppercase" {...btnP(settings, bookButtonStyle(settings))}>
                   {label}
                 </a>
               </li>
@@ -3853,7 +3875,7 @@ export function BookCallSection({ settings, enableAnimations }: any) {
           <h2 className="text-4xl md:text-6xl font-bold uppercase text-white leading-[1.05]" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("BookCallSection.title")}</h2>
           {settings.subtitle && <p className="mt-5 text-lg text-white/60 leading-relaxed" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
           <div className={`mt-10 flex ${justify}`}>
-            <a href={siteHref("/book")} className={settings.design === "plain" ? "fm-bk-button" : "inline-flex min-h-14 items-center px-10 py-5 text-xs tracking-[0.3em] font-bold uppercase"} style={bookButtonStyle(settings)} data-theme-field="buttonLabel">
+            <a href={siteHref("/book")} className={settings.design === "plain" ? "fm-bk-button" : "inline-flex min-h-14 items-center px-10 py-5 text-xs tracking-[0.3em] font-bold uppercase"} {...btnP(settings, bookButtonStyle(settings))} data-theme-field="buttonLabel">
               {settings.buttonLabel ?? fb("BookCallSection.buttonLabel")}
             </a>
           </div>
@@ -3988,7 +4010,7 @@ export function MapSection({ settings, enableAnimations }: any) {
                 <h2 className="fm-contact-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("MapSection.title")}</h2>
                 {line && <p className="fm-contact-muted mt-2 text-[14px]" style={bStyle(settings)} data-theme-field="subtitle">{line}</p>}
               </div>
-              <a className="fm-contact-send" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" style={btnS(settings)} data-theme-field="buttonText">
+              <a className="fm-contact-send" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" {...btnP(settings)} data-theme-field="buttonText">
                 {settings.buttonText ?? fb("MapSection.buttonText")}
               </a>
             </div>
@@ -4332,7 +4354,7 @@ export function VideoHeroSection({ settings, onCtaClick }: any) {
             href={siteHref(settings.ctaLink) ?? (onCtaClick ? "#" : undefined)}
             onClick={(e) => { if (onCtaClick && !settings.ctaLink) { e.preventDefault(); onCtaClick(); } }}
             className="mt-8 inline-block px-8 py-3 text-[11px] font-bold tracking-[0.25em] uppercase bg-white text-black rounded-full transition-transform hover:scale-105"
-            style={btnS(settings)}
+            {...btnP(settings)}
           >
             <span data-theme-field="ctaText">{settings.ctaText}</span>
           </a>
@@ -4471,7 +4493,7 @@ export function PricingTableSection({ settings, onCtaClick, enableAnimations }: 
                     href={siteHref(item.ctaLink) ?? (onCtaClick ? "#" : undefined)}
                     onClick={(e) => { if (onCtaClick && (!item.ctaLink || item.ctaLink === "/")) { e.preventDefault(); onCtaClick(); } }}
                     className={`mt-8 inline-block text-center px-6 py-3 text-[11px] font-bold tracking-[0.2em] uppercase rounded-full transition-transform hover:scale-105 ${highlighted ? "bg-white text-black" : "bg-white/10 text-white border border-white/20"}`}
-                    style={btnS(settings)}
+                    {...btnP(settings)}
                   >
                     {item.ctaText}
                   </a>
@@ -5085,7 +5107,7 @@ export function FormSection({ settings, enableAnimations }: any) {
                 )}
                 {status === "error" && <p className="fm-form-error" role="alert" data-theme-field="errorMessage">{word("errorMessage")}</p>}
                 <div className="flex flex-wrap items-center gap-4">
-                  <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" style={btnS(settings)}>
+                  <button type="submit" disabled={status === "sending"} className="fm-contact-send disabled:opacity-60" {...btnP(settings)}>
                     <span data-theme-field="buttonLabel">{status === "sending" ? word("sendingLabel") : word("buttonLabel")}</span>
                   </button>
                   {settings.note && <span className="fm-contact-muted text-sm" data-theme-field="note">{settings.note}</span>}
@@ -5273,8 +5295,8 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
             {settings.body && <p className="fm-cl-open-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             {(settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-cl-open-btns">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-cl-open-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-cl-open-btn2"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-cl-open-btn" {...btnP(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-cl-open-btn2" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )}
           </div>
@@ -5419,7 +5441,7 @@ export function StickyAddToBagSection({ settings }: any) {
             disabled={soldOut}
             onClick={act}
             className="px-6 py-3 text-[10px] font-bold tracking-[0.2em] uppercase disabled:opacity-50"
-            style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}
+            {...btnP(settings, { backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) })}
           >
             {soldOut ? <span data-theme-field="soldOutText">{word("soldOutText")}</span> : needsChoice ? <span data-theme-field="optionsText">{word("optionsText")}</span> : <span data-theme-field="ctaText">{word("ctaText")}</span>}
           </button>
@@ -5480,7 +5502,7 @@ function ShopDotCard({ book, settings, type, onProductClick, onClose }: { book: 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <button type="button" disabled={soldOut} onClick={add}
             className="min-h-[36px] px-3 text-[11px] font-bold tracking-[0.12em] uppercase disabled:opacity-50"
-            style={{ backgroundColor: "var(--btn-bg, #111111)", color: "var(--btn-text, #ffffff)", ...btnS(settings) }}>
+            {...btnP(settings, { backgroundColor: "var(--btn-bg, #111111)", color: "var(--btn-text, #ffffff)", ...btnS(settings) })}>
             {soldOut ? <span data-theme-field="soldOutText">{word("soldOutText")}</span> : viewOnly ? <span data-theme-field="viewText">{word("viewText")}</span> : <span data-theme-field="addText">{word("addText")}</span>}
           </button>
           <button type="button" className="min-h-[36px] text-[11px] underline underline-offset-4" onClick={onClose}><span data-theme-field="closeText">{word("closeText")}</span></button>

@@ -4912,6 +4912,37 @@ await check("a right click changes layout, colours and spacing on the spot, and 
   await item("Layout").waitFor({ timeout: 5000 });
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
+await check("a part's buttons take its own style, corners and capitals whatever the website does, and plain-page settings say when a page is made of parts", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), menu = page.locator("[data-studio-page-menu]"), button = frame.getByRole("button", { name: "Shop all" }).or(frame.getByRole("link", { name: "Shop all" })).first();
+  await frame.locator("main [data-fm-section]").first().click({ button: "right", position: { x: 20, y: 400 } });
+  await menu.getByRole("menuitem", { name: "More choices", exact: true }).hover();
+  await menu.getByRole("menuitem", { name: "Buttons", exact: true }).click();
+  const letters = () => button.evaluate(b => getComputedStyle(b).textTransform);
+  for (const [name, want] of [["CAPITALS", "uppercase"], ["As typed", "none"]]) {
+    await page.locator('[data-section-style-key="btnUppercase"]').getByText(name, { exact: true }).click();
+    await page.waitForTimeout(800);
+    if (await letters() !== want) throw new Error(`Capitals › ${name}: the button's letters are ${await letters()}`);
+  }
+  await page.locator('[data-section-style-key="btnStyle"] select').selectOption("outline");
+  await page.locator('[data-section-style-key="btnRadius"] input').first().press("End");
+  await page.waitForTimeout(800);
+  const drawn = await button.evaluate(b => { const c = getComputedStyle(b); return [c.backgroundColor, c.borderTopStyle, c.borderRadius].join(" "); });
+  if (drawn !== "rgba(0, 0, 0, 0) solid 40px") throw new Error(`Buttons › Outline with round corners is drawn as ${drawn}`);
+  await page.locator('[data-section-style-key="btnMagnetic"]').getByRole("switch").click();
+  await page.waitForTimeout(800);
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 4 }); // clear of the round corner
+  await page.waitForTimeout(400);
+  const leaned = await button.evaluate(b => getComputedStyle(b).translate);
+  if (!/^-\d/.test(leaned)) throw new Error(`Buttons › Follows the mouse: the button stays at ${leaned}`);
+  await openPage(page, "page:about");
+  await openStyleCategory(page, "Custom pages");
+  await openStyleField(page, "pageTitleSize");
+  const said = await page.locator("[data-quiet-note=page-of-parts]").filter({ visible: true }).count();
+  if (said !== 1) throw new Error(`A page made of parts: the note is shown ${said} times, not once`);
+}, "?starter=starter-homeware&goods=starter-homeware#designer");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

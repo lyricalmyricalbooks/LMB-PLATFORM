@@ -741,7 +741,14 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-found-field:has([data-quiet="page-grid"]) ~ .studio-found-field [data-quiet-note="page-grid"],
 .studio-found-field:has([data-quiet="details-sections"]) ~ .studio-found-field [data-quiet-note="details-sections"],
 .studio-found-field:has([data-quiet="bag-page"]) ~ .studio-found-field [data-quiet-note="bag-page"] { display: none; }
+.studio-field[data-quiet="page-of-parts"] ~ .studio-field[data-quiet="page-of-parts"] [data-quiet-note],
+.studio-style-page :has([data-quiet="page-of-parts"]) ~ * [data-quiet-note="page-of-parts"],
+.studio-found-field:has([data-quiet="page-of-parts"]) ~ .studio-found-field [data-quiet-note="page-of-parts"],
+.studio-field[data-quiet="header-own"] ~ .studio-field[data-quiet="header-own"] [data-quiet-note],
+.studio-style-page :has([data-quiet="header-own"]) ~ * [data-quiet-note="header-own"],
+.studio-found-field:has([data-quiet="header-own"]) ~ .studio-found-field [data-quiet-note="header-own"] { display: none; }
 .studio-field :is([data-needs], [data-quiet-note]) { margin-bottom: 12px; }
+.studio-field :is([data-needs], [data-quiet-note]) small { font-size: 12px; line-height: 1.45; }
 
 /* Essentials (plan 1.27): the first settings, one short card per step. */
 .studio-essentials { display: grid; gap: 12px; padding: 12px 16px 24px; }
