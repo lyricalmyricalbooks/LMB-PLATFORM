@@ -249,18 +249,30 @@ function btnS(s: any): Record<string, any> {
   if (st === "outline") {
     r.backgroundColor = "transparent";
     r.border = `1.5px solid ${s.btnBg || "currentColor"}`;
-    r.color = s.btnText || s.btnBg || undefined;
+    r.color = s.btnText || s.btnBg || "inherit"; // never the words of the filled button: they could vanish
   } else if (st === "ghost") {
     r.backgroundColor = "transparent";
     r.border = "none";
-    r.color = s.btnText || s.btnBg || undefined;
+    r.color = s.btnText || s.btnBg || "inherit";
   } else {
     if (s.btnBg) r.backgroundColor = s.btnBg;
     if (s.btnText) r.color = s.btnText;
   }
-  if (s.btnRadius != null) r.borderRadius = `${s.btnRadius}px`;
-  if (s.btnUppercase != null) r.textTransform = s.btnUppercase ? "uppercase" : "none";
+  // A starter's own corners are drawn with !important; `--own-corner` is where they give way (templateStyles.ts).
+  if (s.btnRadius != null) r.borderRadius = r["--own-corner"] = `${s.btnRadius}px`;
+  // It was a switch once, so parts saved before keep `true`.
+  if (s.btnUppercase != null && s.btnUppercase !== "") r.textTransform = r["--own-case"] = s.btnUppercase && s.btnUppercase !== "none" ? "uppercase" : "none";
   return r;
+}
+
+/** The second button beside a part's button: the same corners and letters, its own quieter colours. */
+const btnShape = (s: any) => btnS({ btnRadius: s.btnRadius, btnUppercase: s.btnUppercase });
+/** An opening whose button is a plain link: a colour or an outline picked in Buttons draws it as a button. */
+function linkS(s: any): Record<string, any> {
+  const r = btnS(s), box = s.btnBg || s.btnStyle === "outline" || s.btnStyle === "solid";
+  if (!box) return r;
+  if (!r.backgroundColor) r.backgroundColor = "var(--btn-bg, var(--accent))";
+  return { color: "var(--btn-text, var(--on-accent))", padding: "0 22px", textDecoration: "none", ...r };
 }
 
 // ──────────────────────────────
@@ -992,7 +1004,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <p className="fm-iwt-q-quote" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</p>
               {settings.eyebrow && <footer className="fm-iwt-q-who" data-theme-field="eyebrow">{settings.eyebrow}</footer>}
               {settings.body && <p className="fm-iwt-q-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-mc-link" style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </blockquote>
           </AnimationContainer>
         </div>
@@ -1016,7 +1028,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               {settings.eyebrow && <p className="fm-iwt-o-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
               <h2 className="fm-iwt-o-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               <p className="fm-iwt-o-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-o-link"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-o-link" style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </AnimationContainer>
           </div>
         </div>
@@ -1032,7 +1044,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <h2 className="fm-iwt-cta-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               {settings.body && <p className="fm-iwt-cta-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             </div>
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-cta-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-iwt-cta-btn" style={btnS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
           </div>
         </div>
       </section>
@@ -1059,7 +1071,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               {settings.subtitle && <p className="fm-iwt-w-sub" data-theme-field="subtitle">{settings.subtitle}</p>}
               <p className="fm-iwt-w-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
               {settings.note && <p className="fm-iwt-w-note" data-theme-field="note">{settings.note}</p>}
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={settings.linkStyle === "button" ? "fm-page-btn fm-iwt-w-btn" : "fm-names-more"}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={settings.linkStyle === "button" ? "fm-page-btn fm-iwt-w-btn" : "fm-names-more"} style={settings.linkStyle === "button" ? btnS(settings) : linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
             </AnimationContainer>
           </div>
         </div>
@@ -1090,7 +1102,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               <h2 className="fm-iwt-panel-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb("ImageWithTextSection.title")}</h2>
               <p className="fm-iwt-panel-body" style={bStyle(settings)} data-theme-field="body">{settings.body ?? fb("ImageWithTextSection.body")}</p>
               {settings.ctaText && (
-                <a href={siteHref(settings.ctaUrl)} className={apart ? "fm-names-more" : "fm-iwt-panel-btn"}><span data-theme-field="ctaText">{settings.ctaText}</span></a>
+                <a href={siteHref(settings.ctaUrl)} className={apart ? "fm-names-more" : "fm-iwt-panel-btn"} style={apart ? linkS(settings) : btnS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>
               )}
             </AnimationContainer>
           </div>
@@ -1125,7 +1137,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
               </dl>
             )}
             {settings.ctaText && (
-              <a href={siteHref(settings.ctaUrl)} className="fm-iwt-edge-btn" style={settings.accentColor ? { color: settings.accentColor } : undefined}>
+              <a href={siteHref(settings.ctaUrl)} className="fm-iwt-edge-btn" style={{ ...(settings.accentColor ? { color: settings.accentColor } : {}), ...btnS(settings) }}>
                 <span data-theme-field="ctaText">{settings.ctaText}</span>
               </a>
             )}
@@ -1232,8 +1244,8 @@ export function SplitOpeningSection({ settings, enableAnimations }: any) {
           {buttons ? (
             (settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-split-buttons">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top || siteButtons ? " store-btn-primary" : ""}`}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className={`fm-split-btn${top || siteButtons ? " store-btn-primary" : ""}`} style={btnS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-split-btn fm-split-btn-ghost" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )
           ) : settings.ctaText && (
@@ -1301,7 +1313,7 @@ function LitOpening({ settings, media, shade, animate, words, names, edit, child
           {words[names.eyebrow] && <p className="fm-po-eyebrow" data-theme-field={names.eyebrow}>{words[names.eyebrow]}</p>}
           {words[names.title] && <h1 className="fm-po-title" style={{ ...fitChars(words[names.title]), ...hStyle(settings) }} data-theme-field={names.title}>{lines(words[names.title])}</h1>}
           {words[names.body] && <p className="fm-po-body" style={bStyle(settings)} data-theme-field={names.body}>{words[names.body]}</p>}
-          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn"><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
+          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn" style={btnS(settings)}><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
         </AnimationContainer>
       </div>
       {children}
@@ -1329,8 +1341,8 @@ function DrawingOpening({ settings, enableAnimations }: any) {
           <h1 className={words ? "fm-po-drawing-title" : "sr-only"} style={words ? hStyle(settings) : undefined} data-theme-field="title">{words ? lines(settings.title) : name}</h1>
           {settings.body && <p className="fm-po-drawing-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {(settings.ctaText || settings.secondaryCtaText) && <p className="fm-po-drawing-links">
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
           </p>}
         </AnimationContainer>
       </div>
@@ -1375,8 +1387,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
           {settings.body && <p className="fm-pair-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {(settings.ctaText || settings.secondaryCtaText) && (
             <div className="fm-pair-links">
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
             </div>
           )}
         </div>
@@ -1400,8 +1412,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
             {settings.body && <p className="fm-under-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           </div>
           {(settings.ctaText || settings.secondaryCtaText) && <div className="fm-pair-links">
-            {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            {settings.ctaText && <a href={siteHref(settings.ctaUrl)} style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+            {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
           </div>}
         </div>
       </section>
@@ -1429,10 +1441,10 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
           {settings.body && <p className="fm-po-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           {buttons ? (settings.ctaText || settings.secondaryCtaText) && (
             <div className="fm-po-btns">
-              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-po-btn fm-po-btn-ghost"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-btn" style={btnS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-po-btn fm-po-btn-ghost" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
             </div>
-          ) : settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
+          ) : settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-po-link" style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
         </AnimationContainer>
       </div>
       {(settings.captionLeft || settings.captionRight) && (
@@ -1481,7 +1493,7 @@ export function FeatureDuoSection({ settings, enableAnimations }: any) {
         </AnimationContainer>
         <div className="fm-duo-detail">
           <p data-theme-field="detail">{settings.detail}</p>
-          {settings.buttonText && <a href={siteHref(settings.buttonUrl)} className="fm-duo-btn custom-btn"><span data-theme-field="buttonText">{settings.buttonText}</span></a>}
+          {settings.buttonText && <a href={siteHref(settings.buttonUrl)} className="fm-duo-btn custom-btn" style={btnS(settings)}><span data-theme-field="buttonText">{settings.buttonText}</span></a>}
         </div>
       </article>
       <article className="fm-duo-b" style={duoPanelStyle(settings.rightBgColor)}>
@@ -1509,7 +1521,7 @@ export function StoryOrbitSection({ settings, enableAnimations }: any) {
             {settings.accentWord && <> <em data-theme-field="accentWord">{settings.accentWord}</em></>}
           </h2>
           {settings.body && <p className="fm-orbit-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
-          {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-orbit-link"><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
+          {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-orbit-link" style={linkS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span><ArrowIcon /></a>}
         </AnimationContainer>
       </div>
     </section>
@@ -1651,7 +1663,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
                   {item.eyebrow && <p className="fm-mc-split-label">{item.eyebrow}</p>}
                   <h3 className="fm-mc-split-title" style={hStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
                   {item.body && <p className="fm-mc-split-body" style={bStyle(settings)}>{item.body}</p>}
-                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-split-btn">{item.linkText}</a>}
+                  {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-split-btn" style={btnShape(settings)}>{item.linkText}</a>}
                 </div>
               </li>
             ))}
@@ -1682,7 +1694,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
                     ))}
                   </div>
                 )}
-                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"}>{item.linkText}</a>}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className={idx === 0 ? "fm-mc-lead-btn store-btn-primary" : "fm-mc-link"} style={idx === 0 ? btnS(settings) : undefined}>{item.linkText}</a>}
               </li>
             ))}
           </ul>
@@ -5269,8 +5281,8 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
             {settings.body && <p className="fm-cl-open-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
             {(settings.ctaText || settings.secondaryCtaText) && (
               <div className="fm-cl-open-btns">
-                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-cl-open-btn"><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
-                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-cl-open-btn2"><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+                {settings.ctaText && <a href={siteHref(settings.ctaUrl)} className="fm-cl-open-btn" style={btnS(settings)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+                {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)} className="fm-cl-open-btn2" style={btnShape(settings)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
               </div>
             )}
           </div>

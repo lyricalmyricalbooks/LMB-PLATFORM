@@ -36,6 +36,7 @@ import {
   commit, duplicateSection, findBlock, getSections, initHistory, insertBlockAfter, insertSection, makeSection, mapBlock, newId, normalizeDesign,
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
   resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
+  isPageTemplateId,
 } from "./studioModel";
 import { resolveSectionSharedBlocks } from "../../features/site/sharedBlocks";
 import { clearOldHides } from "../../features/site/pageParts";
@@ -198,7 +199,7 @@ import "./studio.css";
 import "./settingRows.css";
 import "./settingTopics.css";
 import { productHref } from "../../lib/productHref";
-import { showsPageWords } from "../../features/site/pageWords";
+import { followsPageLook, showsPageWords } from "../../features/site/pageWords";
 
 type LeftTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media";
 /** `expect`: the design the toast's Undo belongs to (filled in once the change lands); see `undoAction`. */
@@ -601,6 +602,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const target: SectionTarget = showGlobal ? { kind: "global", group: globalGroup } : { kind: "template", id: sectionHome(template.id) };
   const sections = getSections(design, target);
   const selected = sections.find((s) => s.id === selectedId) || null;
+  // A page the owner wrote whose words are parts of their own: the look of plain pages never reaches it (quietSettings.ts).
+  const pageOfParts = isPageTemplateId(template.id) && sections.some(showsPageWords) && !sections.some(followsPageLook);
   // Photos and buying (the product page's own part): its pieces belong to the template on screen, an alternate's included.
   const productSurface = isProductSurface(template.id) ? template.id : "productPage";
   const productSurfaceRef = useRef(productSurface); productSurfaceRef.current = productSurface;
@@ -901,7 +904,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const templateNote = region ? null : templateOnlyNote(f.key, design);
     const waiting = region ? null : unmetNeed(f.key, design);
     // Another choice decides this one now (quietSettings.ts): say which, and offer the way back.
-    const quiet = region || waiting ? null : quietSetting(f.key, { ...design, ...(local && design[template.id]) });
+    const quiet = region || waiting ? null : quietSetting(f.key, { ...design, ...(local && design[template.id]), onPageOfParts: pageOfParts });
     // Changed here: one small arrow beside the name puts it back to what it follows.
     const back = region || local ? (own === undefined ? null : { to: local ? "Use the all-pages value" : "Use the larger screen's value", value: undefined })
       : differs ? { to: fromStarter ? `Use ${starter}'s value` : "Reset to default", value: defaultFor(f, starterBase) } : null;

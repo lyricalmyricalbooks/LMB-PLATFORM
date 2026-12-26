@@ -21,7 +21,8 @@ export function StudioSectionStyle({ fields, tab, settings, search, onPatch }: {
 
 /** One look or layout setting of a part. */
 export function SectionStyleRow({ field: f, settings, onPatch }: { field: SectionStyleField & { short?: string }; settings: Record<string, any>; onPatch: (patch: Record<string, any>) => void }) {
-  const value = settings[f.key];
+  // Capitals on buttons was a switch once: a part saved then keeps `true`.
+  const value = f.kind === "select" && settings[f.key] === true ? f.options[1]?.value : settings[f.key];
   const set = value !== undefined && value !== "" && f.kind !== "toggle";
   return <div className="studio-field" data-section-style-key={f.key}>
     <FieldStateContext.Provider value={{ name: f.short, hint: f.hint, undo: set ? { label: `Reset ${f.label}`, tip: "Put it back as it was", run: () => onPatch({ [f.key]: undefined }) } : undefined }}>

@@ -15,7 +15,7 @@ describe("settings another choice decides", () => {
   });
 
   it("stays silent on a website that decides nothing itself", () => {
-    const loud = FIELDS.filter(f => !["logoHeight", "risoGrain", "navLineMode"].includes(f.key) && quietSetting(f.key, {})).map(f => f.key);
+    const loud = FIELDS.filter(f => !["logoHeight", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed"].includes(f.key) && quietSetting(f.key, {})).map(f => f.key);
     expect(loud).toEqual([]);
     expect(quietSetting("logoHeight", { logoUrl: "/logo.png" })).toBeNull();
   });
@@ -34,6 +34,15 @@ describe("settings another choice decides", () => {
       expect(field, way.key).toBeTruthy();
       if (field.kind === "select") expect(field.options.map((o: any) => o.value), way.key).toContain(way.value);
     }
+  });
+
+  it("says when a header placed by hand, a page of parts or a shop without smaller categories decides", () => {
+    expect(quietSetting("navPlacement", { headerLayout: "own" })?.id).toBe("header-own");
+    expect(quietSetting("pageTitleSize", { onPageOfParts: true })?.id).toBe("page-of-parts");
+    expect(quietSetting("pageTitleSize", {})).toBeNull();
+    expect(quietSetting("pageGrid", { onPageOfParts: true })).toBeNull();
+    expect(quietSetting("navFlatSubcategories", { categories: [{ id: "a", name: "Coats" }] })?.id).toBe("no-inner-lists");
+    expect(quietSetting("navFlatSubcategories", { categories: [{ id: "a" }, { id: "b", parentId: "a" }] })).toBeNull();
   });
 
   it("the footer line's thickness waits for the line", () => expect(needFor("footerAccentLineWidth")?.key).toBe("showFooterAccentLine"));
