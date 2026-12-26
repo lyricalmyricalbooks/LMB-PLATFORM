@@ -140,3 +140,10 @@ it("a layout of the same part comes back as the owner had it", () => {
   expect(strip.settings).toMatchObject({ layout: "strip", gap: 0 });
   expect(go(strip, "ImageCollageSection~tiles").settings).toEqual(tiles.settings);
 });
+
+it("two photos side by side are not called one wide photo, and both can be picked", () => {
+  const pair = section("ImageCollageSection", { layout: "joined", gap: 0 }), lead = section("ImageCollageSection", { layout: "joined", photosLayout: "lead" });
+  expect(currentDesignId(pair)).toBe("ImageCollageSection~joined");
+  expect(currentDesignId(lead)).toBe("ImageCollageSection~lead");
+  expect(designsToTry(pair, reg).map(d => d.id)).toContain("ImageCollageSection~lead");
+});

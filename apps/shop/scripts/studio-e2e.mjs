@@ -4850,6 +4850,26 @@ await check("the website check calls no working link and no filled part broken",
   if (/\/collections\/all/.test(await list.innerText())) throw new Error("the page with every product is called missing");
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
+await check("a part's own photos and products come right after its layout", desktop, async page => {
+  await previewReady(page);
+  const open = async name => {
+    if (!await page.locator(".studio-outline").first().isVisible()) await page.getByRole("button", { name: "Parts", exact: true }).first().click();
+    await page.locator(".studio-outline strong").getByText(name, { exact: true }).first().click();
+    await page.locator(".studio-inspector h2").getByText(name, { exact: true }).waitFor({ timeout: 5000 });
+  };
+  const top = async spot => (await page.locator(".studio-inspector-body").locator(spot).first().boundingBox()).y;
+  await open("Photos");
+  if (await top("[data-studio-section-blocks]") > await top("h3:text-is('Colours')")) throw new Error("the photos sit below the colours");
+  if (await page.locator("[data-studio-section-blocks] img.studio-block-photo").count() < 2) throw new Error("the photos have no picture in the list");
+  const now = await page.locator("[data-studio-design-switch] [aria-pressed=true]").innerText();
+  if (!/Large photos that touch/.test(now)) throw new Error(`the layout in use is called "${now}"`);
+  await page.locator("[data-studio-section-blocks] .studio-tree-label").last().click();
+  await page.locator(".studio-photo-field-ways").first().waitFor({ timeout: 5000 });
+  if (await page.locator(".studio-inspector-body").evaluate(el => el.scrollTop)) throw new Error("a photo opens halfway down its settings");
+  await open("Products");
+  if (await top("select, [role=combobox]") > await top("h3:text-is('Colours')")) throw new Error("which products sits below the colours");
+}, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

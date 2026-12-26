@@ -10,18 +10,20 @@ import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 
 /** `coalesce`: changes with the same name are one step to undo (a drag). */
 type Patch = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => void;
-const FIRST = 6;
+const FIRST = 6, FEW = 4;
 
 /** Every way this kind of part can be laid out, drawn in the shop's own colours. The one in use is always among the first. */
-export function LayoutChoice({ designs, current, onPick, look, outcome }: {
+export function LayoutChoice({ designs, current, onPick, look, outcome, few }: {
   designs: { id: string; label: string; type: string; settings: Record<string, any> }[]; current: string; onPick: (id: string) => void; look?: ThumbLook;
   /** What the part becomes with a layout, so each picture shows its own words and photo the way the page will. */
   outcome?: (id: string) => { type: string; settings: Record<string, any> };
+  /** Fewer to start with, so what is in the part shows without scrolling. */
+  few?: boolean;
 }) {
   const [all, setAll] = useState(false);
   if (designs.length < 2) return null;
   const at = Math.max(0, designs.findIndex(d => d.id === current));
-  const first = at < FIRST ? designs.slice(0, FIRST) : [designs[at], ...designs.slice(0, FIRST - 1)];
+  const n = few && designs.length > FEW ? FEW : FIRST, first = at < n ? designs.slice(0, n) : [designs[at], ...designs.slice(0, n - 1)];
   const shown = all ? designs : first;
   return <section className="studio-choice" data-studio-design-switch>
     <h3>Layout</h3>
