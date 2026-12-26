@@ -60,7 +60,7 @@ export function download(name: string, text: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-// The nightly backup's last result, its daily copies and Back up now: one hook, used by Stockroom › Backups (the one
+// The nightly backup's last result, its daily copies and Back up now: one hook, used by Settings › Backups (the one
 // place for backups in the combined admin) and by Settings › General › Backups & export on a shop-only admin.
 export function useNightlyBackup() {
   const [record, setRecord] = useState<BackupRecord | undefined>(undefined);
@@ -244,7 +244,7 @@ export function ExportDownloads({ extra }: { extra?: (run: ExportRun, busy: stri
 }
 export type ExportRun = (kind: string, make: () => Promise<[string, string, string] | null>) => Promise<void>;
 
-// Settings › General › Backups & export on a shop-only admin (the combined admin keeps all of it in Stockroom › Backups).
+// Settings › General › Backups & export on a shop-only admin (the combined admin keeps all of it in Settings › Backups).
 export function BackupsExportCard() {
   const nightly = useNightlyBackup();
   return (

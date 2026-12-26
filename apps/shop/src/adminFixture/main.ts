@@ -2037,7 +2037,7 @@ if (/page=stockroom(\/|%2F)sheets/.test(window.location.search)) {
 }
 
 
-// ── Stockroom › Backups (?page=stockroom/backups): last night's backup worked, five daily copies (Download gives an
+// ── Settings › Backups (?page=stockroom/backups): last night's backup worked, five daily copies (Download gives an
 // empty page), and Back up now finishes in a second. ──
 if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const night = (d: number) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(3, 17, 0, 0); return t; };

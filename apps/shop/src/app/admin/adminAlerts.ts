@@ -31,7 +31,7 @@ const ALERT_ROUTES: Partial<Record<AdminAlert["action"], AlertRoute>> = {
   webhook: { tab: "settings", settingsTab: "payments", subTab: "pay-methods" },                 // Stripe › Webhook health
   payments: { tab: "settings", settingsTab: "payments" },                                       // the test mode switch: Ready to take payments?
   general: { tab: "settings", settingsTab: "data" },                     // Backups & export
-  backups: { tab: "settings", settingsTab: "data" },                     // the combined admin opens Stockroom › Backups instead
+  backups: { tab: "settings", settingsTab: "data" },                     // the combined admin opens Settings › Backups instead
   cardAccount: { tab: "settings", settingsTab: "payments", subTab: "pay-methods" },            // Card payments: Continue with Stripe
   billing: { tab: "settings", settingsTab: "plan" },
   stock: { tab: "catalog" },                                                                   // Products: Running low                                           // Running costs: where it goes, the email-me amount

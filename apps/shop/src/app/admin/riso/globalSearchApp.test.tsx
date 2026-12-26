@@ -52,3 +52,28 @@ describe("admin search across the apps", () => {
   });
 });
 
+
+describe("the search box before anything is typed", () => {
+  const ran: string[] = [];
+  const page = (id: string, label: string) => ({ id, label, run: () => ran.push(id) });
+  const browse = [{ id: "orders", label: "Orders", pages: [page("orders", "Orders"), page("repeats", "Repeat deliveries")] }, { id: "discounts", label: "Marketing", pages: [page("discounts", "Discounts")] }];
+  const everything = () => document.querySelector('nav[aria-label="Everything in your shop"]');
+  const box = () => document.querySelector("input[type='search']") as HTMLInputElement;
+  it("lists everything by menu item, names nothing twice, and opens what is picked", async () => {
+    await mount({ browse });
+    expect(everything()).toBeNull();
+    act(() => box().focus());
+    expect([...everything()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Orders", "Repeat deliveries", "Discounts"]);
+    act(() => everything()!.querySelectorAll("button")[1].click());
+    expect(ran).toEqual(["repeats"]);
+    expect(everything()).toBeNull();
+  });
+  it("closes with Escape and opens again on a click", async () => {
+    await mount({ browse });
+    act(() => box().focus());
+    act(() => { box().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(everything()).toBeNull();
+    act(() => box().click());
+    expect(everything()).not.toBeNull();
+  });
+});
