@@ -53,6 +53,7 @@
 import { createHash } from "node:crypto";
 import { verifySignature } from "../payments/stripeSignature.js";
 import { createShopReferrals } from "./shopReferrals.js";
+import { createShopFavours, refundable } from "./shopFavours.js";
 import { isPlan, planPrice, PLAN, PLAN_APPS, PLAN_IDS, OLD_PLANS } from "./plans.js";
 import { billingCurrencyFor, currencyOf, homeCurrency, moneyWords } from "./currencies.js";
 import { taxWatch as watchTaxLines, WATCH_WINDOW_DAYS } from "./taxWatch.js";
@@ -757,8 +758,15 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell", upcomingBill: hub.upcomingBill,
   });
 
+  // A longer trial, free months and money back, each pressed in the control room (shopFavours.js).
+  const favours = createShopFavours({
+    call, rowFor, sync, logChange, notify, ownPrice, cur, money: moneyText, dateText, refer, BillingError, settings, now,
+    ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell",
+  });
+
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
+    ...favours,
     ensurePrice,
     ensureCustomer,
     ...hub,
@@ -1142,6 +1150,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           taxCents: invoiceTax(invoice),
           paidCents: invoice.amount_paid ?? null,
           remainingCents: invoice.amount_remaining ?? null,
+          // What went back to the card, and what still could (shopFavours.js).
+          backCents: invoice.post_payment_credit_notes_amount ?? 0,
+          canGoBackCents: refundable(invoice),
+          back: invoice.post_payment_credit_notes_amount ? moneyText(invoice.post_payment_credit_notes_amount, invoice.currency ?? cur(row)) : "",
           amount: moneyText(invoice.total ?? invoice.amount_due ?? 0, invoice.currency ?? cur(row)),
           tax: invoiceTax(invoice) ? moneyText(invoiceTax(invoice), invoice.currency ?? cur(row)) : "",
           status: invoice.status,

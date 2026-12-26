@@ -699,3 +699,12 @@ days with both warnings sent, with what it holds and **Delete for good** (a plai
 `services/billing/eraser.js`, asked for through the closing sweep (`deleteNow`). Test shops are never listed.
 
 - `GET /api/control/closed-shops`, `POST /api/control/closed-shops/holds {shopId}`, `POST /api/control/closed-shops/delete {shopId}`
+
+## Round four: running the whole platform (26 December 2026)
+
+What still meant leaving the control room, one round at a time. Why: `docs/decisions/2026-12-26-run-the-platform.md`.
+
+- **A shop's Money tab › Look after its bill** (`billCare.js`, `ui/billCareUi.js`): a longer trial, free months, money back
+  on a paid bill (fold out the bill), keeping a cancelled plan. The money work is `services/billing/shopFavours.js`.
+- **Today › Coming up** (`ahead.js`, `ui/aheadPage.js`, `run.css`): the next three months from what is already kept, plus
+  your own dates. A new kind of thing with a day gets a line in `comingUp` and one in the page's `KINDS`.
