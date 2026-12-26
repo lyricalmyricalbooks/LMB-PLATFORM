@@ -84,8 +84,29 @@ describe("trouble", () => {
   it("finds a product selling for less than it cost, and offers to end the sale that did it", () => {
     const books = [{ id: "mug", ...book("Mug", { isOnSale: true, salePrice: 8 }) }, { id: "fine", ...book("Fine") }];
     const [item] = trouble({ books, orders: [], costs: { mug: 11, fine: 11 } }, at);
-    expect(item).toMatchObject({ title: "Mug sells for less than it cost", why: "It sells for $8 and cost you $11.", prepare: { action: "sale.end", productIds: ["mug"] } });
+    expect(item).toMatchObject({ routine: "below-cost", title: "Mug sells for less than it cost", why: "It sells for $8 and cost you $11.", prepare: { action: "sale.end", productIds: ["mug"] } });
+    expect(trouble({ books: [{ ...books[1], retailPrice: 9 }], orders: [], costs: { fine: 11 } }, at)[0].routine).toBeUndefined();
     expect(trouble({ books: [{ ...books[1], retailPrice: 9 }], orders: [], costs: { fine: 11 } }, at)[0]).toMatchObject({ tab: "catalog" });
     expect(trouble({ books: [{ ...books[0], status: "draft" }], orders: [], costs: { mug: 11 } }, at)).toEqual([]);
+  });
+
+  it("emits broken-links and expired-codes notices with zero writes and no customer madeFor codes", async () => {
+    const db = fakeDb({
+      "books/mug": { title: "Mug", slug: "mug", status: "published", retailPrice: 20, description: "Words." },
+      "helperSearch/missed": {
+        pages: {
+          a: { path: "/old-mug", times: 3, last: ago(1) },
+          old: { path: "/ancient", times: 4, last: ago(40) },
+        },
+      },
+      "discounts/d1": { code: "EXPIRED20", isActive: true, expiryDate: "2026-12-01" },
+      "discounts/d2": { code: "PRIVATE", isActive: true, expiryDate: "2026-12-01", madeFor: "c1", allowedCustomerEmails: "secret@example.com" },
+    });
+    const list = await createShopNotices({ db, now: () => NOW }).list();
+    expect(list.find((i) => i.id === "broken-links")).toMatchObject({ routine: "broken-links", prepare: { action: "redirect.add", items: [{ from: "/old-mug", to: "/books/mug" }] } });
+    expect(list.find((i) => i.id === "expired-codes")).toMatchObject({ routine: "expired-codes", prepare: { action: "discount.disable_expired", discountIds: ["d1"] } });
+    expect(JSON.stringify(list)).not.toMatch(/PRIVATE|secret@example\.com/);
+    // Expired missed entry was NOT pruned during read-only notices()
+    expect(db.docs["helperSearch/missed"].data.pages.old).toBeTruthy();
   });
 });

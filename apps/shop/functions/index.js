@@ -2194,8 +2194,9 @@ async function handleShopActions(req, res) {
   const ownerOnly = () => role !== "owner" && !!res.status(403).json({ error: OWNER_ONLY_MESSAGE, code: "owner_only" });
   try {
     // Who may say yes to what (shopApprovals.js): a plan this person can't approve says so before they try.
+    const { metricsOf, metricsOfJob } = require("./shopApprovals");
     const guard = await shopApprovals.guard(role);
-    const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds) });
+    const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds, plan.steps ? metricsOfJob(plan) : metricsOf(plan)) });
     const openOne = async (request) => {
       const open = await shopActions.open(request);
       return open.finish ? { ...open, finish: marked(open.finish) } : open;
@@ -2203,19 +2204,30 @@ async function handleShopActions(req, res) {
     if (op === "activity" || op === "waiting") {
       const shopActivity = require("./shopActivity").createShopActivity({ db });
       if (op === "waiting") return void res.status(200).json({ waiting: await shopActivity.waiting() });
-      const { activity, more } = await shopActivity.list({ before: req.body.before });
-      return void res.status(200).json({ activity: activity.map(({ kinds, ...item }) => ({ ...item, needsOwner: guard.needsOwner(kinds) })), more });
+      const { activity, more } = await shopActivity.list({ before: req.body.before, filter: req.body.filter, search: req.body.search });
+      const items = activity.map(({ kinds, metrics, ...item }) => ({ ...item, needsOwner: guard.needsOwner(kinds, metrics) }));
+      return void res.status(200).json({ activity: items, items, more });
     }
-    if (op === "approvals") return void res.status(200).json({ approvals: await shopApprovals.list(), owner: role === "owner" });
-    if (op === "approvalSet") return void (ownerOnly() || res.status(200).json({ approvals: await shopApprovals.set(req.body.who) }));
+    if (op === "approvals") {
+      const [approvals, limits] = await Promise.all([shopApprovals.list(), shopApprovals.limits()]);
+      return void res.status(200).json({ approvals, limits, owner: role === "owner" });
+    }
+    if (op === "approvalSet") return void (ownerOnly() || res.status(200).json(await shopApprovals.update(req.body)));
     if (op === "list") return void res.status(200).json({ changes: (await shopActions.list()).map(marked) });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
     if (op === "finishEnd") return void res.status(200).json(await shopActions.finishEnd(req.body, by));
-    if (op === "routines") return void res.status(200).json({ routines: await shopRoutines.list() });
+    if (op === "routines") {
+      const state = await shopRoutines.list();
+      return void res.status(200).json({ routines: state, email: state.email, pausedUntil: state.pausedUntil, lastRun: state.lastRun });
+    }
+    if (op === "routinePreview") return void res.status(200).json(await shopRoutines.preview());
     // Letting the helper act on its own is a standing yes, so it is the owner's.
     if (op === "routineSet" && ownerOnly()) return;
-    if (op === "routineSet") return void res.status(200).json({ routines: await shopRoutines.set(req.body) });
+    if (op === "routineSet") {
+      const state = await shopRoutines.set(req.body);
+      return void res.status(200).json({ routines: state, email: state.email, pausedUntil: state.pausedUntil, lastRun: state.lastRun });
+    }
     if (op === "rules") return void res.status(200).json({ rules: await shopRules.list() });
     if (op === "ruleAdd") return void res.status(200).json({ rules: await shopRules.add(req.body.rules) });
     if (op === "ruleRemove") return void res.status(200).json({ rules: await shopRules.remove(id) });
@@ -2223,6 +2235,7 @@ async function handleShopActions(req, res) {
     if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
     if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
     if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
+    if (op === "jobStepSkip") return void res.status(200).json({ job: await shopJobs.skipStep(id, req.body.index, by) });
     const shut = await helperClosed();
     if (shut) return void res.status(409).json({ error: shut });
     // What the helper notices (shopNotices.js): rules only, so no AI is asked.
@@ -2283,6 +2296,8 @@ async function handleShopActions(req, res) {
     // A yes on a card the owner's own page carries out (admin/helper/finish.ts): written down before, and how it went after.
     if (op === "finishStart") return void res.status(200).json(await shopActions.finishStart(req.body, by, guard.check));
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
+    if (op === "jobStepRetry") return void res.status(200).json(await shopJobs.retryStep(id, req.body.index, by, guard.check));
+    if (op === "jobStepMove") return void res.status(200).json({ job: await shopJobs.rescheduleStep(id, req.body.index, req.body.on) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
     if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });

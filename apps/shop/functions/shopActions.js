@@ -20,8 +20,8 @@
 //
 // `helperChanges` has no rule in firestore.rules: only the server reads or writes it.
 "use strict";
-const { readRules } = require("./shopRules");
-const { kindsOf } = require("./shopApprovals");
+const { createShopRules, readRules, keyOf, MAX_RULES } = require("./shopRules");
+const { kindsOf, metricsOf } = require("./shopApprovals");
 const { hasFor, missing } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { newDetails } = require("./shopDo/productMoves");
@@ -29,7 +29,7 @@ const { sell: sellGiftCard } = require("./shopDo/giftCards");
 const { startingKind } = require("./shared/shopSells");
 const { AI_WORDS_FIELDS, withAiWords } = require("./shared/aiWords");
 const { discountDocument } = require("./shopDo/marketing");
-const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
+const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, idFrom, valueAt, patchFor, lineFor, lineAt, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
 
 const COLLECTION = "helperChanges";
 const DAYS_TO_ANSWER = 7;
@@ -129,7 +129,7 @@ async function planSale(ctx, request, starting) {
   }
   if (!lines.length && leftOut.length) refuse(`You asked me never to put ${leftOut.join(" or ")} on sale.`);
   if (!lines.length && gifts) refuse("Gift cards can't go on sale.");
-  return { lines, leftOut };
+  return { lines, leftOut, ...(starting ? { percentOff: off } : {}) };
 }
 
 /** "Add a $50 gift card" is money a shopper buys, not a thing on a shelf. */
@@ -171,12 +171,41 @@ async function planDiscount(ctx, request) {
   return { lines: [], make: { type: "discount", data: { code, type, value, startDate: start || null, expiryDate: end || null, usageLimit: limit } } };
 }
 
+async function planRuleAdd(ctx, request) {
+  const keep = request.minimum !== undefined && request.minimum !== null && request.minimum !== "" ? request.minimum : request.keep;
+  const input = {
+    kind: text(request.kind, 40),
+    ...(request.productId !== undefined ? { productId: text(request.productId, 128) } : {}),
+    ...(keep !== undefined ? { keep } : {}),
+    ...(request.text !== undefined ? { text: request.text } : {}),
+  };
+  const [checked] = await createShopRules({ db: ctx.db, refuse }).check([input]);
+  const { data } = await ctx.read("helperRules/main");
+  const saved = Array.isArray(data.rules) ? data.rules.filter((r) => r && typeof r.kind === "string") : [];
+  const key = keyOf(checked);
+  const existing = saved.find((r) => keyOf(r) === key);
+  if (existing) {
+    if (same({ ...existing, id: undefined }, checked)) return { lines: [], rule: checked };
+    return {
+      lines: [lineAt("helperRules/main", data, ["rules", `#${existing.id}`], { id: existing.id, ...checked }, { on: "Helper memory", label: "Rule", show: { from: existing.text, to: checked.text } })],
+      rule: checked,
+    };
+  }
+  if (saved.length >= MAX_RULES) refuse(`I can remember ${MAX_RULES} things. Clear one first.`);
+  const id = idFrom("rule", key);
+  return {
+    lines: [lineAt("helperRules/main", data, ["rules", `#${id}`], { id, ...checked }, { on: "Helper memory", label: "Rule", show: { from: "Not remembered", to: checked.text } })],
+    rule: checked,
+  };
+}
+
 const ACTIONS = {
   "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "product")}` },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft product “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off${p.leftOut.length ? `, leaving out ${p.leftOut.join(" and ")}` : ""}` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "product")}` },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
+  "rule.add": { log: "settings", plan: planRuleAdd, summary: (p) => `Remember: ${p.rule.text}` },
   ...shopDo.actions,
 };
 const MAKES = {
@@ -234,7 +263,12 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   /** What a request would do, written nowhere (a job's preview, shopJobs.js). `assume`: lines made before it. */
   async function preview(request = {}, assume = []) {
     const { plan, summary } = await planFor(request, now(), assume);
-    return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: shownMake(plan.make) };
+    return {
+      summary,
+      changes: plan.lines.map(({ guards, ...line }) => line),
+      make: shownMake(plan.make),
+      ...(plan.percentOff ? { percentOff: plan.percentOff } : {}),
+    };
   }
 
   /** Something a person finishes: which page to open and what to fill in there (shopDo `opens`). Writes nothing. */
@@ -258,11 +292,11 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     const plan = await open(request);
     if (!plan.finish) refuse("Finish that one on its own page.");
     if (JSON.stringify(plan.finish.args) !== JSON.stringify(args)) refuse("This has changed since I showed it to you. Ask me again.");
-    check(plan.finish.kinds);
     const at = now().toISOString();
     return db.runTransaction(async (tx) => {
       const ref = records().doc(id);
       if ((await tx.get(ref)).exists) refuse("You already said yes to this one. Look under Activity to see how it went.");
+      await check(plan.finish.kinds, metricsOf(plan), tx);
       tx.set(ref, {
         action: request.action, finish: true, summary: plan.title, status: "started", by, asked: text(asked, 600), lines: [],
         make: { type: "finish", data: { title: plan.title }, rows: plan.rows || [] }, createdAt: at, expiresAt: at, appliedAt: at, appliedBy: by,
@@ -295,6 +329,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     const { plan, summary } = await planFor(request, at);
     const record = {
       action: request.action, summary, status: "proposed", by, ...origin, ...(routine ? { routine } : {}),
+      ...(plan.percentOff ? { percentOff: plan.percentOff } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -402,14 +437,14 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { ...record, lines, summary: action.summary({ lines }) };
   }
 
-  /** `check(kinds)` refuses a yes this person may not give (shopApprovals.js). */
+  /** `check(kinds, metrics, tx)` refuses a yes this person may not give (shopApprovals.js). */
   async function apply(id, by = "", check = () => {}, picks = undefined) {
     return db.runTransaction(async (tx) => {
       const { ref, record: shown } = await readRecord(tx, id);
       if (shown.status === "done" || shown.status === "partly") return view(id, shown);
       if (shown.status !== "proposed") refuse("That change was already answered.");
-      check(kindsOf(shown));
       const record = picked(shown, picks);
+      await check(kindsOf(record), metricsOf(record), tx);
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "", made = null;

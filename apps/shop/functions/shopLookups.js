@@ -8,8 +8,9 @@
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { moneyKept, visitName } = require("./shared/bookingTimes");
+const { LINK_PLACES, LINK_RESULT_DAYS, isLinkCardId } = require("./shared/linkPage");
 
-const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings", "results", "orders"];
+const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings", "results", "orders", "link_page"];
 const GROUPS = ["none", "product", "day", "week", "month", "weekday", "code", "country"];
 const MAX_READ = 3000;
 const MAX_ROWS = 25;
@@ -27,6 +28,7 @@ const LOOK_RULES = `Looking things up: when a question needs figures that aren't
 - "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before; and what new words on Google brought. For "did it work?". No dates needed.
 - "past_bookings": visits between from and to, money kept, no-shows and cancellations, by service and by team member.
 - "orders": one order or the ones still to send, never who ordered (to show one whole order, use order.show). find is an order's number ("LM-1042", or its last digits), "waiting" (paid and not sent yet, longest first, with everything to pack added up), "refunded" or "latest". from and to are only needed with "refunded" and "latest".
+- "link_page": visits, taps by card and where visitors came from for the link page (/links). Optional from and to (defaults to the last 28 days).
 Don't look up what is already given (products, prices, stock, the last 7, 30 and 90 days, coming bookings). Never add, subtract or compare figures yourself: ask for the look-up that does it. A month still under way is only counted up to today, so say so when you compare it.`;
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -277,14 +279,50 @@ function createShopLookups({ db, now = () => new Date() }) {
       }
       return { label: `past bookings, ${period(span.from, span.to)}`, result: { ...span, ...total, byService: service, byTeamMember: team, ...cutNote(cut) } };
     },
+
+    async link_page({ from, to, days }) {
+      let span;
+      if (from || to) {
+        span = dates(from, to);
+      } else {
+        const n = days ? Number(days) : LINK_RESULT_DAYS;
+        if (!Number.isInteger(n) || n < 1 || n > 90) cant("Give days as a whole number from 1 to 90.");
+        span = { from: addDays(today(), -(n - 1)), to: today() };
+      }
+      const snap = await db.collection("linkPageStats").where("day", ">=", span.from).limit(400).get();
+      let visits = 0, taps = 0;
+      const tapsByCard = {}, places = {};
+      for (const doc of snap.docs) {
+        const row = doc.data() || {};
+        const d = String(row.day || doc.id);
+        if (d < span.from || d > span.to) continue;
+        visits += Math.max(0, Math.round(Number(row.visits) || 0));
+        taps += Math.max(0, Math.round(Number(row.taps) || 0));
+        for (const [cardId, count] of Object.entries(row.cards || {})) {
+          if (!isLinkCardId(cardId)) continue;
+          const v = Math.max(0, Math.round(Number(count) || 0));
+          if (v > 0) tapsByCard[cardId] = (tapsByCard[cardId] || 0) + v;
+        }
+        for (const [place, count] of Object.entries(row.places || {})) {
+          if (!Object.hasOwn(LINK_PLACES, place)) continue;
+          const v = Math.max(0, Math.round(Number(count) || 0));
+          if (v > 0) places[place] = (places[place] || 0) + v;
+        }
+      }
+      return {
+        label: `link page, ${period(span.from, span.to)}`,
+        result: { ...span, visits, taps, tapsByCard, places },
+      };
+    },
   };
 
   /** One look-up. What can't be looked up comes back as words the AI can act on, never as an error. */
   async function run(look = {}) {
-    const kind = KINDS.includes(look?.what) ? look.what : "";
+    const wanted = look?.what || look?.kind;
+    const kind = KINDS.includes(wanted) ? wanted : "";
     if (!kind) return { label: "", result: { problem: "There's no such look-up." } };
     const field = (name) => String(look[name] ?? "").trim().slice(0, 128);
-    const args = Object.fromEntries(["from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].map((name) => [name, field(name)]));
+    const args = Object.fromEntries(["from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find", "days"].map((name) => [name, field(name)]));
     try { return await LOOKS[kind](args); }
     catch (error) {
       if (error instanceof CantLook) return { label: "", result: { problem: error.message } };

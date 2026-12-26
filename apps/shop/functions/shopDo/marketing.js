@@ -6,7 +6,7 @@ const { check } = require("../shared/edge");
 const { shopDate } = require("../shared/preorder");
 const { referralProgram, FRIEND_REWARDS, SHARER_REWARD_CENTS } = require("../shared/referrals");
 const { serviceChange } = require("./bookings");
-const { refuse, text, same, given, listed, plural, money, count, day, period, yes, several, dayWords, lineAt, whenAt, whenWords } = require("./common");
+const { refuse, text, isId, same, given, listed, plural, money, count, day, period, yes, several, dayWords, lineAt, whenAt, whenWords } = require("./common");
 
 /** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
 function discountDocument(data, at) {
@@ -191,6 +191,26 @@ async function facts(ctx) {
   return offers.length ? { "automatic offers running": offers } : {};
 }
 
+async function disableExpired(ctx, request) {
+  const ids = [...new Set((Array.isArray(request.discountIds) ? request.discountIds : []).map((id) => text(id, 128)).filter(Boolean))];
+  if (!ids.length || ids.length > 50) refuse("Choose between 1 and 50 discount codes.");
+  const today = shopDate(ctx.now);
+  const at = ctx.now.getTime();
+  const lines = [];
+  for (const id of ids) {
+    if (!isId(id)) refuse("One of those discount codes isn't valid.");
+    const path = `discounts/${id}`;
+    const { exists, data } = await ctx.read(path);
+    if (!exists || data.isActive === false || data.madeFor) continue;
+    const raw = String(data.expiryDate || "").trim();
+    const day = raw.slice(0, 10);
+    const isPast = /^\d{4}-\d{2}-\d{2}$/.test(day) && (day < today || (raw.length > 10 && Date.parse(raw) < at));
+    if (!isPast) continue;
+    lines.push(lineAt(path, data, ["isActive"], false, { on: nameOf(data), label: "Working", show: { from: "Yes", to: "Stopped" } }));
+  }
+  return { lines };
+}
+
 module.exports = {
   actions: {
     "offer.create": { kind: "code", log: "campaigns", ai: "(not for members of a membership: that is membership.change; not a pack of visits to a service: that is booking.service_change) title (what shoppers see) or code (what they type), type (percentage, fixed, free_shipping or buy_get), value? (percent or amount), buy? and get? (how many, for buy_get), spend? (smallest order), items? (fewest items), most? (the most taken off), once? (yes: once per customer), uses?, products? (ids) or tags?, from?, to?: an automatic discount with no code to type, or a code that needs more than a percent or an amount off everything. For a plain code use \"code\" instead", plan: offer, summary: (p) => (!p.make ? `Change the service “${p.name}”` : p.code ? `Make the code ${p.code}` : `Start the offer “${p.title}”`) },
@@ -198,6 +218,7 @@ module.exports = {
     "bringback.set": { kind: "setting", ai: "email (hello: after a first order; missed: after a long while without one), on? (yes or no), after? (days: 1, 2 or 7 for hello; 60, 90 or 180 for missed): the emails that bring customers back", plan: bringBack, summary: (p) => `Change the email “${p.name}”` },
     "marketing.switch": { kind: "setting", ai: "what (review_photos: shoppers may add photos to reviews; ai_tools: AI tools like ChatGPT may read the shop), on (yes or no)", plan: marketingSwitch, summary: (p) => `Turn ${p.on ? "on" : "off"}: ${p.label}` },
     "discount.change": { kind: "code", log: "campaigns", ai: "discount (the code or the offer's name), working? (\"no\" stops it, \"yes\" starts it again), to? (new last day, or \"none\"), uses? (or \"none\"): stop or change a code or an automatic offer that is there", plan: change, summary: (p) => `Change the discount ${p.name}` },
+    "discount.disable_expired": { kind: "code", log: "campaigns", plan: disableExpired, summary: (p) => `Turn off ${plural(p.lines.length, "expired discount code")}` },
   },
   opens: { 
     "social.draft": { kind: "send", ai: "product (one id), words (the whole post, written by you), where? (instagram, facebook, pinterest, tiktok; left out: everywhere connected), day? and time? (24-hour) to post it later: write a social post, to post now or on a day", plan: postOpen },

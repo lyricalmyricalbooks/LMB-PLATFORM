@@ -2,7 +2,9 @@ import { fromChat, toChat } from "./models.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { createHelper, runHelper, TRIAL_LIMIT_CENTS } from "./index.js";
+import { fakeFirestore } from "../../clients/fake-firestore.js";
+import { firestoreClient } from "../../clients/firestore.js";
+import { createHelper, firestoreHelperStore, runHelper, TRIAL_LIMIT_CENTS } from "./index.js";
 import { readHelperConfig } from "./config.js";
 import { cleanRequest } from "./request.js";
 import { proven } from "./scores.js";
@@ -33,12 +35,12 @@ function memoryStore() {
   };
 }
 
-function setup({ billing = {}, offered = null, paused = null, ask, ceiling, testShop = false, scores, now = () => new Date("2026-12-10T12:00:00Z") } = {}) {
+function setup({ env = {}, store: customStore = null, billing = {}, offered = null, paused = null, ask, ceiling, testShop = false, scores, now = () => new Date("2026-12-10T12:00:00Z") } = {}) {
   const row = { shopId: "moth", testShop, serviceKeyHash: createHash("sha256").update(KEY).digest("hex"), billing: { currency: "USD", ...billing } };
-  const store = memoryStore();
+  const store = customStore ?? memoryStore();
   const warned = [], asked = [];
   const helper = createHelper({
-    env: {},
+    env,
     registry: { getShop: async (id) => (id === "moth" ? row : null) },
     store,
     ask: ask ?? (async (model, body) => { asked.push({ model, body }); return reply(); }),
@@ -340,3 +342,191 @@ test("the control room's own questions count in everyone's month and never on a 
   assert.deepEqual(await down.helper.askForRoom(request), { ok: false, code: "busy" });
   assert.deepEqual(down.store.months.get("all_2026-12").holds, []);
 });
+
+test("health reports per-model calls, latency, cost and repeated-text savings from fake clocks", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const { call, helper } = setup({
+    testShop: true,
+    now: () => new Date(clock),
+    ask: async (model) => {
+      if (model === DEEPSEEK) {
+        clock += 350;
+        return fromChat({
+          choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 6000, completion_tokens: 200, total_tokens: 6200, prompt_tokens_details: { cached_tokens: 4000 } },
+        });
+      }
+      clock += 500;
+      return {
+        ...reply(),
+        usageMetadata: { promptTokenCount: 6000, cachedContentTokenCount: 4000, candidatesTokenCount: 200 },
+      };
+    },
+  });
+  assert.equal((await call("helper.ask", { request })).ok, true);
+  assert.equal((await call("helper.ask", { request, second: true })).ok, true);
+  const h = await helper.health();
+  assert.equal(h.savedMicros, 1980);
+  assert.deepEqual(h.byModel, {
+    [DEEPSEEK]: { calls: 1, failed: 0, micros: 960, savedMicros: 1080, totalMs: 350 },
+    [GEMINI]: { calls: 1, failed: 0, micros: 900, savedMicros: 900, totalMs: 500 },
+  });
+  assert.deepEqual(h.circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 0 });
+  // Returned byModel is a fresh copy (mutating it cannot corrupt stored telemetry).
+  h.byModel[DEEPSEEK].calls = 999;
+  assert.equal((await helper.health()).byModel[DEEPSEEK].calls, 1);
+});
+
+test("cached savings clamp to prompt tokens, ignore negatives, and stay zero on hand-typed prices", async () => {
+  const run = async (env, cached) => {
+    const { call, helper } = setup({
+      env,
+      testShop: true,
+      ask: async () => fromChat({
+        choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 6000, completion_tokens: 200, total_tokens: 6200, prompt_tokens_details: { cached_tokens: cached } },
+      }),
+    });
+    assert.equal((await call("helper.ask", { request })).ok, true);
+    return (await helper.health()).savedMicros;
+  };
+  // Clamped to 6,000 * (0.3 - 0.03) = 1,620
+  assert.equal(await run({}, 9000), 1620);
+  assert.equal(await run({}, -50), 0);
+  assert.equal(await run({ HELPER_IN_MICROS_USD: "0.5" }, 4000), 0);
+});
+
+test("health exposes live circuit breaker transitions through failures, rest window, and recovery", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  let primaryDown = true;
+  const { call, helper } = setup({
+    testShop: true,
+    now: () => new Date(clock),
+    ask: async (model) => {
+      if (model === DEEPSEEK) {
+        if (primaryDown) throw new Error("down");
+        clock += 200;
+        return reply();
+      }
+      clock += 400;
+      return reply();
+    },
+  });
+  assert.deepEqual((await helper.health()).circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 0 });
+
+  await call("helper.ask", { request });
+  assert.deepEqual((await helper.health()).circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 1 });
+
+  await call("helper.ask", { request });
+  assert.deepEqual((await helper.health()).circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 2 });
+
+  // Third consecutive failure trips the circuit breaker for 2 minutes.
+  await call("helper.ask", { request });
+  const trippedAt = clock;
+  const h3 = await helper.health();
+  assert.deepEqual(h3.circuit, {
+    model: DEEPSEEK,
+    resting: true,
+    restUntil: new Date(trippedAt - 400 + 2 * 60_000).toISOString(),
+    failsInARow: 0,
+  });
+  assert.deepEqual(h3.byModel[DEEPSEEK], { calls: 0, failed: 3, micros: 0, savedMicros: 0, totalMs: 0 });
+  assert.deepEqual(h3.byModel[GEMINI], { calls: 3, failed: 0, micros: 3000, savedMicros: 0, totalMs: 1200 });
+
+  // While resting, primary is skipped so its failed count stays at 3.
+  await call("helper.ask", { request });
+  const h4 = await helper.health();
+  assert.equal(h4.byModel[DEEPSEEK].failed, 3);
+  assert.equal(h4.byModel[GEMINI].calls, 4);
+  assert.equal(h4.circuit.resting, true);
+
+  // Advance past the 2-minute rest window: circuit reports not resting and tries primary again.
+  clock += 2 * 60_000;
+  assert.deepEqual((await helper.health()).circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 0 });
+
+  // One failure followed by a primary success resets failsInARow back to 0.
+  await call("helper.ask", { request });
+  assert.equal((await helper.health()).circuit.failsInARow, 1);
+  primaryDown = false;
+  assert.equal((await call("helper.ask", { request })).model, DEEPSEEK);
+  const recovered = await helper.health();
+  assert.deepEqual(recovered.circuit, { model: DEEPSEEK, resting: false, restUntil: null, failsInARow: 0 });
+  assert.deepEqual(recovered.byModel[DEEPSEEK], { calls: 1, failed: 4, micros: 900, savedMicros: 0, totalMs: 200 });
+});
+
+test("askForRoom accumulates per-model telemetry and savedMicros without creating shop usage", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const { helper } = setup({
+    now: () => new Date(clock),
+    ask: async () => {
+      clock += 275;
+      return fromChat({
+        choices: [{ message: { content: "room answer" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 2000, completion_tokens: 100, total_tokens: 2100, prompt_tokens_details: { cached_tokens: 1000 } },
+      });
+    },
+  });
+  assert.deepEqual(await helper.askForRoom(request), { ok: true, text: "room answer" });
+  const h = await helper.health();
+  assert.equal(h.calls, 1);
+  assert.equal(h.savedMicros, 270);
+  assert.deepEqual(h.byModel[DEEPSEEK], { calls: 1, failed: 0, micros: 450, savedMicros: 270, totalMs: 275 });
+  assert.deepEqual(await helper.monthUse("2026-12"), {});
+});
+
+test("retried settlement never double-counts byModel or savedMicros", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const made = setup({
+    testShop: true,
+    now: () => new Date(clock),
+    ask: async () => {
+      clock += 180;
+      return fromChat({
+        choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 2000, completion_tokens: 100, total_tokens: 2100, prompt_tokens_details: { cached_tokens: 1000 } },
+      });
+    },
+  });
+  const write = made.store.update;
+  let writes = 0;
+  made.store.update = async (...args) => {
+    const result = await write(...args);
+    writes += 1;
+    if (writes === 2) throw new Error("lost settlement ack");
+    return result;
+  };
+  assert.equal((await made.call("helper.ask", { request })).ok, true);
+  assert.equal(writes, 3);
+  const h = await made.helper.health();
+  assert.equal(h.savedMicros, 270);
+  assert.deepEqual(h.byModel[DEEPSEEK], { calls: 1, failed: 0, micros: 450, savedMicros: 270, totalMs: 180 });
+});
+
+test("firestoreHelperStore persists slash/dot byModel keys and savedMicros through Firestore transactions", async () => {
+  const fs = fakeFirestore();
+  const store = firestoreHelperStore(firestoreClient({ fetch: fs.fetch, token: async () => "test-token", projectId: "lmb-platform-prod" }));
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const { call, helper } = setup({
+    store,
+    testShop: true,
+    now: () => new Date(clock),
+    ask: async (model) => {
+      clock += model === DEEPSEEK ? 310 : 420;
+      return model === DEEPSEEK
+        ? fromChat({
+          choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 6000, completion_tokens: 200, total_tokens: 6200, prompt_tokens_details: { cached_tokens: 4000 } },
+        })
+        : { ...reply(), usageMetadata: { promptTokenCount: 6000, cachedContentTokenCount: 4000, candidatesTokenCount: 200 } };
+    },
+  });
+  assert.equal((await call("helper.ask", { request })).ok, true);
+  assert.equal((await call("helper.ask", { request, second: true })).ok, true);
+  const h = await helper.health("2026-12");
+  assert.equal(h.savedMicros, 1980);
+  assert.deepEqual(h.byModel, {
+    [DEEPSEEK]: { calls: 1, failed: 0, micros: 960, savedMicros: 1080, totalMs: 310 },
+    [GEMINI]: { calls: 1, failed: 0, micros: 900, savedMicros: 900, totalMs: 420 },
+  });
+});
+

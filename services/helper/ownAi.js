@@ -122,8 +122,197 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
+  {
+    name: "shop_notices", title: "Shop notices",
+    description: "Current alerts and items needing the owner's attention (low stock, ending sales, waiting items), with no customer details.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "shop_rules_and_goals", title: "Shop rules and goals",
+    description: "The owner's saved rules (never on sale, keep stock, notes), active shop goals, and daily routine settings.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "list_pending", title: "List pending proposals and plans",
+    description: "Prepared changes and multi-step plans in the shop's Helper. Defaults to items waiting for the owner's yes.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        status: { type: "string", enum: ["waiting", "done", "all"], description: "Which items to list (defaults to waiting)." },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "How many items to return (defaults to 20, max 50)." },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "prepare_job", title: "Prepare a multi-step plan",
+    description: "Prepares a multi-step plan (1 to 10 changes, optionally scheduled on YYYY-MM-DD dates, with an optional goal) for the owner. Nothing happens until the owner says yes in the shop's Helper under Activity. Always tell the owner that.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["title", "steps"],
+      properties: {
+        title: { type: "string", description: "Short plain-word title for the plan." },
+        steps: {
+          type: "array", maxItems: 10,
+          description: "1 to 10 changes, each with an action, optional YYYY-MM-DD date (on), and details.",
+          items: {
+            type: "object", additionalProperties: false, required: ["action"],
+            properties: {
+              on: DATE,
+              action: { type: "string", description: "An action from prepare_change or look_up can_do." },
+              details: { type: "object", description: "Details for this step by name." },
+            },
+          },
+        },
+        goal: {
+          type: "object", additionalProperties: false,
+          description: "Optional goal this plan works toward.",
+          properties: {
+            measure: { type: "string", enum: ["clear_stock", "sell", "earn", "orders"] },
+            target: { type: "number" },
+            by: DATE,
+            productIds: IDS,
+          },
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "prepare_remember", title: "Prepare a rule to remember",
+    description: "Prepares one rule for the shop's Helper to remember (never_sale, keep_stock, or note). Nothing is saved until the owner says yes in the shop's Helper under Activity. Always tell the owner that.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["kind"],
+      properties: {
+        kind: { type: "string", enum: ["never_sale", "keep_stock", "note"], description: "What kind of rule to prepare." },
+        productId: { type: "string", description: "Product id from find_products (required for never_sale and keep_stock)." },
+        minimum: { type: "integer", minimum: 1, maximum: 10000, description: "Minimum stock to keep on hand (required for keep_stock)." },
+        text: { type: "string", description: "Short plain-word note to remember (required for note, up to 200 characters)." },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
 ];
-const INSTRUCTIONS = "This is the owner's own online shop. Look things up with shop_overview, find_products and look_up, and prepare changes with prepare_change. A prepared change waits in the shop's Helper for the owner's yes: say so, and never say it is done. "
+
+const RESOURCES = [
+  {
+    uri: "shop://overview",
+    name: "Shop overview",
+    description: "Shop name, product counts, paid orders and revenue for the last 7, 30 and 90 days, and orders waiting to be sent.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "shop://notices",
+    name: "Shop notices",
+    description: "Current shop alerts and items needing attention, with no customer details.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "shop://rules-and-goals",
+    name: "Shop rules and goals",
+    description: "The owner's saved rules, active goals, and routine settings.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "shop://pending",
+    name: "Pending proposals and plans",
+    description: "Prepared changes and multi-step plans waiting for the owner's yes.",
+    mimeType: "application/json",
+  },
+];
+
+const PROMPTS = [
+  {
+    name: "weekly_review",
+    title: "Weekly shop review",
+    description: "Review this week's sales, notices, goals, and waiting proposals, then prepare helpful next steps for the owner.",
+    arguments: [
+      { name: "focus", description: "Optional area to focus on (for example: stock, sales, or goals).", required: false },
+    ],
+  },
+  {
+    name: "slow_stock_plan",
+    title: "Slow stock plan",
+    description: "Find slow-moving stocked products, check owner rules, and prepare a multi-step clearance plan.",
+    arguments: [
+      { name: "days", description: "Optional lookback window in days (for example: 30 or 90).", required: false },
+    ],
+  },
+  {
+    name: "seo_checkup",
+    title: "Search visibility checkup",
+    description: "Check published products for missing search titles or descriptions and prepare clean updates.",
+    arguments: [
+      { name: "search", description: "Optional product name filter to narrow the checkup.", required: false },
+    ],
+  },
+];
+
+const PROMPT_BUILDERS = {
+  weekly_review(args = {}) {
+    const focus = text(args.focus, 120);
+    return {
+      description: PROMPTS[0].description,
+      messages: [{
+        role: "user",
+        content: {
+          type: "text",
+          text: [
+            "Run a calm weekly shop review for the owner in plain words.",
+            focus ? `Pay special attention to: ${focus}.` : "",
+            "1. Call shop_overview, shop_notices, shop_rules_and_goals, and list_pending.",
+            "2. Call look_up with what \"sales\" for the last 7 days compared with the 7 days before that.",
+            "3. Summarize sales, active notices, goal progress, and anything waiting for approval.",
+            "4. Suggest clear next steps and offer to prepare them using prepare_change, prepare_job, or prepare_remember.",
+            "Never invent prices or dates, and always remind the owner that prepared items wait for their yes in the shop's Helper under Activity.",
+          ].filter(Boolean).join(" "),
+        },
+      }],
+    };
+  },
+  slow_stock_plan(args = {}) {
+    const rawDays = String(args.days ?? "").trim();
+    const days = /^[0-9]{1,3}$/.test(rawDays) ? Math.min(365, Math.max(7, Number(rawDays))) : 90;
+    return {
+      description: PROMPTS[1].description,
+      messages: [{
+        role: "user",
+        content: {
+          type: "text",
+          text: [
+            `Find slow-moving stocked products over the last ${days} days and help the owner plan how to move them.`,
+            "1. Call find_products sorted by best_selling and lowest_stock, and call shop_rules_and_goals so you respect every never_sale and keep_stock rule.",
+            `2. Call look_up with what "margins" and what "sales" for the last ${days} days.`,
+            "3. Highlight stocked items that have sold slowly while leaving protected items untouched.",
+            "4. Propose a clear multi-step clearance plan with prepare_job (or a single change with prepare_change) only after confirming any discount amounts or dates with the owner, and remind them it waits for their yes in the shop's Helper under Activity.",
+          ].join(" "),
+        },
+      }],
+    };
+  },
+  seo_checkup(args = {}) {
+    const search = text(args.search, 100);
+    return {
+      description: PROMPTS[2].description,
+      messages: [{
+        role: "user",
+        content: {
+          type: "text",
+          text: [
+            "Check published products for missing or weak search titles and descriptions.",
+            search ? `Start by calling find_products with search "${search}" (paging with after if needed).` : "Start by calling find_products (paging with after if needed).",
+            "Also call shop_rules_and_goals to respect any saved owner notes on voice or style.",
+            "List published products missing googleTitle, googleWords, or a clear description, draft concise search titles (under 60 characters) and descriptions (under 155 characters), and prepare a product.update with prepare_change setting metaTitle and metaDescription so the owner can review and say yes in the shop's Helper under Activity.",
+          ].join(" "),
+        },
+      }],
+    };
+  },
+};
+
+const INSTRUCTIONS = "This is the owner's own online shop. Look things up with shop_overview, find_products, look_up, shop_notices, shop_rules_and_goals, and list_pending (or read the shop:// resources and use the built-in prompts). "
+  + "Prepare changes with prepare_change, multi-step plans with prepare_job, and saved rules with prepare_remember. Every prepared change, plan, or rule waits in the shop's Helper under Activity for the owner's yes: always say so, and never say it is done. "
   + "You can't see who customers are or read messages, and you can't refund, charge, delete, publish, email anyone or change payment, tax, team or sign-in settings: those are done by hand in the shop.";
 
 const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
@@ -158,6 +347,22 @@ export function firestoreOwnAi(firestore) {
   return {
     get: (id) => firestore.get(`ownAiLinks/${id}`),
     put: (id, link) => firestore.set(`ownAiLinks/${id}`, link),
+    /** Updates only lastUsedAt so daily touches cannot overwrite concurrent usage counters. */
+    touch: (id, at) => firestore.set(`ownAiLinks/${id}`, { lastUsedAt: at }, { fields: ["lastUsedAt"] }),
+    /** Atomically increments per-link usage counters without resurrecting a revoked link. */
+    recordUse: (id, { at, tool = null, isError = false }) => firestore.transaction(async (tx) => {
+      const link = await tx.get(`ownAiLinks/${id}`);
+      if (!link || link.status !== "active") return null;
+      const next = {
+        ...link,
+        lastUsedAt: at,
+        callCount: (Number(link.callCount) || 0) + 1,
+        errorCount: (Number(link.errorCount) || 0) + (isError ? 1 : 0),
+        ...(tool ? { lastTool: tool } : {}),
+      };
+      tx.set(`ownAiLinks/${id}`, next);
+      return next;
+    }),
     byKey: async (hash) => (await rows([["keyHash", "==", hash]], 1))[0] ?? null,
     byShop: (shopId) => rows([["shopId", "==", shopId], ["status", "==", "active"]], 100),
     putCode: (hash, code) => firestore.set(`ownAiCodes/${hash}`, code),
@@ -237,11 +442,37 @@ export function createOwnAi({
     const proven = proof.length === code.challenge.length && timingSafeEqual(Buffer.from(proof), Buffer.from(code.challenge));
     if (!proven || code.expiresAt < at() || form.redirect_uri !== code.returnAddress) return wrong;
     const key = `cai_${newId(32)}`;
-    await store.put(code.linkId, { id: code.linkId, shopId: code.shopId, app: code.app, name: code.name, by: code.by, keyHash: hashOf(key), createdAt: at(), lastUsedAt: at(), status: "active" });
+    await store.put(code.linkId, {
+      id: code.linkId, shopId: code.shopId, app: code.app, name: code.name, by: code.by,
+      keyHash: hashOf(key), createdAt: at(), lastUsedAt: at(),
+      callCount: 0, errorCount: 0, lastTool: null, status: "active",
+    });
     return { status: 200, headers: { Pragma: "no-cache" }, body: { access_token: key, token_type: "Bearer", scope: "shop" } };
   }
 
   const end = (link, by) => store.put(link.id, { ...link, status: "removed", keyHash: null, removedAt: at(), removedBy: by });
+
+  /** Best-effort per-link usage counter increment (never resurrects a revoked link, never breaks MCP responses). */
+  async function recordUse(link, { tool = null, isError = false } = {}) {
+    const when = at();
+    try {
+      if (typeof store.recordUse === "function") {
+        await store.recordUse(link.id, { at: when, tool, isError });
+        return;
+      }
+      const fresh = await store.get(link.id);
+      if (!fresh || fresh.status !== "active") return;
+      await store.put(link.id, {
+        ...fresh,
+        lastUsedAt: when,
+        callCount: (Number(fresh.callCount) || 0) + 1,
+        errorCount: (Number(fresh.errorCount) || 0) + (isError ? 1 : 0),
+        ...(tool ? { lastTool: tool } : {}),
+      });
+    } catch (error) {
+      console.error(`ownAi: telemetry update failed for ${link.id}: ${error?.message ?? error}`);
+    }
+  }
 
   /** The live link behind a key, or null. */
   async function linkOf(request) {
@@ -251,7 +482,10 @@ export function createOwnAi({
     if (stale(link)) { await end(link, "Colophon: not used for a while"); return null; }
     if ((await roleIn({ email: link.by }, link.shopId)) !== "owner") { await end(link, "Colophon: its owner left the shop"); return null; }
     // Once a day is enough to know it is in use.
-    if (link.lastUsedAt.slice(0, 10) !== at().slice(0, 10)) await store.put(link.id, { ...link, lastUsedAt: at() });
+    if (String(link.lastUsedAt ?? "").slice(0, 10) !== at().slice(0, 10)) {
+      if (typeof store.touch === "function") await store.touch(link.id, at());
+      else await store.put(link.id, { ...link, lastUsedAt: at() });
+    }
     return link;
   }
 
@@ -312,6 +546,114 @@ export function createOwnAi({
       if (found === undefined) throw new SignupError(400, "The shop is taking long to answer. Try again in a minute.");
       return found;
     },
+    async shop_notices(link) {
+      const found = await askShop(link, "helper.notices", {});
+      if (found === undefined) throw new SignupError(400, "The shop is taking long to answer. Try again in a minute.");
+      return found;
+    },
+    async shop_rules_and_goals(link) {
+      const found = await askShop(link, "helper.context", {});
+      if (found === undefined) throw new SignupError(400, "The shop is taking long to answer. Try again in a minute.");
+      return found;
+    },
+    async list_pending(link, args = {}) {
+      const status = args.status === undefined ? "waiting" : args.status;
+      if (!["waiting", "done", "all"].includes(status)) throw new SignupError(400, "status must be waiting, done, or all.");
+      const limit = args.limit === undefined ? 20 : args.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new SignupError(400, "limit must be a whole number from 1 to 50.");
+      }
+      const found = await askShop(link, "helper.pending", { status, limit });
+      if (found === undefined) throw new SignupError(400, "The shop is taking long to answer. Try again in a minute.");
+      return found;
+    },
+    async prepare_job(link, args = {}) {
+      const title = text(args.title, 120);
+      if (!title) throw new SignupError(400, "Give the plan a short title.");
+      if (!Array.isArray(args.steps)) throw new SignupError(400, "Give a list of steps.");
+      if (args.steps.length > 10) throw new SignupError(400, "A plan can have at most 10 steps.");
+      if (args.steps.length === 0 && !args.goal) throw new SignupError(400, "Add at least one step or a goal.");
+      const validIsoDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+      const cleanSteps = args.steps.map((step) => {
+        if (!step || typeof step !== "object" || Array.isArray(step)) throw new SignupError(400, "Each step must be an object.");
+        const action = text(step.action, 80);
+        if (!action) throw new SignupError(400, "Each step needs an action.");
+        const out = { action };
+        if (step.on !== undefined && step.on !== null && String(step.on).trim() !== "") {
+          const on = text(step.on, 10);
+          if (!validIsoDay(on)) throw new SignupError(400, "Use YYYY-MM-DD dates for step schedules.");
+          out.on = on;
+        }
+        if (step.details !== undefined) {
+          if (!step.details || typeof step.details !== "object" || Array.isArray(step.details)) {
+            throw new SignupError(400, "Step details must be an object.");
+          }
+          out.details = step.details;
+        }
+        return out;
+      });
+      let cleanGoal = null;
+      if (args.goal !== undefined) {
+        if (!args.goal || typeof args.goal !== "object" || Array.isArray(args.goal)) throw new SignupError(400, "Goal must be an object.");
+        const g = args.goal;
+        cleanGoal = {};
+        if (g.measure !== undefined) {
+          const measure = text(g.measure, 40);
+          if (!["clear_stock", "sell", "earn", "orders"].includes(measure)) throw new SignupError(400, "Unknown goal measure.");
+          cleanGoal.measure = measure;
+        }
+        if (g.target !== undefined) {
+          if (typeof g.target !== "number" || !Number.isFinite(g.target) || g.target <= 0) throw new SignupError(400, "Goal target must be a positive number.");
+          cleanGoal.target = g.target;
+        }
+        if (g.by !== undefined && g.by !== null && String(g.by).trim() !== "") {
+          const by = text(g.by, 10);
+          if (!validIsoDay(by)) throw new SignupError(400, "Use a YYYY-MM-DD date for the goal deadline.");
+          cleanGoal.by = by;
+        }
+        if (g.productIds !== undefined) {
+          if (!Array.isArray(g.productIds)) throw new SignupError(400, "Goal productIds must be a list.");
+          cleanGoal.productIds = g.productIds.slice(0, 50).map((id) => text(id, 128)).filter(Boolean);
+        }
+      }
+      const prepared = await askShop(link, "helper.propose_job", { title, steps: cleanSteps, ...(cleanGoal ? { goal: cleanGoal } : {}) });
+      return prepared === undefined
+        ? { next: "The shop is still preparing this plan. Nothing has changed. The owner can look in the shop's Helper, under Activity, in a minute." }
+        : { prepared, next: "Nothing has changed yet. This plan waits in the shop's Helper, under Activity, until the owner says yes there." };
+    },
+    async prepare_remember(link, args = {}) {
+      const kind = args.kind;
+      if (!["never_sale", "keep_stock", "note"].includes(kind)) throw new SignupError(400, "Choose never_sale, keep_stock, or note.");
+      let payload;
+      if (kind === "note") {
+        const note = text(args.text, 200);
+        if (!note) throw new SignupError(400, "Write a short note to remember.");
+        payload = { kind: "note", text: note };
+      } else {
+        const productId = text(args.productId, 128);
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(productId)) throw new SignupError(400, "Give a valid productId from find_products.");
+        if (kind === "never_sale") {
+          payload = { kind: "never_sale", productId };
+        } else {
+          const minimum = args.minimum;
+          if (typeof minimum !== "number" || !Number.isInteger(minimum) || minimum < 1 || minimum > 10000) {
+            throw new SignupError(400, "minimum must be a whole number from 1 to 10000.");
+          }
+          payload = { kind: "keep_stock", productId, minimum };
+        }
+      }
+      const prepared = await askShop(link, "helper.propose_rule", payload);
+      return prepared === undefined
+        ? { next: "The shop is still preparing that rule. Nothing has been saved yet. The owner can look in the shop's Helper, under Activity, in a minute." }
+        : { prepared, next: "Nothing has been saved yet. It waits in the shop's Helper, under Activity, until the owner says yes there." };
+    },
+  };
+
+  const RESOURCE_READERS = {
+    "shop://overview": (link) => DO.shop_overview(link),
+    "shop://notices": (link) => DO.shop_notices(link),
+    "shop://rules-and-goals": (link) => DO.shop_rules_and_goals(link),
+    "shop://pending": (link) => DO.list_pending(link, { status: "waiting", limit: 20 }),
   };
 
   /** Asks the shop's own server through a request it answers on the same record. Undefined: not answered in time. */
@@ -321,34 +663,96 @@ export function createOwnAi({
     for (let waited = 0; ; waited += 500) {
       const answer = await shopData.get(link.shopId, path);
       if (answer?.status === "done") return answer.result;
-      if (answer?.status) throw new SignupError(400, answer.reason || "The shop couldn't do that.");
+      if (answer?.status) throw new SignupError(400, answer.reason || answer.error || "The shop couldn't do that.");
       if (waited >= waitMs) return undefined;
       await sleep(500);
     }
   }
 
   async function answer(link, message) {
-    const { id, method, params = {} } = message;
+    const { id, method } = message;
+    const params = message.params && typeof message.params === "object" && !Array.isArray(message.params) ? message.params : {};
     const result = (value) => ({ jsonrpc: "2.0", id, result: value });
     if (method === "initialize") {
       return result({
         protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
-        capabilities: { tools: {} }, serverInfo: { name: "colophon-shop", title: "Colophon shop", version: "1.0.0" }, instructions: INSTRUCTIONS,
+        capabilities: { tools: {}, resources: {}, prompts: {} },
+        serverInfo: { name: "colophon-shop", title: "Colophon shop", version: "2.0.0" },
+        instructions: INSTRUCTIONS,
       });
     }
     if (method === "ping") return result({});
     if (method === "tools/list") return result({ tools: TOOLS });
+    if (method === "resources/list") return result({ resources: RESOURCES });
+    if (method === "prompts/list") return result({ prompts: PROMPTS });
+    if (method === "resources/read") {
+      if (typeof params.uri !== "string" || !params.uri) {
+        await recordUse(link, { tool: null, isError: true });
+        return { jsonrpc: "2.0", id, error: { code: -32602, message: "Give a resource address." } };
+      }
+      const read = Object.hasOwn(RESOURCE_READERS, params.uri) ? RESOURCE_READERS[params.uri] : null;
+      if (!read) {
+        await recordUse(link, { tool: null, isError: true });
+        return { jsonrpc: "2.0", id, error: { code: -32002, message: "There's no such resource.", data: { uri: params.uri } } };
+      }
+      try {
+        const problem = await closed(link.shopId);
+        if (problem) {
+          await recordUse(link, { tool: params.uri, isError: true });
+          return { jsonrpc: "2.0", id, error: { code: -32000, message: problem } };
+        }
+        const data = await read(link);
+        await recordUse(link, { tool: params.uri, isError: false });
+        return result({ contents: [{ uri: params.uri, mimeType: "application/json", text: JSON.stringify(data) }] });
+      } catch (error) {
+        await recordUse(link, { tool: params.uri, isError: true });
+        if (error?.status < 500) return { jsonrpc: "2.0", id, error: { code: -32000, message: error.message } };
+        console.error(`ownAi: resource ${params.uri} failed for ${link.shopId}: ${error?.message ?? error}`);
+        return { jsonrpc: "2.0", id, error: { code: -32603, message: "The shop couldn't be reached. Try again in a minute." } };
+      }
+    }
+    if (method === "prompts/get") {
+      const build = typeof params.name === "string" && Object.hasOwn(PROMPT_BUILDERS, params.name) ? PROMPT_BUILDERS[params.name] : null;
+      if (!build) {
+        await recordUse(link, { tool: null, isError: true });
+        return { jsonrpc: "2.0", id, error: { code: -32602, message: "There's no such prompt." } };
+      }
+      const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
+      if (JSON.stringify(args).length > 10_000) {
+        await recordUse(link, { tool: params.name, isError: true });
+        return { jsonrpc: "2.0", id, error: { code: -32602, message: "Those details are too long." } };
+      }
+      const problem = await closed(link.shopId);
+      if (problem) {
+        await recordUse(link, { tool: params.name, isError: true });
+        return { jsonrpc: "2.0", id, error: { code: -32000, message: problem } };
+      }
+      await recordUse(link, { tool: params.name, isError: false });
+      return result(build(args));
+    }
     if (method !== "tools/call") return { jsonrpc: "2.0", id, error: { code: -32601, message: "That isn't something this shop can do." } };
-    const run = Object.hasOwn(DO, params.name) ? DO[params.name] : null;
-    if (!run) return { jsonrpc: "2.0", id, error: { code: -32602, message: "There's no such tool." } };
+    const run = typeof params.name === "string" && Object.hasOwn(DO, params.name) ? DO[params.name] : null;
+    if (!run) {
+      await recordUse(link, { tool: null, isError: true });
+      return { jsonrpc: "2.0", id, error: { code: -32602, message: "There's no such tool." } };
+    }
     const said = (words, isError = false) => result({ content: [{ type: "text", text: words }], ...(isError ? { isError } : {}) });
     const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
-    if (JSON.stringify(args).length > 200_000) return said("That's too much for one change. Send fewer products at a time.", true);
+    if (JSON.stringify(args).length > 200_000) {
+      await recordUse(link, { tool: params.name, isError: true });
+      return said("That's too much for one change. Send fewer products at a time.", true);
+    }
     try {
       const problem = await closed(link.shopId);
-      if (problem) return said(problem, true);
-      return said(JSON.stringify(await run(link, args)));
+      if (problem) {
+        await recordUse(link, { tool: params.name, isError: true });
+        return said(problem, true);
+      }
+      const out = await run(link, args);
+      await recordUse(link, { tool: params.name, isError: false });
+      return said(JSON.stringify(out));
     } catch (error) {
+      await recordUse(link, { tool: params.name, isError: true });
       if (error?.status < 500) return said(error.message, true);
       console.error(`ownAi: ${params.name} failed for ${link.shopId}: ${error?.message ?? error}`);
       return said("The shop couldn't be reached. Try again in a minute.", true);
@@ -370,7 +774,17 @@ export function createOwnAi({
     return { status: 200, body: await answer(link, message) };
   }
 
-  const shown = ({ id, name, by, createdAt, lastUsedAt }) => ({ id, name, by, createdAt, lastUsedAt });
+  const shown = ({ id, app = null, name, by, createdAt, lastUsedAt, callCount = 0, errorCount = 0, lastTool = null }) => ({
+    id,
+    app,
+    name,
+    by,
+    createdAt,
+    lastUsedAt,
+    callCount: Number(callCount) || 0,
+    errorCount: Number(errorCount) || 0,
+    lastTool: lastTool ?? null,
+  });
 
   return {
     address,

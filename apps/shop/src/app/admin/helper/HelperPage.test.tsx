@@ -37,6 +37,8 @@ describe("the Helper tab's switch", () => {
   it("turns off and on again from the page itself", async () => {
     const call = await mount({});
     expect(text()).toContain("THE CHAT");
+    expect(text()).toContain("New chat");
+    expect(text()).toContain("Playbooks");
     await act(async () => { (document.querySelector('[role="switch"]') as HTMLButtonElement).click(); });
     expect(call).toHaveBeenLastCalledWith({ op: "set", on: false });
     expect(text()).toContain("The Helper is off");
