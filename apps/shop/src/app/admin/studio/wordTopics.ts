@@ -181,7 +181,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ],
     "When something goes wrong": [
       ["A box left empty", "words", /^coErr(Field|Shipping|Terms|DigitalConsent|EmailFormat|PickupBilling)/, "first"],
-      ["Discount code refused", "price", /^co(Err(Min|Need|Vip|EmailDomains|Categories|Products|Bogo|Tiered)|Discount(Invalid|Expired|Rejected))/, "first"],
+      ["Discount code refused", "price", /^co(Err(Min|Need|Vip|EmailDomains|Categories|Products|Bogo|Tiered)|Discount(Invalid|Expired|Unavailable|Rejected))/, "first"],
       ["Payment didn’t work", "card", /^co(Err(Paypal|NoCheckout)|(Stripe|Paypal|Card|FreeOrder|ManualOrder)\w*Error$|PaymentCanceled|PaymentNotFinished|CheckoutFailed|BelowMinimum)/, "first"],
       ["The order can’t go through", "soldOut", /^co(ServerRefused|TotalChanged|BagUpdated|Catalog|DigitalCountry|Early|HoldLimit|HoldWarning|StoreClosed|ErrAddressService)/, "first"],
     ],

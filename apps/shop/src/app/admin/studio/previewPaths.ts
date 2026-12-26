@@ -4,7 +4,7 @@ import { NEWEST_POST } from "../../features/site/journalPreview";
 import type { AfterPaying } from "../../features/site/previewSampleCart";
 import { parseAltSurface } from "../../features/site/templateAlternates";
 
-export type PathContext = { productSlug?: string; collectionSlug?: string; sharedPageSlug?: string | null; pages: { slug: string; status?: string }[]; /** The blog: its newest post instead of its list. */ blogPost?: boolean; /** Checkout: the page a shopper sees after paying, by how the order stands; none before paying. */ after?: AfterPaying | null };
+export type PathContext = { productSlug?: string; collectionSlug?: string; sharedPageSlug?: string | null; pages: { slug: string; status?: string }[]; /** The blog: its newest post instead of its list. */ blogPost?: boolean; /** Checkout: the page a shopper sees after paying, by how the order stands; none before paying. */ after?: AfterPaying | null; /** Checkout before paying, with something wrong (previewCheckoutTrouble.ts). */ trouble?: string | null };
 
 const FIXED: Record<string, string> = {
   storefront: "/?catalog=true", cartPage: "/checkout", page404: "/studio-missing-page", wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track",
@@ -28,6 +28,7 @@ export function previewPath(template: { id: string; pageSlug?: string }, ctx: Pa
   if (template.id === "journalPage" && ctx.blogPost) return `/journal/${NEWEST_POST}`;
   // previewSampleCart.ts › PREVIEW_ORDER_ID and afterPayingFrom
   if (template.id === "cartPage" && ctx.after) return `/checkout?success=true&order_id=sample${ctx.after === "paid" ? "" : `&state=${ctx.after}`}`;
+  if (template.id === "cartPage" && ctx.trouble) return `/checkout?state=${ctx.trouble}`;
   if (FIXED[template.id]) return FIXED[template.id];
   // "template=default" keeps the default layout even for a book or category that uses an alternate.
   const alt = parseAltSurface(template.id), base = alt?.base || template.id;
