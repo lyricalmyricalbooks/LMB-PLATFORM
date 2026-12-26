@@ -7,7 +7,7 @@ import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
 import { jumpWhenShown } from "./settingsLayout";
 import { NEW_DISCOUNT_KEY, type SearchJob } from "./searchActions";
-import { SEARCH_TOPICS, filterSearchTopics } from "./searchTopics";
+import { searchPlaces } from "./searchEverywhere";
 import { buildAdminTrail } from "./adminTrail";
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { isShopOwner, markOwnerDeviceOnSignIn } from "../lib/ownerDevice";
@@ -82,14 +82,14 @@ import { NotesLine } from "./riso/calm";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
-import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
+import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 import { keepAdminOffline } from "./adminOffline";
 import { articlesFor } from "@help/articles.js";
 import { answersForPage } from "./helpAnswers";
 import { GuideWelcome } from "./guides/GuideWelcome";
 import { GuideRunner } from "./guides/GuideRunner";
 import { handOver } from "./helper/handOver";
-import { pagesIn, pointAt, SPOTS, SWITCHED_ON } from "./helper/goTo";
+import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
 import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
@@ -425,7 +425,8 @@ export function Dashboard() {
   // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
   useWebsiteLinksFollowWays(!!user);
   // The search's "turn on events" job is offered only when some way to sell can be switched on here.
-  const waysOffered = useWaysAllowed().length > 0;
+  const waysAllowed = useWaysAllowed();
+  const waysOffered = waysAllowed.length > 0;
   const eventsOn = waysOn.includes("events");
   const classesOn = waysOn.includes("classes");
   const givingOn = waysOn.includes("giving");
@@ -1118,41 +1119,11 @@ export function Dashboard() {
   };
 
   const accountHref = storesPage(platformPlan);
-  const topicDestinations = filterSearchTopics(SEARCH_TOPICS, {
-    combined: COMBINED,
-    servicesOnly: menuKind === "services",
-    hasAccountLink: Boolean(accountHref),
-    hidden: features.hidden,
-  }).map((t) => ({
-    id: t.id,
-    label: w(t.label),
-    kind: t.group,
-    keywords: t.keywords,
-    run: () => {
-      if (t.target.kind === "settings") {
-        void openSettingsPage(t.target.tab).then(() => {
-          if (t.target.kind === "settings" && t.target.subTab) openSubTab(t.target.subTab, t.target.tab);
-          if (t.target.kind === "settings" && t.target.anchor) jumpWhenShown(t.target.anchor);
-        });
-      } else if (t.target.kind === "stockroom") {
-        void openStockroomPage(t.target.page);
-      } else if (t.target.kind === "page") {
-        void goTo(t.target.page);
-      } else if (t.target.kind === "account" && accountHref) {
-        window.location.href = accountHref;
-      }
-    },
-  }));
-
   const destinations = [
-    ...nav.filter((n) => !n.children && !features.hidden.has(n.id)).map((n) => ({ id: n.id, label: n.label, run: () => goTo(n.id) })),
-    ...(COMBINED ? COMBINED_PAGES.filter((p) => !features.hidden.has(p.id)).map((p) => ({ id: p.id, label: p.label, run: () => { void goTo(p.id); } })) : []),
-    ...(COMBINED ? STOCKROOM_PAGES.filter((p) => !features.hidden.has(STOCKROOM_ITEM_PREFIX + p.id)).map((p) => ({ id: `stockroom-${p.id}`, label: p.label, run: () => { void openStockroomPage(p.id); } })) : []),
-    ...(NAV.find((n) => n.children)?.children || []).filter((c) => !hiddenPages.has(SETTINGS_ITEM_PREFIX + c.id)).map((c) => ({
-      id: `settings-${c.id}`, label: `Settings · ${c.label}`,
-      run: () => { setActiveTab("settings"); setSettingsTab(c.id); setShowEditor(false); setSelectedOrder(null); },
-    })),
-    ...topicDestinations,
+    ...searchPlaces(helperPages.pages, { combined: COMBINED, services: menuKind === "services", hidden: features.hidden, w,
+      off: helperPages.off.filter((id) => (WAYS.includes(id) ? (waysAllowed as string[]).includes(id) : id !== "ads" || adsOn)) })
+      .map((p) => ({ id: `${p.place}-${p.label}`, label: p.label, where: p.where, keywords: p.keywords, run: () => openFromHelper(p.place) })),
+    ...(accountHref ? [{ id: "account", label: "Switch shop or manage your account", where: "Account", keywords: ["account", "switch shop", "your shops", "stores", "profile"], run: () => { window.location.href = accountHref; } }] : []),
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
