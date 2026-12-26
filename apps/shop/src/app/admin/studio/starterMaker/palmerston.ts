@@ -29,13 +29,13 @@ export const PALMERSTON: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "SplitOpeningSection", settings: { layout: "image-right", panel: "button", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 104, titleSizePxMobile: 52, title: "Cuts, colour and nails", body: "Open Monday to Saturday, late on Thursdays.", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Shop hair care", secondaryCtaUrl: "/collections/hair-care", imageUrl: at("mirror"), imageAlt: "A stylist cutting a client's curly hair in front of round mirrors in a pink salon" } },
+      { type: "SplitOpeningSection", settings: { layout: "image-right", panel: "button", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 104, titleSizePxMobile: 52, title: "Cuts, colour and nails", body: "Open Monday to Saturday, late on Thursdays.", ctaText: "Book a time", ctaUrl: "/book", secondaryCtaText: "Shop hair care", secondaryCtaUrl: "/collections/hair-care", imageUrl: at("mirror"), imageAlt: "A drawing of a smiling person in a round mirror, in a pink salon" } },
       { type: "ServiceMenuSection", settings: { design: "columns", eyebrow: "", title: "Prices", subtitle: "Every cut includes a wash and a blow-dry. If your hair needs longer than we booked, the price stays the same.", buttonLabel: "Book a time", showLength: true, showDescription: false, showBook: true, align: "left" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("nail-bar"), alt: "A nail technician working on a client's hand at a table with plants behind", title: "", linkUrl: "/book", size: "big" },
+        { imageUrl: at("nail-bar"), alt: "A drawing of a hand with painted nails beside a bottle of polish", title: "", linkUrl: "/book", size: "big" },
         { title: "Gel colours, 90 of them", caption: "Book a manicure", tileColor: "#f3c3cd", tileTextColor: "#0b2a3a", linkUrl: "/book" },
-        { imageUrl: at("swatches"), alt: "A fan of nail colour samples on a pink towel", title: "", linkUrl: "/book" },
-        { imageUrl: at("curls"), alt: "A smiling client with a fresh curly bob", title: "", linkUrl: "/book" },
+        { imageUrl: at("swatches"), alt: "A drawing of a fan of nail colour samples", title: "", linkUrl: "/book" },
+        { imageUrl: at("curls"), alt: "A drawing of a smiling person with curly hair", title: "", linkUrl: "/book" },
         { title: "Curly hair, cut dry", caption: "Book a curl cut", linkUrl: "/book" } ] } },
       { type: "BookingTeamSection", settings: { design: "portraits", eyebrow: "", title: "Who you'll see", showServices: false, align: "left" } },
       plainRow("What we use, to take home", "Shop everything", "/collections/all", { headingSize: 40, productSource: "category", productCategory: "Hair care", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "4:5" }),
@@ -49,8 +49,8 @@ export const PALMERSTON: Recipe = {
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("room"), alt: "Two pink velvet armchairs and a lamp against a dark blue wall", title: "", linkUrl: "/book" }, { imageUrl: at("shelf"), alt: "Shelves of hair products on a pink wall", title: "", linkUrl: "/collections/all" },
-        { imageUrl: at("trim"), alt: "Hands combing and cutting a client's hair", title: "", linkUrl: "/book" }, { imageUrl: at("nails"), alt: "A nail file against a client's fingertip on a pink towel", title: "", linkUrl: "/book" } ] } },
+        { imageUrl: at("room"), alt: "A drawing of two pink armchairs and a lamp against a dark blue wall", title: "", linkUrl: "/book" }, { imageUrl: at("shelf"), alt: "A drawing of shelves of hair products on a pink wall", title: "", linkUrl: "/collections/all" },
+        { imageUrl: at("trim"), alt: "A drawing of hands combing and cutting hair", title: "", linkUrl: "/book" }, { imageUrl: at("nails"), alt: "A drawing of a nail file against a fingertip", title: "", linkUrl: "/book" } ] } },
       { type: "BookingTeamSection", settings: { design: "portraits", eyebrow: "", title: "The team", showServices: false, align: "left" } },
     ],
   },

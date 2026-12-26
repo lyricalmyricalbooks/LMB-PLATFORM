@@ -38,7 +38,9 @@ export interface AnalyticsModel {
   conversion: { cur: number | null; prev: number | null };
   bars: Bar[];
   /** The period's paid orders themselves, and one product's page views in the same steps as `bars`: what a row opens on. */
-  paid: any[]; viewsOf: (id: string) => Array<{ key: string; label: string; value: number }>;
+  paid: any[]; /** The paid orders of the days compared with, every paid order there is, and the counter's own days. */ before: any[]; everyPaid: any[]; rows: any[];
+  /** Visitors on a day of the period or the days compared with; null while neither source has answered. */ visitsOn: ((day: string) => number) | null;
+  viewsOf: (id: string) => Array<{ key: string; label: string; value: number }>;
   grain: "day" | "week" | "month";
   /** Where visitors came from. Google: channels; the shop's counter: sources with the orders they brought. */
   sources: Row[] | null;
@@ -179,7 +181,7 @@ export function analyticsModel(input: {
     views,
     orders,
     conversion: traffic ? { cur: rate(orders.cur, traffic.visitors.cur), prev: rate(orders.prev, traffic.visitors.prev) } : { cur: null, prev: null },
-    bars: [...buckets.values()], grain, paid: cur, viewsOf,
+    bars: [...buckets.values()], grain, paid: cur, before: prev, everyPaid: paid, rows, visitsOn: traffic?.visitsOn ?? null, viewsOf,
     sources, ai, missing, pages, products, devices, countries, funnel, searches, noResults, campaigns,
   };
 }

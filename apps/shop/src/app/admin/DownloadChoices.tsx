@@ -6,7 +6,7 @@ import { planDate } from "./platformPlan";
 import { TAKEOUT_PARTS, WHOLE_SHOP, choiceProblem, pastDownloads, type PastDownload, type TakeoutChoice, type TakeoutPart } from "./takeoutChoice";
 
 // Choose what to download: the parts, the days of orders, CSV or Excel, and the last few downloads. One dialog, opened
-// beside Download your shop (Close your shop, Settings › General, Stockroom › Backups). The rules are in takeoutChoice.ts.
+// beside Download your shop (Close your shop, Settings › General, Settings › Backups). The rules are in takeoutChoice.ts.
 export function DownloadChoices({ open, onClose, onDownload }: { open: boolean; onClose: () => void; onDownload: (c: TakeoutChoice) => void }) {
   const parts = TAKEOUT_PARTS.filter((p) => !p.combinedOnly || combinedAdmin());
   const [choice, setChoice] = useState<TakeoutChoice>({ ...WHOLE_SHOP, parts: parts.map((p) => p.id) });

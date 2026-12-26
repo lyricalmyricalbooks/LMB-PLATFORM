@@ -1,8 +1,8 @@
-// Denim (sample brand Garrick). Built on 25 December 2026 from a design the owner saw as pictures first, page by page. One
-// photographer's pictures of one shoot; the only colour beside indigo is the gold of the thread in its darned patch.
+// Denim (sample brand Garrick). Built on 25 December 2026 from a design the owner saw as pictures first, page by page. Its pictures
+// are our own drawings (26 December, in place of one photographer's shoot); the only colour beside indigo is the gold of the thread in its darned patch.
 import type { Recipe } from "./starterMaker";
 import { plainRow } from "./recipeParts";
-/** Every photo is a cut-out on its own colour tile; clear around the tile, so it sits on any page colour. Three fill their frame. */
+/** Every picture is drawn on its own colour tile; clear around the tile, so it sits on any page colour. Four fill their frame. */
 const at = (n: string) => `/starters/garrick/${n}.${["cloth", "cut", "stack", "waist"].includes(n) ? "jpg" : "webp"}`;
 const JEANS = "Jeans", JACKETS = "Jackets", SKIRTS = "Skirts", TOPS = "Tops";
 const LETTERS = ["XS", "S", "M", "L", "XL"];

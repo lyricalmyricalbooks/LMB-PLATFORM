@@ -424,7 +424,8 @@ export function parseLooseNumber(v) {
 // A percentage the publisher typed, held to 0–100. Anything that isn't a
 // number reads as no discount rather than as a nonsense figure on the bill.
 export function clampPercent(v) {
-  const n = typeof v === 'number' ? v : parseLooseNumber(v);
+  // Percentages never need thousands separators. Quebec's 14,975 is 14.975%.
+  const n = typeof v === 'number' ? v : parseLooseNumber(String(v ?? '').replace(',', '.'));
   if (!Number.isFinite(n)) return 0;
   return Math.min(100, Math.max(0, n));
 }
@@ -482,7 +483,10 @@ export function computeInvoiceTotals({ items, discountType, discountValue, taxRa
 
   const rate = clampPercent(taxRate);
   const taxable = round2(Math.max(0, subtotal - discount));
-  const tax = round2(taxable * (rate / 100));
+  // Multiply whole cents by the decimal rate before dividing. This keeps
+  // half cents exact (2070 cents at 5% is 103.5 cents).
+  const scale = 10 ** (String(rate).split('.')[1]?.length || 0);
+  const tax = Math.round(Math.round(taxable * 100) * Math.round(rate * scale) / (100 * scale)) / 100;
   const total = round2(taxable + tax);
   return { subtotal, discount, discountType: type, discountRate, taxRate: rate, tax, total };
 }
@@ -499,11 +503,12 @@ export function parseDiscountEntry(text, currentType = 'flat') {
   if (!raw) return { type: mode, value: 0, explicit: false };
   const hasPercent = raw.includes('%');
   const hasMoney = /[€$£¥]|\b(?:eur|usd|cad|mxn|gbp)\b/i.test(raw);
+  if (hasPercent || (!hasMoney && mode === 'percent')) {
+    return { type: 'percent', value: clampPercent(raw), explicit: hasPercent };
+  }
   const num = parseLooseNumber(raw);
   const value = Number.isFinite(num) ? Math.max(0, num) : 0;
-  if (hasPercent) return { type: 'percent', value: Math.min(100, value), explicit: true };
-  if (hasMoney) return { type: 'flat', value, explicit: true };
-  return { type: mode, value: mode === 'percent' ? Math.min(100, value) : value, explicit: false };
+  return { type: 'flat', value, explicit: hasMoney };
 }
 
 // The due date `days` after an issue date, both as YYYY-MM-DD. Worked in UTC

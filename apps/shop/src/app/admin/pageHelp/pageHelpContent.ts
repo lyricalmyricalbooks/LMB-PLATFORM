@@ -64,11 +64,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   analytics: {
-    intro: "How your shop is doing: visitors, sales and what people look at, for the dates you pick.",
+    intro: "How your shop is doing, what moved it, and what to do next, for the dates you pick.",
     parts: [
-      { title: "Pages", text: "Overview, Traffic, Books and Checkout each look at one side of your shop.", at: ["$.rp-page-tabs", "Overview"] },
-      { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
-      { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
+      { title: "Pages", text: "Sales, Traffic, Books, Customers and Checkout each look at one side of your shop.", at: ["$.rp-page-tabs", "Overview"] },
+      { title: "Dates", text: "Pick today, a month, a year or your own dates, and what to compare them with. Every figure follows.", at: ["$.rp-an-bar"] },
+      { title: "The chart", text: "Press a figure to draw it. Below it: what moved your sales, and what is worth doing next.", at: ["$.an-main", "$.rp-board"] },
       { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
       { title: "Your reports and Notes", text: "Build a report from a sentence, or note a busy day. Turn them on in Settings, Extra features.", at: ["Your reports"] },
     ],
@@ -187,7 +187,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Gift cards people bought, and ones you gave away, with what's left on each.",
     parts: [
       { title: "Your cards", text: "Who has it, the last four characters and what is left. Click one for its history.", at: ["$.gc-list", "$.rp-page-body ul", "$.rp-page-body table"] },
-      { title: "Issue gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Issue gift card"] },
+      { title: "Give a gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Give a gift card"] },
       { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances. It's in More.", at: ["Bring gift cards over", "More"] },
     ],
   },

@@ -69,6 +69,15 @@ describe('reading the answer', () => {
       .toBe('delivered');
   });
 
+  it('keeps future deliveries on the watch list and separates returns from deliveries', () => {
+    for (const status of ['Item will be delivered tomorrow', 'Item to be delivered next business day', 'Item expected to be delivered today']) {
+      const reading = readDelivery(found({ status }), { now: NOW });
+      expect(reading.state).toBe('moving');
+      expect(shipmentsToFollow([row({ deliveredDate: reading.deliveredDate })], { now: NOW })).toHaveLength(1);
+    }
+    expect(readDelivery(found({ status: 'Item delivered to sender', actualDeliveryDate: '2026-09-23' })).state).toBe('returning');
+  });
+
   it('does not mistake "could not be delivered" for delivered', () => {
     expect(readDelivery(found({ status: 'Item could not be delivered', eventDateTime: '2026-09-22' }), { now: NOW }).state)
       .not.toBe('delivered');

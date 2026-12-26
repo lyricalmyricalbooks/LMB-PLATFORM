@@ -1,0 +1,2 @@
+# Use the existing repository and app guides in trusted Codex workspaces.
+project_doc_fallback_filenames = ["CLAUDE.md"]

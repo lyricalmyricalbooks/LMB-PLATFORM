@@ -34,3 +34,10 @@ export function policyPageFor(slug: string | undefined, policies: Partial<Record
   if (!text || !text.trim()) return null;
   return { id: `policy-${key}`, title: policyTitle(design, key), slug: slug!, body: policyHtml(text), status: "published" as const };
 }
+
+/** What /page/contact shows while the shop has no Contact page: the shop's email, or nothing (a missing page) without one. */
+export function contactPageFrom(email: unknown, design: any) {
+  const to = String(email || "").trim();
+  if (!/^[^\s@<>"&?]+@[^\s@<>"&?]+$/.test(to)) return null;
+  return { id: "contact-email", slug: "contact", title: getCopy(design, "footerLinkContact"), body: `<p><a href="mailto:${to}">${to}</a></p>`, status: "published" as const };
+}

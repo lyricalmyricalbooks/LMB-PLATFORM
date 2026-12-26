@@ -970,7 +970,7 @@
 .rp .bkg-edit-form { display: grid; gap: 12px; }
 
 .rp .bkg-waitlist-drawer { display: grid; gap: 14px; }
-.rp .bkg-waitlist-form { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
+.rp .bkg-waitlist-form { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--rp-surface-2); }
 .rp .bkg-waitlist-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .rp .bkg-waitlist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .rp .bkg-waitlist-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rp-border); background: var(--rp-surface); }
@@ -1024,7 +1024,7 @@
 }
 
 /* Client booking controls & inline CRM (plan 5, phase 3) */
-.rp .bkg-client-snap { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
+.rp .bkg-client-snap { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--rp-surface-2); }
 .rp .bkg-client-snap-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--rp-text); }
 .rp .bkg-client-snap-rules { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; border-top: 1px solid var(--rp-border); }
 
@@ -1224,3 +1224,5 @@
 .rp .bkg-preview-block { left: 0; right: 0; align-content: flex-start; box-shadow: inset 0 0 0 2px var(--rp-text); background: repeating-linear-gradient(135deg, var(--rp-tile-lilac) 0 9px, color-mix(in srgb, var(--rp-tile-lilac) 65%, var(--rp-surface)) 9px 18px); }
 .rp .bkg-preview-block strong { max-width: 22%; overflow: hidden; text-overflow: ellipsis; }
 .rp .bkg-preview-booking { background: var(--rp-tile-mint); }
+.rp .bkg-preview-booking[data-narrow] { padding-inline: 5px; font-size: 12px; }
+.rp .bkg-preview-booking[data-short] { padding-block: 1px; border-radius: 8px; font-size: 12px; }

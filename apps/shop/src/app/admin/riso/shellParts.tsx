@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
 import { ChevronDown, Construction, Copy, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
+import { findPlaces } from "../searchEverywhere";
 import { matchCustomers, matchOrders } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
@@ -13,7 +14,7 @@ import { IconButton, SearchField } from "./components";
 let catalogCache: Promise<any[]> | null = null;
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
-export type SearchTarget = { key: string; label: string; kind: string; run: () => void };
+export type SearchTarget = { key: string; label: string; kind: string; /** Said instead of the kind: where a page is. */ where?: string; run: () => void };
 
 /**
  * Combobox over admin destinations plus the book catalog (fetched once, on
@@ -22,8 +23,11 @@ export type SearchTarget = { key: string; label: string; kind: string; run: () =
 /** Opens the inventory app at this address through the app switch (a plain new tab when the switch can't). */
 const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(window, url)) window.open(url, "_blank", "noopener"); };
 
-export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, waysOffered = false }: {
-  destinations: Array<{ id: string; label: string; kind?: string; keywords?: readonly string[]; run: () => void }>;
+/** One menu item in the "everything" panel; one with a single page is just its own name. */
+export type BrowseGroup = { id: string; label: string; icon?: ComponentType<any>; tone?: string; pages: { id: string; label: string; run: () => void }[] };
+
+export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, waysOffered = false, browse }: {
+  destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
   onOpenCustomer?: (email: string) => void;
@@ -39,6 +43,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   onJob?: (job: SearchJob, order?: any) => void;
   /** Some way to sell can be switched on (Settings › Your shop shows the card): offer "turn on …". */
   waysOffered?: boolean;
+  /** Everything in this shop by menu item, shown before anything is typed (`browse` in Dashboard.tsx). */
+  browse?: BrowseGroup[];
 }) {
   const w = useShopWords();
   const [q, setQ] = useState("");
@@ -95,10 +101,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   const results = useMemo<SearchTarget[]>(() => {
     const term = q.trim().toLowerCase();
     if (!term) return [];
-    const nav = destinations
-      .filter((d) => d.label.toLowerCase().includes(term) || d.keywords?.some((k) => k.toLowerCase().includes(term)))
-      .slice(0, 8)
-      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: d.kind || "Go to", run: d.run }));
+    const nav = findPlaces(destinations, term).map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", where: d.where, run: d.run }));
     const productKind = w("Book");
     const bk = (books || [])
       .filter((b) => [b.title, b.author, b.isbn, b.sku].some((v) => String(v || "").toLowerCase().includes(term)))
@@ -144,28 +147,46 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 
   return (
     <div className="rp-topbar-search" ref={boxRef} data-open={phoneOpen || undefined}
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) close(); }}
       onKeyDown={(e) => {
         if (e.key === "Escape") { const wasPhone = phoneOpen; close(); if (wasPhone) requestAnimationFrame(() => toggleRef.current?.focus()); }
         else if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
         else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
-        else if (e.key === "Enter") { e.preventDefault(); if (showList) choose(results[active]); }
+        // Only from the box itself: Enter on a button here presses that button.
+        else if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); if (showList) choose(results[active]); }
       }}>
       <IconButton ref={toggleRef} label={w("Search books, orders, customers and admin pages")} className="rp-search-toggle"
         aria-expanded={phoneOpen} onClick={openOnPhone}>
         <Search size={20} aria-hidden />
       </IconButton>
       <div className="rp-search-box">
-        <SearchField label={w("Search books, orders, customers and admin screens")} placeholder={w("Search books, orders, customers…")} value={q}
+        <SearchField label={w("Search books, orders, customers and admin screens")} placeholder={browse ? "Find anything in your shop…" : w("Search books, orders, customers…")} value={q}
           role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K"
           aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
-          onFocus={() => { setOpen(true); ensureData(); }}
+          onFocus={() => { setOpen(true); ensureData(); }} onClick={() => setOpen(true)}
           onChange={(e) => { setQ(e.target.value); setOpen(true); if (booksState === "error") ensureData(); }} />
         {!q && shortcut && <kbd className="rp-search-kbd" aria-hidden="true">{IS_MAC ? "⌘ K" : "Ctrl K"}</kbd>}
         <IconButton label="Close search" className="rp-search-close" onClick={() => { close(); requestAnimationFrame(() => toggleRef.current?.focus()); }}>
           <X size={18} aria-hidden />
         </IconButton>
       </div>
-      {open && !q.trim() && (
+      {open && !q.trim() && browse && (
+        <nav className="rp-browse" aria-label="Everything in your shop">
+          <div>{browse.map((g) => {
+            // A page named like its item ("Orders") is the heading itself, so no word shows twice.
+            const own = g.pages.find((p) => p.label === g.label), rest = g.pages.filter((p) => p !== own);
+            return (
+              <section key={g.id} className="rp-browse-group" data-tone={g.tone}>
+                <h3>{g.icon && <span className="rp-browse-icon" aria-hidden="true"><g.icon size={15} strokeWidth={1.75} /></span>}
+                  {own ? <button type="button" onClick={() => { own.run(); close(); }}>{g.label}</button> : g.label}</h3>
+                {rest.length > 0 && <ul>{rest.map((p) => <li key={p.id}><button type="button" onClick={() => { p.run(); close(); }}>{p.label}</button></li>)}</ul>}
+              </section>
+            );
+          })}</div>
+          {onJob && <p>You can type a job too: <em>{w("add product")}</em>, <em>make a discount</em>, <em>refund 1042</em>{waysOffered && <>, <em>turn on events</em></>}.</p>}
+        </nav>
+      )}
+      {open && !q.trim() && !browse && (
         <div className="rp-search-results rp-search-tip" role="note">
           {w("Type a book title, author or ISBN, an order number (with or without #), a customer's name or email, or a page such as")} <em>Shipping</em>.
           {onJob && <> {w("Jobs work too:")} <em>{w("add product")}</em>, <em>make a discount</em>, <em>refund 1042</em>{waysOffered && <>, <em>turn on events</em></>}.</>}
@@ -189,7 +210,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
                 {groupHeading !== prevHeading && <li role="presentation" className="rp-search-group">{groupHeading}</li>}
                 <li id={`${listId}-${i}`} role="option" aria-selected={i === active}
                   onMouseEnter={() => setActive(i)} onMouseDown={(e) => { e.preventDefault(); choose(r); }}>
-                  <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.kind}</span>
+                  <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.where ?? r.kind}</span>
                 </li>
               </Fragment>
               );
@@ -201,7 +222,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 }
 
 const APP_KIND = "Inventory app";
-const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Settings: "Settings & tools", Help: "Help", Account: "Account", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
+const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
 
 /* ── Shop status (top bar) ───────────────────────────────────────────── */
 

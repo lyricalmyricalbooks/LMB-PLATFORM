@@ -3,6 +3,7 @@
 // A run does two things: the managed Firestore export (needs an extra IAM role) and the Functions' own copy of every
 // document (needs nothing extra). Either one counts as a good backup.
 import { weeklyOwnCopy } from "../../lib/shopProfile";
+import { shopMoment } from "./shopMoments";
 
 type ExportPart = { ok?: boolean; error?: string; permission?: boolean; operation?: string };
 type CopyPart = { ok?: boolean; error?: string; documents?: number; folder?: string; failed?: string[] };
@@ -22,7 +23,7 @@ export type BackupView = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "never");
+const when = (iso?: string) => (iso ? shopMoment(iso) : "never");
 const ROLE_SENTENCE = "Google refused the full Firestore export because the Functions service account is missing the Cloud Datastore Import Export Admin role.";
 
 function exportRefused(e?: ExportPart): boolean {

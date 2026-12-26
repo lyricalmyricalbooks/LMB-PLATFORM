@@ -5,7 +5,8 @@ export const TOBIN_FRENCH: Record<string, string> = {
   "Bags, clothes and tableware,\nsorted by colour": "Sacs, vêtements et vaisselle,\nclassés par couleur",
   "Shop everything": "Tout voir",
   "Shop bags": "Voir les sacs",
-  "A man in a yellow tee and a woman in an ecru dress facing each other on an amber background, with daisies flying between them": "Un homme en t-shirt jaune et une femme en robe écrue face à face sur fond ambre, des marguerites volant entre eux",
+  "A drawing of a person in a blue shirt on a yellow tile": "Dessin d’une personne en chemise bleue sur une tuile jaune",
+  "A drawing of a person in a red hoodie on a pink tile": "Dessin d’une personne en coton ouaté rouge sur une tuile rose",
   "Shop by colour": "Acheter par couleur",
   "Orange": "Orange",
   "Butter yellow": "Jaune beurre",
@@ -41,7 +42,7 @@ export const TOBIN_FRENCH: Record<string, string> = {
   "Cut by hand while the clay is still soft, so no two match exactly. Holds 300 ml and goes in the dishwasher.": "Coupée à la main quand l’argile est encore tendre, donc jamais deux pareilles. Contient 300 ml et va au lave-vaisselle.",
   "A plain cylinder with a handle that fits four fingers. Holds 350 ml.": "Un cylindre tout simple avec une anse pour quatre doigts. Contient 350 ml.",
   "Holds a single stem upright. Turned from one piece of beech and dyed, with a glass tube inside for the water.": "Tient une seule tige bien droite. Tourné dans un seul morceau de hêtre puis teint, avec un tube en verre pour l’eau.",
-  "A hand lifting a small orange leather bag by its handle": "Une main soulevant un petit sac en cuir orange par sa poignée",
+  "A drawing of a small orange bag with a top handle": "Dessin d’un petit sac orange à poignée",
   "Add to bag": "Ajouter au panier",
   "What's new, by colour. Unsubscribe whenever you like.": "Les nouveautés, par couleur. Désabonnez-vous quand vous voulez.",
 };

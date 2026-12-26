@@ -47,10 +47,10 @@ export function changeChips(items: DiffItem[], max = 6): string[] {
     else chips.push(...list.map(i => `${/^home/i.test(where) ? "" : `${where}: `}${plain(i.label)} ${DID[i.change]}`));
   }
   const settings = rest.filter(x => x.restore.kind === "path"), words = settings.filter(i => i.area.startsWith("Text & labels"));
-  chips.push(...look(settings.filter(i => i.area.startsWith("Style"))));
+  chips.push(...look(settings.filter(i => i.area.startsWith("Look"))));
   if (words.length === 1) chips.push(`${plain(words[0].label)} reworded`);
   else if (words.length) chips.push(`${words.length} labels reworded`);
-  const others = settings.filter(i => !i.area.startsWith("Style") && !words.includes(i));
+  const others = settings.filter(i => !i.area.startsWith("Look") && !words.includes(i));
   chips.push(...new Set(others.map(i => /\(this page only\)$/.test(i.label) ? `${i.area}: its own settings` : `${plain(i.label).replace(/:.*/, "")} changed`)));
   const unique = [...new Set(chips)];
   return unique.length > max ? [...unique.slice(0, max - 1), `and ${unique.length - max + 1} more`] : unique;
@@ -61,7 +61,7 @@ export function whereChanged(items: DiffItem[]): string {
   if (!items.length) return "Change something on the page first.";
   const pages = [...new Set(items.filter(i => isPage(i) || /\(this page only\)$/.test(i.label)).map(i => i.area))];
   const everywhere = items.some(i => !isPage(i) && !/\(this page only\)$/.test(i.label));
-  const style = items.some(i => i.area.startsWith("Style"));
+  const style = items.some(i => i.area.startsWith("Look"));
   const names = pages.map(p => /page/i.test(p) ? p : `${p} page`);
   const list = names.length > 3 ? `${names.length} pages` : names.length ? `The ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}` : "";
   if (!list) return style ? "Every page gets the new look." : "Every page changes.";

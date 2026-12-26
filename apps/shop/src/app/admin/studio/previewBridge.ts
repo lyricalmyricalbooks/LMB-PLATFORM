@@ -9,6 +9,22 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   var O=location.origin,selected=null,block=null,selectedKey=null,pickedEl=null,mode='edit',copyMap=[],editMap=[],styleTextMap=[],editing=null,editingNode=null,textAttrs=new WeakMap();
   var SEC='[data-fm-section],[data-section-id]',BLK='[data-fm-block],[data-block-id]',TGT='[data-studio-target]';
   function closest(n,s){return n&&n.closest?n.closest(s):null;}
+  // The words right under a click, for the panel to start with. A whole block of the page isn't an answer. A box to type in is known by its label (a click on the label lands on the box too) and its example.
+  function saidAt(n){if(n&&/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)){var l=n.labels&&n.labels[0];return [l?l.textContent:n.getAttribute('aria-label'),n.getAttribute('placeholder')].filter(Boolean).map(function(x){return x.replace(/\s+/g,' ').trim();}).join('\n').slice(0,200);}var t=n&&n.textContent?n.textContent.replace(/\s+/g,' ').trim():'';return t.length<200?t:'';}
+  // A starter's sample product carries a small "Sample" mark on its photo (or beside its name, in a list without photos). Only an
+  // attribute is set, so the page's own code never meets a node it did not make.
+  var samples={},SM='data-studio-sample';
+  function slugOf(a){var m=/\/(?:books|products)\/([^/?#]+)/.exec(a.getAttribute('href')||'');try{return m?decodeURIComponent(m[1]):'';}catch(err){return '';}}
+  function sampleCard(a){return closest(a,'.fm-card')||closest(a,'li,article')||a;}
+  // A tile or a button of the owner's own words that only leads to a sample is theirs to edit, not a product.
+  function showsSample(a){return !!samples[slugOf(a)]&&!closest(a,'header,footer,[role=dialog],.fm-tiles-wrap')&&!a.querySelector('[data-theme-field]')&&!closest(a,'[data-theme-field]');}
+  function markSamples(){var on=new Map();if(Object.keys(samples).length)Array.from(document.querySelectorAll('main a[href],[data-section-id] a[href]')).forEach(function(a){if(!showsSample(a))return;
+      var card=sampleCard(a),img=card.querySelector('img');if(img&&img.parentElement&&img.parentElement!==document.body)on.set(img.parentElement,getComputedStyle(img.parentElement).position==='static'?'photo-still':'photo');else if(!img&&a.textContent.trim())on.set(a.firstElementChild||a,'name');});
+    Array.from(document.querySelectorAll('['+SM+']')).forEach(function(n){if(!on.has(n))n.removeAttribute(SM);});on.forEach(function(v,n){if(!n.hasAttribute(SM))n.setAttribute(SM,v);});}
+  function sampleAt(n,slug){if(!slug||!samples[slug])return null;var a=Array.from(document.querySelectorAll('a[href]')).filter(function(x){return slugOf(x)===slug&&showsSample(x)&&sampleCard(x).contains(n);})[0];if(!a)return null;var b=sampleCard(a).getBoundingClientRect();return {left:b.left,top:b.top,width:b.width,height:b.height};}
+  // The product a click landed on: the nearest box around it that links to one product and no other.
+  function productAt(n){for(var i=0;n&&n.querySelectorAll&&n!==document.body&&i<8;n=n.parentElement,i++){var slugs={},links=Array.from(n.querySelectorAll('a[href]'));if(n.matches('a[href]'))links.push(n);
+    links.forEach(function(a){var m=/\/(?:books|products)\/([^/?#]+)/.exec(a.getAttribute('href')||'');if(m)slugs[decodeURIComponent(m[1])]=1;});var all=Object.keys(slugs);if(all.length)return all.length===1?all[0]:null;}return null;}
   function sid(n){return n&&(n.getAttribute('data-fm-section')||n.getAttribute('data-section-id'));}
   function bid(n){return n&&(n.getAttribute('data-fm-block')||n.getAttribute('data-block-id'));}
   function send(d){parent.postMessage(d,O);}
@@ -38,11 +54,15 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   ['pushState','replaceState'].forEach(function(method){var original=history[method];history[method]=function(state,title,url){
     if(url!=null){var next=new URL(url,location.href);if(next.origin===O){next.searchParams.set('preview','true');url=next.href;}}
     var result=original.call(history,state,title,url);setTimeout(route,0);return result;};});
-  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();redraw();scheduleScan();});
+  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();keepClicked();redraw();scheduleScan();});
   // Clicking the footer opens the phone beside the page, which makes the page narrower: the footer stays in view.
   var footAt=0;function keepFoot(){if(Date.now()-footAt<1500)requestAnimationFrame(function(){window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});});}
-  document.addEventListener('click',function(e){footAt=closest(e.target,'footer')?Date.now():0;},true);
-  var observer=new MutationObserver(function(records){if(editing&&editingNode&&!document.contains(editingNode))editing();if(records.some(function(r){if(closest(r.target,'[data-studio-overlay]'))return false;var nodes=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));return !nodes.length||!nodes.every(function(n){return n.nodeType===1&&n.hasAttribute('data-studio-overlay');});})){refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});redraw();scheduleScan();}});
+  // A click that closes the phone view beside the page (or opens a panel) makes the page larger: what was clicked stays in sight.
+  var clicked=null;function keepClicked(){if(!clicked||Date.now()-clicked.at>1500)return;var c=clicked;requestAnimationFrame(function(){if(!document.contains(c.node))return;
+    var top=c.node.getBoundingClientRect().top+c.dy;if(top<0||top>innerHeight-160)window.scrollBy({top:top-innerHeight/3,behavior:'instant'});});}
+  document.addEventListener('click',function(e){var foot=closest(e.target,'footer');footAt=foot?Date.now():0;
+    clicked=foot||closest(e.target,'[data-studio-overlay]')||!e.target.getBoundingClientRect?null:{node:e.target,dy:e.clientY-e.target.getBoundingClientRect().top,at:Date.now()};},true);
+  var observer=new MutationObserver(function(records){if(editing&&editingNode&&!document.contains(editingNode))editing();if(records.some(function(r){if(closest(r.target,'[data-studio-overlay]'))return false;var nodes=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));return !nodes.length||!nodes.every(function(n){return n.nodeType===1&&n.hasAttribute('data-studio-overlay');});})){refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});markSamples();redraw();scheduleScan();}});
   observer.observe(document.body,{childList:true,subtree:true});window.addEventListener('pagehide',function(){clearTimeout(scanTimer);if(editing)editing();if(spacingSession)spacingSession.finish(true);observer.disconnect();});
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if((d.type==='THEME_UPDATE'||d.type==='STUDIO_PREVIEW_STATE')&&d.design&&typeof d.design==='object')window.__studioPreviewDesign=d.design;
@@ -51,6 +71,8 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
       window.dispatchEvent(new CustomEvent('studio:selection',{detail:{sectionId:selected,blockId:block}}));
       requestAnimationFrame(function(){draw();var n=selectedNode();if(n&&d.scroll)reveal(boxOf(n));});}
     if(d.type==='SET_CANVAS_MAP'&&Array.isArray(d.items)){canvasMap=d.items;canvasDevice=d.device||'desktop';draw();}
+    if(d.type==='SAMPLE_PRODUCTS'&&Array.isArray(d.slugs)){samples={};d.slugs.forEach(function(x){samples[x]=1;});markSamples();}
+    if(d.type==='SAMPLE_FIND'){var first=document.querySelector('['+SM+']');if(first)first.scrollIntoView({block:'center',behavior:'instant'});var near=first&&first.getBoundingClientRect();send({type:'SAMPLE_FOUND',at:near?{left:near.left,top:near.top,width:near.width,height:near.height}:null});}
     if(d.type==='SET_COPY_MAP'&&Array.isArray(d.items)){copyMap=d.items;refreshTextHints();}
     if(d.type==='SET_EDIT_MAP'&&Array.isArray(d.items)){editMap=d.items;refreshTextHints();}
     if(d.type==='SET_STYLE_TEXT_MAP'&&Array.isArray(d.items)){styleTextMap=d.items;refreshTextHints();}
@@ -114,15 +136,15 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(editing&&editingNode&&e.detail===0&&e.target.contains&&e.target.contains(editingNode)){e.preventDefault();e.stopPropagation();return;}
     if(closest(e.target,'[data-studio-overlay]'))return;
     var section=closest(e.target,SEC),textTarget=textAtPoint(e),types=textTarget&&textTarget.editable;
-    if(link&&!linkTold&&!types){linkTold=true;send({type:'LINK_BLOCKED'});}
+    if(link&&!linkTold&&!types&&!sampleAt(e.target,productAt(e.target))){linkTold=true;send({type:'LINK_BLOCKED'});}
     // One click on words types in them, where the click landed. Their part is picked too, so its settings are at hand.
     if(types){e.preventDefault();e.stopPropagation();
       if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'SECTION_SELECT',instanceId:selected,blockId:block,field:textTarget.kind==='section'?textTarget.key:null,typing:true});}
-      else{var region=closest(e.target,NODE);if(region){selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}}
+      else{var region=closest(e.target,NODE);if(region){selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true,said:saidAt(e.target)}));}}
       startTextEdit(textTarget,{x:e.clientX,y:e.clientY});return;}
     if(!section){var t=closest(e.target,NODE);if(!t)return;e.preventDefault();e.stopPropagation();
-      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(elementInfo(t,'STUDIO_ELEMENT'));
-      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block});
+      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(Object.assign(elementInfo(t,'STUDIO_ELEMENT'),{product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target)),said:saidAt(e.target)}));
+      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,product:productAt(e.target),sampleAt:sampleAt(e.target,productAt(e.target))});
   },true);
   // A right click opens Studio's own menu for that spot. Words being typed in keep the browser's (spelling, paste), and so does a
   // finger held on the page.
@@ -136,7 +158,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,typing:true});}
     else{selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;draw();send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}
     var meta=section?canvasMeta():null;
-    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
+    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,product:productAt(e.target),photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
   },true);
   // Page structure: every section and built-in region in document order, so Studio can list
   // the real page (header, page content, footer, pop-overs) and point at any part of it.
@@ -157,8 +179,8 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function reveal(n){var r=n.getBoundingClientRect(),h=document.querySelector('header'),bar=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().height:0;
     if(r.height>innerHeight-bar-120)window.scrollTo({top:Math.max(0,r.top+window.scrollY-bar-24),behavior:'smooth'});else n.scrollIntoView({behavior:'smooth',block:'center'});}
   function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:wordsOf(n).slice(0,2000)};}
-  // The words of a part with a space between two neighbours: "Format" beside "Paperback" is not "FormatPaperback".
-  function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode())out.push(w.currentNode.nodeValue);return out.join(' ').replace(/\s+/g,' ').trim();}
+  // The words of a part, one line for each piece of text: "Format" beside "Paperback" is not "FormatPaperback", and a label is told from a sentence.
+  function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode()){if(/^(STYLE|SCRIPT)$/.test(w.currentNode.parentNode.nodeName))continue;var t=w.currentNode.nodeValue.replace(/\s+/g,' ').trim();if(t)out.push(t);}return out.join('\n');}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='TYPE_HERE')typeHere(d,30);
@@ -239,5 +261,5 @@ ${TEXT_TOOLS_SOURCE}
     n.setAttribute('data-studio-text-editable','true');n.setAttribute('tabindex','0');n.setAttribute('title','Click to type');},true);
   document.addEventListener('dblclick',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]'))return;var target=textAtPoint(e);if(!target||target.editable)return;e.preventDefault();e.stopPropagation();startTextEdit(target);},true);
   document.addEventListener('keydown',function(e){if(mode!=='edit'||editing||e.key!=='Enter'||closest(e.target,'input,textarea,select,[data-studio-overlay]'))return;var target=resolveTextTarget(e.target);if(target){e.preventDefault();startTextEdit(target);}},true);
-  var style=document.createElement('style');style.textContent='html[data-studio-mode="edit"] [data-studio-text-editable="true"]:is(:hover,:focus){outline:1.5px dashed #1f1e1b;outline-offset:3px;border-radius:2px;cursor:text}html[data-studio-mode="edit"] .animate-marquee:has([contenteditable]){animation-play-state:paused!important}html[data-studio-mode="edit"] [contenteditable]{outline:2px solid #1f1e1b;outline-offset:3px;cursor:text}html[data-studio-mode="edit"] [data-fm-section],html[data-studio-mode="edit"] [data-fm-block]{cursor:grab}';document.head.appendChild(style);Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=true;});document.documentElement.dataset.studioMode=mode;route();
+  var style=document.createElement('style');style.textContent='html[data-studio-mode="edit"] [data-studio-text-editable="true"]:is(:hover,:focus){outline:1.5px dashed #1f1e1b;outline-offset:3px;border-radius:2px;cursor:text}html[data-studio-mode="edit"] .animate-marquee:has([contenteditable]){animation-play-state:paused!important}html[data-studio-mode="edit"] [contenteditable]{outline:2px solid #1f1e1b;outline-offset:3px;cursor:text}html[data-studio-mode="edit"] [data-studio-sample="photo-still"]{position:relative}html[data-studio-mode="edit"] [data-studio-sample]::after{content:"Sample";position:absolute;left:12px;bottom:12px;z-index:3;pointer-events:none;background:#fff;color:#1f1e1b;border-radius:999px;padding:7px 11px;font:600 12px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0;text-transform:none;box-shadow:0 1px 4px rgba(31,30,27,.18)}html[data-studio-mode="edit"] [data-studio-sample="name"]::after{position:static;display:inline-block;margin-left:12px;vertical-align:middle}html[data-studio-mode="edit"] [data-fm-section],html[data-studio-mode="edit"] [data-fm-block]{cursor:grab}html[data-studio-mode="edit"] [data-studio-sample]~.absolute.inset-0,html[data-studio-mode="edit"] [data-studio-sample]~* .fm-card-quickadd-round{display:none}';document.head.appendChild(style);Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=true;});document.documentElement.dataset.studioMode=mode;route();
 })();`;

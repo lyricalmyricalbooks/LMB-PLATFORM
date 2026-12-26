@@ -119,7 +119,7 @@ export function CampaignLinks({ settings }: { settings: any }) {
     <div className="es-page cl-page">
       <PageActions><PrimaryButton onClick={() => setOpen("new")}>Make a link</PrimaryButton></PageActions>
       {!best ? (
-        <EmptyState sketch="rows" title="No links yet" description="Make one for a poster, a parcel card or a post. You'll see how many people opened it and what they bought." />
+        <EmptyState sketch="rows" title="No links yet" description="Make one for a poster, a parcel card or a post. You'll see how many people opened it and what they bought." action={<PrimaryButton onClick={() => setOpen("new")}>Make a link</PrimaryButton>} />
       ) : (
         <>
           <Board label="At a glance">

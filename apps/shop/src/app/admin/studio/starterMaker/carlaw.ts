@@ -37,16 +37,16 @@ export const CARLAW: Recipe = {
   pages: {
     heroPage: [
       { type: "ImageCollageSection", settings: { layout: "tiles", pageTop: true, gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("hand-brushes"), alt: "A hand holding four make-up brushes against bright pink", title: "Brushes", linkUrl: "/collections/brushes", size: "big" },
+        { imageUrl: at("hand-brushes"), alt: "A drawing of a hand holding a make-up brush on a pink tile", title: "Brushes", linkUrl: "/collections/brushes", size: "big" },
         { title: "Everyday make-up from $12", caption: "Shop everything", tileColor: "#ffd23f", tileTextColor: "#1b1016", linkUrl: "/collections/all" },
-        { imageUrl: at("lipstick"), alt: "A hand holding up a coral lipstick against sky blue", title: "Lips", linkUrl: "/collections/lips" },
-        { imageUrl: at("concealer-2"), alt: "Two hands opening a stick concealer against green", title: "Face", linkUrl: "/collections/face" },
-        { imageUrl: at("polish-lilac"), alt: "Three bottles of lilac and pink nail polish, spilling over", title: "Nails", linkUrl: "/collections/nails" } ] } },
+        { imageUrl: at("open-lipstick"), alt: "A drawing of a hand holding up a lipstick on a blue tile", title: "Lips", linkUrl: "/collections/lips" },
+        { imageUrl: at("concealer-2"), alt: "A drawing of a hand holding a small green bottle", title: "Face", linkUrl: "/collections/face" },
+        { imageUrl: at("polish-lilac"), alt: "A drawing of a lilac nail polish bottle on a lilac tile", title: "Nails", linkUrl: "/collections/nails" } ] } },
       plainRow("Bestsellers", "Shop everything", "/collections/all", { productSource: "all", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "4:5" }),
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "A full face, laid out", body: "Pick a dot to see what it is and what it costs.", layout: "words-above", aspect: "landscape", imageUrl: at("kit"), imageAlt: "Foundation, powder, blush, lipstick and brushes laid out in rows on peach paper", items: [{ productSlug: "everyday-foundation", x: 38, y: 47 }, { productSlug: "pressed-powder", x: 58, y: 33 }, { productSlug: "blush", x: 28, y: 34 }, { productSlug: "brush-set-three", x: 38, y: 73 }, { productSlug: "lipstick", x: 68, y: 77 }] } },
-      plainRow("For your face", "All face", "/collections/face", { productSource: "category", productCategory: "Face", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5", leadImageUrl: at("shades"), leadImageAlt: "Broken powders, blushes and eyeshadows scattered on peach paper", leadLinkUrl: "/collections/face", leadSide: "left" }),
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "A full face, laid out", body: "Pick a dot to see what it is and what it costs.", layout: "words-above", aspect: "landscape", imageUrl: at("kit"), imageAlt: "Drawings of foundation, blush, brushes, lipstick and powder on an apricot tile", items: [{ productSlug: "everyday-foundation", x: 14, y: 56 }, { productSlug: "pressed-powder", x: 83, y: 59 }, { productSlug: "blush", x: 30, y: 62 }, { productSlug: "brush-set-three", x: 46, y: 55 }, { productSlug: "lipstick", x: 69, y: 65 }] } },
+      plainRow("For your face", "All face", "/collections/face", { productSource: "category", productCategory: "Face", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5", leadImageUrl: at("shades"), leadImageAlt: "Nine drawn foundation shades, from very fair to deep, on a pink tile", leadLinkUrl: "/collections/face", leadSide: "left" }),
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("polish-pattern"), alt: "Rows of mint, blush and clay nail polish bottles", linkUrl: "/collections/nails", size: "wide" },
+        { imageUrl: at("polish-pattern"), alt: "A row of six drawn nail polish bottles on a green tile", linkUrl: "/collections/nails", size: "wide" },
         { title: "Three polishes for $30", caption: "Shop nails", tileColor: "#a9d9cb", tileTextColor: "#1b1016", linkUrl: "/collections/nails", size: "wide" } ] } },
       { type: "FAQSection", settings: { layout: "ruled", title: "Shades, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "How do I pick a foundation shade?", answer: "Send us a photo taken by a window, with no make-up on, and we'll reply with the closest two. If it's wrong when it arrives, we'll swap it." },
@@ -57,8 +57,8 @@ export const CARLAW: Recipe = {
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("shadows-2"), alt: "Eyeshadow pans in a row beside a white brush", title: "Eyes", linkUrl: "/collections/eyes" }, { imageUrl: at("loose-powder"), alt: "A brush, a jar of white powder and its black lid on lilac", title: "Face", linkUrl: "/collections/face" },
-        { imageUrl: at("lip-trio"), alt: "Three lipsticks standing in a row", title: "Lips", linkUrl: "/collections/lips" }, { imageUrl: at("brushes"), alt: "Three brushes leaning on a green wall", title: "Brushes", linkUrl: "/collections/brushes" } ] } },
+        { imageUrl: at("shadows-2"), alt: "A drawn palette of eight eyeshadows on a yellow tile", title: "Eyes", linkUrl: "/collections/eyes" }, { imageUrl: at("loose-powder"), alt: "A drawn jar of loose powder with its lid and a brush", title: "Face", linkUrl: "/collections/face" },
+        { imageUrl: at("lip-trio"), alt: "Three drawn lipsticks standing in a row", title: "Lips", linkUrl: "/collections/lips" }, { imageUrl: at("brushes"), alt: "Three drawn make-up brushes on a green tile", title: "Brushes", linkUrl: "/collections/brushes" } ] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],

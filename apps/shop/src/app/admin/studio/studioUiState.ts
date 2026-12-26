@@ -4,7 +4,7 @@
 export type Zoom = "fit" | 100 | 75 | 50;
 export type StudioUiState = {
   leftTab?: string; templateId?: string; showGlobal?: boolean; globalGroup?: string;
-  device?: "desktop" | "tablet" | "mobile"; zoom?: Zoom;
+  device?: "desktop" | "tablet" | "mobile";
   /** Desktop preview screen width (px): 1200, 1440, 1920 or 2560. */
   desktopWidth?: number; productSlug?: string; collectionSlug?: string;
   /** The Workbench under the preview: open or collapsed, which tab, and whether the phone preview was ever opened (Setup). */
@@ -15,11 +15,12 @@ export type StudioUiState = {
   phoneBeside?: boolean;
   /** All pages opens as the whole website, side by side. */
   wholeSite?: boolean;
+  /** The starter's sample products were hidden (standInProducts.ts). */
+  samplesOff?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
-const ZOOMS = new Set<Zoom>(["fit", 100, 75, 50]);
 const text = (v: any) => (typeof v === "string" && v.length < 200 ? v : undefined);
 
 export function parseUiState(raw: string | null): StudioUiState {
@@ -31,7 +32,6 @@ export function parseUiState(raw: string | null): StudioUiState {
       showGlobal: v.showGlobal === true ? true : undefined,
       globalGroup: ["headerSections", "globalSections", "overlaySections"].includes(v.globalGroup) ? v.globalGroup : undefined,
       device: DEVICES.has(v.device) ? v.device : undefined,
-      zoom: ZOOMS.has(v.zoom) ? v.zoom : undefined,
       desktopWidth: [1200, 1440, 1920, 2560].includes(v.desktopWidth) ? v.desktopWidth : undefined,
       productSlug: text(v.productSlug),
       collectionSlug: text(v.collectionSlug),
@@ -41,6 +41,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       lookSeen: v.lookSeen === true ? true : undefined,
       phoneBeside: v.phoneBeside === false ? false : undefined,
       wholeSite: v.wholeSite === true ? true : undefined,
+      samplesOff: v.samplesOff === true ? true : undefined,
     };
   } catch { return {}; }
 }

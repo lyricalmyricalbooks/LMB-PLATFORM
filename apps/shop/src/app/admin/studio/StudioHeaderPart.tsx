@@ -1,6 +1,7 @@
 // "Header and menu" in the one panel (option A of the header designs, 22 December 2026): six layouts, what is in the
 // header, and the menu links as one list. A piece or a link opens its own few settings; "Add a piece" and "Add a link" swap
 // the panel for what can be added. What each choice writes: headerPanel.ts; the settings shown: pieceTabs.ts.
+import { SettingsLink } from "./SettingsLink";
 import { useMemo, type ReactNode } from "react";
 import {
   CalendarDays, ChevronRight, CircleDollarSign, Eye, EyeOff, FileText, GraduationCap, GripVertical, Heart, HeartHandshake, Link2, Plus, RectangleHorizontal,
@@ -33,6 +34,9 @@ import { StudioCopyField } from "./StudioCopyField";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { BackPill, type MoreGroup } from "./StudioMoreChoices";
 import { LinkPicker } from "./StudioPickers";
+import { ColourChoice } from "./StudioPartChoices";
+import { placeColours, writePlaceColours } from "./pagePart";
+import type { OwnColours } from "../../features/site/colorSchemes";
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { uploadStudioImage } from "./mediaUpload";
 
@@ -47,6 +51,8 @@ export type HeaderPartProps = {
   onOpenCategories: () => void;
   /** The sections every page shows under the header. */
   onOpenShared: () => void; sharedCount: number;
+  /** The website's colour sets, and keeping the owner's own mix as one every part can use. */
+  schemes: any[]; onSaveColours: (colours: OwnColours) => void;
   onBack: () => void; backLabel: string;
 };
 
@@ -164,6 +170,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       </>}
       {openingPhoto(p.design) && tile !== "side" && headerLayout(look) !== "classic" && pills("On your opening photo", "on-photo", [{ id: "off", label: "Above it" }, { id: "light", label: "On it, light" }, { id: "dark", label: "On it, dark" }], headerOnPhoto(look) || "off",
         next => p.change(d => writeDesignValue(d, "headerOnPhoto", next === "off" ? "" : next, "all"), { label: next === "off" ? "Header above the opening photo" : `Header on the opening photo, ${next} words` }))}
+      <ColourChoice id="header" settings={placeColours(look, "header")} schemes={p.schemes} design={p.design} onSave={p.onSaveColours}
+        onPatch={(patch, meta) => p.change(d => writePlaceColours(d, "header", patch), meta || { label: "Colours of the header" })} />
       <h3 className="studio-part-sub">What is in it</h3>
       <div className="studio-pieces studio-value-rows" data-studio-pieces>
         {headerPieces(p.design, p.settings, rows.length).map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>
@@ -280,8 +288,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {key === "logo" && !look.logoUrl && word("siteName", "Your shop’s name")}
       {WORDS[key] && word(WORDS[key]!, "Word")}
       {key === "social" && (shopSocialLinks(p.settings).length
-        ? <p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. Change your accounts in Settings, under Your shop. On phones they sit in the menu.</p>
-        : <p className="studio-hint studio-piece-intro">No accounts linked yet, so nothing shows. Add them in Settings, under Your shop.</p>)}
+        ? <><p className="studio-hint studio-piece-intro">{shopSocialLinks(p.settings).map(l => l.name).join(", ")}. On phones they sit in the menu.</p><SettingsLink to="general">Change your accounts</SettingsLink></>
+        : <><p className="studio-hint studio-piece-intro">Link your accounts and their icons show here.</p><SettingsLink to="general">Link your accounts</SettingsLink></>)}
       {first.filter(x => x.field.key !== "announcementText" || !list.length).map(x => p.renderField(x))}
       {key === "announcement" && <StudioAnnouncements design={p.design} change={p.change} onNotice={p.onNotice} />}
     </>;

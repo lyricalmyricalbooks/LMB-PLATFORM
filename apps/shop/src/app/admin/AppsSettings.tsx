@@ -25,15 +25,12 @@ import { ConnectedTab } from "./apps/ConnectedTab";
 import { AppPage, OtherAppPage, type AppActions } from "./apps/AppPage";
 import { returnAddress, takeSignInReturn } from "./apps/signInReturn";
 import "./apps.css";
+import { shopMoment } from "./shopMoments";
 
 /** The QuickBooks link, built into the store: its status (platform's bookkeeping link) and its steps. */
 export type BuiltInQuickBooks = { status: () => Promise<QuickBooksStatus>; panel: ReactNode };
 type Tab = "apps" | "connected" | "activity";
 
-const when = (iso: string) => {
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
-};
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
   { key: "app", header: "App", lead: true, render: (r) => <PicName pic={<AppLogo look={activityLook(r.app)} size={36} />}>{r.app}</PicName> },
   { key: "what", header: "Change", render: (r) => (
@@ -44,7 +41,7 @@ const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
       : r.state === "refused" ? <StatusBadge tone="danger">Refused</StatusBadge>
         : <StatusBadge tone="neutral">Waiting</StatusBadge>
   ) },
-  { key: "when", header: "When", render: (r) => when(r.when) },
+  { key: "when", header: "When", render: (r) => shopMoment(r.when) },
 ];
 
 /** The app's own logo when it is one of ours, else its first letter. */

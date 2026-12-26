@@ -1,4 +1,6 @@
+import { openEdge, openFace } from "./buttonStyleEverywhere";
 import { headerOnPhoto, openingPhoto } from "./headerOnPhoto";
+import { groupSections } from "./sectionGroups";
 import { type CSSProperties, type ReactNode, type RefObject, Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { CalendarDays, GraduationCap, Heart, HeartHandshake, Search, ShoppingCart, Ticket, User as UserIcon, X } from "lucide-react";
@@ -615,11 +617,11 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const line = navLineProps(sf, navBelow, navFit);
 
   // "On your opening photo" (headerOnPhoto.ts): only the home page, and only while its first part is a photo.
-  const isHome = /^\/(en|fr)?\/?$/.test(location.pathname);
+  // "/?catalog=true" is the shop page at the home address: no opening photo there, so the header keeps its own place.
+  const isHome = /^\/(en|fr)?\/?$/.test(location.pathname) && !location.search.includes("catalog=true") && sf?.showHero !== false;
   const photoInk = isHome && !usesReferenceHeader(sf) && openingPhoto(design) ? headerOnPhoto(sf) : "";
   // "Solid on phones" (`phoneHeaderSolid`): the bar keeps its own colour above the photo instead of lying over it.
   const seeThrough = sf?.transparentHeader && (wide || sf?.phoneHeaderSolid !== true);
-  const isHeaderTransparent = (seeThrough || !!photoInk) && !scrolled;
   const headerLinks = (showCatalog ? sf?.headerLinks : shop.hero?.headerLinks) || {};
   const showBag = !flags?.hideCartButton && (headerLinks.showBag ?? true);
   const showSys = flags?.hideAdminLink === false && (headerLinks.showSys ?? true);
@@ -661,14 +663,16 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   useHeaderReveal(headerRef, revealOnScrollUp);
 
   // A see-through header lies over the home page's first photo when that photo asks for the whole screen (Photo opening ›
-  // Height). Anything else keeps its place under the header.
+  // Height). Anything else keeps its place under the header, and so does a part every page shows between the two.
   const opening = (design?.heroPage?.sections || []).find((x: any) => x?.visible !== false);
-  const overPhoto = !!photoInk || !!seeThrough && isHome && !isReferenceCatalog && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
+  const overPhoto = !!photoInk || !!seeThrough && isHome && !isReferenceCatalog && !groupSections(design, "headerSections").length && opening?.type === "PhotoOpeningSection" && opening.settings?.height === "full" && !!opening.settings?.imageUrl && opening.settings?.layout !== "words" && opening.settings?.layout !== "pair";
   const overHeight = useHeight(headerRef, overPhoto);
+  const headerScheme = elementScheme(sf, "header");
+  // See-through is for lying over a photo. Where the header has its own place, the colours picked for it show.
+  const isHeaderTransparent = ((seeThrough && (overPhoto || !headerScheme)) || !!photoInk) && !scrolled;
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls). Over the opening photo it takes that photo's words' colour.
-  const headerScheme = elementScheme(sf, "header");
   const headerTextColor = headerScheme && !(photoInk && isHeaderTransparent) ? "var(--text-color)" : isHeaderTransparent ? (photoInk === "light" ? "var(--photo-ink, #fff)" : photoInk ? storefrontText : (overPhoto && opening.settings.textColor) || storefrontText) : (sf?.headerColor || storefrontText);
   // On the opening photo the links take the header's words colour, not their own, or a dark menu would vanish on a dark photo.
   const linkDesign = photoInk && isHeaderTransparent ? { ...sf, navLinkColor: undefined, navLinkActiveColor: undefined } : sf;
@@ -728,9 +732,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       data-header-book
       className={`fm-hdr-book flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
       style={{
-        backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+        backgroundColor: buttonStyle === "solid" ? buttonBg : openFace(sf),
         color: buttonStyle === "solid" ? buttonText : buttonBg,
-        border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+        border: buttonStyle !== "solid" ? openEdge(sf, buttonBg) : "none",
         borderRadius: buttonRadius,
         ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(-2deg)" } : {}),
       }}
@@ -749,9 +753,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
       className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
       style={{
-        backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+        backgroundColor: buttonStyle === "solid" ? buttonBg : openFace(sf),
         color: buttonStyle === "solid" ? buttonText : buttonBg,
-        border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+        border: buttonStyle !== "solid" ? openEdge(sf, buttonBg) : "none",
         borderRadius: buttonRadius,
         ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
       }}

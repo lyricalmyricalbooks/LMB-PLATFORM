@@ -8,6 +8,7 @@
 // No import from templatesFr.js: that file imports this one, so the small day helper is copied here.
 import { letterTemplatesFr } from "./letterParts.js";
 import { layout, safeLink } from "./templates.js";
+import { workWhen } from "./pressTemplates.js";
 
 // What the shop sells (code plan 12.18): the French twin of shared/sells goodsWords, for the French emails whose English
 // twin is worded for a shop that doesn't sell books. Only the words these emails use: livres → produits, titre → produit,
@@ -327,6 +328,22 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "report-received". */
+  "report-received": (_data, { settings }) => layout({
+    subject: "Nous avons reçu votre signalement",
+    greeting: "Bonjour,",
+    paragraphs: ["Merci de nous avoir prévenus. Une personne examine chaque signalement. Il se peut que nous devions d'abord en parler à la boutique.", "Nous vous écrirons ici quand nous aurons décidé quoi faire."],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "report-decided". */
+  "report-decided": ({ words }, { settings }) => layout({
+    subject: "Notre décision au sujet de votre signalement",
+    greeting: "Bonjour,",
+    paragraphs: [words, "Merci d'aider à garder les boutiques honnêtes."],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "support-note". */
   "support-note": ({ subject, body }, { settings }) => layout({
     subject,
@@ -608,6 +625,42 @@ export const PRESS_TEMPLATES_FR = {
       "Votre forfait continue exactement comme avant, et vous n'avez rien à reconfigurer.",
     ],
     buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "trial-longer". */
+  "trial-longer": ({ days, date, hasCard, price, link }, { settings, pressName }) => layout({
+    subject: `${days} ${days === 1 ? "jour" : "jours"} de plus pour essayer ${settings.platformName}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons prolongé l'essai gratuit de ${pressName}. Il se termine maintenant le ${frenchDay(date)}, et tout reste ouvert d'ici là.`,
+      hasCard ? `Votre carte sera débitée de ${frenchMoney(price)} ce jour-là, pas avant. Vous pouvez annuler en tout temps.` : "Il n'y a rien à payer et aucune carte à ajouter d'ici là.",
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "free-months". */
+  "free-months": ({ months, worth, trialing, link }, { settings, pressName }) => layout({
+    subject: months === 1 ? `Un mois gratuit pour ${pressName}` : `${months} mois gratuits pour ${pressName}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons retiré les frais mensuels ${months === 1 ? "de la prochaine facture" : `des ${months} prochaines factures`} de ${pressName}. C'est ${frenchMoney(worth)} que vous ne payez pas.`,
+      `${trialing ? "Cela commence après votre essai gratuit. " : ""}Ce que coûte le fonctionnement de votre boutique est facturé comme d'habitude, et vous n'avez rien à faire.`,
+    ],
+    buttons: [["Voir vos factures", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "money-back". */
+  "money-back": ({ amount, whole, billDate, number, link }, { settings, pressName }) => layout({
+    subject: `${frenchMoney(amount)} vous sont remboursés`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons remboursé ${whole ? `la facture du ${frenchDay(billDate)} en entier` : `${frenchMoney(amount)} de la facture du ${frenchDay(billDate)}`} pour ${pressName}${number ? ` (${number})` : ""}.`,
+      "L'argent retourne sur la carte qui a payé, et les banques prennent habituellement de 5 à 10 jours pour l'afficher. Votre boutique et votre forfait restent comme ils sont.",
+    ],
+    buttons: [["Voir vos factures", safeLink(link)]],
     footer: signOff(settings),
   }),
 
@@ -945,6 +998,32 @@ export const PRESS_TEMPLATES_FR = {
       footer: signOff(settings),
     });
   },
+
+  /** French twins of "work-planned" and "work-off". */
+  "work-planned": ({ words, wordsFr, note, link, ...time }, { settings, pressName }) => {
+    const said = String(wordsFr || words || "").trim();
+    if (!said) throw new Error("the planned work has no words");
+    return layout({
+      subject: `Travaux prévus le ${workWhen(time, "fr").split(",")[0]}`,
+      greeting: "Bonjour,",
+      paragraphs: [
+        `Nous faisons des travaux prévus sur ${settings.platformName}, et cela peut toucher ${pressName}.`,
+        `Quand : ${workWhen(time, "fr")}.`,
+        `Ce que vous pourriez remarquer : ${said}${note ? ` ${note}` : ""}`,
+        "Vous n'avez rien à faire. La page d'état montre quand c'est terminé.",
+      ],
+      buttons: [["Voir la page d'état", safeLink(link)]],
+      footer: signOff(settings),
+    });
+  },
+
+  "work-off": ({ link, ...time }, { settings }) => layout({
+    subject: "Les travaux prévus n'auront pas lieu",
+    greeting: "Bonjour,",
+    paragraphs: [`Les travaux dont nous vous avons parlé, le ${workWhen(time, "fr")}, sont annulés. Tout continue de fonctionner normalement.`, "Si nous les reprenons, nous vous écrirons d'abord."],
+    buttons: [["Voir la page d'état", safeLink(link)]],
+    footer: signOff(settings),
+  }),
 
   "problem-fixed": ({ title, note, link }, { settings, pressName }) => {
     if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");

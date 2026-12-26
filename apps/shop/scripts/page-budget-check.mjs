@@ -29,7 +29,7 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
   "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "filters", "countries", "languages", "launches", "reviews", "customers", "trade", "points", "bookings",
-  "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "ads", "ads/new", "channels", "channels/google", "channels/ebay", "channels/amazon", "socialPosts", "searchCheck", "analytics", "analytics/reports", "analytics/notes", "design",
+  "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "linkPage", "ads", "ads/new", "channels", "channels/google", "channels/ebay", "channels/amazon", "socialPosts", "searchCheck", "analytics", "analytics/sales", "analytics/customers", "analytics/checkout", "analytics/reports", "analytics/notes", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",
   "stockroom/invoices", "stockroom/quotes", "stockroom/bills", "stockroom/recurring", "stockroom/taxcenter",
@@ -50,20 +50,21 @@ export function measureTop() {
   const top = (el) => el.getBoundingClientRect().top + main.scrollTop + scrollY;
   const header = main.querySelector(".rp-page-header");
   const headerBottom = header ? top(header) + header.getBoundingClientRect().height : top(main);
-  const lists = [...main.querySelectorAll("table, [role=table], [role=grid], [role=list], ul, ol, form, .rp-empty, .rp-card, .rp-section-card, .rp-fk-section, .rp-fk-card, .rp-settings-body, .rp-hl")]
-    .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, [role=tablist], [role=group], nav, .rp-board") && e.getBoundingClientRect().height > 100);
+  // Analytics is rows of tiles all the way down: the first row is its tiles, the next one is where its content starts.
+  const lists = [...main.querySelectorAll("table, [role=table], [role=grid], [role=list], ul, ol, form, .rp-empty, .rp-card, .rp-section-card, .rp-fk-section, .rp-fk-card, .rp-settings-body, .rp-hl, .an-tiles ~ .an-tiles, .an-tiles ~ .rp-an-ever")]
+    .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, [role=tablist], [role=group], nav, .rp-board") && !e.parentElement?.closest(".an-tiles") && e.getBoundingClientRect().height > 100);
   const listTop = lists.length ? Math.min(...lists.map(top)) : Infinity;
   const above = (el) => { const t = top(el); return t >= headerBottom - 1 && t < listTop; };
   // Title row: buttons beside the title, a menu trigger counts as free.
   const actions = header ? [...header.querySelectorAll(".rp-page-actions button, .rp-page-actions a")].filter(shown) : [];
   const buttons = actions.filter((b) => !b.closest(".rp-menu-wrap, .rp-menu") && !b.classList.contains("rp-page-help")).length;
   // Rows of controls between the title and the list (tab rows, tiles, pills, the toolbar), grouped by the line they sit on.
-  const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric, .rp-board")]
+  const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, table, [role=table], [role=grid]"))
     // The bookings on a calendar are the page's list. How many there are, and when, moves with the day the check runs.
     .filter((e) => !e.closest(".bkg-tday-block, .bkg-blocked"))
-    // A board of tiles (riso/board.tsx) is one row, whatever its tiles hold.
-    .filter((e) => !e.parentElement?.closest(".rp-board"))
+    // A board of tiles (riso/board.tsx, Analytics' own rows of them) is one row, whatever its tiles hold.
+    .filter((e) => !e.parentElement?.closest(".rp-board, .an-tiles"))
     // A side column of section links (Settings) sits beside the form, not above it.
     // On a laptop the Settings column is a .rp-page-tabs nav standing as a column: beside the page too, not a row above it.
     .filter((e) => !e.closest("nav:not(.rp-page-tabs), aside"))
@@ -74,7 +75,7 @@ export function measureTop() {
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.
   const NOTE = "p, .rp-hint, [role=status], [role=note], .rp-notice, .rp-banner";
   const notes = [...main.querySelectorAll(NOTE)]
-    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board"))
+    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board, .an-tiles"))
     .filter((e) => !e.parentElement?.closest(NOTE))
     .filter((e) => (e.innerText || "").trim().split(/\s+/).length >= 4);
   // A count shown twice above the list: a tile and a pill or tab with the same name and the same number.

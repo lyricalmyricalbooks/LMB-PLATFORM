@@ -38,17 +38,17 @@ export const RUSHTON: Recipe = {
   pages: {
     heroPage: [
       { type: "ImageCollageSection", settings: { layout: "opening", gap: 0, showCaptions: false, eyebrow: "", title: "Furniture to order,\nfrom old timber", ctaText: "See everything", ctaUrl: "/collections/all", secondaryCtaText: "Ask for a quote", secondaryCtaUrl: "/page/contact", items: [
-        { imageUrl: at("table"), alt: "A long dining table with a striped top of different woods", linkUrl: "/collections/tables" },
-        { imageUrl: at("ladder"), alt: "A wooden chair with five curved slats and a charcoal seat", linkUrl: "/collections/chairs" },
-        { imageUrl: at("club"), alt: "A studded brown leather club chair", linkUrl: "/collections/sofas" },
-        { imageUrl: at("desk"), alt: "An oak desk with two drawers on each side", linkUrl: "/collections/tables" } ] } },
+        { imageUrl: at("cat-table"), alt: "A drawing of a long dining table with a striped top", linkUrl: "/collections/tables" },
+        { imageUrl: at("cat-chair"), alt: "A drawing of a ladder-back wooden chair", linkUrl: "/collections/chairs" },
+        { imageUrl: at("cat-club"), alt: "A drawing of a brown leather club chair", linkUrl: "/collections/sofas" },
+        { imageUrl: at("cat-desk"), alt: "A drawing of an oak desk with two drawers on each side", linkUrl: "/collections/tables" } ] } },
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Made by three people in one workshop", subtitle: "Come and see the wood on Saturdays", linkUrl: "/page/about", imageUrl: at("opening") }] } },
       plainRow("Chairs", "All chairs", "/collections/chairs", { headingSize: 38, productSource: "category", productCategory: "Chairs", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "How an order works", cardStyle: "plain", columns: 4, align: "left", mobileColumns: 1, headingSize: 38, items: [
-        { imageUrl: at("draw"), imageAlt: "The maker drawing at the bench beside a laptop", title: "You tell us the size", body: "A photo of the room and rough measurements are enough to start." },
-        { imageUrl: at("measure"), imageAlt: "Hands measuring a length of timber with a yellow tape", title: "We send a price", body: "It's fixed, and it comes with a drawing. Changing the drawing is free." },
-        { imageUrl: at("plank"), imageAlt: "The maker checking the edge of a thick board", title: "You pick the board", body: "Come in, or we'll send photos of three. Then you pay a third." },
-        { imageUrl: at("mark"), imageAlt: "Hands marking a joint with a pencil and square", title: "We build and deliver it", body: "Six to ten weeks. We carry it in and take the packing away." } ] } },
+        { imageUrl: at("draw"), imageAlt: "A drawing of a maker holding up a plan of a table and chair", title: "You tell us the size", body: "A photo of the room and rough measurements are enough to start." },
+        { imageUrl: at("measure"), imageAlt: "A drawing of a maker holding a yellow measuring tape", title: "We send a price", body: "It's fixed, and it comes with a drawing. Changing the drawing is free." },
+        { imageUrl: at("plank"), imageAlt: "A drawing of a maker holding a thick board", title: "You pick the board", body: "Come in, or we'll send photos of three. Then you pay a third." },
+        { imageUrl: at("mark-wide"), imageAlt: "A drawing of a maker marking a board with a pencil", title: "We build and deliver it", body: "Six to ten weeks. We carry it in and take the packing away." } ] } },
       plainRow("Tables and benches", "All tables", "/collections/tables", { headingSize: 38, productSource: "category", productCategory: "Tables", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
       { type: "ContactFormSection", settings: { layout: "card", eyebrow: "", title: "Ask for a quote", subtitle: "We answer within two working days, usually with a question.", buttonLabel: "Send", showPhone: true, showSubject: true, subjectLabel: "What is it?", subjectChoices: "Table\nChairs\nStorage\nRepair", messageLabel: "Sizes, wood and when you need it", visitTitle: "Visit the workshop", visitAddress: "12 Mill Street", visitHours: "Saturday | 10 am to 3 pm\nWeekdays | Phone first" } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 38, title: "Wood, delivery and repairs", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [

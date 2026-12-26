@@ -34,13 +34,13 @@ export const TILBROOK: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "Cups, bowls and vases we use ourselves", body: "", captionLeft: "", captionRight: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A vase of dark red leaves on a walnut sideboard" } },
+      { type: "PhotoOpeningSection", settings: { layout: "clear", linkStyle: "shop", height: "full", headingSize: 88, mobileHeadingSize: 48, phoneImageUrl: at("hero-phone"), textColor: "#1f1613", eyebrow: "", title: "Cups, bowls and vases we use ourselves", body: "", captionLeft: "", captionRight: "", ctaText: "Shop all", ctaUrl: "/collections/all", imageUrl: at("hero"), imageAlt: "A drawing of a tall vase of dark red leaves, a clay cup and a jug" } },
       plainRow("New in", "See everything", "/collections/all", { headingSize: 40, mobileHeadingSize: 30, paddingTop: 88, mobilePaddingTop: 56, productSource: "all", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 980, items: [
-        { title: "Vases", imageUrl: at("dark"), alt: "A vase of leaves in a shaft of light", linkUrl: "/collections/vases", tileTextColor: "#ffffff" },
-        { title: "Cups", imageUrl: at("stacks"), alt: "Three pairs of stacked cups on a shelf", linkUrl: "/collections/cups", tileTextColor: "#1f1613" } ] } },
-      { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", overlayOpacity: 0, headingSize: 40, mobileHeadingSize: 30, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "Cups, bowls and a jug on three walnut shelves", leadLinkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "clay-tumbler, speckled-tumbler, dipped-mug, stoneware-jug, breakfast-bowl, pasta-bowl, walnut-bowl, teapot", productLimit: 8 } },
-      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [{ title: "", imageUrl: at("flatlay"), alt: "Bowls, cups and round boards seen from above", linkUrl: "" }] } },
+        { title: "Vases", imageUrl: at("dark"), alt: "A drawing of a vase of red leaves", linkUrl: "/collections/vases", tileTextColor: "#1f1613" },
+        { title: "Cups", imageUrl: at("stacks"), alt: "A drawing of stacked cups", linkUrl: "/collections/cups", tileTextColor: "#1f1613" } ] } },
+      { type: "ProductShowcaseGridSection", settings: { gridStyle: "names", overlayOpacity: 0, headingSize: 40, mobileHeadingSize: 30, eyebrow: "", title: "On the shelf", linkText: "", linkUrl: "/collections/all", leadImageUrl: at("shelf"), leadImageAlt: "A drawing of cups, bowls, a jug and a teapot on three shelves", leadLinkUrl: "/collections/all", productSource: "manual", productSort: "picked", manualSlugs: "clay-tumbler, speckled-tumbler, dipped-mug, stoneware-jug, breakfast-bowl, pasta-bowl, walnut-bowl, teapot", productLimit: 8 } },
+      { type: "ImageCollageSection", settings: { layout: "joined", title: "", gap: 0, photoHeight: 860, photoHeightPhone: 440, items: [{ title: "", imageUrl: at("flatlay"), alt: "A drawing of bowls, cups and boards seen from above", linkUrl: "" }] } },
       { type: "MulticolumnSection", settings: { cardStyle: "notes", paddingTop: 88, paddingBottom: 88, mobilePaddingTop: 56, mobilePaddingBottom: 56, title: "", subtitle: "", columns: 3, align: "left", items: [
         { title: "Delivery", body: "Orders leave within two working days, wrapped in paper and card." },
         { title: "Returns", body: "You have 30 days to change your mind. Send it back unused and we refund you." },
@@ -51,7 +51,7 @@ export const TILBROOK: Recipe = {
   starterPages: ["about", "shipping", "contact"],
   // The sample shop's own: a real shop's reviews show, and its shop page has no photo until the owner picks one.
   menus: {
-    regions: { productReviewsVisible: false }, shopPhotoUrl: at("table"), shopPhotoAlt: "A table laid with bowls and cups",
+    regions: { productReviewsVisible: false }, shopPhotoUrl: at("table"), shopPhotoAlt: "A drawing of a table with bowls and a jug",
     navOneList: true, navOrder: ["shop", "page:demo-about", "menu:delivery", "page:demo-contact"],
     menus: {
       header: [{ id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" }],

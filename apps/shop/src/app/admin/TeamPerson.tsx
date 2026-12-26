@@ -8,6 +8,7 @@ import type { TeamMember } from "./teamApi";
 import { Drawer, GhostButton, PrimaryButton, SecondaryButton, SelectField } from "./riso/components";
 import { Heads, NextSteps } from "./riso/popup";
 import { Facts, StoryPart } from "./riso/story";
+import { shopDay } from "./shopMoments";
 
 /** What each role opens, and what it never does. */
 export const ROLE_CAN: Record<TeamRole, { can: string[]; cannot: string[] }> = {
@@ -20,7 +21,7 @@ export const ROLE_CAN: Record<TeamRole, { can: string[]; cannot: string[] }> = {
   bookkeeper: { can: ["Read and download sales and tax", ...(hasStockroom() ? ["Expenses, receipts, profit and loss"] : []), "See payouts"], cannot: ["Change anything"] },
 };
 
-const day = (iso?: string) => { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : ""; };
+const day = (iso?: string) => shopDay(iso);
 
 export function TeamPerson({ member: m, me, role, choices, busy, w, onRole, onResend, onLink, onRemove, onClose }: {
   member: TeamMember; me: boolean; role: string; choices: { id: TeamRole; label: string }[]; busy: boolean; w: (text: string) => string;

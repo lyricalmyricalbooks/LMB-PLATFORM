@@ -240,6 +240,11 @@
 #owner-queue { margin: 12px 0; background: var(--rp-surface); border-radius: var(--cl-radius-tile); padding: 8px 20px; }
 #owner-queue[hidden] { display: none; }
 #owner-queue summary { font-weight: 700; cursor: pointer; padding: 12px 0; }
+/* Lines that open: the same small arrow on each, never the browser's triangle. */
+:is(#owner-queue, .shortcut-picker, #export-review, #usage details, #day-setup details) > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; }
+:is(#owner-queue, .shortcut-picker, #export-review, #usage details, #day-setup details) > summary::-webkit-details-marker { display: none; }
+:is(#owner-queue, .shortcut-picker, #export-review, #usage details, #day-setup details) > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+:is(#owner-queue, .shortcut-picker, #export-review, #usage details, #day-setup details)[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 #queue-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-top: 12px; }
 #queue-list article { padding: 12px; border-radius: 14px; background: var(--rp-surface-2); overflow-wrap: anywhere; }
 #queue-list article > div { display: grid; gap: 6px; margin-top: 8px; }

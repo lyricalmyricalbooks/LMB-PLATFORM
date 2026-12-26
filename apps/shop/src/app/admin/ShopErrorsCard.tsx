@@ -4,8 +4,9 @@ import { adminApi } from "./api";
 import { friendlyError, HowTo } from "./settingsLayout";
 import { KIND_LABELS, shopErrorRows, type ShopErrorRow } from "./shopErrors";
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, GhostButton, LoadingState, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { shopMoment } from "./shopMoments";
 
-const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
+const when = (t: number) => (t ? shopMoment(t) : "—");
 
 // Settings › General › Tools & records › Shop errors: errors shoppers' browsers reported (src/app/lib/errorReport.ts,
 // functions/clientErrors.js), one row per distinct error. Clearing a row only removes the record; it comes back if it

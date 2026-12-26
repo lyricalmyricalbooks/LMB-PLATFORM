@@ -681,7 +681,7 @@
 .rp.cl .cr-switch-input { position: absolute; opacity: 0; width: 32px; height: 18px; margin: 0; cursor: pointer; }
 .rp.cl .cr-switch-track { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9px; background: var(--rp-border-strong); transition: background-color .15s ease-out; }
 .rp.cl .cr-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--rp-surface); transition: transform .15s ease-out; }
-.rp.cl .cr-switch-input:checked + .cr-switch-track { background: var(--rp-inverse); }
+.rp.cl .cr-switch-input:checked + .cr-switch-track { background: var(--cl-dot-good); }
 .rp.cl .cr-switch-input:checked + .cr-switch-track::after { transform: translateX(14px); }
 .rp.cl .cr-switch-input:focus-visible + .cr-switch-track { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp.cl .cr-switch-input:disabled + .cr-switch-track { opacity: 0.5; }
@@ -695,7 +695,7 @@
 .rp.cl .cr-menu { position: relative; }
 .rp.cl .cr-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .rp.cl .cr-menu > summary::-webkit-details-marker { display: none; }
-.rp.cl .cr-menu > summary::after { content: "▾"; font-size: 11px; }
+.rp.cl .cr-menu > summary::after { content: ""; width: 6px; height: 6px; margin: -4px 1px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .rp.cl .cr-menu-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; min-width: 190px; padding: 6px; border-radius: 14px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
 .rp.cl .cr-menu-item { min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--rp-text); font: 500 14px/1 var(--rp-font-body); text-align: left; cursor: pointer; }
 .rp.cl .cr-menu-item:hover:not(:disabled) { background: var(--rp-canvas); }
@@ -1212,6 +1212,7 @@
 .rp.cl .cr-tab-count:empty { display: none; }
 .rp.cl .cr-subtabs { display: flex; gap: 8px; margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; }
 .rp.cl .cr-subtabs a { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); font: 500 14px/1 var(--rp-font-body); text-decoration: none; white-space: nowrap; }
+.rp.cl .cr-subtabs a[aria-current="page"] .cr-tab-count { background: var(--rp-on-primary); color: var(--rp-primary); opacity: 1; }
 .rp.cl .cr-subtabs a:hover { background: var(--cl-hover); }
 .rp.cl .cr-subtabs a[aria-current="page"] { background: var(--rp-primary); color: var(--rp-on-primary); font-weight: 600; }
 .rp.cl :is(.cr-tabs, .cr-subtabs) a:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
@@ -1499,7 +1500,7 @@
 .rp.cl .cr-shop-trouble .cr-fix-what h3 { font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; }
 .rp.cl .cr-shop-trouble .cr-fix-what p { margin-top: 7px; }
 .rp.cl .cr-shop-trouble .cr-fix-steps { margin-top: 12px; }
-.rp.cl .cr-shop-trouble .cr-fix-step { border-color: color-mix(in srgb, var(--cl-on-tile) 16%, transparent); border-top: 1px solid color-mix(in srgb, var(--cl-on-tile) 16%, transparent); border-bottom: 0; }
+.rp.cl .cr-shop-trouble .cr-fix-step { padding-inline: 0; border-color: color-mix(in srgb, var(--cl-on-tile) 16%, transparent); border-top: 1px solid color-mix(in srgb, var(--cl-on-tile) 16%, transparent); border-bottom: 0; }
 .rp.cl .cr-shop-trouble :is(.cr-todo-why, .cr-fix-said, .cr-fix-said[data-tone="warn"]) { color: var(--cl-on-tile); }
 .rp.cl .cr-shop-trouble .cr-fix-said[data-tone="warn"] { font-weight: 600; }
 .rp.cl .cr-shop-trouble .cr-fix-step .rp-btn.rp-btn-secondary:not(:disabled):not(:hover) { background: var(--rp-surface); color: var(--rp-text); box-shadow: none; border-color: transparent; }
@@ -2052,12 +2053,12 @@
 .rp.cl .cr-offer-news .cr-rows > li + li { border-color: color-mix(in srgb, var(--cl-on-tile) 16%, transparent); }
 .rp.cl .cr-offer-news .cr-row-mark { background: color-mix(in srgb, var(--cl-on-tile) 9%, transparent); color: inherit; }
 
-/* One switch: black when on. */
+/* One switch: green when on, like every other. */
 .rp.cl .cr-flip { position: relative; flex: none; width: 46px; height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .rp.cl .cr-flip::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--rp-border-strong); transition: background-color 0.15s; }
 .rp.cl .cr-flip i { position: absolute; top: 11px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--rp-surface); transition: transform 0.15s; }
-.rp.cl .cr-flip[aria-checked="true"]::before { background: var(--rp-primary); }
-.rp.cl .cr-flip[aria-checked="true"] i { background: var(--rp-on-primary); transform: translateX(18px); }
+.rp.cl .cr-flip[aria-checked="true"]::before { background: var(--cl-dot-good); }
+.rp.cl .cr-flip[aria-checked="true"] i { transform: translateX(18px); }
 .rp.cl .cr-flip:focus-visible { outline-color: transparent; }
 .rp.cl .cr-flip:focus-visible::before { outline: 2px solid var(--rp-focus); outline-offset: 3px; }
 .rp.cl .cr-flip:disabled { opacity: 0.5; cursor: default; }
@@ -2188,7 +2189,6 @@
 .rp.cl .cr-toggle-line .cr-switch-track { width: 46px; height: 28px; border-radius: 14px; }
 .rp.cl .cr-toggle-line .cr-switch-track::after { top: 3px; left: 3px; width: 22px; height: 22px; }
 .rp.cl .cr-toggle-line .cr-switch-input { width: 46px; height: 28px; }
-.rp.cl .cr-toggle-line .cr-switch-input:checked + .cr-switch-track { background: var(--rp-success); }
 .rp.cl .cr-toggle-line .cr-switch-input:checked + .cr-switch-track::after { transform: translateX(18px); }
 .rp.cl .cr-phone-now { background: var(--cl-mint); color: var(--cl-on-tile); }
 .rp.cl .cr-phone-now[data-tone="bad"] { background: var(--cl-apricot); }
@@ -2388,6 +2388,7 @@
 .rp.cl .cr-small-head { margin: 0 0 9px; font: 600 15px/1.35 var(--rp-font-body); }
 .rp.cl .cr-test-card .cr-card-head > .cr-shot { width: 150px; }
 .rp.cl .cr-test-card .cr-card-head h2 { font-size: 20px; }
+.rp.cl .cr-test-card .cr-card-actions .rp-btn-ghost { padding-inline: 0; }
 .rp.cl .cr-test-card .cr-journey-step { min-height: 40px; padding: 0 2px; font-size: 13px; }
 .rp.cl .cr-row-pick { flex: none; width: 190px; min-height: 40px; padding-block: 0; font-size: 14px; }
 .rp.cl .cr-row-switch .cr-switch-track { width: 46px; height: 28px; border-radius: 14px; }

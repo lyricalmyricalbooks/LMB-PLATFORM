@@ -130,43 +130,53 @@ $("#details-form").addEventListener("input", updateSummary);
 $("#details-form").addEventListener("change", updateSummary);
 new MutationObserver(updateSummary).observe($("#address-text"), { childList: true, characterData: true, subtree: true });
 
-// The web address preview (plan 6.2): made from the press name until the press presses Change, then checked as they
+// The web address preview (plan 6.2): made from the press name until the press types a custom address, then checked as they
 // type. The server checks it again on sign-up.
 let addressChanged = false;
 let addressTimer;
+let addressRevision = 0;
+function cancelAddressCheck() {
+  clearTimeout(addressTimer);
+  addressRevision += 1;
+}
 const addressInput = $("#address");
 const addressState = $("#address-state");
 function showAddress(answer) {
-  if (answer.address && !addressChanged) addressInput.value = answer.address;
+  if (!addressChanged) addressInput.value = answer.address ?? "";
   $("#address-text").textContent = answer.address ? `${answer.address}${ADDRESS_SUFFIX}` : "Type your press's name to see it.";
   addressState.textContent = answer.problem ?? (addressChanged && answer.free ? "That address is free." : "");
 }
 function checkAddressSoon(body) {
-  clearTimeout(addressTimer);
+  const revision = addressRevision;
   addressTimer = setTimeout(async () => {
     addressState.textContent = "Checking…";
     try {
-      showAddress(await api("POST", "/signup/address", body));
+      const answer = await api("POST", "/signup/address", body);
+      if (revision === addressRevision) showAddress(answer);
     } catch {
+      if (revision !== addressRevision) return;
       addressState.textContent = "We couldn't check the address just now. We'll check it again when you start.";
     }
   }, 400);
 }
 $("#details-form").pressName.addEventListener("input", (event) => {
   if (addressChanged) return;
-  if (event.target.value.trim().length < 2) return showAddress({});
+  cancelAddressCheck();
+  showAddress({});
+  if (event.target.value.trim().length < 2) return;
   checkAddressSoon({ pressName: event.target.value });
 });
 $("#address-change").addEventListener("click", () => {
-  addressChanged = true;
   $("#address-edit").hidden = false;
   addressInput.focus();
 });
 addressInput.addEventListener("input", () => {
+  addressChanged = true;
+  cancelAddressCheck();
   const { ok, address, problem } = checkAddress(addressInput.value);
   $("#address-text").textContent = `${address || "…"}${ADDRESS_SUFFIX}`;
+  addressState.textContent = "";
   if (!ok) {
-    clearTimeout(addressTimer);
     addressState.textContent = problem;
     return;
   }
@@ -174,6 +184,7 @@ addressInput.addEventListener("input", () => {
 });
 $("#skip-publishes").addEventListener("click", () => {
   document.querySelectorAll(`input[name="${PUBLISHES.id}"]`).forEach((input) => { input.checked = false; });
+  updateSummary();
   $("#details-form").termsAccepted.focus();
 });
 
@@ -189,7 +200,7 @@ function choice(name, value, title, detail, checked) {
 
 $("#skip").addEventListener("click", () => {
   document.querySelectorAll(`input[name="${QUESTION.id}"]`).forEach((input) => { input.checked = false; });
-  $("#details-form button[type=submit]").focus();
+  ($("#publishes input:checked") ?? $("#publishes input")).focus();
 });
 
 $("#details-form").addEventListener("submit", async (event) => {

@@ -41,7 +41,7 @@ export const MARCHMOUNT: Recipe = {
   pages: {
     heroPage: [
       { type: "CollectionListSection", settings: { design: "names", title: "A small bakery. Order today, collect tomorrow.", subtitle: "", align: "left", items: [
-        { title: "Bread", linkUrl: "/collections/bread", imageUrl: at("country") }, { title: "Buns", linkUrl: "/collections/buns-and-pastries", imageUrl: at("knots") }, { title: "Tarts", linkUrl: "/collections/tarts-and-cakes", imageUrl: at("meringue") }, { title: "Pantry", linkUrl: "/collections/pantry", imageUrl: at("kombucha") } ] } },
+        { title: "Bread", linkUrl: "/collections/bread", imageUrl: at("open-country") }, { title: "Buns", linkUrl: "/collections/buns-and-pastries", imageUrl: at("open-knots") }, { title: "Tarts", linkUrl: "/collections/tarts-and-cakes", imageUrl: at("open-meringue") }, { title: "Pantry", linkUrl: "/collections/pantry", imageUrl: at("open-kombucha") } ] } },
       plainRow("Bread", "All bread", "/collections/bread", { headingSize: 34, productSource: "category", productCategory: "Bread", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "How ordering works", subtitle: "Pay by noon. Your bag is on the shelf by the door from 8 the next morning, with your name on it.", linkUrl: "/page/shipping-returns", imageUrl: at("loaves") }] } },
       plainRow("Buns and pastries", "All buns and pastries", "/collections/buns-and-pastries", { headingSize: 34, productSource: "category", productCategory: "Buns and pastries", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),

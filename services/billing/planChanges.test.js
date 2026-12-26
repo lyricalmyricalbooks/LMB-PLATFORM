@@ -721,3 +721,10 @@ test("every shop's bills in one list, without drafts and bills for nothing, page
   assert.equal(bills[1].subscriptionId, row.subscriptionId);
   assert.equal((await w.billing.recentBills({ limit: 90 })).more, true, "it stops at the limit and says there's more");
 });
+
+test("what Stripe kept, a line a day: the fee on each payment and its own charges, a currency at a time", async () => {
+  const w = make();
+  const at = Date.parse("2026-12-03T15:00:00Z") / 1000;
+  w.stripe.world.balance = [{ id: "t1", type: "charge", amount: 1000, fee: 59, currency: "cad", created: at }, { id: "t2", type: "stripe_fee", amount: -12, fee: 0, currency: "cad", created: at + 60 }, { id: "t3", type: "payout", amount: -900, fee: 0, currency: "cad", created: at }, { id: "t4", type: "charge", amount: 500, fee: 45, currency: "usd", created: at }];
+  assert.deepEqual(await w.billing.cardFees({ since: new Date("2026-01-01"), until: new Date("2027-01-01") }), [{ on: "2026-12-03", currency: "CAD", cents: 71 }, { on: "2026-12-03", currency: "USD", cents: 45 }]);
+});

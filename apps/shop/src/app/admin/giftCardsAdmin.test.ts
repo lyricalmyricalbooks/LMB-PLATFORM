@@ -87,7 +87,7 @@ describe("cardNote", () => {
   it("says how the shop came to have the card, or why it can't be spent", () => {
     const card = { source: "order", balanceMinor: 100, createdAt: "2026-12-21T15:00:00Z" };
     expect(cardNote(card)).toBe("Bought Dec 21, 2026");
-    expect(cardNote({ ...card, source: "manual" })).toBe("Issued Dec 21, 2026");
+    expect(cardNote({ ...card, source: "manual" })).toBe("Given Dec 21, 2026");
     expect(cardNote({ ...card, balanceMinor: 0 })).toBe("Spent");
     expect(cardNote({ ...card, enabled: false })).toBe("Turned off");
     expect(cardNote({ ...card, expiresOn: "2026-01-02" })).toBe("Expired Jan 2, 2026");

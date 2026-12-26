@@ -77,6 +77,21 @@ test("sign-up refuses an address that clashes or has bad characters, and keeps a
   assert.equal(stores.signups.rows.size, 1);
 });
 
+test("a queued shop holds its address even for another shop of the same owner", async () => {
+  const { ask } = make();
+  const address = "amber-books";
+  const first = await ask("POST", "/api/signup", { ...details, address });
+  assert.equal(first.body.status, "queued");
+  const preview = await ask("POST", "/api/signup/address", { address });
+  assert.equal(preview.body.free, false);
+  const suggestion = await ask("POST", "/api/signup/address", { pressName: "Amber Books" });
+  assert.equal(suggestion.body.address, "amber-books-k3f9q");
+  const second = await ask("POST", "/api/signup", { ...details, address, pressName: "Amber Books" });
+  assert.equal(second.status, 409);
+  const retry = await ask("POST", "/api/signup", { ...details, address });
+  assert.equal(retry.body.shopId, first.body.shopId);
+});
+
 test("What do you sell? is skippable, and the answer travels with the shop", async () => {
   const { ask, stores } = make();
   assert.deepEqual(PUBLISHES.options.map((o) => o.id), ["books", "zines", "comics", "prints", "mix", "mixed", "clothing", "shoes", "jewelry", "music", "other", "hair", "wellness", "lessons", "fitness", "studio", "services"]);

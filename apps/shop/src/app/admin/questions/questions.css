@@ -25,8 +25,8 @@
 .cq-add button:hover { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .cq-full { margin: 12px 0 0; color: var(--rp-text-muted); }
 
-.cq-prev { display: grid; grid-template-rows: auto 1fr; padding: 22px 24px 0; border-radius: 26px; background: var(--rp-tile-sky); color: var(--rp-on-tile); overflow: hidden; }
-.cq-page { display: grid; gap: 26px; align-content: start; margin-top: 18px; padding: 28px 28px 44px; border-radius: 20px 20px 0 0; background: var(--rp-surface); color: var(--rp-text); }
+.cq-prev { display: grid; grid-template-rows: auto 1fr; align-self: start; padding: 22px 24px 24px; border-radius: 26px; background: var(--rp-tile-sky); color: var(--rp-on-tile); overflow: hidden; }
+.cq-page { display: grid; gap: 26px; align-content: start; margin-top: 18px; padding: 28px; border-radius: 20px; background: var(--rp-surface); color: var(--rp-text); }
 .rp:not(.studio-editor) .cq-page h3 { margin: 0; font: 500 25px/1.2 var(--rp-font-body); letter-spacing: -.03em; text-transform: none; }
 .cq-f > div { display: grid; gap: 10px; min-width: 0; }
 .cq-f > div > b { font: 500 15px/1.4 var(--rp-font-body); overflow-wrap: anywhere; }
@@ -92,7 +92,7 @@
   .cq, .cq-side { gap: 12px; }
   .cq-card { padding: 18px 16px; }
   .cq-add { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cq-prev { padding: 18px 16px 0; }
+  .cq-prev { padding: 18px 16px 16px; }
   .cq-page { padding: 22px 18px 32px; }
   .cq-told { padding: 16px; gap: 16px; }
   .cq-told[data-day] { grid-template-columns: 104px minmax(0, 1fr); }

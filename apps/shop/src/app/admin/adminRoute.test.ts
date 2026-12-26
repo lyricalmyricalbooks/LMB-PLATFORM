@@ -71,6 +71,8 @@ describe("admin route ↔ hash", () => {
     expect(routeFromHash("#settings/notifications/deliveries")).toEqual({ tab: "settings", settingsTab: "notifications", subTab: "email-deliveries" });
     expect(routeFromHash("#inventory/link")).toEqual({ tab: "inventory" }); // the old stockroom link page is gone
     expect(routeFromHash("#analytics/traffic")).toEqual({ tab: "analytics", subTab: "an-traffic" });
+    expect(routeFromHash("#analytics/sales")).toEqual({ tab: "analytics", subTab: "an-sales" });
+    expect(routeFromHash("#analytics/customers")).toEqual({ tab: "analytics", subTab: "an-customers" });
     expect(routeFromHash("#payments/methods")).toEqual({ tab: "settings", settingsTab: "payments", subTab: "pay-methods" });
     expect(hashForRoute({ tab: "payments", subTab: "pay-more" })).toBe("#settings/payments/more");
     expect(hashForRoute({ tab: "shipping", subTab: "carrier" })).toBe("#settings/shipping/carrier");

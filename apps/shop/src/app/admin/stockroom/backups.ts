@@ -1,20 +1,22 @@
-// Stockroom › Backups: the one place for backups, downloads and exports in the combined admin. Pure words for its rows.
+// Settings › Backups: the one place for backups, downloads and exports in the combined admin. Pure words for its rows.
 import type { BackupDay, BackupRecord } from "../backupStatus";
 import type { LocalMeta } from "../localBackup";
+import { dateFormat } from "../../../shared/dateFormats";
+import { shopCalendarDay, shopTimeZone } from "../../../shared/shopTimeZone";
+import { shopClock, shopShortDay } from "../shopMoments";
 
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const DAY = 24 * 60 * 60 * 1000;
-const dayKey = (t: number) => new Date(t).toDateString();
-const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const hourOf = (t: number) => Number(dateFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: shopTimeZone() }).format(t));
 
-/** "Today, 10:42", "Last night, 03:17", "Yesterday, 14:05" or "12 Nov, 03:17" (this browser's time zone). */
+/** "Today, 10:42", "Last night, 03:17", "Yesterday, 14:05" or "12 Nov, 03:17" (the shop's own clock). */
 export function whenWords(iso: string | null | undefined, now = Date.now()): string {
   const t = Date.parse(iso || "");
   if (!Number.isFinite(t)) return "";
-  const hour = new Date(t).getHours();
-  if (dayKey(t) === dayKey(now)) return `${hour < 6 ? "Last night" : "Today"}, ${clock(t)}`;
-  if (dayKey(t) === dayKey(now - DAY)) return `${hour >= 20 ? "Last night" : "Yesterday"}, ${clock(t)}`;
-  return `${new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${clock(t)}`;
+  const hour = hourOf(t);
+  if (shopCalendarDay(t) === shopCalendarDay(now)) return `${hour < 6 ? "Last night" : "Today"}, ${shopClock(t)}`;
+  if (shopCalendarDay(t) === shopCalendarDay(now - DAY)) return `${hour >= 20 ? "Last night" : "Yesterday"}, ${shopClock(t)}`;
+  return `${shopShortDay(t, new Date(now))}, ${shopClock(t)}`;
 }
 
 /** The words for how often the downloadable copy runs: weekly in the shared system, with Colophon's copy every night. */

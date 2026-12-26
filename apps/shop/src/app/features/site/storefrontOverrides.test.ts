@@ -29,7 +29,7 @@ describe("shared storefront override layer", () => {
     expect(css).toContain(".fm-card-title{font-size:32px !important;}");
     expect(css).toContain(".fm-card-price{font-size:24px !important;}");
     expect(css).toContain('[class~="text-[11px]"]{font-size:14px !important;}');
-    expect(css).toContain("text-transform:uppercase !important;");
+    expect(css).toContain("text-transform:var(--own-case, uppercase) !important;");
   });
 
   it("emits readable phone defaults without loading fonts", () => {

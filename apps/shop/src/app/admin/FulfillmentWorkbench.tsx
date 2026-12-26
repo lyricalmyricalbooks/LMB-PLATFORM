@@ -1,4 +1,5 @@
 import { PackingScanner } from "./PackingScanner";
+import { shopDay } from "./shopMoments";
 import { Photo } from "./riso/board";
 import React from "react";
 import { Check, MapPin, Package, Truck, ExternalLink } from "lucide-react";
@@ -161,7 +162,7 @@ export function FulfillmentWorkbench({
           {/* v4 (mockup 1b): Paid → Packed → Shipped → Delivered. A tap goes to the step below that does it. */}
           {([
             { key: "pack", done: true, now: false, title: "Paid", sub: "" },
-            { key: addressActive ? "address" : "pack", done: packed || ["In transit", "Completed"].includes(queue), now: addressActive || packingActive, title: "Packed", sub: packed || ["In transit", "Completed"].includes(queue) ? "" : w(`${toSend} book${toSend === 1 ? "" : "s"}`) },
+            { key: addressActive ? "address" : "pack", done: packed || ["In transit", "Completed"].includes(queue), now: addressActive || packingActive, title: "Packed", sub: packed || ["In transit", "Completed"].includes(queue) ? "" : `${toSend} item${toSend === 1 ? "" : "s"}` },
             { key: "ship", done: ["In transit", "Completed"].includes(queue), now: shippingActive, title: "Shipped",
               sub: ["In transit", "Completed"].includes(queue) ? order.trackingNumber || "Sent" : order.labelUrl ? "Label bought" : "" },
             { key: "ship", done: queue === "Completed", now: queue === "In transit", title: "Delivered", sub: "" },
@@ -442,9 +443,9 @@ export function FulfillmentWorkbench({
                   const p = linePricing(item);
                   return (
                     <span className="rp-hint rp-money" style={{ display: "block" }}>
-                      {cad(p.unit)} each{p.base != null && p.addOns.length ? ` (${cad(p.base)} + ${p.addOns.map((a) => `${a.label} ${cad(a.price)}`).join(" + ")})` : ""}
-                      <br />
-                      {cad(p.total)}
+                      {cad(p.unit)}{Number(item.quantity) > 1 ? " each" : ""}{p.base != null && p.addOns.length ? ` (${cad(p.base)} + ${p.addOns.map((a) => `${a.label} ${cad(a.price)}`).join(" + ")})` : ""}
+                      {/* One of it: the price is the line's total too, so it shows once. */}
+                      {cad(p.unit) !== cad(p.total) && <><br />{cad(p.total)}</>}
                     </span>
                   );
                 })()}
@@ -640,7 +641,8 @@ export function FulfillmentWorkbench({
                       Mark out for delivery
                     </SecondaryButton>
                   )}
-                  {onDeliveryStatus && (
+                  {/* The page's bar at the bottom has this button already. */}
+                  {onDeliveryStatus && barAct !== "deliver" && (
                     <PrimaryButton disabled={busy} onClick={() => onDeliveryStatus("delivered")}>
                       Mark delivered
                     </PrimaryButton>
@@ -709,7 +711,7 @@ function PartShipmentsSummary({ order, busy, onShipPart }: { order: any; busy: b
             {parts.map((p) => (
               <li key={p.id}>
                 {p.lines.map((l) => `${l.quantity} × ${l.title}`).join(", ")} · {p.trackingCarrier} · <span className="rp-mono">{p.trackingNumber}</span>
-                {p.shippedAt ? ` · ${new Date(p.shippedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
+                {p.shippedAt ? ` · ${shopDay(p.shippedAt)}` : ""}
               </li>
             ))}
           </ul>

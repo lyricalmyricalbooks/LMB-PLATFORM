@@ -14,7 +14,7 @@ export type AlertWays = {
   onOpenWebhook: () => void;
   onOpenNotifications: () => void;
   onOpenGeneral?: () => void;
-  /** The combined admin's one place for backups (Stockroom › Backups); without it a backup alert opens Settings › General. */
+  /** The combined admin's one place for backups (Settings › Backups); without it a backup alert opens Settings › General. */
   onOpenBackups?: () => void;
   /** Stockroom › Invoices (the automatic reminders' alert). */
   onOpenInvoices?: () => void;

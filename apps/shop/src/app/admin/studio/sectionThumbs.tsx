@@ -207,7 +207,7 @@ function shapes(kind: string, o: Draw) {
       return Array.from({ length: rows * n }, (_, i) => b(6 + (i % n) * (w + 4), 6 + Math.floor(i / n) * (h + 4), w, h, true, `gl${i}`));
     }
     case "collage": if (o.s.layout === "joined" && o.s.photosLayout === "lead") return [b(4, 2, 112, 28, true, "l0"), line(4, 33, 34), b(4, 38, 38, 24, true, "l1"), line(4, 65, 24), b(46, 38, 70, 24, true, "l2"), line(46, 65, 30)];
-      if (o.s.layout === "joined") return [b(0, 4, 60, 64, true, "j0"), b(60, 4, 60, 64, true, "j1"), ...[0, 1].map(i => <text key={`jw${i}`} x={6 + i * 60} y="19" fontSize="11" fontWeight="600" fill={o.lit ? "#fff" : "currentColor"} style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined }}>{["One", "Two"][i]}</text>)];
+      if (o.s.layout === "joined") return [b(0, 4, 60, 64, true, "j0"), b(60, 4, 60, 64, true, "j1"), ...[0, 1].filter(i => o.s.items?.[i]?.title).map(i => <rect key={`jw${i}`} x={6 + i * 60} y="11" width="26" height="4" fill={o.lit ? "#fff" : "currentColor"} />)];
       if (o.s.layout === "strip") return [0, 1, 2, 3].map(i => b(i * 30, 18, 30, 38, true, `st${i}`));
       if (o.s.layout === "stagger") return [0, 1, 2, 3].map(i => b(6 + i * 28, i % 2 ? 20 : 6, 24, 44, true, `sg${i}`));
       return [b(8, 8, 52, 56, true), b(64, 8, 24, 26, true), b(92, 8, 20, 26, true), b(64, 38, 48, 26, true)];

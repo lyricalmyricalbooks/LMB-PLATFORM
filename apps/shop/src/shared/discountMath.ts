@@ -62,6 +62,11 @@ function linesTotal(items: DiscountLine[], keep: (item: DiscountLine) => boolean
   return items.filter(keep).map((i) => i.price * i.quantity).sort((a, b) => a - b).reduce((s, n) => s + n, 0);
 }
 
+/** Compare the final spend in cents, keeping fractional unit prices until the subtotal. */
+export function meetsMinimumSpend(subtotal: number, minimum: number): boolean {
+  return Math.round(subtotal * 100) >= Math.round(minimum * 100);
+}
+
 /** Never more than the books cost and never negative; then the optional cap. */
 export function computeDiscountAmount(discount: any, items: DiscountLine[], booksById: Record<string, any>): number {
   const subtotal = linesTotal(items);
@@ -79,7 +84,7 @@ const covered = (discount: any, booksById: Record<string, any>, item: DiscountLi
 
 export function computeRawDiscountAmount(discount: any, items: DiscountLine[], booksById: Record<string, any>, ctx: { giftPrice?: number } = {}): number {
   const subtotal = linesTotal(items);
-  if (discount.minOrderAmount && subtotal < Number(discount.minOrderAmount)) {
+  if (discount.minOrderAmount && !meetsMinimumSpend(subtotal, Number(discount.minOrderAmount))) {
     throw new DiscountProblem("min_order", `This code requires a minimum order of ${moneyFmt(discount.minOrderAmount)}.`, { amount: Number(discount.minOrderAmount) });
   }
   const totalQty = items.reduce((s, i) => s + i.quantity, 0);
@@ -135,7 +140,7 @@ export function computeRawDiscountAmount(discount: any, items: DiscountLine[], b
       if (qualSubtotal === 0) throw new DiscountProblem("tiered_products", "This tiered code only applies to specific products not in your cart.");
     }
     const sortedTiers = [...tiers].sort((a: any, b: any) => Number(b.minSpend) - Number(a.minSpend));
-    const matchingTier = sortedTiers.find((t: any) => qualSubtotal >= Number(t.minSpend));
+    const matchingTier = sortedTiers.find((t: any) => meetsMinimumSpend(qualSubtotal, Number(t.minSpend)));
     if (!matchingTier) {
       const lowestMinSpend = Math.min(...tiers.map((t: any) => Number(t.minSpend)));
       throw new DiscountProblem("tiered_min_spend", `This code requires a minimum spend of ${moneyFmt(lowestMinSpend)} on qualifying items.`, { amount: lowestMinSpend });

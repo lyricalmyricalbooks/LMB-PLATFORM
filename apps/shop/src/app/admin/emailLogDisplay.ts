@@ -1,4 +1,5 @@
 import type { BadgeTone } from "./riso/components";
+import { shopMoment } from "./shopMoments";
 
 type LogEntry = {
   status?: string; note?: string; error?: string; keySource?: string; sandbox?: boolean; from?: string;
@@ -26,7 +27,7 @@ export function emailLogBadge(entry: LogEntry): { tone: BadgeTone; label: string
 export function emailLogDetail(entry: LogEntry): string {
   const base = entry.error || entry.note || (entry.keySource === "gmail" ? "Accepted by Gmail" : "Accepted by the email service");
   const tries = entry.status === "sent" && (entry.attempt || 0) > 1 ? ` (try ${entry.attempt})` : "";
-  const next = entry.status === "queued" && entry.retryAt ? ` Next try ${new Date(entry.retryAt).toLocaleString()}.` : "";
+  const next = entry.status === "queued" && entry.retryAt ? ` Next try ${shopMoment(entry.retryAt)}.` : "";
   return `${base}${tries}${next}`;
 }
 

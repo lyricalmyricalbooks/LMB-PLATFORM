@@ -38,13 +38,13 @@ export const NORTHLINE: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "bottom", imageUrl__focalX: 78, eyebrow: "", title: "Hoodies, sweats and shorts.\nNo logos.", body: "", linkStyle: "buttons", ctaText: "Shop sweats", ctaUrl: "/collections/sweats", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", shadeOpacity: 0.9, imageUrl: at("opening"), imageAlt: "Five people in plain black, white and stone sportswear standing in a row on an empty road" } },
+      { type: "PhotoOpeningSection", settings: { layout: "bottom", wordsAt: "top-left", textColor: "#111315", eyebrow: "", title: "Hoodies, sweats\nand shorts.\nNo logos.", body: "", linkStyle: "shop", ctaText: "Shop sweats", ctaUrl: "/collections/sweats", secondaryCtaText: "Shop everything", secondaryCtaUrl: "/collections/all", captionLeft: "", captionRight: "", shadeOpacity: 0, imageUrl: at("opening"), phoneImageUrl: at("opening-phone"), imageAlt: "Two drawn people in black hoodies, one waving and one kicking, on an apricot background" } },
       plainRow("Sweats", "All sweats", "/collections/sweats", { headingSize: 38, productSource: "category", productCategory: "Sweats", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 8, showCaptions: false, title: "", items: [
-        { imageUrl: at("run"), alt: "Four people running past under a concrete bridge", title: "", linkUrl: "/collections/bottoms", size: "big" },
+        { imageUrl: at("run"), alt: "A drawing of a person mid-jump in a black top and leggings", title: "", linkUrl: "/collections/bottoms", size: "big" },
         { title: "Joggers, track pants and shorts from $46", caption: "Shop bottoms", linkUrl: "/collections/bottoms", size: "wide" },
-        { imageUrl: at("joggers"), alt: "White fleece joggers and a black sweatshirt", title: "Joggers", linkUrl: "/books/fleece-joggers-white" },
-        { imageUrl: at("sweat-shorts-2"), alt: "Black training shorts worn with white socks", title: "Shorts", linkUrl: "/books/training-shorts-black" } ] } },
+        { imageUrl: at("joggers"), alt: "A drawing of a person in white joggers and a black sweatshirt", title: "Joggers", linkUrl: "/books/fleece-joggers-white" },
+        { imageUrl: at("sweat-shorts-2"), alt: "A drawing of a person in black training shorts", title: "Shorts", linkUrl: "/books/training-shorts-black" } ] } },
       plainRow("For warm days", "All tops", "/collections/tops", { headingSize: 38, productSource: "category", productCategory: "Tops", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Everything for a hot day", subtitle: "Tees, vests and shorts, from $32", linkUrl: "/collections/all", imageUrl: at("summer") }] } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 38, title: "Sizes, delivery and returns", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [

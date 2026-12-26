@@ -10,6 +10,7 @@ exports.discountableItems = exports.DiscountProblem = void 0;
 exports.bogoPercent = bogoPercent;
 exports.emailDomainAllowed = emailDomainAllowed;
 exports.moneyFmt = moneyFmt;
+exports.meetsMinimumSpend = meetsMinimumSpend;
 exports.computeDiscountAmount = computeDiscountAmount;
 exports.capDiscountAmount = capDiscountAmount;
 exports.computeRawDiscountAmount = computeRawDiscountAmount;
@@ -70,6 +71,10 @@ exports.discountableItems = discountableItems;
 function linesTotal(items, keep = () => true) {
     return items.filter(keep).map((i) => i.price * i.quantity).sort((a, b) => a - b).reduce((s, n) => s + n, 0);
 }
+/** Compare the final spend in cents, keeping fractional unit prices until the subtotal. */
+function meetsMinimumSpend(subtotal, minimum) {
+    return Math.round(subtotal * 100) >= Math.round(minimum * 100);
+}
 /** Never more than the books cost and never negative; then the optional cap. */
 function computeDiscountAmount(discount, items, booksById) {
     const subtotal = linesTotal(items);
@@ -84,7 +89,7 @@ function capDiscountAmount(discount, amount) {
 const covered = (discount, booksById, item) => (0, discountCovers_1.discountCovers)(discount, item.id, booksById[item.id]);
 function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
     const subtotal = linesTotal(items);
-    if (discount.minOrderAmount && subtotal < Number(discount.minOrderAmount)) {
+    if (discount.minOrderAmount && !meetsMinimumSpend(subtotal, Number(discount.minOrderAmount))) {
         throw new DiscountProblem("min_order", `This code requires a minimum order of ${moneyFmt(discount.minOrderAmount)}.`, { amount: Number(discount.minOrderAmount) });
     }
     const totalQty = items.reduce((s, i) => s + i.quantity, 0);
@@ -148,7 +153,7 @@ function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
                 throw new DiscountProblem("tiered_products", "This tiered code only applies to specific products not in your cart.");
         }
         const sortedTiers = [...tiers].sort((a, b) => Number(b.minSpend) - Number(a.minSpend));
-        const matchingTier = sortedTiers.find((t) => qualSubtotal >= Number(t.minSpend));
+        const matchingTier = sortedTiers.find((t) => meetsMinimumSpend(qualSubtotal, Number(t.minSpend)));
         if (!matchingTier) {
             const lowestMinSpend = Math.min(...tiers.map((t) => Number(t.minSpend)));
             throw new DiscountProblem("tiered_min_spend", `This code requires a minimum spend of ${moneyFmt(lowestMinSpend)} on qualifying items.`, { amount: lowestMinSpend });

@@ -699,3 +699,19 @@ days with both warnings sent, with what it holds and **Delete for good** (a plai
 `services/billing/eraser.js`, asked for through the closing sweep (`deleteNow`). Test shops are never listed.
 
 - `GET /api/control/closed-shops`, `POST /api/control/closed-shops/holds {shopId}`, `POST /api/control/closed-shops/delete {shopId}`
+
+## Round four: running the whole platform (26 December 2026)
+
+What still meant leaving the control room, one round at a time. Why: `docs/decisions/2026-12-26-run-the-platform.md`.
+
+- **A shop's Money tab › Look after its bill** (`billCare.js`, `ui/billCareUi.js`): a longer trial, free months, money back
+  on a paid bill (fold out the bill), keeping a cancelled plan. The money work is `services/billing/shopFavours.js`.
+- **Today › Coming up** (`ahead.js`, `ui/aheadPage.js`, `run.css`): the next three months from what is already kept, plus
+  your own dates. A new kind of thing with a day gets a line in `comingUp` and one in the page's `KINDS`.
+- **Inbox › Reports** (`reports.js`, `ui/reportsPage.js`): what people say is wrong with a shop, from the public page
+  `/report/` (`site/pages/report.js`, `waitlist/report.js`; the kinds are in `waitlist/reportKinds.js`). Ask the owner, then
+  decide: both hear about it. Unlooked-at ones come to Today.
+- **Money › Disputes** (`disputes.js`, `ui/disputesPage.js`): payments shoppers' banks took back, in every shop. One with
+  three days or less left comes to Today, and each deadline is on Coming up.
+- **Money › Books** (`books.js`, kinds in `bookWords.js`, `ui/booksPage.js`): Colophon's own year, read from Stripe and Marketing plus the costs typed here.
+- **Ideas** (`ideas.js`, `ui/ideasPage.js`), **answer times** (`services/support/speed.js`) and **planned work** (`plannedWork.js`, words in `plannedWords.js`, `ui/plannedWorkUi.js`; shown by `status/page.js`).

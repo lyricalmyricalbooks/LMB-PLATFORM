@@ -32,7 +32,7 @@ import { starterReleases } from "./starterReleases.js";
 
 /** The shop's starters, in the shop's own order (lookGallery.ts STARTER_SITES), with the names it shows. */
 export const STARTERS = Object.freeze([
-  { id: "juniper-slow-season", name: "Slow Season", version: 21, styles: [{ id: "terracotta", name: "Turquoise" }, { id: "sage", name: "Pink" }, { id: "night", name: "Dark" }, { id: "ochre", name: "Orange" }] },
+  { id: "juniper-slow-season", name: "Slow Season", version: 22, styles: [{ id: "terracotta", name: "Turquoise" }, { id: "sage", name: "Pink" }, { id: "night", name: "Dark" }, { id: "ochre", name: "Orange" }] },
   { id: "juniper-catalogue", name: "Catalogue", version: 18, styles: [{ id: "acid", name: "Orange" }, { id: "blueprint", name: "Blue" }, { id: "night", name: "Navy" }, { id: "crimson", name: "Red" }] },
   { id: "aurel-editorial", name: "Aurel", version: 21, styles: [{ id: "cobalt", name: "Amber" }, { id: "sand", name: "Pink" }, { id: "night", name: "Black" }, { id: "oxblood", name: "Blue" }] },
   { id: "starter-gallery", name: "Gallery", version: 23, styles: [{ id: "linen", name: "White" }, { id: "stone", name: "Grey" }, { id: "night", name: "Black" }, { id: "slate", name: "Moss" }] },

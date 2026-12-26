@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { linkState, paymentLinkUrl } from "./paymentLinks";
 import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { shopDay } from "./shopMoments";
 
 const STATE_WORDS = {
   open: { tone: "warning", text: "Waiting for payment" },
@@ -21,7 +22,7 @@ export function PaymentLinkCard({ order }: { order: any }) {
   const state = linkState(order);
   if (!state) return null;
   const url = paymentLinkUrl(order, window.location.origin, import.meta.env.BASE_URL || "/");
-  const until = new Date(order.paymentLink.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  const until = shopDay(order.paymentLink.expiresAt);
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); toast.success("Payment link copied"); }
     catch { toast.error("Could not copy the link"); }

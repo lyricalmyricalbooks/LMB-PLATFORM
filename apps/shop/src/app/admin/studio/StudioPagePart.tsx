@@ -8,7 +8,7 @@ import { IconButton } from "../riso/components";
 import { ColourChoice } from "./StudioPartChoices";
 import type { MoreGroup } from "./StudioMoreChoices";
 import {
-  BAG_PLACES, bagColours, firstPhoto, lookEverywhere, PAGE_LOOKS, pageDesign, pageLayoutNow, pageLookNow, pageSwitches, siteLook, writeBagColours, writePage, type PagePartSpec,
+  BAG_PLACES, placeColours, firstPhoto, lookEverywhere, PAGE_LOOKS, pageDesign, pageLayoutNow, pageLookNow, pageSwitches, siteLook, writePlaceColours, writePage, type PagePartSpec,
 } from "./pagePart";
 import { writeDesignValue } from "../../features/site/designModel";
 import type { OwnColours } from "../../features/site/colorSchemes";
@@ -92,6 +92,6 @@ export function BagLead({ design, schemes, change, onSaveColours }: { design: an
     <Tiles title="Where it opens" options={BAG_PLACES} value={look.cartDrawerSide || "right"} onPick={id => set("cartDrawerSide", id, `Bag: ${BAG_PLACES.find(p => p.id === id)!.label.toLowerCase()}`)}
       art={id => <span className="studio-bag-art" data-art={id} aria-hidden="true"><b /><i /></span>} />
     <Pills title="Look" options={[{ id: "lines", label: "Lines" }, { id: "soft", label: "Soft" }]} value={look.cartDrawerDesign === "soft" ? "soft" : "lines"} onPick={id => set("cartDrawerDesign", id === "soft" ? "soft" : "", `Bag look: ${id}`)} />
-    <ColourChoice id="bag" settings={bagColours(look)} schemes={schemes} design={design} onSave={onSaveColours} onPatch={(patch, meta) => change(d => writeBagColours(d, patch), meta || { label: "Colours of the bag" })} />
+    <ColourChoice id="bag" settings={placeColours(look, "cartDrawer")} schemes={schemes} design={design} onSave={onSaveColours} onPatch={(patch, meta) => change(d => writePlaceColours(d, "cartDrawer", patch), meta || { label: "Colours of the bag" })} />
   </>;
 }

@@ -2,7 +2,7 @@
 // do in the middle, and everything about the draft on the right. On a phone (`compact`) what you can do sits at the bottom,
 // under the thumb, and the rest that a computer has room for is under Studio actions.
 import type { ReactNode } from "react";
-import { ArrowLeft, Eye, LayoutList, Palette, Plus, Redo2, Smartphone, Undo2 } from "lucide-react";
+import { ArrowLeft, Eye, LayoutList, Palette, Plus, Redo2, Search, Smartphone, Undo2 } from "lucide-react";
 import { HelperLogo } from "../helper/HelperLogo";
 import { ActionMenu, type MenuAction } from "../riso/components";
 
@@ -11,6 +11,8 @@ export function StudioTopBar(p: {
   exitLabel: string; onExit: () => void; picker: ReactNode;
   /** Which of the three is open now. */
   open: "parts" | "add" | "look" | null; onParts: () => void; onAdd: () => void; onLook: () => void;
+  /** Finds any setting, word, page or tool by name. */
+  onFind: () => void;
   status: ReactNode; undo?: string | null; redo?: string | null; onUndo: () => void; onRedo: () => void;
   onShopper: () => void; phone: boolean; onPhone: () => void;
   helper?: { open: boolean; onToggle: () => void } | null; actions: MenuAction[]; publish: ReactNode;
@@ -26,6 +28,7 @@ export function StudioTopBar(p: {
       {nav.map(([id, label, Icon, onClick, hint]) => <button key={id} type="button" className="studio-bar-button" aria-pressed={p.open === id} title={hint} onClick={onClick}>
         <Icon size={18} aria-hidden="true" /> <span>{label}</span>
       </button>)}
+      <button type="button" className="studio-bar-button" data-studio-find title="Find any setting, word, page or tool (Ctrl+K)" onClick={p.onFind}><Search size={18} aria-hidden="true" /> <span>Find</span></button>
       {p.compact && p.helper && <button type="button" className="studio-bar-button" data-studio-ask-helper aria-pressed={p.helper.open} onClick={p.helper.onToggle} aria-label="Ask the Helper">
         <HelperLogo size={20} /> <span>Ask</span></button>}
     </nav>

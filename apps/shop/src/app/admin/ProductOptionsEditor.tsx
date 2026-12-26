@@ -156,7 +156,7 @@ export function ProductOptionsEditor({ form, onApply, onClear, children }: {
           </div>
         </div>
       )}
-      {!rows.length && <p className="be-note">{w("No sizes or colours. Shoppers pick from the editions below, as they do today.")}</p>}
+      {!rows.length && <p className="be-note">{(form.variants || []).length ? w("No sizes or colours. Shoppers pick from the editions below.") : "No sizes or colours. Everyone buys the same one."}</p>}
       {rows.map((row, i) => {
         const names = nameChoices(typeChoices, row.name);
         const isOther = otherName[i] !== undefined;

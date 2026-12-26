@@ -37,10 +37,10 @@ export function typeChangeOf(start) {
   };
 }
 
-/** One line for a change: "Product shop → Services · website followed · switched back 2 Dec". */
+/** One line for a change: "Product shop → Services · website followed · switched back Dec 2". */
 export function changeLine(change) {
   if (!change) return "";
-  const back = change.undoneAt ? `switched back ${new Date(change.undoneAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : null;
+  const back = change.undoneAt ? `switched back ${new Date(change.undoneAt).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" })}` : null;
   return [`${TYPE_WORDS[change.from]} → ${TYPE_WORDS[change.to]}`, change.website, back].filter(Boolean).join(" · ");
 }
 

@@ -41,10 +41,10 @@ export const LISGAR: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "Sofas, chairs and tables from our workshop", body: "Pick a dot to see the price.", layout: "words-above", aspect: "wide", imageUrl: at("room"), imageAlt: "A long blue linen sofa against a pink wall, with two framed photographs above it and an oak lamp beside it", items: [{ productSlug: "harbord-sofa-blue-linen", x: 40, y: 62 }, { productSlug: "marble-coffee-table", x: 50, y: 88 }, { productSlug: "oak-floor-lamp", x: 80, y: 22 }] } },
+      { type: "ShoppablePhotoSection", settings: { containerWidth: "full", title: "Sofas, chairs and tables from our workshop", body: "Pick a dot to see the price.", layout: "words-above", aspect: "wide", imageUrl: at("room"), imageAlt: "A drawing of a blue sofa against a pink wall, with two framed pictures above it, a marble coffee table in front and an oak floor lamp beside it", items: [{ productSlug: "harbord-sofa-blue-linen", x: 40, y: 62 }, { productSlug: "marble-coffee-table", x: 50, y: 88 }, { productSlug: "oak-floor-lamp", x: 80, y: 22 }] } },
       plainRow("Sofas", "All sofas", "/collections/sofas", { headingSize: 32, productSource: "category", productCategory: "Sofas", productLimit: 4, columnsDesktop: 2, columnsMobile: 1, imageAspectRatio: "4:3" }),
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("cushion"), alt: "A striped linen cushion on a blue sofa", title: "", linkUrl: "/page/contact", size: "wide" },
+        { imageUrl: at("cushion"), alt: "A drawing of a striped linen cushion", title: "", linkUrl: "/page/contact", size: "wide" },
         { title: "We'll post you fabric before you decide", caption: "Ask for samples, they're free", linkUrl: "/page/contact", size: "wide" } ] } },
       plainRow("Chairs", "All chairs", "/collections/chairs", { headingSize: 32, productSource: "category", productCategory: "Chairs", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "4:3" }),
       { type: "CollectionListSection", settings: { design: "wide", title: "See it in a room", headingSize: 32, columns: 4, photoShape: "4:5", align: "left", items: [

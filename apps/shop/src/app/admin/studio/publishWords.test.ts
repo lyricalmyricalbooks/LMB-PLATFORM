@@ -23,7 +23,7 @@ describe("what Publish says will change", () => {
   });
   it("says where", () => {
     expect(whereChanged([part("Home", "Text")])).toBe("The Home page changed.");
-    expect(whereChanged([part("Home", "Text"), setting("accent", "Style · Colors", "Accent color")])).toBe("The Home page changed, and every page gets the new look.");
+    expect(whereChanged([part("Home", "Text"), setting("accent", "Look · Colors", "Accent color")])).toBe("The Home page changed, and every page gets the new look.");
     expect(whereChanged([])).toBe("Change something on the page first.");
   });
 });

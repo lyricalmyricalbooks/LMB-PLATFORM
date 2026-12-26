@@ -12,11 +12,12 @@ import { kindPage } from "./kinds.js";
 import { PATHS, pageTools } from "./layout.js";
 import { missingPage } from "./missing.js";
 import { pricingPage } from "./pricing.js";
+import { reportPage } from "./report.js";
 import { HELPER_OPEN } from "./switches.js";
 import { websitesPage } from "./websites.js";
 
 const DRAW = {
-  front: frontPage, pricing: pricingPage, websites: websitesPage, helper: helperPage,
+  front: frontPage, pricing: pricingPage, websites: websitesPage, helper: helperPage, report: reportPage,
   services: (tools) => kindPage(tools, "services"), bookshops: (tools) => kindPage(tools, "bookshops"), retail: (tools) => kindPage(tools, "retail"),
 };
 

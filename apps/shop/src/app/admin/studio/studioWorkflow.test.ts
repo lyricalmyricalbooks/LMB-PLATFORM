@@ -69,6 +69,8 @@ describe("Studio workflow", () => {
     expect(previewRoute("/ShopTrial/account/orders", "/ShopTrial/")).toEqual({ templateId: "accountPage" });
     expect(previewRoute("/ShopTrial/book", "/ShopTrial/")).toEqual({ templateId: "bookingsPage" });
     expect(previewRoute("/ShopTrial/book/colour-and-cut", "/ShopTrial/")).toEqual({ templateId: "bookingsPage" });
+    // The bag as a page of its own has no page look to edit: the designer stays where it was and says "Bag".
+    expect(previewRoute("/ShopTrial/cart", "/ShopTrial/")).toEqual({ templateId: "", bag: true });
     expect(previewRoute("/ShopTrial/track", "/ShopTrial/")).toEqual({ templateId: "trackingPage" });
     expect(previewRoute("/ShopTrial/studio-missing-page", "/ShopTrial/")).toEqual({ templateId: "page404" });
   });

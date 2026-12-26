@@ -22,7 +22,7 @@ describe("Studio Essentials (plan 1.27)", () => {
 
   it("opens inside Style, on the rail's three workspaces (Page, Style, Pages)", () => {
     expect(RAIL_TABS.map((t) => t.id)).toEqual(["sections", "style", "pages", "text", "media"]);
-    expect(RAIL_TABS.map((t) => t.short)).toEqual(["Page", "Style", "Pages", "Words", "Media"]);
+    expect(RAIL_TABS.map((t) => t.short)).toEqual(["Page", "Style", "Pages", "Words", "Photos"]);
     expect(railHome("essentials")).toBe("style");
     expect(railHome("menus")).toBe("pages");
     expect(workspaceGroup("essentials").map((w) => w.id)).toEqual(["essentials", "style"]);

@@ -83,7 +83,7 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
               <li key={l.num}><span>{hash(l.num)}{l.destination ? <small>{l.destination}</small> : null}</span><b>{fmt(l.gap, SHOP_CURRENCY)}</b></li>
             ))}</ul>
             <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => { window.location.hash = "#settings/shipping"; }}>Change what you charge</SecondaryButton></div>
-          </> : <p className="rp-btile-empty">Customers covered the postage on every parcel in the last {LOSS_WITHIN_DAYS} days.</p>}
+          </> : <p className="rp-btile-empty">{view.websiteOrders ? `Customers covered the postage on every parcel in the last ${LOSS_WITHIN_DAYS} days.` : "A parcel that costs more to post than the customer paid shows here."}</p>}
         </BoardTile>
       </Board>
       {next && (

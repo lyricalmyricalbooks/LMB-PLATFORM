@@ -24,6 +24,7 @@ import { pageAt, publicPages } from "../site/pages/index.js";
 import { startPage } from "./startPage.js";
 import { statusSummary } from "../status/summary.js";
 import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js";
+import { PLANNED_RECORD, publicPlanned } from "../control-room/plannedWork.js";
 import { seedRoom } from "./seedRoom.js";
 import { inboxPage } from "../demo/practiceServices.js";
 import { inviteDoor } from "../signup/inviteDoor.js";
@@ -379,7 +380,7 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
     }
     if (pathname === "/walkthrough/status") {
       const incidents = await made.platformState.get(INCIDENTS_RECORD);
-      return send(response, 200, { ...statusSummary(await made.registry.listShops(), { now: made.clock.date }), incidents: publicIncidents(incidents?.items, { now: made.clock.date }) });
+      return send(response, 200, { ...statusSummary(await made.registry.listShops(), { now: made.clock.date }), incidents: publicIncidents(incidents?.items, { now: made.clock.date }), planned: publicPlanned((await made.platformState.get(PLANNED_RECORD))?.items, { now: made.clock.date }) });
     }
 
     if (pathname === "/walkthrough/waitlist" && request.method === "POST") {

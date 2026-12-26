@@ -54,7 +54,7 @@ describe("element inspector catalog", () => {
   it("narrows words to the ones shown inside the part", () => {
     const group = COPY_SCHEMA.find(g => g.group === "Cart")!;
     const field = group.fields.find(f => !/\{/.test(f.default) && f.default.length > 4)!;
-    expect(wordsShown(group.fields, {}, `xx ${field.default} yy`).map(f => f.key)).toContain(field.key);
+    expect(wordsShown(group.fields, {}, `xx\n${field.default}\nyy`).map(f => f.key)).toContain(field.key);
     const custom = wordsShown(group.fields, { copy: { [field.key]: "Your reading pile" } }, "Your reading pile");
     expect(custom.map(f => f.key)).toEqual([field.key]);
     const tabs = elementTabs({ key: "t:bag", label: "Bag heading", target: "style:cartDrawer|copy:Cart", text: field.default }, "desktop", {});
@@ -66,7 +66,11 @@ describe("element inspector catalog", () => {
     const fields = [{ key: "a", label: "A", default: "" }, { key: "b", label: "B", default: "" }] as any;
     const design = { copy: { a: "Orders", b: "See your orders and addresses" } };
     expect(wordsShown(fields, design, "See your orders and addresses").map(f => f.key)).toEqual(["b"]);
-    expect(wordsShown(fields, design, "Orders. See your orders and addresses").map(f => f.key)).toEqual(["a", "b"]);
+    expect(wordsShown(fields, design, "Orders\nSee your orders and addresses").map(f => f.key)).toEqual(["a", "b"]);
+    // One word in a sentence isn't the label; the label with a colon after it is.
+    expect(wordsShown(fields, design, "Most orders leave in a day").map(f => f.key)).toEqual([]);
+    expect(wordsShown(fields, { copy: { a: "{count} orders", b: "Week" } }, "12 orders\nStiff for a week, then yours").map(f => f.key)).toEqual(["a"]);
+    expect(wordsShown(fields, design, "Orders:").map(f => f.key)).toEqual(["a"]);
     // Part of a longer word isn't the word.
     expect(wordsShown(fields, design, "Backorders").map(f => f.key)).toEqual([]);
   });

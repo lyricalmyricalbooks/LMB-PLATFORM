@@ -1,4 +1,4 @@
-// The stockroom's online copies on Stockroom › Backups: the list (newest first), Copy now, Download one copy, and Bring
+// The stockroom's online copies on Settings › Backups: the list (newest first), Copy now, Download one copy, and Bring
 // back one item or everything behind a question. StockroomCopyAuto makes the day's copy when the admin is open.
 import { useEffect, useState } from "react";
 

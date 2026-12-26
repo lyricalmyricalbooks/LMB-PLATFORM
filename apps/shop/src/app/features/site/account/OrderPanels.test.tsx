@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OrderPanel, type OrderPanelKind } from "./OrderPanels";
 import { sendOrderAsk } from "./orderAsk";
 
@@ -29,6 +29,8 @@ const submit = () => act(async () => { $("form").dispatchEvent(new Event("submit
 
 beforeEach(() => { window.matchMedia = (() => ({ matches: false })) as any; vi.mocked(sendOrderAsk).mockResolvedValue({ order: { customerRequest: { status: "open" } } } as any); });
 afterEach(async () => { await act(async () => root?.unmount()); root = undefined; document.body.replaceChildren(); vi.clearAllMocks(); });
+// Sending moves the keyboard focus a moment after the panel closes: let that happen before the page goes away.
+afterAll(() => new Promise((done) => setTimeout(done, 80)));
 
 test("a return sends the ticked items, how many, why and the wish, and names the amount", async () => {
   await open("return");

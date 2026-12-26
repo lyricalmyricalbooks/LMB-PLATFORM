@@ -250,7 +250,7 @@ const LAYOUTS: string[][] = [
   ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
   ["ImageWithTextSection~left", "ImageWithTextSection~right", "ImageWithTextSection~over", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
   ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "MulticolumnSection~notes", "FeatureGridSection"],
-  ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip", "ImageCollageSection~joined"],
+  ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip", "ImageCollageSection~joined", "ImageCollageSection~lead"],
   ["TestimonialsSection~columns", "TestimonialsSection~huge", "TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
   ["FAQSection", "FAQSection~ruled", "CollapsibleSection"],
   ["LaunchSection", "LaunchSection~right"],
@@ -261,7 +261,7 @@ const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~two", "ProductShowcase
   "ImageWithTextSection~dark", "ImageWithTextSection~colour", "TestimonialsSection~dark", "StatsCounterSection~colour", "MarqueeSection~ticker", "CountdownSection~colour",
   "NewsletterSection~bright", "NewsletterSection~dark", "SlideshowSection~dark", "FAQSection~plain", "ClientReviewsSection~three"]);
 /** The settings that decide which grid a grid is. How many side by side and the photo shape have their own places on the panel. */
-const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["gridStyle"], ImageCollageSection: ["layout"] };
+const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["gridStyle"], ImageCollageSection: ["layout", "photosLayout"] };
 
 /** The design a section is now: the extra design whose settings it still has, else its type's plain design. */
 export function currentDesignId(section: AnySection): string {

@@ -1104,7 +1104,7 @@ function YourDataSettings() {
   return (
     <div className="rp-stack">
         <SettingsAnchor id="gs-privacy"><PrivacyRequestsCard beside={combinedAdmin() ? <div id="gs-backups" style={{ display: "contents" }}><BackupsTile onOpen={() => { window.location.hash = "#stockroom/backups"; }} /></div> : undefined} /></SettingsAnchor>
-        {/* The combined admin keeps backups, downloads and exports in one place: Stockroom › Backups. */}
+        {/* The combined admin keeps backups, downloads and exports in one place: Settings › Backups. */}
         {!combinedAdmin() && <>
           <SettingsAnchor id="gs-download-shop"><DownloadShopCard /></SettingsAnchor>
           <SettingsAnchor id="gs-local-backup">

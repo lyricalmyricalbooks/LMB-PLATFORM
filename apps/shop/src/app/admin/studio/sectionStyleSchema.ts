@@ -64,7 +64,7 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
     style("Buttons", { key: "btnStyle", label: "Button style", kind: "select", options: inherit([
       { value: "solid", label: "Solid (filled)" }, { value: "outline", label: "Outline" }, { value: "ghost", label: "Ghost" }]) }),
     style("Buttons", { key: "btnRadius", label: "Button corners", kind: "range", min: 0, max: 40, suffix: "px" }),
-    style("Buttons", { key: "btnUppercase", label: "Uppercase button text", kind: "toggle" }),
+    style("Buttons", { key: "btnUppercase", label: "Capitals on buttons", kind: "select", options: inherit([{ value: "uppercase", label: "CAPITALS" }, { value: "none", label: "As typed" }]) }),
     style("Buttons", { key: "btnMagnetic", label: "Magnetic effect", kind: "toggle", hint: "The button gently follows the pointer on desktop." }),
 
     style("Effects", { key: "boxShadow", label: "Shadow", kind: "select", options: BOX_SHADOW_OPTIONS }),

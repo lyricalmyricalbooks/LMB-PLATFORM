@@ -17,7 +17,7 @@ export function montrealClock(date) {
 export function closedBecause(date) {
   const { weekday, month, day, hour } = montrealClock(date);
   if (month === 12 && day >= 11 && day <= 25) return "the two weeks before Christmas, when shops sell the most";
-  if (weekday === 6 || weekday === 0 || (weekday === 5 && hour >= 15)) return "the weekend (Friday 15:00 to Sunday night), when shops sell at fairs";
+  if (weekday === 6 || weekday === 0 || (weekday === 5 && hour >= 15)) return "the weekend (Friday 3 PM to Sunday night), when shops sell at fairs";
   return null;
 }
 

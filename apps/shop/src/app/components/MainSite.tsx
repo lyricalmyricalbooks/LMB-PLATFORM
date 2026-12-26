@@ -34,6 +34,7 @@ import { collectionForSlug } from "../features/site/categoryMembership.mjs";
 import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES, siteCorner } from "../features/site/designTokens";
 import { pageGridOn } from "../features/site/pageGrid";
+import { openEdge, openFace } from "../features/site/buttonStyleEverywhere";
 import { SHOP_PHOTO_AFTER, ShopGridPhoto, shopGridPhotoOn } from "../features/site/ShopGridPhoto";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
@@ -67,7 +68,8 @@ import { designNumber } from "../features/site/designNumber";
 import { catalogAutoLoadOn, catalogPageSize, nextShown, pictureCards, shouldAutoLoad, visibleCount } from "../features/site/catalogPaging";
 import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
-import { regionProps } from "../features/site/storefrontRegions";
+import { regionProps, regionVisible } from "../features/site/storefrontRegions";
+import { fittedColumns } from "../features/site/merchandising";
 import { NewsletterBox } from "../features/site/NewsletterBox";
 import { footerSignup } from "../features/site/footerStyle";
 import { collectionIntro } from "../features/site/collectionIntro";
@@ -737,7 +739,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const imageAspectStyle = aspectRatioValue(imageAspect);
   // The grid shows the phone column count until 1024px (lg), then the desktop count: photos ask for that width.
   // Filters open beside the products take one column of a wide grid's room.
-  const gridColumns = filtersBeside && besideOpen && storefrontDesktopColumns >= 4 ? storefrontDesktopColumns - 1 : storefrontDesktopColumns;
+  const roomFor = filtersBeside && besideOpen && storefrontDesktopColumns >= 4 ? storefrontDesktopColumns - 1 : storefrontDesktopColumns;
+  // A shop with two or three products shows them large, not beside a hole; a filter's few results keep the usual size.
+  const gridColumns = Math.min(roomFor, Math.max(2, fittedColumns(filteredItems.length, roomFor, storefrontDesign?.fitFewProducts !== false && filteredItems.length === publishedBooks.length)));
   const gridSteps = [{ from: 0, cols: storefrontMobileColumns }, { from: 1024, cols: gridColumns }];
   const mobileColsClass = storefrontMobileColumns === 1 ? "grid-cols-1" : storefrontMobileColumns === 3 ? "grid-cols-3" : "grid-cols-2";
   const desktopColsClass =
@@ -928,6 +932,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
         // Prices are typed and shown in the shopper's currency; formatPrice takes the shop's.
         priceBounds: catalogPriceBounds, formatPrice: (amount) => formatPrice(amount / (displayRate || 1)), besideOpen, setBesideOpen,
       };
+      const signUpBelow = !storefrontDesign?.hideNewsletter && (footerSignup(storefrontDesign) || (!onHome && regionVisible(storefrontDesign, "newsletterPanel")));
       const clearFilters = () => { setSearchQuery(""); setInStockOnly(false); setCatalogFilters(EMPTY_FILTERS); };
 
       const draw = (p: ShopPiece): ReactNode => {
@@ -949,7 +954,13 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             return piece(p.id, showCatalogControls && <CatalogControls {...controls} />);
           case "cards": {
             const cards = piece(p.id, <>
-              {filteredItems.length === 0 && (
+              {filteredItems.length === 0 && !loadError && !filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView) ? (
+                // Nothing was put here yet, so no filter is to blame.
+                <div {...regionProps("catalogEmptyMessage")} data-shop-soon="" className="fm-shop-soon">
+                  <p className="fm-shop-soon-title">{getCopy(storefrontDesign, "catalogSoon")}</p>
+                  {signUpBelow && getCopy(storefrontDesign, "catalogSoonLine") && <p className="fm-muted">{getCopy(storefrontDesign, "catalogSoonLine")}</p>}
+                </div>
+              ) : filteredItems.length === 0 && (
                 <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/60 uppercase">
                   {getCopy(storefrontDesign, "catalogEmpty")}
                 </p>
@@ -1104,9 +1115,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           {!(showQuickAdd && quickAddRound) && <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                             <span
                               style={{
-                                backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
+                                backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : openFace(storefrontDesign),
                                 color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
-                                border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
+                                border: storefrontButtonStyle !== "solid" ? openEdge(storefrontDesign, cardButton.bg) : "none",
                                 borderRadius: storefrontButtonRadius,
                               }}
                               className={`w-full py-3 text-[10px] tracking-[0.2em] font-bold text-center transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 store-btn-primary ${storefrontButtonShadow ? "shadow-xl" : ""} ${storefrontButtonUppercase ? "uppercase" : ""}`}

@@ -93,7 +93,7 @@ const manifest = await inPractice((db) => runJsonBackup({ db, bucket, folder: `b
 check("backup is complete", manifest.complete, manifest.collections.filter((c) => !c.complete));
 check("backup holds every document of the shop", manifest.documents === Object.keys(before).length, { copied: manifest.documents, inShop: Object.keys(before).length });
 
-// ---- 1. Ordinary mistakes, fixed by the owner: Stockroom › Backups › Bring back ----
+// ---- 1. Ordinary mistakes, fixed by the owner: Settings › Backups › Bring back ----
 const at = (p) => root.doc(`shops/practice/${p}`);
 await at("books/atlas").delete();
 await at("books/atlas/private/admin").delete();

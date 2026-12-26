@@ -1,5 +1,5 @@
 import { billingDestination } from "./billingNavigation.js";
-import { costSummary } from "./costView.js";
+import { costMoney, costSummary } from "./costView.js";
 import { accountNavigation, addIcons, markCurrent } from "./navigation.js";
 // The account page (accounts/index.html): one sign-in, every shop the person belongs to, and each shop's team for its
 // owners. An invite link (?invite=…) is accepted once the invited address signs in. Plain browser JavaScript with no
@@ -612,26 +612,26 @@ function showOperatingStatus(shop, state) {
     picture(name, good === null ? "plain" : good ? "mint" : "apricot"),
     el("div", {}, el("span", { textContent: title }), el("strong", { textContent: value })));
   const visibility = {
-    building: dayText("Under construction", "En construction"), paused: dayText("Maintenance", "En maintenance"),
-    open: dayText("Open", "Ouverte"), unknown: dayText("Check settings", "Vérifier les réglages"),
+    building: dayText("Not open yet", "Pas encore ouverte"), paused: dayText("Paused", "En pause"),
+    open: dayText("Open", "Ouverte"), unknown: dayText("Couldn’t check", "Vérification impossible"),
   };
   const domains = {
-    live: dayText("Connected", "Connectée"), waiting_dns: dayText("Waiting for address records", "En attente des enregistrements"),
+    live: dayText("Connected", "Connectée"), waiting_dns: dayText("Still connecting", "Connexion en cours"),
     conflict: dayText("Address conflict", "Conflit d’adresse"), securing: dayText("Securing", "Sécurisation en cours"),
     missing: dayText("Missing", "Introuvable"), connecting: dayText("Connecting", "Connexion en cours"),
-    unknown: dayText("Review address", "Vérifier l’adresse"),
+    unknown: dayText("Couldn’t check", "Vérification impossible"),
   };
   const schedule = {
     manual: dayText("Manual", "Manuels"), daily: dayText("Daily", "Chaque jour"),
     weekly: dayText("Weekly", "Chaque semaine"), monthly: dayText("Monthly", "Chaque mois"),
   };
-  const review = dayText("Check provider", "Vérifier auprès du fournisseur");
-  const enabled = dayText("Enabled", "Activés");
+  const review = dayText("Couldn’t check", "Vérification impossible");
+  const enabled = dayText("On", "Activés");
   statusBox.replaceChildren(
-    entry(dayText("Storefront setting", "État de la vitrine"), visibility[state.visibility], "general", "shop", state.visibility === "unknown" ? null : state.visibility === "open"),
+    entry(dayText("Your website", "Votre site Web"), visibility[state.visibility], "general", "shop", state.visibility === "unknown" ? null : state.visibility === "open"),
     entry(state.address || dayText("Web address", "Adresse Web"), domains[state.domain], "general", "globe", state.domain === "unknown" ? null : state.domain === "live"),
     entry(dayText("Card payments", "Paiements par carte"), state.cards === null ? review
-      : state.cards ? enabled : dayText("Not enabled", "Désactivés"), "payments", "card", state.cards),
+      : state.cards ? enabled : dayText("Off", "Désactivés"), "payments", "card", state.cards),
     entry(dayText("Payouts", "Virements"), state.payouts === null ? review
       : state.payouts ? schedule[state.schedule] || enabled : dayText("Paused", "Suspendus"), "payments", "bank", state.payouts));
 }
@@ -831,7 +831,7 @@ async function refreshDay() {
   const request = ++dayRequest;
   const shop = myShops.find(s => s.shopId === dayPicker.value && s.role === "owner");
   if (!shop) return;
-  const locale = dayText("en-CA", "fr-CA");
+  const locale = dayText("en", "fr-CA");
   $("#owner-day").lang = locale;
   $("#day-title").textContent = dayText("Today", "Aujourd’hui");
   dayLanguage.lang = dayText("fr-CA", "en");
@@ -882,9 +882,7 @@ async function refreshDay() {
     const clock = iso => new Date(iso).toLocaleTimeString(locale, { timeZone, hour: "numeric", minute: "2-digit" });
     const tiles = [];
     if (sales.state === "ready") {
-      const amount = sales.grossCents === null ? "—" : new Intl.NumberFormat(locale, {
-        style: "currency", currency, currencyDisplay: "code",
-      }).format(sales.grossCents / 100);
+      const amount = sales.grossCents === null ? "—" : costMoney({ cents: sales.grossCents }, currency, dayFrench);
       tiles.push(tile(dayText("Paid order value", "Valeur des commandes payées"), amount, sales.grossCents === null ? dayText("Review order totals", "Vérifier les montants") : dayText("Before refunds", "Avant remboursements"), "orders", "day-mint", "chart"),
         tile(dayText("Paid orders", "Commandes payées"), sales.paid, sales.latest ? dayText("Last placed at ", "Dernière commande à ") + clock(sales.latest) : dayText("View orders", "Voir les commandes"), "orders", "day-sky", "bag"));
     } else {
@@ -951,7 +949,10 @@ async function refreshDay() {
       priorities.hidden = false;
     }
     dayCards.replaceChildren(...tiles);
-    dayNote.textContent = dayText("Online shop · ", "Boutique en ligne · ") + today.day + " · " + timeZone.replaceAll("_", " ") + dayText(" · Updated ", " · Mise à jour à ") + clock(today.asOf);
+    dayNote.textContent = dayText("Online sales for ", "Ventes en ligne du ")
+      + new Date(today.day + "T12:00:00Z").toLocaleDateString(locale, { month: "long", day: "numeric", timeZone: "UTC" })
+      + dayText(". Updated at ", ". Mise à jour à ") + clock(today.asOf)
+      + dayText(`, ${timeZone.split("/").at(-1).replaceAll("_", " ")} time.`, ` (heure de ${timeZone.split("/").at(-1).replaceAll("_", " ")}).`);
   } catch {
     if (dayRequest !== request) return;
     dayCards.replaceChildren(tile(dayText("Shop activity", "Activité de la boutique"), dayText("Open shop", "Ouvrir la boutique"), dayText("Summary unavailable. Refresh to try again.", "Résumé indisponible. Actualisez pour réessayer."), "overview", "day-mint"));

@@ -39,7 +39,7 @@ export async function uploadIntoField(media: MediaPickerApi | null, file: File, 
   opts.onChange(await opts.uploadFile(file));
 }
 
-/** "Choose from library" under an image field. Renders nothing outside Studio. */
+/** "Your photos" beside "Upload image" under an image field. Renders nothing outside Studio. */
 export function MediaLibraryButton({ fieldKey, label, record, onPatch, onChange }: {
   fieldKey: string; label: string; record?: any;
   onPatch?: (patch: Record<string, any>) => void; onChange: (url: string) => void;
@@ -58,9 +58,8 @@ export function MediaLibraryButton({ fieldKey, label, record, onPatch, onChange 
             if (onPatch) onPatch(pickPatch(fieldKey, item, record));
             else onChange(mainUrl(item));
           } catch (err) { setError(uploadErrorMessage(err)); }
-        }}
-        className="w-full mt-1.5 text-xs font-bold py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2">
-        <Images size={11} aria-hidden /> Choose from library
+        }}>
+        <Images size={14} aria-hidden /> Your photos
       </button>
       {error && <p role="alert" className="studio-upload-error mt-1 text-[11px]">{error}</p>}
     </>

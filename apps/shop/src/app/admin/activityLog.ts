@@ -1,6 +1,9 @@
 // The activity log in plain words: which part of the shop a line is about, what it says, and its day. Lines are written by
 // auditLog.record, the server and Colophon's own tools, some of them years old, so an unknown kind still reads well. Pure.
 
+import { addDays } from "../lib/shopDay";
+import { shopCalendarDay, shopTimeZone } from "../../shared/shopTimeZone";
+
 export type ActivityPart = "products" | "orders" | "customers" | "discounts" | "shipping" | "stock" | "settings" | "safety" | "other";
 export const PART_NAMES: Record<ActivityPart, string> = {
   products: "Products", orders: "Orders", customers: "Customers", discounts: "Discounts", shipping: "Shipping", stock: "Stock", settings: "Settings", safety: "Safety", other: "Other",
@@ -31,13 +34,13 @@ export function activityWords(log: any): string {
 
 export const activityPart = (log: any): ActivityPart => PARTS[String(log?.type || "")] || "other";
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 export function activityDay(at: Date | null, now = new Date()): string {
   if (!at) return "Earlier";
-  if (dayKey(at) === dayKey(now)) return "Today";
-  const before = new Date(now); before.setDate(before.getDate() - 1);
-  if (dayKey(at) === dayKey(before)) return "Yesterday";
-  return at.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  // Days turn over at the shop's midnight, not this computer's.
+  const zone = shopTimeZone(), day = shopCalendarDay(at, zone), today = shopCalendarDay(now, zone);
+  if (day === today) return "Today";
+  if (day === addDays(today, -1)) return "Yesterday";
+  return at.toLocaleDateString("en-CA", { timeZone: zone, weekday: "long", month: "long", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) });
 }
 
 export type ActivityLine = { id: string; part: ActivityPart; words: string; at: Date | null; by: string };

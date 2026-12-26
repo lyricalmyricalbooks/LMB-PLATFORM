@@ -22,7 +22,7 @@ export function liveLookName(design: any): string {
 export function waitingWhere(items: DiffItem[], max = 3): string {
   const places: string[] = [];
   for (const item of items) {
-    const place = item.area.split(" · ")[0].trim();
+    const first = item.area.split(" · ")[0].trim(), place = first === "Look" ? "Look of every page" : first;
     if (place && !places.some((p) => p.toLowerCase() === place.toLowerCase())) places.push(place);
   }
   const shown = places.slice(0, max).map((p, i) => (i === 0 ? p : p.charAt(0).toLowerCase() + p.slice(1)));

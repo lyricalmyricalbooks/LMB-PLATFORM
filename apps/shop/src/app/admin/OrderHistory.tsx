@@ -6,10 +6,11 @@ import { FilterTabs, RowPic } from "./riso/board";
 import { SecondaryButton, StatusBadge, TextArea } from "./riso/components";
 import { orderHistory, type HistoryKind } from "./orderHistoryRules";
 import "./orderHistory.css";
+import { shopMoment } from "./shopMoments";
 
 const FIRST = 6;
 const PIC = { event: { icon: Package, tone: "sky" }, note: { icon: StickyNote, tone: "lilac" }, email: { icon: Mail, tone: "mint" } } as const;
-const at = (ms: number) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
+const at = (ms: number) => (ms ? shopMoment(ms) : "");
 
 export function OrderHistory({ order, emails, emailsFailed, onRetryEmails, noEmails, note, onNote, onAddNote, busy }: {
   order: any; emails: any[] | null; emailsFailed: boolean; onRetryEmails: () => void; /** Why no email is listed. */ noEmails: string;

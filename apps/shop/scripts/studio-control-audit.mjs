@@ -91,6 +91,8 @@ const ROUTES = {
 const KEY_ROUTES = {
   utilityPagesDesign: ROUTES.cartPage, // pop-ups, sign-in and checkout: nothing of theirs is on the home page
   buttonIcons: ROUTES.productPage, // the Add to bag button
+  hideNewsletter: ROUTES.storefront, // the sign-up box is on the shop page and category pages
+  sentenceWords: ROUTES.productPage, // Add to bag: some starters' home pages have none of these words
   showThanksOffer: "/checkout?success=true&order_id=sample", // the thank-you page
   surfaceRaisedColor: ROUTES.cartPage, // checkout's order summary panel
   // The missing page's own switches (Style › Custom pages) only draw on a missing page.
@@ -109,10 +111,14 @@ const WITH = {
   pageGridSidePhone: { pageGrid: true }, phoneNameSide: { logoPosition: "center" },
   bagPageLook: { cartDrawerSide: "page" }, bagSummaryColor: { cartDrawerSide: "page" },
   pdpWholePhotos: { pdpLayout: "stack" },
+  buttonUppercase: { buttonUppercaseEverywhere: true }, buttonShadow: { buttonShadowEverywhere: true },
+  buttonStyle: { buttonStyleEverywhere: true }, // what picking a style in the designer also sets (lastPick.ts)
 };
 /** The choice the fixture's products have something to show for. */
 const TRY = { cardLine1: ["creator"], cardLine2: ["creator"] };
 const pageFor = (f) => {
+  // A starter's phone menu is a panel over the page: opened, so what is inside it can be seen. The plain website's is always there.
+  if (process.env.AUDIT_STARTER && f.key === "showSocialInMobileMenu") return { route: "/", overlay: "menu" };
   if (KEY_ROUTES[f.key]) return { route: KEY_ROUTES[f.key] };
   const where = f.where || {};
   if (where.template) return { route: ROUTES[where.template] || "/", overlay: where.overlay };
@@ -171,10 +177,11 @@ async function go(route, overlay, device) {
     current = { route, overlay, device };
     await frame().evaluate(() => window.scrollTo(0, 0));
     baselineState = await frame().evaluate(() => JSON.parse(JSON.stringify({ ...window.__studioPreviewState, design: window.__studioPreviewDesign })));
+    starterDesign ||= baselineState.design;
     await baseline();
   }
 }
-let baselineState = null;
+let baselineState = null, starterDesign = null;
 
 let settle = 350;
 async function send(design) {
@@ -404,6 +411,15 @@ if ((!keysOnly.length || sectionFields.some(f => keysOnly.includes(f.key))) && (
 writeFileSync(process.env.AUDIT_OUT || "studio-control-audit.json", JSON.stringify(results, null, 1));
 const tally = results.reduce((t, r) => ((t[r.status] = (t[r.status] || 0) + 1), t), {});
 console.log(tally);
+// Settings another choice of the starter decides now: Studio says so beside them (quietSettings.ts), so they aren't broken.
+const quiet = new Set(STARTER ? await page.evaluate(async ({ keys, design }) => {
+  const { quietSetting } = await import("/src/app/admin/studio/quietSettings.ts");
+  const { unmetNeed } = await import("/src/app/admin/studio/styleSchema.ts");
+  const { followsPageLook, showsPageWords } = await import("/src/app/features/site/pageWords.ts");
+  const about = design?.["page:about"]?.sections || [];
+  const drawn = { ...design, ...design?.storefront, onPageOfParts: about.some(showsPageWords) && !about.some(followsPageLook) };
+  return keys.filter(k => quietSetting(k, drawn) || unmetNeed(k, drawn));
+}, { keys: results.map(r => r.key), design: starterDesign }) : []);
 await browser.close();
 await server?.close();
 
@@ -411,7 +427,7 @@ const idOf = (r) => r.id || r.key;
 if (STARTER) {
   // Controls that reach the plain look (the baseline) but do nothing on this starter: its own styles beat the owner.
   // A control whose switch the starter leaves off (Studio says "Shows once … is on") is waiting, not beaten.
-  const waiting = (r) => r.need && baselineState?.design?.[r.need] === false;
+  const waiting = (r) => !r.id && quiet.has(r.key);
   const beaten = results.filter(r => r.status === "none" && expected(idOf(r)) && expected(idOf(r)) !== "none" && !waiting(r));
   console.log(`\n${STARTER}: ${beaten.length} control(s) change the plain look but not this starter:`);
   for (const r of beaten) console.log(`- ${r.groupTitle} › ${r.label} (${idOf(r)}) on ${r.route}${r.overlay ? ` (${r.overlay})` : ""} ${r.device}`);

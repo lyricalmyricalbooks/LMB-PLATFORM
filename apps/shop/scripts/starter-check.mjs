@@ -65,6 +65,8 @@ const origin = new URL(base).origin;
 const { THEME_LIBRARY } = await server.ssrLoadModule("/src/app/admin/studio/themeLibrary.ts");
 const { STARTER_INFO } = await server.ssrLoadModule("/src/demoShop/starterLibrary.ts");
 const { screensFor, FULLY_CHECKED_STARTERS, EVERY_STARTER_SCREENS } = await server.ssrLoadModule("/src/app/admin/studio/starterScreens.ts");
+// The sample order after paying is placed from an example address on purpose; anywhere else one is a leftover.
+const { PREVIEW_ORDER_EMAIL } = await server.ssrLoadModule("/src/app/features/site/previewSampleCart.ts");
 const { starterSampleBooks } = await server.ssrLoadModule("/src/app/admin/studio/presetContent.ts");
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -286,8 +288,7 @@ async function wordsOnPhotos(starter) {
           document.documentElement.insertAdjacentHTML("beforeend", "<style id=no-words>main *{transition:none!important;color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}</style>");
           return out;
         });
-        const shot = words.length ? (await page.screenshot({ fullPage: true })).toString("base64") : "";
-        const ratios = words.length ? await page.evaluate(async ({ shot, words }) => {
+        const measure = async () => page.evaluate(async ({ shot, words }) => {
           const img = new Image(); img.src = `data:image/png;base64,${shot}`; await img.decode();
           const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
           const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
@@ -305,9 +306,18 @@ async function wordsOnPhotos(starter) {
             }
             return all.sort((m, n) => m - n)[Math.floor(all.length * 0.1)];
           });
-        }, { shot, words }) : [];
+        }, { shot: (await page.screenshot({ fullPage: true })).toString("base64"), words });
+        const needed = (w) => (w.big ? 3 : 4.5);
+        // A busy machine can leave a loaded photo out of a screenshot, and its words then sit on the empty box. A word that
+        // really is hard to read is so in every picture, so a low one is photographed again (up to twice) and its best kept.
+        let ratios = words.length ? await measure() : [];
+        for (let again = 0; again < 2 && ratios.some((n, i) => n !== null && n < needed(words[i])); again++) {
+          await page.waitForTimeout(1500);
+          const next = await measure();
+          ratios = ratios.map((n, i) => (n === null || next[i] === null ? n : Math.max(n, next[i])));
+        }
         words.forEach((w, i) => {
-          const needs = w.big ? 3 : 4.5;
+          const needs = needed(w);
           if (ratios[i] !== null && ratios[i] < needs) problems.push(`${starter.id}${style ? `/${style}` : ""} ${size.tag} ${path}: "${w.words}" is hard to read over its photo (${ratios[i].toFixed(1)} to 1, needs ${needs})`);
         });
         await page.evaluate(() => document.getElementById("no-words")?.remove());
@@ -511,9 +521,13 @@ async function walkKind(starter, kind) {
         });
         if (seen.wide > 1) problems.push(`${where}: ${seen.wide}px wider than the screen`);
         if (seen.overflow) problems.push(`${where}: a pop-up runs off the screen`);
+        if (screen.id === "order-confirmed") seen.text = seen.text.replaceAll(PREVIEW_ORDER_EMAIL, "");
         for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
         for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
         if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
+        // A message ("Removed from your bag") stays six seconds and then fades out wherever the check happens to be: on a slow
+        // machine its words were read half gone. Hold it at full strength, as a shopper reads it.
+        await page.addStyleTag({ content: "[data-rht-toaster] *{animation:none!important;opacity:1!important}" });
         await page.addScriptTag({ path: AXE });
         const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
           .violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") || "" })));

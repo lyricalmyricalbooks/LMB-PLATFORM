@@ -412,6 +412,26 @@ export async function seedRoom(world) {
   await sent("msg-walk-emails", 21, { title: "Quieter emails to shoppers", ...art("parcel") }, "Parcels that go out together now send one email, not one each.", ["kestrel", "fieldnote", "moth-press"], 0);
   await seedLetters(world, { daysAgo, dayOf });
   await seedMarketing(world, { daysAgo, dayOf });
+  await seedReportsAndDisputes(world, { daysAgo });
+  // What shops wish for (control-room/ideas.js), and work planned for next week (control-room/plannedWork.js).
+  const asked = (days, ...ids) => ids.map((shopId, i) => ({ who: shopId, shopId, ticketId: null, at: daysAgo(days - i * 3), toldAt: null }));
+  for (const [i, [title, note, state, asks]] of [
+    ["Gift wrapping at checkout", "A tick box with a price, and a line for the card.", "next", asked(40, "kestrel", "fieldnote", "moth-press", "lantern-zines")],
+    ["Print price tags for a fair", "", "thinking", asked(22, "moth-press", "driftwood")],
+    ["Let shoppers save a wish list", "", "thinking", asked(12, "fieldnote")],
+    ["Sell gift cards", "", "here", asked(70, "kestrel", "driftwood", "fieldnote")],
+    ["A phone app for the stockroom", "The website already works like one on a phone.", "no", asked(55, "lantern-zines")],
+  ].entries()) await world.ideaStore.create(`walk-idea-${i + 1}`, { id: `walk-idea-${i + 1}`, title, note, state, at: daysAgo(75 - i), by: "admin@example.com", stateAt: daysAgo(6), asks });
+  // What Colophon itself costs (control-room/books.js).
+  for (const [i, [what, kind, cents, days, every, until]] of [
+    ["Google Workspace", "tools", 1010, 160, "month"], ["Claude", "tools", 2800, 128, "month"], ["colophon.example, the domain", "hosting", 2400, 330, "year"],
+    ["Business insurance", "papers", 18500, 318, "year"], ["Registering the business name", "papers", 6000, 190, ""], ["A drawing for the home page", "people", 12000, 74, ""], ["A spare design tool", "tools", 1500, 150, "month", 60],
+  ].entries()) await world.costStore.create(`walk-cost-${i + 1}`, { id: `walk-cost-${i + 1}`, what, kind, other: "", cents, on: dayOf(days), every: every || null, until: until ? dayOf(until) : null, note: "", at: daysAgo(days), by: "admin@example.com" });
+  const work = new Date(Date.parse(daysAgo(-5))); work.setUTCHours(11, 0, 0, 0);
+  await world.plannedWork.save(admin(), { what: "admin", startsAt: work.toISOString(), minutes: 60 });
+  // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
+  await world.platformState.set("own-dates", { dates: [["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
+    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });
@@ -471,6 +491,20 @@ async function seedMarketing(world, { daysAgo, dayOf }) {
     ["creator", "A weaver with a following", "Will show how she set up her shop.", "yes", null, "potters"],
     ["market", "The makers’ market", "Has flyers by the till.", "brought", null, "market"],
   ].entries()) await reach.create(`walkreach${i}`, { id: `walkreach${i}`, kind, kindOther: "", name, note, step, remindOn: remind === null ? null : dayOf(-remind), campaign, savedAt: daysAgo(i + 1), by });
+}
+
+/** Reports about a shop (control-room/reports.js) and payments banks took back (control-room/disputes.js). */
+async function seedReportsAndDisputes(world, { daysAgo }) {
+  const report = { other: "", page: "", name: "", lang: "en", decision: "", decided: null, history: [] };
+  for (const row of [
+    { id: "walk-copied", kind: "copied", shop: "kestrelbooks.example", shopId: "kestrel", page: "https://kestrelbooks.example/books/tide-tables", words: "The cover of Tide Tables is my linocut. I made it in 2023 and nobody asked me. It's on my own website with the date.", name: "Noor Haddad", email: "noor@example.com", at: daysAgo(1), state: "asked", history: [{ at: daysAgo(0.6), by: "admin@example.com", what: "asked" }] },
+    { id: "walk-order", kind: "order", shop: "moth-press.web.app", shopId: "moth-press", words: "I paid for two notebooks five weeks ago and nothing came. I wrote to them twice. Order 1042.", name: "Theo", email: "theo@example.com", at: daysAgo(48), state: "closed", decision: "fixed", decided: { at: daysAgo(44), by: "admin@example.com", words: "We spoke to Moth Press, and it has sent your notebooks again.", told: true } },
+  ]) await world.reportStore.create(row.id, { ...report, ...row });
+  const bank = (shopId, id, cents, reason, state, opened, due, closed = null) => ({ id: `${shopId}_${id}`, shopId, cents, currency: "CAD", reason, state, asking: false, openedAt: daysAgo(opened), dueAt: due === null ? null : daysAgo(-due), closedAt: closed === null ? null : daysAgo(closed), newsAt: daysAgo(closed ?? opened) });
+  for (const row of [
+    bank("kestrel", "dp_walk1", 6400, "product_not_received", "answer", 4, 11), bank("fieldnote", "dp_walk2", 2850, "fraudulent", "waiting", 16, null),
+    bank("kestrel", "dp_walk3", 3900, "fraudulent", "lost", 61, null, 22), bank("fieldnote", "dp_walk4", 4200, "product_not_received", "won", 74, null, 30), bank("lantern-zines", "dp_walk5", 1800, "duplicate", "won", 82, null, 51),
+  ]) await world.disputeStore.create(row.id, row);
 }
 
 /** Emails to shops (control-room/letters.js): one waiting, one half written, and two sent with who pressed them. */

@@ -175,7 +175,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   text: { first: [], more: /^$/ }, collapsible: { first: [], more: /^$/ }, badge: { first: [], more: /^$/ },
   lookInside: { first: [], more: /^$/ }, customField: { first: [], more: /^$/ }, divider: { first: [], more: /^$/ },
   ProductRelatedSection: { first: ["relatedHeadingStyle", "relatedByArtist"], more: /^$/, region: "relatedBooks" },
-  ProductReviewsSection: { first: [], more: /^$/, region: "productReviews" },
+  ProductReviewsSection: { first: [], more: /^reviews/, region: "productReviews", target: "style:reviewsLayout|copy:Reviews" },
   ProductRecentSection: { first: ["recentlyViewedCount"], more: /^$/, region: "recentRow" },
   shopMain: { first: [], more: /^(productColumnsMobile|catalogGridGap)$/, words: /^$/ },
   shopTitle: { first: ["catalogHeading", "catalogIntro", "showCatalogCount"], more: /^(catalogHeading(?!$)|showCollectionBreadcrumbs$)/, words: /^(catalogCount|breadcrumb(Home|Separator))/, target: "copy:Catalog & empty states|copy:Collection & wishlist pages" },
@@ -184,7 +184,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   shopCards: {
     first: ["showCardHoverPhoto", "showQuickAdd", "showCardWishlist", "showCardRating"],
     more: /^(card(?!PriceLayout)|showCard|productCardStyle|placeholderImageUrl|lowStockCardThreshold|productHoverEffect|imageAspectRatio|photoOutline|productCTA|showPriceOnHover|quickAddStyle|showQuickView|showSoldOutBadge|soldOut(Badge|Photo)|showCollectionMeta|show(SaleBadge|SalePercent|NewBadge|PreorderBadge|ComingSoonBadge)|saleBadgeLabel|newBadge|badge(Bg|Text)Primary|lowInventoryColor|catalog(CardRuleWidth|PriceStyle|TitleTransform|ImageF)|product(Title|Price)Color)/,
-    words: /^(catalogEmpty|quickView(Button|Aria)|quickAdd|cardRating|saleBadgePercent|onlyLeft)/, target: "copy:Catalog & empty states|copy:Product page",
+    words: /^(catalogEmpty|catalogSoon|quickView(Button|Aria)|quickAdd|cardRating|saleBadgePercent|onlyLeft)/, target: "copy:Catalog & empty states|copy:Product page",
   },
   shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, region: "catalogShowMore", words: /^catalogShow(More|ingCount)$/, target: "copy:Catalog & empty states" },
   // The header's pieces (headerPanel.ts, StudioHeaderPart.tsx); what their own buttons write is left out here.

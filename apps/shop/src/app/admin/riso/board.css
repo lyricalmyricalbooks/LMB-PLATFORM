@@ -30,10 +30,10 @@
 .rp-btile .rp-btile-note { margin-top: 6px; }
 /* The tile's one big line: a figure, a name, or a short sentence (data-size="words"). */
 .rp:not(.studio-editor) .rp-btile-big { margin: 12px 0 0; font: 600 clamp(36px, 4vw, 52px)/1.02 var(--rp-font-body); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(20px, 13cqi, clamp(26px, 2.6vw, 36px)); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="name"][data-long] { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.12; }
 /* An amount of money, always clear of the tile's edge however long it is. */
-.rp-btile-body:has(> .rp-btile-big:is([data-size="money"], [data-size="figure"])) { container-type: inline-size; }
+.rp-btile-body:has(> .rp-btile-big:is([data-size="money"], [data-size="figure"], [data-size="name"])) { container-type: inline-size; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 12.4cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
 /* As long as it needs (BigFigure): the usual size, or what fits the tile on one line. */
 .rp:not(.studio-editor) .rp-btile-big[data-size="figure"] { font-size: clamp(18px, calc(165cqi / var(--chars)), clamp(36px, 4vw, 52px)); white-space: nowrap; overflow-wrap: normal; }
@@ -49,7 +49,7 @@
 .rp-btile-media { display: flex; gap: 8px; flex: 0 1 50%; min-width: 0; align-self: stretch; }
 .rp-btile-media .rp-photo { flex: 1 1 0; width: auto; height: 100%; min-height: 200px; max-width: 170px; margin-left: auto; aspect-ratio: auto; border-radius: 14px; font-size: 40px; }
 .rp-btile-media .rp-photo + .rp-photo { flex-grow: 0.78; margin-left: 0; }
-.rp-btile-empty { margin: auto 0 !important; max-width: 26ch; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
+.rp-btile-empty { margin: 8px 0 auto !important; max-width: 26ch; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
 
 /* The drawing at a tile's foot (riso/tileArt.tsx). It takes only the room the words leave, and goes when there is none. */
 .rp-tileart { display: block; flex: 0 1 108px; align-self: flex-end; width: 152px; max-width: 100%; min-height: 0; margin-top: auto; overflow: visible; }

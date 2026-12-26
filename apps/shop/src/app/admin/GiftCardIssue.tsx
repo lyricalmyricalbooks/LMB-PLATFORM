@@ -101,7 +101,7 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: { on
 
   const when = goes === "now" ? "Emailed now." : goes === "day" ? `Emailed on ${shopDayLabel(sendOn)}.` : "You pass the code on.";
   return (
-    <Dialog open onClose={saving ? () => {} : onClose} size="wide" title={credit ? "Give store credit" : "Issue a gift card"} unsaved={!initial && (!!who.name.trim() || !!who.email.trim())}
+    <Dialog open onClose={saving ? () => {} : onClose} size="wide" title={credit ? "Give store credit" : "Give a gift card"} unsaved={!initial && (!!who.name.trim() || !!who.email.trim())}
       description={credit ? "The customer gets a code worth this amount to spend at checkout. It doesn't refund their card." : "For a prize, a thank you or to put something right. It works at checkout like a bought one."}
       footerStart={<FootSum title={`${formatMinor(shown)}${card.to ? ` to ${card.to}` : ""}`}>{when} {expiresOn ? `Works until ${shopDayLabel(expiresOn)}.` : "Never expires."}</FootSum>}
       footer={<>

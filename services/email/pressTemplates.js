@@ -11,6 +11,17 @@ export function whenPaid(s) {
   return null;
 }
 
+/** When planned work happens, in the shop's own time: "Tuesday, December 29, 6:00 a.m. to 7:00 a.m. (Eastern Standard Time)". */
+export function workWhen({ startsAt, endsAt, zone }, lang = "en") {
+  const locale = lang === "fr" ? "fr-CA" : "en-CA";
+  const [from, to] = [new Date(startsAt), new Date(endsAt)];
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw new Error("the planned work has no time");
+  const say = (date, how) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...how }).format(date);
+  const clock = { hour: "numeric", minute: "2-digit" };
+  const named = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "long" }).formatToParts(from).find((p) => p.type === "timeZoneName")?.value ?? "";
+  return `${say(from, { weekday: "long", month: "long", day: "numeric" })}, ${say(from, clock)} ${lang === "fr" ? "à" : "to"} ${say(to, clock)}${named ? ` (${named})` : ""}`;
+}
+
 export function pressTemplates({ layout, safeLink, signOff }) {
   return {
     /**
@@ -51,6 +62,34 @@ export function pressTemplates({ layout, safeLink, signOff }) {
         footer: signOff(settings),
       });
     },
+
+    /**
+     * Work planned ahead (control-room/plannedWork.js), and when it is called off. `data`: { words, wordsFr, note,
+     * startsAt, endsAt, zone (the shop's own), link (the status page) }.
+     */
+    "work-planned": ({ words, note, link, ...time }, { settings, pressName }) => {
+      if (typeof words !== "string" || !words.trim()) throw new Error("the planned work has no words");
+      return layout({
+        subject: `Planned work on ${workWhen(time).split(",").slice(0, 2).join(",")}`,
+        greeting: "Hello,",
+        paragraphs: [
+          `We're doing some planned work on ${settings.platformName}, and it may touch ${pressName}.`,
+          `When: ${workWhen(time)}.`,
+          `What you may notice: ${words.trim()}${note ? ` ${note}` : ""}`,
+          "You don't need to do anything. The status page shows when it's over.",
+        ],
+        buttons: [["See the status page", safeLink(link)]],
+        footer: signOff(settings),
+      });
+    },
+
+    "work-off": ({ link, ...time }, { settings }) => layout({
+      subject: "The planned work isn't happening",
+      greeting: "Hello,",
+      paragraphs: [`The work we wrote to you about, on ${workWhen(time)}, is called off. Everything keeps working as usual.`, "If we plan it again, we'll write to you first."],
+      buttons: [["See the status page", safeLink(link)]],
+      footer: signOff(settings),
+    }),
 
     "problem-fixed": ({ title, note, link }, { settings, pressName }) => {
       if (typeof title !== "string" || !title.trim()) throw new Error("the problem has no title");

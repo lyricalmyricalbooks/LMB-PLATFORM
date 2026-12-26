@@ -154,15 +154,16 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
         .map((g) => ({ ...g, pages: g.pages.filter((p) => searchable.match(p, query)) }))
         .filter((g) => g.pages.length > 0)
     : groups;
-  // On a phone Settings' pills are one row that slides sideways: bring the open page's pill into view (only the row
-  // scrolls, never the page).
+  // A row that slides sideways (phones) or a column taller than the screen (a laptop's Settings): bring the open page
+  // into view. Only the menu scrolls, never the page.
   const row = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = row.current;
     const pill = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
-    const left = pill.offsetLeft - (nav.clientWidth - pill.offsetWidth) / 2;
-    nav.scrollLeft = Math.max(0, left);
+    if (!nav || !pill) return;
+    const box = nav.getBoundingClientRect(), at = pill.getBoundingClientRect();
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+    if (nav.scrollHeight > nav.clientHeight) nav.scrollTop += at.top - box.top - (box.height - at.height) / 2;
   }, [current]);
   return (
     <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>
@@ -1004,7 +1005,9 @@ export function SyncChip({ state, onRetry, lastSync }: { state: "offline" | "fai
 /* ── ActionMenu: keyboard-accessible overflow menu ───────────────────── */
 
 /** `hint`: a short count or word at the right of the row. `checked`: the row is one of a set of choices (a filter). */
-export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean };
+export type MenuAction = { label: string; onSelect: () => void; tone?: "danger"; icon?: ReactNode; hint?: string; checked?: boolean;
+  /** Long menus: rows with the same heading sit together under it. */
+  group?: string };
 
 /** A ⋯ menu, or with `text` a pill button that names it ("More", "Filter"); `pressed` marks the pill as in use. */
 export function ActionMenu({ label, actions, text, pressed, size, primary }: {
@@ -1020,7 +1023,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
   useEffect(() => {
     if (!open) return;
     const box = wrap.current?.getBoundingClientRect();
-    setAlignStart(!!box && box.right < 260);
+    // Measured from the page's own edge: the side menu covers whatever opens under it.
+    setAlignStart(!!box && box.right - (wrap.current!.closest("main")?.getBoundingClientRect().left ?? 0) < 260);
     wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
@@ -1048,11 +1052,12 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
       )}
       {open && (
         <div className="rp-menu" role="menu" aria-label={label} data-align={alignStart ? "start" : undefined}>
-          {actions.map(a => (
-            <button key={a.label} type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
+          {actions.map((a, i) => (<Fragment key={a.label}>
+            {a.group && a.group !== actions[i - 1]?.group && <div className="rp-menu-group" role="presentation">{a.group}</div>}
+            <button type="button" role={a.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={a.checked}
               className="rp-menu-item" data-tone={a.tone} onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
               {a.icon}<span className="rp-menu-item-text">{a.label}</span>{a.hint !== undefined && <span className="rp-menu-hint">{a.hint}</span>}
-            </button>
+            </button></Fragment>
           ))}
         </div>
       )}

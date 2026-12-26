@@ -1042,3 +1042,18 @@ a.fm-tile:focus-visible { outline: 3px solid var(--fg); outline-offset: -6px; }
 .fm-contact-left textarea.border { border-radius: min(var(--btn-radius, 4px), 20px) !important; }
 .fm-contact-left :is(input, textarea).border { border-radius: var(--btn-radius, 4px); border-color: rgba(var(--fg-rgb), .45) !important; background: transparent !important; }
 [data-seo-page] .fm-cl-wide { padding-bottom: 72px; }
+
+/* The shop page before its first products: kind words where the cards will be. */
+.fm-shop-soon { display: grid; gap: 12px; padding: 24px 0 96px; }
+.fm-shop-soon-title { max-width: 24ch; font-family: var(--heading-font); font-size: clamp(24px, 2.4vw, 34px); line-height: 1.2; font-weight: 600; text-wrap: balance; }
+.fm-shop-soon > p + p { max-width: 48ch; font-size: 16px; line-height: 1.5; }
+/* One product alone in a row (computers): its photo on one side, its name and price large at the foot of the other. The
+   starters set their own card lines, so these say so plainly. */
+@media (min-width: 1024px) {
+  .fm-showcase-one .fm-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: 1fr repeat(5, auto); column-gap: clamp(24px, 4vw, 64px); }
+  .fm-showcase-one .fm-card > div:nth-child(2) { grid-column: 1; grid-row: 1 / -1; width: 100%; max-height: 76vh; }
+  .fm-showcase-one .fm-card > :nth-child(n + 3) { grid-column: 2; }
+  .fm-showcase-one .fm-card.fm-card > .fm-showcase-meta { display: grid !important; justify-content: start !important; gap: 10px !important; align-self: end; margin: 0; padding: 0 0 4px; border: 0; }
+  .fm-showcase-one .fm-card.fm-card .fm-card-title.fm-card-title { font-size: clamp(26px, 3vw, 42px) !important; line-height: 1.12; }
+  .fm-showcase-one .fm-card.fm-card .fm-card-price-wrap { font-size: 20px !important; }
+}

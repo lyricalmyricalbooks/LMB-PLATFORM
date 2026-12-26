@@ -34,6 +34,7 @@ import "./stockroom.css";
 import "./stockists.css";
 import "./stock.css";
 import "../lists.css";
+import { GoToProducts } from "../GoToProducts";
 
 const STATE_BADGE: Record<Stockist["state"], { tone: BadgeTone; words: string }> = {
   overdue: { tone: "danger", words: "Invoice overdue" },
@@ -86,7 +87,7 @@ function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
             <li key={r.key} className="rp-sk-row" data-voided={r.voided || undefined}>
               <div className="rp-sk-row-main"><strong>{r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty} {copyWord(w, r.qty)}</strong>
                 <span className="rp-sk-meta">{[fmtD(r.date), r.bookTitle, r.rate != null ? `${r.rate}% to the stockist` : "", r.invoiceNum, r.notes].filter(Boolean).join(" · ")}</span></div>
-              <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "—"}</span>{ledgerBadge(r)}</div>
+              <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "Nothing to pay"}</span>{ledgerBadge(r)}</div>
             </li>
           ))}
         </ul>
@@ -317,7 +318,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
             </table>
           ) : <EmptyState inline title="No stockists match" description="Nothing here fits this filter." action={<SecondaryButton onClick={() => { setShow("all"); setQuery(""); }}>Show every stockist</SecondaryButton>} />}
         </ListCard>
-      </>) : <EmptyState sketch="rows" icon="🏪" title="No stockists yet" description={w("Shops that hold your books on consignment appear here, with what they owe you.")} action={canWrite ? <InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton> : undefined} />}
+      </>) : <EmptyState sketch="rows" icon="🏪" title="No stockists yet" description={w(books?.length === 0 ? "Add a book first, then the shops that hold your copies go here, with what they owe you." : "Shops that hold your books on consignment appear here, with what they owe you.")} action={canWrite ? <InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton> : books?.length === 0 ? <GoToProducts /> : undefined} />}
       <Drawer open={!!current} onClose={() => { setOpen(null); setNotice(null); }} title={current?.name || ""} description={onSaved ? undefined : "Read-only."}>
         {current && <Detail s={current} notice={notice} onPay={onSaved ? (i) => { setNotice(null); setPaying(i); } : undefined}
           onMove={onSaved && books ? (bookId, kind) => { setNotice(null); setMove({ bookId, kind }); } : undefined}

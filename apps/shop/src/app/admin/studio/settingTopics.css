@@ -10,8 +10,10 @@
   .studio-topics { display: grid; margin-top: 4px; }
   .studio-topics > section + section { border-top: 1px solid var(--rp-divider); }
   .studio-topic-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 62px; margin: 0 -8px; padding: 8px; border: 0; border-radius: 12px !important; background: none; color: var(--rp-text); text-align: left; }
-  /* On the two homes the rows sit in a white box, so they run to its edges. */
-  .studio-category-item .studio-topic-row { width: 100%; margin: 0; padding: 8px 12px; border-radius: 0 !important; }
+  /* On the two homes a row can have an eye beside it, so the row keeps to its own column. */
+  .studio-category-item { margin: 0 -8px; }
+  .studio-category-item:is(:hover, :focus-within) { border-radius: 12px; }
+  .studio-category-item .studio-topic-row { width: 100%; margin: 0; }
   .studio-category-item:has(.studio-show-on-page) .studio-topic-row > svg { display: none; }
   .studio-topic-row:hover { background: var(--rp-surface-sunken); }
   .studio-topic-row > svg { color: var(--rp-text-subtle); }

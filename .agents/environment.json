@@ -1,0 +1,3 @@
+{
+  "install": "(pnpm --version 2>/dev/null | grep -q '^10\\.' || npm install -g pnpm@10 --no-audit --no-fund) && pnpm --dir apps/shop install --frozen-lockfile && npm --prefix apps/shop/functions ci --no-audit --no-fund && npm --prefix apps/stockroom ci --no-audit --no-fund"
+}

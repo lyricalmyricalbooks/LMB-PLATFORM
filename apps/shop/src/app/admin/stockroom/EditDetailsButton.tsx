@@ -37,12 +37,12 @@ export function EditDetailsButton({ id, book, onSaved, inHeader }: { id?: string
       {form && (
         <Dialog open onClose={() => setForm(null)} title={id ? "Edit details" : w("Add book")}
           footer={<><SecondaryButton onClick={() => setForm(null)}>Cancel</SecondaryButton><PrimaryButton busy={busy} onClick={() => void save()}>{id ? "Save changes" : w("Add book")}</PrimaryButton></>}>
-          <TextField label="Title" value={form.title} onChange={set("title")} />
+          <TextField label={w("book") === "book" ? "Title" : "Name"} value={form.title} onChange={set("title")} />
           <TextField label={w("Author")} value={form.author} onChange={set("author")} />
           <TextField label={w("book") === "book" ? "Print run" : "How many you had made"} hint={w("book") === "book" ? "Copies printed" : undefined} type="number" min={0} value={form.maxPrint} onChange={set("maxPrint")} />
           <TextField label={`List price (${book.currency || SHOP_CURRENCY})`} type="number" min={0} step="0.01" value={form.listPrice} onChange={set("listPrice")} />
           <TextField label="Running low at" hint={w("Copies left")} type="number" min={0} value={form.threshold} onChange={set("threshold")} />
-          <TextField label={`Production cost (${book.currency || SHOP_CURRENCY})`} hint={w("book") === "book" ? "The whole run" : "For all of them"} type="number" min={0} step="0.01" value={form.productionCost} onChange={set("productionCost")} />
+          <TextField label={`${w("book") === "book" ? "Production cost" : "What it cost to make"} (${book.currency || SHOP_CURRENCY})`} hint={w("book") === "book" ? "The whole run" : "For all of them"} type="number" min={0} step="0.01" value={form.productionCost} onChange={set("productionCost")} />
           {msg && <p className="rp-sr-save" data-tone={msg.tone} role="alert">{msg.text}</p>}
         </Dialog>
       )}

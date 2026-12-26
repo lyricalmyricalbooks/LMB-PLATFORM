@@ -18,6 +18,7 @@ import { buildSalesRows, filterSales, NO_FILTER, salesTotals, trendSales, type S
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
+import { GoToProducts } from "../GoToProducts";
 
 const PAGE = 50;
 const money = (n: number | null, code: string) => (n == null ? "—" : fmt(n, code));
@@ -50,12 +51,12 @@ function SaleDetail({ row }: { row: SaleRow }) {
       <Facts items={row.kind === "consign" ? [
         [w("Book"), row.bookTitle], ["What happened", row.movement], ["Date", fmtD(row.date)], [w("Copies"), row.qty], ["Notes", row.notes], [w("Copies") + " left after this", row.after],
       ] : [
-        ["Order", row.num || "—"], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
+        ["Order", row.num], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
         [w("Copies"), row.qty], ["Price each", row.gift ? "" : money(row.unit, row.currency)], ["Total", row.gift ? "" : money(row.total, row.currency)],
         ["Recorded in", row.foreignCurrency ? `${row.currency}, not the ${row.bookCurrency} this ${w("book")} is priced in now` : ""],
         ["Payment", row.payment], ["Customer", str(h.shipName || h.customer)], ["Email", str(h.shipEmail || h.email)],
         ["Shipped", h.shipped ? (h.shippedDate ? `Yes, ${fmtD(h.shippedDate)}` : "Yes") : ""], ["Invoice", str(h.invoiceNum)], ["Website order", str(h.webOrderId)],
-        ["Entered by", row.enteredBy], ["Notes", row.notes], [w("Copies") + " left after this sale", row.after],
+        ["Entered by", row.enteredBy === "Publisher" ? "You or your team" : row.enteredBy === "Artist" ? w("The author") : row.enteredBy], ["Notes", row.notes], [w("Copies") + " left after this sale", row.after],
       ]} />
     </div>
   );
@@ -167,7 +168,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
       )}
         </ListCard>
       ) : (
-        <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
+        <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here." + (records.books.length ? "" : " Add a book first."))} action={recordButton || <GoToProducts />} />
       )}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${fmtD(open.date)}` : undefined}>

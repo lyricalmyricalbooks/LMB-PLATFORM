@@ -174,11 +174,10 @@ export function SiteHealthPanel({ site, onOpenPage, onFix }: {
   const row = (f: SiteFinding & { pages?: string[] }, route?: HealthRoute) => (
     <li key={`${f.id}|${f.title}`} className="studio-health-item" data-site-finding={f.id}>
       <div>
-        <span className="studio-health-cat">{CATEGORY_LABELS[f.category]}{f.severity === "issue" ? " · to fix" : ""}</span>
         <strong>{w(f.title)}{f.count > 1 ? ` (${f.count} places)` : ""}</strong>
         <small>{/[“"]/.test(f.detail) ? f.detail : w(f.detail)}</small>
-        {f.pages && <small className="studio-health-where">On {f.pages.length} pages: {f.pages.slice(0, 4).join(", ")}{f.pages.length > 4 ? "…" : ""}</small>}
-        {!f.pages && f.owner?.label && <small className="studio-health-where">In: {f.owner.label}</small>}
+        <small className="studio-health-where"><span className="studio-health-cat" data-tone={f.severity}>{f.severity === "issue" ? "To fix" : "Suggestion"}: {CATEGORY_LABELS[f.category].toLowerCase()}</span>
+          {f.pages ? <span>On {f.pages.length} pages: {f.pages.slice(0, 4).join(", ")}{f.pages.length > 4 ? "…" : ""}</span> : f.owner?.label && <span>In: {f.owner.label}</span>}</small>
       </div>
       {f.owner && <div className="studio-health-actions"><SecondaryButton size="sm" onClick={() => onFix(f, route)}>Edit this part</SecondaryButton></div>}
     </li>

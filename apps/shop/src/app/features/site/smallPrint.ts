@@ -35,7 +35,8 @@ export function smallPrintCss(design: any): string {
 
   const any = `:is(${tiny.join(",")})`;
   const props: string[] = [];
-  if (d.smallPrintCase === "uppercase" || d.smallPrintCase === "none") props.push(`text-transform:${d.smallPrintCase} !important;`);
+  // A part's own "Capitals on buttons" (SectionComponents.tsx › btnS) wins over the website's small letters.
+  if (d.smallPrintCase === "uppercase" || d.smallPrintCase === "none") props.push(`text-transform:var(--own-case, ${d.smallPrintCase}) !important;`);
   if (d.smallPrintFont) props.push(`font-family:${font(d.smallPrintFont)} !important;`);
   if (d.smallPrintTracking != null && d.smallPrintTracking !== "" && Number.isFinite(Number(d.smallPrintTracking))) {
     props.push(`letter-spacing:${Number(d.smallPrintTracking)}em !important;`);

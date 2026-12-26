@@ -28,11 +28,12 @@ import { Board, BoardTile, FilterTabs, Initials, Meter, PartBar, RankBars, TileL
 import { giftCardNudge, giftCardNudges, giftCardTotals } from "./giftCardBoard";
 import "./stockroom/boards.css";
 import { Chips, FootSum, Pan } from "./riso/popup";
+import { shopDay } from "./shopMoments";
 import "./marketing.css";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
-const when = (t: number) => (t ? new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
+const when = (t: number) => (t ? shopDay(t) : "—");
 const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 
 const copy = (text: string, what = "Code") => copyText(text, what);
@@ -45,7 +46,7 @@ function Source({ card }: { card: any }) {
     return <a style={LINK} href={`#orders/${encodeURIComponent(card.orderId)}`}>Earned by telling a friend (order {card.orderId})</a>;
   }
   if (card.source === "import") return <span>Brought over from your old shop</span>;
-  return <span>Issued by you</span>;
+  return <span>Given by you</span>;
 }
 
 /**
@@ -305,7 +306,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
     ["Balance", <strong key="b">{formatMinor(card.balanceMinor)} <span className="rp-hint">of {formatMinor(card.initialMinor)}</span></strong>],
     ["Status", <StatusBadge key="s" tone={status.tone}>{status.label}</StatusBadge>],
     ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(", ") || "—"],
-    ["From", card.senderName || card.purchaserEmail || "—"],
+    ...(card.senderName || card.purchaserEmail ? [["From", card.senderName || card.purchaserEmail] as [string, React.ReactNode]] : []),
     ["Source", <Source key="src" card={card} />],
     ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
     ...(card.sendOn ? [["Goes out", card.sendError ? `${day(card.sendOn)}, but the email failed. It is tried again each morning for a week.` : `${day(card.sendOn)}, in the morning`] as [string, React.ReactNode]] : []),
@@ -315,7 +316,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
 
   return (
     <>
-      <Drawer open onClose={onClose} title={`Gift card ${maskedCode(card)}`} description={card.isTest ? "Test card — only works while payments are in test mode." : undefined}
+      <Drawer open onClose={onClose} title={`Gift card ${maskedCode(card)}`} description={card.isTest ? "A test card. It only works while payments are in test mode." : undefined}
         footerStart={card.enabled === false
           ? <SecondaryButton disabled={busy} onClick={() => setEnabled(true)}>Enable</SecondaryButton>
           : <DestructiveButton disabled={busy} onClick={() => setEnabled(false)}>Disable</DestructiveButton>}
@@ -349,7 +350,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
             ))}
           </dl>
           {card.message && <div><span className="rp-label">Message</span><blockquote style={{ margin: "4px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>“{card.message}”</blockquote></div>}
-          {card.note && <div><span className="rp-label">Internal note</span><p style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{card.note}</p></div>}
+          {card.note && <div><span className="rp-label">Your note</span><p style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{card.note}</p></div>}
           <div>
             <span className="rp-label">History</span>
             {history.length === 0 ? <p className="rp-hint">Nothing recorded yet.</p> : (
@@ -430,7 +431,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   if (loading) return <LoadingState label="Loading gift cards…" />;
   if (failed) return <ErrorState description="Gift cards could not be loaded. Try again in a moment." onRetry={() => { setLoading(true); load(); }} />;
 
-  const issueButton = <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton>;
+  const issueButton = <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton>;
   const importButton = <SecondaryButton icon={<Upload size={16} aria-hidden />} onClick={() => setImporting(true)}>Bring gift cards over</SecondaryButton>;
 
   // The mockup: Issue gift card by the title (Bring gift cards over beside it, so a shop that already has a card can
@@ -438,7 +439,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // sky ones brought over. A card that can't be spent is white and says why. Opening one shows its code and history.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
+      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton></PageActions>}
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"

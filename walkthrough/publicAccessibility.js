@@ -9,7 +9,7 @@ import { createApi } from "../signup/api.js";
 import { platformSettings } from "../services/settings.js";
 
 const routes = ["/", "/fr/", "/help/", "/fr/help/", "/pricing", "/fr/pricing/", "/websites", "/fr/websites/", "/services",
-  "/fr/services/", "/bookshops/", "/fr/bookshops/", "/retail/", "/fr/retail/", "/terms/", "/trust/", "/status/"];
+  "/fr/services/", "/bookshops/", "/fr/bookshops/", "/retail/", "/fr/retail/", "/report/", "/fr/report/", "/terms/", "/trust/", "/status/"];
 
 export async function publicAccessibility(browser, log = console.log) {
   const out = mkdtempSync(join(tmpdir(), "colophon-accessibility-"));

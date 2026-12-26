@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { auditDocument, contrastRatio, ownerOf, parseColor, summarise } from "./healthAudit";
+import { collectionSlugs, auditDocument, contrastRatio, ownerOf, parseColor, summarise } from "./healthAudit";
 
 // jsdom has no layout: every element gets a box from data-w / data-h (default 120×40).
 const realRect = Element.prototype.getBoundingClientRect;
@@ -123,5 +123,13 @@ describe("Studio Health page audit", () => {
     expect(findings.find(f => f.id.startsWith("lcp:"))).toMatchObject({ owner: { key: "s:hero" } });
     expect(findings.filter(f => f.id.startsWith("jump:")).map(f => f.owner?.key)).toEqual(["s:hero"]);
     expect(findings.find(f => f.id.startsWith("weight:"))!.title).toMatch(/add up to 5\.\d MB/);
+  });
+});
+
+describe("addresses the shop opens", () => {
+  it("counts every product, the owner's collections and a category's old name as real, and a hidden collection as missing", () => {
+    const slugs = collectionSlugs([{ name: "Jeans", aliases: ["Trousers"] }, "Shirts"], [{ id: "a", name: "Gifts under $50", productIds: [] }, { id: "b", name: "Staff", hidden: true, productIds: [] }]);
+    for (const slug of ["all", "jeans", "trousers", "shirts", "gifts-under-50"]) expect(slugs.has(slug)).toBe(true);
+    expect(slugs.has("staff")).toBe(false);
   });
 });

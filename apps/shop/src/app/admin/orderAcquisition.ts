@@ -2,6 +2,7 @@
 // rows. Orders placed before it was recorded only have `referralSource` (a short site name, or "direct").
 import { soldOn } from "../../shared/marketplaceSale";
 import { cleanAcquisition } from "../lib/visitSource";
+import { shopMoment } from "./shopMoments";
 
 export type AcquisitionRow = { label: string; value: string };
 
@@ -61,9 +62,9 @@ export function acquisitionRows(order: any): AcquisitionRow[] {
     if (a.referrer) rows.push({ label: "Referring page", value: a.referrer });
     if (a.landingPage) rows.push({ label: "First page seen", value: a.landingPage });
     const first = Date.parse(a.firstSeenAt);
-    if (Number.isFinite(first)) rows.push({ label: "First visit", value: new Date(first).toLocaleString() });
+    if (Number.isFinite(first)) rows.push({ label: "First visit", value: shopMoment(first) });
   } else if (summary && !soldOn(order)) {
-    rows.push({ label: "Note", value: "Only the site they came from was recorded for this order, not the campaign or first page." });
+    rows.push({ label: "Campaign", value: "Not recorded" });
   }
   const device = deviceFromUserAgent(order?.metadata?.userAgent);
   if (device) rows.push({ label: "Device", value: device });

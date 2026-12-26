@@ -59,13 +59,13 @@ describe("the admin in setup mode (code plan 18.6)", () => {
     expect(el.querySelector("h1")?.textContent).toBe("Your shop");
     const settings = el.querySelector('nav[aria-label="Settings pages"]');
     expect(settings?.getAttribute("data-layout")).toBe("column");
-    expect([...settings!.querySelectorAll("a")].map((a) => a.textContent)).toEqual(expect.arrayContaining(["Your shop", "Payments", "Plan & billing"]));
+    expect([...settings!.querySelectorAll("a")].map((a) => a.textContent)).toEqual(expect.arrayContaining(["Your shop", "Payments", "Plan & billing", "Backups"]));
     const stockroom = [...el.querySelectorAll('[aria-label="Admin side"] button')].find((b) => b.textContent === "Stockroom") as HTMLButtonElement;
     act(() => stockroom.click());
     await flush();
     expect(el.querySelector("h1")?.textContent).toBe("Stock and sales");
     expect(el.textContent).toContain("Nothing here yet");
-    expect([...el.querySelectorAll(".rp-nav-item")].map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining(["Inventory", "Tax & Bookkeeping", "Backups"]));
+    expect([...el.querySelectorAll(".rp-nav-item")].map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining(["Inventory", "Tax & Bookkeeping"]));
   });
 
   it("opens on the setup guide with the press's progress", async () => {

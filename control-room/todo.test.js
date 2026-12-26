@@ -12,7 +12,7 @@ const down = { kind: "domain", shopId: "lantern", words: "Lantern Zines: lantern
 test("words: names, days and waits read the way a person says them", () => {
   assert.equal(ownerOf("Lantern Zines"), "Lantern Zines’");
   assert.equal(ownerOf("Paper Bird"), "Paper Bird’s");
-  assert.deepEqual([ago(0), ago(1), ago(2), ago(20), "x", null].map((iso) => sinceWhen(iso, NOW)), ["today", "yesterday", "on Monday", "on 3 December", "", ""]);
+  assert.deepEqual([ago(0), ago(1), ago(2), ago(20), "x", null].map((iso) => sinceWhen(iso, NOW)), ["today", "yesterday", "on Monday", "on December 3", "", ""]);
   assert.deepEqual([ago(0, 3), ago(1), ago(3), ago(0)].map((iso) => waitedFor(iso, NOW)), ["3 hours", "24 hours", "3 days", ""]);
   assert.equal(greeting(new Date(2026, 1, 1, 8)), "Good morning");
   assert.equal(greeting(new Date(2026, 1, 1, 15)), "Good afternoon");

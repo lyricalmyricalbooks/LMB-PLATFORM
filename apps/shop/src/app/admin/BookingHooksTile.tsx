@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { Checkbox, Dialog, GhostButton, IconButton, PrimaryButton, SecondaryButton, TextField, Toggle, useConfirm } from "./riso/components";
 import { bookingsAdmin } from "./bookingsApi";
 import { copyText } from "./clipboard";
+import { shopMoment } from "./shopMoments";
 
 type HookEvent = "booking.created" | "booking.moved" | "booking.cancelled";
 type Hook = { id: string; url: string; secret: string; events: HookEvent[]; on: boolean; paused: boolean; lastAt: string | null; lastStatus: number | null; problem: string };
@@ -16,7 +17,6 @@ export const HOOK_EVENT_NAMES: Record<HookEvent, string> = { "booking.created": 
 const ALL_EVENTS = Object.keys(HOOK_EVENT_NAMES) as HookEvent[];
 const MAX_HOOKS = 5;
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 /** The address without its secret-looking tail: the site and the start of the path. */
 export function shortAddress(url: string): string {
   try {
@@ -103,7 +103,7 @@ export function BookingHooksTile() {
                     <small>{h.events.map((e) => HOOK_EVENT_NAMES[e]).join(", ")}</small>
                     {h.paused ? <small className="bkg-ocal-problem" role="status">Paused after many failed tries. {h.problem} Switch it back on once it's fixed.</small>
                       : h.problem ? <small className="bkg-ocal-problem" role="status">{h.problem} It will be tried again.</small>
-                      : <small>{h.lastAt ? `Last sent ${when(h.lastAt)}` : "Nothing sent yet"}</small>}
+                      : <small>{h.lastAt ? `Last sent ${shopMoment(h.lastAt)}` : "Nothing sent yet"}</small>}
                   </span>
                   <Toggle label={h.on ? "On" : "Off"} checked={h.on} onChange={(on) => void run(`sw-${h.id}`, { step: "switch", id: h.id, on })} />
                 </div>

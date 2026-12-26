@@ -11,12 +11,12 @@ import { Photo } from "../riso/board";
 import { PageHead, PrimaryButton, SecondaryButton } from "../riso/components";
 import { changeApi, ChangeRefused, type ChangeSum, type RefundTo, type Settle } from "./changeApi";
 import { askOf, bare, choicesFor, emptyDraft, firstName, lineCapped, lineCopies, lineFixed, openPlace, sum, type Choice, type Draft, type Extra } from "./changeView";
+import { shopShortDay } from "../shopMoments";
 
 const TROUBLE = "We couldn't work this out just now. Check your connection and try again.";
 const paidOn = (order: any) => {
-  const d = new Date(order.paidAt || order.createdAt);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toDateString() === new Date().toDateString() ? " today" : ` on ${d.toLocaleDateString(undefined, { month: "long", day: "numeric" })}`;
+  const day = shopShortDay(order.paidAt || order.createdAt);
+  return !day ? "" : day === shopShortDay(new Date()) ? " today" : ` on ${day}`;
 };
 
 function Stepper({ name, value, max = 99, min = 0, onChange }: { name: string; value: number; max?: number; min?: number; onChange: (n: number) => void }) {

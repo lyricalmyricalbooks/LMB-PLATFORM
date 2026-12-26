@@ -73,6 +73,7 @@
   margin-top: 18px;
 }
 .fw-problems {
+  border-radius: 14px;
   background: var(--rp-warning-tint);
   color: var(--rp-text);
   padding: 14px 18px;
@@ -80,8 +81,11 @@
   line-height: 1.6;
 }
 ul.fw-problems {
-  padding-left: 32px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: none;
 }
+.fw-summary + .fw-problems { margin-top: 12px; }
 .fw-notice {
   display: flex;
   justify-content: space-between;
@@ -526,6 +530,7 @@ ul.fw-problems {
 
 /* Colophon look (redesign, 11 November 2026): the order's steps sit inside one white rounded card; the step strip is
    rounded tiles, the current one ringed, and the step you're on is no longer a grey band that looks like the page. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-workbench.rp-card { padding: 0; } /* its steps carry their own */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-workbench { overflow: clip; } /* clip, not hidden: hidden made the card the scroller, so the step's main button never stayed pinned on a phone */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-step[data-active="true"] { background: transparent; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .fw-step-icon { border: 0; border-radius: var(--rp-radius-pill); background: var(--rp-surface-2); color: var(--rp-text); }
@@ -562,6 +567,8 @@ ul.fw-problems {
 }
 .fw-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .fw-badges:empty { display: none; }
+/* These sit on the page itself, not in a card: the plain ones need a white pill to be seen. */
+.fw-badges .rp-badge[data-tone="neutral"] { background: var(--rp-surface); color: var(--rp-text); }
 
 /* An item's price and line total read in the page's own type; the mono "× 1" stays as the count. */
 .fw-quantity .rp-money { font-family: var(--rp-font-body); font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -633,6 +640,7 @@ ul.fw-problems {
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step[data-state="todo"] .fw-strip-mark { border-color: transparent; color: var(--rp-text); }
 .fw-who { display: flex; align-items: center; gap: 12px; }
 .fw-who > strong { font-size: 17px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.fw-paid dd { white-space: nowrap; }
 .fw-paid dl { font-variant-numeric: tabular-nums; }
 .fw-paid-total { margin-top: 4px; padding: 14px 16px; border-radius: 14px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .fw-paid-total dd { font-size: 24px; letter-spacing: -0.03em; }

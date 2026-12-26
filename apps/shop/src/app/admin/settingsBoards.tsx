@@ -217,7 +217,7 @@ export function BackupsTile({ onOpen }: { onOpen: () => void }) {
   return (
     <BoardTile title="Backups & downloads" art="sheet" tone="sky" phone>
       <StIcon><HardDriveDownload size={20} /></StIcon>
-      <p className="rp-btile-line">A copy of your whole shop, kept in the stockroom.</p>
+      <p className="rp-btile-line">A copy of your whole shop, kept every night.</p>
       <div className="rp-btile-foot"><SecondaryButton onClick={onOpen}>Open Backups</SecondaryButton></div>
     </BoardTile>
   );

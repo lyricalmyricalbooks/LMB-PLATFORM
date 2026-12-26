@@ -10,7 +10,7 @@
 .rp-ex-key { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
 .rp-ex-key i { width: 3px; height: 12px; border-radius: 2px; background: var(--rp-text); }
 .rp-ex-total { margin: 10px 0 0; font-size: 16px; line-height: 1.3; }
-.rp-ex-total b { font-size: clamp(28px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rp-ex-total b { margin-right: 6px; font-size: clamp(28px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .rp-ex-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 28px; margin: 14px -8px 0; padding: 0; list-style: none; }
 .rp-ex-bars > li { min-width: 0; }
 .rp-ex-bars > li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; width: 100%; padding: 6px 8px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; }

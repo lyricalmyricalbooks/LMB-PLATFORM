@@ -194,7 +194,7 @@ describe("ship station steps", () => {
     for (const step of ["Paid", "Packed", "Shipped", "Delivered"]) expect(html).toContain(`<strong>${step}</strong>`);
     expect(html).toContain('aria-current="step"');
     expect(html).toContain("Step 2 · now");
-    expect(html).toContain("2 books");
+    expect(html).toContain("2 items");
   });
   it("draws the label step inside step 3 instead of the Buy Shippo label button", () => {
     const o = base();

@@ -38,7 +38,9 @@ export type SearchTarget =
   | { type: "action"; id: StudioActionId }
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
-  | { type: "context"; id: ContextCommandId };
+  | { type: "context"; id: ContextCommandId }
+  /** A place from the list Find opens with (studioPlaces). */
+  | { type: "place"; go: string; page?: string };
 
 /** Commands about what is selected right now (offered first in Find anything). */
 export type ContextCommandId =
@@ -227,7 +229,7 @@ const TABS: { tab: StudioTab; title: string; keywords: string }[] = [
   { tab: "text", title: "Text & labels", keywords: "words wording copy messages" },
   { tab: "menus", title: "Menus", keywords: "menus navigation header footer categories links" },
   { tab: "pages", title: "Pages", keywords: "about journal custom page content" },
-  { tab: "media", title: "Media", keywords: "media library images pictures photos uploads files alt text description srcset replace delete unused" },
+  { tab: "media", title: "Photos", keywords: "media library images pictures photos uploads files alt text description srcset replace delete unused" },
 ];
 
 const MENU_PANELS: { panel: string; title: string; keywords: string }[] = [
@@ -601,7 +603,9 @@ export function paletteGroups(index: SearchEntry[], query: string, { limit = 24,
   }
   const pool = commandsOnly ? [...context, ...index.filter(isCommand)] : [...context, ...index];
   const recentSet = new Set(recent);
-  const boost = (e: SearchEntry) => (e.target.type === "context" ? 3 : 0) + (recentSet.has(e.id) ? 2 : 0);
+  // Three or more words that begin a setting's own name mean that setting, whatever else shares the words.
+  const typed = normalizeSearchText(raw), named = typed.split(" ").length >= 3;
+  const boost = (e: SearchEntry) => (e.target.type === "context" ? 3 : 0) + (recentSet.has(e.id) ? 2 : 0) + (named && prepare(e).t.startsWith(typed) ? 8 : 0);
   const plan = planQuery(index, raw);
   let ranked = plan.words.length ? rank(pool, plan.words, boost) : [];
   let note: string | undefined;
@@ -687,7 +691,7 @@ export function contextCommands(ctx: {
   }
   if (ctx.element) {
     const where = `Selected part › ${ctx.element.label}`;
-    if (ctx.element.hasTheme) cmd("element-theme", `Open ${ctx.element.label} in Style`, where, "all style settings category");
+    if (ctx.element.hasTheme) cmd("element-theme", `Open ${ctx.element.label} in Every setting`, where, "all style settings category");
     cmd("element-close", `Close ${ctx.element.label}`, where, "deselect done", "deselect");
   }
   return out;

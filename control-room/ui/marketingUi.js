@@ -11,7 +11,7 @@ import { board } from "./rows.js";
 import { icon } from "./todayUi.js";
 
 const DAY = 86_400_000;
-export const longDay = (day) => new Date(`${String(day).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+export const longDay = (day) => new Date(`${String(day).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "long", timeZone: "UTC" });
 /** An amount without empty cents: CA$38, CA$4.50. */
 export const short = (money, currency) => (cents) => money(cents, currency).replace(/\.00$/, "");
 const Upper = (words) => words.charAt(0).toUpperCase() + words.slice(1);
@@ -101,7 +101,7 @@ export function renderGrowthPage({ el, view, money, now, onNew }) {
   ];
 }
 
-/** "Running until 31 January", "Stopped". */
+/** "Running until January 31", "Stopped". */
 export const runWords = (c, now) => (isRunning(c, now) ? (c.until ? `Running until ${longDay(c.until)}` : "Running") : c.state === "stopped" ? "Stopped" : `Ended on ${longDay(c.until)}`);
 const spentBar = ({ el }, share) => el("span", { className: "cr-mk-limit", ariaHidden: "true" }, el("i", { style: `width: ${Math.min(100, Math.max(share ? 3 : 0, share * 100))}%`, dataset: share >= 1 ? { over: "" } : {} }));
 
@@ -164,7 +164,7 @@ export function renderStories({ el, view, now, on }) {
   ];
 }
 
-/** "Nudge on 28 December", and whether that day has come. */
+/** "Nudge on December 28", and whether that day has come. */
 const nudge = (p, now) => (p.remindOn ? { due: Date.parse(`${p.remindOn}T00:00:00`) <= now, words: Date.parse(`${p.remindOn}T00:00:00`) <= now ? (p.step === "write" ? "Time to write" : "Time to write again") : `Reminder on ${longDay(p.remindOn)}` } : null);
 export function renderReach({ el, view, now, onOpen, onAdd }) {
   const runs = new Map(view.campaigns.map((c) => [c.id, c]));

@@ -9,7 +9,7 @@ import { shopName, wordmarkWords } from "../features/site/shopIdentity";
 //   - logoTint   : recolor the image with logoColor (best for single-color logos)
 //   - logoColor  : color applied to the wordmark text, or the tinted image
 //   - logoText   : wordmark text shown when no image is uploaded (empty = the site name)
-//   - logoHeight : rendered height in px (clamped 20–64)
+//   - logoHeight : rendered height in px (clamped to what the slider offers, 12–120)
 // ──────────────────────────────
 // Second-word styling shared by the header wordmark and footer brand: an explicit
 // colour (wordmarkSecondaryColor) wins; otherwise it is dimmed unless the toggle is off.
@@ -46,7 +46,7 @@ export function LogoPicture({ design, plain = false }: { design?: any; /** Takes
 }
 
 export function LogoMark({ design, defaultText }: { design?: any; defaultText?: string }) {
-  const height = Math.max(20, Math.min(64, design?.logoHeight ?? 24));
+  const height = Math.max(12, Math.min(120, design?.logoHeight ?? 24));
   const logoColor = design?.logoColor;
   // Unset words follow Text & labels › Site & sharing › Site name (plan 1.16).
   const name = shopName(design);

@@ -155,7 +155,7 @@ export function dayText(day: string, style: "short" | "long" = "short"): string 
   const d = new Date(`${day}T12:00:00Z`);
   return style === "long"
     ? d.toLocaleDateString(undefined, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })
-    : d.toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", day: "numeric" });
+    : `${d.toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short" })} ${d.getUTCDate()}`; // "Sat 26": the browser alone writes "26 Sat".
 }
 
 /** "November 16–22, 2026", or across months "November 30 – December 6, 2026". */

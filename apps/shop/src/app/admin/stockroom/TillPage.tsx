@@ -345,12 +345,12 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
               return (
                 <li key={item.id}>
                   <button type="button" className="rp-till-tile" data-in-cart={inCart ? "" : undefined} onClick={() => add(item.id)}
-                    aria-label={`Add ${item.title}, ${money(item.price, item.cur)}${left != null ? `, ${Math.max(0, left)} left` : ""}${inCart ? `, ${inCart} in the cart` : ""}`}>
+                    aria-label={`Add ${item.title}, ${money(item.price, item.cur)}${left != null ? `, ${left > 0 ? `${left} left` : "sold out"}` : ""}${inCart ? `, ${inCart} in the cart` : ""}`}>
                     <span className="rp-till-cover" data-tone={item.tone} data-photo={item.photo ? "" : undefined} aria-hidden="true">{item.photo ? <img src={item.photo} alt="" loading="lazy" /> : item.initials}{inCart > 0 && <span className="rp-till-count">{inCart}</span>}</span>
                     <span className="rp-till-title">{item.title}</span>
                     <span className="rp-till-meta">
                       <span>{money(item.price, item.cur)}</span>
-                      {left != null && <span data-out={left <= 0 ? "" : undefined}>{Math.max(0, left)} left</span>}
+                      {left != null && <span data-out={left <= 0 ? "" : undefined}>{left > 0 ? `${left} left` : "Sold out"}</span>}
                     </span>
                   </button>
                 </li>

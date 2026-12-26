@@ -11,11 +11,15 @@ import { starterBookingSamples } from "./starterPages";
 /** The website whose sample services and team suit what the shop does. */
 const TRADE: Record<string, string> = { hair: "starter-salon", studio: "starter-workshop" };
 
-export function tradeSamples(sells?: string | null): PreviewBookings | undefined {
-  const look = sells && TRADE[sells] ? libraryLook(TRADE[sells]) : undefined;
-  if (!look) return undefined;
-  const { starterServices: services, starterTeam: staff } = starterBookingSamples(look);
-  return services.length ? { services, staff } : undefined;
+/** The website's own services and team while it has some (a salon starter shows haircuts whatever the shop answered), else the trade's. */
+export function tradeSamples(sells?: string | null, starter?: string | null): PreviewBookings | undefined {
+  for (const id of [starter, sells && TRADE[sells]]) {
+    const look = id ? libraryLook(id) : undefined;
+    if (!look) continue;
+    const { starterServices: services, starterTeam: staff } = starterBookingSamples(look);
+    if (services.length) return { services, staff };
+  }
+  return undefined;
 }
 
 /** The parts of the server's answer worth showing: an empty list keeps the samples, so a part never vanishes while designed. */
@@ -30,7 +34,7 @@ export function ownBookings(info: BookingInfo | null | undefined, samples?: Prev
   };
 }
 
-export function useDesignerBookings(sells: string | null | undefined, live: boolean): PreviewBookings | undefined {
+export function useDesignerBookings(sells: string | null | undefined, live: boolean, starter?: string | null): PreviewBookings | undefined {
   const [info, setInfo] = useState<BookingInfo | null>(null);
   useEffect(() => {
     if (!live) { setInfo(null); return; }
@@ -39,5 +43,5 @@ export function useDesignerBookings(sells: string | null | undefined, live: bool
     void import("../../features/site/bookTimeAsk").then(m => m.askBooking("bookingInfo")).then(answer => { if (!gone) setInfo(answer as BookingInfo); }).catch(() => {});
     return () => { gone = true; };
   }, [live]);
-  return useMemo(() => ownBookings(info, tradeSamples(sells)), [info, sells]);
+  return useMemo(() => ownBookings(info, tradeSamples(sells, starter)), [info, sells, starter]);
 }

@@ -136,7 +136,7 @@ export function addSale(sale: ValidSale, book: StockBook, id: string, w: (s: str
 /** Why a sale can't be voided from here (null: it can). The stockroom keeps these for its own screens. */
 export function voidBlock(raw: Row, w: (s: string) => string = (s) => s): string | null {
   if (raw.voided) return "This sale is already voided.";
-  if (!raw.sheetsId && !raw.uid) return "This sale has no record number, so it can't be picked out safely from here. Void it in the stockroom.";
+  if (!raw.sheetsId && !raw.uid) return "This sale was saved without a record number, so it can't be voided. If the stock is wrong, fix it in Inventory › Count.";
   if (raw.consignmentLink) return "This sale came from a stockist. Void it from that stockist's records in the stockroom.";
   if (raw.webOrderId) return "This sale came from your website. Refund or cancel the order instead, and the sale follows.";
   if (raw.artistSettlementId) return w("This sale is part of an author settlement. Undo the settlement in the stockroom first.");

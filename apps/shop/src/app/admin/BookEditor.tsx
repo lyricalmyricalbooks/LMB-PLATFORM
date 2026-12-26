@@ -1434,6 +1434,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const tabIssues: Record<BookTab, number> = { details: 0, media: 0, pricing: 0, inventory: 0, stock: 0, editions: 0, addons: 0, boxset: 0, organize: 0, more: 0, seo: 0 };
   [...checklist, ...goodToAdd].filter((c) => !c.ok).forEach((c) => { tabIssues[c.tab] += 1; });
   const bookKind = isBookKind(productKind(formData));
+  // Where a product's own facts are filled in, by the name that part has on this page.
+  const detailsPart = bookKind ? "Publishing details" : "Codes and measurements";
   const tabs: Array<{ id: BookTab; label: string; count?: number }> = [
     { id: "details", label: "Details", count: tabIssues.details || undefined },
     { id: "media", label: "Images", count: (formData.photos || []).length },
@@ -1560,7 +1562,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
 
       {metadataError && (
         <div role="alert" className="be-alert">
-          <strong>⚠ Couldn't load authors, shipping profiles and categories.</strong> Those lists stay empty until they load.{" "}
+          <strong>Couldn't load authors, shipping profiles and categories.</strong> Those lists stay empty until they load.{" "}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void loadMetadata()}><RefreshCw size={13} aria-hidden /> Try again</button>
         </div>
       )}
@@ -1608,7 +1610,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       })()}
       {validationErrors.length > 0 && (
         <div role="alert" className="be-alert">
-          <strong>⚠ Fix {validationErrors.length === 1 ? "this" : `these ${validationErrors.length} things`} before saving:</strong>
+          <strong>Fix {validationErrors.length === 1 ? "this" : `these ${validationErrors.length} things`} before saving:</strong>
           <ul className="be-problems">
             {validationErrors.map((m) => (
               <li key={m.text}>
@@ -1746,7 +1748,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <button type="button" onClick={addPhoto} className="rp-btn rp-btn-secondary"><Plus size={16} aria-hidden /> Add</button>
                 <button type="button" onClick={() => setLibraryOpen(true)} className="rp-btn rp-btn-secondary" disabled={formData.photos.length >= MAX_BOOK_PHOTOS}>Choose from library</button>
               </div>
-                <p className="be-note">Videos: up to {MAX_BOOK_VIDEOS} {w("per book")}, {formatMegabytes(MAX_BOOK_VIDEO_BYTES)} each, MP4 works everywhere (WebM and MOV in most browsers). They play on the book page and in the enlarged viewer; shop cards show a still from the video. Each play downloads the file from your shop's storage, so short clips (under a minute, 720p or 1080p) keep the shop inside its free monthly allowance.</p>
+                <p className="be-note">Videos: up to {MAX_BOOK_VIDEOS} {w("per book")}, {formatMegabytes(MAX_BOOK_VIDEO_BYTES)} each, MP4 works everywhere (WebM and MOV in most browsers). {w("They play on the book page; shop cards show a still from the video.")} Short clips, under a minute, load fastest.</p>
               </details>
               {libraryOpen && <MediaLibraryDialog onClose={() => setLibraryOpen(false)} onChoose={(url, alt, sizes) => {
                 setLibraryOpen(false);
@@ -1761,7 +1763,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   <div className="be-span-2"><TextField label={bookKind ? "Book title" : "Product title"} name="title" value={formData.title} onChange={handleChange} placeholder={bookKind ? "e.g. Find Still Catches Me Shifted" : typeOfProduct(formData) ? "What shoppers will call it" : "e.g. Logo tee"} required /></div>
                   {bookKind ? <>
                   <SelectField label="Author (linked profile)" name="authorId" value={formData.authorId || ""} onChange={handleChange} hint="Optional. Links this book to an author page.">
-                    <option value="">— None —</option>
+                    <option value="">None</option>
                     {authors.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </SelectField>
                   <TextField label="Author / contributors (display)" name="subtitle" value={formData.subtitle} onChange={handleChange} placeholder="e.g. Zoe Moss, Lucia Bellemare" />
@@ -1779,7 +1781,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
           {onDetails && !giftCard && (
           <div className="be-sec" data-be-section="pricing" hidden={!showSubTab("pricing")}>
             <>
-              <SectionCard title="Price" description={`Set prices in ${SHOP_CURRENCY}. Checkout converts these prices for supported payment currencies. Reference prices do not set the checkout rate.`}>
+              <SectionCard title="Price" description={`What shoppers pay, in ${SHOP_CURRENCY}. Checkout turns it into other currencies by itself.`}>
                 {/* Round 3, change 3: one price box; cost, wholesale and the reference USD/EUR prices fold under Other prices. */}
                 <div className="be-grid">
                   {money(sellAmount ? `Price for each ${stepText(sellAmount)} (${SHOP_CURRENCY})` : `Price (${SHOP_CURRENCY})`, "retailPrice", MONEY_SIGN)}
@@ -1807,7 +1809,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   <div><span>Charge tax</span><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
                 </div>
                 {formData.chargeTax && !isGiftCardProduct(formData) && <TaxGroupField form={formData} set={set} />}
-                {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status">⚠ Cost is higher than the selling price — you'd lose money on each copy.</p>}
+                {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status">Cost is higher than the selling price — you'd lose money on each copy.</p>}
                 {(pickedType?.traits.personalised || formData.addOns?.some((a: any) => a?.personal)) && !isBoxSet(formData) && (
                   <div className="mt-4"><PersonalTextFields form={formData} type={pickedType} set={set} /></div>
                 )}
@@ -1821,7 +1823,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   </div>
                 )}
               </SectionCard>
-              <Part id="sale" title={"Sale pricing"} summary={parts.sale}><SectionCard title="Sale pricing" description="Show a struck-through original price with a discounted one — now, or between the dates you choose.">
+              <Part id="sale" title={"Sale pricing"} summary={parts.sale}><SectionCard title="Sale pricing" description="The old price shows crossed out beside the new one, now or between the dates you choose.">
                 <Toggle label={w("This book is on sale")} checked={!!formData.isOnSale} onChange={(v) => set("isOnSale", v)} />
                 {formData.isOnSale && (
                   <>
@@ -1836,7 +1838,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       ))}
                       {salePct > 0 && <StatusBadge tone="success">{salePct}% off</StatusBadge>}
                     </div>
-                    {num(formData.salePrice) >= num(formData.retailPrice) && <p className="be-warn" role="status">⚠ The sale price isn't lower than the regular price.</p>}
+                    {num(formData.salePrice) >= num(formData.retailPrice) && <p className="be-warn" role="status">The sale price isn't lower than the regular price.</p>}
                     <SaleWindowFields form={formData} set={set} />
                   </>
                 )}
@@ -1872,7 +1874,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
             </div>
           ) : (
             <SectionCard title={giftCard ? "Gift card amounts" : optionsOn ? w("Each edition in full") : w("Editions & pricing")}
-              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("Sell multiple formats or special editions of the same book. Base price and stock are replaced by these.")}
+              description={giftCard ? `Each edition is an amount, e.g. ${MONEY_SIGN}25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0.` : w("For a book sold in more than one version. Each edition has its own price and stock, in place of the ones on this page.")}
               actions={optionsOn && !giftCard ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded onClick={() => setShowEachVariant(false)}>Hide</button> : <button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : w("Add edition")}</button>}>
               {giftCard && (
                 <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
@@ -1884,7 +1886,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   ))}
                 </div>
               )}
-              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No special editions. The base price and stock on the Pricing and Inventory tabs apply.")}</p>}
+              {!hasVariants && <p className="be-note">{giftCard ? "No amounts yet. Add at least one." : w("No editions. It sells at one price, with the stock below.")}</p>}
               <div className="be-variants">
                 {(formData.variants || []).map((v: Variant, i: number) => (
                   <fieldset key={v.id} className="be-variant">
@@ -1952,7 +1954,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => goTo("boxset")}>Go to Box set</button>
                 </SectionCard>
               ) : (
-              <SectionCard title="Stock" description={w(hasVariants ? "Stock is totalled from your editions." : "Track how many copies you have.")}>
+              <SectionCard title="Stock" description={w(hasVariants ? "Stock is totalled from your editions." : "How many copies you have.")}>
                 <div className="be-toggles">
                   <Toggle label="Track stock (one less with each sale)" checked={!!formData.trackInventory} onChange={(v) => set("trackInventory", v)} />
                   {formData.trackInventory && <Toggle label="Allow backorders when out of stock" checked={!!formData.allowBackorder} onChange={(v) => set("allowBackorder", v)} />}
@@ -1965,14 +1967,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   <TextField label="Shelf location" name="shelfLocation" value={formData.shelfLocation || ""} onChange={handleChange} placeholder="e.g. B2 or Box 4" hint={w(hasVariants ? "Shown on the packing checklist for editions without their own shelf location." : "Shown next to this book on the packing checklist.")} />
                   <TextField label="Limit per order" type="number" min={1} step={1} placeholder="No limit" value={formData.maxPerOrder ?? ""}
                     onChange={(e) => set("maxPerOrder", e.target.value === "" ? "" : Math.max(1, Math.floor(Number(e.target.value)) || 1))}
-                    hint={hasVariants ? "Most a shopper can buy in one order, all sizes together. Blank = no limit." : "Most a shopper can buy in one order. Blank = no limit."} />
+                    hint={hasVariants ? "Most a shopper can buy in one order, all sizes together. Leave it empty for no limit." : "Most a shopper can buy in one order. Leave it empty for no limit."} />
                   {formData.trackInventory && (
                     <TextField label="Running low at" type="number" min={0} step={1} placeholder={`Shop's: ${lowLine}`} value={formData.lowStockAt ?? ""}
                       onChange={(e) => set("lowStockAt", e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value)) || 0))}
-                      hint={hasVariants ? `Each size or colour at this many or fewer shows as running low. Blank = your shop's ${lowLine}.` : `At this many or fewer it shows as running low. Blank = your shop's ${lowLine}.`} />
+                      hint={hasVariants ? `Each size or colour at this many or fewer shows as running low. Empty uses your shop's ${lowLine}.` : `At this many or fewer it shows as running low. Empty uses your shop's ${lowLine}.`} />
                   )}
                 </div>
-                {lowStock && <p className="be-warn" role="status">{num(formData.stockLevel) <= 0 ? (formData.allowBackorder ? "⚠ Out of stock. Orders are still taken as backorders." : "⚠ Out of stock. Shoppers can't buy it until you add stock or turn on backorders.") : "⚠ Low stock. Make or order more, or turn on backorders."}</p>}
+                {lowStock && <p className="be-warn" role="status">{num(formData.stockLevel) <= 0 ? (formData.allowBackorder ? "Out of stock. Orders are still taken as backorders." : "Out of stock. Shoppers can't buy it until you add stock or turn on backorders.") : "Low stock. Make or order more, or turn on backorders."}</p>}
               </SectionCard>
               )}
           </div>
@@ -2002,7 +2004,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       <TextArea label="Description" hideLabel name="description" value={formData.description} onChange={handleChange} rows={9}
                         onSelect={(e) => { const t = e.currentTarget; descSelection.current = { start: t.selectionStart, end: t.selectionEnd }; }}
                         placeholder={descriptionHint(pickedType, bookKind)}
-                        hint={`${(formData.description || "").trim().split(/\s+/).filter(Boolean).length} words · Select words and use the buttons above for bold, italic, headings, lists, quotes and links. Fonts, sizes and colours: Design › Style › Product page · buy card & details › Description text.`} />
+                        hint={`${(formData.description || "").trim().split(/\s+/).filter(Boolean).length} words. Select some, then use the buttons above. Its font, size and colour are set in the designer.`} />
                     </div>
                     {descPreview && (
                       <div className="be-desc-preview" aria-label="Description preview">
@@ -2029,7 +2031,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       <TextArea label="About the maker" hideLabel name="artistBio" value={formData.artistBio || ""} onChange={handleChange} rows={5}
                         onSelect={(e) => { const t = e.currentTarget; bioSelection.current = { start: t.selectionStart, end: t.selectionEnd }; }}
                         placeholder={bookKind ? "Who made this book: a short bio of the artist or artists." : "Who made it: a few lines about the maker or makers."}
-                        hint={w("Optional. Fill it in and the book page gets its own tab (Artist bio, unless you renamed it in Design › Text & labels); leave it empty and there is no tab.")} />
+                        hint={w("Optional. Fill it in and the book page gets its own tab (Artist bio, unless you renamed it in the designer). Leave it empty for no tab.")} />
                     </div>
                     {bioPreview && (
                       <div className="be-desc-preview" aria-label="About the maker preview">
@@ -2087,12 +2089,12 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                     )}
                   </div>}
                   {["clothing", "shoes"].includes(productKind(formData)) && <>
-                    <SelectField label="Google Shopping: for" name="googleGender" value={formData.googleGender || ""} onChange={handleChange} hint="Google asks clothing and shoes who they are for. Blank = unisex.">
+                    <SelectField label="Google Shopping: for" name="googleGender" value={formData.googleGender || ""} onChange={handleChange} hint="Google asks clothing and shoes who they are for. Empty means unisex.">
                       <option value="">Unisex (default)</option>
                       <option value="female">Women</option>
                       <option value="male">Men</option>
                     </SelectField>
-                    <SelectField label="Google Shopping: age group" name="googleAgeGroup" value={formData.googleAgeGroup || ""} onChange={handleChange} hint="Blank = adult.">
+                    <SelectField label="Google Shopping: age group" name="googleAgeGroup" value={formData.googleAgeGroup || ""} onChange={handleChange} hint="Empty means adult.">
                       <option value="">Adult (default)</option>
                       <option value="kids">Kids</option>
                       <option value="toddler">Toddler</option>
@@ -2100,7 +2102,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       <option value="newborn">Newborn</option>
                     </SelectField>
                   </>}
-                  <div style={{ gridColumn: "1 / -1" }}>
+                  <div className="be-size-guide">
                     <TextArea label="Size guide" name="sizeChart" value={formData.sizeChart || ""} onChange={handleChange} rows={5}
                       placeholder={"e.g.\nS: chest 36 in, length 27 in\nM: chest 40 in, length 28 in"}
                       hint="Optional. Fill it in (or choose a picture below) and the product page gets a Size guide tab." />
@@ -2111,13 +2113,13 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       </SecondaryButton>
                     )}
                     <SelectField label="Size guide picture" name="sizeChartPhoto" value={formData.sizeChartPhoto || ""} onChange={handleChange}>
-                      <option value="">— None —</option>
+                      <option value="">None</option>
                       {(formData.photos || []).map((p: any, idx: number) => isVideoItem(p) ? null : <option key={p.id || idx} value={p.url}>Image {idx + 1}{p.altText ? ` (${p.altText})` : ""}</option>)}
                     </SelectField>
                   </div>
                   </>}
                   {!giftCard && <TextField label="Dimensions" name="dimensions" value={formData.dimensions || ""} onChange={handleChange} placeholder={US_SHOP ? "6 × 9 in" : "15 × 23 cm"} />}
-                  {!giftCard && <WeightField label="Weight" value={formData.weight || ""} onChange={(w) => set("weight", w)} hint={boxSetOn ? "Used for weight-based shipping. Leave blank to use the books inside added together." : "Used for weight-based shipping."} />}
+                  {!giftCard && <WeightField label="Weight" value={formData.weight || ""} onChange={(w) => set("weight", w)} hint={boxSetOn ? "For shipping prices. Leave it empty to add up the books inside." : undefined} />}
                 </div>
                 {isbnResult && (
                   <div role="status" className="be-note">
@@ -2134,10 +2136,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <Part id="customs" title={"International parcels (customs)"} summary={parts.customs} needed={parts.parcel}><SectionCard title="International parcels (customs)" foldKey="book-editor-customs"
                   description="Only used on customs forms for parcels leaving the country. Blank boxes use the defaults shown.">
                   <div className="be-grid">
-                    <TextField label="Customs description" name="customsDescription" value={formData.customsDescription || ""} onChange={handleChange} placeholder={customsDefaults.description} hint={`Printed on the customs form of international labels. Blank = “${customsDefaults.description}”.`} />
+                    <TextField label="Customs description" name="customsDescription" value={formData.customsDescription || ""} onChange={handleChange} placeholder={customsDefaults.description} hint={`Printed on labels going abroad. Empty prints “${customsDefaults.description}”.`} />
                     <TextField label="Tariff (HS) code" name="hsTariffNumber" value={formData.hsTariffNumber || ""} onChange={handleChange} placeholder={customsDefaults.hsCode}
                       error={formData.hsTariffNumber && !validHsCode(formData.hsTariffNumber) ? "Use 4 to 10 digits, like 4901.99." : undefined}
-                      hint={customsDefaults.hsCode ? `Customs code for international parcels. Blank = ${customsDefaults.hsCode} (${customsDefaults.description.toLowerCase()}); check it matches what you ship.` : "Customs code for international parcels. Blank = none on the form; enter the code for what you ship."} />
+                      hint={customsDefaults.hsCode ? `The code customs uses for this kind of thing. Empty uses ${customsDefaults.hsCode} (${customsDefaults.description.toLowerCase()}); check it matches what you ship.` : "The code customs uses for this kind of thing. Empty leaves it off the form."} />
                     <CountrySelect label="Country of origin" value={formData.customsOriginCountry || ""} onChange={(code) => set("customsOriginCountry", code)} empty="Where you ship from"
                       hint={isBookKind(productKind(formData)) ? "Where the book was printed." : "Where it was made."} />
                   </div>
@@ -2145,8 +2147,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 </div>
               )}
               <div role="tabpanel" id="bd-panel-rows" aria-labelledby="rp-tab-bd-rows" className="be-subpanel" hidden={!showSubTab("more")}>
-              <Part id="rows" title={w("Rows on the book page's Details tab")} summary={parts.rows}><SectionCard title="Rows on the book page's Details tab" foldKey="book-editor-detail-rows"
-                description="Every row of the book page's Details tab, in the order shown there. Change any label or value, hide a row, move rows with ↑ / ↓, or add your own (Paper, Printing, Design…). A blank value on a standard row uses the matching field in Publishing details.">
+              <Part id="rows" title={w("Rows on the book page's Details tab")} summary={parts.rows}><SectionCard title={w("Rows on the book page's Details tab")} foldKey="book-editor-detail-rows"
+                description={`${w("Every row of the book page's Details tab, in order.")} Change a name or its words, hide a row, move it, or add your own. An empty box uses what you filled in under ${detailsPart}.`}>
                 <div>
                   {(() => {
                     const rows = editorDetailRows(formData);
@@ -2161,12 +2163,12 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                           const name = builtin ? builtin.name : `Row ${i + 1}`;
                           return (
                             <div key={row.key} className="be-detail-row" data-hidden={row.hidden || undefined}>
-                              <TextField label={builtin ? `${name} · label` : `${name} · label`} value={row.label || ""} maxLength={60}
+                              <TextField label={`${name}: name`} value={row.label || ""} maxLength={60}
                                 placeholder={builtin ? name : "Paper"}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))} />
-                              <TextArea label={`${name} · value`} value={row.value || ""} rows={2} maxLength={500}
-                                placeholder={builtin ? (fieldValue || "Empty — fill it in Publishing details, or type here") : "Mohawk Digital 80lb"}
-                                hint={builtin && !row.value ? (fieldValue ? `Using what ${fact ? "this product's details say" : "Publishing details says"}. Type here to show something else.` : "Empty rows don't show.") : undefined}
+                              <TextArea label={`${name}: words`} value={row.value || ""} rows={2} maxLength={500}
+                                placeholder={builtin ? (fieldValue || "Not filled in") : "Mohawk Digital 80lb"}
+                                hint={builtin && !row.value ? (fieldValue ? `From ${fact ? "this product's details" : detailsPart}. Type to change it.` : "Empty rows don't show.") : undefined}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
                               <div className="be-detail-row-tools">
                                 <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === 0} aria-label={`Move ${name} up`}
@@ -2230,7 +2232,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                         : w("Without a launch time it stays Coming soon until you turn this off; then it goes on sale and everyone who signed up hears by email. See who is waiting in Books › Launches.")}
                       {" "}Want orders before release instead? Use Pre-order below.
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">⚠ Coming soon books only show in the shop once the book's Status is Published.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status">Coming soon books only show in the shop once the book's Status is Published.</p>}
                   </>
                 )}
               </SectionCard></Part>}
@@ -2255,8 +2257,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                       Shoppers see “Pre-order” on the button and the release date on the book page, bag and checkout. Paid pre-orders wait in Orders › Pre-orders until release day (or press “Ready to ship now”); e-books unlock on release day.
                       {" "}Pre-orders use the stock above: {formData.trackInventory ? (formData.allowBackorder ? "backorders are on, so pre-orders never run out." : "they stop when stock reaches 0 — enter how many copies you'll accept (e.g. your print run), or turn on backorders.") : "inventory isn't tracked, so pre-orders are unlimited."}
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">⚠ Pre-orders only show in the shop once the book's Status is Published.</p>}
-                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status">⚠ This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status">Pre-orders only show in the shop once the book's Status is Published.</p>}
+                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status">This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.</p>}
                   </>
                 )}
               </SectionCard></Part>}
@@ -2443,7 +2445,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   options={[{ value: "published", label: "Published", disabled: !!approval && approval.state !== "approved" }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
                   onChange={(v) => set("status", v)} />
                 <p className="rp-fk-hint" style={{ margin: 0 }}>{w("Only Published books appear in the shop.")}</p>
-                <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Optional. Blank = live when published." />
+                <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Leave it empty to go live when you publish." />
                 <Toggle label="Featured on the homepage" checked={!!formData.isFeatured} onChange={(v) => set("isFeatured", v)} />
               </SectionCard>
             </div>

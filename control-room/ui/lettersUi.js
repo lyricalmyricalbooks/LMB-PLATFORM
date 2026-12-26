@@ -5,15 +5,15 @@ import { blocksFor, monthName, monthOrders, monthWords, reaches, whoWords } from
 import { shopPicture } from "../shopPicture.js";
 import { smallMail } from "./letterView.js";
 import { board, nothing, rows, stateWords } from "./rows.js";
+import { clockWords } from "../todo.js";
 import { bar } from "./tiles.js";
 import { icon } from "./todayUi.js";
 
 export const plural = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 export const countWords = (n) => COUNT[n] ?? n.toLocaleString("en");
-const longDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const shortDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-const clock = (time) => time.replace(/^0/, "");
+const longDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const shortDay = (iso) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "long" });
 const button = ({ el }, words, tone, onPress, more = {}) => { const b = el("button", { type: "button", className: `rp-btn rp-btn-${tone === "ink" ? "primary" : "secondary"}${tone === "paper" ? " cr-on-tint" : tone === "outline" ? " cr-outline" : ""}`, ...more }, words); if (onPress) b.addEventListener("click", onPress); return b; };
 export const nameOfLetter = (letter) => letter.subject || letter.blocks?.find((b) => b.kind === "tile" && b.title)?.title || (letter.start === "month" ? `Your ${monthName(letter.month)}` : "No subject yet");
 export const backLine = ({ el }, words, href) => el("a", { className: "cr-back-link cr-letter-back", href }, icon("back", 17), words);
@@ -22,7 +22,7 @@ export const backLine = ({ el }, words, href) => el("a", { className: "cr-back-l
 export const faces = ({ el }, shops, most = 4) => el("span", { className: "cr-faces", ariaHidden: "true" }, ...shops.slice(0, most).map((shop) => shopPicture({ name: shop.name, website: shop.website })));
 
 /** When it goes, in words. */
-export const whenWords = (when) => (when?.day ? `${longDay(when.day)}, ${clock(when.time)}` : "Now");
+export const whenWords = (when) => (when?.day ? `${longDay(when.day)}, ${clockWords(when.time)}` : "Now");
 
 /** What each start looks like, as a small email. */
 function examples(shops) {
@@ -31,7 +31,7 @@ function examples(shops) {
     { kind: "new", title: "Something new", line: "One feature, with a button to it", blocks: [{ kind: "tile", title: "Send a gift card by email", art: "gift", tint: "sky" }, { kind: "words", text: "Hello {name},\n\nYour customers can now pick the day a gift card arrives." }, { kind: "button", words: "Try it" }] },
     { kind: "month", title: "The month", line: "Fills itself in: what’s new, and each shop’s own numbers", month: { figure: "212", text: `orders at ${shop.name}, your best month yet.` }, blocks: [{ kind: "numbers" }, { kind: "two", items: [{ title: "Gift cards by email", text: "Pick the day", art: "gift", tint: "lilac" }, { title: "Fewer parcels lost", text: "Address checks", art: "parcel", tint: "apricot" }] }] },
     { kind: "tip", title: "A tip for the season", line: "Ideas for a busy week, in your words", blocks: [{ kind: "tile", title: "Ready for a busy week?", art: "calendar", tint: "lilac" }, { kind: "words", text: "Hello {name},\n\nThree small things to do before the rush." }] },
-    { kind: "must", title: "A change they must know", line: "Counts the 30 days, and always goes to everyone", blocks: [{ kind: "tile", title: "Our price changes on 1 March", art: "clock", tint: "apricot" }, { kind: "words", text: "Hello {name},\n\nHere is what changes, and when." }] },
+    { kind: "must", title: "A change they must know", line: "Counts the 30 days, and always goes to everyone", blocks: [{ kind: "tile", title: "Our price changes on March 1", art: "clock", tint: "apricot" }, { kind: "words", text: "Hello {name},\n\nHere is what changes, and when." }] },
   ] };
 }
 
@@ -158,7 +158,7 @@ export function renderResult({ el, letter, result, shops, placeWords, onAgain, o
   const fast = pressed.filter((r) => r.got && Date.parse(r.pressed) - Date.parse(r.got) < 3_600_000).length;
   const going = letter.state === "waiting";
   const held = letter.state === "held";
-  const sentLine = !got && !skipped ? (going ? `Goes ${whenWords(letter.when)}${letter.when.day ? ", in each shop’s own time" : ""}, to ${plural(letter.list.length, "shop")}` : "") : `Sent ${new Date(letter.firstAt ?? letter.approvedAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${letter.when.day ? ", in each shop’s own time" : ""}`;
+  const sentLine = !got && !skipped ? (going ? `Goes ${whenWords(letter.when)}${letter.when.day ? ", in each shop’s own time" : ""}, to ${plural(letter.list.length, "shop")}` : "") : `Sent ${new Date(letter.firstAt ?? letter.approvedAt).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}${letter.when.day ? ", in each shop’s own time" : ""}`;
   const figure = (n, title, words, tint = null) => el("section", { className: "cr-tile cr-result-n", dataset: tint ? { tint } : {} }, el("span", { textContent: n.toLocaleString("en") }), el("b", { textContent: title }), el("p", { textContent: words }));
   const head = el("div", { className: "cr-letter-top" }, el("div", {}, backLine({ el }, "Emails and news", "#messages"), el("h1", { className: "cr-letter-title", textContent: nameOfLetter(letter) }), el("p", { className: "cr-letter-lead", textContent: `${sentLine}${held ? ". The rest is held." : ""}` })),
     el("div", { className: "cr-letter-acts" }, going ? button({ el }, got ? "Stop the rest" : "Hold it", "outline", onHold) : held ? button({ el }, `Send the other ${letter.left}`, "ink", onResume) : null, onTakeDown ? button({ el }, "Take it off their Home", "outline", onTakeDown) : null, button({ el }, "Write another like it", "outline", onLike)));

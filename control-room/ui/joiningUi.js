@@ -4,6 +4,7 @@
 import { pictureOf } from "../shopPicture.js";
 import { cardActions, cardHead, chipOf, chips, face, figureTile, mark, ring } from "./tiles.js";
 import { blank, board, facts, nothing, pair, rows } from "./rows.js";
+import { daysSince } from "./shopsUi.js";
 import { icon } from "./todayUi.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -157,14 +158,13 @@ export function renderMaking({ el, button, shops, when, onRetry }) {
   }), { label: "Shops being made" }));
 }
 
-const waited = (at, now) => Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000));
 /** Everyone waiting, the longest wait first, then those already invited. */
 export const inLine = (people) => [...people].sort((a, b) => Number(Boolean(a.invited)) - Number(Boolean(b.invited)) || String(a.joinedAt).localeCompare(String(b.joinedAt)));
 
 /** The mint count of people waiting. */
 export function renderWaitingCount({ el, people, making = 0, now = Date.now() }) {
   const waiting = inLine(people).filter((p) => !p.invited);
-  return figureTile({ el }, { title: "Waiting for an invite", figure: String(waiting.length), tint: "mint", lead: waiting.length ? `The longest has waited ${plural(waited(waiting[0].joinedAt, now), "day")}.${making ? ` ${plural(making, "shop is", "shops are")} being made.` : ""}` : "Nobody is in line." });
+  return figureTile({ el }, { title: "Waiting for an invite", figure: String(waiting.length), tint: "mint", lead: waiting.length ? `The longest has waited ${plural(daysSince(waiting[0].joinedAt, now), "day")}.${making ? ` ${plural(making, "shop is", "shops are")} being made.` : ""}` : "Nobody is in line." });
 }
 
 /** The waitlist itself. */
@@ -177,6 +177,6 @@ export function renderWaitlist({ el, button, people, planWords, day, now = Date.
     send?.setAttribute("aria-label", `Invite ${name}`);
     send?.addEventListener("click", () => onInvite(person, send));
     return { picture: face({ el }, name), title: name, sub: [person.press ? person.name : null, name === person.email ? "No name yet" : person.email].filter(Boolean).join(", "), tag: el("span", { className: "cr-wants" }, chipOf({ el }, planWords(person.plan))),
-      end: person.invited ? null : plural(waited(person.joinedAt, now), "day"), action: person.invited ? chipOf({ el }, "Invited", "mint") : send, data: { joined: day(person.joinedAt) } };
+      end: person.invited ? null : plural(daysSince(person.joinedAt, now), "day"), action: person.invited ? chipOf({ el }, "Invited", "mint") : send, data: { joined: day(person.joinedAt) } };
   }), { label: "The waitlist", shown: 25 }));
 }

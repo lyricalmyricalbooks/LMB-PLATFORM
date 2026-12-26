@@ -67,7 +67,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
   const requests = [];
   const byKey = new Map();
   let next = 1;
-  const world = { products: new Map(), prices: new Map(), customers: new Map(), subscriptions: new Map(), sessions: new Map(), setupIntents: new Map(), invoices: new Map(), paymentMethods: new Map(), coupons: new Map(), taxIds: new Map(), invoiceItems: new Map(), payFails: null, down: 0, failOnce: null };
+  const world = { products: new Map(), prices: new Map(), customers: new Map(), subscriptions: new Map(), sessions: new Map(), setupIntents: new Map(), invoices: new Map(), paymentMethods: new Map(), coupons: new Map(), taxIds: new Map(), creditNotes: new Map(), invoiceItems: new Map(), payFails: null, down: 0, failOnce: null };
   const MONTH = 30 * 86400;
   const missing = (what) => ({ status: 404, body: { error: { type: "invalid_request_error", code: "resource_missing", message: `No such ${what}` } } });
   const ok = (body) => ({ status: 200, body: structuredClone(body) });
@@ -218,6 +218,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
         billNow(sub, "paid");
       } else if (method === "POST") {
         if ("cancel_at_period_end" in p) sub.cancel_at_period_end = p.cancel_at_period_end === "true";
+        if (p.trial_end) Object.assign(sub, { status: "trialing", trial_end: Number(p.trial_end), periodEnd: Number(p.trial_end) });
         if (p.default_payment_method) sub.default_payment_method = p.default_payment_method;
         if (p["items[0][price]"]) {
           if (p["items[0][id]"] !== sub.itemId) return { status: 400, body: { error: { type: "invalid_request_error", message: "wrong item" } } };
@@ -248,6 +249,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     if ((m = path.match(/^\/v1\/payment_methods\/(pm_\w+)$/)) && method === "GET") {
       return ok(cardBody(m[1]));
     }
+    if (method === "GET" && path === "/v1/balance_transactions") return ok({ object: "list", data: world.balance ?? [], has_more: false });
     if (method === "GET" && path === "/v1/invoices") {
       // With no subscription named, every invoice (optionally only paid ones since a time), a page at a time.
       let list = [...world.invoices.values()]
@@ -304,6 +306,18 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
         { amount: to.unit_amount, proration: false },
       ];
       return ok({ object: "invoice", currency: to.currency, lines: { data: lines }, amount_due: lines.reduce((sum, line) => sum + line.amount, 0) });
+    }
+    if ((m = path.match(/^\/v1\/invoices\/(in_\w+)$/)) && method === "GET") return world.invoices.has(m[1]) ? ok(world.invoices.get(m[1])) : missing("invoice");
+    // Money back on a paid bill: like Stripe, never more than was paid, and the parts must add up to the whole.
+    if (method === "POST" && path === "/v1/credit_notes") {
+      const invoice = world.invoices.get(p.invoice);
+      if (!invoice) return missing("invoice");
+      const back = invoice.post_payment_credit_notes_amount ?? 0;
+      if (invoice.status !== "paid" || p.amount !== p.refund_amount || Number(p.amount) > (invoice.amount_paid ?? invoice.total) - back) return { status: 400, body: { error: { type: "invalid_request_error", message: "credit note amount" } } };
+      invoice.post_payment_credit_notes_amount = back + Number(p.amount);
+      const note = { id: `cn_${next++}`, object: "credit_note", invoice: invoice.id, amount: Number(p.amount), type: "post_payment", metadata: { lmb_shop_id: p["metadata[lmb_shop_id]"] } };
+      world.creditNotes.set(note.id, note);
+      return ok(note);
     }
     if ((m = path.match(/^\/v1\/invoices\/(in_\w+)\/pay$/))) {
       const invoice = world.invoices.get(m[1]);
@@ -370,6 +384,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
       id, object: "invoice", subscription: subscriptionId, number: `COL-${String(next).padStart(4, "0")}`, status: "paid", currency: "cad", total: 3900, total_taxes: [], created: clock(),
       invoice_pdf: `https://pay.stripe.example/invoice/${id}/pdf`, hosted_invoice_url: `https://invoice.stripe.example/${id}`, ...fields,
     };
+    if (invoice.status === "paid") invoice.amount_paid ??= invoice.total;
     world.invoices.set(id, invoice);
     return invoice;
   };

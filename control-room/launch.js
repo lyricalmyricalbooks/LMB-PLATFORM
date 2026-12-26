@@ -78,7 +78,7 @@ const DEPLOY_STEP = { text: "Back here, press Run Deploy the platform and wait f
 // Stripe's events each endpoint must send: the ones services/payments and services/billing handle.
 // Memberships (M1) added the four subscription and invoice events; the shop re-reads members anyway, so a missed one
 // only makes it slower.
-export const CONNECT_EVENTS = Object.freeze(["account.updated", "account.application.deauthorized", "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired", "payment_intent.succeeded", "payment_intent.canceled", "charge.refunded", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"]);
+export const CONNECT_EVENTS = Object.freeze(["account.updated", "account.application.deauthorized", "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired", "payment_intent.succeeded", "payment_intent.canceled", "charge.refunded", "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"]);
 export const BILLING_EVENTS = Object.freeze(["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "customer.subscription.paused", "customer.subscription.resumed", "customer.subscription.trial_will_end", "invoice.paid", "invoice.payment_failed", "invoice.payment_action_required", "payment_method.automatically_updated"]);
 
 /**
@@ -226,10 +226,10 @@ export function walkSteps(launch) {
   const signUp = launch.signupOpen ? [] : launch.invites ? ["an invite for your test address (Sign-ups)"] : ["sign-up open to anyone"];
   // Since 10 November 2026 sign-up makes the store and stockroom at once, on a trial of both apps (#470).
   return [
-    { id: "front", title: "The front page", href: `${base}/`, try: "What a press sees first. Press Start your free trial.", needs: [] },
+    { id: "front", title: "The front page", href: `${base}/`, try: "What a new shop owner sees first. Press Start your free trial.", needs: [] },
     {
       id: "join", title: "Start a shop", href: `${base}/join/`,
-      try: "Use an address you read with +test added (you+test1@…), so each try is a new press. The code comes by email, then one screen of questions and Start my free trial. The store and stockroom are made while you wait.",
+      try: "Use an address you read with +test added (you+test1@…), so each try is a new shop. The code comes by email, then one screen of questions and Start my free trial. The store and stockroom are made while you wait.",
       needs: [...missing("email"), ...signUp, ...(launch.shopMaking ? [] : ["the platform's Google access, so it can make a store"])],
     },
     {
@@ -243,7 +243,7 @@ export function walkSteps(launch) {
       needs: missing("stripe", "billing-events"),
     },
     { id: "open", title: "Open my shop", href: null, try: "The final check on the store's Home, then Open my shop. Buy something with the test card.", needs: [] },
-    { id: "see", title: "See it here", href: "#setting-up", try: "The press shows in Setting up as Not open yet, then Open to shoppers. Its emails are in its record.", needs: [] },
+    { id: "see", title: "See it here", href: "#setting-up", try: "The shop shows in Setting up as Not open yet, then Open to shoppers. Its emails are in its record.", needs: [] },
   ];
 }
 

@@ -1,4 +1,6 @@
 import { inSchedule } from "../../features/site/sectionSchedule";
+import { troubleFrom } from "../../features/site/previewCheckoutTrouble";
+import { afterPayingFrom } from "../../features/site/previewSampleCart";
 import { findBlock, moveBlockBefore, patchSectionSettings, removeBlock, sameDesign, setPath, type Section, type StudioBlock } from "./studioModel";
 import { MAX_BLOCK_DEPTH } from "../../features/site/sharedBlocks";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
@@ -299,7 +301,10 @@ export function previewRoute(href: string, base: string, options: {
   }
   if (path.startsWith("collections/")) return { templateId: withAlt("collectionPage"), collection: decodeURIComponent(path.slice(12)) };
   if (path.startsWith("page/")) return { templateId: `page:${decodeURIComponent(path.slice(5))}` };
-  if (path === "checkout") return { templateId: "cartPage" };
+  // The sample order's thank-you page is the same design as the checkout before it.
+  if (path === "checkout") return url.searchParams.get("success") === "true" ? { templateId: "cartPage", after: afterPayingFrom(url.search) } : { templateId: "cartPage", trouble: troubleFrom(url.search) };
+  // The bag on its own page has no sections of its own: the page being designed stays the one chosen, with the bag shown.
+  if (path === "cart") return { templateId: "", bag: true };
   if (path === "wishlist") return { templateId: "wishlistPage" };
   if (path === "account" || path.startsWith("account/")) return { templateId: "accountPage" };
   if (path === "track") return { templateId: "trackingPage" };

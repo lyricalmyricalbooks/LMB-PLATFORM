@@ -77,13 +77,13 @@ describe("Settings in groups (redesign)", () => {
     const listed = SETTINGS_SECTIONS.flatMap((g) => g.pages).filter((id) => !id.startsWith("stockroom/"));
     const settings = sidebarItems(NAV).find((i) => i.label === "Settings")!;
     expect([...listed].sort()).toEqual(settings.children!.map((c) => c.id).sort());
-    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Connections", "Safety"]);
+    expect(SETTINGS_SECTIONS.map((g) => g.label)).toEqual(["Shop", "Selling", "Runs by itself", "Connections", "Data and safety"]);
   });
 
   it("keeps a page that has no heading yet, and drops empty groups", async () => {
     const { settingsSections } = await import("./nav");
     const groups = settingsSections([{ id: SETTINGS_ITEM_PREFIX + "security", label: "Security" }, { id: SETTINGS_ITEM_PREFIX + "new", label: "New" }]);
-    expect(groups).toEqual([{ label: "Safety", pages: [{ id: SETTINGS_ITEM_PREFIX + "security", label: "Security" }, { id: SETTINGS_ITEM_PREFIX + "new", label: "New" }] }]);
+    expect(groups).toEqual([{ label: "Data and safety", pages: [{ id: SETTINGS_ITEM_PREFIX + "security", label: "Security" }, { id: SETTINGS_ITEM_PREFIX + "new", label: "New" }] }]);
   });
 });
 
@@ -102,5 +102,20 @@ describe("Events in the menu (beta)", () => {
     expect(only.find((i) => i.label === "Ways to sell")!.id).toBe("events");
     expect(sidebarItems(NAV, menuWithout(WEBSITE_SIDE, new Set(["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"]))).some((i) => i.label === "Ways to sell")).toBe(false);
     expect(withoutPages(sidebarItems(NAV), new Set(["events"])).find((i) => i.label === "Orders")!.children!.some((c) => c.id === "events")).toBe(false);
+  });
+});
+
+describe("Marketing's tabs in groups (Julian, 26 December 2026)", () => {
+  it("puts every Marketing page under one heading, and drops the ones this shop hides", async () => {
+    const { WEBSITE_SIDE, menuWithout, rowGroups } = await import("./nav");
+    const tabs = (hidden: string[]) => {
+      const menu = menuWithout(WEBSITE_SIDE, new Set(hidden)), item = sidebarItems(NAV, menu).find((i) => i.label === "Marketing")!;
+      return rowGroups(menu, item.id, item.children!)!.map((g) => [g.label, g.pages.map((p) => p.id)]);
+    };
+    expect(tabs([])).toEqual([["Offers", ["discounts", "giftCards", "tellFriend"]], ["Write to people", ["newsletter", "bringBack", "socialPosts"]], ["Get found", ["searchCheck", "linkPage", "campaignLinks", "channels", "ads"]]]);
+    // Without its first page the item has another id, and an empty group goes.
+    expect(tabs(["discounts", "giftCards", "tellFriend"]).map((g) => g[0])).toEqual(["Write to people", "Get found"]);
+    const orders = sidebarItems(NAV, WEBSITE_SIDE).find((i) => i.label === "Orders")!;
+    expect(rowGroups(WEBSITE_SIDE, orders.id, orders.children!)).toBeNull();
   });
 });

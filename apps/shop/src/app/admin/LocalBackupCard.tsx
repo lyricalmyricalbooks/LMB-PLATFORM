@@ -8,7 +8,7 @@ import type { TakeoutStep } from "./takeoutRun";
 const when = (at: string | null) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
 
 // Back up to a folder: a second copy of the shop on this computer, beside the nightly cloud backup. Settings › General
-// shows it as a card on a shop-only admin; Stockroom › Backups shows it `bare` in a drawer.
+// shows it as a card on a shop-only admin; Settings › Backups shows it `bare` in a drawer.
 export function LocalBackupCard({ bare = false }: { bare?: boolean } = {}) {
   const wrap = (children: ReactNode) => (bare ? <>{children}</> : <SectionCard title="Back up to a folder" description="A second copy on your computer, besides the cloud.">{children}</SectionCard>);
   const [meta, setMeta] = useState<LocalMeta>(readMeta);

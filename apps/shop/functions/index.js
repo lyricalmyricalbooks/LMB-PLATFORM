@@ -1516,7 +1516,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       const sets = bundleAvailable(book, id => booksById[id] || undefined);
       if (sets < quantity) throw new PricingError(sets < 1 ? soldOut(book.title || label) : `Insufficient stock for ${book.title || label}. Only ${sets} left.`);
     } else if (book.trackInventory && !book.allowBackorder) {
-      const available = variant ? Number(variant.stock || 0) : Number(book.stockLevel || 0);
+      const available = variant ? Number(variant.stockLevel ?? variant.stock ?? 0) || 0 : Number(book.stockLevel || 0);
       if (available < quantity) throw new PricingError(available < 1 ? soldOut(`${book.title || label}${variant?.name ? ` (${variant.name})` : ""}`) : `Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
     }
     const listPrice = catalogUnitPrice(book, variant);
@@ -1644,7 +1644,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     if (isGiftCardProduct(giftBook) || bundleComponents(giftBook).length) return null;
     if (giftBook.trackInventory && !giftBook.allowBackorder) {
       const inBag = items.filter(i => i.id === offer.giftBookId && (i.variantId || null) === (offer.giftVariantId || null)).reduce((sum, i) => sum + i.quantity, 0);
-      const stock = giftVariant ? Number(giftVariant.stock || 0) : Number(giftBook.stockLevel || 0);
+      const stock = giftVariant ? Number(giftVariant.stockLevel ?? giftVariant.stock ?? 0) || 0 : Number(giftBook.stockLevel || 0);
       if (stock < inBag + 1) return null;
     }
     const price = catalogUnitPrice(giftBook, giftVariant);

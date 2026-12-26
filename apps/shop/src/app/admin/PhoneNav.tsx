@@ -26,6 +26,9 @@ function MoreCard({ icon: Icon, tone, label, sub, onClick, ...rest }: {
 /** A menu item's picture is its own page's, or its first page's when it only gathers others. */
 const lookOf = (n: PhoneNavItem) => { const own = pageLook(n.id, n.label); return own.icon || !n.children?.length ? own : pageLook(n.children[0].id, n.label); };
 
+/** A name too long for a fifth of a phone runs into its neighbour. */
+const SHORT: Record<string, string> = { "Tax & Bookkeeping": "Bookkeeping" };
+
 export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, night, onNight, onNews }: {
   items: PhoneNavItem[]; activeId: string | null; onPick: (id: string) => void;
   fairMode?: boolean; onFair?: () => void; onHelp: () => void; night: boolean; onNight: () => void; onNews?: () => void;
@@ -66,7 +69,7 @@ export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, ni
           return (
             <button key={n.id} type="button" className="rp-bottom-pill" data-nav={n.id} data-tone={tone} aria-current={!moreOpen && n.id === activeId ? "page" : undefined} onClick={() => pick(n.id)}>
               <span className="rp-bottom-pic" aria-hidden>{Icon && <Icon />}</span>
-              {n.label}{n.badge ? <span className="rp-bottom-badge" aria-label={`${n.badge} waiting`}>{n.badge}</span> : null}
+              {SHORT[n.label] || n.label}{n.badge ? <span className="rp-bottom-badge" aria-label={`${n.badge} waiting`}>{n.badge}</span> : null}
             </button>
           );
         })}

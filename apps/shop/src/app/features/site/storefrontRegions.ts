@@ -211,7 +211,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "checkoutPageTitle", label: "Checkout heading" },
     { id: "checkoutSlipHead", label: "Order slip heading & date" },
     { id: "checkoutSlipFooter", label: "Order slip footer strip" },
-    { id: "checkoutPayBar", label: "Phone Pay bar (pinned to the bottom)", required: true },
+    { id: "checkoutPayBar", label: "Pay bar on phones", required: true },
     { id: "checkoutForm", label: "Checkout form", required: true }, { id: "checkoutSummary", label: "Order summary", required: true },
     { id: "checkoutFulfillment", label: "Shipping, pickup & local delivery choices", required: true, copy: "Checkout" },
     { id: "checkoutPreorder", label: "Pre-order shipping notice" },
