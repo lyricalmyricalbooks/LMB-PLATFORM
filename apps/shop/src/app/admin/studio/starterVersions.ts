@@ -41,8 +41,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 19, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in the designer. The sample mug changes photos between sage and oat, and the notebook shows its real colour dots." },
       { version: 20, date: "2026-12-03", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: two big photos to open with, one to buy a candle and one to make one, then steps with pictures and a class. The colour versions are now Turquoise, Pink, Dark and Orange." },
+      { version: 22, date: "2026-12-26", note: "The opening photos take up less room on phones. Shoppers can preview products from the grid, read details before choosing a scent and find delivery information on the product page." },
     ],
-    looks: { terracotta: "1p7q0tk", sage: "1jmvf2r", night: "1gqnfgg", ochre: "1pzhdr0" },
+    looks: { terracotta: "9t06oa", sage: "1yph0vp", night: "w58bs2", ochre: "1ee4uqm" },
   },
   "juniper-catalogue": {
     releases: [

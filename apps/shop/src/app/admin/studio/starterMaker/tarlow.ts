@@ -18,12 +18,12 @@ export const TARLOW: Recipe = {
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery over $80", shopHeading: "Candles and supplies", shopIntro: "",
   products: [
-    p("Glazed cup candle", "cup-2", "Candles", 34, GIFT, "Fig and black pepper, in a cup made by a potter we know. Wash it out afterwards and drink from it.", "Soy wax, stoneware cup", "Burns for 35 hours", ["Scent", ["Fig", "Cedar", "None"]], { morePhotos: [at("cup")] }),
+    p("Glazed cup candle", "cup-2", "Candles", 34, GIFT, "Choose fig and black pepper, cedar or unscented. Each candle burns for 35 hours in a handmade stoneware cup.", "Soy wax, stoneware cup", "Burns for 35 hours", ["Scent", ["Fig", "Cedar", "Unscented"]], { morePhotos: [at("cup")] }),
     p("Wooden wick bowl", "bowl", "Candles", 42, TABLE, "The wick is a slice of cherry wood, and it crackles. Trim it with your fingers when it's cold.", "Soy wax, stoneware, cherry wood", "Burns for 40 hours"),
     p("Glass candle", "peach", "Candles", 28, TABLE, "The same scent in both colours: orange peel, with a bit of clove in it.", "Soy wax, recycled glass", "Burns for 45 hours", ["Colour", ["Peach", "Amber"]], { morePhotos: [at("amber")], choicePhotos: { Peach: [at("peach")], Amber: [at("amber")] }, swatches: { Colour: { Peach: "#f3b392", Amber: "#efb765" } } }),
     p("Dark cups, set of three", "ribbed-2", "Candles", 84, GIFT, "One each of smoke, leather and tea. They're strong, so light one at a time.", "Soy wax, stoneware cups", "Burns for 25 hours each", undefined, { morePhotos: [at("ribbed")] }),
     p("Glass candles, set of three", "trio", "Candles", 76, GIFT, "One of each colour, in a box with straw. Take the wooden bar off before you light them.", "Soy wax, recycled glass", "Burns for 45 hours each", undefined, { soldOut: true }),
-    p("Soy wax, 1 kg", "wax", "Wax and scent", 19, FIRST, "Makes five or six candles. It melts at 50 degrees, so a pan of hot water is enough.", "Soy", "1 kg", ["Weight", ["1 kg", "5 kg"]]),
+    p("Soy wax", "wax", "Wax and scent", 19, FIRST, "One kilogram makes five or six candles. Choose the larger bag for a batch of 25 to 30.", "Soy", "1 kg or 5 kg", ["Weight", ["1 kg", "5 kg"]], { choicePrices: { "5 kg": 95 } }),
     p("Scent oil, 30 ml", "oil", "Wax and scent", 14, FIRST, "Enough for 500 g of wax. Adding more doesn't make it stronger, it just makes it smoke.", "Oils in a glass bottle", "30 ml", ["Scent", ["Fig", "Cedar", "Orange"]]),
     p("Cotton wicks, pack of 20", "cotton-wick", "Wicks", 8, REFILL, "Ready waxed, with a metal foot. For anything up to 8 cm wide.", "Cotton, tin", "20 cm long"),
     p("Wick bars, pack of 10", "bars", "Wicks", 6, FIRST, "They hold the wick straight while the wax sets. A pencil does the same job, but it rolls.", "Birch", "11 cm long"),
@@ -32,20 +32,20 @@ export const TARLOW: Recipe = {
     p("Pouring pan", "pot", "Glasses and tools", 26, FIRST, "Small, with a lip that doesn't drip. Don't use it for milk afterwards.", "Steel", "900 ml"),
     p("Wick pliers", "cutters", "Glasses and tools", 15, REFILL, "For pinching the metal foot shut and cutting the wick short.", "Steel, rubber grips", "14 cm long"),
     p("Log trivet", "coaster", "Glasses and tools", 18, TABLE, "Slices of cedar, pinned together. Put the hot pan on it, or six candles.", "Cedar", "22 cm wide"),
-    p("First candle box", "kit", "Glasses and tools", 58, FIRST, "Wax, two tumblers, wicks, bars and one scent, with a card that tells you what to do when it goes wrong.", "Soy wax, glass, cotton, birch", "Makes two candles", ["Scent", ["Fig", "Cedar", "Orange"]]),
+    p("First candle box", "kit", "Glasses and tools", 58, FIRST, "Pour two candles in about an hour. The box includes soy wax, two tumblers, wicks, wick bars, your choice of scent and a troubleshooting card.", "Soy wax, glass, cotton, birch", "Makes two candles", ["Scent", ["Fig", "Cedar", "Orange"]]),
   ],
   pages: {
     heroPage: [
-      { type: "CollectionListSection", settings: { design: "wide", title: "Candles, and everything to make your own", columns: 2, photoShape: "1:1", align: "left", items: [
-        { title: "Buy a candle", subtitle: "Five kinds, from $28", linkUrl: "/collections/candles", imageUrl: at("buy") }, { title: "Make a candle", subtitle: "Wax, wicks, scent and glasses", linkUrl: "/collections/wax-and-scent", imageUrl: at("make") } ] } },
-      plainRow("Candles", "All candles", "/collections/candles", { headingSize: 36, productSource: "category", productCategory: "Candles", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
-      { type: "MulticolumnSection", settings: { title: "A first candle takes about an hour", cardStyle: "plain", photoShape: "4:5", columns: 4, align: "left", mobileColumns: 1, headingSize: 36, items: [
-        { imageUrl: at("melt"), imageAlt: "Wax melting in a small steel pan set inside a larger one", title: "Melt the wax", body: "Put the small pan in a big one of hot water. Ten minutes.", linkText: "Shop wax", linkUrl: "/books/soy-wax-1-kg" },
+      { type: "CollectionListSection", settings: { design: "wide", title: "Candles & supplies", paddingTop: 40, mobilePaddingTop: 22, columns: 2, photoShape: "16:9", align: "center", items: [
+        { title: "Shop candles →", subtitle: "Glass and stoneware from $28", linkUrl: "/collections/candles", imageUrl: at("buy") }, { title: "Shop the candle kit →", subtitle: "Makes two scented candles for $58", linkUrl: "/books/first-candle-box", imageUrl: at("make") } ] } },
+      plainRow("Hand-poured candles", "Shop all candles →", "/collections/candles", { headingSize: 36, productSource: "category", productCategory: "Candles", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "MulticolumnSection", settings: { title: "Make your first candle", cardStyle: "plain", photoShape: "4:5", columns: 4, align: "left", mobileColumns: 2, headingSize: 36, items: [
+        { imageUrl: at("melt"), imageAlt: "Wax melting in a small steel pan set inside a larger one", title: "Melt the wax", body: "Put the small pan in a big one of hot water. Ten minutes.", linkText: "Shop wax", linkUrl: "/books/soy-wax" },
         { imageUrl: at("oil-2"), imageAlt: "Small corked bottles of scent oil on a white table", title: "Add the scent", body: "Wait until it's stopped steaming, then stir for a full minute.", linkText: "Shop scent", linkUrl: "/books/scent-oil-30-ml" },
         { imageUrl: at("wick-step"), imageAlt: "A hand setting a wick upright in a turquoise cup", title: "Stand the wick up", body: "A drop of wax under the foot holds it. Use a bar across the top.", linkText: "Shop wicks", linkUrl: "/collections/wicks" },
         { imageUrl: at("pour"), imageAlt: "Melted wax being poured from a jug into dark cups", title: "Pour, then leave it", body: "Overnight is best. If it cracks, pour a thin layer on top.", linkText: "Shop glasses", linkUrl: "/collections/glasses-and-tools" } ] } },
       plainRow("Glasses and tools", "All glasses and tools", "/collections/glasses-and-tools", { headingSize: 36, productSource: "category", productCategory: "Glasses and tools", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "4:5" }),
-      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Saturday class, $65", subtitle: "Two hours at our kitchen table. Six people, and you go home with three candles.", linkUrl: "/page/contact", imageUrl: at("wide") }] } },
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Ask about a Saturday class →", subtitle: "Two hours, six seats, $65 per person. Take home three candles.", linkUrl: "/page/contact", imageUrl: at("wide") }] } },
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 36, title: "Things people ask", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
         { question: "Why is there a dip round the wick?", answer: "The first burn was too short. Next time let it melt right to the edge, which takes about two hours." },
         { question: "How much scent do I add?", answer: "30 ml to 500 g of wax. Weigh both. Guessing is how you get a candle that won't stay lit." },
@@ -57,6 +57,17 @@ export const TARLOW: Recipe = {
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See candles and supplies", linkUrl: "/collections/all", imageUrl: at("wide") }] } },
     ],
   },
+  menus: {
+    regions: { productReviewsVisible: false },
+    navOneList: true, navOrder: ["shop", "menu:candles", "menu:kit", "page:demo-about", "menu:delivery", "page:demo-contact"],
+    menus: {
+      header: [
+        { id: "candles", label: "Candles", type: "url", value: "/collections/candles" },
+        { id: "kit", label: "Candle kit", type: "url", value: "/books/first-candle-box" },
+        { id: "delivery", label: "Delivery", type: "page", value: "shipping-returns" },
+      ],
+    },
+  },
   starterPages: ["about", "shipping", "contact"],
-  extra: { pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 66, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0 },
+  extra: { pageGrid: true, pageGridSide: 36, pageGridGap: 20, pageGridRow: 36, pageGridSpace: 80, phoneMenuFooterColours: true, phoneMenuLinkSize: 32, pdpQtyBesideCta: true, pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: true, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, productDetailsLayout: "sections", pdpDescriptionFirst: true, pdpDeliveryLine: true, pdpDeliveryLink: "/page/shipping-returns", pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 44, productImageLayout: "grid", pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 54, catalogHeadingSizeMobile: 34, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0 },
 };
