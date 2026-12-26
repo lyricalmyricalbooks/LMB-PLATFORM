@@ -4932,7 +4932,7 @@ await check("a part's buttons take its own style, corners and capitals whatever 
   await page.locator('[data-section-style-key="btnMagnetic"]').getByRole("switch").click();
   await page.waitForTimeout(800);
   const box = await button.boundingBox();
-  await page.mouse.move(box.x + 6, box.y + 6, { steps: 4 });
+  await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 4 }); // clear of the round corner
   await page.waitForTimeout(400);
   const leaned = await button.evaluate(b => getComputedStyle(b).translate);
   if (!/^-\d/.test(leaned)) throw new Error(`Buttons › Follows the mouse: the button stays at ${leaned}`);
