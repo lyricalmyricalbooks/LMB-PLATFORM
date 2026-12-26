@@ -537,14 +537,14 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
       if (path.startsWith("/signup/") && !errors.length) {
         const name = page.locator("#details-form [name=pressName]");
         const address = page.locator("#address");
-        await name.fill("Amber Books");
-        await page.locator("#address-text", { hasText: "amber-books.web.app" }).waitFor();
+        await name.fill("Demo Amber Books");
+        await page.locator("#address-text", { hasText: "demo-amber-books.web.app" }).waitFor();
         await name.fill("");
         await page.locator("#address-change").click();
         if (await address.inputValue()) errors.push("clearing the name kept the previous address");
-        await name.fill("Maple Press");
-        await page.locator("#address-text", { hasText: "maple-press.web.app" }).waitFor();
-        if (await address.inputValue() !== "maple-press") errors.push("wrong address for the new name");
+        await name.fill("Demo Maple Press");
+        await page.locator("#address-text", { hasText: "demo-maple-press.web.app" }).waitFor();
+        if (await address.inputValue() !== "demo-maple-press") errors.push("wrong address for the new name");
         await address.fill("custom-press");
         await name.fill("Renamed Press");
         if (await address.inputValue() !== "custom-press") errors.push("renaming overwrote a custom address");
