@@ -39,6 +39,8 @@ import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
 import { createAheadPage } from "./ui/aheadPage.js";
 import { createDisputesPage } from "./ui/disputesPage.js";
+import { createIdeasPage } from "./ui/ideasPage.js";
+import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
@@ -48,7 +50,7 @@ import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
 import { PROTECTION_ROWS, renderProtectionList } from "./ui/protectionUi.js";
 import { buildAsk } from "./ui/askUi.js";
-import { answerBox, renderAsker, renderInbox, renderTalk, sinceWords, waitingLine } from "./ui/inboxUi.js";
+import { answerBox, renderAsker, renderInbox, renderTalk, sinceWords, speedWords, waitingLine } from "./ui/inboxUi.js";
 import { mightLeave, renderLeaving, renderWhyTheyLeave } from "./ui/leavingUi.js";
 import { renderReferrals } from "./ui/referralsUi.js";
 import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
@@ -1359,6 +1361,8 @@ const deskTools = {
   me: () => myName(), writeTo: (shop, written, sent) => writeTo({ ...shop, owner: lastToday?.owners?.[shop.shopId] ?? "" }, written, sent), changed: () => { loadToday().catch(() => {}); },
 };
 const reportsPage = createReportsPage({ ...deskTools, host: $("#reports") });
+const ideasPage = createIdeasPage({ ...deskTools, host: $("#ideas"), addButton: $("#idea-add") });
+const plannedWork = createPlannedWorkBoard({ ...deskTools, host: $("#planned-work") });
 const disputesPage = createDisputesPage({ ...deskTools, host: $("#disputes") });
 for (const id of ["#campaign-new", "#campaign-new-2"]) $(id).addEventListener("click", () => marketingPage.start("campaign"));
 $("#person-new").addEventListener("click", () => marketingPage.start("person"));
@@ -2211,10 +2215,11 @@ const mail = {
   recoveries: { host: "#recoveries", status: "waiting", items: [], picked: "", reading: false, painted: null },
 };
 const waitingFor = { tickets: null, recoveries: null };
+let answersIn = null;
 function sayWaiting(key, n) {
   waitingFor[key] = n;
   if (Object.values(waitingFor).includes(null)) return;
-  for (const line of document.querySelectorAll("[data-inbox-line]")) line.textContent = waitingLine(waitingFor.tickets + waitingFor.recoveries);
+  for (const line of document.querySelectorAll("[data-inbox-line]")) line.textContent = waitingLine(waitingFor.tickets + waitingFor.recoveries) + (line.id === "support-line" ? speedWords(answersIn) : "");
 }
 
 /** Draws one of the two. Left alone while nothing changed, so a refresh never takes the words out from under you. */
@@ -2250,7 +2255,7 @@ let savedRepliesLoaded = false;
 async function loadTickets() {
   const box = mail.tickets;
   try {
-    if (!savedRepliesLoaded) { savedRepliesLoaded = true; await loadSavedReplies(); }
+    if (!savedRepliesLoaded) { savedRepliesLoaded = true; await Promise.all([loadSavedReplies(), ideasPage.load().catch(() => {}), api("GET", "/control/support/speed").then(({ speed }) => { answersIn = speed; }).catch(() => {})]); }
     const { tickets } = await api("POST", "/control/support", { status: box.status });
     box.items = tickets;
     if (box.status === "open") sayWaiting("tickets", tickets.length);
@@ -2632,6 +2637,7 @@ function ticketTalk(ticket) {
       await api("POST", "/control/support/assign", { id: ticket.id, assignee: mine ? null : me });
       status.textContent = mine ? "Nobody is down to answer it now." : "It’s yours.";
     }) } : null,
+    { words: "Count it as an idea", run: () => ideasPage.fromQuestion(ticket, () => { mail.tickets.painted = null; paintTickets(); }) },
     { words: "Add a note for the team", run: () => { fold.open = true; note.focus(); } },
   ], { dots: true });
 
@@ -2648,7 +2654,7 @@ function ticketTalk(ticket) {
   return renderTalk({ el }, {
     title: ticket.subject,
     by: `${owner ? `${owner} at ${ticket.pressName}` : askerName(ticket)}, ${sinceWords(ticket.openedAt)}`,
-    notes: [ticket.language === "fr" ? "Answer in French." : "", ticket.assignee ? (mine ? "You’re answering this." : `${ticket.assignee} is answering this.`) : ""],
+    notes: [ticket.language === "fr" ? "Answer in French." : "", ticket.assignee ? (mine ? "You’re answering this." : `${ticket.assignee} is answering this.`) : "", ideasPage.ideaOf(ticket.id) ? `Counted as an idea: ${ideasPage.ideaOf(ticket.id).title}.` : ""],
     menu,
     said: ticket.messages.map((m) => ({ from: m.from, words: m.body, by: several ? `${m.from === "press" ? owner || askerName(ticket) : m.by?.toLowerCase() === me ? "You" : m.by}, ${sinceWords(m.at)}` : "" })),
     extra: fold,
@@ -3018,7 +3024,7 @@ const ACTIVITY_WORDS = {
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
@@ -3229,7 +3235,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

@@ -92,6 +92,8 @@ import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
 import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
 import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
+import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
+import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
@@ -440,7 +442,10 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const disputeStore = fakeLetters();
   const reports = createReports({ admins, registry, store: reportStore, email, activity, now: clock.date });
   const disputes = createDisputes({ admins, registry, store: disputeStore, now: clock.date });
-  const ahead = createAhead({ admins, registry, disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterStore.list(), people: () => marketing.people(), now: clock.date });
+  const ideaStore = fakeLetters();
+  const ideas = createIdeas({ admins, registry, store: ideaStore, ticketOf: (id) => supportStore.get(id), inbox: support, activity, now: clock.date });
+  const plannedWork = createPlannedWork({ admins, registry, state: platformState, email, settings, activity, now: clock.date });
+  const ahead = createAhead({ admins, registry, planned: () => plannedWork.upcoming(), disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterStore.list(), people: () => marketing.people(), now: clock.date });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now: clock.date });
   // What each shop used, kept by month (seedRoom.js fills it), and the helper's ceiling: the Costs page has both.
   const usageRecords = new Map();
@@ -534,6 +539,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...aheadRoutes(ahead),
     ...disputeRoutes(disputes),
     ...reportRoutes(reports),
+    ...ideaRoutes(ideas),
+    ...plannedWorkRoutes(plannedWork),
     ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, activity, now: clock.date })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
@@ -588,7 +595,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
-    pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, marketing, marketingStores, costsDesk, dataExports, exportStorage,
+    pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.
