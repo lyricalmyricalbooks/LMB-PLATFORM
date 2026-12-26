@@ -95,6 +95,8 @@ const SAMPLES = {
   "season-pause-ended": [{ ...BILLING }],
   "support-access-request": [{ by: "admin@example.com", reason: "You asked us to fix the price of a book.", until: "4 November 2026", link: LINK }],
   "problem-started": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company is answering slowly.", link: LINK }],
+  "work-planned": [{ words: "The shop admin may be slow or closed.", wordsFr: "L’administration peut être lente ou fermée.", note: "", startsAt: "2026-12-29T11:00:00.000Z", endsAt: "2026-12-29T12:00:00.000Z", zone: "America/Vancouver", link: LINK }],
+  "work-off": [{ words: "The shop admin may be slow or closed.", wordsFr: "L’administration peut être lente ou fermée.", note: "", startsAt: "2026-12-29T11:00:00.000Z", endsAt: "2026-12-29T12:00:00.000Z", zone: "America/Vancouver", link: LINK }],
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
   "shop-card": [...["first", "orders", "year", "best", "opened", "address"].map((moment) => ({ moment, n: 100, domain: "mothpress.example", line: "Bravo.", picture: "https://platform.example/api/card-picture?id=card-1", link: SHOP_LINKS.shopAdmin })), { moment: "first", line: "", picture: null, link: null }],
   "story-ask": [{ orders: 104, link: LINK }, { orders: 0, link: LINK }],

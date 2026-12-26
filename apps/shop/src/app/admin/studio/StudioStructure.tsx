@@ -1,6 +1,6 @@
 import { useShopWords } from "../shopWords";
 import { useState, type ReactNode } from "react";
-import { ChevronRight, Eye, EyeOff, Lock, MessageSquare, PanelBottom, PanelTop, Plus } from "lucide-react";
+import { ChevronRight, Eye, EyeOff, Lock, MessageSquare, Palette, PanelBottom, PanelTop, Plus } from "lucide-react";
 import { IconButton } from "../riso/components";
 import { headerViewOf } from "./headerPanel";
 import { footerViewOf } from "./footerPanel";
@@ -66,7 +66,7 @@ export function StudioStructure(p: Props) {
       {words && <button type="button" aria-label={`Words for ${label}`} onClick={() => p.onOpenTarget(words, name)}>Words</button>}
     </span>;
   };
-  const row = (item: StructureItem, depth = 0): ReactNode => {
+  const row = (item: StructureItem, depth = 0, lead?: ReactNode): ReactNode => {
     const toggle = item.region ? p.regionState(item.region) : null;
     const off = toggle?.visible === false;
     const open = opened.includes(item.key);
@@ -78,11 +78,11 @@ export function StudioStructure(p: Props) {
       <div className="studio-tree-row studio-structure-row" data-hovered={p.hoverKey === item.key} data-selected={p.selectedKey === item.key} data-hidden={off}
         style={depth ? { paddingLeft: depth * 16 } : undefined}
         onMouseEnter={() => p.onHover(item.key)} onMouseLeave={() => p.onHover(null)}>
-        {item.children.length > 0
+        {lead ?? (item.children.length > 0
           ? <button type="button" className="studio-expand" aria-expanded={open} aria-label={`Parts inside ${w(item.label)}`} title={open ? "Hide the parts inside" : `Show the ${item.children.length === 1 ? "part" : `${item.children.length} parts`} inside`} onClick={() => setOpened(list => open ? list.filter(k => k !== item.key) : [...list, item.key])}><ChevronRight size={14} aria-hidden="true" /></button>
-          : <span className="studio-expand" aria-hidden="true" />}
+          : <span className="studio-expand" aria-hidden="true" />)}
         <button className="studio-tree-label" title={w(item.label)} aria-current={p.selectedKey === item.key || undefined} onClick={() => p.onOpen(item)} onFocus={() => p.onHover(item.key)} onBlur={() => p.onHover(null)}>
-          {w(item.label)}
+          {lead ? item.label.replace("Page background, colours & fonts", "Page colours and fonts") : w(item.label)}
           {note && <small>{note}</small>}
         </button>
         {toggle && (toggle.required
@@ -97,7 +97,7 @@ export function StudioStructure(p: Props) {
 
   // Shared section groups (every page): each one is offered where it appears on the page.
   const groupButton = (key: SectionGroupKey, text: string) => !(p.showGlobal && p.group === key) &&
-    <button className="studio-structure-switch" onClick={() => p.onGlobal(key)}>{text} ({p.groupCounts[key] || 0}) — shown on every page</button>;
+    <button className="studio-structure-switch" onClick={() => p.onGlobal(key)}>{text} ({p.groupCounts[key] || 0})</button>;
 
   const name = (icon: ReactNode, text: string) => <summary>{icon}<span>{text}</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>;
 
@@ -114,7 +114,7 @@ export function StudioStructure(p: Props) {
       </button>
       {/* Checkout and other pages with a top of their own list its parts here. */}
       {s?.header.filter(i => !headerViewOf(i)).map(i => row(i))}
-      {(p.groupCounts.headerSections || 0) > 0 && groupButton("headerSections", "Shared sections under the header")}
+      {(p.groupCounts.headerSections || 0) > 0 && groupButton("headerSections", "Under the header, every page")}
     </div>
 
     <section className="studio-structure-page" aria-label={p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}>
@@ -137,13 +137,13 @@ export function StudioStructure(p: Props) {
       </button>
       {/* Checkout and other pages with a bottom of their own list its parts here. */}
       {s?.footer.filter(i => !footerViewOf(i)).map(i => row(i))}
-      {(p.groupCounts.globalSections || 0) > 0 && groupButton("globalSections", "Shared sections above the footer")}
+      {(p.groupCounts.globalSections || 0) > 0 && groupButton("globalSections", "Above the footer, every page")}
     </div>
 
     {/* The page as a whole is a setting, not a place on it: after the parts. */}
-    {!p.showGlobal && !p.partsInList && pageParts && pageParts.length > 0 && <div className="studio-structure-group studio-structure-whole">{pageParts.map(i => row(i))}</div>}
+    {!p.showGlobal && !p.partsInList && pageParts && pageParts.length > 0 && <div className="studio-structure-group studio-structure-whole">{pageParts.map(i => row(i, 0, i.children.length ? undefined : <span className="studio-row-photo" aria-hidden="true"><Palette size={16} /></span>))}</div>}
     <details className="studio-structure-group">
-      {name(<MessageSquare size={16} aria-hidden="true" />, "Pop-ups")}
+      {name(<span className="studio-row-photo" aria-hidden="true"><MessageSquare size={16} /></span>, "Pop-ups")}
       <p className="studio-hint">Open one in the preview to see and style it.</p>
       {groupButton("overlaySections", "Pop-up sections")}
       {STUDIO_OVERLAYS.filter(o => !p.hiddenOverlays?.includes(o.id)).map(o => <div key={o.id} className="studio-tree-row studio-structure-row">

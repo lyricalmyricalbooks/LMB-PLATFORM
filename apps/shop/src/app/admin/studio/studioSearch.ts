@@ -38,7 +38,9 @@ export type SearchTarget =
   | { type: "action"; id: StudioActionId }
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
-  | { type: "context"; id: ContextCommandId };
+  | { type: "context"; id: ContextCommandId }
+  /** A place from the list Find opens with (studioPlaces). */
+  | { type: "place"; go: string; page?: string };
 
 /** Commands about what is selected right now (offered first in Find anything). */
 export type ContextCommandId =

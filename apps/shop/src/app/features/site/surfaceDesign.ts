@@ -28,7 +28,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;
   if (!template) return design;
   const custom = template === "page" ? design[`page:${safeDecode(pathname.slice(6))}`] : null;
-  if (!design[template] && !custom) return design;
+  if (!design[template] && !custom) return template === "cartPage" ? withPageColours(design) : design;
   const own = layerDesign(design, design[template], custom);
   return template === "cartPage" ? withPageColours(own) : own;
 }

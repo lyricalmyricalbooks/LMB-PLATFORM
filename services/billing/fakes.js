@@ -249,6 +249,7 @@ export function fakeBillingStripe({ clock = () => 1_800_000_000 } = {}) {
     if ((m = path.match(/^\/v1\/payment_methods\/(pm_\w+)$/)) && method === "GET") {
       return ok(cardBody(m[1]));
     }
+    if (method === "GET" && path === "/v1/balance_transactions") return ok({ object: "list", data: world.balance ?? [], has_more: false });
     if (method === "GET" && path === "/v1/invoices") {
       // With no subscription named, every invoice (optionally only paid ones since a time), a page at a time.
       let list = [...world.invoices.values()]

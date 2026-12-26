@@ -19,7 +19,7 @@ describe("Design page words", () => {
   });
 
   it("says where the waiting changes are, once per place", () => {
-    expect(waitingWhere([item("Home page"), item("Style · Colors"), item("Home page"), item("Footer")])).toBe("Home page, style, footer");
+    expect(waitingWhere([item("Home page"), item("Look · Colours"), item("Home page"), item("Footer")])).toBe("Home page, look of every page, footer");
     expect(waitingWhere([item("A"), item("B"), item("C"), item("D")])).toBe("A, b, c and more");
     expect(waitingWhere([])).toBe("");
   });

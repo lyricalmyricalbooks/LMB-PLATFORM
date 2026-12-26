@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bagColours, firstPhoto, lookEverywhere, pageAround, pageLayoutNow, pageLookNow, PAGE_PARTS, pagePartOf, pageSwitches, writeBagColours, writePage } from "./pagePart";
+import { placeColours, firstPhoto, lookEverywhere, pageAround, pageLayoutNow, pageLookNow, PAGE_PARTS, pagePartOf, pageSwitches, writePlaceColours, writePage } from "./pagePart";
 import { PAGE_TEMPLATES } from "../ThemeEditorExtensions";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
 import { pageKind, pagePhoto, pageScheme, pageSchemeCss, showsTopPhoto, withPageColours } from "../../features/site/pageLook";
@@ -108,7 +108,7 @@ describe("a page's own colours", () => {
     const plain = { backgroundColor: "#000" };
     expect(withPageColours(plain)).toBe(plain);
     expect(resolveSurfaceDesign({ backgroundColor: "#000", cartPage: { pageSchemeId: "scheme-yours", pageOwnColours: yours, checkoutBgColor: "#123456" } }, "/checkout"))
-      .toMatchObject({ backgroundColor: "#ffeedd", textColor: "#221100", checkoutBgColor: undefined });
+      .toMatchObject({ backgroundColor: "#ffeedd", textColor: "#221100", checkoutBgColor: "#ffeedd" });
   });
   it("keeps the bag, links and journal on the shop's look, not the missing page's", () => {
     const d = { page404: { pageSchemeId: "scheme-yours", pageOwnColours: yours } };
@@ -121,12 +121,23 @@ describe("a page's own colours", () => {
   });
 });
 
+describe("the header's and the footer's colours", () => {
+  it("come from the same tiles, and what is picked shows at once", () => {
+    const seen = { transparentHeader: true, headerOnPhoto: "light", headerColor: "#111" };
+    const d = writePlaceColours(seen, "header", { colorSchemeId: "scheme-yours", ownColours: yours, headingColor: undefined });
+    expect(placeColours(d, "header")).toMatchObject({ colorSchemeId: "scheme-yours", headingColor: undefined });
+    expect(d.transparentHeader).toBe(false);
+    expect(d.headerOnPhoto).toBe("");
+    expect(elementScheme(writePlaceColours({}, "footer", { colorSchemeId: "scheme-yours", ownColours: yours }), "footer")?.text).toBe("#221100");
+  });
+});
+
 describe("the bag's colours", () => {
   it("can be its own, and go back to the page's", () => {
-    const d = writeBagColours({ cartDrawerBg: "#111" }, { colorSchemeId: "scheme-yours", ownColours: yours, bgColor: undefined });
-    expect(bagColours(d)).toMatchObject({ colorSchemeId: "scheme-yours", ownColours: yours, bgColor: undefined });
+    const d = writePlaceColours({ cartDrawerBg: "#111" }, "cartDrawer", { colorSchemeId: "scheme-yours", ownColours: yours, bgColor: undefined });
+    expect(placeColours(d, "cartDrawer")).toMatchObject({ colorSchemeId: "scheme-yours", ownColours: yours, bgColor: undefined });
     expect(elementScheme(d, "cartDrawer")?.background).toBe("#ffeedd");
     expect(schemeCss(d)).toContain(".fm-bag[data-fm-store]{--bg-color:#ffeedd");
-    expect(schemeCss(writeBagColours(d, { colorSchemeId: undefined }))).not.toContain(".fm-bag");
+    expect(schemeCss(writePlaceColours(d, "cartDrawer", { colorSchemeId: undefined }))).not.toContain(".fm-bag");
   });
 });
