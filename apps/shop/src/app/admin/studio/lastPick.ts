@@ -14,14 +14,16 @@ const RULES: Rule[] = [
   { match: /^product(TitleColor|PriceColor)$/, clear: { "elementSchemes.cards": undefined } },
   { match: /^checkout(BgColor|AccentColor)$/, page: { surface: "cartPage", keys: ["pageSchemeId"] } },
 ];
+const EVERYWHERE = /^button(Style|Uppercase|Shadow)$/;
 const isSet = (v: any) => v !== undefined && v !== null && v !== "";
 const read = (design: any, path: string) => path.split(".").reduce((n: any, k) => n?.[k], design);
 
 /** `design`, where `key` was just given `value`, without the other choices that would hide it. */
 export function lastPickShows(design: any, key: string, value: any): any {
   if (!isSet(value)) return design;
-  // The style of the buttons reaches the buttons in every section from the first time it is picked (buttonStyleEverywhere.ts).
-  let next = key === "buttonStyle" && !design?.buttonStyleEverywhere ? writeDesignValue(design, "buttonStyleEverywhere", true, "all") : design;
+  // The buttons' style, capitals and shadow reach every section from the first time each is picked (buttonStyleEverywhere.ts).
+  const everywhere = EVERYWHERE.test(key) ? `${key}Everywhere` : "";
+  let next = everywhere && !design?.[everywhere] ? writeDesignValue(design, everywhere, true, "all") : design;
   for (const rule of RULES) {
     if (!rule.match.test(key)) continue;
     // Only what is really there is put back, so an untouched website gains no settings.

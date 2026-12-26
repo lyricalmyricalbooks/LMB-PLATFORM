@@ -3,10 +3,16 @@
 // broken. The designer now says in one line what decides it, and offers the way back where there is one. Found by trying every
 // setting on the Denim starter (`AUDIT_STARTER` in scripts/studio-control-audit.mjs). Switches that a setting waits for
 // are styleSchema.ts › NEEDS. Pure.
+import { headerLayout } from "../../features/site/headerLayout";
 type Way = { key: string; value: any; label: string };
 export type Quiet = { id: string; say: string; way?: Way };
 type Rule = { id: string; match: RegExp; when: (v: (key: string) => any) => boolean; say: string; way?: Way };
 
+/** Header layouts that put the logo in a place of their own (StoreHeader). */
+const LOGO_PLACED = ["split", "rail", "centered", "market"];
+const classic = (v: (key: string) => any) => headerLayout({ headerLayout: v("headerLayout"), catalogLayoutStyle: v("catalogLayoutStyle") }) === "classic";
+const LOGO_SAY = "Your header's layout decides where the logo goes. Pick another layout to move it.";
+const LINKS_SAY = "Your header's layout decides where the links go. Pick another layout to move them.";
 const RULES: Rule[] = [
   { id: "logo-words", match: /^logoHeight$/, when: v => !v("logoUrl"), say: "This sizes a logo picture. Your name is in words, so nothing changes until you add a picture." },
   { id: "logo-photo", match: /^logoColor$/, when: v => v("transparentHeader") === true, say: "While the header lies over a photo, your name takes the colour of the photo's words. This colour shows once shoppers scroll, and on every other page." },
@@ -31,15 +37,28 @@ const RULES: Rule[] = [
     say: "A photo fills this page, so the words stay large on top of it. Take the photo away to pick a design." },
   { id: "header-own", match: /^(navPlacement|navCentred|logoPosition|phoneNameSide)$/, when: v => v("headerLayout") === "own",
     say: "You placed the header's pieces yourself. Click the header, then Layout, to move this one." },
+  { id: "classic-name", match: /^wordmark/, when: classic, say: "The Classic header shows your name as one large line. Pick another layout to use these at the top of your pages." },
+  { id: "classic-header", match: /^(cartLabel|navPlacement|navCentred|navShopLink|headerActionsAsWords|phoneHeaderBagOnly)$/, when: classic,
+    say: "The Classic header has its own row of links and its own bag. Pick another layout to use this." },
+  { id: "logo-placed", match: /^logoPosition$/, when: v => LOGO_PLACED.includes(v("headerLayout")), say: LOGO_SAY },
+  { id: "logo-placed", match: /^phoneNameSide$/, when: v => ["rail", "market"].includes(v("headerLayout")), say: LOGO_SAY },
+  { id: "name-side", match: /^phoneNameSide$/, when: v => !LOGO_PLACED.includes(v("headerLayout")) && v("logoPosition") !== "center",
+    say: "This is for a header with the logo in the middle. Yours is at the side." },
+  { id: "footer-logo-side", match: /^(footerBrandVAlign|footerBrandCenterMobile)$/, when: v => v("footerBrandAlign") === "start",
+    say: "This is for a logo in the middle of the footer. Yours is at the side.", way: { key: "footerBrandAlign", value: "center", label: "Put it in the middle" } },
   { id: "links-placed", match: /^navPlacement$/, when: v => ["split", "rail", "centered", "market"].includes(v("headerLayout")) || (v("navAroundLogo") === true && v("logoPosition") === "center"),
-    say: "Your header's layout decides where the links go. Pick another layout to move them." },
+    say: LINKS_SAY },
+  { id: "links-placed", match: /^navCentred$/, when: v => ["split", "centered"].includes(v("headerLayout")), say: LINKS_SAY },
   { id: "links-middle", match: /^navCentred$/, when: v => !!v("logoPosition") && v("logoPosition") !== "left", say: "This needs the logo on the left.", way: { key: "logoPosition", value: "left", label: "Put it on the left" } },
   { id: "links-fit", match: /^navLineMode$/, when: () => true, say: "You see this only when the links are too many for one line." },
   // Settings that always need a moment the preview may not be showing.
   { id: "link-current", match: /^navLinkActiveColor$/, when: () => true, say: "You see this on the page a link goes to, not on the home page." },
   { id: "after-looking", match: /^showRecentlyViewed$/, when: () => true, say: "Shoppers see this row once they have looked at a product." },
+  { id: "inside-shop-menu", match: /^navFlatSubcategories$/, when: v => v("navShopLink") === "menu", say: "Your categories are inside the Shop menu, so they have no drop-downs of their own." },
   { id: "no-inner-lists", match: /^(navDropdownHideAll|navFlatSubcategories)$/, when: v => v("navShopLink") !== "menu" && Array.isArray(v("categories")) && !v("categories").some((c: any) => c?.parentId),
     say: "This is for categories with smaller categories inside. Yours have none yet." },
+  { id: "not-on-home", match: /^hideNewsletter$/, when: v => !["card", "signup", "sides"].includes(v("footerDesign")) && v("footerSignup") !== true, say: "This box is above the footer on the shop page and your category pages." },
+  { id: "bag-full", match: /^cartDrawerWidth$/, when: v => v("cartDrawerSide") === "full", say: "This is for a bag beside the page. Yours fills the screen.", way: { key: "cartDrawerSide", value: "right", label: "Slide it in" } },
   { id: "corners-all", match: /^cardRadius$/, when: v => !!v("siteCorners") || !!v("radiusScale"), say: "“Corners” for the whole website decides this now. Choose Off there to set cards on their own." },
   { id: "cards-no-box", match: /^cardRadius$/, when: v => !!v("productCardStyle") && v("productCardStyle") !== "card", say: "This rounds the box around a product card. Yours have no box." },
   { id: "page-of-parts", match: /^page(?!Grid|404)[A-Z]/, when: v => v("onPageOfParts") === true,
@@ -55,5 +74,8 @@ export function quietSetting(key: string, design: any): Quiet | null {
   const rule = RULES.find(r => r.match.test(key) && r.when(read));
   return rule ? { id: rule.id, say: rule.say, ...(rule.way && { way: rule.way }) } : null;
 }
+/** A note that fits several settings of one list is said once, beside the first of them (drawn in a <style> by the designer). */
+export const QUIET_ONCE_CSS = [...new Set(RULES.map(r => r.id))].map(id => [`.studio-field[data-quiet="${id}"] ~ .studio-field[data-quiet="${id}"] [data-quiet-note]`,
+  `.studio-style-page :has([data-quiet="${id}"]) ~ * [data-quiet-note="${id}"]`, `.studio-found-field:has([data-quiet="${id}"]) ~ .studio-found-field [data-quiet-note="${id}"]`].join(",")).join(",") + "{display:none}";
 /** Every setting a way back writes: each must be a real setting (quietSettings.test.ts). */
 export const QUIET_WAYS = RULES.flatMap(r => (r.way ? [r.way] : []));

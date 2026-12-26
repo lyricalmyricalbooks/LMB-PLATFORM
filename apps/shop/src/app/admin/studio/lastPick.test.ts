@@ -20,5 +20,7 @@ describe("what you pick last shows", () => {
   });
   it("the button style reaches every button from the first pick", () => {
     expect(lastPickShows({ buttonStyle: "outline" }, "buttonStyle", "outline").buttonStyleEverywhere).toBe(true);
+    expect(lastPickShows({}, "buttonUppercase", false).buttonUppercaseEverywhere).toBe(true);
+    expect(lastPickShows({}, "buttonShadow", true).buttonShadowEverywhere).toBe(true);
   });
 });

@@ -108,7 +108,7 @@ import { StudioTour } from "./StudioTour";
 import { type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
 import { lastPickShows } from "./lastPick";
-import { quietSetting } from "./quietSettings";
+import { QUIET_ONCE_CSS, quietSetting } from "./quietSettings";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
 import { OpenSettingsContext } from "./SettingsLink";
@@ -184,7 +184,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
 import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
-import { previewPath } from "./previewPaths";
+import { previewPath, showsAfterPaying } from "./previewPaths";
 import { createPreviewPace } from "./previewPace";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
 import { StudioAddPage } from "./StudioAddPage";
@@ -925,7 +925,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>}
         <FieldStateContext.Provider value={{ undo, name: f.short && shopWords(f.short) }}>
           <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
-            onChange={v => write(f.key, v)}
+            onChange={v => { if (showsAfterPaying(f.key)) openPaid(); write(f.key, v); }}
             uploadFile={uploadStudioImage} />
         </FieldStateContext.Provider>
         {WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
@@ -1029,11 +1029,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [blogPost, setBlogPost] = useState(false);
   const keepPanel = useRef(false);
   useEffect(() => { setBlogPost(false); }, [template.id]);
+  // Checkout: its form, or the thank-you page a shopper sees after paying.
+  const [paid, setPaid] = useState(false);
+  useEffect(() => { if (template.id !== "cartPage") setPaid(false); }, [template.id]);
   const previewUrl = useMemo(() => {
     const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
     const withQ = (p: string) => `${base}${p}${p.includes("?") ? "&" : "?"}preview=true`;
-    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost }));
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost]);
+    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost, paid }));
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost, paid]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
   // Another page opens inside the shop that is already loaded, as a link in it would. Only a shop that hasn't loaded yet,
   // that hit an error, or that was used as a shopper (a search, an open bag, a filled-in form) is loaded again from the start (a new `load`).
@@ -1042,7 +1045,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const win = iframeRef.current?.contentWindow, was = framed.current;
     if (was.url === previewUrl && was.again === previewRevision) return;
     framed.current = { url: previewUrl, again: previewRevision };
-    if (was.again === previewRevision && frameReady.current && win && openInFrame(win, previewUrl, !browsed.current)) return;
+    // Checkout reads whether it was paid once, as it opens: its form and its thank-you page are each loaded from the start.
+    const bothCheckout = [was.url, previewUrl].every(url => new URL(url).pathname.endsWith("/checkout"));
+    if (was.again === previewRevision && !bothCheckout && frameReady.current && win && openInFrame(win, previewUrl, !browsed.current)) return;
     frameReady.current = false; browsed.current = mode === "browse"; setFrame(f => ({ url: previewUrl, load: f.load + 1 }));
   }, [previewUrl, previewRevision]);
 
@@ -1577,6 +1582,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // Only a real page change resets the selection: the preview also reports its route when it
         // finishes loading, which can arrive after the owner has already selected something.
         if (route && !asked && templates.some(t => t.id === route.templateId) && route.templateId !== templateIdRef.current) { setTemplateId(route.templateId); setShowGlobal(false); setSelectedId(null); setBlockId(null); }
+        if (route?.templateId === "cartPage" && !asked) setPaid("paid" in route);
         setOnBagPage(Boolean(route && "bag" in route));
         if (route?.product) setProductSlug(route.product);
         if (route?.collection) setCollectionSlug(route.collection);
@@ -2664,6 +2670,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       default: return undefined;
     }
   };
+  // Words or a part that only the thank-you page has: the page turns to it. Other words, picked from the list, turn it back
+  // (words clicked on the thank-you page itself, such as "Total", leave it open).
+  const wordsShown = leftTab === "text" && textCategory === "Checkout" ? textList : null;
+  useEffect(() => {
+    const group = wordsShown && COPY_SCHEMA.find(x => x.group === "Checkout");
+    if (group) {
+      const after = group.fields.some(f => showsAfterPaying(f.key) && topicOfWord(group, f.key) === wordsShown);
+      if (after) openPaid();
+      else if (template.id === "cartPage" && !selectedElement) setPaid(false);
+    } else if (styleFocus && showsAfterPaying(styleFocus.id.replace(/^regions?[.:-]/, ""))) openPaid();
+  }, [wordsShown, styleFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openPaid = () => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setPaid(true); };
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
   const goPlace = (go: string, title: string, page?: string) => {
     const [kind, rest = ""] = go.split(":");
@@ -2679,6 +2697,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     closePanel(); setLookOn(false); setShowGlobal(false);
     const act = () => {
       if (kind === "bag") openBag();
+      else if (kind === "paid") { openPaid(); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
       else if (kind === "header") { setLeftTab("sections"); openHeader(rest as HeaderView, true); }
       else if (kind === "footer") { setLeftTab("sections"); openFooter(rest as FooterView, true); }
       else openTarget(go, title);
@@ -2694,6 +2713,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "place") { goPlace(t.go, entry.title, t.page); return; }
+    if (t.type === "style" && t.key && showsAfterPaying(t.key.replace(/^regions\./, ""))) openPaid();
     if (t.type === "element") {
       const item = structure && [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay, ...structure.page]
         .flatMap(function all(i: StructureItem): StructureItem[] { return [i, ...i.children.flatMap(all)]; }).find(i => i.key === t.key);
@@ -2904,6 +2924,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   void askConfirm({ title: "Delete this template?", message: `“${name}” will be removed. Books and categories that use it show the default layout instead. You can undo this right after.`, confirmLabel: "Delete template" })
                     .then(ok => { if (ok) deleteTemplateNow(base, id, name); });
                 }} />
+            )}
+            {leftTab === "sections" && !blockPicker && !showGlobal && template.id === "cartPage" && (
+              <div className="studio-checkout-side studio-segments" role="group" aria-label="Which side of paying">
+                <button type="button" aria-pressed={!paid} onClick={() => setPaid(false)}>Before paying</button>
+                <button type="button" aria-pressed={paid} onClick={() => setPaid(true)}>After paying</button>
+              </div>
             )}
             {leftTab === "sections" && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some(showsPageWords) && (
               <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
@@ -3520,7 +3546,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   return (
     <WebsiteColoursProvider value={siteColours}>
     <StudioPickerProvider value={pickerData}>
-    <style>{ownFontsCss(design)}</style>
+    <style>{ownFontsCss(design) + QUIET_ONCE_CSS}</style>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <SettingValues.Provider value={settingValues}>

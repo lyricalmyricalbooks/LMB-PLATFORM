@@ -2121,7 +2121,7 @@ export function Checkout() {
           )}
 
           {successOrder && !isManual && accountChoices((settings as any)?.accountChoices).addItems && (
-            <ThanksOffer design={checkoutDesign} order={successOrder} books={books} preview={!!successOrder.sample && inEditorPreview()} />
+            <ThanksOffer design={checkoutDesign} order={successOrder} books={successOrder.sample ? (window as any).__studioPreviewState?.books || books : books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
 
           {successOrder && !isManual && <FriendShare design={checkoutDesign} settings={settings} email={successOrder.customer?.email || (successOrder.sample ? "reader@example.com" : "")} region="checkoutFriend" />}
