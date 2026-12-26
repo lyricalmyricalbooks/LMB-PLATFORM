@@ -8,9 +8,10 @@ import { isSurfaceKey, writeDesignValue } from "../../features/site/designModel"
 import { readStyle, STYLE_GROUPS, type StyleField } from "./styleSchema";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { styledName, withStyle } from "./starterStyles";
-import { themedDesign, themeLookKeys, withoutSampleWords } from "./themeLook";
+import { SAMPLE_SHOP_KEYS, themedDesign, themeLookKeys, withoutSampleWords } from "./themeLook";
 import { releasesSince, starterVersion, type StarterRelease } from "./starterVersions";
-import { applyThemeKeysToSurfaces } from "../themeScope";
+import { applyThemeKeysToSurfaces, SHOP_SWITCHES } from "../themeScope";
+import { defaultSettings } from "../defaultSettings";
 
 export type SwitchItem = {
   /** Style path, e.g. "headerBg" or "regions.footerLinksGap". */
@@ -204,12 +205,37 @@ export function starterUpdate(design: any): StarterUpdate | null {
   return { theme, name: styledName(theme), from, to: starterVersion(theme.id) || from, releases: releasesSince(theme.id, from) };
 }
 
+/** `value` without what the last look wrote and nobody has changed since; `start` is what the setting goes back to. */
+function withoutWritten(value: any, wrote: any, next: any, start: any): any {
+  if (next !== undefined && !(plainObject(next) && plainObject(value))) return value;
+  if (!plainObject(value) || !plainObject(wrote)) return same(value, wrote) ? start : value;
+  const out: any = { ...value };
+  for (const key of Object.keys(wrote)) {
+    if (!(key in out)) continue;
+    const left = withoutWritten(out[key], wrote[key], next?.[key], start?.[key]);
+    if (left === undefined) delete out[key]; else out[key] = left;
+  }
+  return Object.keys(out).length ? out : start;
+}
+
+/**
+ * `design` without the last look's leftovers: settings that look wrote, that still stand as it wrote them, and that the
+ * new look (`next`) says nothing about go back to the starting design. Without this a shop that went from Tilbrook to
+ * Denim kept Tilbrook's footer drawing, laid over Denim's links (26 December 2026). The owner's own edits stay.
+ */
+export function withoutLastLook(design: any, next: Record<string, any>): any {
+  const base: ThemeBase | undefined = design?.themeBase;
+  if (!base || base.id !== design?.themeLibraryPreset || !plainObject(base.look)) return design;
+  const wrote = Object.fromEntries(Object.entries(base.look).filter(([key]) => ![...SHOP_SWITCHES, ...SAMPLE_SHOP_KEYS].includes(key)));
+  return withoutWritten(design, wrote, next, defaultSettings().design);
+}
+
 /** Apply `theme` and store it as the design's base (Use this look). */
 export function applyLook(design: any, theme: any, surfaceIds?: string[]): any {
   // A starter's sample shop words left from an earlier pick go first, so no look brings another brand's words along.
   design = withoutSampleWords(design);
   const look = themeLookKeys(theme, design);
-  return { ...applyThemeKeysToSurfaces(design, look, surfaceIds), themeBase: themeBaseFor(theme, look) };
+  return { ...applyThemeKeysToSurfaces(withoutLastLook(design, look), look, surfaceIds), themeBase: themeBaseFor(theme, look) };
 }
 
 /** The newer version of the design's own theme, with every one of the press's edits laid back on top. */

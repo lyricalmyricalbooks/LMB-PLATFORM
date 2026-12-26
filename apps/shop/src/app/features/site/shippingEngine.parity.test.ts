@@ -107,3 +107,38 @@ describe("shipping engine parity + behaviour", () => {
   });
 });
 
+
+describe("mixed shipments in both checkout and server quotes", () => {
+  const profile = (id: string, rates: any[]) => ({ id, zones: [{ countries: ["CA"], rates }] });
+  const line = (shippingProfileId: string, price = 20) => ({ shippingProfileId, price, quantity: 1 });
+  const address = { country: "Canada" };
+  for (const quote of [quoteShipping, srv.quoteShipping]) {
+    it("uses cents for free shipping and price limits regardless of item order", () => {
+      const cart = [line("a", 14.20), line("a", 17.90), line("a", 17.90)];
+      const rates = [{ name: "Mail", base: 10, freeOver: 50 }, { name: "Free", minPrice: 50, type: "free" }];
+      for (const order of [cart, [...cart].reverse()]) {
+        expect(quote(order, address, [profile("a", rates)])).toMatchObject([{ price: 0 }, { price: 0 }]);
+        expect(quote(order, address, [{ id: "a", base: 10, freeShippingOver: 50 }])[0].price).toBe(0);
+      }
+      cart[0].price = 14.19;
+      expect(quote(cart, address, [profile("a", rates)])).toMatchObject([{ price: 10 }]);
+    });
+
+    it("never substitutes pickup for delivery on one part of an order", () => {
+      const cart = [line("a"), line("b")];
+      const pickup = { name: "Pickup", type: "pickup", base: 0 };
+      const b = profile("b", [{ name: "Mail", base: 8 }]);
+      expect(quote(cart, address, [profile("a", [pickup]), b])).toEqual([]);
+      const a = profile("a", [pickup, { name: "Courier", base: 15 }]);
+      expect(quote(cart, address, [a, b])).toMatchObject([{ price: 15 }, { price: 15 }]);
+      expect(quote(cart, address, [a, profile("b", [pickup])])).toMatchObject([{ type: "pickup", price: 0 }]);
+    });
+
+    it("shows the slower delivery range in either cart order", () => {
+      const mixed = [profile("a", [{ name: "Mail", deliveryDays: "2–10 days" }]), profile("b", [{ name: "Mail", deliveryDays: "9" }])];
+      for (const cart of [[line("a"), line("b")], [line("b"), line("a")]]) {
+        expect(quote(cart, address, mixed)[0].deliveryDays).toBe("2–10");
+      }
+    });
+  }
+});

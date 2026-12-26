@@ -10,6 +10,14 @@ function validIsoDate(value) {
     !Number.isNaN(new Date(`${value}T00:00:00`).getTime());
 }
 
+// Preview and ledger both convert each balance to cents before subtracting.
+export function inventoryWriteDown(quantity, unitCostNative, endingValueNative, fxRate) {
+  const originalCostCAD = roundCents(quantity * unitCostNative * fxRate);
+  const endingValueCAD = roundCents(quantity * endingValueNative * fxRate);
+  const writeDownCAD = roundCents(originalCostCAD - endingValueCAD);
+  return { originalCostCAD, endingValueCAD, writeDownCAD };
+}
+
 function commonRecord(input, type, endingValueNative) {
   const base = input.baseCurrency === 'USD' ? 'USD' : 'CAD';
   const quantity = positiveWhole(input.quantity);
@@ -23,9 +31,8 @@ function commonRecord(input, type, endingValueNative) {
   if (!String(input.reason || '').trim()) throw new Error('A reason is required');
   if (!String(input.evidence || '').trim()) throw new Error('Evidence is required');
 
-  const originalCostCAD = roundCents(quantity * unitCostNative * fxRate);
-  const endingValueCAD = roundCents(quantity * endingValueNative * fxRate);
-  const writeDownCAD = roundCents(originalCostCAD - endingValueCAD);
+  const { originalCostCAD, endingValueCAD, writeDownCAD } =
+    inventoryWriteDown(quantity, unitCostNative, endingValueNative, fxRate);
   const priorWriteDownCAD = type === 'section10'
     ? roundCents(Math.max(0, Number(input.priorWriteDownCAD) || 0))
     : 0;
