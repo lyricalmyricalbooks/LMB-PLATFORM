@@ -15,6 +15,7 @@ Julian's own website and stockroom repos are never changed for the platform; the
 
 | Folder | What it does |
 | --- | --- |
+| `.codex/` | Points Codex at the existing project guides in trusted checkouts. |
 | `apps/` | Copies of the shop and the stockroom for the platform. Julian's own repos are never changed. |
 | `setup/` | The shop maker. It creates a press's Firebase copy in numbered steps, each safe to re-run. |
 | `server/` | The platform's server program, hosted in the platform project: the web door every `/api` address goes to, and the scheduled jobs. How to put it online is in its README. |
