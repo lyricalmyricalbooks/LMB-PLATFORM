@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGroups } from "./StudioSearch";
+import { findGroups } from "./StudioSearch.tsx";
 import { plainName, PLACE_ENTRIES, shortTrail, STUDIO_PLACES } from "./studioPlaces";
 import type { SearchEntry } from "./studioSearch";
 
