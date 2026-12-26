@@ -79,7 +79,6 @@
   .lp-picks .lp-icon { width: 44px; height: 44px; }
 }
 .lp-inline { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.lp-tabs { margin-bottom: 20px; }
 
 /* The last four weeks (LinkPageNumbers.tsx): four figures on the page, the rest in a drawer. */
 .lp-quiet { padding: 0 4px; }

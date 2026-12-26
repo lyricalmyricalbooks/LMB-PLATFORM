@@ -16,6 +16,7 @@ import type { StarterKind } from "./studio/starterDesign";
 import {
   currentWebsite, keptMixes, MAX_KEPT_MIXES, ownSavedDesigns, startersForKind, starterTheme, websiteTitle, type ShowAs, type KeptMix,
 } from "./websiteChoice";
+import { shopDay } from "./shopMoments";
 
 // The website's own page carries the section list and the sample shop: it loads on the first look.
 const WebsitePage = lazy(() => import("./WebsitePage").then((m) => ({ default: m.WebsitePage })));
@@ -210,7 +211,7 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking }: 
           {saved.map((t) => (
             <li key={t.id}>
               <span className="rp-listcard-main"><span className="rp-listcard-name">{t.name}</span>
-                <span className="rp-hint">Saved {new Date(t.savedAt).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" })}</span></span>
+                <span className="rp-hint">Saved {shopDay(t.savedAt)}</span></span>
               <span className="rp-site-acts">
                 <SecondaryButton size="sm" onClick={() => remove(t)} disabled={!!busy}>{busy === `remove:${t.id}` ? "Removing…" : removing === t.id ? "Remove for good" : "Remove"}</SecondaryButton>
                 <PrimaryButton size="sm" onClick={() => bringBack(t)} disabled={!!busy}>{busy === `saved:${t.id}` ? "Putting it in your draft…" : "Use this"}</PrimaryButton>

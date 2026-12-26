@@ -567,3 +567,27 @@ the pop-up windows and menus.
 **Analytics, its own thread the same night** (1440, 719 and phone, day and night, a new shop, a busy one and one with years of orders)
 - Redrawn with real charts over time, reasons and next steps, and new Sales and Customers tabs. Skip it in the next rounds.
 - A menu near the side menu opened underneath it; every admin menu now measures from the page's own edge.
+
+**Round 2, what a brand new shop sees** (about 30 pages with nothing on them, 1280 and phone; open the preview admin with `&empty=1`)
+- Stockroom pages that said "Add a title first" now say "Add a book first" (or product) and have a button to the products page.
+- Orders has the illustrated first screen the other pages have; a first screen alone in a card no longer has a second frame.
+- Customers, Members, Shipping and Search: no words that contradict an empty shop. Events, Classes: pictures and icons no longer cover words.
+- Tax & Bookkeeping: six tabs stay on one row at 1280. Newsletter: room between the title and the words under it.
+
+**Round 3, the product page, a new discount and gift cards** (1440 and 1280, every section open)
+- Weight's unit box was too narrow to read. Costs in Other prices showed "$" where the page shows "CA$".
+- Hints that said "Blank = …", "reference prices" or named old tabs are plain sentences. A general shop no longer reads "book page" or "Publishing details".
+- Details rows line up along the top; the size guide's two boxes no longer touch; Repeat deliveries has its picture.
+- New discount: the offer is the big line in the blue card, with its limits under it. "Issue" and "Give a gift card" were two names for one thing: it is "Give" everywhere.
+
+**Noticed, left for later**
+- The product page has two checklists in its right column ("On this page" and "Still to fill in"). Joining them moves blocks, so it is an idea to show first.
+
+**Round 4, the product table, the till and the windows behind the lists** (1440 and 1280, phone glance for the table)
+- Edit in a table: white rounded card, cream boxes with the money sign and "g" inside, one focus ring, orange for a changed
+  box, 40px photos, all seven columns in view at 1280, the save bar as the usual floating pill.
+- Till: "Sold out" instead of "0 left". Stockist window: "They owe you" shrinks before it breaks; "Nothing to pay" for a dash.
+- Classes and bookings: "Sat 26" instead of "26 Sat". Event guests: amounts line up on the right.
+- Dates on the shop's clock in gift cards, payment links, team, security, saved websites, shop errors and social posts.
+- Looked at and left alone: invoices, quotes, repeating, payments, expenses, money in and out, rentals, donations, links,
+  link page, social posts, reviews, launches, prices by country, bring people back.

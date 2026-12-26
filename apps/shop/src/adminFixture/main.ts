@@ -3498,6 +3498,14 @@ if (new URLSearchParams(location.search).get("page") === "languages") {
   api.saveTranslation = async (...args: any[]) => { calls.push(["saveTranslation", ...args]); };
 }
 
+// `&empty=1`: a shop on its first day, with nothing made, sold or written yet. Every list page's own first screen.
+if (new URLSearchParams(location.search).get("empty") === "1") {
+  const api = adminApi as any, none = async () => [];
+  for (const list of ["getBooks", "getAllBooks", "getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders", "getGiftCards",
+    "getDiscounts", "getRecentEmailLog", "getReviews", "listNewsletterIssues", "getDailyAnalyticsBetween"]) api[list] = none;
+  api.getAccountEmails = async () => new Set<string>();
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the

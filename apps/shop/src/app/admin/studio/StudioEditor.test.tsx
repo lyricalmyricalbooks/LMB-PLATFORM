@@ -72,10 +72,10 @@ const homeSections = (design: any) => (design?.heroPage?.sections || []).map((s:
 describe("Studio editor (mounted with an in-memory API)", () => {
   it("opens on the page outline with every workspace and lists draft pages as templates", async () => {
     await mount();
-    for (const tab of ["Parts", "Add", "Look"]) expect(buttons(tab)).toHaveLength(1);
+    for (const tab of ["Parts", "Add", "Look", "Find"]) expect(buttons(tab)).toHaveLength(1);
     await click(buttons("Designer menu")[0]);
     const rare = [...document.body.querySelectorAll("[role=menuitem]")].map(b => b.textContent);
-    expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Media", "Find anything"]));
+    expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Photos"]));
     await click(buttons("Designer menu")[0]);
     await click(buttons("Page to edit")[0]);
     const cards = [...document.querySelectorAll("[data-page-card]")].map(o => o.querySelector(".studio-page-name")?.textContent);
@@ -280,10 +280,12 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("Media lists library images with filters, details and a saved description", async () => {
     await mount();
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     const card = document.querySelector("[data-media-id='m-riso-print']");
     expect(card?.textContent).toContain("riso-print.jpg");
-    expect(card?.textContent).toMatch(/Unused.*Too large.*No description/);
+    expect(card?.textContent).toMatch(/Too large/);
+    expect(buttons(/^Not used/)).toHaveLength(1);
+    expect(buttons(/^No description/)).toHaveLength(1);
     await click(buttons(/^Too large/)[0]);
     expect(document.querySelector("[data-media-id='m-riso-print']")).not.toBeNull();
     await click(card!);
@@ -314,7 +316,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(saved.imageUrl__media).toMatchObject({ id: "m-riso-print", src: saved.imageUrl });
     expect(saved.imageUrl__media.srcset.map((v: any) => v.w)).toEqual([480, 960, 1600]);
 
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     await click(document.querySelector("[data-media-id='m-riso-print']")!);
     expect(document.querySelector("#studio-left")?.textContent).toMatch(/Home › Photo banner/);
     await click(buttons("Delete image")[0]);
@@ -328,7 +330,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     fixture.versions.push({ id: "v1", kind: "published", label: "Published", createdAt: "2026-10-01T00:00:00.000Z", design: withIt });
     fixture.settings.savedThemes = [{ id: "t1", name: "Autumn", design: withIt }];
     await mount();
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     await click(document.querySelector("[data-media-id='m-riso-print']")!);
     expect(host.textContent).toContain("Saved designs › Autumn");
     expect(host.textContent).toContain("Version history › Published");
@@ -340,7 +342,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     fixture.settings.savedThemes = [];
     fixture.versions.length = 0;
     await mount();
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     await click(document.querySelector("[data-media-id='m-riso-print']")!);
     expect(host.textContent).toContain("Not used anywhere yet");
     fixture.versions.push({ id: "v2", kind: "draft", label: "Late draft", createdAt: "2026-10-02T00:00:00.000Z", design: withIt });
@@ -357,7 +359,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   it("explains a media library whose rules aren't deployed, and image fields keep working", async () => {
     fixture.mediaDenied = true;
     await mount();
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     expect(host.textContent).toContain("The media library isn't switched on yet");
     await backToList();
     await openAdd();
@@ -480,7 +482,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     const withIt = { heroPage: { sections: [{ id: "x", type: "HeroSection", settings: { imageUrl: src } }] } };
     fixture.schedule = [{ id: "s1", kind: "campaign", name: "Autumn sale", status: "live", startAt: "2026-10-01T00:00:00.000Z", endAt: "2027-01-01T00:00:00.000Z", design: {}, revertDesign: withIt }];
     await mount();
-    await openFromMenu("Media");
+    await openFromMenu("Photos");
     await click(document.querySelector("[data-media-id='m-riso-print']")!);
     await click(buttons("Delete image")[0]);
     expect(host.textContent).toMatch(/Scheduled › Autumn sale \(the design restored when it ends\)/);

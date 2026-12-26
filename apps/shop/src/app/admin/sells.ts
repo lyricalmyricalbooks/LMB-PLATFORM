@@ -49,6 +49,7 @@ const WRITTEN: Record<string, string> = {
   footerAbout: "An independent shop of carefully made things.",
   footerConnectHeading: "Help",
   pdpAskToggle: "Ask a question about this product",
+  qaQuestionPlaceholder: "Ask about sizes, materials or delivery…",
   bookNotFound: "Product not found",
   categoryFallback: "Product",
   catalogEmpty: "No products match these filters.",

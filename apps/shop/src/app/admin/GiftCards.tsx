@@ -28,11 +28,12 @@ import { Board, BoardTile, FilterTabs, Initials, Meter, PartBar, RankBars, TileL
 import { giftCardNudge, giftCardNudges, giftCardTotals } from "./giftCardBoard";
 import "./stockroom/boards.css";
 import { Chips, FootSum, Pan } from "./riso/popup";
+import { shopDay } from "./shopMoments";
 import "./marketing.css";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
-const when = (t: number) => (t ? new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
+const when = (t: number) => (t ? shopDay(t) : "—");
 const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 
 const copy = (text: string, what = "Code") => copyText(text, what);
@@ -45,7 +46,7 @@ function Source({ card }: { card: any }) {
     return <a style={LINK} href={`#orders/${encodeURIComponent(card.orderId)}`}>Earned by telling a friend (order {card.orderId})</a>;
   }
   if (card.source === "import") return <span>Brought over from your old shop</span>;
-  return <span>Issued by you</span>;
+  return <span>Given by you</span>;
 }
 
 /**
@@ -430,7 +431,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   if (loading) return <LoadingState label="Loading gift cards…" />;
   if (failed) return <ErrorState description="Gift cards could not be loaded. Try again in a moment." onRetry={() => { setLoading(true); load(); }} />;
 
-  const issueButton = <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton>;
+  const issueButton = <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton>;
   const importButton = <SecondaryButton icon={<Upload size={16} aria-hidden />} onClick={() => setImporting(true)}>Bring gift cards over</SecondaryButton>;
 
   // The mockup: Issue gift card by the title (Bring gift cards over beside it, so a shop that already has a card can
@@ -438,7 +439,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   // sky ones brought over. A card that can't be spent is white and says why. Opening one shows its code and history.
   return (
     <div className="rp-stack">
-      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
+      {cards.length > 0 && !noNew && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Give a gift card</PrimaryButton></PageActions>}
       {cards.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" icon="🎁" title="No gift cards yet"

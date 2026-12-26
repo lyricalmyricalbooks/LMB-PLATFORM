@@ -124,7 +124,7 @@ export function Members() {
           </BoardTile>
         ) : (
           <BoardTile title="Payments" chart="lilac" art="card">
-            <p className="rp-btile-big" data-size="words">Every payment went through</p>
+            <p className="rp-btile-big" data-size="words">{totals.members ? "Every payment went through" : "None yet"}</p>
           </BoardTile>
         )}
       </Board>

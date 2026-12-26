@@ -19,6 +19,7 @@ import { findBlock, freshBlockIds, mapBlock, resolveSharedBlocks, type Section, 
 import { updateBlocks } from "./studioWorkflow";
 import { blockLabel, NestedBlocks, plural } from "./StudioOutline";
 import { BackPill, MoreChoices, PanelPages, SettingValues, TopicSettings, topicHint, type MoreGroup } from "./StudioMoreChoices";
+import { StudioProductRow } from "./StudioProductRow";
 import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
@@ -345,6 +346,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
         <span>Hidden on your website.</span>
         <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
       </div>}
+      {!moreOpen && !pieceField && <StudioProductRow />}
       {moreOpen ? null : pieceField ? piecePanel() : <>
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
