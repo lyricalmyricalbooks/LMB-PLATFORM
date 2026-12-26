@@ -1,5 +1,6 @@
 // Take a payment at the desk (Services plan, phase 3): the page's plain rules, kept apart from the screen so they are
 // tested on their own. The money questions go through the shared booking helpers (never `paid` alone).
+import { settleCommas } from "./typedAmount";
 import { balanceDue, dayOf, restPayable, restTaken, tipTaken } from "../../shared/bookingTimes";
 import type { Booking } from "./bookingsApi";
 
@@ -15,7 +16,7 @@ export function dueToday(rows: readonly Booking[], today: string, zone: string):
  * At most two decimals.
  */
 export function amountMinor(typed: string): number | null {
-  const t = typed.trim().replace(/^\$/, "").replace(/,/g, "");
+  const t = settleCommas(typed.trim().replace(/^\$/, ""));
   if (!t) return null;
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
   return Math.round(Number(t) * 100);

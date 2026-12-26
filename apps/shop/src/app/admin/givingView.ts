@@ -1,4 +1,5 @@
 // Donations & tips (beta): the admin page's own small rules (Giving.tsx), kept apart so they can be tested.
+import { settleCommas } from "./typedAmount";
 import { MAX_AMOUNTS, MAX_GIFT_MINOR, MIN_GIFT_MINOR } from "../../shared/givingRules";
 import { MAX_GOAL_MINOR, MAX_REWARDS, MIN_GOAL_MINOR, MIN_REWARD_MINOR, daysLeft, goalProgress, type PublicFundraiser, type Reward, type ShipTo } from "../../shared/fundraiserRules";
 import type { AdminGift, BlockedTries, FundraiserUpdate } from "./givingApi";
@@ -8,7 +9,7 @@ import { charityNumber, type Charity } from "../../shared/charityReceipts";
 
 /** An amount the owner typed in dollars ("25", "12.50", "$40") as cents, or the problem in plain words. */
 export function amountFromText(raw: string, money: (minor: number) => string): { minor: number } | { problem: string } {
-  const cleaned = raw.replace(/[$\s,]/g, "");
+  const cleaned = settleCommas(raw.replace(/[$\s]/g, ""));
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return { problem: "Type an amount, like 25 or 12.50." };
   const minor = Math.round(Number(cleaned) * 100);
   if (minor < MIN_GIFT_MINOR) return { problem: `The lowest gift is ${money(MIN_GIFT_MINOR)}.` };
@@ -54,7 +55,7 @@ export function dayText(iso: string): string {
 
 /** A fundraiser goal typed by the owner ("3000", "$2,500.50"), in cents, or why it can't be one. */
 export function goalFromText(raw: string): { minor: number } | { problem: string } {
-  const cleaned = raw.replace(/[$\s,]/g, "");
+  const cleaned = settleCommas(raw.replace(/[$\s]/g, ""));
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return { problem: "Type the goal, like 3000." };
   const minor = Math.round(Number(cleaned) * 100);
   if (minor < MIN_GOAL_MINOR) return { problem: "Set a goal of at least 100." };
@@ -89,7 +90,7 @@ export function rewardsFromRows(rows: readonly RewardRow[]): { rewards: Partial<
   for (const [i, r] of kept.entries()) {
     const row = rows.indexOf(r);
     if (r.title.trim().length < 2) return { problem: "Give this reward a name.", row };
-    const from = r.from.replace(/[$\s,]/g, "");
+    const from = settleCommas(r.from.replace(/[$\s]/g, ""));
     if (!/^\d+(\.\d{1,2})?$/.test(from)) return { problem: "Type the smallest gift for it, like 50.", row };
     const minMinor = Math.round(Number(from) * 100);
     if (minMinor < MIN_REWARD_MINOR) return { problem: "A reward needs a gift of at least 5.", row };

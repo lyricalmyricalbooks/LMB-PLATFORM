@@ -1,5 +1,6 @@
 // Tax & Bookkeeping › Expenses › Drives and home › Part of your home: one row with what the shop's room comes to this year,
 // and the window that asks for its size and the home's yearly costs. The sums are homeShare.ts.
+import { settleCommas } from "../typedAmount";
 import { House } from "lucide-react";
 import { useState } from "react";
 
@@ -13,7 +14,7 @@ type Run = (mutate: (tc: Row | null) => Row, done: string) => Promise<void>;
 type Draft = { way: HomeYear["way"]; unit: HomeUnit; room: string; home: string; only: boolean; hours: string; months: string; costs: Record<keyof HomeCosts, string>; otherName: string };
 
 const text = (n: number) => (n ? String(n) : "");
-const number = (s: string) => { const n = parseFloat(s.replace(/,/g, "")); return Number.isFinite(n) && n > 0 ? n : 0; };
+const number = (s: string) => { const n = parseFloat(settleCommas(s)); return Number.isFinite(n) && n > 0 ? n : 0; };
 const toDraft = (h: HomeYear | null): Draft => ({
   way: h?.way || "share", unit: h?.unit || "rooms", room: text(h?.room || 0), home: text(h?.home || 0), only: !h?.hours, hours: text(h?.hours || 0), months: text(h?.months || 12),
   costs: Object.fromEntries(HOME_COSTS.map(({ id }) => [id, text(h?.costs[id] || 0)])) as Draft["costs"], otherName: h?.otherName || "",

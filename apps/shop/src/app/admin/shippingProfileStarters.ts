@@ -1,6 +1,7 @@
 // Pure rules behind Settings › Shipping › Profiles › Create profile: the starting points
 // (ready-made zones, a copy of another profile, or empty), the quick per-zone prices typed
 // in the dialog, and the copy made by a profile's Duplicate button.
+import { settleCommas } from "./typedAmount";
 import { countryName } from "./shippingCountries";
 import { kindStarterPrices } from "./kindShippingStarters";
 import { MONEY_SIGN, SHOP_COUNTRY } from "./moneySign";
@@ -62,7 +63,7 @@ export function starterPrices(starter: ProfileStarterId, sells?: string | null, 
 }
 
 const money = (value: string) => {
-  const n = Number(String(value ?? "").replace(/[$,\s]/g, ""));
+  const n = Number(settleCommas(String(value ?? "").replace(/[$\s]/g, "")));
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
 };
 

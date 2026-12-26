@@ -1,6 +1,7 @@
 // Payment links (code plan 21.1, 21.2): the owner makes an order for a customer at prices they set, and sends a link the
 // customer pays from. The server makes the order and keeps the agreed prices (functions/paymentLinks.js); this file
 // holds the admin's side: the form's rows, the request, and what the order page shows about the link.
+import { settleCommas } from "./typedAmount";
 import { catalogUnitPrice } from "../CartContext";
 import { isGiftCardProduct } from "../features/site/promotions";
 import { customerTrackUrl } from "./orderLines";
@@ -45,7 +46,7 @@ export function shopPriceOf(book: any, variantId: string): number | null {
 }
 
 const money = (value: string) => {
-  const text = value.trim().replace(/^\$/, "").replace(/,/g, "");
+  const text = settleCommas(value.trim().replace(/^\$/, ""));
   if (!text) return null;
   const n = Number(text);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;

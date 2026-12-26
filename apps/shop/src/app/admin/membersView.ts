@@ -1,4 +1,5 @@
 // Admin › Members (beta): the words and small sums the page shows. Pure, so membersView.test.ts covers them.
+import { settleCommas } from "./typedAmount";
 import { MAX_PLAN_MINOR, MIN_PLAN_MINOR, MAX_TRIAL_DAYS, MAX_MEMBER_PERCENT, MAX_PLAN_NAME, cleanBox, dayOrdinal, type BoxAddress, type MemberState, type PlanBox, type PlanInterval } from "../../shared/membershipRules";
 import type { AdminMember, AdminPlan, PlanInput } from "./membersApi";
 import { dayText } from "./givingView";
@@ -50,7 +51,7 @@ export function nextText(m: Pick<AdminMember, "state" | "periodEnd" | "trialEnd"
 
 /** A price typed by the owner ("15", "$150.00"), in cents, or why it can't be one. */
 export function planPriceFromText(raw: string, money: (minor: number) => string): { minor: number } | { problem: string } {
-  const cleaned = raw.replace(/[$\s,]/g, "");
+  const cleaned = settleCommas(raw.replace(/[$\s]/g, ""));
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return { problem: "Type a price, like 15 or 12.50." };
   const minor = Math.round(Number(cleaned) * 100);
   if (minor < MIN_PLAN_MINOR || minor > MAX_PLAN_MINOR) return { problem: `Enter a price from ${money(MIN_PLAN_MINOR)} to ${money(MAX_PLAN_MINOR)}.` };
