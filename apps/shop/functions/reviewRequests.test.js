@@ -15,12 +15,14 @@ function fakeDb(orders, { optedOut = [], books = {} } = {}) {
   });
   const db = {
     collection(name) {
-      const q = { filters: [], where(f, op, v) { this.filters.push([f, op, v]); return this; }, orderBy() { return this; }, limit(n) { this.n = n; return this; },
+      const q = { filters: [], where(f, op, v) { this.filters.push([f, op, v]); return this; }, orderBy(f) { this.by = f; return this; }, limit(n) { this.n = n; return this; }, startAfter(d) { this.after = d.id; return this; },
         async get() {
           queries.push({ name, filters: this.filters, limit: this.n });
           const docs = Object.entries(data[name] || {}).filter(([, d]) => this.filters.every(([f, op, v]) => (op === '>=' ? d[f] >= v : d[f] <= v)))
+            .sort(([a, x], [b, y]) => String(x[this.by]).localeCompare(String(y[this.by])) || a.localeCompare(b))
             .map(([id, d]) => ({ id, data: () => d, ref: ref(name, id) }));
-          return { docs };
+          const from = this.after ? docs.findIndex(d => d.id === this.after) + 1 : 0;
+          return { docs: docs.slice(from, from + this.n) };
         } };
       return { ...q, doc: id => ref(name, id) };
     },
@@ -64,6 +66,14 @@ test('asks once per shipped paid order, linking only printed, live books', async
   expect(queries[0]).toMatchObject({ name: 'orders', limit: 200 });
   await runReviewRequests(deps(db, sent));
   expect(sent).toHaveLength(1);
+});
+
+test('a page full of orders already asked never hides a newer one that is due', async () => {
+  const asked = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`a${String(i).padStart(3, '0')}`, order({ shippedAt: daysAgo(30), reviewRequestedAt: daysAgo(16) })]));
+  const { db, data } = fakeDb({ ...asked, due: order() }, { books: { b1: { title: 'Odes' } } });
+  const sent = [];
+  expect(await runReviewRequests(deps(db, sent))).toEqual({ scanned: 201, sent: 1 });
+  expect(data.orders.due.reviewRequestedAt).toBeTruthy();
 });
 
 test('skips opted-out shoppers, test, unpaid and e-book-only orders', async () => {

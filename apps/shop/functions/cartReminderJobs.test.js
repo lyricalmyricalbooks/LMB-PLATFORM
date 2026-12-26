@@ -153,6 +153,13 @@ test("old codes nobody used are cleared away; used ones stay", async () => {
   expect([...db.store.keys()]).toEqual(["discounts/used", "discounts/mine", "discounts/new"]);
 });
 
+test("a page full of used codes never hides an unused one behind it", async () => {
+  const used = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`discounts/a${String(i).padStart(3, "0")}`, { madeFor: "cart", expiryDate: "2026-01-02", usageCount: 1 }]));
+  const db = makeDb({ ...used, "discounts/z": { madeFor: "cart", expiryDate: "2026-01-02", usageCount: 0 } });
+  expect(await dropOldCodes(db, "cart")).toBe(1);
+  expect(db.store.has("discounts/z")).toBe(false);
+});
+
 test("offers in words, and one that makes no sense is none", () => {
   expect(cartOffer({ offer: { type: "percentage", value: 140 } })).toBeNull();
   // Nothing picked yet is the 10% the page shows; "no offer" is saved as null.

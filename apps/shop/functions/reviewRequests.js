@@ -3,13 +3,13 @@
 // default 14). Runs inside unpaidPaymentSweep. Honours the marketing opt-out and carries an
 // unsubscribe link; the order is claimed (`reviewRequestedAt`) before sending so a re-run never
 // sends twice, and a failed send is released for at most MAX_ATTEMPTS tries.
-// Bounded: one single-field range query on `shippedAt` (no composite index), ≤200 orders, ≤50 sends.
+// Bounded: one single-field range query on `shippedAt` (no composite index), read 200 orders at a time, ≤50 sends.
 
 const { emailLanguage, inWords } = require("./emailFrench");
 const { productBase } = require("./shared/shopSells");
 const DAY = 86400000;
 const WINDOW_DAYS = 30; // orders shipped longer ago than delay + 30 days are never asked
-const MAX_SCAN = 200;
+const PAGE = 200;
 const MAX_SENDS = 50;
 const MAX_ATTEMPTS = 3;
 
@@ -55,10 +55,20 @@ async function runReviewRequests(deps) {
   if (template.enabled !== true) return { scanned: 0, sent: 0, skipped: "off" };
   const cutoff = new Date(now - delayDaysOf(template) * DAY).toISOString();
   const earliest = new Date(now - (delayDaysOf(template) + WINDOW_DAYS) * DAY).toISOString();
-  const snap = await db.collection("orders").where("shippedAt", ">=", earliest).where("shippedAt", "<=", cutoff)
-    .orderBy("shippedAt").limit(MAX_SCAN).get();
-  let sent = 0;
-  for (const doc of snap.docs) {
+  let sent = 0, scanned = 0;
+  // Every page until enough were sent: orders already asked stay in the window, so the first page alone could be all of those.
+  async function* dueOrders() {
+    for (let last = null; ;) {
+      let query = db.collection("orders").where("shippedAt", ">=", earliest).where("shippedAt", "<=", cutoff).orderBy("shippedAt");
+      if (last) query = query.startAfter(last);
+      const { docs } = await query.limit(PAGE).get();
+      scanned += docs.length;
+      yield* docs;
+      if (docs.length < PAGE) return;
+      last = docs[docs.length - 1];
+    }
+  }
+  for await (const doc of dueOrders()) {
     if (sent >= MAX_SENDS) break;
     const order = doc.data();
     if (reviewRequestProblem(order)) continue;
@@ -103,7 +113,7 @@ async function runReviewRequests(deps) {
       await doc.ref.update({ reviewRequestedAt: null, reviewRequestAttempts: (Number(order.reviewRequestAttempts) || 0) + 1, reviewRequestError: String(err?.message || err).slice(0, 200) }).catch(() => {});
     }
   }
-  return { scanned: snap.docs.length, sent };
+  return { scanned, sent };
 }
 
 const REVIEW_REQUEST_TEMPLATE = {
