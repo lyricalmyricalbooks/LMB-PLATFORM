@@ -20,6 +20,7 @@ describe("the search box finds pages by everyday words", () => {
     ["payouts", "stockroom/payouts"], ["refund", "orders"], ["low stock", "reorder"], ["stocktake", "inventory"], ["barcode", "catalog"], ["logo", "spot/look"], ["colors", "spot/look"], ["blog", "spot/site-pages"],
     ["quote", "stockroom/quotes"], ["welcome offer", "spot/welcome-offer"], ["gift voucher", "giftCards"], ["appointments", "bookings"], ["tax return", "stockroom/taxcenter"], ["mileage", "stockroom/expenses"],
     ["import", "settings/move"], ["delete account", "settings/close"], ["redirect", "spot/redirects"], ["seo", "searchCheck"], ["coupons", "discounts"], ["wholesale", "trade"], ["loyalty", "points"],
+    ["seo title", "searchCheck"], ["meta description", "searchCheck"], ["tips", "giving"],
   ])("%s", (typed, place) => { expect(first(typed)).toBe(place); });
 
   it("puts the page's own name first, and names each page once", () => {
