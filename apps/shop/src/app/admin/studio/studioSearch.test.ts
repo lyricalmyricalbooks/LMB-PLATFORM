@@ -324,3 +324,9 @@ describe("click paths", () => {
     expect(index.find((e) => e.id === "copy-group:Newsletter")?.trail).toBe("Text & labels › Across the whole shop");
   });
 });
+
+describe("a setting's own name", () => {
+  it("opens that setting, not another that shares its words", () => {
+    expect(searchStudio(index, "Discount code box at checkout")[0].id).toContain("showCheckoutDiscountBox");
+  });
+});

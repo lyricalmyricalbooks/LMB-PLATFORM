@@ -603,7 +603,9 @@ export function paletteGroups(index: SearchEntry[], query: string, { limit = 24,
   }
   const pool = commandsOnly ? [...context, ...index.filter(isCommand)] : [...context, ...index];
   const recentSet = new Set(recent);
-  const boost = (e: SearchEntry) => (e.target.type === "context" ? 3 : 0) + (recentSet.has(e.id) ? 2 : 0);
+  // Three or more words that begin a setting's own name mean that setting, whatever else shares the words.
+  const typed = normalizeSearchText(raw), named = typed.split(" ").length >= 3;
+  const boost = (e: SearchEntry) => (e.target.type === "context" ? 3 : 0) + (recentSet.has(e.id) ? 2 : 0) + (named && prepare(e).t.startsWith(typed) ? 8 : 0);
   const plan = planQuery(index, raw);
   let ranked = plan.words.length ? rank(pool, plan.words, boost) : [];
   let note: string | undefined;

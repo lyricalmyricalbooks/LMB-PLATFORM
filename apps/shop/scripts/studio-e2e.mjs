@@ -5008,6 +5008,62 @@ await check("every page after paying shows in the designer, and a word only one 
   await frame.getByText("Ship to", { exact: true }).first().waitFor({ timeout: 15000 });
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
 
+await check("checkout with something wrong shows in the designer: a card that didn't go through, empty boxes, a refused code, an empty bag", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), sees = page.getByRole("combobox", { name: "Shoppers see" });
+  const find = async words => {
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await page.getByRole("combobox", { name: /^Find a setting/ }).fill(words);
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Enter");
+  };
+  const inView = async words => {
+    const at = frame.getByText(words).filter({ visible: true }).first();
+    await at.waitFor({ timeout: 15000 });
+    await page.waitForTimeout(400);
+    const [box, canvas] = [await at.boundingBox(), await page.locator("iframe").first().boundingBox()];
+    if (!box || box.y < canvas.y || box.y + box.height > canvas.y + canvas.height) throw new Error(`"${words}" is on the page but out of sight`);
+  };
+  await find("card didn't go through");
+  await inView("We couldn’t confirm your payment");
+  if (await sees.inputValue() !== "coCardPaymentError") throw new Error(`The list says ${await sees.inputValue()}`);
+  await frame.locator("body").evaluate(() => { window.__sameShop = true; });
+  await sees.selectOption("missing");
+  await inView("Enter your full name.");
+  await sees.selectOption("coDiscountExpired");
+  await inView("INVALID OR EXPIRED CODE");
+  if (await frame.getByText("We updated your bag").count()) throw new Error("The designer's sample line was read as a bag to correct");
+  await sees.selectOption("empty");
+  await inView("Nothing Here");
+  await sees.selectOption("");
+  await frame.getByText("Ship to", { exact: true }).first().waitFor({ timeout: 15000 });
+  if (!await frame.locator("body").evaluate(() => window.__sameShop)) throw new Error("Turning from one to another loaded the shop again");
+  // Its own words turn the page to it, and what is typed shows there at once.
+  await find("Card payment error");
+  await inView("We couldn’t confirm your payment");
+  await page.locator('[data-copy-key="coCardPaymentError"]').getByRole("textbox").first().fill("Your card said no. Try another one.");
+  await inView("Your card said no. Try another one.");
+  await find("Email address looks wrong");
+  await inView("Check your email address");
+  await find("Field error — postal code empty");
+  await inView("Enter your postal or ZIP code.");
+  await find("Missing shipping details message");
+  await inView("Some details need fixing");
+  // An everyday word turns it back to the form, though its list also holds a message or two.
+  await find("Low-stock line in order summary");
+  await page.waitForTimeout(1500);
+  if (await sees.count() && await sees.inputValue()) throw new Error(`An order summary word turned checkout to ${await sees.inputValue()}`);
+  if (await frame.getByText("Some details need fixing").count()) throw new Error("An order summary word left the message up");
+  if (await frame.getByText(/member/i).filter({ visible: true }).count()) throw new Error("An order summary word shows a membership message");
+  await find("Empty cart heading");
+  await inView("Nothing Here");
+  // A refused code shows even in a shop that keeps its discount box off: a shared link can still bring one.
+  await find("Discount code box at checkout");
+  await page.locator('[data-style-key="showCheckoutDiscountBox"]').getByRole("switch").first().click();
+  await find("Discount error — specific products only");
+  await inView("This code only applies to specific products");
+}, "?starter=starter-homeware&goods=starter-homeware#designer");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

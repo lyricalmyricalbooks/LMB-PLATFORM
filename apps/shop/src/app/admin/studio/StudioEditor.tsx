@@ -184,6 +184,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { allPages, type PageCard } from "./allPages";
 import { createPageCamera, PART_WIDTH, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
+import { troubleOf } from "../../features/site/previewCheckoutTrouble";
 import { afterPayingAs, previewPath, showsAfterPaying } from "./previewPaths";
 import { StudioCheckoutSide } from "./StudioCheckoutSide";
 import type { AfterPaying } from "../../features/site/previewSampleCart";
@@ -927,7 +928,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>}
         <FieldStateContext.Provider value={{ undo, name: f.short && shopWords(f.short) }}>
           <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
-            onChange={v => { if (showsAfterPaying(f.key)) openPaid(afterPayingAs(f.key)); write(f.key, v); }}
+            onChange={v => { turnCheckout(f.key); write(f.key, v); }}
             uploadFile={uploadStudioImage} />
         </FieldStateContext.Provider>
         {WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
@@ -1033,12 +1034,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { setBlogPost(false); }, [template.id]);
   // Checkout: its form (null), or the page a shopper sees after paying, by how the order stands.
   const [after, setAfter] = useState<AfterPaying | null>(null);
-  useEffect(() => { if (template.id !== "cartPage") setAfter(null); }, [template.id]);
+  // Before paying: the form as usual (null), or with something wrong, such as a card that did not go through or an empty bag.
+  const [trouble, setTrouble] = useState<string | null>(null);
+  useEffect(() => { if (template.id !== "cartPage") { setAfter(null); setTrouble(null); } }, [template.id]);
   const previewUrl = useMemo(() => {
     const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
     const withQ = (p: string) => `${base}${p}${p.includes("?") ? "&" : "?"}preview=true`;
-    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost, after }));
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost, after]);
+    return withQ(previewPath(template, { productSlug, collectionSlug, sharedPageSlug, pages, blogPost, after, trouble }));
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, blogPost, after, trouble]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
   // Another page opens inside the shop that is already loaded, as a link in it would. Only a shop that hasn't loaded yet,
   // that hit an error, or that was used as a shopper (a search, an open bag, a filled-in form) is loaded again from the start (a new `load`).
@@ -1585,7 +1588,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // Only a real page change resets the selection: the preview also reports its route when it
         // finishes loading, which can arrive after the owner has already selected something.
         if (route && !asked && templates.some(t => t.id === route.templateId) && route.templateId !== templateIdRef.current) { setTemplateId(route.templateId); setShowGlobal(false); setSelectedId(null); setBlockId(null); }
-        if (route?.templateId === "cartPage" && !asked) setAfter(("after" in route && route.after) || null);
+        if (route?.templateId === "cartPage" && !asked) { setAfter(("after" in route && route.after) || null); setTrouble(("trouble" in route && route.trouble) || null); }
         setOnBagPage(Boolean(route && "bag" in route));
         if (route?.product) setProductSlug(route.product);
         if (route?.collection) setCollectionSlug(route.collection);
@@ -2683,14 +2686,25 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       // The word asked for says which page; opening the list alone shows its first word's, unless they are on every one.
       const asked = fieldFocus && words.includes(fieldFocus.key) ? fieldFocus.key : undefined;
       if (words.length) openPaid(asked ? afterPayingAs(asked) : words.every(afterPayingAs) ? afterPayingAs(words[0]) : undefined);
-      else if (template.id === "cartPage" && !selectedElement) setAfter(null);
-    } else if (styleFocus) {
-      const key = styleFocus.id.replace(/^regions?[.:-]/, "");
-      if (showsAfterPaying(key)) openPaid(afterPayingAs(key));
-    }
+      else {
+        // Words said when something is wrong turn the form to it; any other list turns back to the form as usual.
+        // A list with only one or two of them (the order summary, gift cards) stays on the form unless one is asked for.
+        const listed = group.fields.map(f => f.key).filter(key => topicOfWord(group, key) === wordsShown);
+        const asked = listed.find(key => key === fieldFocus?.key), wrong = listed.filter(troubleOf);
+        const as = asked ? troubleOf(asked) : wrong.length > listed.length / 2 ? troubleOf(wrong[0]) : undefined;
+        if (as) openTrouble(as);
+        else if (template.id === "cartPage" && !selectedElement) { setAfter(null); setTrouble(null); }
+      }
+    } else if (styleFocus) turnCheckout(styleFocus.id.replace(/^regions?[.:-]/, ""));
   }, [wordsShown, styleFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Turns to a page after paying: the one named, or the one already shown when what was opened is on all of them. */
-  const openPaid = (as?: AfterPaying) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setAfter(now => as || now || "paid"); };
+  const openPaid = (as?: AfterPaying) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setTrouble(null); setAfter(now => as || now || "paid"); };
+  const openTrouble = (as: string) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setAfter(null); setTrouble(as); };
+  /** Turns checkout to the page a word, setting or part is on, when it is not on the form as usual. */
+  const turnCheckout = (key: string) => {
+    const wrong = troubleOf(key);
+    if (showsAfterPaying(key)) openPaid(afterPayingAs(key)); else if (wrong) openTrouble(wrong);
+  };
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
   const goPlace = (go: string, title: string, page?: string) => {
     const [kind, rest = ""] = go.split(":");
@@ -2707,6 +2721,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const act = () => {
       if (kind === "bag") openBag();
       else if (kind === "paid") { openPaid((rest || "paid") as AfterPaying); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
+      else if (kind === "trouble") { openTrouble(rest); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
       else if (kind === "header") { setLeftTab("sections"); openHeader(rest as HeaderView, true); }
       else if (kind === "footer") { setLeftTab("sections"); openFooter(rest as FooterView, true); }
       else openTarget(go, title);
@@ -2722,7 +2737,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "place") { goPlace(t.go, entry.title, t.page); return; }
-    if (t.type === "style" && t.key && showsAfterPaying(t.key.replace(/^regions\./, ""))) openPaid(afterPayingAs(t.key.replace(/^regions\./, "")));
+    if (t.type === "style" && t.key) turnCheckout(t.key.replace(/^regions\./, ""));
     if (t.type === "element") {
       const item = structure && [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay, ...structure.page]
         .flatMap(function all(i: StructureItem): StructureItem[] { return [i, ...i.children.flatMap(all)]; }).find(i => i.key === t.key);
@@ -2856,9 +2871,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const scopePill = <ScopePill scope={styleScope} pageLabel={template.label} pageOnly={parseAltSurface(template.id)?.base !== "collectionPage"} onScope={setStyleScope} />;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region" onFocusCapture={e => {
-          // Stepping into a word that only one page after paying has turns the page to it.
-          const key = (e.target as Element).closest?.("[data-copy-key]")?.getAttribute("data-copy-key"), as = key && afterPayingAs(key);
-          if (as) openPaid(as);
+          // Stepping into a word that only one of checkout's pages has turns the page to it.
+          const key = (e.target as Element).closest?.("[data-copy-key]")?.getAttribute("data-copy-key");
+          if (key && (afterPayingAs(key) || troubleOf(key))) turnCheckout(key);
         }}>
           <div className="studio-panel-context" data-workspace={leftTab} hidden={(lookOpen || insideCategory) && !brandKit && !makeIt}>
             {leftTab === "sections" ? <>
@@ -2939,7 +2954,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }} />
             )}
             {leftTab === "sections" && !blockPicker && !showGlobal && template.id === "cartPage" && (
-              <StudioCheckoutSide after={after} onChange={setAfter} />
+              <StudioCheckoutSide after={after} trouble={trouble} onChange={(nextAfter, nextTrouble) => { setAfter(nextAfter); setTrouble(nextTrouble); }} />
             )}
             {leftTab === "sections" && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some(showsPageWords) && (
               <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">

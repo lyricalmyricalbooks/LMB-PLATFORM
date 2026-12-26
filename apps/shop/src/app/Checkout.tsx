@@ -96,6 +96,7 @@ import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./featur
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart, PREVIEW_ORDER_ID, afterPayingFrom, previewLanding, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
+import { FIELDS_LINE, checkoutTrouble, troubleFrom } from "./features/site/previewCheckoutTrouble";
 import { shopDayKey } from "./lib/shopDay";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -567,9 +568,10 @@ export function Checkout() {
   // A bag saved days ago may hold old prices or books that sold out: bring it in line with
   // the catalog the server will charge from, and say what changed.
   useEffect(() => {
-    if (catalogState !== "ready" || !cart.length) return;
+    // The designer's sample line is already made from the catalog, and is never a bag to correct.
+    if (catalogState !== "ready" || !cart.length || previewSample.length) return;
     const changes: CartChange[] = [];
-    const next = repriceCart(previewSample.length ? cart : shopperCart, books, changes);
+    const next = repriceCart(shopperCart, books, changes);
     if (!next.changed) return;
     setCart(next.cart);
     if (changes.length) {
@@ -1370,6 +1372,22 @@ export function Checkout() {
     () => (catalogState === "ready" && !tradeOn ? holdWarnings(cart, booksMap, holdLimitsFrom(settings)) : []),
     [cart, booksMap, settings?.stockHolds, catalogState, tradeOn],
   );
+  // The designer: checkout with something wrong, as the preview's address asks (previewCheckoutTrouble.ts). Shoppers never get it.
+  const [troubleState, setTroubleState] = useState(() => (inEditorPreview() ? troubleFrom(window.location.search) : null));
+  useEffect(() => {
+    if (!inEditorPreview()) return;
+    const turn = () => { setNotice(null); setTroubleState(troubleFrom(window.location.search)); };
+    window.addEventListener("popstate", turn);
+    return () => window.removeEventListener("popstate", turn);
+  }, []);
+  const trouble = checkoutTrouble(troubleState, c, { amount: formatPrice(cartTotal), title: cart[0]?.title || "" });
+  const bagShown = cart.length > 0;
+  useEffect(() => {
+    if (!troubleState || !bagShown) return;
+    const field = troubleState === FIELDS_LINE ? undefined : Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
+    const at = field ? document.getElementById(detailInputId(field)) : [noticeRef.current, ...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]")].find(el => el?.offsetParent);
+    at?.scrollIntoView({ block: "center" });
+  }, [troubleState, bagShown]);
   // A field's message goes away as soon as it is fixed.
   useEffect(() => {
     setFieldErrors(prev => {
@@ -2161,7 +2179,7 @@ export function Checkout() {
   }
 
   // ── Empty cart ──────────────────────────────────────────────────────────────
-  if (cart.length === 0) {
+  if (cart.length === 0 || trouble?.empty) {
     return (
       <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="h-screen fm-surface text-white flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
         <StorefrontThemeStyle design={checkoutDesign} />
@@ -2214,7 +2232,7 @@ export function Checkout() {
   const mark = (key: string) => checkoutMarker(checkoutDesign, sectionOrder.indexOf(key));
   const itemCount = c(cartCount === 1 ? "coItemCountOne" : "coItemCountMany", { count: cartCount });
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode);
+  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode) || Boolean(trouble?.code);
   const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false;
   // The next of their own cards not yet on this order, while there is something left to pay.
   const ownCard = finalTotal > 0 && giftCards.length < 5 && accountChoices((settings as any)?.accountChoices).giftCards
@@ -2232,7 +2250,7 @@ export function Checkout() {
       {/* Hidden in Studio, the box still appears for a code already in play (a shared discount link or an applied code), so the shopper can always see and remove it. */}
       {discountBoxOn && (
         <div {...regionProps("checkoutDiscount")}>
-          {!(checkoutDesign.alwaysShowDiscountBox || discountOpen || appliedDiscount || discountCode) ? (
+          {!(checkoutDesign.alwaysShowDiscountBox || discountOpen || appliedDiscount || discountCode || trouble?.code) ? (
             <button type="button" onClick={() => setDiscountOpen(true)} data-studio-target="copy:Checkout" data-studio-label="Discount code link" className="fm-co-link fm-co-mono">
               <Tag size={14} aria-hidden="true" /> {c("coHaveCode")}
             </button>
@@ -2261,7 +2279,7 @@ export function Checkout() {
               )}
             </div>
           )}
-          {discountError && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{discountError}</p>}
+          {(discountError || trouble?.code) && <p data-code-problem className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{discountError || trouble?.code}</p>}
           {codeWaits && !appliedDiscount && !discountError && <p role="status" className="mt-2 text-xs font-medium">{c("coDiscountWaits")}</p>}
           {appliedDiscount && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--success)" }}><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
         </div>
@@ -2389,7 +2407,7 @@ export function Checkout() {
               number={tradeNumber} setNumber={value => { setTradeNumber(value); rememberTradeNumber(value); }} />}
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
-              fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}
+              fieldErrors={trouble?.fields || fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}
               savedAddresses={accountHome?.addresses} onSavedAddress={sendToSaved}
               between={asked.length > 0 && <CheckoutQuestions c={c} marker={mark("questions")} questions={asked} answers={answers} setAnswer={setAnswer} problems={answerProblems} today={today}
                 locale={dateLocale(readingLanguage(checkoutDesign))} disabled={isCompleting} photoOf={ids => cart.find(item => ids.includes(item.id))?.photoUrl || ""} />} />
@@ -2436,7 +2454,7 @@ export function Checkout() {
 
             <CheckoutPaymentStep soldBy={soldByWords(checkoutDesign, "coSoldBy", sellerName(settings, shopName(checkoutDesign)))} c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
               payTabs={payTabs} hasStripe={hasStripe} hasPaypal={hasPaypal} isCompleting={isCompleting} selectedPaymentMethod={selectedPaymentMethod} setSelectedPaymentMethod={setSelectedPaymentMethod}
-              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={notice} noticeRef={noticeRef} catalogState={catalogState}
+              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={trouble?.holds || holdIssues} notice={trouble?.notice || notice} noticeRef={noticeRef} catalogState={catalogState}
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
               digitalConsentNeeded={digitalConsentNeeded} digitalConsent={digitalConsent} setDigitalConsent={setDigitalConsent} digitalConsentError={digitalConsentError}
               newsTickShown={newsTickShown} joinNews={joinNews} setJoinNews={setJoinNews}
