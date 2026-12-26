@@ -522,6 +522,28 @@ describe("review fixes", () => {
       expect(app.docs.newsletter["reader@example.com"]).toBeUndefined();
     });
 
+    test("signing up again after an unsubscribe brings the emails back; opening the old link again never undoes a later one", async () => {
+      const app = harness({ gmailFails: false });
+      const optOuts = () => Object.keys(app.docs["marketing-optout"] || {}).length;
+      await signup(app);
+      const html = mailTo(app, "reader@example.com")[0].html;
+      const confirm = linkOf(html, "newsletter_confirm"), unsub = linkOf(html, "unsubscribe");
+      const open = () => app.callFn("createStripeCheckoutSession", { action: "newsletterConfirm", email: confirm.e, token: confirm.t });
+      const leave = () => app.callFn("createStripeCheckoutSession", { action: "unsubscribe", email: unsub.e, token: unsub.t });
+      await open();
+      await leave();
+      expect(optOuts()).toBe(1);
+      app.docs.newsletter["reader@example.com"] = { email: "reader@example.com", status: "pending", requestedAt: new Date().toISOString() };
+      expect((await open()).code).toBe(200);
+      expect(optOuts()).toBe(0);
+      // Already confirmed: an opt-out recorded since stays.
+      app.docs["marketing-optout"] = { later: {} };
+      await open();
+      await leave();
+      expect((await open()).code).toBe(410);
+      expect(optOuts()).toBe(2);
+    });
+
     test("with the welcome offer on, confirming brings one code of their own, and opening the link again brings no second", async () => {
       const app = harness({ gmailFails: false, docs: { settings: {
         website: { location: { street: "12 Harbour Street", city: "Halifax", country: "Canada" } },
@@ -809,6 +831,26 @@ describe("notification fixes from the email review", () => {
     expect(app.docs.stockAlerts.a).toBeUndefined();
   });
 
+  test("a booking email waiting for a retry goes only while its booking still stands at that time", () => {
+    const start = "2026-12-01T15:00:00.000Z", now = Date.parse("2026-11-30T15:00:00Z");
+    const why = (booking, at = now) => outbox.staleBookingEmailReason(start, booking, at);
+    expect(why({ status: "confirmed", start })).toBe("");
+    expect(why({ status: "confirmed", start: "2026-11-24T15:00:00.000Z", course: { starts: ["2026-11-24T15:00:00.000Z", start] } })).toBe("");
+    expect(why({ status: "cancelled", start })).toMatch(/cancelled/);
+    expect(why({ status: "confirmed", start: "2026-12-02T15:00:00.000Z" })).toMatch(/moved/);
+    expect(why(null)).toMatch(/no longer exists/);
+    expect(why({ status: "confirmed", start }, Date.parse(start))).toMatch(/started/);
+  });
+
+  test("a queued booking confirmation is dropped once the booking is cancelled", async () => {
+    const start = new Date(Date.now() + 864e5).toISOString();
+    const entry = { to: ["reader@example.com"], subject: "Booked", html: "<p>x</p>", kind: "booking-reply", status: "pending", attempts: 1, nextAttemptAt: "2026-01-01T00:00:00.000Z", bookingId: "k1", bookingStart: start };
+    const app = harness({ gmailFails: false, docs: { bookings: { k1: { status: "cancelled", start }, k2: { status: "confirmed", start } }, emailOutbox: { a: entry, b: { ...entry, bookingId: "k2" } } } });
+    await app.exports.__runOutbox();
+    expect(app.delivered).toHaveLength(1);
+    expect(Object.keys(app.docs.emailOutbox || {})).toHaveLength(0);
+  });
+
   test("the inventory alert ignores a new edition and escapes titles", async () => {
     const before = { title: "Rock & <Roll>", trackInventory: true, stockLevel: 10, variants: [{ id: "v1", name: "Paper", stock: 10 }] };
     const after = { ...before, variants: [...before.variants, { id: "v2", name: "New <b>", stock: 0 }] };
@@ -830,26 +872,6 @@ describe("abandoned-cart reminders can't be used to spam strangers", () => {
     // Reminders need a postal address and an address with a checkout attempt.
     settings: { website: { payments: {}, location: { street: "1 Main St", city: "Toronto" } }, notifications: {} },
     orders: { o1: { customer: { email: "stranger@example.org" }, stripePaymentIntentId: "pi_1" } }, ...extra });
-
-  test("a booking email waiting for a retry goes only while its booking still stands at that time", () => {
-    const start = "2026-12-01T15:00:00.000Z", now = Date.parse("2026-11-30T15:00:00Z");
-    const why = (booking, at = now) => outbox.staleBookingEmailReason(start, booking, at);
-    expect(why({ status: "confirmed", start })).toBe("");
-    expect(why({ status: "confirmed", start: "2026-11-24T15:00:00.000Z", course: { starts: ["2026-11-24T15:00:00.000Z", start] } })).toBe("");
-    expect(why({ status: "cancelled", start })).toMatch(/cancelled/);
-    expect(why({ status: "confirmed", start: "2026-12-02T15:00:00.000Z" })).toMatch(/moved/);
-    expect(why(null)).toMatch(/no longer exists/);
-    expect(why({ status: "confirmed", start }, Date.parse(start))).toMatch(/started/);
-  });
-
-  test("a queued booking confirmation is dropped once the booking is cancelled", async () => {
-    const start = new Date(Date.now() + 864e5).toISOString();
-    const entry = { to: ["reader@example.com"], subject: "Booked", html: "<p>x</p>", kind: "booking-reply", status: "pending", attempts: 1, nextAttemptAt: "2026-01-01T00:00:00.000Z", bookingId: "k1", bookingStart: start };
-    const app = harness({ gmailFails: false, docs: { bookings: { k1: { status: "cancelled", start }, k2: { status: "confirmed", start } }, emailOutbox: { a: entry, b: { ...entry, bookingId: "k2" } } } });
-    await app.exports.__runOutbox();
-    expect(app.delivered).toHaveLength(1);
-    expect(Object.keys(app.docs.emailOutbox || {})).toHaveLength(0);
-  });
 
   test("only a plain first name from the visitor is used", () => {
     expect(throttle.reminderFirstName("Sam Smith")).toBe("Sam");
