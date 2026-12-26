@@ -182,3 +182,20 @@ describe("the AI crawler switch (Marketing › Search)", () => {
     expect(await broken.aiCrawlersAllowed({ id: "press-a" })).toBe(true);
   });
 });
+
+describe("the link page's words", () => {
+  const shop = { id: "press-a", record: { profile: { name: "Moth", timeZone: "America/Toronto" } } };
+  const db = () => ({ collection: () => ({ doc: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ photos: [{ url: "https://i.example/mug.jpg" }] }) }) }) }) }) }) });
+  const check = (linkPage, more = {}) => routeChecker({ db, now: () => Date.parse("2026-12-26T17:00:00Z"), log: { error() {} }, read: async () => ({ ...CATALOG, productIds: new Map([["mug", "m1"]]), links: linkPage === undefined ? null : { linkPage, name: "", ...more } }) });
+  const top = { id: "top-1", kind: "top", to: "/products/mug" };
+  it("name the shop, with the page's photo or the big card's product", async () => {
+    const own = check({ on: true, intro: "Slow pottery", photo: "https://i.example/face.jpg", cards: [top] }, { name: "Moth Studio" });
+    expect(await own(shop, "/links")).toEqual({ state: "live" });
+    expect(await own.words(shop, "/links")).toEqual({ title: "Moth Studio", description: "Slow pottery", image: "https://i.example/face.jpg", noindex: true });
+    expect(await check({ on: true, cards: [top] }).words(shop, "/links")).toEqual({ title: "Moth", image: "https://i.example/mug.jpg", noindex: true });
+    expect(await check({ on: true, cards: [{ ...top, until: "2026-12-25" }] }).words(shop, "/links")).toEqual({ title: "Moth", noindex: true });
+  });
+  it("never call a page that is off missing: its visitor goes to the shop", async () => {
+    expect(await check(undefined)(shop, "/links")).toEqual({ state: "unknown" });
+  });
+});

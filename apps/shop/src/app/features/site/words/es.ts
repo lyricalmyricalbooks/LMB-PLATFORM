@@ -1249,6 +1249,8 @@ export const WORDS: Record<string, string> = {
   bookTimeLinksBookNow: "Reservar una cita",
   linkPageProducts: "Novedades",
   linkPageOpen: "Abrir",
+  linkPageOpenUntil: "Abierto hasta las {time}",
+  linkPageOpensAt: "Cerrado, abre {time}",
   linkPageDirections: "Cómo llegar",
   linkPageSocial: "Síguenos",
   bookTimeChooseTime: "Elegir hora",

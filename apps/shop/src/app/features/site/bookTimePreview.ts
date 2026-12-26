@@ -3,7 +3,7 @@
 // switched on. Only a real Studio preview gets these (the address says preview=true AND Studio's snapshot is on the
 // window, like draft books in useSiteData); a shopper who types ?preview=true still talks to the server. Nothing is
 // saved and no email is sent.
-import { addDays, dayOf, weekdayOf, zonedTime } from "../../../shared/bookingTimes";
+import { addDays, dayOf, weekAhead, weekdayOf, zonedTime } from "../../../shared/bookingTimes";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { fitRun, lengthLabel, takesDeposit, upFrontMinor, withCode, type RunVisit, type BookingCode, type BookingInfo, type BookingPackView, type BookingServiceView, type BookingView, type VisitReview } from "./bookTimeRules";
 
@@ -151,7 +151,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   const today = dayOf(nowMs, zone);
   if (action === "bookingInfo") {
     const sent = previewBookings();
-    return { on: true, zone, currency, cancelHours: sent?.cancelHours ?? 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: sent?.hours ?? SAMPLE_HOURS, reviews: demo ? [] : sent?.reviews ?? SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
+    return { on: true, zone, currency, cancelHours: sent?.cancelHours ?? 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: sent?.hours ?? SAMPLE_HOURS, week: weekAhead({ hours: sent?.hours ?? SAMPLE_HOURS, daysOff: [] }, today), reviews: demo ? [] : sent?.reviews ?? SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
   }
   if (action === "bookingMemberBenefit") {
     return { ok: true, member: null };

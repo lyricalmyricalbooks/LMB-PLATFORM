@@ -116,9 +116,9 @@ export const newLinkCard = (kind: LinkCardKind, taken: Iterable<string> = [], mo
 };
 
 /** The page a shop starts with: its own products and services, ready to turn on. */
-export function starterLinkPage({ products, services, events, classes, signup }: { products?: boolean; services?: boolean; events?: boolean; classes?: boolean; signup?: boolean }): LinkPage {
-  const kinds: LinkCardKind[] = [...(services ? ["services" as const] : []), ...(classes ? ["classes" as const] : []), ...(events ? ["events" as const] : []), ...(products ? ["products" as const] : []), "gifts", "link", ...(signup ? ["signup" as const] : []), "social", ...(services ? ["hours" as const] : [])];
-  return { on: false, intro: "", photo: "", layout: "list", cards: kinds.map((kind) => newLinkCard(kind, [], kind === "link" ? { to: "/" } : {})) };
+export function starterLinkPage({ products, services, events, classes, signup, top = "", intro = "" }: { products?: boolean; services?: boolean; events?: boolean; classes?: boolean; signup?: boolean; /** The newest product with a photo, for the big card. */ top?: string; /** The shop's own line about itself. */ intro?: string }): LinkPage {
+  const kinds: LinkCardKind[] = [...(top ? ["top" as const] : []), ...(services ? ["services" as const] : []), ...(classes ? ["classes" as const] : []), ...(events ? ["events" as const] : []), ...(products ? ["products" as const] : []), "gifts", "link", ...(signup ? ["signup" as const] : []), "social", ...(services ? ["hours" as const] : [])];
+  return { on: false, intro: line(intro, LINK_WORDS.intro), photo: "", layout: "list", cards: kinds.map((kind) => newLinkCard(kind, [], kind === "link" ? { to: "/" } : kind === "top" ? { to: top } : {})) };
 }
 
 type OldLinks = { bio?: string; featuredServiceIds?: string[]; showShop?: boolean; showGiftCards?: boolean; showMemberships?: boolean; showHours?: boolean; customLinks?: { label: string; url: string }[] };
@@ -150,6 +150,17 @@ export function linkPageShown(settings: any, old: OldLinks | null | undefined): 
   }
   if (settings?.bookingsLive !== true) return null;
   return old === undefined ? "loading" : linkPageFrom(old);
+}
+
+/** Whether /links shows a page at all, before anything is asked of the server. */
+export const linkPageLive = (settings: any): boolean => linkPageShown(settings, undefined) !== null;
+
+/** The last day this page still reads the same, when a card's own days or a dated line end it ("" = nothing ends it). A copy
+ *  drawn ahead carries it (`data-links-until`), and the front door stops handing the copy out once that day is over. */
+export function linkPageUntil(cards: Pick<LinkCard, "from" | "until" | "off">[], today: string, dated: string[] = []): string {
+  const before = (at: string) => new Date(Date.parse(at) - 86400000).toISOString().slice(0, 10);
+  const ends = cards.filter((card) => !card.off).flatMap((card) => (cardDays(card, today) === "soon" ? [before(card.from)] : cardDays(card, today) === "now" && card.until ? [card.until] : []));
+  return [...ends, ...dated.filter((at) => at >= today)].sort()[0] || "";
 }
 
 // ── What it brought in (functions/linkPageStats.js counts, admin/linkPageResults.ts adds the orders) ─────────────────

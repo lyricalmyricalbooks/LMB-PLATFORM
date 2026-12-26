@@ -7,7 +7,8 @@ import { Link, Navigate, useLocation } from "react-router";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useSEO } from "../../lib/seo";
 import { useCurrency } from "../../CurrencyContext";
-import { cardDays, linkPageShown, linkedEventId, type LinkCard, type LinkPage as Page } from "../../../shared/linkPage";
+import { arrivedPrerendered, prerenderedHtml } from "../../lib/prerenderedPage";
+import { cardDays, linkPageShown, linkPageUntil, linkedEventId, type LinkCard, type LinkPage as Page } from "../../../shared/linkPage";
 import { bookingFrom } from "./bookEmbed";
 import { askBooking } from "./bookTimeAsk";
 import { isBookingPreview } from "./bookTimePreview";
@@ -24,7 +25,7 @@ import { cardClasses, cardEvents, cardProducts, cardServices, eventIsOn, giftCar
 import { featureOn } from "../../../shared/featureSwitches";
 import { LINK_PAGE_CSS } from "./linkPageStyle";
 import { photoSrcSet } from "./photoSources";
-import { directionsUrl, hoursRows } from "./serviceSections";
+import { directionsUrl, hoursLines, hoursRows, openNow } from "./serviceSections";
 import { shopSocialLinks } from "./socialAccounts";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { designNumber } from "./designNumber";
@@ -37,6 +38,8 @@ type Slot = { day: string; start: string };
 type Dates = { events: EventsInfo | null | undefined; weeks: TimetableInfo[] | null | undefined };
 /** Another website, an email or a phone number the owner gave no words for: "example.com". */
 const ownName = (to: string) => (to.startsWith("/") ? "" : to.replace(/^(https:\/\/(www\.)?|mailto:|tel:)/, "").replace(/[/?#].*$/, ""));
+/** The page as it arrived drawn is kept up at most this long while the shop answers. */
+const HOLD_MS = 5000;
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
 /** A link that stays in the shop, or one that opens another website (in a new tab) or an app. */
@@ -108,13 +111,27 @@ export default function LinkPage() {
 
   useEffect(() => { if (on && !preview) countLinkVisit(); }, [on, preview]);
 
+  // Everything the cards asked for is in, so the page won't move any more: a drawn copy is taken now (scripts/prerenderSections.mjs).
+  const settled = !loading && page !== "loading" && (!asks || info !== undefined) && (!asksEvents || events !== undefined) && (!asksClasses || weeks !== undefined);
+  // Arrived as finished HTML: keep it up until then, so no card leaves and comes back under somebody's finger.
+  const [drawn] = useState(() => (arrivedPrerendered() ? prerenderedHtml() : null));
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setWaited(true), HOLD_MS); return () => window.clearTimeout(t); }, []);
+  if (drawn && !preview && !settled && !waited) return <div style={{ display: "contents" }} onClickCapture={countTap} dangerouslySetInnerHTML={{ __html: drawn }} />;
   // Nothing is known about the shop yet: wait, rather than send somebody away from a page that is on.
   if (loading || page === "loading" || (!shown && preview)) return <div data-fm-store className="fm-lp fm-page" aria-busy="true"><StorefrontThemeStyle design={settings?.design} /><style>{LINK_PAGE_CSS}</style></div>;
   if (!shown) return <Navigate to="/" replace />;
-  return <Drawn page={shown} settings={settings} books={books || []} info={info || null} dates={{ events: asksEvents ? sent?.previewEvents || events : null, weeks: asksClasses ? sent?.previewWeeks || weeks : null }} next={next} cameFrom={cameFrom} preview={preview} />;
+  const answered = settled && !(asks && !info) && !(asksEvents && !events) && !(asksClasses && !weeks);
+  return <Drawn answered={answered} all={page && page.cards || []} page={shown} settings={settings} books={books || []} info={info || null} dates={{ events: asksEvents ? sent?.previewEvents || events : null, weeks: asksClasses ? sent?.previewWeeks || weeks : null }} next={next} cameFrom={cameFrom} preview={preview} />;
 }
 
-function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: { page: Page; settings: any; books: any[]; info: BookingInfo | null; dates: Dates; next: Record<string, Slot>; cameFrom: string; preview: boolean }) {
+/** Which card was tapped, counted for the owner (lib/linkPageTap.ts). */
+function countTap(e: { target: EventTarget }) {
+  const link = (e.target as Element).closest?.("a"), id = link && link.closest("[data-cards]")?.getAttribute("data-cards");
+  if (id) countLinkTap(id);
+}
+
+function Drawn({ answered, all, page, settings, books, info, dates, next, cameFrom, preview }: { answered: boolean; /** Every card, those whose days are still to come among them. */ all: LinkCard[]; page: Page; settings: any; books: any[]; info: BookingInfo | null; dates: Dates; next: Record<string, Slot>; cameFrom: string; preview: boolean }) {
   const design = settings.design;
   const c: Copy = (key, vars) => getCopy(design, key, vars);
   const { formatPrice } = useCurrency();
@@ -130,7 +147,9 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
   const productsOf = (card: LinkCard) => cardProducts(card, books, lowAt, above);
   // The Big photo layout without a photo of its own borrows one the big card isn't already showing.
   const cover = page.photo || (page.layout !== "photo" ? "" : photoUrl(cards.flatMap((card) => (card.kind === "products" ? productsOf(card).map((p) => p.photo).reverse() : card === top ? [] : [card.photo])).concat(top?.photo).find(Boolean), 960));
-  useSEO({ title: name, exactTitle: true, description: page.intro || undefined, noindex: true, ...(cover ? { image: cover } : {}) });
+  // Sent in a message, the page shows its own photo, else what its big card shows.
+  const shared = cover || photoUrl(top?.photo || (top && linkedProduct(top.to, books) ? productNow(linkedProduct(top.to, books)).photo : null), 960);
+  useSEO({ title: name, exactTitle: true, description: page.intro || undefined, noindex: true, ...(shared ? { image: shared } : {}) });
 
   const dayText = (iso: string, zone?: string) => new Date(iso).toLocaleDateString(bookingLocale(), { timeZone: zone || shopTimeZone(), weekday: "short", day: "numeric", month: "short" });
   /** "7:00 pm, From $15, 4 left": every ticket of an event in one line. */
@@ -256,6 +275,7 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
       return !!links.length && <ul key={card.id} className="fm-lp-social" aria-label={c("linkPageSocial")}>{links.map((l) => <li key={l.key}><a href={l.url} target="_blank" rel="noopener noreferrer me" aria-label={l.name}><svg width={24} height={24} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={l.path} /></svg></a></li>)}</ul>;
     }
     if (card.kind === "hours") {
+      const now = !card.note && info?.on ? openNow(info.week, info.zone || shopTimeZone(), nowMs, bookingLocale()) : null;
       const rows = !card.note && info?.on ? hoursRows(info.hours, info.today, bookingLocale()) : [];
       const open = rows.some((r) => r.windows.length) ? rows : [];
       const places = card.address ? [{ id: "own", name: "", address: card.address }] : info?.on ? (info.locations || []).filter((l) => l.address) : [];
@@ -263,7 +283,9 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
         <section key={card.id} className="fm-lp-card fm-lp-text">
           <h2>{card.title || c("bookTimeLinksHoursHeading")}</h2>
           {card.note && <p>{card.note}</p>}
-          {!!open.length && <dl className="fm-lp-hours">{open.map((r) => [<dt key={`${r.weekday}d`} data-today={r.today || undefined}>{r.day}</dt>, <dd key={`${r.weekday}h`} data-today={r.today || undefined}>{r.windows.join(", ") || c("bookTimeHoursClosed")}</dd>])}</dl>}
+          {/* True only this minute, so a copy drawn ahead leaves it out (scripts/prerenderHtml.mjs). */}
+          {now && !!open.length && <p data-fm-live className="fm-lp-now">{c(now.open ? "linkPageOpenUntil" : "linkPageOpensAt", { time: now.at })}</p>}
+          {!!open.length && <dl className="fm-lp-hours">{hoursLines(open, c("bookTimeEveryDay")).map((r) => [<dt key={`${r.days}d`}>{r.days}</dt>, <dd key={`${r.days}h`}>{r.windows.join(", ") || c("bookTimeHoursClosed")}</dd>])}</dl>}
           {places.map((l) => <div key={l.id}>{l.name && places.length > 1 && <b>{l.name}</b>}<p>{l.address}</p><a href={directionsUrl(l.address || "")} target="_blank" rel="noopener noreferrer">{c("linkPageDirections")}</a></div>)}
         </section>
       );
@@ -285,13 +307,18 @@ function Drawn({ page, settings, books, info, dates, next, cameFrom, preview }: 
     blocks.push(<div key={key} className="fm-lp-tiles">{run}</div>);
   }
   const waiting = (info === null && cards.some((card) => card.kind === "services") && settings.bookingsLive === true) || dates.events === undefined || dates.weeks === undefined;
+  // Dated lines end with their first day, so a copy drawn ahead is never handed out after it (functions/frontDoor.js).
+  const ends = [
+    ...cards.flatMap((card) => (card.kind === "events" ? cardEvents(card, dates.events?.events || [], nowMs, aboveEvent) : (dates.events?.events || []).filter((e) => e.id === linkedEventId(card.to)))).map((e) => e.start),
+    ...cards.flatMap((card) => (card.kind === "classes" ? cardClasses(card, dates.weeks || [], dates.weeks?.[0]?.zone || shopTimeZone(), nowMs) : [])).map((k) => k.start),
+  ].map((at) => dayOf(Date.parse(at), shopTimeZone()));
+  const until = linkPageUntil(all, dayOf(nowMs, shopTimeZone()), ends);
   const logo = !page.photo && design?.logoUrl;
   return (
-    <div data-fm-store data-studio-target="copy:Link page|style:colors" data-studio-label="Link page" className="fm-lp fm-page font-sans" data-layout={page.layout}
+    <div data-fm-store data-studio-target="copy:Link page|style:colors" data-studio-label="Link page" className="fm-lp fm-page font-sans" data-layout={page.layout} data-links={answered ? "ready" : undefined} data-links-until={until || undefined}
       // The picture of the page in the admin scrolls, but nothing in it leads anywhere.
       onClickCapture={preview ? (e) => { if ((e.target as Element).closest?.("a")) { e.preventDefault(); e.stopPropagation(); } }
-        // Which card was tapped, counted for the owner (lib/linkPageTap.ts).
-        : (e) => { const id = (e.target as Element).closest?.("a") && (e.target as Element).closest("[data-cards]")?.getAttribute("data-cards"); if (id) countLinkTap(id); }}>
+        : countTap}>
       <StorefrontThemeStyle design={design} />
       <style>{LINK_PAGE_CSS}</style>
       {page.layout === "photo" && cover && <img src={cover} alt="" className="fm-lp-cover" />}

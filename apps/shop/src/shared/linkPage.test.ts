@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest";
-import { MAX_LINK_CARDS, cardDays, cleanLinkPage, linkAddressFor, linkCardTo, linkPageFrom, linkPageShown, linkedEventId, putOnTop, readLinkInput, starterLinkPage } from "./linkPage";
+import { MAX_LINK_CARDS, cardDays, cleanLinkPage, linkAddressFor, linkCardTo, linkPageFrom, linkPageLive, linkPageShown, linkPageUntil, linkedEventId, putOnTop, readLinkInput, starterLinkPage } from "./linkPage";
 
 it("keeps only addresses that are safe to send a shopper to", () => {
   expect(linkCardTo("/products/mug?size=l")).toBe("/products/mug?size=l");
@@ -86,4 +86,19 @@ describe("sharing it", () => {
     const full = cleanLinkPage({ on: true, cards: Array.from({ length: MAX_LINK_CARDS }, (_, i) => ({ id: `t-${i}`, kind: "text", title: "x" })) });
     expect(putOnTop(full, "/products/mug")).toBeNull();
   });
+});
+
+test("a drawn copy is right until the first card or date that ends, on or off the page yet", () => {
+  const card = (more: object) => ({ from: "", until: "", off: false, ...more });
+  expect(linkPageUntil([card({})], "2026-12-26")).toBe("");
+  expect(linkPageUntil([card({ until: "2026-12-30" }), card({ from: "2026-12-29" })], "2026-12-26")).toBe("2026-12-28");
+  expect(linkPageUntil([card({ until: "2026-12-27", off: true }), card({ until: "2026-12-20" })], "2026-12-26", ["2026-12-31", "2026-12-25"])).toBe("2026-12-31");
+});
+test("a shop has a page before anything is asked: the owner's while it is on, the older bookings one until they save", () => {
+  expect([{}, { bookingsLive: true }, { linkPage: { on: true, cards: [] } }, { bookingsLive: true, linkPage: { on: false } }].map(linkPageLive)).toEqual([false, true, true, false]);
+});
+test("a new page starts with the newest pictured product on top and the shop's own line", () => {
+  const page = starterLinkPage({ products: true, top: "/products/mug", intro: "Small-batch\npottery" });
+  expect(page.cards[0]).toMatchObject({ kind: "top", to: "/products/mug" });
+  expect(page.intro).toBe("Small-batch pottery");
 });

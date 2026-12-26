@@ -9,6 +9,7 @@ import { combinedAdmin } from "../combined";
 import { jumpWhenShown } from "../settingsLayout";
 import { SETUP_LEAVE_EVENT } from "./setupLeave";
 import { leadSideOf, shopKindOf } from "../servicesSetup";
+import { featureOn } from "../../../shared/featureSwitches";
 import { publicAddress } from "./publicAddress";
 import "./setupGuide.css";
 
@@ -125,7 +126,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, inWindow = false }:
         </button>
         {isOpen && (
           <div id={panel} className="rp-sg-task-body">
-            <p>{s.why}</p>
+            <p>{s.why}{s.id === "tell" && onOpen && featureOn(facts.settings, "linkpage") && <> <button type="button" className="rp-sg-inline" onClick={() => onOpen("linkPage")}>Make one page for your bio</button></>}</p>
             <div className="rp-sg-actions">{actions(s)}</div>
           </div>
         )}

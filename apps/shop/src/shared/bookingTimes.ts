@@ -447,6 +447,11 @@ export function hoursOnDay(settings: Pick<BookingSettings, "hours" | "specialHou
   return specialOn(settings.specialHours, day)?.hours ?? settings.hours[weekdayOf(day)] ?? [];
 }
 
+/** The next seven days as the shop will really be open: holiday hours and days off counted, today first. */
+export function weekAhead(settings: Pick<BookingSettings, "hours" | "specialHours" | "daysOff">, today: string): { day: string; hours: HoursWindow[] }[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, hours: (settings.daysOff || []).includes(day) ? [] : hoursOnDay(settings, day) }));
+}
+
 /**
  * One person's working hours on one day: their own holiday hours first, then their own weekly hours, else the shop's
  * (holiday hours included). Days off are the caller's to apply.

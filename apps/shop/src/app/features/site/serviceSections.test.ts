@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookWithHref, clockText, directionsUrl, hoursRows, menuServices, personWords, servicesFor, teamRows } from "./serviceSections";
+import { bookWithHref, clockText, directionsUrl, hoursLines, hoursRows, openNow, menuServices, personWords, servicesFor, teamRows } from "./serviceSections";
 import type { BookingInfo, BookingServiceView } from "./bookTimeRules";
 
 const svc = (id: string, name: string): BookingServiceView => ({ id, name, description: "", minutes: 60, priceMinor: 5000, payment: "card", location: "" } as BookingServiceView);
@@ -65,5 +65,22 @@ describe("anyone available (plan 4, 2.4)", () => {
     const info = { on: true, services, staff: [{ id: "ana", name: "Ana", serviceIds: ["a"] }] } as BookingInfo;
     expect(servicesFor(info, "ana").map((s) => s.id)).toEqual(["a"]);
     expect(servicesFor({ ...info, staffPick: false }, "ana").map((s) => s.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("hours in a few lines", () => {
+  const nine = [{ start: "09:00", end: "17:00" }], ten = [{ start: "10:00", end: "16:00" }];
+  it("puts days in a row with the same hours on one line", () => {
+    expect(hoursLines(hoursRows([[], nine, nine, nine, nine, nine, ten], "", "en-CA"), "Every day").map((r) => r.days)).toEqual(["Monday – Friday", "Saturday", "Sunday"]);
+    expect(hoursLines(hoursRows(Array(7).fill(nine), "", "en-CA"), "Every day").map((r) => r.days)).toEqual(["Every day"]);
+  });
+  it("says until when, or when it opens, on the shop's clock with holidays counted", () => {
+    const week = [{ day: "2026-12-24", hours: nine }, { day: "2026-12-25", hours: [] }, { day: "2026-12-26", hours: ten }], zone = "America/Los_Angeles";
+    const at = (iso: string) => openNow(week, zone, Date.parse(iso), "en-GB");
+    expect(at("2026-12-24T18:00:00Z")).toEqual({ open: true, at: "17:00" });
+    expect(at("2026-12-24T16:00:00Z")).toEqual({ open: false, at: "9:00" });
+    expect(at("2026-12-25T18:00:00Z")).toEqual({ open: false, at: "Sat 10:00" });
+    expect(at("2026-12-28T18:00:00Z")).toBeNull();
+    expect(openNow(undefined, zone, 0)).toBeNull();
   });
 });

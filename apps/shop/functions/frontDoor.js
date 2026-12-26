@@ -24,7 +24,8 @@ const { usageLine } = require("./usageLog");
 const { isShopId } = require("./shopScope");
 const { withAiCrawlersBlocked } = require("./shared/aiCrawlers");
 const { isVisit } = require("./campaignVisits");
-const { isSectionPage, plainSectionQuery } = require("./shared/sectionPages");
+const { LINK_PAGE, isSectionPage, plainSectionQuery } = require("./shared/sectionPages");
+const { shopCalendarDay, shopTimeZoneOf } = require("./shared/shopTimeZone");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
@@ -49,6 +50,11 @@ const FILE_CACHE_MAX_BYTES = 16 * 1024 * 1024;
 const FILE_CACHE_MAX_ENTRIES = 2000;
 const PUBLIC_PAGE_CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
 const PUBLIC_FILE_CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
+/** A drawn link page whose cards or dates have ended (shared/linkPage.ts linkPageUntil): shown as the live page instead. */
+function linksOver(html, today) {
+  const until = /\sdata-links-until="(\d{4}-\d{2}-\d{2})"/.exec(String(html ?? ""))?.[1];
+  return !!until && today > until;
+}
 /** The app's own script a page loads ("index-abc123.js"), or null when it names none. */
 const appScript = (html) => /<script[^>]+src="[^"]*\/assets\/(index-[\w-]+\.js)"/.exec(String(html ?? ""))?.[1] ?? null;
 
@@ -428,7 +434,8 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
     const section = isSectionPage(pathname.replace(/^\/|\/+$/g, ""));
     const ownPage = section && (ownerView || !plainSectionQuery(query));
     const entry = snapshot && !ownPage ? await siteFileEntry(shop.id, snapshot) : null;
-    const ready = entry?.body ? await readyPage(entry) : null;
+    const over = snapshot === `${LINK_PAGE}.html` && !!entry?.body && linksOver(entry.body, shopCalendarDay(now(), shopTimeZoneOf(profile?.timeZone)));
+    const ready = entry?.body && !over ? await readyPage(entry) : null;
     if (ready) return send(200, TYPES[".html"], ready.body, ownerView ? "no-cache" : PUBLIC_PAGE_CACHE, ready);
     // Not drawn yet: a product added since the last publish run (blank page, 200), or one that isn't there (404).
     const check = snapshot && snapshot !== "index.html" && routeCheck && !ownerView ? await routeCheck(shop, pathname) : { state: "unknown" };

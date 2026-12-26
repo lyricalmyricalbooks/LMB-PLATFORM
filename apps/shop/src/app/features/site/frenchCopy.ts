@@ -1829,6 +1829,8 @@ export const FRENCH_COPY: Record<string, string> = {
   bookTimeLinksBookNow: "Réserver un créneau",
   linkPageProducts: "Nouveautés",
   linkPageOpen: "Ouvrir",
+  linkPageOpenUntil: "Ouvert jusqu'à {time}",
+  linkPageOpensAt: "Fermé, ouvre {time}",
   linkPageDirections: "Itinéraire",
   linkPageSocial: "Suivez-nous",
   bookTimeChooseTime: "Choisir un horaire",

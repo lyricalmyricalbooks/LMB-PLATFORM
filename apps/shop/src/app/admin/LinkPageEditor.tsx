@@ -17,7 +17,7 @@ import { askEvents } from "../features/site/eventsAsk";
 import type { EventsInfo } from "../features/site/eventsRules";
 import { cardClasses, cardEvents, eventIsOn, linkedProduct, photoUrl, productNow } from "../features/site/linkPageCards";
 import { addDays, dayOf } from "../../shared/bookingTimes";
-import { getCopy } from "../features/site/storeCopy";
+import { DEFAULT_COPY, getCopy } from "../features/site/storeCopy";
 import { featureOn } from "../../shared/featureSwitches";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { adminApi } from "./api";
@@ -54,6 +54,17 @@ const twoWeeks = async (): Promise<TimetableInfo[] | null> => {
   const second = first.lastDay && after <= first.lastDay ? await askTimetable(after).catch(() => null) : null;
   return second ? [first, second] : [first];
 };
+/** The newest product people can buy that has a photo, as the address its card opens; "" when there is none. */
+const firstPictured = (books: any[]): string => {
+  const at = (b: any) => Number(b.createdAt?.toMillis?.() ?? Date.parse(b.createdAt)) || 0;
+  const one = [...books].sort((a, b) => at(b) - at(a)).find((b) => { const now = isLiveBook(b) && !isGiftCardProduct(b) && productNow(b); return now && now.photo && !now.soldOut && !now.soon && now; });
+  return one ? productNow(one).href : "";
+};
+/** The shop's own sentence about itself (Text & labels), never the one every new shop starts with. */
+const ownLine = (design: any): string => {
+  const said = design?.copy?.siteDefaultDescription;
+  return typeof said === "string" && said.trim() && said !== DEFAULT_COPY.siteDefaultDescription ? getCopy(design, "siteDefaultDescription") : "";
+};
 const linkAddress = () => `${shopProfile.siteUrl}/links`;
 
 export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; onSaved: (page: LinkPage) => void; onOpen: (page: "social" | "giftCards") => void }) {
@@ -82,7 +93,9 @@ export function LinkPageEditor({ settings, onSaved, onOpen }: { settings: any; o
       const services = (setup?.services || []).filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }));
       const mine = !!settings?.linkPage && Array.isArray(settings.linkPage.cards);
       // Never saved here: a shop whose older bookings page is showing carries on from it; anyone else gets a page filled in and off.
-      const saved = mine ? cleanLinkPage(settings.linkPage) : settings?.bookingsLive === true ? linkPageFrom(setup?.settings.links) : starterLinkPage({ products: own.some((b) => isLiveBook(b)), services: services.length > 0, events: ways.includes("events"), classes: ways.includes("classes"), signup: featureOn(settings, "newsletter") });
+      const saved = mine ? cleanLinkPage(settings.linkPage) : settings?.bookingsLive === true ? linkPageFrom(setup?.settings.links) : starterLinkPage({ products: own.some((b) => isLiveBook(b)), services: services.length > 0, events: ways.includes("events"), classes: ways.includes("classes"), signup: featureOn(settings, "newsletter"),
+          // The newest product with a photo goes on top, and the shop's own line from Text & labels under its name: a page that looks like the shop before anything is typed.
+          top: firstPictured(own), intro: ownLine(settings?.design) });
       setShop({ books: own, pages, collections, services, events, weeks, saved, mine });
       const before = last.current;
       last.current = JSON.stringify(saved);

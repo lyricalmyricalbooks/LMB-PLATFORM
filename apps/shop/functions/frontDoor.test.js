@@ -338,6 +338,13 @@ describe("pages with one address each (/book, /events…)", () => {
     expect((await ask("press-a.example", "/book")).body).toBe("<html>A booking page</html>");
     expect((await ask("press-a.example", "/book", "GET", { url: "/book?utm_source=ig" })).body).toBe("<html>A booking page</html>");
   });
+  it("hand out the link page's copy until its first card or date is over", async () => {
+    const page = (day) => ({ ...FILES, "shops/press-a/site/links.html": `<html><div data-links-until="${day}">A links</div></html>` });
+    for (const [day, drawn] of [["2999-01-01", true], ["2001-01-01", false]]) {
+      const { ask } = door({ files: page(day), shell: SHELL });
+      expect((await ask("press-a.example", "/links", "GET", { url: "/links?from=instagram" })).body.includes("A links"), day).toBe(drawn);
+    }
+  });
   it("show a visitor's own booking or event live, and never keep it", async () => {
     const { ask } = door({ files, shell: SHELL });
     const mine = await ask("press-a.example", "/book", "GET", { url: "/book?booking=abc&key=k" });

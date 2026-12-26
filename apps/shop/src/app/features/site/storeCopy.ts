@@ -724,6 +724,8 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "bookTimeLinksQuickGifts", label: "Gift cards link", default: "Gift cards" },
       { key: "bookTimeLinksQuickMemberships", label: "Memberships link", default: "Memberships" },
       { key: "bookTimeLinksHoursHeading", label: "Heading above hours and place", default: "Hours & location" },
+      { key: "linkPageOpenUntil", label: "Hours: open now", default: "Open until {time}", hint: "Use {time} for the closing time." },
+      { key: "linkPageOpensAt", label: "Hours: closed now", default: "Closed now, opens {time}", hint: "Use {time} for the day and time." },
       { key: "linkPageDirections", label: "Directions link", default: "Get directions" },
       { key: "linkPageSocial", label: "Social accounts (read aloud)", default: "Follow us" },
     ],

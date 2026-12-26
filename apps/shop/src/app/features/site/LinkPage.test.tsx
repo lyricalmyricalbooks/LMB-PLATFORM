@@ -136,3 +136,12 @@ test("counts a visit, and a tap on a card but not on its words", async () => {
   await act(async () => { to.click(); [...host.querySelectorAll<HTMLElement>("[data-cards]")][1].querySelector<HTMLElement>("p, h2, h3")!.click(); });
   expect(counted.taps).toEqual([link.id]);
 });
+
+test("says when a drawn copy may be taken, and until which day it holds", async () => {
+  const host = await show(withCards(newLinkCard("products"), { ...newLinkCard("text"), title: "Boxing week", until: "2999-12-31" }), [mug]);
+  expect(host.querySelector('[data-links="ready"][data-links-until="2999-12-31"] main h1')).toBeTruthy();
+  site.events = null;
+  const half = await show({ eventsLive: true, ...withCards(newLinkCard("events"), newLinkCard("link", [], { to: "/" })) });
+  expect(half.querySelector("main h1")).toBeTruthy();
+  expect(half.querySelector("[data-links]")).toBeNull();
+});

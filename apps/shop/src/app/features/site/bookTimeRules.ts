@@ -69,6 +69,8 @@ export type BookingLocationView = { id: string; name: string; address: string; p
 export type BookingInfo = { on: boolean; /** Some kinds take nobody new just now: a signed-in member asks again for the ones their plan includes. */ someClosed?: boolean; zone?: string; currency?: string; cancelHours?: number; maxDaysAhead?: number; today?: string; services?: BookingServiceView[]; locations?: BookingLocationView[]; links?: BookingLinksConfig;
   /** The shop's opening hours, Sunday first ("09:00" to "17:00" windows; none = closed). */
   hours?: Array<Array<{ start: string; end: string }>>;
+  /** The next seven days as the shop is really open (holidays and days off counted), today first. */
+  week?: Array<{ day: string; hours: Array<{ start: string; end: string }> }>;
   /** Approved reviews of visits, newest first, for the Client reviews section (empty while the shop doesn't take them). */
   reviews?: VisitReview[];
   /** The shop has a discount code that works on bookings, so the form offers a code box. */
