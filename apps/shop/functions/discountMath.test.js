@@ -6,6 +6,18 @@ const dm = require("./shared/discountMath");
 const items = [{ id: "a", price: 20, quantity: 2 }, { id: "b", price: 10, quantity: 1 }];
 const books = { a: { categories: ["poetry"] }, b: { categories: ["essays"] } };
 
+it("compares the final subtotal in cents for codes, automatic discounts and tiers", () => {
+  const cart = [14.20, 17.90, 17.90].map((price, i) => ({ id: String(i), price, quantity: 1 }));
+  const offer = { id: "sale", type: "fixed", value: 5, minOrderAmount: 50 };
+  const tiered = { type: "tiered", tiers: [{ minSpend: 50, type: "fixed", value: 5 }] };
+  expect(dm.discountAmountFor(offer, cart, {})).toBe(5);
+  expect(dm.pickAutomaticDiscount([offer], cart, {})?.amount).toBe(5);
+  expect(dm.discountAmountFor(tiered, cart, {})).toBe(5);
+  cart[0].price = 14.19;
+  expect(dm.pickAutomaticDiscount([offer], cart, {})).toBeNull();
+  expect(() => dm.discountAmountFor(tiered, cart, {})).toThrow(/minimum spend/);
+});
+
 describe("automatic discounts", () => {
   it("pick the biggest saving, ties to the oldest id", () => {
     const pick = dm.pickAutomaticDiscount([

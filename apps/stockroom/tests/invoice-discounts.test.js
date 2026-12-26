@@ -36,6 +36,22 @@ describe('parseLooseNumber', () => {
   });
 });
 
+it('reads three decimal places in a tax rate without changing grouped money', () => {
+  const items = [{ qty: 1, unitPrice: 100 }];
+  for (const taxRate of ['14,975', '14.975']) {
+    expect(computeInvoiceTotals({ items, taxRate })).toMatchObject({ taxRate: 14.975, tax: 14.98, total: 114.98 });
+  }
+  expect(parseDiscountEntry('9,975%').value).toBe(9.975);
+  expect(parseDiscountEntry('$1,500').value).toBe(1500);
+});
+
+it('rounds tax half cents up and leaves values below the midpoint down', () => {
+  const tax = (unitPrice, taxRate) => computeInvoiceTotals({ items: [{ qty: 1, unitPrice }], taxRate }).tax;
+  expect(tax(20.70, 5)).toBe(1.04);
+  expect(tax(20.69, 5)).toBe(1.03);
+  expect(tax(10.70, 15)).toBe(1.61);
+});
+
 describe('clampPercent', () => {
   it('holds a percentage to 0–100 and reads junk as zero', () => {
     expect(clampPercent('40')).toBe(40);

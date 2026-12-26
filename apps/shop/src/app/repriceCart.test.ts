@@ -5,6 +5,16 @@ import { orderMoney, amountIn, totalNeedsConfirming } from "./features/site/orde
 const line = (over: any = {}) => ({ id: "b1", title: "Book", price: 20, quantity: 2, photoUrl: "", ...over });
 
 describe("repriceCart", () => {
+  it("uses the current edition count even when the older stock field disagrees", () => {
+    const cart = [line({ variantId: "xl" })];
+    const book = { id: "b1", retailPrice: 20, trackInventory: true };
+    const reprice = (stockLevel: number) => repriceCart(cart, [
+      { ...book, variants: [{ id: "xl", price: 20, stockLevel, stock: 5 }] },
+    ]);
+    expect(reprice(1).cart[0].quantity).toBe(1);
+    expect(reprice(0).cart).toEqual([]);
+  });
+
   it("keeps a length of fabric at the smallest amount, and drops it when less is left", () => {
     const fabric = { id: "b1", retailPrice: 1.8, amount: { unit: "m", step: 0.1, min: 0.5 } };
     const raised = repriceCart([line({ price: 1.8, quantity: 3 })], [fabric]);

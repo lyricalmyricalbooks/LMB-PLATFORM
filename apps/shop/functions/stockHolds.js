@@ -98,7 +98,7 @@ function linesByBook(items) {
 function stockOf(book, key) {
   if (key === "_") return Number(book.stockLevel) || 0;
   const variant = (book.variants || []).find(v => v.id === key);
-  return variant ? Number(variant.stock ?? variant.stockLevel) || 0 : 0;
+  return variant ? Number(variant.stockLevel ?? variant.stock) || 0 : 0;
 }
 
 class StockHoldError extends Error {

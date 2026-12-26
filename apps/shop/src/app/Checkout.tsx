@@ -80,7 +80,7 @@ import { quoteLocalFulfillment } from "./features/site/localFulfillment";
 import { catalogFulfillmentItems, discountedPhysicalSubtotal } from "./features/site/checkoutFulfillment";
 import { isPickupTimeCode, loadPickupTimes, stillOffered, type PickupTimes } from "./features/site/pickupTimes";
 import { bagPreorder } from "./features/site/preorder";
-import { discountAmountFor, discountableItems, emailDomainAllowed, pickAutomaticDiscount } from "./features/site/discountMath";
+import { discountAmountFor, discountableItems, emailDomainAllowed, meetsMinimumSpend, pickAutomaticDiscount } from "./features/site/discountMath";
 import { expandDiscountCategories } from "./features/site/discountCategories";
 import { discountCovers } from "../shared/discountCovers";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
@@ -609,7 +609,7 @@ export function Checkout() {
     }
     // ⚡ Bolt: Replace O(N) array iteration with O(1) memoized cart total context value
     const itemsSubtotal = currentCartTotal;
-    if (discount.minOrderAmount && itemsSubtotal < Number(discount.minOrderAmount)) {
+    if (discount.minOrderAmount && !meetsMinimumSpend(itemsSubtotal, Number(discount.minOrderAmount))) {
       throw new CopyError(checkoutDesign, "coErrMinOrder", { amount: formatPrice(Number(discount.minOrderAmount)) });
     }
 
@@ -670,7 +670,7 @@ export function Checkout() {
       const qualifyingSubtotal = cartItems.reduce((sum, item) => (covers(item) ? sum + item.quantity * item.price : sum), 0);
 
       const lowestMinSpend = Math.min(...tiers.map(t => Number(t.minSpend)));
-      if (qualifyingSubtotal < lowestMinSpend) {
+      if (!meetsMinimumSpend(qualifyingSubtotal, lowestMinSpend)) {
         throw new CopyError(checkoutDesign, "coErrMinSpend", { amount: formatPrice(lowestMinSpend) });
       }
     }
@@ -735,7 +735,7 @@ export function Checkout() {
     if (!offer.giftVariantId && Array.isArray(book.variants) && book.variants.length) return null;
     if (book.trackInventory && !book.allowBackorder) {
       const inBag = cart.filter(i => i.id === book.id && (i.variantId || "") === (offer.giftVariantId || "")).reduce((sum, i) => sum + i.quantity, 0);
-      const stock = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel) || 0;
+      const stock = Number(variant ? (variant.stockLevel ?? variant.stock) : book.stockLevel) || 0;
       if (stock < inBag + 1) return null;
     }
     const price = catalogUnitPrice(book, variant);
