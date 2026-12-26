@@ -33,7 +33,7 @@ export function nextTurn({ on, every, first = on }) {
 }
 
 /** Everything ahead of `nowMs`, soonest first. `at` is a moment, `on` a plain day: the page puts both on your calendar. */
-export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], dates = [], nowMs }) {
+export function comingUp({ rows = [], letters = [], people = [], disputes = [], planned = [], renewals = [], dates = [], nowMs }) {
   const until = nowMs + AHEAD_DAYS * DAY;
   const items = [];
   const moment = (value) => { const ms = Date.parse(value ?? ""); return ms >= nowMs - DAY && ms <= until ? new Date(ms).toISOString() : null; };
@@ -55,6 +55,7 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
     for (const d of row.domains ?? []) if (d?.name && !d.free && !d.former && d.expiresAt) add("address", `${row.shopId}/${d.name}`, moment(d.expiresAt), { ...shop, title: `${d.name} runs out`, words: `${name}’s web address. It renews where they bought it.` });
   }
   for (const letter of letters) if (letter.state === "waiting" && letter.when?.day) add("letter", letter.id, day(letter.when.day), { title: `“${letter.subject || "Your email"}” goes out`, words: `At ${letter.when.time ?? "9:00"}, each shop’s own time.`, go: `messages/${letter.id}` });
+  for (const c of renewals) add("renewal", c.id, day(c.on), { title: `${c.what} renews`, words: `${new Intl.NumberFormat("en-CA", { style: "currency", currency: c.currency }).format(c.cents / 100)}, once a year.`, go: "books" });
   for (const p of planned) add("work", p.startsAt, moment(p.startsAt), { title: "Planned work", words: p.words, go: "runbook" });
   for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} answers a bank by today`, words: "A shopper asked their bank for the money back.", go: "disputes" });
   for (const p of people) if (p.remindOn) add("reach", p.id, day(p.remindOn), { title: `Write to ${p.name}`, words: p.note || "From People to reach.", go: "reach" });
@@ -63,7 +64,7 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
   return items.sort((a, b) => key(a).localeCompare(key(b)) || a.title.localeCompare(b.title));
 }
 
-export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, now = () => new Date() }) {
+export function createAhead({ admins, registry, state, letters = null, people = null, disputes = null, planned = null, renewals = null, now = () => new Date() }) {
   const nowMs = () => now().getTime();
   const read = async () => (await state.get(DOC))?.dates ?? [];
   const write = (dates) => state.set(DOC, { dates });
@@ -81,9 +82,9 @@ export function createAhead({ admins, registry, state, letters = null, people = 
   return {
     async list(claims) {
       adminOf(claims, admins, nowMs());
-      const [rows, dates, sending, reach, banks, work] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned)]);
-      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null].filter(Boolean);
-      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], dates, nowMs: nowMs() }), dates, missing };
+      const [rows, dates, sending, reach, banks, work, costs] = await Promise.all([registry.listShops(), read(), quietly(letters), quietly(people), quietly(disputes), quietly(planned), quietly(renewals)]);
+      const missing = [sending === null ? "your emails" : null, reach === null ? "people to reach" : null, banks === null ? "bank disputes" : null, work === null ? "planned work" : null, costs === null ? "your renewals" : null].filter(Boolean);
+      return { items: comingUp({ rows, letters: sending ?? [], people: reach ?? [], disputes: banks ?? [], planned: work ?? [], renewals: costs ?? [], dates, nowMs: nowMs() }), dates, missing };
     },
     async save(claims, { id = null, title, on, note = "", every = "" } = {}) {
       const by = adminOf(claims, admins, nowMs());

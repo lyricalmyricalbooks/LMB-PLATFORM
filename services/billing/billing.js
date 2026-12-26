@@ -1088,13 +1088,35 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
           bills.push({
             id: invoice.id, number: invoice.number ?? "", date: iso(invoice.created), covers: billCovers(invoice),
             shopId: details.metadata?.lmb_shop_id ?? null, subscriptionId: invoice.subscription ?? details.subscription ?? null,
-            currency: String(invoice.currency ?? settings.currency).toUpperCase(), totalCents: total, status: invoice.status,
+            currency: String(invoice.currency ?? settings.currency).toUpperCase(), totalCents: total, taxCents: invoiceTax(invoice), refundedCents: invoice.post_payment_credit_notes_amount ?? 0,
+            paidAt: iso(invoice.status_transitions?.paid_at) ?? null, status: invoice.status,
             pdfUrl: httpsOrNull(invoice.invoice_pdf), pageUrl: httpsOrNull(invoice.hosted_invoice_url),
           });
         }
         more = Boolean(list?.has_more) && data.length > 0;
       } while (more && bills.length < limit);
       return { bills, more };
+    },
+
+    /**
+     * What Stripe kept for itself between two dates, a line a day, for Colophon's own books (control-room/books.js):
+     * [{ on, currency, cents }]. The fee on each payment, and Stripe's own charges for billing and tax.
+     */
+    async cardFees({ since, until }) {
+      const days = new Map();
+      let cursor = null;
+      for (let page = 0; page < 100; page += 1) {
+        const list = await call("GET", "/v1/balance_transactions", { params: { limit: 100, created: { gte: Math.floor(since.getTime() / 1000), lt: Math.floor(until.getTime() / 1000) }, ...(cursor ? { starting_after: cursor } : {}) } });
+        for (const one of list?.data ?? []) {
+          cursor = one.id;
+          const cents = (one.fee ?? 0) - (one.type === "stripe_fee" ? one.amount ?? 0 : 0);
+          if (!cents) continue;
+          const key = `${iso(one.created).slice(0, 10)} ${String(one.currency).toUpperCase()}`;
+          days.set(key, (days.get(key) ?? 0) + cents);
+        }
+        if (!list?.has_more || !list.data?.length) break;
+      }
+      return [...days].map(([key, cents]) => ({ on: key.slice(0, 10), currency: key.slice(11), cents }));
     },
 
     /**
