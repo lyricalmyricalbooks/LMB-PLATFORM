@@ -306,7 +306,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
     ["Balance", <strong key="b">{formatMinor(card.balanceMinor)} <span className="rp-hint">of {formatMinor(card.initialMinor)}</span></strong>],
     ["Status", <StatusBadge key="s" tone={status.tone}>{status.label}</StatusBadge>],
     ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(", ") || "—"],
-    ["From", card.senderName || card.purchaserEmail || "—"],
+    ...(card.senderName || card.purchaserEmail ? [["From", card.senderName || card.purchaserEmail] as [string, React.ReactNode]] : []),
     ["Source", <Source key="src" card={card} />],
     ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
     ...(card.sendOn ? [["Goes out", card.sendError ? `${day(card.sendOn)}, but the email failed. It is tried again each morning for a week.` : `${day(card.sendOn)}, in the morning`] as [string, React.ReactNode]] : []),
@@ -316,7 +316,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
 
   return (
     <>
-      <Drawer open onClose={onClose} title={`Gift card ${maskedCode(card)}`} description={card.isTest ? "Test card — only works while payments are in test mode." : undefined}
+      <Drawer open onClose={onClose} title={`Gift card ${maskedCode(card)}`} description={card.isTest ? "A test card. It only works while payments are in test mode." : undefined}
         footerStart={card.enabled === false
           ? <SecondaryButton disabled={busy} onClick={() => setEnabled(true)}>Enable</SecondaryButton>
           : <DestructiveButton disabled={busy} onClick={() => setEnabled(false)}>Disable</DestructiveButton>}

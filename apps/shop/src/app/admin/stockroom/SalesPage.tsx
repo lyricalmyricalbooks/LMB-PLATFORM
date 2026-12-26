@@ -51,12 +51,12 @@ function SaleDetail({ row }: { row: SaleRow }) {
       <Facts items={row.kind === "consign" ? [
         [w("Book"), row.bookTitle], ["What happened", row.movement], ["Date", fmtD(row.date)], [w("Copies"), row.qty], ["Notes", row.notes], [w("Copies") + " left after this", row.after],
       ] : [
-        ["Order", row.num || "—"], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
+        ["Order", row.num], [w("Book"), row.bookTitle], ["Channel", row.refunded ? `${row.channel} (refunded)` : row.gift ? "Gift (no charge)" : row.channel], ["Date", fmtD(row.date)],
         [w("Copies"), row.qty], ["Price each", row.gift ? "" : money(row.unit, row.currency)], ["Total", row.gift ? "" : money(row.total, row.currency)],
         ["Recorded in", row.foreignCurrency ? `${row.currency}, not the ${row.bookCurrency} this ${w("book")} is priced in now` : ""],
         ["Payment", row.payment], ["Customer", str(h.shipName || h.customer)], ["Email", str(h.shipEmail || h.email)],
         ["Shipped", h.shipped ? (h.shippedDate ? `Yes, ${fmtD(h.shippedDate)}` : "Yes") : ""], ["Invoice", str(h.invoiceNum)], ["Website order", str(h.webOrderId)],
-        ["Entered by", row.enteredBy], ["Notes", row.notes], [w("Copies") + " left after this sale", row.after],
+        ["Entered by", row.enteredBy === "Publisher" ? "You or your team" : row.enteredBy === "Artist" ? w("The author") : row.enteredBy], ["Notes", row.notes], [w("Copies") + " left after this sale", row.after],
       ]} />
     </div>
   );

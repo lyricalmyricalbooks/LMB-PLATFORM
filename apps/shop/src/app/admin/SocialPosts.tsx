@@ -20,6 +20,7 @@ import {
   CHANNELS, PLACE_WORDS, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postState, postablePlaces, socialError,
   starterCaption, whenText, type SocialPost, type SocialStatus,
 } from "./socialChannels";
+import { timeZoneWords } from "../features/site/shopTime";
 import { shopShortDay } from "./shopMoments";
 
 type Props = {
@@ -344,7 +345,7 @@ function Composer({ places, bookId, written = "", from = null, posts, onClose, o
             <label><input type="radio" name="post-when" checked={later} onChange={() => setLater(true)} /> At a time I pick</label>
             {later && (
               <label className="rp-composer-time">
-                <span className="rp-hint">Date and time</span>
+                <span className="rp-hint">Date and time ({timeZoneWords()})</span>
                 <input type="datetime-local" value={at} min={localInputValue(Date.now())} onChange={(e) => setAt(e.target.value)} />
               </label>
             )}

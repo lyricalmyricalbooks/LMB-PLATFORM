@@ -17,28 +17,28 @@ const at = (d: string) => new Date(d).getTime();
 
 describe("backup row words", () => {
   it("says when, in the press's own words", () => {
-    const now = at("2026-11-11T12:00:00");
-    expect(whenWords("2026-11-11T03:17:00", now)).toMatch(/^Last night, /);
-    expect(whenWords("2026-11-11T10:42:00", now)).toMatch(/^Today, /);
-    expect(whenWords("2026-11-10T22:05:00", now)).toMatch(/^Last night, /);
-    expect(whenWords("2026-11-10T14:05:00", now)).toMatch(/^Yesterday, /);
-    expect(whenWords("2026-11-02T03:17:00", now)).not.toMatch(/night|Today|Yesterday/);
+    const now = at("2026-11-11T12:00:00-05:00");
+    expect(whenWords("2026-11-11T03:17:00-05:00", now)).toMatch(/^Last night, /);
+    expect(whenWords("2026-11-11T10:42:00-05:00", now)).toMatch(/^Today, /);
+    expect(whenWords("2026-11-10T22:05:00-05:00", now)).toMatch(/^Last night, /);
+    expect(whenWords("2026-11-10T14:05:00-05:00", now)).toMatch(/^Yesterday, /);
+    expect(whenWords("2026-11-02T03:17:00-05:00", now)).not.toMatch(/night|Today|Yesterday/);
     expect(whenWords("", now)).toBe("");
   });
 
   it("names the nightly row by its last good backup, or says when the first one runs", () => {
-    const now = at("2026-11-11T12:00:00");
-    expect(nightlyRow({ lastSuccessAt: "2026-11-11T03:17:00" }, now)).toMatchObject({ sub: "Every night · kept 30 days" });
+    const now = at("2026-11-11T12:00:00-05:00");
+    expect(nightlyRow({ lastSuccessAt: "2026-11-11T03:17:00-05:00" }, now)).toMatchObject({ sub: "Every night · kept 30 days" });
     expect(nightlyRow(null, now)).toEqual({ name: "Every night", sub: "The first one runs tonight" });
     // In the shared system the downloadable copy is weekly, and Colophon's own copy covers every night.
-    expect(nightlyRow({ lastSuccessAt: "2026-11-11T03:17:00" }, now, true).sub).toBe("Every week · kept 30 days · Colophon also backs up every night");
+    expect(nightlyRow({ lastSuccessAt: "2026-11-11T03:17:00-05:00" }, now, true).sub).toBe("Every week · kept 30 days · Colophon also backs up every night");
     expect(nightlyRow(null, now, true)).toEqual({ name: "Every week", sub: "The first one runs tonight" });
   });
 
   it("tells the folder row's state", () => {
     expect(folderRow({ lastAt: null, folder: null }, false).label).toBe("Not here");
     expect(folderRow({ lastAt: null, folder: null }, true).label).toBe("Off");
-    const on = folderRow({ lastAt: "2026-11-11T09:00:00", folder: "Shop backups" }, true, at("2026-11-11T12:00:00"));
+    const on = folderRow({ lastAt: "2026-11-11T09:00:00-05:00", folder: "Shop backups" }, true, at("2026-11-11T12:00:00-05:00"));
     expect(on.label).toBe("On");
     expect(on.sub).toMatch(/^Shop backups · last copy today, /);
   });
