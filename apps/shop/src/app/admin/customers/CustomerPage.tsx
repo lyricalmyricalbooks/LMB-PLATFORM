@@ -33,11 +33,12 @@ import { ClientCardView, bookingDay } from "./ClientCardView";
 import { CustomerNotes, type CustomerNote } from "./CustomerNotes";
 import { gapWords, happened, lastAddress, letterTo, phoneOf, spentByMonth, usualGap, whatTheyBuy, worthDoing, type Happened } from "./customerStory";
 import "./customerPage.css";
+import { shopShortDay } from "../shopMoments";
 
 const ZONE = shopTimeZone();
 const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const round = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-const day = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+const day = (at: number) => shopShortDay(at);
 const month = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 const FIRST = 12;
 type Kind = "all" | "order" | "booking" | "message";

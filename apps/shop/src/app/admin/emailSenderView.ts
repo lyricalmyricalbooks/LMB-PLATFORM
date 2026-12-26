@@ -1,6 +1,8 @@
 // Settings › Email sender (redesign, 18 November 2026): the pure rules behind the three sub pages. Tested in
 // emailSenderView.test.ts; nothing here reads Firestore or the server.
 
+import { shopClock, shopDay, shopShortDay } from "./shopMoments";
+
 export type DeliveryRow = {
   id: string; at?: unknown; to?: string | null; subject?: string | null; status?: string; error?: string | null; note?: string | null;
   keySource?: string; sandbox?: boolean; from?: string; attempt?: number; retryAt?: string | null; outboxId?: string;
@@ -48,10 +50,7 @@ export function deliveryDetail(row: DeliveryRow): string {
 export function deliveryTime(at: unknown, now = new Date()): string {
   const when = toDate(at);
   if (!when) return "—";
-  const sameDay = when.toDateString() === now.toDateString();
-  return sameDay
-    ? when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return shopDay(when) === shopDay(now) ? shopClock(when) : shopShortDay(when, now);
 }
 
 export function toDate(at: unknown): Date | null {

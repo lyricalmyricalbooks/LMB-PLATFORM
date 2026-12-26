@@ -115,7 +115,7 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
     const row = await subscriptions.get(shopId);
     if (!row || (row.feeCredits ?? []).some((one) => one.id === credit.id)) return;
     await save(shopId, { feeCredits: [...(row.feeCredits ?? []), { ...credit, at: at() }] }, null);
-    await logChange(shopId, "free-month-given", { kind: credit.kind, cents: credit.cents, name: credit.name });
+    await logChange(shopId, "free-month-given", { kind: credit.kind, cents: credit.cents, name: credit.name, ...(credit.months ? { months: credit.months } : {}) });
   }
 
   /** The shop that invited this one is rewarded, once, for a friend who has really paid. */
@@ -157,6 +157,8 @@ export function createShopReferrals({ call, save, logChange, ownPrice, cur, mone
 
   return {
     offerNow,
+    /** One more credit on a shop's record, once per id (shopFavours.js gives months by hand). */
+    give,
 
     /**
      * What a new plan starts with when `from` (a shop id off an invite link) really invited it: { referredBy, feeCredits },

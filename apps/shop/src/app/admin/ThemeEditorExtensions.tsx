@@ -1734,11 +1734,6 @@ export function BlockFieldEditor({
   block?: any;
   onPatchBlock?: (patch: Record<string, any>) => void;
 }) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const media = useMediaPicker();
-
   const labelEl = (
     <FieldName label={field.label} fieldKey={field.key} />
   );
@@ -1819,54 +1814,7 @@ export function BlockFieldEditor({
 
   if (field.kind === "select") return <div className="studio-row" data-beside={!CHOICE_ART[field.key] && choicesFit(field.options) || undefined}>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
 
-  // image
-  return (
-    <div className="studio-row">
-      {labelEl}
-      {value && (
-        <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
-          <img src={value} className="w-full h-full object-cover" alt="" />
-        </div>
-      )}
-      <PhotoAddress label={field.label} value={value} onChange={onChange} />
-      <input aria-label={field.label}
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f || (!uploadFile && !media)) return;
-          setUploading(true);
-          setUploadError("");
-          try {
-            await uploadIntoField(media, f, { fieldKey: field.key, record: block, onPatch: onPatchBlock, onChange, uploadFile });
-          } catch (err) {
-            setUploadError(uploadErrorMessage(err));
-          } finally {
-            setUploading(false);
-          }
-        }}
-      />
-      <button
-        type="button"
-        disabled={uploading}
-        onClick={() => fileInputRef.current?.click()}
-        className="w-full text-xs font-bold py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
-      >
-        <ImageIcon size={11} />
-        {uploading ? "Uploading…" : "Upload image"}
-      </button>
-      <MediaLibraryButton fieldKey={field.key} label={field.label} record={block} onPatch={onPatchBlock} onChange={onChange} />
-      {uploadError && <p role="alert" className="studio-upload-error mt-1 text-[11px]">{uploadError}</p>}
-      {onPatchBlock && (
-        <div className="mt-2">
-          <ImageStyleControls fieldKey={field.key} record={block} onPatch={onPatchBlock} imageUrl={value} />
-        </div>
-      )}
-    </div>
-  );
+  return <PhotoField label={field.label} fieldKey={field.key} value={value} record={block} onChange={onChange} onPatch={onPatchBlock} uploadFile={uploadFile} />;
 }
 
 // Per-section look & layout settings live in studio/sectionStyleSchema.ts (rendered by StudioInspector).
@@ -2857,6 +2805,37 @@ function PhotoAddress({ label, value, onChange }: { label: string; value: any; o
     className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5" />;
 }
 
+/** A photo in a list of settings: the photo, its two ways to change it side by side, then how it sits. */
+function PhotoField({ label, fieldKey, value, record, onChange, onPatch, uploadFile }: {
+  label: string; fieldKey: string; value: any; record?: any; onChange: (v: any) => void;
+  onPatch?: (patch: Record<string, any>) => void; uploadFile?: (file: File) => Promise<string>;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const media = useMediaPicker();
+  const pick = async (file?: File) => {
+    if (!file || (!uploadFile && !media)) return;
+    setUploading(true);
+    setUploadError("");
+    try { await uploadIntoField(media, file, { fieldKey, record, onPatch, onChange, uploadFile }); }
+    catch (err) { setUploadError(uploadErrorMessage(err)); }
+    finally { setUploading(false); }
+  };
+  return <div className="studio-row studio-photo-field">
+    <FieldName label={label} fieldKey={fieldKey} />
+    {value && <img className="studio-photo-field-now" src={value} alt="" />}
+    <input aria-label={label} ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void pick(file); }} />
+    <div className="studio-photo-field-ways">
+      <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()}><ImageIcon size={14} aria-hidden /> {uploading ? "Uploading…" : "Upload image"}</button>
+      <MediaLibraryButton fieldKey={fieldKey} label={label} record={record} onPatch={onPatch} onChange={onChange} />
+    </div>
+    {uploadError && <p role="alert" className="studio-upload-error">{uploadError}</p>}
+    {onPatch && value && <ImageStyleControls fieldKey={fieldKey} record={record} onPatch={onPatch} imageUrl={value} />}
+    <PhotoAddress label={label} value={value} onChange={onChange} />
+  </div>;
+}
+
 export function SectionFieldEditor({
   field,
   value,
@@ -2876,11 +2855,6 @@ export function SectionFieldEditor({
   settings?: any;
   onPatch?: (patch: Record<string, any>) => void;
 }) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const media = useMediaPicker();
-
   const labelEl = (
     <FieldName label={field.label} fieldKey={field.key} />
   );
@@ -3004,54 +2978,7 @@ export function SectionFieldEditor({
           />
         </div>
       );
-    case "image":
-      return (
-        <div className="studio-row">
-          {labelEl}
-          {value && (
-            <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
-              <img src={value} className="w-full h-full object-cover" alt="" />
-            </div>
-          )}
-          <PhotoAddress label={field.label} value={value} onChange={onChange} />
-          <input aria-label={field.label}
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f || (!uploadFile && !media)) return;
-              setUploading(true);
-              setUploadError("");
-              try {
-                await uploadIntoField(media, f, { fieldKey: field.key, record: settings, onPatch, onChange, uploadFile });
-              } catch (err) {
-                setUploadError(uploadErrorMessage(err));
-              } finally {
-                setUploading(false);
-              }
-            }}
-          />
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full text-xs font-bold py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
-          >
-            <ImageIcon size={11} />
-            {uploading ? "Uploading…" : "Upload image"}
-          </button>
-          <MediaLibraryButton fieldKey={field.key} label={field.label} record={settings} onPatch={onPatch} onChange={onChange} />
-          {uploadError && <p role="alert" className="studio-upload-error mt-1 text-[11px]">{uploadError}</p>}
-          {onPatch && (
-            <div className="mt-2">
-              <ImageStyleControls fieldKey={field.key} record={settings} onPatch={onPatch} imageUrl={value} />
-            </div>
-          )}
-        </div>
-      );
+    case "image": return <PhotoField label={field.label} fieldKey={field.key} value={value} record={settings} onChange={onChange} onPatch={onPatch} uploadFile={uploadFile} />;
   }
 }
 
@@ -3092,7 +3019,7 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "storefront", label: "Shop page", description: "Your products, with sections above and below them.", previewMode: "shop" },
   { id: "productPage", label: "Product", description: "Sections shown on individual product pages.", previewMode: "product" },
   { id: "collectionPage", label: "Category pages", description: "The shop page for one category at a time. It follows the shop page.", previewMode: "collection" },
-  { id: "cartPage", label: "Cart", description: "Sections shown on the cart drawer/page.", previewMode: "cart" },
+  { id: "cartPage", label: "Checkout", description: "Where customers pay. The bag beside it follows its own settings.", previewMode: "cart" },
   { id: "page", label: "Custom Pages", description: "Default sections for editorial/custom pages.", previewMode: "page" },
   { id: "page404", label: "404", description: "Sections shown when a URL is not found.", previewMode: "homepage" },
   { id: "wishlistPage", label: "Wishlist", description: "Saved books and wishlist sections.", previewMode: "wishlist" },

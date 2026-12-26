@@ -688,7 +688,7 @@ export function OrderDetail({
   return (
     <div className="rp-stack fw-detail">
       {/* v4 (mockup 1b): the order is its own page; the shell's header carries its number, the way back and the buttons. */}
-      <PageHead title={order.orderId} description={[order.customer?.name, placedAt(order.createdAt)].filter(Boolean).join(" · ")}
+      <PageHead title={`Order ${order.orderId}`} description={[order.customer?.name, placedAt(order.createdAt)].filter(Boolean).join(" · ")}
         back={{ label: "Orders", onClick: onClose }}
         badge={{ label: paymentWord(order), tone: payTone }} />
       <PageActions>
@@ -1103,7 +1103,7 @@ export function OrderDetail({
             <SectionCard title="How they found you">
               <dl style={{ margin: 0, display: "grid", gap: 10 }}>
                 {acquisitionRows(order).map(row => (
-                  <div key={row.label} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 35%) 1fr", gap: 12 }}>
+                  <div key={row.label} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 35%) 1fr", gap: 12, alignItems: "baseline" }}>
                     <dt className="rp-label">{row.label}</dt>
                     <dd style={{ margin: 0, overflowWrap: "anywhere" }}>{row.value}</dd>
                   </div>

@@ -44,7 +44,7 @@ function readableButtons(design: any): any {
 
 /** The same button on every page. */
 export const applyButton = (design: any, b: Partial<ButtonShape>): any => readableButtons(applyThemeKeysToSurfaces(design, {
-  ...(b.style ? { buttonStyle: b.style } : {}), ...(b.radius !== undefined ? { buttonRadius: b.radius } : {}), ...(b.capitals !== undefined ? { buttonUppercase: b.capitals } : {}),
+  ...(b.style ? { buttonStyle: b.style, buttonStyleEverywhere: true } : {}), ...(b.radius !== undefined ? { buttonRadius: b.radius } : {}), ...(b.capitals !== undefined ? { buttonUppercase: b.capitals, buttonUppercaseEverywhere: true } : {}),
 }));
 
 const buttonOf = (k: any): Partial<ButtonShape> => ({ style: k?.buttonStyle || undefined, radius: k?.buttonRadius ?? undefined, capitals: k?.buttonUppercase ?? undefined });

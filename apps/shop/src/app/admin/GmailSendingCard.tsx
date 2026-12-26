@@ -6,6 +6,7 @@ import { emailFunction } from "./notificationApi";
 import { plainError } from "./plainError";
 import type { SenderStatus } from "./senderStatus";
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { shopMoment } from "./shopMoments";
 
 type Check = { ok: boolean; message: string } | null;
 
@@ -99,7 +100,7 @@ export function GmailSendingCard({ lastProblem = null, sender = { gmailAddress: 
       )}
       {lastProblem && stored && !check?.ok && (
         <p role="status" className="rp-hint" style={{ margin: "0 0 12px", padding: 12, border: "1px solid var(--rp-warning)", color: "var(--rp-warning)", background: "var(--rp-warning-tint)" }}>
-          ! Gmail refused the last email{lastProblem.at ? ` (${new Date(lastProblem.at).toLocaleString()})` : ""}. Choose Check connection, and if it fails save a new app password. {lastProblem.error}
+          ! Gmail refused the last email{lastProblem.at ? ` (${shopMoment(lastProblem.at)})` : ""}. Choose Check connection, and if it fails save a new app password. {lastProblem.error}
         </p>
       )}
       <TextField label="Gmail app password" type="password" value={draft} autoComplete="new-password"

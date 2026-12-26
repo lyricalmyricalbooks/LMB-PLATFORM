@@ -13,7 +13,7 @@ const FIELDS: PickedField[] = STYLE_GROUPS.flatMap(group => group.fields.filter(
 const SHORT: Record<string, string> = {
   productImageAspect: "Photo shape", showPhotoLightbox: "Click a photo to enlarge it", pdpShowTag: "Show the label", pdpTagStyle: "Label style",
   pdpShowStock: "Say how many are left", pdpEditionPicker: "How shoppers pick an edition", showQtyStepper: "Quantity box", showPdpWishlist: "Heart button",
-  showPdpShipBy: "Say when it ships", showBackInStock: "Offer the sign-up box", productDetailsLayout: "Show them as", pdpDetailsPlacement: "Where they sit",
+  showPdpShipBy: "Say when it ships", showBackInStock: "Offer the sign-up box", productDetailsLayout: "Shown as", pdpDetailsPlacement: "Where they sit",
   showPdpSizeGuide: "Size guide", showPdpPolicyTab: "Shipping and returns", relatedHeadingStyle: "Heading style", relatedByArtist: "More by the same maker first",
   recentlyViewedCount: "How many to show",
   catalogHeading: "Title", catalogIntro: "A line under it", showCatalogCount: "Say how many products there are", showCollectionBreadcrumbs: "Path above a category's name",

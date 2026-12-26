@@ -28,7 +28,7 @@ export function cardNote(card: any, status: GiftCardStatus = giftCardStatus(card
   if (status.key === "test") return "Test card";
   if (card?.sendOn) return card.sendError ? "The email didn't go out" : `Goes out ${shopDayLabel(String(card.sendOn).slice(0, 10))}`;
   const made = createdTime(card);
-  const verb = card?.source === "order" ? "Bought" : card?.source === "import" ? "Brought over" : "Issued";
+  const verb = card?.source === "order" ? "Bought" : card?.source === "import" ? "Brought over" : "Given";
   return made ? `${verb} ${shopDayLabel(shopDate(new Date(made)))}` : verb;
 }
 
@@ -84,7 +84,7 @@ export function issuePayload(form: { amount: string; recipientEmail: string; rec
 }
 
 const HISTORY_LABEL: Record<string, string> = {
-  issued: "Issued", redeemed: "Used at checkout", refunded: "Money put back (refund)", adjusted: "Balance adjusted",
+  issued: "Given", redeemed: "Used at checkout", refunded: "Money put back (refund)", adjusted: "Balance adjusted",
   disabled: "Disabled", enabled: "Enabled again", emailed: "Code emailed", expiry: "Expiry changed", imported: "Brought over from your old shop",
 };
 export const historyLabel = (type: string) => HISTORY_LABEL[type] || type;
@@ -118,7 +118,7 @@ export function giftCardsCsv(cards: any[], { fullCodes = false, today = shopDate
   const created = (c: any) => { const t = createdTime(c); return t ? new Date(t).toISOString().slice(0, 10) : ""; };
   const rows = cards.map((c) => [
     fullCodes ? c.code || maskedCode(c) : maskedCode(c), money(c.balanceMinor), money(c.initialMinor), giftCardStatus(c, today).label,
-    c.recipientName || "", c.recipientEmail || "", c.source === "order" ? "Bought in the shop" : "Issued by you", c.orderId || "",
+    c.recipientName || "", c.recipientEmail || "", c.source === "order" ? "Bought in the shop" : "Given by you", c.orderId || "",
     created(c), c.expiresOn || "",
   ]);
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");

@@ -66,7 +66,7 @@ const AD_NEVER = ["Names, emails or addresses", "Shoppers who said no to cookies
 export const CATALOG: AppEntry[] = [
   {
     id: "klaviyo", name: "Klaviyo", look: { letter: "K", ink: "sky" }, group: "email", kind: "Email and newsletters", beta: true,
-    line: "Readers and what they buy, for emails that send themselves",
+    line: "Newsletter readers and what they buy, for emails that send themselves",
     lead: "Welcome new readers, thank buyers and win people back, without writing each email.",
     pitch: "Write to your customers with Klaviyo",
     flow: [["shopper", "A reader buys something", "Your shop"], ["app", "Their order reaches Klaviyo", "A few minutes later"], ["mail", "Your thank-you email goes out", "Written once, by you"]],

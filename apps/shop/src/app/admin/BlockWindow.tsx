@@ -199,7 +199,7 @@ function DayPreview({ day, block, title, bookings, hours, onTap }: { day: string
       <div className="bkg-preview-body">
         {block && blockOn(block, day) && <div className="bkg-preview-block" style={whole ? { top: 0, height: (last - first) * HOUR_PX - 3 } : box(minutesOf(block.start), minutesOf(block.end))}><strong>{title}</strong></div>}
         {placed.map(({ b, a, z, lane, lanes }) => (
-          <div key={b.id} className="bkg-preview-booking" style={{ ...box(a, z), left: `${(lane / lanes) * 76 + 24}%`, width: `calc(${76 / lanes}% - 4px)` }}><strong>{b.customer.name}</strong>{lanes < 3 && z - a >= 60 && <span>{visitName(b)}</span>}</div>
+          <div key={b.id} className="bkg-preview-booking" data-narrow={lanes > 2 || undefined} data-short={z - a < 45 || undefined} title={b.customer.name} style={{ ...box(a, z), left: `${(lane / lanes) * 76 + 24}%`, width: `calc(${76 / lanes}% - 4px)` }}><strong>{lanes > 2 ? b.customer.name.split(" ")[0] : b.customer.name}</strong>{lanes < 3 && z - a >= 60 && <span>{visitName(b)}</span>}</div>
         ))}
       </div>
     </div>

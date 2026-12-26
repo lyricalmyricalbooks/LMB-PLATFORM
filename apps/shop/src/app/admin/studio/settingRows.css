@@ -95,7 +95,7 @@
   .studio-shop-map > summary > svg { color: var(--rp-text-subtle); }
   .studio-shop-map[open] > summary > svg { rotate: 180deg; }
   .studio-shop-map > .studio-shop-map-grid { margin: 0; padding: 2px 12px 12px; }
-  .studio-category-cards { gap: 0; overflow: hidden; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface); }
+  .studio-category-cards { gap: 0; }
   .studio-category-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; }
   .studio-category-item + .studio-category-item { border-top: 1px solid var(--rp-divider); }
   .studio-category-card:only-child { grid-column: 1 / -1; }
@@ -131,6 +131,18 @@
   .studio-page-menu-row kbd { border: 0; background: none; font: 400 12px/1 var(--rp-font-body); color: var(--rp-text-subtle); white-space: nowrap; }
   .studio-page-menu-row > button > svg { flex: none; color: var(--rp-text-subtle); }
   .studio-page-menu-side { position: absolute; top: -7px; z-index: 1; width: 252px; }
+  /* A side list shown as pictures: layouts two to a row, colours four. */
+  .studio-page-menu-side[data-across] { padding: 10px; max-height: calc(100vh - 16px); overflow: auto; }
+  .studio-page-menu-side[data-across="2"] { width: 316px; }
+  .studio-page-menu-side:is([data-across="4"], [data-across="5"]) { width: 324px; }
+  .studio-page-menu-list[data-across] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .studio-page-menu-list[data-across="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .studio-page-menu-list[data-across="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; height: 100%; padding: 4px 4px 7px; border: 1px solid var(--rp-border); border-radius: 12px !important; text-align: center; font-size: 12.5px; line-height: 1.3; }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button:is(:hover, :focus-visible) { border-color: var(--rp-text); background: var(--rp-surface); }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button[aria-checked=true] { border-color: var(--rp-text); box-shadow: 0 0 0 1px var(--rp-text); font-weight: 600; }
+  .studio-page-menu-art { display: grid; overflow: hidden; border-radius: 8px; }
+  .studio-page-menu-art > svg { width: 100%; height: auto; }
   .studio-page-menu-side[data-side=right] { left: calc(100% + 2px); }
   .studio-page-menu-side[data-side=left] { right: calc(100% + 2px); }
 

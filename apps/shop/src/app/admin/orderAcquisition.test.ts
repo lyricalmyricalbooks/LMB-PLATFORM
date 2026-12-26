@@ -20,7 +20,7 @@ describe("How they found you", () => {
   it("falls back to the site name older orders saved, and says so", () => {
     const rows = acquisitionRows({ referralSource: "google" });
     expect(rows[0]).toEqual({ label: "Came from", value: "Google" });
-    expect(rows.some(r => r.label === "Note")).toBe(true);
+    expect(rows[1]).toEqual({ label: "Campaign", value: "Not recorded" });
     expect(sourceSummary({ referralSource: "direct" })).toBe("Direct visit");
     expect(acquisitionRows({})).toEqual([]);
   });

@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="./features.css">
 <link rel="stylesheet" href="./letters.css">
 <link rel="stylesheet" href="./marketing.css">
+<link rel="stylesheet" href="./run.css">
 <style>
   /* Layout only: every colour, line and type size comes from the admin's tokens above. */
   body { margin: 0; }
@@ -273,6 +274,12 @@
               <div id="marketing-reach" class="cr-marketing"></div>
             </section>
 
+            <section data-page="ahead" aria-labelledby="h-ahead" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-ahead">Coming up</h1><p class="rp-page-desc">The next three months, in one place.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="date-new">Add a date</button></div></div>
+              <div id="ahead"></div>
+            </section>
+
             <section data-page="week" aria-labelledby="h-week" hidden>
               <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-week">The week</h1><p class="rp-page-desc">It comes to you by email every Monday, too.</p></div>
                 <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-secondary" id="week-before">Week before</button><button type="button" class="rp-btn rp-btn-secondary" id="week-after" hidden>Week after</button></div></div>
@@ -460,7 +467,7 @@
 
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
+                <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" id="support-line" data-inbox-line>&nbsp;</p></div>
                 <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="tickets"></div>
@@ -488,6 +495,29 @@
               </div>
               <div id="repair-picks"></div>
               <div id="repairs" class="cr-boards-stack"></div>
+            </section>
+
+            <section data-page="ideas" aria-labelledby="h-ideas" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-ideas">Inbox</h1><p class="rp-page-desc">What shops wish for, most wanted first.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="idea-add">Add an idea</button></div></div>
+              <div id="ideas"></div>
+            </section>
+
+            <section data-page="reports" aria-labelledby="h-reports" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-reports">Inbox</h1><p class="rp-page-desc">What people say is wrong with a shop.</p></div>
+                <div class="rp-page-actions"><a class="rp-btn rp-btn-secondary" href="/report/" target="_blank" rel="noopener">See the form</a></div></div>
+              <div id="reports"></div>
+            </section>
+
+            <section data-page="books" aria-labelledby="h-books" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-books">Money</h1><p class="rp-page-desc">What Colophon earns, what it costs you, and what’s left.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="book-add" hidden>Add a cost</button><span id="book-more"></span></div></div>
+              <div id="books"></div>
+            </section>
+
+            <section data-page="disputes" aria-labelledby="h-disputes" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-disputes">Money</h1><p class="rp-page-desc">When a shopper asks their bank for the money back.</p></div></div>
+              <div id="disputes"></div>
             </section>
 
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
@@ -660,7 +690,7 @@
             <div class="rp-page-header">
               <div><h1 class="rp-page-title" id="h-runbook">Behind the scenes</h1><p class="rp-page-desc">For a bad day. Nothing here happens without a yes.</p></div>
             </div>
-            <div class="cr-boards-stack"><div id="incidents-box" class="cr-boards-stack" data-admin></div><div id="emergency"></div></div>
+            <div class="cr-boards-stack"><div id="incidents-box" class="cr-boards-stack" data-admin></div><div id="planned-work" data-admin></div><div id="emergency"></div></div>
           </section>
         </div>
       </main>

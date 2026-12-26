@@ -30,13 +30,13 @@ export const WABASH: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 68, titleSizePxMobile: 40, title: "Pottery classes for people who've never done it", body: "Six wheels, eight people at most. Clay, tools and firing are in the price.", ctaText: "Pick a class", ctaUrl: "/book", secondaryCtaText: "Shop pots", secondaryCtaUrl: "/collections/all", captionText: "", imageUrl: at("opening"), imageAlt: "Two people throwing pots at wooden wheels in a sunny studio, with finished pots in front" } },
+      { type: "SplitOpeningSection", settings: { layout: "image-top", linkStyle: "buttons", buttonShape: "site", phonePhotoFirst: true, eyebrow: "", accentWord: "", titleSizePx: 68, titleSizePxMobile: 40, title: "Pottery classes for people who've never done it", body: "Six wheels, eight people at most. Clay, tools and firing are in the price.", ctaText: "Pick a class", ctaUrl: "/book", secondaryCtaText: "Shop pots", secondaryCtaUrl: "/collections/all", captionText: "", imageUrl: at("opening"), imageAlt: "A drawing of a potter in an apron among a jar, a mug and a glazed pot" } },
       { type: "BookTimeSection", settings: { design: "photos", eyebrow: "", title: "Classes", subtitle: "", buttonLabel: "See dates", maxServices: 4, showPrice: true, showDescription: true, showLength: true, showAll: true, align: "left" } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
         { title: "Clay, tools, an apron and two firings are included", caption: "Book a class", tileColor: "#f5cf4f", tileTextColor: "#1c2523", linkUrl: "/book", size: "big" },
-        { imageUrl: at("shape"), alt: "A wide bowl on the wheel, seen from above", title: "", linkUrl: "/book" },
-        { imageUrl: at("red-mug"), alt: "A stack of terracotta mugs", title: "", linkUrl: "/collections/mugs" },
-        { imageUrl: at("shelf"), alt: "Shelves of glazed mugs, bowls and plates", title: "", linkUrl: "/collections/all", size: "wide" } ] } },
+        { imageUrl: at("shape"), alt: "A drawing of a round terracotta pot", title: "", linkUrl: "/book" },
+        { imageUrl: at("red-mug"), alt: "A drawing of a red mug", title: "", linkUrl: "/collections/mugs" },
+        { imageUrl: at("shelf"), alt: "A drawing of a shelf with a pot, a bowl, a mug and a jug", title: "", linkUrl: "/collections/all", size: "wide" } ] } },
       { type: "BookingTeamSection", settings: { design: "portraits", eyebrow: "", title: "Your teachers", showServices: false, align: "left" } },
       plainRow("Made here, for sale", "Shop all pots", "/collections/all", { headingSize: 40, productSource: "all", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
       { type: "FAQSection", settings: { layout: "ruled", headingSize: 40, title: "Before your first class", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
@@ -49,8 +49,8 @@ export const WABASH: Recipe = {
     "page:about": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
       { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, showCaptions: false, title: "", items: [
-        { imageUrl: at("teacher"), alt: "Peter in a clay-covered apron, holding a finished pot", title: "", linkUrl: "/book" }, { imageUrl: at("pair"), alt: "Two pairs of hands shaping one pot on the wheel", title: "", linkUrl: "/book" },
-        { imageUrl: at("class"), alt: "Nora marking the side of a pot in front of a blackboard", title: "", linkUrl: "/book" }, { imageUrl: at("handles"), alt: "Hands bending the rim of a bowl into a square", title: "", linkUrl: "/book" } ] } },
+        { imageUrl: at("teacher"), alt: "A drawing of Peter in an apron", title: "", linkUrl: "/book" }, { imageUrl: at("pair"), alt: "A drawing of two people in aprons, one holding a mug", title: "", linkUrl: "/book" },
+        { imageUrl: at("class"), alt: "A drawing of Nora", title: "", linkUrl: "/book" }, { imageUrl: at("handles"), alt: "A drawing of two mugs", title: "", linkUrl: "/book" } ] } },
     ],
   },
   starterPages: ["about", "shipping", "contact"],

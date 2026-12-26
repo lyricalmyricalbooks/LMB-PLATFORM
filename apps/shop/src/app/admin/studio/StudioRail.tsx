@@ -14,7 +14,7 @@ export const WORKSPACES: Workspace[] = [
   { id: "pages", label: "Pages", short: "Pages", Icon: FileText, hint: "About, Contact, policies and the menus that reach them" },
   { id: "menus", label: "Menus", short: "Menus", Icon: Navigation, hint: "Menus, shop categories and their order", home: "pages" },
   { id: "text", label: "Text & labels", short: "Words", Icon: Type, hint: "Every word shoppers see, including emails and checkout" },
-  { id: "media", label: "Media", short: "Media", Icon: Images, hint: "Your uploaded images: descriptions, sizes and where each is used" },
+  { id: "media", label: "Photos", short: "Photos", Icon: Images, hint: "Your uploaded images: descriptions, sizes and where each is used" },
 ];
 /** The rail's buttons, in order. */
 export const RAIL_TABS = WORKSPACES.filter(w => !w.home);

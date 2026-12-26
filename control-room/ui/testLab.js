@@ -1,5 +1,6 @@
 // Test shops (control-room/README.md "Redesign five"): a card per test shop with its picture, how it is, what it pretends
 // to be as a row of steps, what else can be pretended as rows, and "Open as the owner" the one main button. Pure DOM.
+import { ownerOf } from "../todo.js";
 import { cardActions, cardHead, chips } from "./tiles.js";
 import { rows } from "./rows.js";
 
@@ -109,7 +110,7 @@ export function renderTestLabTile({
     return segment;
   });
 
-  const payoutSelect = el("select", { className: "rp-input cr-row-pick", ariaLabel: `Taking money at ${shop.pressName}`, disabled: !live },
+  const payoutSelect = el("select", { className: "rp-select cr-row-pick", ariaLabel: `Taking money at ${shop.pressName}`, disabled: !live },
     ...PAYOUTS.map(([value, words]) => el("option", { value, textContent: words, selected: (shop.samplePaymentsState || "live") === value })));
   payoutSelect.addEventListener("change", () => onSwitchScenario(shop, activeId, { samplePaymentsState: payoutSelect.value }));
 
@@ -133,7 +134,7 @@ export function renderTestLabTile({
   const reset = button("Start its samples again", "ghost", { disabled: !live });
   reset.setAttribute("aria-label", `Start the samples of ${shop.pressName} again`);
   reset.addEventListener("click", async () => {
-    if (!(await askYes(`Put ${shop.pressName}'s sample products back as they started? Its orders and settings stay as they are.`, { yes: "Start them again" }))) return;
+    if (!(await askYes(`Put ${ownerOf(shop.pressName)} sample products back as they started? Its orders and settings stay as they are.`, { yes: "Start them again" }))) return;
     await busy(reset, () => onReset(shop))();
   });
 

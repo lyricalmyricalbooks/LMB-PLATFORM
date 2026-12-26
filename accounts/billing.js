@@ -315,7 +315,7 @@ async function loadUsage(draft) {
     const notice = el("p", { className: "hint", role: "status" });
     const form = el("form", { className: "stack usage-alert" },
       el("label", {}, t("Monthly email alert (", "Alerte mensuelle par courriel (") + costs.currency + ")", amount),
-      text(t("Set the amount that triggers an email when the monthly plan and usage forecast passes it. Enter 0 to turn alerts off. This does not cap usage.", "Recevez un courriel si le coût prévu du forfait et de l’utilisation dépasse ce montant. Entrez 0 pour désactiver les alertes. L’utilisation ne sera pas limitée.")),
+      text(t("We’ll email you if this month looks like it will cost more than this. Enter 0 for no emails. Your shop keeps running either way.", "Recevez un courriel si le coût prévu du forfait et de l’utilisation dépasse ce montant. Entrez 0 pour désactiver les alertes. L’utilisation ne sera pas limitée.")),
       save, notice);
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -602,9 +602,9 @@ async function loadInvoices() {
   search.setAttribute("aria-label", search.placeholder);
   const download = el("button", { type: "button", hidden: true });
   const month = el("input", { type: "month", placeholder: t("YYYY-MM", "AAAA-MM") });
-  const monthLabel = el("label", {}, el("span", { textContent: t("Issue month", "Mois de facturation") }), month);
+  const monthLabel = el("label", {}, el("span", { textContent: t("Month", "Mois") }), month);
   const reset = el("button", { type: "button", textContent: t("Clear filters", "Effacer les filtres") });
-  const due = el("button", { type: "button", textContent: t("Show all open invoices in loaded history", "Voir toutes les factures à payer de l’historique chargé") });
+  const due = el("button", { type: "button", textContent: t("Show unpaid invoices", "Voir les factures à payer") });
   const summary = el("div", { className: "stack", role: "status" });
   const tools = el("div", { className: "bill-tools", hidden: true }, search, filter, monthLabel, reset, due, refresh, download);
   list.append(tools, feedback, summary, records, note, older);
@@ -632,22 +632,23 @@ async function loadInvoices() {
     summary.replaceChildren();
     if (invoices.size) {
       summary.append(el("p", { className: "hint", textContent:
-        t("Displayed invoices", "Factures affichées") + " · " + matches.length + " / " + invoices.size +
-        (after ? t(" · Older invoices available", " · Factures précédentes disponibles") : "") }));
+        t(`Showing ${matches.length} of ${invoices.size}`, `${matches.length} sur ${invoices.size}`) +
+        (after ? t(". There are older ones too.", ". Il y en a aussi de plus anciennes.") : "") }));
       for (const [currency, cents] of balances) {
-        summary.append(el("strong", { textContent: t("Known balance on displayed open invoices", "Solde connu des factures à payer affichées")
+        summary.append(el("strong", { textContent: t("Left to pay", "Reste à payer")
           + " · " + costMoney({ cents }, currency, french) }));
       }
       if (unknown) summary.append(el("p", { className: "hint", textContent:
-        t("Balance unavailable. Check individual invoices.", "Solde non disponible. Consultez chaque facture.") + " (" + unknown + ")" }));
+        unknown === 1 ? t("We couldn’t read what’s left to pay on one invoice. Open it to see.", "Le solde d’une facture n’a pas pu être lu. Ouvrez-la pour le voir.")
+          : t(`We couldn’t read what’s left to pay on ${unknown} invoices. Open them to see.`, `Le solde de ${unknown} factures n’a pas pu être lu. Ouvrez-les pour le voir.`) }));
     }
     tools.hidden = !invoices.size;
     download.hidden = !matches.length || matches.some(item => !Number.isSafeInteger(item.totalCents));
-    download.textContent = t("Download displayed invoices", "Télécharger les factures affichées") + " · CSV (" + matches.length + ")";
+    download.textContent = t("Download as a spreadsheet", "Télécharger en feuille de calcul");
     records.replaceChildren(...matches.map(invoiceCard));
     filter.hidden = !invoices.size;
     note.textContent = matches.length ? "" : invoices.size || after
-      ? t("No matching invoices in the loaded history.", "Aucune facture correspondante dans l’historique chargé.")
+      ? t("No invoices match.", "Aucune facture ne correspond.")
       : t("No invoices yet. Your first one comes with your first payment.", "Votre première facture sera disponible lors de votre premier paiement.");
   }
   filter.addEventListener("change", draw);

@@ -39,4 +39,6 @@
   .rp .ta-prices { min-height: 0; } .rp .ta-ladder { gap: 6px; } .rp .ta-ladder li { min-height: 124px; padding: 10px; } .rp .ta-ladder li:nth-child(2) { min-height: 152px; } .rp .ta-ladder li:nth-child(3) { min-height: 180px; } .rp .ta-ladder b { font-size: 21px; white-space: nowrap; }
   .rp .ta-stack { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; } .rp .ta-stack .rp-photo { border-radius: 5px; }
   .rp .ta-rows { padding: 4px 16px; } .rp .ta-rows li { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; } .rp .ta-rows li > .ta-note { display: none; } .rp .ta-t .ta-phone { display: block; }
+  .rp .ta-rows li:not([data-asked]) { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 2px 10px; } .rp .ta-rows li:not([data-asked]) > .ta-t { grid-row: 1 / span 2; grid-column: 2; }
+  .rp .ta-rows li:not([data-asked]) > .ta-money { grid-column: 3; } .rp .ta-rows li:not([data-asked]) > :last-child { grid-column: 3; justify-self: end; margin-right: -12px; } .rp .ta-rows li > :first-child { grid-row: 1 / span 2; } .rp .ta-t :is(strong, em) { white-space: normal; overflow-wrap: anywhere; } .rp .ta-t em { font-size: 12.5px; } .rp .ta-money { padding-top: 1px; }
 }

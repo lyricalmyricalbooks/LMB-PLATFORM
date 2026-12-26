@@ -13,6 +13,7 @@ export const PATHS = Object.freeze({
   services: { en: "/services", fr: "/fr/services/" },
   bookshops: { en: "/bookshops/", fr: "/fr/bookshops/" },
   retail: { en: "/retail/", fr: "/fr/retail/" },
+  report: { en: "/report/", fr: "/fr/report/" },
 });
 
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><circle cx="17" cy="7" r="4.5"/><rect x="2.5" y="12" width="19" height="10" rx="4"/></svg>';
@@ -105,7 +106,7 @@ const closing = (tools, type, ending = "") => {
 const foot = (tools, page) => {
   const { t, fr, to } = tools;
   const other = PATHS[page]?.[fr ? "en" : "fr"] ?? (fr ? "/" : "/fr/");
-  return `<footer class="ft"><nav aria-label="${t("More", "Autres pages")}"><a href="${to("services")}">${t("Appointments and classes", "Rendez-vous et cours")}</a><a href="${to("bookshops")}">${t("Selling books", "Vendre des livres")}</a><a href="${to("retail")}">${t("Shops and markets", "Magasins et marchés")}</a><a href="${fr ? "/fr/help/" : "/help/"}">${t("Help", "Aide")}</a><a href="/trust/${fr ? "?lang=fr" : ""}">${t("Keeping your shop safe", "La sécurité de votre boutique")}</a><a href="/status/${fr ? "?lang=fr" : ""}">${t("Is everything working?", "Est-ce que tout fonctionne?")}</a><a href="/terms/${fr ? "?lang=fr" : ""}">${t("Terms and privacy", "Conditions et confidentialité")}</a><a href="${other}" lang="${fr ? "en" : "fr-CA"}" hreflang="${fr ? "en" : "fr-CA"}">${fr ? "English" : "Français"}</a></nav>
+  return `<footer class="ft"><nav aria-label="${t("More", "Autres pages")}"><a href="${to("services")}">${t("Appointments and classes", "Rendez-vous et cours")}</a><a href="${to("bookshops")}">${t("Selling books", "Vendre des livres")}</a><a href="${to("retail")}">${t("Shops and markets", "Magasins et marchés")}</a><a href="${fr ? "/fr/help/" : "/help/"}">${t("Help", "Aide")}</a><a href="/trust/${fr ? "?lang=fr" : ""}">${t("Keeping your shop safe", "La sécurité de votre boutique")}</a><a href="/status/${fr ? "?lang=fr" : ""}">${t("Is everything working?", "Est-ce que tout fonctionne?")}</a><a href="/terms/${fr ? "?lang=fr" : ""}">${t("Terms and privacy", "Conditions et confidentialité")}</a><a href="${to("report")}">${t("Report a shop", "Signaler une boutique")}</a><a href="${other}" lang="${fr ? "en" : "fr-CA"}" hreflang="${fr ? "en" : "fr-CA"}">${fr ? "English" : "Français"}</a></nav>
 <p>${t("Colophon is made in Canada. The shops shown are samples.", "Colophon est conçu au Canada. Les boutiques présentées sont fictives.")}</p></footer>`;
 };
 

@@ -33,6 +33,7 @@ import { emailHash } from "./emailHash";
 import type { CustomerNote } from "./customers/CustomerNotes";
 import { CustomerPage } from "./customers/CustomerPage";
 import { TagDialog } from "./customers/TagDialog";
+import { shopDay } from "./shopMoments";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // Opened rarely, so it loads only when asked for (plan 3.1).
@@ -45,7 +46,7 @@ const SORTS: Record<Sort, string> = { spent: "Most spent", orders: "Most orders"
 type Note = { note: string; tags: string[]; phone?: string };
 /** How far back and ahead the Customers page reads bookings: a year back, six months ahead. */
 const BOOKINGS_BACK_DAYS = 365, BOOKINGS_AHEAD_DAYS = 183;
-const shortDate = (at: number | string) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const shortDate = (at: number | string) => shopDay(at);
 
 export { emailHash };
 
@@ -327,7 +328,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
               <div className="rp-cust-quiet"><InitialsStack names={quiet.map((c) => c.name || c.email)} />
                 <div><strong>{namesInLine(quiet)}</strong><p className="rp-btile-note">{quiet.length === 1 ? `Last order ${shortDate(quiet[0].lastOrderAt)}` : "No order in six months or more"}</p></div></div>
               <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setSeg("at-risk")}>See who</SecondaryButton></div>
-            </> : <p className="rp-btile-empty">Everyone has ordered in the last six months.</p>}
+            </> : <p className="rp-btile-empty">{stats.total ? "Everyone has ordered in the last six months." : "People who haven’t ordered in six months show here."}</p>}
           </BoardTile>
         </Board>
       )}
@@ -420,7 +421,7 @@ export function Customers({ initialQuery, withAccount: startWithAccount = false,
       <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Export customers"
         description={`${exporting.length} customer${exporting.length === 1 ? "" : "s"}${picked.size ? " you ticked" : " in the current view"}.`}
         footer={<><SecondaryButton onClick={() => setExportOpen(false)}>Cancel</SecondaryButton><PrimaryButton onClick={exportCsv}>Download CSV</PrimaryButton></>}>
-        <p>The file includes a <strong>Consented to marketing</strong> column. Only email marketing (newsletters, offers) to customers marked <strong>Yes</strong> — buying from you is not consent to marketing under Canada's anti-spam law (CASL).</p>
+        <p>The file includes a <strong>Consented to marketing</strong> column. Only email marketing (newsletters, offers) to customers marked <strong>Yes</strong>. Buying from you is not consent to marketing under Canada's anti-spam law (CASL).</p>
         {!consent && <p className="rp-hint">Newsletter sign-ups couldn't be read, so every customer shows No.</p>}
       </Dialog>
 

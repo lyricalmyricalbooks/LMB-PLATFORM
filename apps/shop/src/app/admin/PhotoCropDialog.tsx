@@ -94,7 +94,7 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
             {shapes.map((s) => (
               <button key={s.id} type="button" role="radio" aria-checked={s.id === shape.id}
                 className={`rp-btn rp-btn-sm ${s.id === shape.id ? "rp-btn-primary" : "rp-btn-secondary"}`}
-                onClick={() => setShapeId(s.id)}>{s.label}</button>
+                onClick={() => setShapeId(s.id)}>{w(s.label)}</button>
             ))}
           </div>
           <div
@@ -232,7 +232,7 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
                   <PhotoToneDefs photo={shown} />
                   <img src={smallPhotoUrl(photo, 480)} alt="" draggable={false} style={framingStyle(shown)} />
                 </div>
-                <figcaption>{s.label}</figcaption>
+                <figcaption>{w(s.label)}</figcaption>
               </figure>
             ))}
           </div>

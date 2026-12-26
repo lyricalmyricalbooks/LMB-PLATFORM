@@ -142,7 +142,7 @@ describe("the rules behind it", () => {
   });
 
   it("puts Close shop in the Settings menu, and every older address opens it", () => {
-    expect(SETTINGS_SECTIONS.find((g) => g.label === "Safety")?.pages).toContain(SETTINGS_ITEM_PREFIX + "close");
+    expect(SETTINGS_SECTIONS.find((g) => g.label === "Data and safety")?.pages).toContain(SETTINGS_ITEM_PREFIX + "close");
     for (const hash of ["#settings/close", "#settings/plan/close", "#settings/billing/close"]) {
       expect(routeFromHash(hash, false)).toMatchObject({ tab: "settings", settingsTab: "close" });
     }

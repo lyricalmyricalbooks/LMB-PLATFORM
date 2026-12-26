@@ -37,6 +37,7 @@ import { addMoney, moneyText, type Owed } from "./stockists";
 import { LetterheadDialog } from "./LetterheadDialog";
 import type { StockroomRecords } from "./stockroomData";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
+import { GoToProducts } from "../GoToProducts";
 
 type Rec = Record<string, any>;
 export type InvoiceNotice = { tone: "ok" | "warn" | "error"; lines: string[] };
@@ -242,7 +243,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
   const send = () => void save(kind === "repeat" ? "draft" : editingSent || (!form.editingId ? markSent : form.status !== "draft") ? "sent" : "draft");
   const dueChoices = kind === "quote" ? VALID_CHOICES : DUE_CHOICES;
   const filedUnder = (
-    <FormField label={w("Filed under")} hint={w("The title whose records keep this invoice.")}>
+    <FormField label={w("Filed under")} hint={w("The book whose records keep this invoice.")}>
       {(a) => <select {...a} value={form.ownerBookId} disabled={!!form.editingId} onChange={(e) => set({ ownerBookId: e.target.value, currencyCode: currencyFor(records, e.target.value) })}>
         {owners.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
       </select>}
@@ -693,7 +694,7 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
             {listed.length > shown && <div className="rv-more"><SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({listed.length - shown} left)</SecondaryButton></div>}
           </> : <EmptyState inline title="Nothing here" description="No invoices with this status." action={<SecondaryButton onClick={() => setFilter("all")}>Show every invoice</SecondaryButton>} />}
         </ListCard>
-      </>) : <EmptyState sketch="rows" icon="🧾" title="No invoices yet" description={w(canMake ? "Bill a stockist for what they sold, or anyone else for copies they bought." : "Add a title first, then bill stockists and buyers from here.")} />}
+      </>) : <EmptyState sketch="rows" icon="🧾" title="No invoices yet" description={w(canMake ? "Bill a stockist for what they sold, or anyone else for copies they bought." : "Add a book first, then bill stockists and buyers from here.")} action={canMake ? undefined : <GoToProducts />} />}
 
       {open?.kind === "settings" && <InvoiceSettingsDialog settings={settings} onClose={() => setOpen(null)} onSaved={(value, n) => { onSettingsSaved?.(value); setNotice(n); setOpen(null); }} />}
       {open?.kind === "letterhead" && <LetterheadDialog invoice={records.invoiceSettings} onClose={() => setOpen(null)} />}

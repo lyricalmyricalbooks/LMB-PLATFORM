@@ -15,6 +15,7 @@ export const LOOKS = Object.freeze({
   "payment-needs-confirming": ["apricot", "card", price], "payment-received": ["mint", "check", price], "bill-paid": ["mint", "receipt", price],
   "bills-for-bookkeeper": ["mint", "receipt"], "card-changed": ["sky", "card"], "helper-limit": ["apricot", "chat"], "card-expiring": ["apricot", "card"],
   "bill-heads-up": ["apricot", "receipt", (d) => d.projected], "shop-reopened": ["mint", "shop"], "cancel-undone": ["mint", "check"],
+  "trial-longer": ["mint", "clock"], "free-months": ["lilac", "gift"], "money-back": ["mint", "card", (d) => d.amount],
   "season-pause-started": ["sky", "clock"], "season-pause-ended": ["mint", "shop"], "subscription-cancelled": ["apricot", "clock"],
   "subscription-ended": ["apricot", "shop"], "payments-past-due": ["apricot", "alert"], "plan-changed": ["mint", "check"],
 
@@ -30,11 +31,11 @@ export const LOOKS = Object.freeze({
   "recovery-applied": ["mint", "shield"], "support-access-request": ["lilac", "people"],
 
   "terms-changed": ["sky", "page"], "platform-fee-changing": ["sky", "receipt"], "press-message": ["sky", "mail"], "shop-card": ["apricot", "gift"], "story-ask": ["lilac", "chat"], "shop-news": ["sky", "mail"], "shop-notice": ["apricot", "mail"],
-  "problem-started": ["apricot", "alert"], "problem-fixed": ["mint", "check"], "newsletter-paused": ["apricot", "mail"],
+  "problem-started": ["apricot", "alert"], "problem-fixed": ["mint", "check"], "work-planned": ["sky", "clock"], "work-off": ["mint", "check"], "newsletter-paused": ["apricot", "mail"],
   "payments-moved": ["sky", "card"], "payments-switched": ["mint", "card"], "payout-schedule-changed": ["sky", "clock"],
   "chitchats-waiting": ["apricot", "parcel"],
 
-  "support-received": ["lilac", "chat"], "support-reply": ["lilac", "chat"], "support-note": ["lilac", "chat"],
+  "support-received": ["lilac", "chat"], "report-received": ["sky", "shield"], "report-decided": ["sky", "shield"], "support-reply": ["lilac", "chat"], "support-note": ["lilac", "chat"],
   "quiet-shop": ["lilac", "chat"], "first-sale-tips": ["mint", "gift"], "trial-tip": ["sky", "check"], "shop-checkup": ["mint", "check"],
 
   "support-new": ["lilac", "chat"], "recovery-new": ["apricot", "shield"], "health-alert": ["apricot", "alert"],

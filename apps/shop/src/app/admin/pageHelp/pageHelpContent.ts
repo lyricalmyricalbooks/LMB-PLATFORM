@@ -187,7 +187,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Gift cards people bought, and ones you gave away, with what's left on each.",
     parts: [
       { title: "Your cards", text: "Who has it, the last four characters and what is left. Click one for its history.", at: ["$.gc-list", "$.rp-page-body ul", "$.rp-page-body table"] },
-      { title: "Issue gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Issue gift card"] },
+      { title: "Give a gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Give a gift card"] },
       { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances. It's in More.", at: ["Bring gift cards over", "More"] },
     ],
   },

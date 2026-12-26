@@ -28,6 +28,14 @@ export function sinceWords(at, now = new Date()) {
 /** The line under "Inbox" on each of its pages. */
 export const waitingLine = (n) => (n ? `${n === 1 ? "1 person is" : `${n} people are`} waiting for you` : "Nobody is waiting for you");
 
+/** " You usually answer in 3 hours.", or nothing before the first answer (services/support/speed.js). */
+export function speedWords(speed) {
+  if (!speed) return "";
+  const { minutes } = speed;
+  const took = minutes < 60 ? plural(Math.max(1, minutes), "minute") : minutes < 2880 ? plural(Math.round(minutes / 60), "hour") : plural(Math.round(minutes / 1440), "day");
+  return `. You usually answer in ${took}`;
+}
+
 /** "On trial, 9 days left. 4 orders this week." for the card beside a conversation. */
 export function aboutShop(shop, now = new Date()) {
   const orders = shop.sales?.thisWeek?.orders;

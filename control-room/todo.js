@@ -9,6 +9,7 @@
 //     note  { subject, body } | null                      written for the owner; the person can change it before it goes
 //
 // `action` is what the row's button does: { label, open: "fix" } opens the panel, { label, href } goes to a page.
+import { REPORT_KINDS } from "../waitlist/reportKinds.js";
 import { launchChecks, launchSteps } from "./launch.js";
 
 const DAY = 86_400_000;
@@ -19,7 +20,7 @@ export const ownerOf = (name) => `${name}${/s$/i.test(name) ? "’" : "’s"}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (words) => { const t = String(words ?? "").trim(); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""; };
 
-/** "today", "yesterday", "on Monday", "on 3 December": when something started, or "" without a date. */
+/** "today", "yesterday", "on Monday", "on December 3": when something started, or "" without a date. */
 export function sinceWhen(iso, now = new Date()) {
   const at = new Date(iso ?? "");
   if (Number.isNaN(at.getTime())) return "";
@@ -28,8 +29,11 @@ export function sinceWhen(iso, now = new Date()) {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long" })}`;
-  return `on ${at.getDate()} ${at.toLocaleDateString("en", { month: "long" })}`;
+  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric" })}`;
 }
+
+/** "9:00 AM" from an email's "09:00". */
+export const clockWords = (time) => { const [h, m] = String(time).split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** "3 hours", "2 days": how long someone has been waiting. */
 export function waitedFor(iso, now = new Date()) {
@@ -175,6 +179,9 @@ const PLATFORM = {
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),
   reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
+  date: (n) => ({ rank: 19, title: n.words, why: n.note ? sentence(n.note) : "One of your dates, from Coming up.", action: "Open", mark: "clock" }),
+  report: (n) => { const k = REPORT_KINDS.find((one) => one.id === n.about); return { rank: k?.first ? 6 : 17, title: `Someone reported ${n.name}`, why: sentence(k?.desk ?? "Something else"), action: "Look", mark: "flag" }; },
+  bank: (n) => ({ rank: 8, title: `${n.name} has to answer a bank by ${new Date(n.dueAt).toLocaleDateString("en", { weekday: "long" })}`, why: "If it doesn’t, the shopper keeps the money.", action: "See it", mark: "card" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),
 };
 

@@ -90,3 +90,11 @@ describe("sending", () => {
     expect(initialOf("  ")).toBe("·");
   });
 });
+
+describe("the shop's clock", () => {
+  it("reads an email's time and day where the shop is, not where the computer is", () => {
+    // 11:30 PM on 25 December in Toronto is already the 26th in most of the world.
+    expect(deliveryTime("2026-12-26T04:30:00Z", new Date("2026-12-26T12:00:00Z"))).toBe("Dec 25");
+    expect(deliveryTime("2026-12-26T14:05:00Z", new Date("2026-12-26T15:00:00Z"))).toMatch(/^9:05\sAM$/);
+  });
+});

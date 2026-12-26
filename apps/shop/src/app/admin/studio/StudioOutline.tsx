@@ -65,6 +65,8 @@ export function NestedBlocks({ blocks, section, depth, selectedId, blockId, labe
 }) {
   if (depth >= 3) return null;
   const nameOf = (block: any, i: number, fallback = label) => outlineBlockLabel(block, i, fallback, library);
+  /** Its own photo beside its name, so a list of pictures can be told apart. Every row keeps the space once one has a photo. */
+  const photos = blocks.map(block => partPhoto(block)), pictured = photos.some(Boolean);
   return <div className="studio-blocks" data-depth={depth}>
     <SortableList items={blocks} getId={(b: any) => b.id} onReorder={onChange}>
       {blocks.map((block: StudioBlock, i: number) => <SortableRow key={block.id} id={block.id}>
@@ -72,7 +74,8 @@ export function NestedBlocks({ blocks, section, depth, selectedId, blockId, labe
           <div className="studio-tree-row" data-selected={selectedId === section.id && blockId === block.id} data-hidden={block.hidden}>
             <button {...handleProps} className="studio-grip" title="Drag to reorder this block" aria-label={`Reorder ${nameOf(block, i, "Block")}`}><GripVertical size={13} /></button>
             <button className="studio-tree-label" aria-current={selectedId === section.id && blockId === block.id} onClick={() => onSelect(section.id, block.id)}>
-              {nameOf(block, i)}{blockNote(block) && <small>{blockNote(block)}</small>}
+              {pictured && (photos[i] ? <img className="studio-block-photo" src={photos[i]!} alt="" loading="lazy" decoding="async" /> : <span className="studio-block-photo" aria-hidden="true" />)}
+              <span>{nameOf(block, i)}{blockNote(block) && <small>{blockNote(block)}</small>}</span>
             </button>
             <IconButton label={block.hidden ? "Show block" : "Hide block"} onClick={() => onChange(mapBlock(blocks, block.id, b => ({ ...b, hidden: !b.hidden })))}>{block.hidden ? <EyeOff size={13} /> : <Eye size={13} />}</IconButton>
             <ActionMenu label={`Actions for ${nameOf(block, i, "Block")}`} actions={[
@@ -329,6 +332,6 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
       })}
     </SortableList>
     {searching && !matches.length && <p className="studio-empty">No sections or blocks match “{query}”.</p>}
-    {!sections.length && <p className="studio-empty">Nothing here yet. Add your first section below.</p>}
+    {!sections.length && <p className="studio-empty">Add a part below to put more on this page.</p>}
   </div>;
 }

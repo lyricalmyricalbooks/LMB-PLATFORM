@@ -16,13 +16,13 @@ const READ = 500;
 export const KIND_WORDS = Object.freeze({
   "owner-welcome": "Welcome", "app-added": "App added", "shop-starting": "Shop being made", "setup-ending": "Setup ending soon",
   "platform-fee-changing": "Order fee changing", "terms-changed": "Terms changing", "health-alert": "Shop health alert", "invite": "Team invitation",
-  "support-received": "Help request received", "support-new": "Help request (to the platform team)", "support-reply": "Help request answered", "support-note": "A note from Colophon", "trial-ending": "Trial ending",
+  "support-received": "Help request received", "report-received": "Report received", "report-decided": "Report decided", "support-new": "Help request (to the platform team)", "support-reply": "Help request answered", "support-note": "A note from Colophon", "trial-ending": "Trial ending",
   "card-needed": "Card needed", "newsletter-paused": "Newsletter paused", "domain-live": "Web address live", "free-address-live": "Free web address live",
   "quiet-shop": "Quiet shop nudge", "domain-expiring": "Web address expiring", "domain-not-pointing": "Web address not pointing at the shop",
   "domain-unfinished": "Web address left halfway", "domain-bought": "New web address bought", "domain-ready-to-switch": "Web address ready to switch",
   "own-email-paused": "Own email address paused", "payment-failed": "Plan payment failed", "payment-needs-confirming": "Payment needs confirming",
   "payment-received": "Payment received (receipt)", "bill-paid": "Bill paid (receipt)", "bills-for-bookkeeper": "Bills sent to their bookkeeper", "card-changed": "Card changed",
-  "shop-reopened": "Shop reopened", "cancel-undone": "Cancelling undone", "season-pause-started": "Season break started", "season-pause-ended": "Season break over", "subscription-cancelled": "Plan cancelled",
+  "shop-reopened": "Shop reopened", "cancel-undone": "Cancelling undone", "trial-longer": "Trial made longer", "free-months": "Free months", "money-back": "Money back", "season-pause-started": "Season break started", "season-pause-ended": "Season break over", "subscription-cancelled": "Plan cancelled",
   "subscription-ended": "Plan ended", "payments-past-due": "Stripe needs details", "plan-changed": "Plan changed",
   "app-closing-soon": "App closing soon", "app-closed": "App closed", "app-download-ending": "Download ending",
   "app-records-deleted": "App records deleted", "card-expiring": "Card expiring", "helper-limit": "Shop helper near its limit", "bill-heads-up": "Bill may pass their amount", "payments-moved": "Card payments moved",
@@ -31,7 +31,7 @@ export const KIND_WORDS = Object.freeze({
   "recovery-asked": "Account move asked", "recovery-received": "Account move request received", "recovery-stopped": "Account move stopped",
   "recovery-approved": "Account move approved", "recovery-denied": "Account move refused", "recovery-applied": "Account moved",
   "trial-tip": "Trial tip", "first-sale-tips": "First-sale tips", "shop-checkup": "Monthly check-up", "shop-closed": "Shop closed", "shop-deletion-warning": "Shop deletion warning",
-  "shop-deleted": "Shop deleted", "support-access-request": "Support asks to make changes", "press-message": "Message from the platform", "shop-card": "Congratulations card", "story-ask": "Asked to be shown as a shop story", "shop-news": "News from Colophon", "shop-notice": "Notice of a change", "problem-started": "Problem started (status page)", "problem-fixed": "Problem fixed (status page)",
+  "shop-deleted": "Shop deleted", "work-planned": "Planned work", "work-off": "Planned work called off", "support-access-request": "Support asks to make changes", "press-message": "Message from the platform", "shop-card": "Congratulations card", "story-ask": "Asked to be shown as a shop story", "shop-news": "News from Colophon", "shop-notice": "Notice of a change", "problem-started": "Problem started (status page)", "problem-fixed": "Problem fixed (status page)",
   "data-export-ready": "Data ready to download",
 });
 export const kindWords = (kind) => KIND_WORDS[kind] ?? (String(kind ?? "email").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()));

@@ -554,3 +554,88 @@ the pop-up windows and menus.
   into plain words).
 - The two profit figures were the preview pages too: Reports was not given the same made-up records as the Overview.
   Both pages add up profit the same way.
+
+## 26 December 2026, overnight rounds (asked by Julian: "continue refining the design of the colophon app over multiple rounds")
+
+**Round 1, the order page** (1440, 1280 and phone: to pack, needs attention, sent, plus the refund, hold, change and label windows)
+- Every time follows the shop's own clock (`shopMoments.ts`): the header and the history could show different days.
+- An address problem names only what is missing or wrong. Warning boxes are rounded and no longer touch the line above.
+- The price shows once for a quantity of one. "Mark delivered" shows once, in the bar. Steps count "items" like the rest.
+- "Order 1165" as the title; tags under it are white pills; lines that open use the admin's own arrow, here and on other pages.
+- Phone: the Pack and ship card had a double margin.
+
+**Round 2, what a brand new shop sees** (about 30 pages with nothing on them, 1280 and phone; open the preview admin with `&empty=1`)
+- Stockroom pages that said "Add a title first" now say "Add a book first" (or product) and have a button to the products page.
+- Orders has the illustrated first screen the other pages have; a first screen alone in a card no longer has a second frame.
+- Customers, Members, Shipping and Search: no words that contradict an empty shop. Events, Classes: pictures and icons no longer cover words.
+- Tax & Bookkeeping: six tabs stay on one row at 1280. Newsletter: room between the title and the words under it.
+
+**Round 3, the product page, a new discount and gift cards** (1440 and 1280, every section open)
+- Weight's unit box was too narrow to read. Costs in Other prices showed "$" where the page shows "CA$".
+- Hints that said "Blank = …", "reference prices" or named old tabs are plain sentences. A general shop no longer reads "book page" or "Publishing details".
+- Details rows line up along the top; the size guide's two boxes no longer touch; Repeat deliveries has its picture.
+- New discount: the offer is the big line in the blue card, with its limits under it. "Issue" and "Give a gift card" were two names for one thing: it is "Give" everywhere.
+
+**Noticed, left for later**
+- The product page has two checklists in its right column ("On this page" and "Still to fill in"). Joining them moves blocks, so it is an idea to show first.
+
+**Round 4, the product table, the till and the windows behind the lists** (1440 and 1280, phone glance for the table)
+- Edit in a table: white rounded card, cream boxes with the money sign and "g" inside, one focus ring, orange for a changed
+  box, 40px photos, all seven columns in view at 1280, the save bar as the usual floating pill.
+- Till: "Sold out" instead of "0 left". Stockist window: "They owe you" shrinks before it breaks; "Nothing to pay" for a dash.
+- Classes and bookings: "Sat 26" instead of "26 Sat". Event guests: amounts line up on the right.
+- Dates on the shop's clock in gift cards, payment links, team, security, saved websites, shop errors and social posts.
+- Looked at and left alone: invoices, quotes, repeating, payments, expenses, money in and out, rentals, donations, links,
+  link page, social posts, reviews, launches, prices by country, bring people back.
+
+**Round 5, the boxes people type in, and phone lists** (every page and 122 windows measured by script)
+- One look for every typed-in box: 12px corners, no outline until it is used, white on a cream panel so it never vanishes.
+- Phone: bottom menu says "Bookkeeping" (it ran into Invoices); trade accounts and product cards show whole names.
+
+**Round 6, discounts, apps, settings and invoices** (1440)
+- Discount kinds in plain words (Money off; Buy some, get some; Spend more, save more); "Not typed yet" for a dash.
+- White outlined buttons inside forms are now the cream pills used everywhere else (`.rp-fk-pill`).
+- Apps: names line up across a row. Checkout questions: the preview is as tall as its questions.
+- Dates on the shop's clock in apps, booking links, texts, reviews, terms, email deliveries and changed orders.
+- Looked at and left alone: payments, plan and billing, customer accounts, reports, tax centre, sales history, team, parcels,
+  points, messages, collections, customers, new event, class, rental, plan, booking, launch and gift card windows.
+
+**Round 7, the pop-up windows** (102 opened by script at 1440 and 90 at phone width, looked at one of each kind)
+- Product page questions: the title wraps (it ran past the window and pushed the close button outside).
+- Price and stock window: shows the product's photo (it always showed a letter).
+- Block time: first names when three or more bookings share an hour; short bookings no longer cut their name.
+- Sale details: no "Order —"; "You or your team" for "Publisher"; a sale that can't be voided says where to fix the stock.
+- Gift card: "From" only when known. Hang tags: tighter rows. Event guests: cream cards. Late invoices: room under the date.
+- General shops: "Name" and "What it cost to make" when adding a product; "Product page" when cropping a photo.
+- Left: invoice preview reads "Your Press" in the sample shop only.
+
+**Round 8, the shop's clock and names**
+- Social posts read, show and schedule times on the shop's clock (they used the computer's); the time box names the clock.
+- Activity logs, email deliveries and backups: days and times on the shop's clock.
+- Home's help panel and browser tab say "Home", like the menu (they said "Overview").
+- Layout ideas to show, not built: the product page has two checklists on the right; Settings › Shipping has no settings list on the left.
+
+## 26 December 2026, daily pass (desktop only: control room, public website, account pages)
+
+**Screens reviewed** (walkthrough, 1440, with a check at 1280 and on a phone): all 52 control room pages, the public
+website, sign-up, status, trust, Your shops and Plan & billing.
+
+**Fixed**
+- Control room dates read one way ("December 14"); some pages said "14 December". Times too ("9:00 AM", not "09:00").
+- Canadian amounts say CA$ on Coming up, a shop's ads and Your shops; they said "$24.00" and "CAD 0.00".
+- Names ending in s: "Moth Press’ free trial", not "Moth Press’s", on every control room page.
+- Every switch in the control room is the same green when on; some were black.
+- Drop-downs and lines that open on Test shops and the account pages show our own arrow, not the browser's.
+- Your shops: "Storefront setting", "Check provider" and "2026-12-26 · America/Toronto" are now plain words.
+- Plan & billing: "Displayed invoices · 3 / 3", "loaded history", "Issue month" and the email alert note are plain words,
+  in English and French.
+- The number on a chosen black pill can be read; an open privacy breach no longer shows a green tick; the waitlist and
+  the shops board count days the same way.
+- Public footer: "Français" no longer falls alone on a second row.
+- Small print on platform pages is in the page's own type, not typewriter type.
+
+**Noticed, left for later**
+- Plan & billing: "Pending" shows three times in one card before a shop's first count.
+- Page subtitles in the control room: some end with a full stop, some don't.
+- Pricing (Add your card fees) and a shop's page (Everything on record) still show the browser's triangle.
+- Small print in tables, labels and web addresses on platform pages still uses typewriter type.

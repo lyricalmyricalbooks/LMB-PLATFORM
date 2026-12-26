@@ -1,5 +1,6 @@
 // What the short panel of a built-in page offers (StudioPagePart.tsx): its layouts, look and colours, by page. The keys
 // belong to the page itself (features/site/pageLook.ts). Pure.
+import { lastPickShows } from "./lastPick";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
 import { siteKind } from "../../features/site/pageLook";
 import { layerDesign, writeDesignValue } from "../../features/site/designModel";
@@ -125,10 +126,13 @@ export function firstPhoto(design: any, books: any[] = []): string {
 // ── The bag ──────────────────────────────────────────────────────────────────
 export const BAG_LABELS = new Set(["Cart drawer", "Bag page"]);
 export const BAG_PLACES = [{ id: "right", label: "From the right" }, { id: "left", label: "From the left" }, { id: "page", label: "Its own page" }, { id: "full", label: "Whole screen" }] as const;
-/** The bag's colours in the words ColourChoice uses, and back. */
-export const bagColours = (design: any) => ({
-  colorSchemeId: design?.elementSchemes?.cartDrawer, ownColours: design?.elementOwnColours?.cartDrawer, bgColor: design?.cartDrawerBg, headingColor: design?.cartDrawerText,
+/** The bag, the header and the footer keep their colours in the design itself: the same words ColourChoice uses, and back. */
+const PLACE_COLOURS = { cartDrawer: ["cartDrawerBg", "cartDrawerText"], header: ["headerBg", "headerColor"], footer: ["footerBg", "footerTextColor"] } as const;
+export type ColouredPlace = keyof typeof PLACE_COLOURS;
+export const placeColours = (design: any, place: ColouredPlace) => ({
+  colorSchemeId: design?.elementSchemes?.[place], ownColours: design?.elementOwnColours?.[place], bgColor: design?.[PLACE_COLOURS[place][0]], headingColor: design?.[PLACE_COLOURS[place][1]],
 });
-const BAG_KEYS: Record<string, string> = { colorSchemeId: "elementSchemes.cartDrawer", ownColours: "elementOwnColours.cartDrawer", bgColor: "cartDrawerBg", headingColor: "cartDrawerText" };
-export const writeBagColours = (design: any, patch: Record<string, any>): any =>
-  Object.entries(patch).reduce((d, [key, value]) => (BAG_KEYS[key] ? writeDesignValue(d, BAG_KEYS[key], value, "all") : d), design);
+export const writePlaceColours = (design: any, place: ColouredPlace, patch: Record<string, any>): any => {
+  const keys: Record<string, string> = { colorSchemeId: `elementSchemes.${place}`, ownColours: `elementOwnColours.${place}`, bgColor: PLACE_COLOURS[place][0], headingColor: PLACE_COLOURS[place][1] };
+  return Object.entries(patch).reduce((d, [key, value]) => (keys[key] ? lastPickShows(writeDesignValue(d, keys[key], value, "all"), keys[key], value) : d), design);
+};

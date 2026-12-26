@@ -254,7 +254,7 @@ createRoot(document.getElementById("root")!).render(
   <ShopWordsContext.Provider value={words}>
   <div className={`${night ? "" : "admin-light"} admin-reso`} data-admin-theme={night ? "dark" : "reso"} style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
-      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} helper={helperOn ? { onOpenDraft: () => {}, onOpenTab: (tab) => { (window as any).__studioOpened = tab; } } : undefined} onExit={() => { (window as any).__studioExited = true; }} />
+      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} helper={helperOn ? { onOpenDraft: () => {}, onOpenTab: (tab) => { (window as any).__studioOpened = tab; } } : undefined} onOpenAdmin={place => { (window as any).__studioOpened = place; }} onExit={() => { (window as any).__studioExited = true; }} />
     </div>
   </div>
   </ShopWordsContext.Provider>

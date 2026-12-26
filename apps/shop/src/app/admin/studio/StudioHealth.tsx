@@ -3,6 +3,7 @@
 // nothing is changed until the owner edits the part.
 import { useShopWords } from "../shopWords";
 import { useEffect, useState, type ReactNode } from "react";
+import { Check, ChevronDown, TriangleAlert } from "lucide-react";
 import { Dialog, SecondaryButton, StatusBadge } from "../riso/components";
 import { CATEGORY_LABELS, summarise, type HealthFinding } from "./healthAudit";
 
@@ -32,20 +33,20 @@ export function HealthFindings(p: BodyProps) {
   const check = () => {
     const found = p.run();
     setFindings(found); setCheckedAt(Date.now());
-    p.onResult?.(found ? found.filter(f => f.severity === "issue").length : null);
+    p.onResult?.(found ? summarise(found).issues : null);
   };
   // Each time it opens, check the page as it is now.
   useEffect(() => { if (p.runKey) check(); }, [p.runKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = findings ? summarise(findings) : null;
   const issues = (findings || []).filter(f => f.severity === "issue");
   const tips = (findings || []).filter(f => f.severity === "tip");
+  const warned = p.designResults.filter(r => r.tone === "warn"), fine = p.designResults.filter(r => r.tone === "ok");
   const row = (f: HealthFinding) => (
     <li key={f.id} className="studio-health-item" data-health-id={f.id}>
       <div>
-        <span className="studio-health-cat">{CATEGORY_LABELS[f.category]}</span>
         <strong>{w(f.title)}{f.count > 1 ? ` (${f.count} places)` : ""}</strong>
         <small>{/[“"]/.test(f.detail) ? f.detail : w(f.detail)}</small>
-        {f.owner?.label && <small className="studio-health-where">In: {f.owner.label}</small>}
+        <small className="studio-health-where"><span className="studio-health-cat">{CATEGORY_LABELS[f.category]}</span>{f.owner?.label && <span>In: {f.owner.label}</span>}</small>
       </div>
       <div className="studio-health-actions">
         {f.element && <SecondaryButton size="sm" onClick={() => p.onShow(f)}>Show me</SecondaryButton>}
@@ -67,13 +68,17 @@ export function HealthFindings(p: BodyProps) {
         {issues.length > 0 && <section><h3>Fix before publishing</h3><ul className="studio-health-list">{issues.map(row)}</ul></section>}
         {tips.length > 0 && <section><h3>Worth a look</h3><ul className="studio-health-list">{tips.map(row)}</ul></section>}
         {p.site}
-        <section>
-          <h3>Settings checks across the whole draft</h3>
-          <ul className="studio-health-list">
-            {p.designResults.map((r, i) => <li key={i} className="studio-health-item"><div><span className="studio-health-cat">{r.tone === "warn" ? "⚠ Check" : "✓ OK"}</span><span>{r.text}</span></div></li>)}
-          </ul>
-        </section>
-        <p className="studio-hint">Check again covers the page shown in the preview; Check every page covers the rest of the shop at the same size. Switch the size in the top bar to check phones.</p>
+        {p.designResults.length > 0 && <section>
+          <h3>Your settings</h3>
+          {warned.length > 0 && <ul className="studio-health-list">
+            {warned.map(r => <li key={r.text} className="studio-health-item"><div><strong className="studio-health-warn"><TriangleAlert size={16} aria-hidden="true" /><span>{r.text}</span></strong></div></li>)}
+          </ul>}
+          {fine.length > 0 && <details className="studio-health-fine" data-health-fine>
+            <summary><Check size={16} aria-hidden="true" /><span>{fine.length} {fine.length === 1 ? "thing is" : "things are"} already right</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            <ul>{fine.map(r => <li key={r.text}>{r.text}</li>)}</ul>
+          </details>}
+        </section>}
+        <p className="studio-hint">This looks at the page and size you have open. Check every page covers the rest; for phones, switch to the phone size in the top bar first.</p>
       </div>
   );
 }

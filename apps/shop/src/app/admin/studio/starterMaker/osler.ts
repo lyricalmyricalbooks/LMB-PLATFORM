@@ -36,12 +36,12 @@ export const OSLER: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Photographs of Iceland, printed to order", body: "", ctaText: "See all 15 prints", ctaUrl: "/collections/all", secondaryCtaText: "Help with sizes", secondaryCtaUrl: "/page/contact", captionLeft: "", captionRight: "", imageUrl: at("opening"), imageAlt: "A green mountain behind a waterfall, under a grey sky" } },
+      { type: "PhotoOpeningSection", settings: { layout: "pair", eyebrow: "", title: "Photographs of Iceland, printed to order", body: "", ctaText: "See all 15 prints", ctaUrl: "/collections/all", secondaryCtaText: "Help with sizes", secondaryCtaUrl: "/page/contact", captionLeft: "", captionRight: "", imageUrl: at("opening"), imageAlt: "Three framed drawings of Iceland: a black church, a green mountain above a waterfall, and an empty road" } },
       plainRow("Most often bought", "All prints", "/collections/all", { headingSize: 32, productSource: "all", productLimit: 6, productLimitMobile: 6, columnsDesktop: 3, imageAspectRatio: "1:1" }),
       { type: "MulticolumnSection", settings: { title: "Which size?", cardStyle: "plain", photoShape: "4:5", columns: 3, align: "left", mobileColumns: 1, headingSize: 32, items: [
-        { imageUrl: at("room-small"), imageAlt: "A small framed print in a black frame between two windows", title: "Small, from $60", body: "30 by 40 cm. For a narrow wall, a shelf or a row of three." },
-        { imageUrl: at("room-chair"), imageAlt: "A framed print on a marble wall above a leather armchair", title: "Medium, from $120", body: "50 by 70 cm. Fits above a chair or a desk. Most people buy this one." },
-        { imageUrl: at("room-desk"), imageAlt: "A large print of a black church in a black frame above a leather desk", title: "Large, from $210", body: "70 by 100 cm. Needs a wall to itself, and two people to hang it." } ] } },
+        { imageUrl: at("room-small"), imageAlt: "A drawing of a small framed print on a wall beside a chair", title: "Small, from $60", body: "30 by 40 cm. For a narrow wall, a shelf or a row of three." },
+        { imageUrl: at("room-chair"), imageAlt: "A drawing of a framed print above a leather armchair", title: "Medium, from $120", body: "50 by 70 cm. Fits above a chair or a desk. Most people buy this one." },
+        { imageUrl: at("room-desk"), imageAlt: "A drawing of a large framed print of a black church beside a wooden stool", title: "Large, from $210", body: "70 by 100 cm. Needs a wall to itself, and two people to hang it." } ] } },
       { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 4, photoShape: "2:3", align: "left", items: [
         { title: "Mountains", linkUrl: "/collections/mountains", imageUrl: at("lava-2") }, { title: "Water", linkUrl: "/collections/water", imageUrl: at("canyon-2") }, { title: "Wildlife", linkUrl: "/collections/wildlife", imageUrl: at("seals-2") }, { title: "Places", linkUrl: "/collections/places", imageUrl: at("ship-2") } ] } },
       plainRow("Birds, seals and one whale", "All wildlife", "/collections/wildlife", { headingSize: 32, productSource: "category", productCategory: "Wildlife", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),

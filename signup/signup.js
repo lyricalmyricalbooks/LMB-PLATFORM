@@ -84,11 +84,9 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
   const at = () => now().toISOString();
   const isOpenCountry = (country) => (settings.openCountries ?? ["CA", "US"]).includes(country);
 
-  /** Is this address free for this account? Taken in the registry, or by another person's sign-up, means no. */
-  async function isFree(address, accountId) {
-    if (await registry.getShop(address)) return false;
-    const row = await signups.get(address);
-    return !row || row.accountId === accountId;
+  // Even this owner's queued shops hold their addresses. Retries reuse the original row in signup.
+  async function isFree(address) {
+    return !(await registry.getShop(address)) && !(await signups.get(address));
   }
 
   async function freeShopId(pressName) {
@@ -96,7 +94,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
     for (let i = 0; i < 8; i += 1) {
       const id = `${base}-${suffix()}`;
       // A made-up address follows the typed one's rules too (no word Google refuses in a project id).
-      if (checkAddress(id).ok && !(await registry.getShop(id)) && !(await signups.get(id))) return id;
+      if (checkAddress(id).ok && (await isFree(id))) return id;
     }
     throw new SignupError(503, "We couldn't find a free web address for your press just now. Try again in a minute.");
   }
@@ -197,7 +195,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         const { signupDailyCap, signupOpen } = await live();
         if (signupOpen !== true && !isInvited) throw Object.assign(new SignupError(403, CLOSED_WORDS), { closed: true });
         // A new press never takes over an address already in use, not even one of this account's own sign-ups.
-        if (details.address && ((await registry.getShop(details.address)) || (await signups.get(details.address)))) {
+        if (details.address && !(await isFree(details.address))) {
           throw new SignupError(409, "That web address is taken.", { address: "That address is taken. Try another." });
         }
         const held = !isOpenCountry(details.country);
@@ -272,15 +270,15 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
      * used; without, suggests one from `pressName` (the name itself when free, else the name and five characters).
      */
     async checkWebAddress(claims, { pressName, address } = {}) {
-      const person = personOf(claims);
+      personOf(claims);
       let candidate = typeof address === "string" && address.trim() ? address : null;
       if (!candidate) {
         const base = slugFromPressName(typeof pressName === "string" ? pressName : "");
-        candidate = checkAddress(base).ok && (await isFree(base, person.accountId)) ? base : await freeShopId(base);
+        candidate = checkAddress(base).ok && (await isFree(base)) ? base : await freeShopId(base);
       }
       const { ok, address: clean, problem } = checkAddress(candidate);
       if (!ok) return { address: clean, free: false, problem };
-      const free = await isFree(clean, person.accountId);
+      const free = await isFree(clean);
       return { address: clean, url: `https://${clean}${ADDRESS_SUFFIX}`, free, problem: free ? null : "That address is taken. Try another." };
     },
 

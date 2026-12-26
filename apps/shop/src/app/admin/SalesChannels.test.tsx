@@ -115,6 +115,8 @@ describe("the words and rules both pages share", () => {
   it("reads the time box on the press's own clock", () => {
     const ms = Date.parse("2026-11-04T15:30:00Z");
     expect(fromLocalInput(localInputValue(ms))).toBe(new Date(ms).toISOString());
+    // The shop's clock (Toronto here), whatever clock this computer is on.
+    expect(localInputValue(ms)).toBe("2026-11-04T10:30");
     expect(fromLocalInput("")).toBeNull();
     expect(inFilter({ status: "partly" }, "attention")).toBe(true);
     expect(inFilter({ status: "scheduled" }, "upcoming")).toBe(true);

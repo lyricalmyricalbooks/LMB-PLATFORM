@@ -534,6 +534,28 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
       } catch {
         errors.push(`never showed ${viewFor(path)}`);
       }
+      if (path.startsWith("/signup/") && !errors.length) {
+        const name = page.locator("#details-form [name=pressName]");
+        const address = page.locator("#address");
+        await name.fill("Demo Amber Books");
+        await page.locator("#address-text", { hasText: "demo-amber-books.web.app" }).waitFor();
+        await name.fill("");
+        await page.locator("#address-change").click();
+        if (await address.inputValue()) errors.push("clearing the name kept the previous address");
+        await name.fill("Demo Maple Press");
+        await page.locator("#address-text", { hasText: "demo-maple-press.web.app" }).waitFor();
+        if (await address.inputValue() !== "demo-maple-press") errors.push("wrong address for the new name");
+        await address.fill("custom-press");
+        await name.fill("Renamed Press");
+        if (await address.inputValue() !== "custom-press") errors.push("renaming overwrote a custom address");
+        await page.locator("#skip").press("Enter");
+        if (!await page.locator("#publishes input:focus").count()) errors.push("Skip missed the next question");
+        await page.getByRole("radio", { name: "Zines", exact: true }).check();
+        if (await page.locator("#summary-sells").textContent() !== "Zines") errors.push("missing product in summary");
+        await page.locator("#skip-publishes").press("Enter");
+        if (await page.locator("#summary-sells").textContent() !== "Your shop") errors.push("skipped product still in summary");
+        if (!await page.locator("[name=termsAccepted]:focus").count()) errors.push("Skip missed the terms");
+      }
       if (path === "/control/") {
         const said = (await page.locator("#status").textContent())?.trim();
         if (said) errors.push(`the control room said: ${said}`);

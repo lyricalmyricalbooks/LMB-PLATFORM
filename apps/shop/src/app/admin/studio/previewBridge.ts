@@ -9,6 +9,11 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   var O=location.origin,selected=null,block=null,selectedKey=null,pickedEl=null,mode='edit',copyMap=[],editMap=[],styleTextMap=[],editing=null,editingNode=null,textAttrs=new WeakMap();
   var SEC='[data-fm-section],[data-section-id]',BLK='[data-fm-block],[data-block-id]',TGT='[data-studio-target]';
   function closest(n,s){return n&&n.closest?n.closest(s):null;}
+  // The words right under a click, for the panel to start with. A whole block of the page isn't an answer. A box to type in is known by its label (a click on the label lands on the box too) and its example.
+  function saidAt(n){if(n&&/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)){var l=n.labels&&n.labels[0];return [l?l.textContent:n.getAttribute('aria-label'),n.getAttribute('placeholder')].filter(Boolean).map(function(x){return x.replace(/\s+/g,' ').trim();}).join('\n').slice(0,200);}var t=n&&n.textContent?n.textContent.replace(/\s+/g,' ').trim():'';return t.length<200?t:'';}
+  // The product a click landed on: the nearest box around it that links to one product and no other.
+  function productAt(n){for(var i=0;n&&n.querySelectorAll&&n!==document.body&&i<8;n=n.parentElement,i++){var slugs={},links=Array.from(n.querySelectorAll('a[href]'));if(n.matches('a[href]'))links.push(n);
+    links.forEach(function(a){var m=/\/(?:books|products)\/([^/?#]+)/.exec(a.getAttribute('href')||'');if(m)slugs[decodeURIComponent(m[1])]=1;});var all=Object.keys(slugs);if(all.length)return all.length===1?all[0]:null;}return null;}
   function sid(n){return n&&(n.getAttribute('data-fm-section')||n.getAttribute('data-section-id'));}
   function bid(n){return n&&(n.getAttribute('data-fm-block')||n.getAttribute('data-block-id'));}
   function send(d){parent.postMessage(d,O);}
@@ -38,10 +43,14 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   ['pushState','replaceState'].forEach(function(method){var original=history[method];history[method]=function(state,title,url){
     if(url!=null){var next=new URL(url,location.href);if(next.origin===O){next.searchParams.set('preview','true');url=next.href;}}
     var result=original.call(history,state,title,url);setTimeout(route,0);return result;};});
-  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();redraw();scheduleScan();});
+  window.addEventListener('popstate',route);window.addEventListener('scroll',redraw,true);window.addEventListener('resize',function(){keepFoot();keepClicked();redraw();scheduleScan();});
   // Clicking the footer opens the phone beside the page, which makes the page narrower: the footer stays in view.
   var footAt=0;function keepFoot(){if(Date.now()-footAt<1500)requestAnimationFrame(function(){window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});});}
-  document.addEventListener('click',function(e){footAt=closest(e.target,'footer')?Date.now():0;},true);
+  // A click that closes the phone view beside the page (or opens a panel) makes the page larger: what was clicked stays in sight.
+  var clicked=null;function keepClicked(){if(!clicked||Date.now()-clicked.at>1500)return;var c=clicked;requestAnimationFrame(function(){if(!document.contains(c.node))return;
+    var top=c.node.getBoundingClientRect().top+c.dy;if(top<0||top>innerHeight-160)window.scrollBy({top:top-innerHeight/3,behavior:'instant'});});}
+  document.addEventListener('click',function(e){var foot=closest(e.target,'footer');footAt=foot?Date.now():0;
+    clicked=foot||closest(e.target,'[data-studio-overlay]')||!e.target.getBoundingClientRect?null:{node:e.target,dy:e.clientY-e.target.getBoundingClientRect().top,at:Date.now()};},true);
   var observer=new MutationObserver(function(records){if(editing&&editingNode&&!document.contains(editingNode))editing();if(records.some(function(r){if(closest(r.target,'[data-studio-overlay]'))return false;var nodes=Array.from(r.addedNodes).concat(Array.from(r.removedNodes));return !nodes.length||!nodes.every(function(n){return n.nodeType===1&&n.hasAttribute('data-studio-overlay');});})){refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});redraw();scheduleScan();}});
   observer.observe(document.body,{childList:true,subtree:true});window.addEventListener('pagehide',function(){clearTimeout(scanTimer);if(editing)editing();if(spacingSession)spacingSession.finish(true);observer.disconnect();});
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
@@ -118,11 +127,11 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     // One click on words types in them, where the click landed. Their part is picked too, so its settings are at hand.
     if(types){e.preventDefault();e.stopPropagation();
       if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'SECTION_SELECT',instanceId:selected,blockId:block,field:textTarget.kind==='section'?textTarget.key:null,typing:true});}
-      else{var region=closest(e.target,NODE);if(region){selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}}
+      else{var region=closest(e.target,NODE);if(region){selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true,said:saidAt(e.target)}));}}
       startTextEdit(textTarget,{x:e.clientX,y:e.clientY});return;}
     if(!section){var t=closest(e.target,NODE);if(!t)return;e.preventDefault();e.stopPropagation();
-      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(elementInfo(t,'STUDIO_ELEMENT'));
-      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block});
+      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();send(Object.assign(elementInfo(t,'STUDIO_ELEMENT'),{product:productAt(e.target),said:saidAt(e.target)}));
+      return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,product:productAt(e.target)});
   },true);
   // A right click opens Studio's own menu for that spot. Words being typed in keep the browser's (spelling, paste), and so does a
   // finger held on the page.
@@ -136,7 +145,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,typing:true});}
     else{selected=null;block=null;selectedKey=nodeKey(region);pickedEl=region;draw();send(Object.assign(elementInfo(region,'STUDIO_ELEMENT'),{typing:true}));}
     var meta=section?canvasMeta():null;
-    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
+    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,name:meta&&meta.name||'',actions:meta&&meta.actions||null,words:!!menuWords,product:productAt(e.target),photo:photo?{sectionId:photo.item.sectionId,blockId:photo.item.blockId,key:photo.item.key}:null});
   },true);
   // Page structure: every section and built-in region in document order, so Studio can list
   // the real page (header, page content, footer, pop-overs) and point at any part of it.
@@ -157,8 +166,8 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function reveal(n){var r=n.getBoundingClientRect(),h=document.querySelector('header'),bar=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().height:0;
     if(r.height>innerHeight-bar-120)window.scrollTo({top:Math.max(0,r.top+window.scrollY-bar-24),behavior:'smooth'});else n.scrollIntoView({behavior:'smooth',block:'center'});}
   function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:wordsOf(n).slice(0,2000)};}
-  // The words of a part with a space between two neighbours: "Format" beside "Paperback" is not "FormatPaperback".
-  function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode())out.push(w.currentNode.nodeValue);return out.join(' ').replace(/\s+/g,' ').trim();}
+  // The words of a part, one line for each piece of text: "Format" beside "Paperback" is not "FormatPaperback", and a label is told from a sentence.
+  function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode()){if(/^(STYLE|SCRIPT)$/.test(w.currentNode.parentNode.nodeName))continue;var t=w.currentNode.nodeValue.replace(/\s+/g,' ').trim();if(t)out.push(t);}return out.join('\n');}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='TYPE_HERE')typeHere(d,30);

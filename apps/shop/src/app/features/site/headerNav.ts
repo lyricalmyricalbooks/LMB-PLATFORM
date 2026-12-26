@@ -143,7 +143,7 @@ export function naturalNavWidth(scrollWidth: number, extent: number, current: nu
 export function navLineProps(design: any, below: boolean, fit: number) {
   const mode = navLineMode(design);
   const cls = !below ? "flex-nowrap" : mode === "wrap" ? "max-w-full flex-wrap gap-y-3 py-3" : "max-w-full flex-nowrap py-3 overflow-x-auto";
-  return { className: cls, style: { columnGap: navGapCss(design), ["--nav-fit" as any]: String(fit) } };
+  return { className: cls, style: { columnGap: navGapCss(design), ["--nav-fit" as any]: String(fit), ["--nav-gap" as any]: `${navGap(design)}px` } }; // --nav-gap: the side menu stacks its links
 }
 
 /** Measures the nav and returns the --nav-fit factor for "fit" mode (only when it sits on its own row). */

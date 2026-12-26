@@ -1,6 +1,7 @@
 // Adding products, round 3 (plan https://claude.ai/artifact/MEmMDYot4WY3S1c8cRDRaL): words on the product page that
 // follow what is being sold, so a ring never asks "why this book matters". Pure, so the tests can read every group.
 import type { ProductType, TypeGroupId } from "../../shared/productTypes";
+import { MONEY_SIGN } from "./moneySign";
 
 const DESCRIPTION: Record<TypeGroupId, string> = {
   clothing: "What it's made of, how it fits, how to wash it…",
@@ -30,8 +31,8 @@ export function descriptionHint(type: Pick<ProductType, "group"> | null | undefi
 /** The photos card's line. Books keep asking for the cover and inside pages. */
 export function photosHint(bookKind: boolean): string {
   return bookKind
-    ? "Use genuine cover and interior photographs. Drag the ⠿ handle to reorder; the first image is the cover shown in the shop and search."
-    : "A clear photo on a plain background first, then a few in use. Drag the ⠿ handle to reorder; the first photo is the one shown in the shop and search.";
+    ? "Use genuine cover and interior photographs. Drag one by its dots to move it. The first is the cover shown in the shop and search."
+    : "A clear photo on a plain background first, then a few in use. Drag one by its dots to move it. The first shows in the shop and search.";
 }
 
 const money = (n: unknown) => Number(n) || 0;
@@ -39,8 +40,8 @@ const money = (n: unknown) => Number(n) || 0;
 /** What the folded Other prices row holds, in a few words ("Cost $12.00 · wholesale $40.00"). */
 export function otherPricesLine(form: Record<string, any>): string {
   const parts: string[] = [];
-  if (money(form.costPrice) > 0) parts.push(`Cost $${money(form.costPrice).toFixed(2)}`);
-  if (money(form.wholesalePrice) > 0) parts.push(`wholesale $${money(form.wholesalePrice).toFixed(2)}`);
+  if (money(form.costPrice) > 0) parts.push(`Cost ${MONEY_SIGN}${money(form.costPrice).toFixed(2)}`);
+  if (money(form.wholesalePrice) > 0) parts.push(`wholesale ${MONEY_SIGN}${money(form.wholesalePrice).toFixed(2)}`);
   if (form.manualCurrencyOverrides) parts.push("your own USD and EUR prices");
   if (!parts.length) return "Cost to you, wholesale, USD and EUR prices";
   const line = parts.join(" · ");

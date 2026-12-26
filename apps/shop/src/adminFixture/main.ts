@@ -2037,7 +2037,7 @@ if (/page=stockroom(\/|%2F)sheets/.test(window.location.search)) {
 }
 
 
-// ── Stockroom › Backups (?page=stockroom/backups): last night's backup worked, five daily copies (Download gives an
+// ── Settings › Backups (?page=stockroom/backups): last night's backup worked, five daily copies (Download gives an
 // empty page), and Back up now finishes in a second. ──
 if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const night = (d: number) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(3, 17, 0, 0); return t; };
@@ -3494,6 +3494,14 @@ if (new URLSearchParams(location.search).get("page") === "languages") {
   api.setShopLanguage = async (lang: string, on: boolean) => { languages = { ...languages, [lang]: on }; calls.push(["setShopLanguage", lang, on]); };
   api.saveWebsiteWords = async (lang: string, next: any) => { words[lang] = next; calls.push(["saveWebsiteWords", lang, next]); };
   api.saveTranslation = async (...args: any[]) => { calls.push(["saveTranslation", ...args]); };
+}
+
+// `&empty=1`: a shop on its first day, with nothing made, sold or written yet. Every list page's own first screen.
+if (new URLSearchParams(location.search).get("empty") === "1") {
+  const api = adminApi as any, none = async () => [];
+  for (const list of ["getBooks", "getAllBooks", "getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders", "getGiftCards",
+    "getDiscounts", "getRecentEmailLog", "getReviews", "listNewsletterIssues", "getDailyAnalyticsBetween"]) api[list] = none;
+  api.getAccountEmails = async () => new Set<string>();
 }
 
 if (!helperShown) {

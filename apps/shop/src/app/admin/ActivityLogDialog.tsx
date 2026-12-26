@@ -7,6 +7,7 @@ import { RowPic, type BoardTone } from "./riso/board";
 import { Dialog, EmptyState, ErrorState, LoadingState, SearchField, SecondaryButton } from "./riso/components";
 import { Chips } from "./riso/popup";
 import { StoryPart } from "./riso/story";
+import { shopClock } from "./shopMoments";
 import { useShopWords } from "./shopWords";
 
 const PIC: Record<ActivityPart, { icon: LucideIcon; tone: BoardTone }> = {
@@ -48,7 +49,7 @@ export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean
                 {d.lines.map((l) => {
                   const inside = <>
                     <RowPic icon={PIC[l.part].icon} tone={PIC[l.part].tone} />
-                    <span className="rp-storyline-main"><strong>{w(l.words)}</strong><small>{[w(PART_NAMES[l.part]), l.at?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }), l.by && `by ${l.by}`].filter(Boolean).join(", ")}</small></span>
+                    <span className="rp-storyline-main"><strong>{w(l.words)}</strong><small>{[w(PART_NAMES[l.part]), shopClock(l.at), l.by && `by ${l.by}`].filter(Boolean).join(", ")}</small></span>
                   </>;
                   const page = PART_PAGE[l.part];
                   return <li key={l.id}>{page ? <a className="rp-storygo" href={`#${page}`} onClick={onClose}>{inside}<ChevronRight size={18} aria-hidden /></a> : inside}</li>;
