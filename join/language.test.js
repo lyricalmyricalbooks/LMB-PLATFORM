@@ -5,7 +5,7 @@ import { KINDS } from "../signup/kinds.js";
 import { MAKING_ROWS, ROW_WORDS } from "../signup/making.js";
 import { MARKETPLACE, NOTHING_FOUND, NOT_AN_ADDRESS, UNREACHABLE } from "../services/moving/oldShop.js";
 import { TOO_MANY_SENT, TOO_MANY_WRONG, NO_MATCH } from "../signup/signInCode.js";
-import { frenchWords } from "./language.js";
+import { frenchWords, setupGuidance } from "./language.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const html = read("./index.html"), app = read("./app.js");
@@ -28,4 +28,19 @@ test("no French word is left over from a page that has gone", () => {
   const making = read("../signup/making.js"), kinds = read("../signup/kinds.js"), codes = read("../signup/signInCode.js"), old = read("../services/moving/oldShop.js");
   const all = [html, app, making, kinds, codes, old].join("\n").replace(/&amp;/g, "&");
   assert.deepEqual(Object.keys(frenchWords).filter((key) => !all.includes(key)), []);
+});
+
+test("the choices and the next task agree in both languages", () => {
+  for (const [picks, en, fr] of [
+    [[], /skip.*set up/, /passer.*préparez/],
+    [["prints"], /stock.*product/, /stocks.*produit/],
+    [["books"], /ISBN.*book/, /ISBN.*livre/],
+    [["booked"], /calendar.*service/, /calendrier.*service/],
+    [["classes", "food"], /calendar.*product or service/, /calendrier.*produit ou un service/],
+  ]) {
+    for (const [french, expected] of [[false, en], [true, fr]]) {
+      const { hint, next } = setupGuidance(picks, french);
+      assert.match(hint + " " + next, expected);
+    }
+  }
 });

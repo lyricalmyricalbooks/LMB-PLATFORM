@@ -1,3 +1,5 @@
+import { answersFor, anyBooked } from "../signup/kinds.js";
+
 // Only translate supplied interface copy. Run once before authentication, form inputs or merchant data are inserted.
 export const frenchWords = Object.freeze({
   // Around every screen
@@ -55,7 +57,7 @@ export const frenchWords = Object.freeze({
   "Setup ran out": "Configuration expirée",
   // What do you sell?
   "What do you sell?": "Que vendez-vous?",
-  "Pick everything that fits. It decides what we set up for you.": "Choisissez tout ce qui convient. Nous préparerons votre boutique en conséquence.",
+  "Pick everything that fits.": "Choisissez tout ce qui convient.",
   "Clothing": "Vêtements",
   "Homeware": "Articles pour la maison",
   "Food and drink": "Aliments et boissons",
@@ -180,4 +182,29 @@ export function localizeJoin(doc, url, preferred) {
     other.lang = other.hreflang = "en";
   }
   return true;
+}
+
+/** Explain the current picks, including when the owner returns to a saved answer. */
+export function setupGuidance(picks, french) {
+  const say = (en, fr) => french ? fr : en;
+  if (!picks.length) return {
+    hint: say("You can also skip this for now.", "Vous pouvez aussi passer cette étape."),
+    next: say("Next, set up your shop", "Ensuite, préparez votre boutique"),
+  };
+  if (answersFor(picks).sellsProducts) return {
+    hint: say("You’ll get a product list and a booking calendar.", "Vous aurez une liste de produits et un calendrier de réservations."),
+    next: say("Next, add a product or service", "Ensuite, ajoutez un produit ou un service"),
+  };
+  if (anyBooked(picks)) return {
+    hint: say("You’ll get a booking calendar.", "Vous aurez un calendrier de réservations."),
+    next: say("Next, add your first service", "Ensuite, ajoutez votre premier service"),
+  };
+  if (picks.includes("books")) return {
+    hint: say("You can list authors and ISBNs.", "Vous pourrez indiquer les auteurs et les ISBN."),
+    next: say("Next, add your first book", "Ensuite, ajoutez votre premier livre"),
+  };
+  return {
+    hint: say("You’ll be able to add products and track stock.", "Vous pourrez ajouter des produits et suivre vos stocks."),
+    next: say("Next, add your first product", "Ensuite, ajoutez votre premier produit"),
+  };
 }

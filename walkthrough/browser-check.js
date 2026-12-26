@@ -145,15 +145,24 @@ async function checkFrontDoor(browser, walk, log) {
     await step("the right code", async () => {
       const code = walk.world.email.list().filter((m) => m.kind === "sign-in-code" && m.to === address).at(-1)?.data?.code;
       if (!code) throw new Error("no code email in the practice inbox");
-      await page.fill("#code", code);
+      await page.fill("#code", code.match(/../g).join(" "));
       await visible("#view-ask");
     });
     await step("what they sell, its name, and the shop made at once", async () => {
       const tile = (name) => page.locator(".tile", { hasText: name });
       if (!(await page.locator("#ask-go").isDisabled())) throw new Error("Continue works before anything is picked");
       if (!(await page.locator("header #sign-out").isVisible())) throw new Error("Sign out isn't in the header");
+      await tile("Classes").click();
+      await visible("#offer-hint:has-text('booking calendar')");
+      await page.click("#ask-go");
+      await visible("#next-step:has-text('first service')");
+      await page.click("#view-name [data-to=ask]");
       await tile("Clothing").click();
+      await visible("#offer-hint:has-text('product list and a booking calendar')");
+      await tile("Classes").click();
+      await visible("#offer-hint:has-text('track stock')");
       await tile("Books and prints").click();
+      await visible("#offer-hint:has-text('ISBN')");
       if (!(await page.isChecked("#books-tick"))) throw new Error("Books and prints doesn't start with the book tools");
       await tile("Something else").click();
       await page.fill("#other", "Candles");
@@ -172,6 +181,7 @@ async function checkFrontDoor(browser, walk, log) {
       await shot("found");
       await page.click("#found-go");
       await visible("#view-name");
+      await visible("#next-step:has-text('review your products')");
       if (!(await page.locator("#coming").textContent()).startsWith(`${found - 1} products`)) throw new Error("the name step doesn't say what comes along");
       if (!(await page.locator("#name-go").isDisabled())) throw new Error("Go to my shop works with no name");
       await page.fill("#name", "Front Door Press");

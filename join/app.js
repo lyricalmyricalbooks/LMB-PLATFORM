@@ -13,7 +13,7 @@ import { drawHome } from "./home.js";
 import { drawInvited, forgetInvite, invitedFrom, inviteWords } from "./invite.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { campaignIn, countVisit } from "../waitlist/visit.js";
-import { frenchWords, localizeJoin } from "./language.js";
+import { frenchWords, localizeJoin, setupGuidance } from "./language.js";
 
 const query = new URLSearchParams(location.search);
 const french = localizeJoin(document, new URL(location.href), navigator.language);
@@ -174,6 +174,7 @@ function drawCountry() {
   if (code) $("#country-words").textContent = say(`In ${inSentence(code)}, selling in ${money}`, `${countryName(code)}, ventes en ${money}`);
   const waiting = code && Array.isArray(open) && !open.includes(code);
   note.hidden = !waiting;
+  $("#next-step").hidden = waiting || !canOpen();
   if (waiting) note.textContent = say(`Colophon isn't open in ${inSentence(code)} yet. We'll save your place and email you when it is.`, "Colophon n’est pas encore offert dans ce pays. Nous garderons votre place et vous écrirons dès l’ouverture.");
 }
 $("#country-change").addEventListener("click", () => { openCountry(); country.focus(); });
@@ -320,7 +321,7 @@ const plansRead = api("GET", "/plans").then((answer) => {
   drawCountry();
   drawKinds();
 }, () => {});
-const canOpen = () => plans?.openingAvailable !== false && press?.openingAvailable !== false;
+function canOpen() { return plans?.openingAvailable !== false && press?.openingAvailable !== false; }
 
 // ── 2. What do you sell? ──
 
@@ -367,6 +368,8 @@ function drawKinds() {
   $("#booked-tick").checked = answers.kinds.includes("booked");
   if ($("#other").value.trim() !== answers.other.trim()) $("#other").value = answers.other;
   $("#ask-go").disabled = !answers.kinds.length;
+  const { hint } = setupGuidance(answers.kinds, french);
+  if ($("#offer-hint").textContent !== hint) $("#offer-hint").textContent = hint;
   drawBeside();
 }
 const swap = (from, to) => setKinds(answers.kinds.map((id) => (id === from ? to : id)));
@@ -458,9 +461,13 @@ async function bringAll({ name, csv, rows, products = null, left }) {
 
 const nameForm = $("#name-form");
 function toName() {
+  drawCountry();
   placeFinePrint();
   $("#coming").textContent = coming;
   $("#coming").hidden = !coming;
+  $("#next-step strong").textContent = coming || (KEPT?.address && KEPT.products.length) ? say("Next, review your products", "Ensuite, vérifiez vos produits")
+    : setupGuidance(answers.kinds, french).next;
+  $("#next-step span").textContent = say("You can preview your shop before you open it to customers.", "Vous pourrez voir un aperçu de votre boutique avant de l’ouvrir au public.");
   show("name");
 }
 nameForm.pressName.addEventListener("input", () => {

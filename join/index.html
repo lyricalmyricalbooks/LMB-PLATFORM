@@ -56,7 +56,7 @@
   <section id="view-code" aria-labelledby="code-title" hidden><form id="code-form" novalidate><div class="f mid">
     <h1 id="code-title" tabindex="-1">Check your email</h1>
     <p class="sub">We sent a code to <strong id="code-email"></strong>.</p>
-    <input class="in big" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="6 numbers" aria-label="Code from the email" aria-describedby="code-error" data-focus required>
+    <input class="in big" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="20" placeholder="6 numbers" aria-label="Code from the email" aria-describedby="code-error" data-focus required>
     <p class="err" id="code-error" role="alert" hidden></p>
     <p class="links"><button type="button" class="lnk" id="code-again">Send a new code</button><span class="note" id="code-wait" hidden></span><button type="button" class="lnk" id="code-other">Use another email</button></p>
   </div><div class="ft"><button type="button" class="lk" data-to="in">Back</button><span class="sp"></span><button type="submit" class="btn">Continue</button></div></form></section>
@@ -71,7 +71,7 @@
   <!-- 2. What do you sell? -->
   <section id="view-ask" aria-labelledby="ask-title" hidden><form id="ask-form" novalidate><div class="f">
     <h1 id="ask-title" tabindex="-1">What do you sell?</h1>
-    <p class="sub">Pick everything that fits. It decides what we set up for you.</p>
+    <p class="sub">Pick everything that fits. <span id="offer-hint" aria-live="polite"></span></p>
     <div class="tiles" id="kinds" role="group" aria-labelledby="ask-title"></div>
     <label class="ln" id="books-line" hidden><input type="checkbox" id="books-tick"><span>I sell books, zines or comics</span></label>
     <div id="other-line" hidden>
@@ -102,8 +102,9 @@
   <section id="view-name" aria-labelledby="name-title" hidden><form id="name-form" novalidate><div class="f mid">
     <h1 id="name-title" tabindex="-1">What's your shop called?</h1>
     <p class="sub">You can change it any time.</p>
-    <input class="in big" id="name" name="pressName" aria-label="Shop name" placeholder="Shop name" maxlength="80" autocomplete="organization" data-focus>
+    <input class="in big" id="name" aria-describedby="next-step" name="pressName" aria-label="Shop name" placeholder="Shop name" maxlength="80" autocomplete="organization" data-focus>
     <p class="note" id="coming" hidden></p>
+    <p id="next-step" class="note" hidden><strong></strong> <span></span></p>
     <div id="fine-name"></div>
     <p class="err" id="name-error" role="alert" hidden></p>
   </div><div class="ft"><button type="button" class="lk" data-to="ask">Back</button><span class="sp"></span><button type="button" class="lk" id="name-later">Decide later</button><button type="submit" class="btn" id="name-go" disabled>Go to my shop</button></div></form></section>
