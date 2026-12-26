@@ -42,6 +42,8 @@ type Props = {
   foot?: ReactNode;
   /** More groups after the usual ones ("Smaller parts inside"). */
   moreGroups?: MoreGroup[];
+  /** A topic to open, asked for elsewhere (the right click menu). */
+  openAt?: string; onOpenedAt?: () => void;
   /** A piece inside a part: its way back shows on phones too, beside the close button. */
   inside?: boolean;
   /** The part is one and the same on every page (the header), so there is no "this page only". */
@@ -61,6 +63,7 @@ export function StudioElementInspector(p: Props) {
   const [asked, setMore] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => { setGroup(null); setMore(false); setSearch(""); }, [p.element.key]);
+  useEffect(() => { if (p.openAt === undefined) return; setMore(true); setGroup(p.openAt || null); p.onOpenedAt?.(); }, [p.openAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef<HTMLElement>(null);
   // The next thing opens from its top, also where the panel is a sheet that scrolls as a whole (phones).
   useEffect(() => {

@@ -83,3 +83,10 @@ export function resolveShortcut(e: KeyInput): ShortcutAction | null {
   if (key === "g") return "goPrefix";
   return null;
 }
+
+/** What the mouse does on the page, shown above the keys. */
+export const MOUSE: { keys: string; label: string }[] = [
+  { keys: "Click", label: "Type in the words, or open the settings of what you clicked" },
+  { keys: "Right click", label: "Everything you can do there: its layout, colours, spacing, settings, copy and move" },
+  { keys: "Double click", label: "On a photo: move it inside its frame" },
+];
