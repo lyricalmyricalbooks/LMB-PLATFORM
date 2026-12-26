@@ -271,7 +271,7 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 @media (min-width: 768px) { .fm-lost[data-photo] { min-height: min(960px, 100vh); padding-top: max(148px, 21vh); } .fm-lost[data-photo] > :not(.fm-lost-photo, .fm-lost-drawing) { width: 430px; max-width: 40%; margin-left: auto; } .fm-lost[data-photo] > a.fm-page-btn { width: auto; max-width: none; margin-left: calc(100% - 430px); } }
 @media (max-width: 767px) { .fm-lost[data-photo] { padding-bottom: 0; } .fm-lost[data-photo].fm-lost[data-photo] > .fm-lost-photo { position: static; order: 9; height: 480px; align-self: stretch; margin: 12px calc(var(--page-side, 20px) * -1) 0; } }
 /* Product page › choices in even columns, or one per line with its price; their names over them; a size guide that opens. */
-.fm-pdp-choice-cols { display: grid; gap: 6px; width: 100%; } .fm-pdp-choice-cols > .fm-pdp-chip { padding-inline: 4px; }
+.fm-pdp-choice-cols { display: grid; gap: 6px; width: 100%; } .fm-pdp-choice-cols > .fm-pdp-chip.fm-pdp-chip.fm-pdp-chip { padding-inline: 4px; min-width: 0; }
 .fm-pdp-choice-rows { display: grid; gap: 6px; width: 100%; } .fm-pdp-choice-rows > .fm-pdp-chip { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; }
 .fm-pdp-choice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; }
 .fm-pdp-choice-picked { color: var(--text-muted, rgba(var(--fg-rgb), .7)); }

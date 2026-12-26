@@ -1419,7 +1419,7 @@ export default function BookDetail() {
                           {editionError && <span id="pdp-edition-error" role="alert" className="fm-pdp-meta" style={{ color: "var(--danger)" }}>{editionError}</span>}
                         </div>
                       ) : (
-                      <div role="group" aria-labelledby="pdp-format-label" {...choiceRow(tokenSource, productAlignment === "center" ? "center" : "start")}>
+                      <div role="group" aria-labelledby="pdp-format-label" {...choiceRow(tokenSource, productAlignment === "center" ? "center" : "start", (book.variants || []).map((v: any) => `${v.name || ""}${editionShowPrice ? " · CA$00" : ""}`))}>
                         {book.variants.map((v: any) => {
                           const vStock = v.stockLevel ?? v.stock ?? 0;
                           return (
@@ -2219,7 +2219,7 @@ export default function BookDetail() {
                             {...photoSrcSet((rel as any).photos?.[0], gridPhotoSizes([{ from: 0, cols: 2 }, { from: 640, cols: 3 }, { from: 768, cols: 4 }], { photo: (rel as any).photos?.[0], frame: productImageAspect, cover: productImageFit === "cover" }))}
                             alt={rel.title}
                             className="w-full h-full transition-transform duration-700 group-hover:scale-105"
-                            style={{ objectFit: productImageFit, ...framingStyle((rel as any).photos?.[0]) }}
+                            style={{ objectFit: (rel as any).photos?.[0]?.url ? productImageFit : "cover", ...framingStyle((rel as any).photos?.[0]) }}
                           />
                           <PhotoToneDefs photo={(rel as any).photos?.[0]} />
                           {/* Sold out: same mark as the shop grid (Studio › Style › Product cards & grid › Sold-out badge) */}

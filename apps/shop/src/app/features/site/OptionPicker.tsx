@@ -13,9 +13,11 @@ import { findVariant, productOptions, valueAvailable, valueMade, type OptionPick
 export const variantBuyable = (v: any): boolean => Number(v?.stockLevel ?? v?.stock ?? 0) > 0 || !!v?.onBackorder;
 
 /** The row of choices: as they fit, in even columns (`pdpChipColumns`) or one per line with its price (`pdpChipRows`). */
-export const choiceRow = (design: any, align: "start" | "center"): { className: string; style?: Record<string, string> } => {
+export const choiceRow = (design: any, align: "start" | "center", words: string[] = []): { className: string; style?: Record<string, string> } => {
   if (design?.pdpChipRows === true) return { className: "fm-pdp-choice-rows" };
-  const cols = Math.min(8, Math.round(Number(design?.pdpChipColumns) || 0));
+  // Long names get wider columns, so a word never runs out of its box ("Natural" fits five to a row, "Midnight blue" three).
+  const longest = Math.max(0, ...words.map((w) => w.length));
+  const cols = Math.min(longest > 14 ? 2 : longest > 8 ? 3 : 8, Math.round(Number(design?.pdpChipColumns) || 0));
   return cols > 1 ? { className: "fm-pdp-choice-cols", style: { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } }
     : { className: `flex flex-wrap gap-2 ${align === "center" ? "justify-center" : "justify-start"}` };
 };
@@ -83,7 +85,7 @@ export function OptionPicker({ design, product, picks, onPick, error, align, pri
               return <div className="fm-pdp-choice-head"><span id={labelId} className="fm-pdp-meta">{option.name}</span>{link || (asPhotos || asSwatches) && picks[option.name] && <span className="fm-pdp-choice-picked">{picks[option.name]}</span>}</div>;
             })()}
             {sized === option.name && guideOpen && <div id={`pdp-option-${i}-guide`} className="fm-pdp-size-guide">{sizeGuide}</div>}
-            <div role="group" aria-labelledby={labelId} {...(asPhotos || asSwatches ? choiceRow({}, align) : choiceRow(design, align))}>
+            <div role="group" aria-labelledby={labelId} {...(asPhotos || asSwatches ? choiceRow({}, align) : choiceRow(design, align, option.values))}>
               {option.values.map((value, idx) => {
                 const open = valueAvailable(product, picks, option.name, value, variantBuyable);
                 const selected = picks[option.name] === value;
