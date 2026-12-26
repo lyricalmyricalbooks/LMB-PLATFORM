@@ -5,6 +5,7 @@
 "use strict";
 const { cleanLoyalty } = require("./shared/loyalty");
 const { countsForRules } = require("./shared/ownerRules");
+const { refundedOf } = require("./shared/customerGroups");
 
 const LIST = 60;
 const MAX_REWARDS = 300;
@@ -12,7 +13,7 @@ const MAX_REWARDS = 300;
 const NEAR = 0.75;
 const pages = (ids, size = 30) => Array.from({ length: Math.ceil(ids.length / size) }, (_, i) => ids.slice(i * size, (i + 1) * size));
 
-function pointsDesk({ db, requireAdmin, publicErrorMessage }) {
+function pointsDesk({ db, requireAdmin, publicErrorMessage, currency = () => "CAD" }) {
   const loyalty = () => db.collection("loyalty");
   const count = async (query) => Number((await query.count().get()).data().count) || 0;
   const settings = async () => { const snap = await db.collection("bookingSettings").doc("main").get(); return cleanLoyalty(snap.exists ? snap.data().loyalty : null); };
@@ -24,7 +25,7 @@ function pointsDesk({ db, requireAdmin, publicErrorMessage }) {
     const used = snap.docs.filter((d) => Number(d.data().usageCount) > 0).map((d) => d.id);
     const spent = await Promise.all(pages(used).flatMap((ids) => [
       db.collection("orders").where("appliedDiscount.id", "in", ids).get().then((s) => s.docs.map((d) => d.data()).filter(countsForRules)
-        .reduce((sum, o) => sum + Math.max(0, Math.round((Number(o.total) || 0) * 100) - (Number(o.refundedAmountMinor) || 0)), 0)),
+        .reduce((sum, o) => sum + Math.max(0, Math.round(((Number(o.total) || 0) - refundedOf(o, currency())) * 100)), 0)),
       db.collection("tillTabs").where("reward", "in", ids).get().then((s) => s.docs.map((d) => d.data()).filter((t) => t.state === "sold").reduce((sum, t) => sum + (Number(t.paidMinor) || 0), 0)),
     ]));
     return { sent: snap.size, used: used.length, spentMinor: spent.reduce((a, b) => a + b, 0) };

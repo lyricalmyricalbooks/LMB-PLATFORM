@@ -324,11 +324,12 @@ function movedLines(lines, kinds, to) {
 /**
  * What goes back to the buyer when some of an order's tickets are refunded: their prices plus the same share of the
  * tax. Giving back the last tickets returns everything still kept (extras too), so cents never go missing. Extras stay
- * with the buyer while they keep a ticket. A booking fee is part of the tickets' share, so it goes back with them. `counts` is ticket id →
+ * with the buyer while they keep a ticket. Money the owner chose to keep when cancelling tickets earlier (`keptMinor`)
+ * stays kept. A booking fee is part of the tickets' share, so it goes back with them. `counts` is ticket id →
  * how many are refunded now; `ticketsLeft` is how many the order keeps afterwards.
  */
 function refundMinorFor(order, counts, ticketsLeft) {
-    const kept = Math.max(0, count(order.chargedMinor) - count(order.refundedMinor));
+    const kept = Math.max(0, count(order.chargedMinor) - count(order.refundedMinor) - count(order.keptMinor));
     if (ticketsLeft <= 0)
         return kept;
     const prices = order.lines.reduce((sum, l) => sum + Math.min(count(counts[l.ticketId]), l.qty) * l.priceMinor, 0);

@@ -88,6 +88,7 @@ const { hooksFor } = require("./bookingHooks");
 const { cleanFeedUrl, feedHostAllowed, busyFromIcs, looksLikeCalendar, MAX_FEEDS, FEED_DAYS } = require("./shared/calendarFeeds");
 const { cleanPromo, cleanGroup, promoBody, promoHours, phoneKey, RECENT_DAYS, MAX_PROMO_TEXTS, PROMO_GAP_HOURS, PROMO_FROM_HOUR, PROMO_UNTIL_HOUR } = require("./shared/promoTexts");
 const { shopHas } = require("./featureGate");
+const { refundedOf } = require("./shared/customerGroups");
 const { cleanLoyalty, loyaltyEarns, visitPoints, orderPoints, rewardsDue, pointsToNext, rewardCode, cleanAdjust, LOYALTY_WINDOW_DAYS } = require("./shared/loyalty");
 const { cleanShift, clockState, clockStep, shiftMinutes, MAX_SHIFT_HOURS } = require("./shared/timeClock");
 const { cleanRotaShift, cleanTimeOff, daysBetween, timeOffWhen, MAX_ROTA_WEEK, MAX_NOTE } = require("./shared/teamRota");
@@ -5649,7 +5650,7 @@ function bookingActions({
     let ordersTo = startOf(state.ordersTo);
     if (s.onOrders && ordersTo < ordersUpTo) {
       const snap = await db.collection("orders").where("paidAt", ">", ordersTo).where("paidAt", "<=", ordersUpTo).orderBy("paidAt")
-        .select("customer", "total", "refundedAmountMinor", "paymentStatus", "isTest", "sandboxPayment", "practiceOrder", "practice", "paidAt").limit(MAX_LOYALTY).get();
+        .select("customer", "total", "refundedAmountMinor", "expectedAmountMinor", "expectedCurrency", "checkoutCurrency", "paymentStatus", "isTest", "sandboxPayment", "practiceOrder", "practice", "paidAt").limit(MAX_LOYALTY).get();
       let stopped = false;
       for (const doc of snap.docs) {
         if (budget <= 0) { stopped = true; break; }
@@ -5657,7 +5658,7 @@ function bookingActions({
         const email = String(o?.customer?.email || "").trim().toLowerCase();
         const real = o.paymentStatus === "paid" && !o.isTest && !o.sandboxPayment && !o.practiceOrder && !o.practice;
         if (real && EMAIL.test(email)) {
-          const paidMinor = Math.max(0, Math.round((Number(o.total) || 0) * 100) - (Number(o.refundedAmountMinor) || 0));
+          const paidMinor = Math.max(0, Math.round(((Number(o.total) || 0) - refundedOf(o, currency())) * 100));
           const points = orderPoints(s, paidMinor, dayOf(Date.parse(o.paidAt), zone()));
           if (points > 0) {
             budget -= 1;

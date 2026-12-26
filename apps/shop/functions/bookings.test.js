@@ -3153,6 +3153,14 @@ describe("loyalty points (plan 4, 5.5)", () => {
   const account = (t) => [...t.db.store.entries()].find(([k]) => /^loyalty\/[a-f0-9]{64}$/.test(k))?.[1];
   const rewards = (t) => [...t.db.store.entries()].filter(([k, v]) => k.startsWith("discounts/") && v.loyaltyReward).map(([, v]) => v);
 
+  test("a half refund on an order paid in another currency takes off half the points", async () => {
+    const t = setup();
+    await seedPoints(t);
+    await t.db.collection("orders").doc("o1").set({ customer: { email: CUSTOMER.email, name: CUSTOMER.name }, total: 100, paymentStatus: "paid", expectedAmountMinor: 7300, checkoutCurrency: "USD", refundedAmountMinor: 3650, paidAt: new Date(t.clock.now.getTime() - 2 * 3_600_000).toISOString() });
+    expect((await t.desk.sweepLoyalty()).orders).toBe(1);
+    expect(account(t).points).toBe(50);
+  });
+
   test("a visit earns a day after it ends, once; a no-show never earns", async () => {
     const t = setup();
     await seedPoints(t);

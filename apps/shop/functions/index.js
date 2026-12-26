@@ -2056,6 +2056,8 @@ exports.paypalWebhook = onRequest(
   { secrets: withPlatformKey([PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID]) },
   async (req, res) => {
     if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
+    // Set only once this delivery holds the claim: a failure gives it back, so PayPal's next try is worked on.
+    let claimedRef = null;
     try {
       const config = await getPayPalConfig();
       const webhookId = paypalWebhookId({ testMode: config.testMode, settingsPaypal: config.settingsPaypal, fallback: PAYPAL_WEBHOOK_ID.value() });
@@ -2073,6 +2075,7 @@ exports.paypalWebhook = onRequest(
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
       const { claimed } = await claimWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id });
       if (!claimed) return res.json({ received: true, duplicate: true });
+      claimedRef = eventRef;
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         const capture = req.body.resource;
         const orderId = capture.custom_id || capture.invoice_id;
@@ -2111,8 +2114,8 @@ exports.paypalWebhook = onRequest(
       await completeWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
       res.json({ received: true });
     } catch (err) {
-      await releaseWebhookEvent(eventRef);
       console.error("PayPal webhook failed:", err);
+      if (claimedRef) await releaseWebhookEvent(claimedRef);
       res.status(500).send("Webhook processing failed.");
     }
   }
@@ -2935,7 +2938,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
   till: handleTill,
-  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage }).handlePointsPage,
+  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
