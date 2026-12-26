@@ -4952,6 +4952,12 @@ await check("the thank-you page shows in the designer: by its own switch, by Fin
     await page.waitForTimeout(700);
     await page.keyboard.press("Enter");
   };
+  // Words of the thank-you page, opened from Home, turn to it too.
+  await find("Thank-you: track order button");
+  await frame.getByRole("link", { name: "Track your order" }).waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "Parts", exact: true }).click();
+  await page.getByRole("button", { name: "Before paying" }).click();
+  await form.waitFor({ timeout: 15000 });
   await find("thank-you page");
   await frame.getByRole("link", { name: "Track your order" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "After paying", pressed: true }).waitFor({ timeout: 5000 });

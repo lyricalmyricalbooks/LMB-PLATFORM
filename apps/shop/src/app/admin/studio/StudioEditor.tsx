@@ -2674,12 +2674,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // (words clicked on the thank-you page itself, such as "Total", leave it open).
   const wordsShown = leftTab === "text" && textCategory === "Checkout" ? textList : null;
   useEffect(() => {
-    if (template.id !== "cartPage") return;
     const group = wordsShown && COPY_SCHEMA.find(x => x.group === "Checkout");
     if (group) {
       const after = group.fields.some(f => showsAfterPaying(f.key) && topicOfWord(group, f.key) === wordsShown);
-      if (after || !selectedElement) setPaid(after);
-    } else if (styleFocus && showsAfterPaying(styleFocus.id.replace(/^regions?[.:-]/, ""))) setPaid(true);
+      if (after) openPaid();
+      else if (template.id === "cartPage" && !selectedElement) setPaid(false);
+    } else if (styleFocus && showsAfterPaying(styleFocus.id.replace(/^regions?[.:-]/, ""))) openPaid();
   }, [wordsShown, styleFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   const openPaid = () => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setPaid(true); };
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
@@ -2697,7 +2697,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     closePanel(); setLookOn(false); setShowGlobal(false);
     const act = () => {
       if (kind === "bag") openBag();
-      else if (kind === "paid") { openPaid(); openParts(); }
+      else if (kind === "paid") { openPaid(); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
       else if (kind === "header") { setLeftTab("sections"); openHeader(rest as HeaderView, true); }
       else if (kind === "footer") { setLeftTab("sections"); openFooter(rest as FooterView, true); }
       else openTarget(go, title);
