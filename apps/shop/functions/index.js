@@ -6481,7 +6481,8 @@ exports.unpaidPaymentSweep = onSchedule(
     // "How was your book?" emails N days after shipping, when switched on (own try/catch).
     try {
       const notificationSettings = await loadNotificationSettings();
-      if (notificationSettings.review_request?.enabled === true) {
+      // Once an hour: it reads every order in its window, and nobody needs this email to the minute.
+      if (notificationSettings.review_request?.enabled === true && new Date().getUTCMinutes() < 15) {
         const unsubscribeKey = await marketingUnsubscribeKey();
         const result = await runReviewRequests({
           db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId,
