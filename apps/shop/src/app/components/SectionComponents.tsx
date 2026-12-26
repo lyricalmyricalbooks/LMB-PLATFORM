@@ -280,7 +280,7 @@ const btnShape = (s: any) => btnS({ btnRadius: s.btnRadius, btnUppercase: s.btnU
 /** An opening whose button is a plain link: a colour or an outline picked in Buttons draws it as a button. */
 function linkS(s: any): Record<string, any> {
   const r = btnS(s), box = s.btnBg || s.btnStyle === "outline" || s.btnStyle === "solid";
-  if (!box) return r;
+  if (!box) return s.btnMagnetic ? { display: "inline-flex", ...r } : r; // words in a line can't be moved
   if (!r.backgroundColor) r.backgroundColor = "var(--btn-bg, var(--accent))";
   return { color: "var(--btn-text, var(--on-accent))", border: "none", padding: "0 22px", minHeight: 48, display: "inline-flex", alignItems: "center", textDecoration: "none", ...r };
 }
