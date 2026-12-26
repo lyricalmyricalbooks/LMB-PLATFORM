@@ -76,18 +76,9 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
   6963806, 6963808, 6963809, 6963811 to 6963814, 6963816, 6963817, 6963819, 6963820 (added 24 December 2026). A few were cleaned up: marks
   on the wall taken out and the wall made one even white.
 
-- `garrick/` (added 25 December 2026), nearly all by cottonbro studio: straight 6769359; jump 6769361; tapered, walk 6764029; trucker 6770034;
-  quilt 6765169; quilt2 6765171; patch 6764033; patch2 6764014; panelskirt 6770814; panelskirt2 6770820; loose, trio 6770026; loose2 6764728;
-  cropped, cropped2 6770908; tee 6769350; tee2 12039633; buttonskirt 6770025; buttonskirt2, paneltop2 6765167; coat, coat2 6770909; paneltop
-  6770818; hero 6769373; stack 6764132; stackwide 6764143; waist 6769365; legs 6764007; fitting 6770979; cut 6770987; linesit 6765184 with
-  6765167; line 6765186 with 6765167; scissors 6770982; sewclose, cloth 6770981; sewwide 6770989 with 6770982; lost 6764039; back 6769371.
-- `halfpenny/` (added 25 December 2026): every standing book is one photographed blank book, 5798319, with our own cover on it; every open book is
-  4554344 with the pictures laid on its pages. Pictures on and in the books: grazing 20144183, 20144177, 20144185, 20144174; yellow 14822537; sea
-  20103735; blossom 16804540; swan 37296517; passenger 37296500; window 20144164; stairs 20144161; walking 14822530; red 20144185, 20144174; museum
-  20157756; boat 20157737. The workshop: type 4140919; paper 34649157; ink 6620990; printer 6621016; sheet 6620965; drum 6620991; press 6620971;
-  bench 6620982; reading 14153073.
-  Both folders: people and things are cut out and set on a coloured tile (mint, apricot, sky, lilac), and a maker's name, a tag and a sign were taken
-  out. The part around the tile is see-through (WebP), so the page colour shows in every colour of the website (`photosNoBackdrop`).
+- `garrick/` and `halfpenny/` (photos on 25 December 2026, drawn from 26 December): our own flat drawings of the clothes,
+  books, people and workshop on colour tiles, in code, with no photographs. The part around each tile is see-through
+  (WebP), so the page colour shows in every colour of the website (`photosNoBackdrop`). A few full pictures are JPEG.
 
 - `second-drum/` (added 25 December 2026): every print, poster, zine and card is our own artwork, a photograph split into two or three inks and
   printed as dots by a script, then set on a coloured sheet. Photographs used: snapper 31024081; cactus 17879990; heron 20211797; orange 7214589;
