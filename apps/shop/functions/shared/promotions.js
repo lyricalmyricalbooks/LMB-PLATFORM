@@ -7,6 +7,7 @@ exports.saleActive = saleActive;
 exports.variantSalePrice = variantSalePrice;
 exports.saleEndDate = saleEndDate;
 exports.bookAddOns = bookAddOns;
+exports.isAddOnFile = isAddOnFile;
 exports.addOnSelection = addOnSelection;
 exports.bundleComponents = bundleComponents;
 exports.stockLines = stockLines;
@@ -105,6 +106,11 @@ function validUploadPath(path) {
     if (!path || path.length > 300 || path.includes("..") || path.includes("\\"))
         return false;
     return /^(?:shops\/[A-Za-z0-9_-]+\/)?order-uploads\/[A-Za-z0-9._/-]+$/.test(path);
+}
+/** A shopper's uploaded file as the upload answered it (path, name, type, size); anything else is dropped. */
+function isAddOnFile(file) {
+    return !!file && typeof file === "object" && typeof file.path === "string" && validUploadPath(file.path) && typeof file.name === "string" && !!file.name
+        && ALLOWED_ADDON_FILE_TYPES.has(file.contentType) && Number.isFinite(file.size) && file.size > 0;
 }
 /**
  * The add-ons picked for one line, checked against the catalog (same rule as the server).

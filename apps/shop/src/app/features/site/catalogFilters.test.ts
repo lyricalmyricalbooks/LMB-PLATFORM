@@ -118,3 +118,14 @@ describe("sold-out books last (Studio › Book order)", () => {
     expect(soldOutToEnd([hardcover, soon, paperback]).map(b => b.id)).toEqual(["s", "p", "h"]);
   });
 });
+
+describe("products sold by the metre", () => {
+  // Shown as $20.00 / m; its own price is one 10 cm step's.
+  const linen = { id: "linen", title: "Linen", retailPrice: 2, amount: { unit: "m", step: 0.1, min: 1 } };
+  const tin = { id: "tin", title: "Tin", retailPrice: 12 };
+  it("sort and filter by the price shoppers read", () => {
+    expect(applyCatalogControls([linen, tin], "", "price_asc", false, [0, Infinity]).map((p: any) => p.id)).toEqual(["tin", "linen"]);
+    expect(applyCatalogControls([linen, tin], "", "featured", false, [0, 5])).toEqual([]);
+    expect(applyCatalogControls([linen, tin], "", "featured", false, [15, 25]).map((p: any) => p.id)).toEqual(["linen"]);
+  });
+});

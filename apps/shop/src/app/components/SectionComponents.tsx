@@ -2,7 +2,7 @@ import { ROUTER_BASENAME } from "../features/site/languageAddress";
 import { backgroundImageValue } from "../features/site/backgroundSources";
 export { ProductMainSection, ProductRelatedSection, ProductReviewsSection, ProductRecentSection, ShopMainSection } from "./productParts";
 import { m, useMotionValue, useSpring } from "motion/react";
-import { quickAddChoice } from "../features/site/buyable";
+import { needsChoice as hasChoices, quickAddChoice } from "../features/site/buyable";
 import { notForSale } from "../features/site/comingSoon";
 import { displayPrice, showsSale } from "../features/site/displayPrice";
 import { type CSSProperties, type ReactNode, createContext, lazy, Suspense, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
@@ -2794,7 +2794,12 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                       </button>
                     )}
                     {/* Coming soon books have nothing to add yet: the card links to their page and its signup. */}
-                    {settings.showQuickAdd !== false && !quick.comingSoon && (
+                    {settings.showQuickAdd !== false && !soldOut && hasChoices(book) ? (
+                      <a href={productCardHref(book)} aria-label={`${sc("quickAddChoose")}: ${book.title}`} onClick={(e) => { e.stopPropagation(); followInPage(e, () => onProductClick?.(book)); }}
+                        className="absolute z-[2] right-3 bottom-3 w-8 h-8 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full border text-base leading-none flex items-center justify-center transition-colors border-white/30 bg-black/70 text-white hover:border-transparent">
+                        +
+                      </a>
+                    ) : settings.showQuickAdd !== false && !quick.comingSoon && (
                       <button
                         type="button"
                         aria-label={sc(soldOut ? "sectionSoldOutAria" : "sectionQuickAddAria", { title: book.title })}

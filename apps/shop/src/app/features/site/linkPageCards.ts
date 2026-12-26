@@ -4,7 +4,8 @@
 import { choicePhoto } from "../../../shared/productOptions";
 import { FIRST_SERVICES, NEWEST_PRODUCTS, NEXT_DATES, type LinkCard } from "../../../shared/linkPage";
 import { productHref, productSlugOf } from "../../lib/productHref";
-import { displayPrice, editionPrices } from "./displayPrice";
+import { editionPrices, shelfPrice } from "./displayPrice";
+import { perLabel, soldAmount } from "../../../shared/soldByAmount";
 import { isLiveBook } from "./liveBook";
 import { notForSale } from "./comingSoon";
 import { smallPhotoUrl } from "./photoSources";
@@ -14,14 +15,14 @@ import { signUpPath, type TimetableInfo } from "./classesRules";
 import { eventState, type EventView } from "./eventsRules";
 import { dayOf } from "../../../shared/bookingTimes";
 
-export type ProductNow = { id: string; title: string; href: string; photo: any; price: number; from: boolean; left: number | null; soldOut: boolean; soon: boolean };
+export type ProductNow = { id: string; title: string; href: string; photo: any; price: number; /** "m" or "100 g" for a product sold by amount, else "". */ per: string; from: boolean; left: number | null; soldOut: boolean; soon: boolean };
 
 /** A product as the page shows it. `left` is only a number once stock is low (the shop's own low-stock line). */
 export function productNow(book: any, lowAt = 5): ProductNow {
   const stock = Number(book.stockLevel ?? 999), soon = notForSale(book);
   return {
     id: book.id, title: String(book.title || ""), href: productHref(book.slug || book.id), photo: choicePhoto(book, null) ?? null,
-    price: displayPrice(book), from: new Set(editionPrices(book)).size > 1, left: stock > 0 && stock !== 999 && stock <= lowAt ? stock : null, soldOut: !soon && stock <= 0, soon,
+    price: shelfPrice(book), per: soldAmount(book) ? perLabel(soldAmount(book)!) : "", from: new Set(editionPrices(book)).size > 1, left: stock > 0 && stock !== 999 && stock <= lowAt ? stock : null, soldOut: !soon && stock <= 0, soon,
   };
 }
 

@@ -3,7 +3,7 @@ import { PageBeside } from "./PagePhoto";
 import { isLiveBook } from "./liveBook";
 import { displayPrice } from "./displayPrice";
 import { regionProps } from "./storefrontRegions";
-import { quickAddChoice } from "./buyable";
+import { needsChoice, quickAddChoice } from "./buyable";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import toast from "react-hot-toast";
@@ -83,13 +83,15 @@ function WishlistContent() {
   }
 
   function addAllToBag() {
-    let added = 0;
+    let added = 0, toChoose = 0;
     for (const book of items) {
       const choice = quickAddChoice(book);
+      if (choice.inStock && needsChoice(book)) { toChoose += 1; continue; }
       if (choice.inStock && addToCart(book, choice.variant)) added += 1;
     }
     if (added) toast.success(getCopy(design, "wishlistAddAllDone", { count: added }));
-    else toast.error(getCopy(design, "addToBagFailed"));
+    else if (!toChoose) toast.error(getCopy(design, "addToBagFailed"));
+    if (toChoose) toast(getCopy(design, "wishlistAddAllChoose", { count: toChoose }));
   }
 
   function saveShared() {
@@ -204,13 +206,17 @@ function WishlistContent() {
                   </div>
                 </Link>
                 <div {...regionProps("wishlistActions")} className="flex items-center gap-2 mt-3">
-                  <button
+                  {!out && needsChoice(book) ? (
+                    <Link to={productHref(slug)} aria-label={`${getCopy(settings?.design, "quickAddChoose")}: ${book.title}`} className="flex-1 min-w-0 max-md:min-h-10 flex items-center justify-center text-center fm-active py-2.5 px-2 rounded-full text-[9px] tracking-[0.2em] uppercase font-bold hover:bg-white/90 transition-all">
+                      {getCopy(settings?.design, "quickAddChoose")}
+                    </Link>
+                  ) : <button
                     onClick={() => { if (!addToCart(book, choice.variant)) toast.error(getCopy(settings?.design, "addToBagFailed")); }}
                     disabled={out}
                     className="flex-1 max-md:min-h-10 flex items-center justify-center gap-2 fm-active py-2.5 rounded-full text-[9px] tracking-[0.3em] uppercase font-bold disabled:opacity-30 hover:bg-white/90 transition-all"
                   >
                     <ShoppingBag size={11} /> {getCopy(settings?.design, choice.comingSoon ? "comingSoonBadge" : "wishlistAdd")}
-                  </button>
+                  </button>}
                   {!viewingShared && <button
                     onClick={() => remove(book.id)}
                     aria-label={getCopy(settings?.design, "wishlistRemoveAria")}

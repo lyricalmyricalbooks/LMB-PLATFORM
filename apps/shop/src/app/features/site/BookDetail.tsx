@@ -107,7 +107,7 @@ import LaunchCountdownText from "./extras/pdp-launch-countdown/LaunchCountdownTe
 import { pdpFreeShipping } from "./extras/pdp-free-shipping/pdpFreeShipping";
 import { pdpPolicyEntries } from "./pdpPolicyTab";
 import { policyHtml, policySlug, policyTitle } from "./policyPages";
-import { quickAddChoice } from "./buyable";
+import { needsChoice as hasChoices, quickAddChoice } from "./buyable";
 import { buildStorefrontTokenVars, STOREFRONT_TOKEN_CSS } from "./themeTokens";
 import { themeStyleCss } from "./templateStyles";
 import { StorefrontOverrides } from "./StorefrontOverrides";
@@ -232,8 +232,8 @@ export default function BookDetail() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book]);
   useEffect(() => { setQty(1); setVariantPhotoPinned(true); }, [selectedVariant?.id]);
-  // A new book starts with no extras and an empty gift form.
-  useEffect(() => { setAddOnPicks({}); setAddOnError(""); setGiftForm(emptyGift); setGiftError(""); setSoonOpen(false); }, [book?.id]);
+  // A new book starts with no extras, an empty gift form, no typed amount and just this once.
+  useEffect(() => { setAddOnPicks({}); setAddOnError(""); setGiftForm(emptyGift); setGiftError(""); setSoonOpen(false); setPwywTyped(""); setPwywError(""); setRepeatPick(""); }, [book?.id]);
 
   // Studio 2.8: the book's alternate template (Books › edit › Page template); the Studio preview can ask for one.
   const productSurface         = bookTemplateSurface(settings?.design, book, previewTemplate());
@@ -307,6 +307,8 @@ export default function BookDetail() {
   const stickyPhoneOnly        = storefrontDesign.pdpStickyPhoneOnly !== false;
   // Style › Product page › "Buy it now" button: adds the chosen copy and opens checkout straight away.
   const showBuyNow             = storefrontDesign.pdpShowBuyNow === true;
+  // A search result for another size of the product already open changes only this part of the address.
+  const linkedVariant = book ? variantFromSearch(book.variants, location.search)?.id : undefined;
   // Keyed on the book's id: a background catalog refresh hands us a new book
   // object, and that must not snap the shopper's chosen edition back to the first.
   useEffect(() => {
@@ -323,7 +325,7 @@ export default function BookDetail() {
       setSelectedVariant(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book?.id, editionDropdown, sampleName]);
+  }, [book?.id, editionDropdown, sampleName, linkedVariant]);
   const productCtaSize         = storefrontDesign.productCtaSize         || "large";
   const productBundleLayout    = storefrontDesign.productBundleLayout    || "bordered";
   const showQtyStepper         = storefrontDesign.showQtyStepper         ?? settings?.design?.showQtyStepper         ?? false;
@@ -730,8 +732,8 @@ export default function BookDetail() {
     navigate("/checkout");
   };
 
-  // "Add both" only pairs with a companion that can actually go in the bag.
-  const bundleBook = otherBooks.find(b => quickAddChoice(b).inStock);
+  // "Add both" only pairs with a companion that can go in the bag as it is, with no size or extra to pick.
+  const bundleBook = otherBooks.find(b => quickAddChoice(b).inStock && !hasChoices(b));
 
   const handleAddBothToBag = () => {
     if (!book || !bundleBook || isOutOfStock) return;

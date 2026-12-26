@@ -1,3 +1,4 @@
+import { pricePerUnit, soldAmount } from "../../../shared/soldByAmount";
 import { saleActive, variantSalePrice } from "./promotions";
 
 /**
@@ -26,6 +27,15 @@ export function displayPrice(book: any, ignoreSale = false, now: Date = new Date
   if (editions.length) return Math.min(...editions);
   if (!saleActive(book, now)) return Number(book.retailPrice) || 0;
   return ignoreSale ? wasPrice(book, now) : Number(book.salePrice);
+}
+
+/**
+ * The number a shopper reads on the card, for filters and sorting: per metre or per 100 g when the product is sold by
+ * amount (its own price is one step's), else `displayPrice`.
+ */
+export function shelfPrice(book: any, now: Date = new Date()): number {
+  const amount = soldAmount(book), price = displayPrice(book, false, now);
+  return amount ? pricePerUnit(amount, price) : price;
 }
 
 const DAY = 86400000;

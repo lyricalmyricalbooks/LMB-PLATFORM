@@ -1,5 +1,5 @@
 // One search matcher for the search pop-up and the shop-page search box.
-// Every typed word must match (any order), accents and case are ignored, ISBNs match with or
+// Every typed word must match (any order), accents and case are ignored, every alphabet counts, ISBNs match with or
 // without hyphens, and a long word may be one letter off ("hobbbit" still finds "hobbit").
 
 type Book = any;
@@ -7,10 +7,11 @@ type Book = any;
 export const normalizeSearch = (s: unknown): string =>
   String(s ?? "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/œ/g, "oe").replace(/æ/g, "ae")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss").replace(/ø/g, "o").replace(/ł/g, "l")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 
 interface Fields { codes: string[]; variants: { id: string; codes: string[]; text: string }[]; title: string; subtitle: string; author: string; tags: string; other: string; digits: string; words: string[] }
