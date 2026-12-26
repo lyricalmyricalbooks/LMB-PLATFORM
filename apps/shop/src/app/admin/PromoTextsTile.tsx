@@ -9,11 +9,11 @@ import { Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, Statu
 import { bookingsAdmin } from "./bookingsApi";
 import { cleanPromo, MAX_PROMO, PROMO_FROM_HOUR, PROMO_GROUPS, PROMO_UNTIL_HOUR, promoBody, textParts, type PromoGroup } from "../../shared/promoTexts";
 import type { BookingService } from "../../shared/bookingTimes";
+import { shopMoment } from "./shopMoments";
 
 type Audience = { available: boolean; price: string; count: number; open: boolean; lastAt: string | null; nextAt: string | null };
 type Promo = { id: string; text: string; group: PromoGroup; serviceId: string; at: string; status: string; people: number; sent: number; failed: number; stopped: number };
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const HOURS = `between ${PROMO_FROM_HOUR} a.m. and ${PROMO_UNTIL_HOUR - 12} p.m.`;
 
 function SendDialog({ services, shop, onClose, onSent }: { services: BookingService[]; shop: string; onClose: () => void; onSent: () => void }) {
@@ -36,7 +36,7 @@ function SendDialog({ services, shop, onClose, onSent }: { services: BookingServ
   const parts = body ? textParts(body) : 0;
   const tooSoon = aud?.nextAt && Date.parse(aud.nextAt) > Date.now();
   const problem = !aud ? null
-    : tooSoon ? `You sent one in the last day. The next can go from ${when(aud.nextAt!)}.`
+    : tooSoon ? `You sent one in the last day. The next can go from ${shopMoment(aud.nextAt!)}.`
     : !aud.open ? `Promo texts go out ${HOURS} your time.`
     : !aud.count ? "Nobody in this group said yes to offers by text yet."
     : null;
@@ -112,7 +112,7 @@ export function PromoTextsTile({ on, services, shop, onChange }: { on: boolean; 
           <ul className="bkg-promo-list" data-promo-history>
             {promos.map((p) => (
               <li key={p.id} className="bkg-promo-row">
-                <span className="bkg-promo-text">{p.text}<small>{when(p.at)} · {groupName(p)}</small></span>
+                <span className="bkg-promo-text">{p.text}<small>{shopMoment(p.at)} · {groupName(p)}</small></span>
                 <span className="bkg-promo-sent">{p.status === "sending" ? "Sending…" : `${p.sent} sent`}{p.stopped ? <small>{p.stopped} said stop</small> : null}</span>
               </li>
             ))}

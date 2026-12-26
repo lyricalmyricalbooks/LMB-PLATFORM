@@ -1,6 +1,8 @@
 // Books › edit › Digital product › Tell buyers about a new version (Digital D2b, Beta): the server's answer and the words
 // the card shows for it. Pure, so the card stays a thin view.
 
+import { shopShortDay } from "./shopMoments";
+
 export type DigitalUpdateJob = {
   id: string;
   status: "queued" | "sending" | "sent" | "cancelled" | "paused";
@@ -15,15 +17,11 @@ export type DigitalUpdateJob = {
 export type DigitalUpdateAnswer = { ok?: boolean; buyers?: number; latest?: DigitalUpdateJob | null };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const day = (iso: string) => {
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "";
-};
 
 /** The one line about the last send, or "" when there has been none. */
 export function jobLine(job: DigitalUpdateJob | null | undefined): string {
   if (!job) return "";
-  const when = day(job.finishedAt || job.createdAt);
+  const when = shopShortDay(job.finishedAt || job.createdAt);
   if (job.status === "queued") return `Starting soon: ${plural(job.audience, "buyer")} will be told within 15 minutes.`;
   if (job.status === "sending") return `Telling buyers: ${job.sent} of ${job.audience} so far.`;
   if (job.status === "paused") return job.lastError || "Sending paused. Press Carry on to try again.";

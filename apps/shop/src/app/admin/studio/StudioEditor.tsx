@@ -20,7 +20,7 @@ import type { HelperHost } from "./StudioHelper";
 import type { SiteCtx } from "./siteFacts";
 import "../helper/helperChat.css";
 import "./studioHelper.css";
-import { Sparkles, ChevronDown, CircleHelp, CalendarDays, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Link2, X, ArrowDown, ArrowRightLeft, ArrowUp, ArrowUpDown, Bookmark, CopyPlus, EyeOff, Image as ImageIcon, LayoutTemplate, MoveVertical, Paintbrush, Palette, Plus, Trash2, Type } from "lucide-react";
+import { Sparkles, ChevronDown, CircleHelp, CalendarDays, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Package, Tablet, Link2, X, ArrowDown, ArrowRightLeft, ArrowUp, ArrowUpDown, Bookmark, CopyPlus, EyeOff, Image as ImageIcon, LayoutTemplate, MoveVertical, Paintbrush, Palette, Plus, Trash2, Type } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
 import {
@@ -75,7 +75,7 @@ import { BAG_LABELS, PAGE_PARTS, PAGE_PHOTO, pageAround, pagePartOf, WHOLE_PAGE,
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
-import { StudioInspector } from "./StudioInspector";
+import { partTopics, StudioInspector } from "./StudioInspector";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
 import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
 import type { Piece } from "./StudioPiecePanel";
@@ -146,7 +146,7 @@ import { collectStrings, pickPatch, type UsagePlace } from "./mediaLibrary";
 import { altKeyOf, applyPhotoAlt, applyDotMove, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem, photoRecord } from "./canvasPhoto";
 import { phoneKey } from "../../features/site/mediaRef";
 import { friendlyError } from "./friendlyError";
-import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
+import { GO_SEQUENCE_MS, MOUSE, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
@@ -163,6 +163,11 @@ import { StudioBrandKit } from "./StudioBrandKit";
 import { brandKitDesign, type BrandKitChoice } from "./brandKit";
 import { BLOCK_CANDIDATE_ID, blockChoices, canPasteBlock, copyBlock, fitsAfter, pasteBlock, withBlockCandidate, type BlockChoice, type BlockClip } from "./blockLibrary";
 import { StudioTemplateCard } from "./StudioTemplateCard";
+import { googleFontHref } from "../../features/site/fonts";
+import { ColourPicture, colourNow, colourPatch, colourTiles, spaceNow, spacePatch, SPACES } from "./StudioPartChoices";
+import { SectionThumb } from "./sectionThumbs";
+import { TopicMark } from "./StudioMoreChoices";
+import type { TopicIcon } from "./settingTopics";
 import { StudioPageMenu, tidyMenu, type PageMenuItem } from "./StudioPageMenu";
 import { StudioProductPart } from "./StudioProductPart";
 import { StudioShopPart } from "./StudioShopPart";
@@ -308,7 +313,11 @@ const StudioHelper = lazy(() => import("./StudioHelper").then(m => ({ default: m
 
 /** Where a right click landed on the page, and what the page says can be done there. */
 type PageMenuSpot = { at: { x: number; y: number }; sectionId: string | null; blockId: string | null; name: string;
-  actions: { up?: boolean; down?: boolean; locked?: string[] } | null; words: boolean; photo: { sectionId: string; blockId: string | null; key: string } | null };
+  actions: { up?: boolean; down?: boolean; locked?: string[] } | null; words: boolean; product?: string; photo: { sectionId: string; blockId: string | null; key: string } | null };
+
+/** What the header and footer can be opened at from the right click menu. */
+const HEADER_LISTS: { id: string; label: string; icon: TopicIcon }[] = [{ id: "main", label: "Layout and colours", icon: "layout" }, { id: "logo", label: "Logo", icon: "photo" }, { id: "links", label: "Menu links", icon: "menu" }, { id: "announcement", label: "Announcement bar", icon: "lines" }, { id: "add", label: "Add a piece", icon: "inside" }];
+const FOOTER_LISTS: typeof HEADER_LISTS = [{ id: "main", label: "Layout and colours", icon: "layout" }, { id: "links", label: "Links", icon: "menu" }, { id: "signup", label: "Newsletter sign-up", icon: "mail" }, { id: "contact", label: "Contact", icon: "words" }, { id: "social", label: "Social icons", icon: "star" }, { id: "add", label: "Add a piece", icon: "inside" }];
 
 /** "Show announcement bar" for "announcement": the switch that turns on what was searched for. */
 const switchFor = (field: { kind?: string; label?: string }, query: string) => field.kind === "toggle" && String(field.label).toLowerCase().replace(/^(show|turn on|use) (the )?/, "").startsWith(query.trim().toLowerCase());
@@ -1616,7 +1625,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (!frame || !box) return;
         const k = box.width / (frame.clientWidth || box.width);
         setPageMenu({ at: { x: box.left + d.x * k, y: box.top + d.y * k }, sectionId: typeof d.sectionId === "string" ? d.sectionId : null, blockId: typeof d.blockId === "string" ? d.blockId : null,
-          name: typeof d.name === "string" ? shopWords(d.name) : "", actions: d.actions || null, words: Boolean(d.words), photo: d.photo || null });
+          name: typeof d.name === "string" ? shopWords(d.name) : "", actions: d.actions || null, words: Boolean(d.words), product: typeof d.product === "string" ? d.product : undefined, photo: d.photo || null });
         return;
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
@@ -2425,20 +2434,43 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }
   };
   const openPanelAt = (selector: string) => { setMobilePanel("settings"); setPhotoPick(null); setPiece(null); flashPanel(selector); };
+  /** The list of settings the menu asked for, handed to the panel once ("" = the list of lists). */
+  const [openAt, setOpenAt] = useState<string | undefined>(undefined), onOpenedAt = useCallback(() => setOpenAt(undefined), []);
   const pageMenuItems = (spot: PageMenuSpot): PageMenuItem[] => {
     const icon = (Icon: typeof Eye) => <Icon size={17} />, has = (name: string) => Boolean(spot.actions) && !spot.actions!.locked?.includes(name);
     const act = (action: string) => () => fromPageRef.current({ type: "CONTEXT_ACTION", sectionId: spot.sectionId, blockId: spot.blockId, action });
     const add = (position: string) => () => fromPageRef.current({ type: "INSERT_AT", sectionId: spot.sectionId, position });
     const sec = selected && selected.id === spot.sectionId ? selected : null, own = Boolean(sec && !isPagePart(sec.type)), whole = own && !spot.blockId;
     const settings = () => { setPhotoPick(null); setPiece(null); setMobilePanel("settings"); };
+    const list = (id: string) => () => { settings(); setOpenAt(id); };
+    const product = spot.product && !beforeShop ? clickedProduct(books, { slug: spot.product, id: spot.product }) : null;
+    // A built-in part: the header's and footer's own pages, or the part's topics under More choices.
+    const el = sec ? null : selectedElement, on = (labels?: string[]) => Boolean(labels?.some(l => structureHas(l)));
+    const inHeader = Boolean(el && headerView), inFooter = Boolean(el && footerView);
+    const region = el?.region ? regionToggleState(el.region) : null;
+    const partLists: PageMenuItem[] = !el ? [] : inHeader ? HEADER_LISTS.filter(l => l.id === "main" || l.id === "add" || on(LABELS_OF[l.id])).map(l => ({ label: l.label, icon: <TopicMark icon={l.icon} />, onPick: () => openHeader(l.id) }))
+      : inFooter ? FOOTER_LISTS.filter(l => l.id === "main" || l.id === "add" || on(FOOTER_LABELS_OF[l.id])).map(l => ({ label: l.label, icon: <TopicMark icon={l.icon} />, onPick: () => openFooter(l.id) }))
+      : selectedTabs ? topicsFor(selectedTabs.topicsId || ownPart?.title || (bagPart ? "Shopping bag" : el.label), [...selectedTabs.style, ...selectedTabs.layout, ...selectedTabs.visibility]).map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} />, onPick: list(t.id) })) : [];
     return tidyMenu([
+      product && { label: shopWords("Edit this book"), icon: icon(Package), onPick: () => openAdmin(product.sample ? "catalog" : `products/${product.id}`) },
       spot.words && { label: "Edit the words", icon: icon(Type), onPick: () => postPreview({ type: "MENU_WORDS" }) },
       spot.photo && { label: "Change the photo", icon: icon(ImageIcon), onPick: () => fromPageRef.current({ type: "PHOTO_REPLACE", ...spot.photo }) },
       { label: "Settings", icon: icon(SlidersHorizontal), onPick: settings },
       "line",
-      whole && { label: "Layout", icon: icon(LayoutTemplate), onPick: () => openPanelAt("[data-studio-design-switch]") },
-      whole && { label: "Colours", icon: icon(Palette), onPick: () => openPanelAt("[data-studio-colours]") },
-      whole && { label: "Space around it", icon: icon(MoveVertical), onPick: () => openPanelAt("[data-studio-space]") },
+      // Picked right here, as pictures: the page changes at once and no panel opens.
+      own && { label: "Layout", icon: icon(LayoutTemplate), across: 2, items: selectedDesigns.length < 2 ? [] : selectedDesigns.map(d => { const as = asDesign(d.id), now = d.id === currentDesignId(sec!);
+        return { label: layoutName(d), on: now, art: <SectionThumb type={as.type} settings={as.settings} look={thumbLook} />, onPick: () => { if (!now) changeDesign(d.id); } }; }) },
+      own && { label: "Colours", icon: icon(Palette), across: colorSchemes.length === 3 ? 5 : 4, items: [
+        ...colourTiles(colorSchemes, design).map(t => ({ label: t.name, on: colourNow(sec!.settings) === t.id, art: <ColourPicture design={design} background={t.background} text={t.text} />,
+          onPick: () => patchSelected(colourPatch(sec!.settings, t.id), { label: `Colours: ${t.name}` }) })),
+        { label: "Yours…", on: colourNow(sec!.settings) === "yours", art: <span className="studio-choice-aa" data-any><Plus size={18} /></span>, onPick: () => openPanelAt("[data-studio-colours]") },
+      ] },
+      own && { label: "Space around it", icon: icon(MoveVertical), items: SPACES.map(s => ({ label: s.label, on: spaceNow(sec!.settings) === s.id, onPick: () => patchSelected(spacePatch(sec!.id, sec!.settings, s.id), { label: `Space: ${s.label}` }) })) },
+      own && { label: "More choices", icon: icon(ListChecks), items: [
+        ...partTopics(sec!.type, colorSchemes).map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} />, onPick: list(t.id) })),
+        { label: "Space and width", icon: <TopicMark icon="space" />, onPick: list("layout") }, { label: "On phones", icon: <TopicMark icon="phone" />, onPick: list("phones") }, { label: "Show it only sometimes", icon: <TopicMark icon="clock" />, onPick: list("visibility") },
+      ] },
+      el && { label: inHeader ? "Change the header" : inFooter ? "Change the footer" : "Change its look", icon: icon(ListChecks), items: partLists },
       !sec && selectedElement && { label: "Every setting for this", icon: icon(Palette), onPick: () => openElementInTheme(selectedElement) },
       "line",
       sec && { label: "Add a part", icon: icon(Plus), items: [
@@ -2463,6 +2495,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         ...(own && canPasteBlock(copiedBlock, sec!.type) ? [{ label: "Paste the copied piece here", icon: icon(Clipboard), onPick: () => pasteBlockNow(sec!, spot.blockId) }] : []),
       ] },
       "line",
+      region && !region.required && { label: `Hide on ${REGION_DEVICE_LABELS[device].toLowerCase()}`, icon: icon(EyeOff), onPick: () => toggleRegion(el!.region!, false) },
       has("hide") && { label: "Hide", icon: icon(EyeOff), onPick: act("hide") },
       has("delete") && { label: "Remove", icon: icon(Trash2), tone: "danger", keys: whole ? "Delete" : undefined, onPick: act("delete") },
     ]);
@@ -3316,7 +3349,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onMoveBlock={outlineActions.moveBlock}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }}
-            design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} outcome={asDesign} listProps={listProps}
+            design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} outcome={asDesign} openAt={openAt} onOpenedAt={onOpenedAt} listProps={listProps}
             onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? { ...x, sample: false } : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
   );
@@ -3387,8 +3420,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       onUse={url => change(d => writePage(d, template.id, { pagePhotoUrl: url, pagePhotoUrl__media: undefined }), { label: "Change photo" })}
       shows={String(design[template.id]?.pagePhotoAlt ?? "")} onShows={text => change(d => writePage(d, template.id, { pagePhotoAlt: text }), { label: "Photo description" })} />
   </div>;
+  const structureHas = (label: string): boolean => { const find = (list: StructureItem[] = []): boolean => list.some(i => i.label === label && !i.hidden || find(i.children)); return Boolean(structure) && [structure!.header, structure!.main, structure!.page, structure!.footer].some(v => find(v as StructureItem[])); };
   const elementPanel = headerPanel || footerPanel || pagePhotoPanel || selectedElement && selectedTabs && (
-          <StudioElementInspector element={ownPart ? { ...selectedElement, label: ownPart.title } : bagPart ? { ...selectedElement, label: "Shopping bag" } : selectedElement}
+          <StudioElementInspector openAt={openAt} onOpenedAt={onOpenedAt} element={ownPart ? { ...selectedElement, label: ownPart.title } : bagPart ? { ...selectedElement, label: "Shopping bag" } : selectedElement}
             foot={!ownPart && !showGlobal && pageAround(template.id, selectedElement) && <button type="button" className="studio-more-toggle" data-page-panel onClick={openPagePanel}><span>Layout and colours of this page</span><ChevronRight size={16} aria-hidden="true" /></button>}
             lead={elementLead} moreGroups={ownPart ? pageShowsGroup({ spec: ownPart, onPage: regionsOnPage, visible: id => regionToggleState(id)?.visible !== false, onToggle: toggleRegion }) : undefined} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
@@ -3615,7 +3649,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         {shortcutsOpen && <div className="studio-shortcuts">
           {[...new Set(SHORTCUTS.map(x => x.group))].map(group => <section key={group}>
             <h3>{group}</h3>
-            <dl>{SHORTCUTS.filter(x => x.group === group).map(x => <div key={x.action}><dt><kbd>{x.keys}</kbd></dt><dd>{x.label}</dd></div>)}</dl>
+            <dl>{group === "Page" && MOUSE.map(m => <div key={m.keys}><dt><kbd>{m.keys}</kbd></dt><dd>{m.label}</dd></div>)}{SHORTCUTS.filter(x => x.group === group).map(x => <div key={x.action}><dt><kbd>{x.keys}</kbd></dt><dd>{x.label}</dd></div>)}</dl>
           </section>)}
         </div>}
       </Dialog>
@@ -3685,7 +3719,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onOpen: () => { setAdding(null); setSelectedElement(null); setSelectedId(fixedPart.id); setBlockId(null); setMobilePanel("settings"); setAddPiece(true); } }}
         onClose={() => setAdding(null)} />}
       {/* Last, so a question asked from inside another dialog (History, Media…) opens on top of it. */}
-      {pageMenu && <StudioPageMenu at={pageMenu.at} title={pageMenu.name || (pageMenu.sectionId ? selected ? sectionTitle(selected).label : "This part" : selectedElement?.label || "This part")} items={pageMenuItems(pageMenu)} onClose={closePageMenu} />}
+      {pageMenu && <StudioPageMenu font={design.headingFont && googleFontHref(String(design.headingFont))} at={pageMenu.at} title={pageMenu.name || (pageMenu.sectionId ? selected ? sectionTitle(selected).label : "This part" : selectedElement?.label || "This part")} items={pageMenuItems(pageMenu)} onClose={closePageMenu} />}
       {confirmNode}
       {promptNode}
     </div>

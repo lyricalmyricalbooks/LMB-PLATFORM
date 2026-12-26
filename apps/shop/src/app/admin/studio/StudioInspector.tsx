@@ -42,9 +42,12 @@ const SAYS = new Set(["text", "textarea", "html", "richtext", "image", "video", 
 /** How wide a part is goes with its spacing, whatever list the schema keeps it in. */
 const WIDE = new Set(["outerGap", "boxMaxWidth"]);
 const CODE = new Set(["customCss", "customClass"]);
+/** A part's look under More choices, sorted by what it changes. The right click menu lists the same topics. */
+export const partTopics = (type: string, schemes: any[]) => topicsFor("section", sectionStyleFields(schemes).filter(f => styleFieldFits(f.key, type) && f.tab === "style" && f.group !== "Phones" && f.group !== "Screen sizes" && !WIDE.has(f.key) && !CODE.has(f.key))
+  .map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
 const isSet = (v: unknown) => v !== undefined && v !== "" && v !== null && v !== false;
 
-export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   /** One piece of words clicked on the page: its own short panel shows instead of the part's (null = back to the part). */
@@ -85,6 +88,8 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
   /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
+  /** A list of settings to open, asked for elsewhere (the right click menu). */
+  openAt?: string; onOpenedAt?: () => void;
   listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
 }) {
   // The open group under More choices ("content" = none), and whether More choices is open at all.
@@ -105,7 +110,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   useEffect(() => {
     const box = ref.current;
     for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
-  }, [sectionTab, moreOpen]);
+  }, [sectionTab, moreOpen, section.id, blockId]);
   const byHand = useMemo(() => ownLook(section, design), [section, design]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => styleFieldFits(f.key, section.type)), [colorSchemes, section.type]);
   const meta = getSectionMeta(section.type);
@@ -141,6 +146,8 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
   }, [showField]);
   // Words clicked on the page open their own short panel, with More choices closed until it is asked for.
   useEffect(() => { if (piece) setMoreOpen(false); }, [piece?.sectionId, piece?.blockId, piece?.key]);
+  // Asked for by name (the right click menu): that list opens, or More choices itself for "".
+  useEffect(() => { if (openAt === undefined) return; setSearch(""); setMoreOpen(true); setTab((openAt || "content") as InspectorTab); onOpenedAt?.(); }, [openAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const patchBlock = (patch: any, meta?: { label: string; coalesce?: string }) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
     else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))), meta);
@@ -284,7 +291,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
     {!block && listProps && <StudioListCard {...listProps} section={section} askText={askText} blockSelected={false} />}
   </>;
 
-  const topics = block ? [] : topicsFor("section", fieldsOf("style").filter(f => !WIDE.has(f.key) && !CODE.has(f.key)).map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
+  const topics = block ? [] : partTopics(section.type, colorSchemes);
   const groups: MoreGroup[] = (block ? [
     section.type === "CompositionSection" && { id: "layout", icon: "layout", title: "Place and size", hint: `For the ${device === "mobile" ? "phone" : device === "tablet" ? "tablet" : "computer"} version`, render: compositionCard },
     (onCopyBlock || onPasteBlock) && { id: "reuse", icon: "reuse", title: "Copy and reuse", hint: "Use it somewhere else", render: reuseCard },
@@ -368,16 +375,8 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
           </ol>
         </>}
       </div>}
-      {!block && <>
-        {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
-        <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
-        <GridChoice type={section.type} settings={section.settings} onPatch={onPatch} />
-        <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
-        <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
-        <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}
-          first={positions?.[0]?.id === section.id} last={positions?.[positions.length - 1]?.id === section.id} />
-        {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
-      </>}
+      {/* Its layouts, then what is in it (which products, its photos, its columns), then how it looks. */}
+      {!block && pictured && <LayoutChoice key={section.id} few={top.length > 0 || supportsBlocks} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
       {top.map(field)}
       {!block && supportsBlocks && <div className="studio-section-blocks" data-studio-section-blocks>
         <h3>{plural(meta?.blockLabel || "Block")}</h3>
@@ -390,6 +389,15 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMat
           {sharedBlocks.filter(shared => !shared.sectionType || shared.sectionType === section.type).map(shared => <SecondaryButton size="sm" key={shared.id} onClick={() => onInsertShared(shared)}>+ {shared.name}</SecondaryButton>)}
         </div>
       </div>}
+      {!block && <>
+        <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
+        <GridChoice type={section.type} settings={section.settings} onPatch={onPatch} />
+        <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
+        <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
+        <FinishingTouches key={`finish-${section.id}`} type={section.type} settings={section.settings} hasBlocks={supportsBlocks} onPatch={onPatch} onPlay={onReplayMotion}
+          first={positions?.[0]?.id === section.id} last={positions?.[positions.length - 1]?.id === section.id} />
+        {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
+      </>}
       {!block && showOn && onShowOn && <div className="studio-pill-field">
         <span id="studio-show-on">Show it on</span>
         <div className="studio-pill-row" role="group" aria-labelledby="studio-show-on" data-studio-pills="showOn">

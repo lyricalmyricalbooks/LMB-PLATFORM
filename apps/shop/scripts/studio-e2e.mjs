@@ -2036,7 +2036,7 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
   // Only the section's own bar: when the click lands on its photo, the photo brings a small bar of its own.
   const bar = await frame.locator("[role=toolbar]:not([data-studio-photo-bar]) button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
-  if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete") throw new Error(`the bar reads ${bar.join(", ")}`);
+  if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete, More") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
   await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
   await expectText(page, "Your words and photos came along", 10000);
@@ -4784,13 +4784,13 @@ await check("Find lists every place, and each one opens (first half)", desktop, 
 await check("Find lists every place, and each one opens (second half)", desktop, page => openEveryPlace(page, 1), "?starter=starter-denim&goods=starter-denim#designer");
 
 /** Clicks right on some words of the page, wherever a card's own link lies over them. */
-const clickWords = async (page, words) => {
+const clickWords = async (page, words, button = "left") => {
   const at = page.frameLocator("iframe").first().getByText(words, { exact: true }).first();
   await at.waitFor({ timeout: 10000 });
   await at.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
   const box = await at.boundingBox();
-  await page.mouse.click(box.x + 8, box.y + box.height / 2);
+  await page.mouse.click(box.x + 8, box.y + box.height / 2, { button });
 };
 const panelTitle = async (page, title) => page.locator(".studio-inspector:visible h2", { hasText: title }).first().waitFor({ timeout: 8000 });
 const openedPlace = async (page, place) => {
@@ -4848,6 +4848,68 @@ await check("the website check calls no working link and no filled part broken",
   await list.locator("[data-health-fine] summary").click();
   await list.getByText("Every part has something in it.").waitFor({ timeout: 5000 });
   if (/\/collections\/all/.test(await list.innerText())) throw new Error("the page with every product is called missing");
+}, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
+
+await check("a part's own photos and products come right after its layout", desktop, async page => {
+  await previewReady(page);
+  const open = async name => {
+    if (!await page.locator(".studio-outline").first().isVisible()) await page.getByRole("button", { name: "Parts", exact: true }).first().click();
+    await page.locator(".studio-outline strong").getByText(name, { exact: true }).first().click();
+    await page.locator(".studio-inspector h2").getByText(name, { exact: true }).waitFor({ timeout: 5000 });
+  };
+  const top = async spot => (await page.locator(".studio-inspector-body").locator(spot).first().boundingBox()).y;
+  await open("Photos");
+  if (await top("[data-studio-section-blocks]") > await top("h3:text-is('Colours')")) throw new Error("the photos sit below the colours");
+  if (await page.locator("[data-studio-section-blocks] img.studio-block-photo").count() < 2) throw new Error("the photos have no picture in the list");
+  const now = await page.locator("[data-studio-design-switch] [aria-pressed=true]").innerText();
+  if (!/Large photos that touch/.test(now)) throw new Error(`the layout in use is called "${now}"`);
+  await page.locator("[data-studio-section-blocks] .studio-tree-label").last().click();
+  await page.locator(".studio-photo-field-ways").first().waitFor({ timeout: 5000 });
+  if (await page.locator(".studio-inspector-body").evaluate(el => el.scrollTop)) throw new Error("a photo opens halfway down its settings");
+  await open("Products");
+  if (await top("select, [role=combobox]") > await top("h3:text-is('Colours')")) throw new Error("which products sits below the colours");
+}, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
+
+await check("a right click changes layout, colours and spacing on the spot, and opens any list of settings", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), menu = page.locator("[data-studio-page-menu]"), item = name => menu.getByRole("menuitem", { name, exact: true });
+  const pick = name => menu.getByRole("menuitemradio", { name, exact: true });
+  const products = frame.locator("[data-fm-section]").filter({ hasText: "New this month" }).first();
+  const right = async words => { await clickWords(page, words, "right"); await menu.waitFor({ timeout: 5000 }); };
+  const panelShut = async () => { if (await page.locator("#studio-left").count()) throw new Error("picking from the menu opened a panel"); };
+  const ground = () => products.evaluate(n => [n, ...n.querySelectorAll("*")].map(x => getComputedStyle(x).backgroundColor).slice(0, 6).join());
+  const before = await ground();
+  await right("New this month");
+  await item("Colours").hover(); await pick("Bold").click();
+  await page.waitForTimeout(900);
+  if (await ground() === before) throw new Error("Colours › Bold changed nothing on the page");
+  await panelShut();
+  const tall = () => products.evaluate(n => n.getBoundingClientRect().height), was = await tall();
+  await right("New this month");
+  await item("Space around it").hover(); await pick("Airy").click();
+  await page.waitForTimeout(900);
+  if (await tall() <= was) throw new Error("Space › Airy changed nothing on the page");
+  await right("New this month");
+  await item("Layout").hover();
+  await pick("Cards").waitFor({ timeout: 5000 });
+  if (await menu.getByRole("menuitemradio", { checked: true }).count() !== 1) throw new Error("the layout in use isn't marked");
+  await pick("Cards").click();
+  await page.getByText(/Now showing “Cards”/).first().waitFor({ timeout: 5000 });
+  await right("New this month");
+  await item("More choices").hover(); await item("Letters").click();
+  await page.locator(".studio-inspector h2").getByText("Letters", { exact: true }).waitFor({ timeout: 5000 });
+  // A product's own page is one step away; the header has its own lists.
+  await right("Quilted jacket");
+  await item("Edit this product").waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await frame.locator("header").first().click({ button: "right", position: { x: 5, y: 20 } });
+  await item("Change the header").hover(); await item("Menu links").click();
+  await page.locator(".studio-inspector h2").getByText("Menu links", { exact: true }).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1000); // the page glides up to the header
+  // The same menu for a left click. The phone view beside the header closes, the page grows, and the part clicked stays in sight.
+  await products.click({ position: { x: 12, y: 12 } });
+  await frame.locator("[data-studio-overlay] button[aria-label=More]").click();
+  await item("Layout").waitFor({ timeout: 5000 });
 }, "?starter=starter-denim&goods=starter-denim&sells=clothing#designer");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
