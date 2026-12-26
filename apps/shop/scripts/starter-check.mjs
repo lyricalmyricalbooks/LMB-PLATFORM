@@ -65,6 +65,8 @@ const origin = new URL(base).origin;
 const { THEME_LIBRARY } = await server.ssrLoadModule("/src/app/admin/studio/themeLibrary.ts");
 const { STARTER_INFO } = await server.ssrLoadModule("/src/demoShop/starterLibrary.ts");
 const { screensFor, FULLY_CHECKED_STARTERS, EVERY_STARTER_SCREENS } = await server.ssrLoadModule("/src/app/admin/studio/starterScreens.ts");
+// The sample order after paying is placed from an example address on purpose; anywhere else one is a leftover.
+const { PREVIEW_ORDER_EMAIL } = await server.ssrLoadModule("/src/app/features/site/previewSampleCart.ts");
 const { starterSampleBooks } = await server.ssrLoadModule("/src/app/admin/studio/presetContent.ts");
 const { getCopy } = await server.ssrLoadModule("/src/app/features/site/storeCopy.ts");
 const only = (process.env.STARTERS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -511,6 +513,7 @@ async function walkKind(starter, kind) {
         });
         if (seen.wide > 1) problems.push(`${where}: ${seen.wide}px wider than the screen`);
         if (seen.overflow) problems.push(`${where}: a pop-up runs off the screen`);
+        if (screen.id === "order-confirmed") seen.text = seen.text.replaceAll(PREVIEW_ORDER_EMAIL, "");
         for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
         for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
         if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
