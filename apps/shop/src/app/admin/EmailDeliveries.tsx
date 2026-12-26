@@ -4,6 +4,7 @@ import { Board, BoardTile, Donut, Initials, InitialsStack } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { EmailPerson } from "./EmailPerson";
 import { deliveryDetail, deliveryKind, deliveryStats, deliveryTime, KIND_LABEL, shownDeliveries, toDate, type DeliveryFilter, type DeliveryRow } from "./emailSenderView";
+import { shopMoment } from "./shopMoments";
 
 /** One email in the server's retry queue. Never its HTML. */
 export type QueuedEmail = {
@@ -80,7 +81,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
                   <p style={{ fontWeight: 600 }}>{q.to || "—"}</p>
                   <p className="es-hint">
                     {q.subject || "Email"} · {q.status === "failed" ? "Gave up" : `Try ${q.attempts} of ${MAX_TRIES}`}
-                    {q.status === "pending" && q.nextAttemptAt ? ` · next try ${new Date(q.nextAttemptAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+                    {q.status === "pending" && q.nextAttemptAt ? ` · next try ${shopMoment(q.nextAttemptAt)}` : ""}
                   </p>
                   {q.lastError && <p className="es-hint">{deliveryDetail({ id: q.id, status: "failed", error: q.lastError })}</p>}
                 </div>
@@ -143,7 +144,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
                 const when = toDate(row.at);
                 return (
                   <tr key={row.id}>
-                    <td className="es-time" title={when ? when.toLocaleString() : undefined}>{deliveryTime(row.at)}</td>
+                    <td className="es-time" title={when ? shopMoment(when) : undefined}>{deliveryTime(row.at)}</td>
                     <td className="es-to" title={email || undefined}><span className="es-mailto">{email ? <Initials name={email.split("@")[0]} size={34} /> : null}{email ? <button type="button" className="rp-openname" onClick={() => setPerson(email)}>{email}</button> : <span>—</span>}</span></td>
                     <td className="es-what" title={row.subject || undefined}>{row.subject || "—"}</td>
                     <td className="es-st"><span className="es-status" data-kind={kind}>{KIND_LABEL[kind]}</span></td>

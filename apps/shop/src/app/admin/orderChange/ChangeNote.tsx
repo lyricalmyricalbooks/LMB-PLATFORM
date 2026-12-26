@@ -8,11 +8,11 @@ import { Photo } from "../riso/board";
 import { ConfirmDialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { changeApi, ChangeRefused } from "./changeApi";
 import { changeSentence, firstName, photoOf, sum } from "./changeView";
+import { shopShortDay } from "../shopMoments";
 
 const when = (at: string) => {
-  const d = new Date(at);
-  if (Number.isNaN(d.getTime())) return "Changed";
-  return d.toDateString() === new Date().toDateString() ? "Changed today" : `Changed on ${d.toLocaleDateString(undefined, { month: "long", day: "numeric" })}`;
+  const day = shopShortDay(at);
+  return !day ? "Changed" : day === shopShortDay(new Date()) ? "Changed today" : `Changed on ${day}`;
 };
 
 export function ChangeNote({ order, books, onChanged, onOpen }: { order: any; books: Record<string, any>; onChanged: () => void; onOpen?: (id: string) => void }) {

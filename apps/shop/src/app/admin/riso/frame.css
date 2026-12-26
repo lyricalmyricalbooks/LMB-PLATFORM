@@ -395,3 +395,9 @@
 }
 .rp :is(.fw-address-details, .fw-scanner, .od-returns, .rt-line, .ss-preset, .bkg-history, .bkg-google, .bkg-ocal-how, .pb-more, .rp-er-more, .pp-more, .ha-own, .bc-skipped)[open] summary::before,
 .rp :is(.ss-preset, .rt-line, .ha-own) details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+
+/* One look for every box you type in: soft cream, 12px corners, no outline until you point at it. The form pages had it already. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-input:not(.rp-search .rp-input), .rp-select, .rp-textarea) { border-radius: 12px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-input, .rp-select, .rp-textarea):not(:hover, :focus-visible, [aria-invalid="true"]) { border-color: transparent; }
+/* On the cream page itself, or in a cream box, the box you type in is white. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.bkg-checkout-box, .bkg-classtime, .evt-door, .bkg-list > .rp-filter-bar, .inv-threshold) :is(.rp-input, .rp-select, .rp-textarea) { background-color: var(--rp-surface); }

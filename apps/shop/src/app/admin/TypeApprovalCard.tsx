@@ -5,13 +5,10 @@ import { useState } from "react";
 import { PrimaryButton, StatusBadge, TextArea } from "./riso/components";
 import { approvalWhy, APPROVAL_NOTE_MAX } from "../../shared/typeApproval";
 import { typeApprovalData } from "./typeApprovalApi";
+import { shopShortDay } from "./shopMoments";
 
 type Status = { typeId: string; state: "approved" | "declined" | "waiting" | "ask"; reason: string; askedAt: string };
 
-const asked = (iso: string) => {
-  const day = iso ? new Date(iso) : null;
-  return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "";
-};
 
 export function TypeApprovalCard({ status, typeName }: { status: Status; typeName: string }) {
   const [note, setNote] = useState("");
@@ -35,7 +32,7 @@ export function TypeApprovalCard({ status, typeName }: { status: Status; typeNam
         <strong>{typeName} stays a draft until we've checked it</strong>
       </div>
       <p>{approvalWhy(status.typeId)}</p>
-      {status.state === "waiting" && <p>You asked{asked(status.askedAt) ? ` on ${asked(status.askedAt)}` : ""}. We usually answer within two working days, and you can keep editing meanwhile.</p>}
+      {status.state === "waiting" && <p>You asked{shopShortDay(status.askedAt) ? ` on ${shopShortDay(status.askedAt)}` : ""}. We usually answer within two working days, and you can keep editing meanwhile.</p>}
       {status.state === "declined" && status.reason && <p className="be-approval-reason"><span>Our answer:</span> {status.reason}</p>}
       {status.state !== "waiting" && (
         <>
