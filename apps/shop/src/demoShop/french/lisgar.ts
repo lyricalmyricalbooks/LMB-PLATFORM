@@ -2,10 +2,10 @@
 export const LISGAR_FRENCH: Record<string, string> = {
   "Sofas, chairs and tables from our workshop": "Canapés, fauteuils et tables de notre atelier",
   "Pick a dot to see the price.": "Touchez un point pour voir le prix.",
-  "A long blue linen sofa against a pink wall, with two framed photographs above it and an oak lamp beside it": "Un long canapé en lin bleu contre un mur rose, avec deux photos encadrées au-dessus et une lampe en chêne à côté",
+  "A drawing of a blue sofa against a pink wall, with two framed pictures above it, a marble coffee table in front and an oak floor lamp beside it": "Dessin d’un canapé bleu contre un mur rose, avec deux cadres au-dessus, une table basse en marbre devant et un lampadaire en chêne à côté",
   "All sofas": "Tous les canapés",
   "Sofas": "Canapés",
-  "A striped linen cushion on a blue sofa": "Un coussin de lin rayé sur un canapé bleu",
+  "A drawing of a striped linen cushion": "Dessin d’un coussin de lin rayé",
   "We'll post you fabric before you decide": "Recevez le tissu avant de choisir",
   "Ask for samples, they're free": "Demandez des échantillons, c’est gratuit",
   "Chairs": "Fauteuils et chaises",

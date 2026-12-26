@@ -1338,6 +1338,10 @@ function DrawingOpening({ settings, enableAnimations }: any) {
   );
 }
 
+// Dark words of the owner's own need something light behind them: the page colour on "Plain side" (the block colour can be a
+// deep one) and a light shade, not a black one, on a photo.
+const darkWords = (hex: string) => /^#[0-9a-f]{6}$/i.test(hex) && [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) * [0.2126, 0.7152, 0.0722][i], 0) < 80;
+
 export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const shade = settings.shadeOpacity ?? 0.65;
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
@@ -1417,7 +1421,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const low = clear && !!settings.phoneImageUrl && settings.phoneWordsAt === "foot";
   const spotVars = spot ? { "--po-left": `${settings.wordsLeft ?? 50}%`, "--po-top": `${settings.wordsTop ?? 34}%`, "--po-width": `${settings.wordsWidth}%` } as any : {};
   return (
-    <section className={`fm-po${spot ? ` fm-po-spot${settings.wordsAlign === "center" ? " fm-po-spot-mid" : ""}` : ""}${low ? " fm-po-low" : ""}${buttons ? " fm-po-solid" : ""}${settings.linkStyle === "shop" ? " fm-po-shop" : ""}${settings.phoneImageUrl && !words ? " fm-po-has-phone" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...spotVars, ...(settings.textColor ? (low ? { "--po-ink": settings.textColor } as any : { color: settings.textColor }) : {}), ...(wash && !settings.bgColor && !settings.textColor ? { "--block": "var(--bg-color)", "--block-words": "rgb(var(--fg-rgb))" } as any : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
+    <section className={`fm-po${spot ? ` fm-po-spot${settings.wordsAlign === "center" ? " fm-po-spot-mid" : ""}` : ""}${low ? " fm-po-low" : ""}${buttons ? " fm-po-solid" : ""}${settings.linkStyle === "shop" ? " fm-po-shop" : ""}${settings.phoneImageUrl && !words ? " fm-po-has-phone" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...spotVars, ...(settings.textColor ? (low ? { "--po-ink": settings.textColor } as any : { color: settings.textColor }) : {}), ...(settings.textColor && darkWords(settings.textColor) ? { "--photo-shade-rgb": "255, 255, 255" } as any : {}), ...(wash && !settings.bgColor && (!settings.textColor || darkWords(settings.textColor)) ? { "--block": "var(--bg-color)", "--block-words": "rgb(var(--fg-rgb))" } as any : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
       {settings.phoneImageUrl && !words && <div className="fm-po-img fm-po-img-phone"><StyledImage src={settings.phoneImageUrl} settings={settings} fieldKey="phoneImageUrl" loading="eager" decoding="async" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {settings.imageUrl && !words && <div className={`fm-po-img${clear && !settings.phoneImageUrl ? "" : " absolute inset-0"}`}><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {!card && !clear && !words && <div className="fm-po-shade" style={{ opacity: shade }} />}
