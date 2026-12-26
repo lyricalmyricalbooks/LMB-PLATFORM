@@ -220,6 +220,22 @@ describe("runSweep", () => {
     expect(state.lastSync.changes[0]).toMatchObject({ from: 9, to: 10 });
     expect(state.connection.ok).toBe(true);
   });
+  test("an import that gave hundreds of orders one date is caught up over the next runs, then stock moves again", async () => {
+    const same = Object.fromEntries(Array.from({ length: 700 }, (_, i) => [`orders/P-${String(i).padStart(4, "0")}`,
+      { source: "import", paymentStatus: "paid", paidAt: "2024-01-01T12:00:00.000Z", updatedAt: "2026-10-11T14:30:00.000Z", items: [] }]));
+    const db = fakeDb({ "systemStatus/inventoryLink": { ...STATE, autoSync: true, lastCatchUpAt: "2026-10-11T14:25:00.000Z" }, ...same,
+      "orders/Z-1": paidOrder({ paidAt: "2026-10-11T14:40:00.000Z", updatedAt: "2026-10-11T14:40:00.000Z" }) });
+    const store = fakeStore();
+    const run = () => jobs.runSweep(deps(db, store, { sumNet: async () => 0 }));
+    expect((await run()).catchUp.complete).toBe(false);
+    expect(db.docs["systemStatus/inventoryLink"].data.catchUpCursor.updatedAt).toEqual({ at: "2026-10-11T14:30:00.000Z", id: "P-0299" });
+    expect((await run()).stock).toEqual({ catchingUp: true });
+    const last = await run();
+    expect(last.catchUp.complete).toBe(true);
+    expect(last.stock).not.toHaveProperty("catchingUp");
+    expect(store.orders["Z-1"]).toBeTruthy();
+    expect(db.docs["systemStatus/inventoryLink"].data).toMatchObject({ catchUpCursor: null, lastCatchUpAt: now.toISOString() });
+  });
   test("stock waits until sales are being sent", async () => {
     const db = fakeDb({ "systemStatus/inventoryLink": { links: STATE.links, autoSync: true } });
     const out = await jobs.runSweep(deps(db, fakeStore(), { sumNet: async () => 0 }), { stock: "preview" });

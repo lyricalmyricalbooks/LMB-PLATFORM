@@ -136,23 +136,32 @@ const CATCH_UP_PAGE = 300;
 /**
  * Push every order that may have changed since `sinceIso`, plus undelivered records. `complete` is true
  * only when every such order was recorded: otherwise the website's copy count may be short, and stock is
- * left alone this run. `resumeAt` is where the next run continues when a window had more orders than one
- * page (the windows are read oldest change first).
+ * left alone this run. `cursor` is where the next run continues when a window had more orders than one page (the
+ * windows are read oldest change first): each window's last order, by date and id, because an import gives hundreds of
+ * orders the same date.
  */
 async function catchUp(deps, state, sinceIso, { deadline = Infinity } = {}) {
   const { db } = deps;
+  const from = state.catchUpCursor || {};
+  const windowOf = field => {
+    const last = from[field];
+    const query = db.collection("orders").where(field, ">=", last?.at || sinceIso).orderBy(field).orderBy(FieldPath.documentId()).limit(CATCH_UP_PAGE);
+    return (last ? query.startAfter(last.at, last.id) : query).get();
+  };
   const [byUpdate, byPaid, undelivered] = await Promise.all([
-    db.collection("orders").where("updatedAt", ">=", sinceIso).orderBy("updatedAt").limit(CATCH_UP_PAGE).get(),
-    db.collection("orders").where("paidAt", ">=", sinceIso).orderBy("paidAt").limit(CATCH_UP_PAGE).get(),
+    windowOf("updatedAt"),
+    windowOf("paidAt"),
     db.collection("inventoryPushes").where("delivered", "==", false).limit(100).get(),
   ]);
-  const resumeAt = [[byUpdate, "updatedAt"], [byPaid, "paidAt"]]
-    .filter(([snap]) => snap.size >= CATCH_UP_PAGE)
-    .map(([snap, field]) => String(snap.docs[snap.docs.length - 1].get(field)))
-    .sort()[0] || null;
+  const more = byUpdate.size >= CATCH_UP_PAGE || byPaid.size >= CATCH_UP_PAGE;
+  const reached = (snap, field) => {
+    const last = snap.docs[snap.docs.length - 1];
+    return last ? { at: last.get(field), id: last.id } : from[field] || null;
+  };
   const ids = [...new Set([byUpdate, byPaid, undelivered].flatMap(snap => snap.docs.map(doc => doc.id)))];
   const run = await pushMany(deps, state, ids, deadline);
-  return { ...run, resumeAt, complete: !resumeAt && !run.skipped && !run.errors };
+  const finished = !run.skipped && !run.errors;
+  return { ...run, complete: finished && !more, cursor: finished && more ? { updatedAt: reached(byUpdate, "updatedAt"), paidAt: reached(byPaid, "paidAt") } : null };
 }
 
 /**
@@ -468,13 +477,12 @@ async function runSweep(deps, opts = {}) {
       } catch (err) { status.shipmentError = errText(err); }
       status.shipmentIssues = issues.slice(-20);
 
-      const since = state.catchUpResumeAt
-        || iso(state.lastCatchUpAt ? new Date(Date.parse(state.lastCatchUpAt) - CATCH_UP_MARGIN_MS) : new Date(start.getTime() - FIRST_CATCH_UP_MS));
+      const since = iso(state.lastCatchUpAt ? new Date(Date.parse(state.lastCatchUpAt) - CATCH_UP_MARGIN_MS) : new Date(start.getTime() - FIRST_CATCH_UP_MS));
       const caught = await catchUp(deps, state, since, { deadline });
       out.catchUp = { pushed: caught.pushed, undelivered: caught.undelivered, errors: caught.errors, complete: caught.complete };
       status.lastPush = { at: iso(start), failed: caught.undelivered + caught.errors };
-      if (caught.complete) { status.lastCatchUpAt = iso(start); status.catchUpResumeAt = null; }
-      else if (caught.resumeAt && !caught.skipped && !caught.errors) status.catchUpResumeAt = caught.resumeAt;
+      if (caught.complete) { status.lastCatchUpAt = iso(start); status.catchUpCursor = null; }
+      else if (caught.cursor) status.catchUpCursor = caught.cursor;
       recorded = caught.complete;
 
       if (state.relinkPending) {
