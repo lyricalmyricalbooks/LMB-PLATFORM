@@ -563,3 +563,7 @@ the pop-up windows and menus.
 - The price shows once for a quantity of one. "Mark delivered" shows once, in the bar. Steps count "items" like the rest.
 - "Order 1165" as the title; tags under it are white pills; lines that open use the admin's own arrow, here and on other pages.
 - Phone: the Pack and ship card had a double margin.
+
+**Analytics, its own thread the same night** (1440, 719 and phone, day and night, a new shop, a busy one and one with years of orders)
+- Redrawn with real charts over time, reasons and next steps, and new Sales and Customers tabs. Skip it in the next rounds.
+- A menu near the side menu opened underneath it; every admin menu now measures from the page's own edge.

@@ -8,13 +8,13 @@ import { BadgePercent, BookOpen, CreditCard, Download, ImagePlus, Link2, Mail, M
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { forgetReports, googleAnalyticsApi, type Ga4Answer } from "../googleAnalytics";
-import { resolveRange, trafficShift, trafficWindow, type Preset } from "../overview/overviewRange";
-import { ActionMenu, EmptyState, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
+import { isDayKey, resolveRange, trafficShift, trafficWindow, type CompareMode, type Preset } from "../overview/overviewRange";
+import { ActionMenu, Dialog, ErrorState, LoadingState, PageActions, PageTabs, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { MoreMenu, NotesLine } from "../riso/calm";
-import { Bars, Board, BoardTile, Donut, ListCard, PartBar, Photo, RankBars, RowBar, RowPic, TileList, TileRow, type BoardTone } from "../riso/board";
+import { Board, BoardTile, Donut, PartBar, Photo, RankBars, RowBar, RowPic, type BoardTone } from "../riso/board";
 import { TileArt } from "../riso/tileArt";
 import { usePhotoFinder } from "../productPhotos";
-import { analyticsModel, change, type AnalyticsModel, type Bar, type Pair, type Row } from "./analyticsModel";
+import { analyticsModel, sourceWord, type AnalyticsModel, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv, type MarginSummary } from "./analyticsCohorts";
 import { againstOthers, orderFigures, productTips } from "./storyFigures";
 import { FigureStory, orderFacts, OrderParts } from "./FigureStory";
@@ -23,46 +23,63 @@ import { StoryPart } from "../riso/story";
 import { useShopWords } from "../shopWords";
 import { SHOP_CURRENCY } from "../moneySign";
 import { shopMoney } from "../../../shared/shopCurrency";
+import { orderDay } from "../../lib/shopDay";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
 import { ReportsTab } from "../reports/ReportsTab";
 import { NotesTab } from "../reports/NotesTab";
+import { SalesChart, ShortAnswers, useDayNotes, WhyTile, WorthTile } from "./OverviewTab";
+import { SalesTab } from "./SalesTab";
+import { CustomersTab, backWords } from "./CustomersTab";
+import { ProductsTab } from "./ProductsTab";
+import { CheckoutTab } from "./CheckoutTab";
+import { pageSpeed } from "./salesModel";
+import { fmt, Tiles } from "./parts";
 import "../lists.css";
 import "./analytics.css";
 
 const PERIODS: Array<{ id: Preset; label: string }> = [
-  { id: "today", label: "Today" }, { id: "7d", label: "7 days" }, { id: "30d", label: "30 days" },
-  { id: "90d", label: "90 days" }, { id: "ytd", label: "This year" }, { id: "365d", label: "12 months" },
+  { id: "today", label: "Today" }, { id: "7d", label: "7 days" }, { id: "30d", label: "30 days" }, { id: "90d", label: "90 days" },
+  { id: "mtd", label: "This month" }, { id: "lastMonth", label: "Last month" }, { id: "ytd", label: "This year" }, { id: "365d", label: "12 months" },
 ];
+/** The days looked at and what they are set beside, kept in this browser. */
+type Period = { preset: Preset; from?: string; to?: string; compare: CompareMode };
 const PERIOD_KEY = "lm:analytics-period";
-const readPeriod = (): Preset => {
-  try { const v = window.localStorage.getItem(PERIOD_KEY) as Preset | null; return v && PERIODS.some(p => p.id === v) ? v : "30d"; } catch { return "30d"; }
+const COMPARE_KEY = "lm:analytics-compare";
+const readPeriod = (): Period => {
+  try {
+    const v = window.localStorage.getItem(PERIOD_KEY) || "", compare: CompareMode = window.localStorage.getItem(COMPARE_KEY) === "lastYear" ? "lastYear" : "previous";
+    const [from, to] = v.split("..");
+    if (isDayKey(from) && isDayKey(to) && from <= to) return { preset: "custom", from, to, compare };
+    return { preset: PERIODS.find(p => p.id === v)?.id ?? "30d", compare };
+  } catch { return { preset: "30d", compare: "previous" }; }
 };
-
-const fmt = (n: number) => n.toLocaleString("en-CA");
-const pct = (n: number | null) => (n === null ? "—" : `${n < 10 ? n.toFixed(1) : Math.round(n)}%`);
 
 type Ga = { status: "loading" | "connected" | "off" | "error"; answer?: Ga4Answer };
 
 /** The line that is open beside the page. */
 type Seen = { kind: "source" | "campaign" | "product" | "nothing"; row: Row } | { kind: "finish" } | { kind: "profit" };
 
-type AnPage = "an-overview" | "an-traffic" | "an-products" | "an-checkout" | "an-reports" | "an-notes";
+type AnPage = "an-overview" | "an-sales" | "an-traffic" | "an-products" | "an-customers" | "an-checkout" | "an-reports" | "an-notes";
 const AN_PAGES: Array<{ id: AnPage; label: string }> = [
-  { id: "an-overview", label: "Overview" }, { id: "an-traffic", label: "Traffic" }, { id: "an-products", label: "Products" }, { id: "an-checkout", label: "Checkout" },
+  { id: "an-overview", label: "Overview" }, { id: "an-sales", label: "Sales" }, { id: "an-traffic", label: "Traffic" }, { id: "an-products", label: "Products" }, { id: "an-customers", label: "Customers" }, { id: "an-checkout", label: "Checkout" },
 ];
+/** The pages that go while the control room has the fuller analytics off. */
+const FULLER: AnPage[] = ["an-sales", "an-customers"];
 // Extra features › Reports and notes: two pages that read orders only, so they need no visitor figures and no period.
 const OWN_PAGES: typeof AN_PAGES = [{ id: "an-reports", label: "Your reports" }, { id: "an-notes", label: "Notes" }];
 
-export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff }: { /** Shown in place of the reports and notes while their switch is off. */ reportsOff?: ReactNode; setActiveTab?: (tab: string) => void; subTab?: string; onSubTabChange?: (id: string | undefined) => void }) {
+export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff, simple }: { /** The control room has the fuller analytics off: no Sales or Customers page, no reasons and no busy times. */ simple?: boolean; /** Shown in place of the reports and notes while their switch is off. */ reportsOff?: ReactNode; setActiveTab?: (tab: string) => void; subTab?: string; onSubTabChange?: (id: string | undefined) => void }) {
   const w = useShopWords();
-  const [page, setPage] = useSubTab<AnPage>("an-overview", subTab, onSubTabChange);
+  const [picked, setPage] = useSubTab<AnPage>("an-overview", subTab, onSubTabChange);
+  const page: AnPage = simple && FULLER.includes(picked) ? "an-overview" : picked;
   const on = (p: AnPage) => page === p;
   const own = on("an-reports") || on("an-notes");
-  const [preset, setPreset] = useState<Preset>(readPeriod);
+  const [period, setPeriod] = useState<Period>(readPeriod);
+  const [picking, setPicking] = useState(false);
   const [reload, setReload] = useState(0);
   const [seen, setSeen] = useState<Seen | null>(null);
-  const range = useMemo(() => resolveRange(preset), [preset, reload]);
+  const range = useMemo(() => resolveRange(period.preset, { compare: period.compare, custom: { from: period.from, to: period.to } }), [period, reload]);
   const shift = trafficShift(range);
   const { fromKey, toKey } = trafficWindow(range);
 
@@ -85,7 +102,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
   }, [liveDay]);
   const ownLive = liveCounts ? liveNow(liveCounts, clock) : null;
 
-  useEffect(() => { try { window.localStorage.setItem(PERIOD_KEY, preset); } catch { /* this browser only */ } }, [preset]);
+  useEffect(() => { try { window.localStorage.setItem(PERIOD_KEY, period.preset === "custom" ? `${period.from}..${period.to}` : period.preset); window.localStorage.setItem(COMPARE_KEY, period.compare); } catch { /* this browser only */ } }, [period]);
 
   useEffect(() => {
     let live = true;
@@ -120,6 +137,10 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
     [ready, range, shift, daily.rows, report, ga.answer?.streamIds, shopTag, orders, books]);
   const google = model?.source === "google";
   const before = range.before;
+  const notes = useDayNotes(!reportsOff);
+  const openRow = (kind: "nothing" | "product", row: Row) => setSeen({ kind, row });
+  const productRow = (id: string, title: string): Row => model?.products?.find(p => p.key === id) ?? { key: id, label: title, value: 0, sold: (model?.paid || []).reduce((n, o) => n + (o.items || []).reduce((m: number, i: any) => m + (i?.id === id ? Number(i.quantity) || 0 : 0), 0), 0) };
+  const sourceRow = (key: string): Row => model?.sources?.find(s => s.key === key) ?? { key, label: sourceWord(key), value: 0 };
   const openGoogle = () => setActiveTab?.("google");
   // Every order the shop has taken, whatever the period: who comes back and what is left after costs.
   const ever = useMemo(() => (Array.isArray(orders)
@@ -136,12 +157,16 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
         ] : []),
       ]} /></PageActions>
       <PageTabs label="Analytics pages" current={page} onPick={(id) => setPage(id as AnPage)}
-        groups={[{ pages: [...AN_PAGES, ...(reportsOff ? [] : OWN_PAGES)].map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
+        groups={[{ pages: [...AN_PAGES.filter((p) => !simple || !FULLER.includes(p.id)), ...(reportsOff ? [] : OWN_PAGES)].map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
       {/* Calmer admin plan, part 2: the period is one menu, and every note about where the figures come from is one line. */}
       {own && (reportsOff || (on("an-reports") ? <ReportsTab orders={orders} books={books} onDownload={downloadCsv} /> : <NotesTab orders={orders} />))}
       {!own && <div className="rp-an-bar">
-        <ActionMenu label="Period" text={PERIODS.find((p) => p.id === preset)?.label}
-          actions={PERIODS.map((p) => ({ label: p.label, checked: p.id === preset, onSelect: () => setPreset(p.id) }))} />
+        <ActionMenu label="Period" text={period.preset === "custom" ? range.phrase : PERIODS.find((p) => p.id === period.preset)?.label}
+          actions={[...PERIODS.map((p) => ({ label: p.label, checked: p.id === period.preset, onSelect: () => setPeriod((was) => ({ preset: p.id, compare: was.compare })) })),
+            { label: "Pick dates", checked: period.preset === "custom", onSelect: () => setPicking(true) }]} />
+        <ActionMenu label="Compare with" text={period.compare === "lastYear" ? "vs last year" : "vs before"}
+          actions={[{ label: "The days just before", checked: period.compare === "previous", onSelect: () => setPeriod((was) => ({ ...was, compare: "previous" })) },
+            { label: "The same days last year", checked: period.compare === "lastYear", onSelect: () => setPeriod((was) => ({ ...was, compare: "lastYear" })) }]} />
         {model && <NotesLine notes={[
           google ? "From Google Analytics" : model.source === "shop" ? "Your shop's own counts" : null,
           google && typeof report?.activeNow === "number"
@@ -152,6 +177,8 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
           ga.status === "off" && <button key="connect" type="button" className="rp-an-link" onClick={openGoogle}>Connect Google for every page, country and session</button>,
         ]} />}
       </div>}
+
+      {picking && <PickDates from={range.startKey} to={range.endKey} onClose={() => setPicking(false)} onPick={(from, to) => { setPicking(false); setPeriod((was) => ({ preset: "custom", from, to, compare: was.compare })); }} />}
 
       {!own && !model && (daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
 
@@ -166,8 +193,16 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
           )}
 
           {on("an-overview") && <>
-            <Overview model={model} before={before} productPages={`${w("book")} pages opened`} />
-            {ever && ever.ltv.uniqueCustomers > 0 && (
+            <SalesChart model={model} range={range} notes={notes} onNote={() => setPage("an-notes")} extra={[
+              model.sessions && `${fmt(model.sessions.cur)} visits`,
+              model.views && `${fmt(model.views.cur)} ${model.views.what === "products" ? `${w("book")} pages opened` : "page views"}`,
+            ].filter(Boolean).join(", ")} />
+            {!simple && (model.orders.cur > 0 || model.orders.prev > 0 || (model.visitors?.cur ?? 0) > 0) && <Tiles cut="7-5" label="Why, and what next">
+              <WhyTile model={model} before={before} />
+              <WorthTile model={model} books={books} onRow={openRow} />
+            </Tiles>}
+            <ShortAnswers model={model} before={before} busy={!simple} onProduct={(id, title) => openRow("product", productRow(id, title))} onSource={(key) => setSeen({ kind: "source", row: sourceRow(key) })} />
+            {simple && ever && ever.ltv.uniqueCustomers > 0 && (
               <section className="rp-an-ever" data-testid="analytics-cohorts-panel" aria-labelledby="an-ever">
                 <h2 className="rp-an-h2" id="an-ever">Since you opened</h2>
                 <Board label="Customers and profit since you opened">
@@ -206,12 +241,16 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
             )}
           </>}
 
+          {on("an-sales") && <SalesTab model={model} range={range} books={books} onProfit={() => setSeen({ kind: "profit" })} />}
+          {on("an-customers") && ever && <CustomersTab model={model} range={range} ltv={ever.ltv} cohorts={ever.cohorts} onCustomers={() => setActiveTab?.("customers")} />}
+
           {on("an-traffic") && <Traffic model={model} visits={google ? "visits" : "visitors"} />}
           {on("an-traffic") && <div className="rp-an-grid">
             <TableCard title="Where visitors came from" head={google ? ["Channel", "Visits", "Share"] : ["Source", "Visitors", "Bought"]} rows={model.sources} onOpen={google ? undefined : (row) => setSeen({ kind: "source", row })}
               empty={google ? "No visits yet" : "Not recorded yet"}
               note={model.ai ? `From AI tools: ${fmt(model.ai.visits)} ${model.ai.visits === 1 ? "visit" : "visits"} · ${fmt(model.ai.orders)} ${model.ai.orders === 1 ? "order" : "orders"}` : undefined} />
             {!!model.campaigns?.length && <TableCard tone="mint" title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} onOpen={(row) => setSeen({ kind: "campaign", row })} empty="" />}
+            <SpeedCard model={model} />
             {google && <TableCard title="Top pages" head={["Page", "Views"]} rows={model.pages} mono empty="No page views yet" />}
             {model.missing.length > 0 && <TableCard title="Pages people couldn't find" head={["Address", "Times"]} rows={model.missing} mono empty="" />}
             {google && <TableCard title="Countries" head={["Country", "Visitors"]} rows={model.countries} empty="No visits yet" />}
@@ -226,10 +265,10 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
             )}
           </div>}
 
-          {on("an-products") && <Products rows={model.products} onOpen={(row) => setSeen({ kind: "product", row })} />}
+          {on("an-products") && <ProductsTab model={model} books={books} full={!simple} onOpen={(row) => openRow("product", row)} />}
 
-          {on("an-checkout") && <Checkout steps={model.funnel?.map(s => ({ ...s, label: w(s.label) })) ?? null} onHelp={() => setSeen({ kind: "finish" })} />}
-          {seen && <SeenStory seen={seen} model={model} period={PERIODS.find((p) => p.id === preset)?.label ?? ""} orders={orders || []} books={books} margins={ever?.margins ?? null}
+          {on("an-checkout") && <CheckoutTab model={model} w={w} onHelp={() => setSeen({ kind: "finish" })} />}
+          {seen && <SeenStory seen={seen} model={model} when={whenWords(range.phrase)} orders={orders || []} books={books} margins={ever?.margins ?? null}
             onClose={() => setSeen(null)} onGo={(tab) => { setSeen(null); setActiveTab?.(tab); }} />}
         </>
       )}
@@ -238,15 +277,46 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
 }
 
 const goTo = (hash: string) => { window.location.hash = hash; };
-const inPeriod = (label: string) => (label === "Today" ? "Today" : label === "This year" ? "This year" : `Last ${label}`);
+/** "the last 30 days" → "Last 30 days", at the start of a line. */
+const whenWords = (phrase: string) => { const p = phrase.replace(/^the /, ""); return p[0].toUpperCase() + p.slice(1); };
+
+/** Two dates of the owner's own. */
+function PickDates({ from, to, onClose, onPick }: { from: string; to: string; onClose: () => void; onPick: (from: string, to: string) => void }) {
+  const [a, setA] = useState(from), [b, setB] = useState(to);
+  const today = orderDay(new Date().toISOString());
+  const wrong = !isDayKey(a) || !isDayKey(b) ? "Pick both dates." : a > b ? "The last day is before the first." : b > today ? "The last day can't be after today." : "";
+  return (
+    <Dialog open onClose={onClose} size="sm" title="Pick dates" description="Up to two years at a time." footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={!!wrong} onClick={() => onPick(a, b)}>Show these days</PrimaryButton></>}>
+      <div className="an-dates">
+        <TextField label="First day" type="date" value={a} max={today} onChange={(e) => setA(e.target.value)} />
+        <TextField label="Last day" type="date" value={b} max={today} onChange={(e) => setB(e.target.value)} error={wrong || undefined} />
+      </div>
+    </Dialog>
+  );
+}
+
+/** How fast the shop opened for real visitors, on phones and on computers. */
+function SpeedCard({ model }: { model: AnalyticsModel }) {
+  const speed = pageSpeed(model.rows);
+  if (!speed) return null;
+  const [first] = speed;
+  return (
+    <section className="rp-an-card" aria-label="How fast your shop opens">
+      <h2 className="rp-an-h2">How fast your shop opens</h2>
+      <p className="an-speed-say">{first.quick >= 75 ? `Quickly for most people on a ${first.device}` : first.quick >= 50 ? `Quickly for about half on a ${first.device}` : `Slowly for most people on a ${first.device}`}</p>
+      <RankBars label="Visits where the page came up within 2.5 seconds" rows={speed.map((s) => ({ key: s.device, name: s.device === "phone" ? "On phones" : "On computers", value: s.quick, text: `${Math.round(s.quick)}% within 2.5 seconds`, tone: "sky" }))} />
+      <p className="rp-hint rp-an-note">Measured on {fmt(speed.reduce((n, s) => n + s.visits, 0))} real visits.{first.quick < 75 ? " Smaller photos help the most." : ""}</p>
+    </section>
+  );
+}
 
 /** The line that was pressed, with the orders behind it and what to do next. */
-function SeenStory({ seen, model, period, orders, books, margins, onClose, onGo }: {
-  seen: Seen; model: AnalyticsModel; period: string; orders: any[]; books: any[]; margins: MarginSummary | null; onClose: () => void; onGo: (tab: string) => void;
+function SeenStory({ seen, model, when, orders, books, margins, onClose, onGo }: {
+  seen: Seen; model: AnalyticsModel; when: string; orders: any[]; books: any[]; margins: MarginSummary | null; onClose: () => void; onGo: (tab: string) => void;
 }) {
   const w = useShopWords();
   const photoOf = usePhotoFinder();
-  const when = inPeriod(period);
+  const within = /^(Last|This|Today)/.test(when) ? when.toLowerCase() : when;
   const icon = (Icon: typeof Mail) => <Icon size={20} aria-hidden />;
 
   if (seen.kind === "profit") {
@@ -297,7 +367,7 @@ function SeenStory({ seen, model, period, orders, books, margins, onClose, onGo 
   const { row } = seen;
   if (seen.kind === "nothing") return (
     <FigureStory title={`“${row.label}”`} description="People searched for this and found nothing" onClose={onClose}
-      facts={[{ label: "Searched", value: fmt(row.value), note: `${row.value === 1 ? "time" : "times"}, ${when.toLowerCase()}` }]}
+      facts={[{ label: "Searched", value: fmt(row.value), note: `${row.value === 1 ? "time" : "times"}, ${within}` }]}
       steps={[{ key: "add", icon: icon(BookOpen), title: w("Open your books"), note: "Add it, or change one", onClick: () => onGo("catalog") }]}>
       <StoryPart title="What helps"><ul className="rp-storylines">
         <li><span className="rp-storyline-main"><strong>You sell it under another name</strong><small>{w("Add this word to that book's tags, so the next search finds it.")}</small></span></li>
@@ -334,8 +404,8 @@ function SeenStory({ seen, model, period, orders, books, margins, onClose, onGo 
   const source = seen.kind === "source";
   const figures = orderFigures(model.paid.filter((o) => (source ? sourceOf(o) === row.key : campaignOfOrder(o)?.key === row.key)), orders);
   return (
-    <FigureStory title={row.label} description={source ? `People who came from here, ${when.toLowerCase()}` : `${row.sub || "Campaign"}, ${when.toLowerCase()}`} onClose={onClose}
-      facts={[...(source ? [{ label: "Visitors", value: fmt(row.value), note: row.extra ? `${row.extra} bought` : undefined }] : []), ...orderFacts(figures)]}
+    <FigureStory title={row.label} description={source ? `People who came from here, ${within}` : `${row.sub || "Campaign"}, ${within}`} onClose={onClose}
+      facts={[...(source && row.value > 0 ? [{ label: "Visitors", value: fmt(row.value), note: row.extra ? `${row.extra} bought` : undefined }] : []), ...orderFacts(figures)]}
       steps={[
         { key: "link", icon: icon(Link2), title: "Make a link to share", note: "It counts its own visits and sales", onClick: () => onGo("campaignLinks") },
         ...(figures.orders.length ? [{ key: "people", icon: icon(Wallet), title: "See your customers", note: "What each has spent", onClick: () => onGo("customers") }] : []),
@@ -352,47 +422,6 @@ function downloadCsv(filename: string, content: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-const against = (pair: Pair, before: string) => { const d = change(pair); return d ? `${d} vs ${before}` : `None ${before} either`; };
-function backWords(pctBack: number) {
-  if (pctBack <= 0) return "Nobody has bought twice yet";
-  if (pctBack >= 45 && pctBack <= 55) return "About half your customers buy again";
-  const oneIn = Math.round(100 / pctBack);
-  return pctBack > 55 ? "Most of your customers buy again" : `About 1 in ${oneIn} customers buys again`;
-}
-
-/** Visitors with their bars, the orders they made, and how many of them bought. */
-function Overview({ model, before, productPages }: { model: AnalyticsModel; before: string; productPages: string }) {
-  const per = model.grain;
-  const seen = !!model.visitors && model.visitors.cur > 0;
-  const bars = (pick: (b: Bar) => number, what: (n: number) => string) => model.bars.map((b, i, all) => ({
-    key: b.key, value: pick(b), tip: `${b.label}: ${what(pick(b))}`, axis: i === 0 || i === all.length - 1 ? b.label : undefined,
-  }));
-  const extra = [
-    model.sessions && `${fmt(model.sessions.cur)} visits`,
-    model.views && `${fmt(model.views.cur)} ${model.views.what === "products" ? productPages : "page views"}`,
-  ].filter(Boolean).join(", ");
-  return (
-    <Board label="Your visitors at a glance">
-      <BoardTile title="Visitors" tone="lilac" aside={model.visitors ? against(model.visitors, before) : undefined}>
-        <p className="rp-btile-big">{model.visitors ? fmt(model.visitors.cur) : "—"}</p>
-        {seen && extra && <p className="rp-btile-note">{extra}</p>}
-        {seen ? <Bars tone="ink" ends label={`Visitors per ${per}`} bars={bars((b) => b.visitors, (n) => `${fmt(n)} ${n === 1 ? "visitor" : "visitors"}`)} />
-          : <p className="rp-btile-empty">{model.visitors ? "Nobody has come by in this period yet." : "Not recorded yet"}</p>}
-      </BoardTile>
-      <BoardTile title="Orders" tone="mint" phone>
-        <p className="rp-btile-big">{fmt(model.orders.cur)}</p>
-        <p className="rp-btile-note">{against(model.orders, before)}</p>
-        {model.orders.cur > 0 && <Bars tone="ink" ends label={`Orders per ${per}`} bars={bars((b) => b.orders, (n) => `${fmt(n)} ${n === 1 ? "order" : "orders"}`)} />}
-      </BoardTile>
-      <BoardTile title="Bought something" chart="apricot" art="bag" phone>
-        <p className="rp-btile-big">{pct(model.conversion.cur)}</p>
-        <p className="rp-btile-note">{model.conversion.cur === null ? "No visitors yet" : model.conversion.cur > 0 ? `About 1 visitor in ${fmt(Math.max(1, Math.round(100 / model.conversion.cur)))}` : "Nobody has bought in this period yet"}</p>
-        {model.conversion.prev !== null && <p className="rp-btile-foot rp-btile-note">It was {pct(model.conversion.prev)} {before}</p>}
-      </BoardTile>
-    </Board>
-  );
 }
 
 /** Where people come from, what they hold in their hand and what they type into the search box. */
@@ -412,7 +441,7 @@ function Traffic({ model, visits }: { model: AnalyticsModel; visits: string }) {
           {top.sub && <p className="rp-btile-note">{top.sub}</p>}
         </> : <p className="rp-btile-big" data-size="words">{model.sources ? "Nobody has come by in this period" : "Fills in with your first visitors"}</p>}
       </BoardTile>
-      <BoardTile title="On what" chart="sky" art={devices.length ? undefined : "card"} phone>
+      <BoardTile title="What they use" chart="sky" art={devices.length ? undefined : "card"} phone>
         {devices.length ? <RankBars label="Devices" rows={devices.map((d) => ({ key: d.key, name: d.label, value: d.value, text: d.extra ? `${fmt(d.value)}, ${d.extra}` : fmt(d.value), tone: "sky" as const }))} />
           : <p className="rp-btile-empty">Phones and computers show here.</p>}
       </BoardTile>
@@ -421,55 +450,6 @@ function Traffic({ model, visits }: { model: AnalyticsModel; visits: string }) {
           : <p className="rp-btile-empty">Words typed into your shop's search show here.</p>}
       </BoardTile>
     </Board>
-  );
-}
-
-/** What people look at, with its photo, and what they look at without buying. */
-function Products({ rows, onOpen }: { rows: Row[] | null; onOpen: (row: Row) => void }) {
-  const w = useShopWords();
-  const photoOf = usePhotoFinder();
-  if (!rows || !rows.length) return <EmptyState sketch="rows" title={rows ? "Nobody has looked yet" : "Not recorded yet"} description={w("Which books people open shows here once your shop has visitors.")} />;
-  const photo = (r: Row) => photoOf({ id: r.key, title: r.label });
-  const [top] = rows;
-  const best = [...rows].filter((r) => r.sold).sort((a, b) => b.sold! / b.value - a.sold! / a.value)[0];
-  const unsold = rows.filter((r) => !r.sold).slice(0, 3);
-  const max = Math.max(...rows.map((r) => r.value));
-  return (
-    <>
-      <Board label={w("Books people look at")}>
-        <BoardTile title="Most looked at" tone="lilac" media={photo(top) ? <Photo src={photo(top)} name={top.label} /> : undefined}>
-          <p className="rp-btile-big" data-size="name">{w(top.label)}</p>
-          <p className="rp-btile-line">{fmt(top.value)} {top.value === 1 ? "view" : "views"}</p>
-          <p className="rp-btile-note">{top.sold ? `${fmt(top.sold)} bought in the same days` : "Nobody has bought it in these days"}</p>
-        </BoardTile>
-        <BoardTile title="Looked at, then bought" chart="mint">
-          {best ? <>
-            <Photo src={photo(best)} name={best.label} size={72} className="rp-an-best" />
-            <p className="rp-btile-big" data-size="name">{best.extra ?? "—"}</p>
-            <p className="rp-btile-note">{w(best.label)}, the best of these</p>
-          </> : <p className="rp-btile-empty">Nothing here has sold in this period yet.</p>}
-        </BoardTile>
-        <BoardTile title="Looked at, not bought" chart="apricot">
-          {unsold.length ? <TileList label="Looked at, not bought">{unsold.map((r) => <TileRow key={r.key} media={<Photo src={photo(r)} name={r.label} size={40} />} name={w(r.label)} onOpen={() => onOpen(r)} note={`${fmt(r.value)} ${r.value === 1 ? "view" : "views"}`} />)}</TileList>
-            : <p className="rp-btile-empty">Everything people looked at also sold.</p>}
-        </BoardTile>
-      </Board>
-      <ListCard label={`Most viewed ${w("books")}`}>
-        <table className="rp-listtable">
-          <caption className="rp-sr-only">Most viewed {w("books")}</caption>
-          <thead><tr><th scope="col" colSpan={2}>{w("Book")}</th><th scope="col" className="rp-an-barcol rp-wide"><span className="rp-sr-only">Share of the most viewed</span></th><th scope="col" className="rp-num">Views</th><th scope="col" className="rp-num">Bought</th></tr></thead>
-          <tbody>{rows.map((r) => (
-            <tr key={r.key}>
-              <td className="ls-pic"><Photo src={photo(r)} name={r.label} /></td>
-              <td><button type="button" className="rp-row-name rp-openname" onClick={() => onOpen(r)}>{w(r.label)}</button>{r.extra && <span className="rp-row-sub">{r.extra} of views ended in a sale</span>}</td>
-              <td className="rp-wide"><RowBar value={r.value} max={max} /></td>
-              <td className="rp-num">{fmt(r.value)}</td>
-              <td className="rp-num">{r.sold ? fmt(r.sold) : <span className="ls-quiet">None</span>}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </ListCard>
-    </>
   );
 }
 
@@ -499,41 +479,5 @@ function TableCard({ title, head, rows, empty, mono, action, note, onOpen, tone 
       )}
       {note && <p className="rp-hint rp-an-note">{note}</p>}
     </section>
-  );
-}
-
-const STOP_WORDS: Record<string, string> = { add_to_cart: "Before adding to the bag", checkout_start: "Before starting checkout", purchase: "Before paying" };
-/** The path to a purchase as four steps getting shorter, and the step that loses the most people. */
-function Checkout({ steps, onHelp }: { onHelp: () => void; steps: Array<{ key: string; label: string; count: number; ofPrevious: number | null }> | null }) {
-  if (!steps || steps.every(s => s.count === 0)) return <EmptyState sketch="rows" title={steps ? "Nobody yet in this period" : "Not recorded yet"} description="How far people get on the way to paying shows here once your shop has visitors." />;
-  const top = Math.max(1, ...steps.map((s) => s.count));
-  const drops = steps.map((s, i) => ({ from: steps[i - 1], to: s, lost: i ? steps[i - 1].count - s.count : 0 })).filter((d) => d.from && d.lost > 0).sort((a, b) => b.lost / b.from.count - a.lost / a.from.count);
-  const worst = drops[0];
-  const last = steps[steps.length - 1];
-  return (
-    <Board label="Path to a purchase">
-      <BoardTile title="Path to a purchase" tone="lilac" className="rp-an-pathtile">
-        <ol className="rp-an-funnel">
-          {steps.map(s => (
-            <li key={s.key}>
-              <span className="rp-an-step">{s.label}</span><strong>{fmt(s.count)}</strong>
-              <span className="rp-an-track" aria-hidden="true"><i style={{ width: `${Math.max(1, (s.count / top) * 100)}%` }} /></span>
-              {s.ofPrevious !== null && <span className="rp-an-of">{pct(s.ofPrevious)} of the step before</span>}
-            </li>
-          ))}
-        </ol>
-      </BoardTile>
-      <BoardTile title="Where most people stop" chart="apricot" art="list" phone>
-        {worst ? <>
-          <p className="rp-btile-big" data-size="words">{STOP_WORDS[worst.to.key] || `Before “${worst.to.label.toLowerCase()}”`}</p>
-          <p className="rp-btile-note">{fmt(worst.lost)} of {fmt(worst.from.count)} people went no further.</p>
-          <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={onHelp}>What to check</SecondaryButton></div>
-        </> : <p className="rp-btile-empty">Nobody has dropped out on the way.</p>}
-      </BoardTile>
-      <BoardTile title="Made it to the end" art="bag" tone="mint" phone>
-        <p className="rp-btile-big">{pct((last.count / Math.max(1, steps[0].count)) * 100)}</p>
-        <p className="rp-btile-note">of the people who started</p>
-      </BoardTile>
-    </Board>
   );
 }

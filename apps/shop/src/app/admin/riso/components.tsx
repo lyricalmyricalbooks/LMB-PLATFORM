@@ -1021,7 +1021,8 @@ export function ActionMenu({ label, actions, text, pressed, size, primary }: {
   useEffect(() => {
     if (!open) return;
     const box = wrap.current?.getBoundingClientRect();
-    setAlignStart(!!box && box.right < 260);
+    // Measured from the page's own edge: the side menu covers whatever opens under it.
+    setAlignStart(!!box && box.right - (wrap.current!.closest("main")?.getBoundingClientRect().left ?? 0) < 260);
     wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);

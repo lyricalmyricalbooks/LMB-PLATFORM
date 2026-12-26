@@ -2,7 +2,7 @@
 // they were, and an ordinary shop is untouched.
 import { describe, expect, it } from "vitest";
 import { adminFeatures, closedToNew, featureOn, pagesOff, soldHere, withFeaturesOff } from "./featureSwitches";
-import { ADMIN_TABS } from "../app/admin/adminRoute";
+import { ADMIN_TABS, SUB_TABS } from "../app/admin/adminRoute";
 import { NAV } from "../app/admin/riso/nav";
 import { STOCKROOM_PAGES, COMBINED_PAGES } from "../app/admin/combined";
 import { FEATURE_SWITCHES } from "./featureSwitches";
@@ -56,7 +56,8 @@ describe("the switches", () => {
     const settingsPages = NAV.find((n) => n.children)!.children!.map((c) => `settings/${c.id}`);
     const known = new Set<string>([...ADMIN_TABS, ...COMBINED_PAGES.map((p) => p.id), ...STOCKROOM_PAGES.map((p) => `stockroom/${p.id}`), ...settingsPages]);
     const parts = new Set<string>(REGION_GROUPS.flatMap((g) => g.regions.map((r) => r.id)));
-    for (const [id, one] of Object.entries(FEATURE_SWITCHES) as [string, { pages?: readonly string[]; parts?: readonly string[] }][]) {
+    for (const [id, one] of Object.entries(FEATURE_SWITCHES) as [string, { pages?: readonly string[]; parts?: readonly string[]; tabs?: readonly string[] }][]) {
+      for (const tab of one.tabs || []) expect(Object.values(SUB_TABS).flat(2), `${id}: ${tab}`).toContain(tab);
       for (const page of one.pages || []) expect(known.has(page), `${id}: ${page}`).toBe(true);
       for (const part of one.parts || []) expect(parts.has(part), `${id}: ${part}`).toBe(true);
     }
