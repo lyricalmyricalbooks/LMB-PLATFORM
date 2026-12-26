@@ -925,7 +925,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const templateNote = region ? null : templateOnlyNote(f.key, design);
     const waiting = region ? null : unmetNeed(f.key, design);
     // Another choice decides this one now (quietSettings.ts): say which, and offer the way back.
-    const quiet = region || waiting ? null : quietSetting(f.key, { ...design, ...(local && design[template.id]), onPageOfParts: pageOfParts });
+    const quiet = region || waiting ? null : quietSetting(f.key, { ...design, ...(local && design[template.id]), onPageOfParts: pageOfParts, productsShown: stageBooks.length });
     // Changed here: one small arrow beside the name puts it back to what it follows.
     const back = region || local ? (own === undefined ? null : { to: local ? "Use the all-pages value" : "Use the larger screen's value", value: undefined })
       : differs ? { to: fromStarter ? `Use ${starter}'s value` : "Reset to default", value: defaultFor(f, starterBase) } : null;

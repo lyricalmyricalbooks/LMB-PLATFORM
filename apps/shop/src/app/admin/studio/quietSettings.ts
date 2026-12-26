@@ -63,6 +63,8 @@ const RULES: Rule[] = [
   { id: "cards-no-box", match: /^cardRadius$/, when: v => !!v("productCardStyle") && v("productCardStyle") !== "card", say: "This rounds the box around a product card. Yours have no box." },
   { id: "page-of-parts", match: /^page(?!Grid|404)[A-Z]/, when: v => v("onPageOfParts") === true,
     say: "This page is made of parts, and each has its own look. This changes pages of plain words, such as your policies." },
+  { id: "few-products", match: /^productColumnsDesktop$/, when: v => v("fitFewProducts") !== false && v("productsShown") > 0 && v("productsShown") <= 3 && Number(v("productColumnsDesktop") || 4) > v("productsShown"),
+    say: "With three products or fewer, bigger cards share the width. This counts once you have more.", way: { key: "fitFewProducts", value: false, label: "Turn bigger cards off" } },
   { id: "riso-only", match: /^risoGrain$/, when: v => v("themeStyle") !== "riso", say: "Only the Riso Press template draws this texture." },
   { id: "groups-own", match: /^footerGroupHeadingsAccent$/, when: v => !!v("footerHeadingColor"),
     say: "The headings have a colour of their own now.", way: { key: "footerHeadingColor", value: undefined, label: "Use the accent instead" } },
