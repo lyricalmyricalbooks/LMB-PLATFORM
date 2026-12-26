@@ -19,6 +19,31 @@ describe("the shop's own switches", () => {
   });
 });
 
+describe("the last look's leftovers", () => {
+  const from = (id: string, design: any = BASE) => applyLook(design, theme(id));
+  it("go when another look is used, so a drawing is never laid over the new footer's links", () => {
+    const tilbrook = from("starter-homeware");
+    expect(tilbrook).toMatchObject({ footerDrawing: true, notFoundDrawing: true, footerDrawingSize: 760 });
+    const denim = from("starter-denim", tilbrook);
+    for (const key of ["footerDrawing", "notFoundDrawing", "footerDrawingSize"]) expect(denim[key], key).toBeUndefined();
+    expect(denim.phoneMenuDrawing).toBe(true);
+    expect(from("starter-homeware", denim).page404?.pagePhotoUrl).toBeUndefined();
+  });
+  it("end the same as picking the new look first, for every look after every starter", () => {
+    const starters = (THEME_LIBRARY as any[]).filter((t) => t.id.startsWith("starter-"));
+    for (const one of starters) for (const two of starters) {
+      const { themeBase: _a, ...after } = applyLook(applyLook(BASE, one), two), { themeBase: _b, ...first } = applyLook(BASE, two);
+      expect(after, `${one.id} then ${two.id}`).toEqual(first);
+    }
+  });
+  it("keeps what the owner changed, and page parts", () => {
+    const own = { ...from("starter-homeware"), footerDrawingSize: 300, page404: { sections: [{ id: "mine" }] } };
+    const next = from("starter-riso", own);
+    expect(next.footerDrawingSize).toBe(300);
+    expect(from("starter-homeware", own).page404.sections).toEqual([{ id: "mine" }]);
+  });
+});
+
 describe("theme switch report", () => {
   it("reports nothing when the press hadn't changed anything, from the start or from another look", () => {
     expect(sw(BASE, "press-broadsheet").report).toMatchObject({ kept: [], replaced: [] });
