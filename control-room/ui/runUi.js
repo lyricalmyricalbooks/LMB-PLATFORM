@@ -3,7 +3,7 @@
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
 import { waitsFor } from "./addressWords.js";
 import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
-import { face, figureTile, split } from "./tiles.js";
+import { chipOf, face, figureTile, split } from "./tiles.js";
 import { icon } from "./todayUi.js";
 import { PROTECTION_ROWS, protectionCount } from "./protectionUi.js";
 
@@ -148,19 +148,71 @@ export function shareWords(n, of) {
   const pct = (n / of) * 100;
   return pct < 0.1 ? "under 0.1%" : `${pct < 10 ? Number(pct.toFixed(1)) : Math.round(pct)}%`;
 }
+/** Average answer time in plain figures: "420 ms", "1.2 s", or "" when nothing answered. */
+export function latencyWords(totalMs, calls) {
+  if (!calls || calls <= 0 || !Number.isFinite(totalMs) || totalMs < 0) return "";
+  const avg = Math.round(totalMs / calls);
+  return avg < 1000 ? `${avg} ms` : `${(avg / 1000).toFixed(1)} s`;
+}
+/** Money saved on repeated text, from millionths of a US dollar: "$0.12", "under $0.01", or "". */
+export function savedWords(micros) {
+  if (!Number.isFinite(micros) || micros <= 0) return "";
+  const dollars = micros / 1_000_000;
+  return dollars < 0.01 ? "under $0.01" : `$${dollars.toFixed(2)}`;
+}
 const missWords = (m) => [`Asked: ${m.asked}`, m.said ? `It said: ${m.said}` : "", m.want ? `Should have: ${m.want}` : ""].filter(Boolean).join("\n");
-/** This month's answers and how many failed, how each AI did on the test, and the wrong answers waiting to be added to it. */
+/** This month's answers and how many failed, how each AI did on the test and in use, and the wrong answers waiting to be added to it. */
 export function renderHelper({ el, view, onCopy, onDone }) {
   const tools = { el };
-  const tried = view.calls + view.failed;
-  const share = tried ? view.failed / tried : 0;
-  const open = view.open ?? [];
+  const calls = view?.calls ?? 0;
+  const failed = view?.failed ?? 0;
+  const seconds = view?.seconds ?? 0;
+  const tried = calls + failed;
+  const share = tried ? failed / tried : 0;
+  const open = view?.open ?? [];
+  const byModel = view?.byModel && typeof view.byModel === "object" ? view.byModel : {};
+  const circuit = view?.circuit && typeof view.circuit === "object" ? view.circuit : null;
+  const savedTotal = savedWords(view?.savedMicros);
+  const summarySub = [
+    seconds ? `${plural(seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion",
+    savedTotal ? `Saved ${savedTotal} on repeated text` : "",
+  ].filter(Boolean).join(" · ");
+  const listed = Array.isArray(view?.models) ? view.models : [];
+  const seen = new Set(listed.map((m) => m.model));
+  const extra = Object.keys(byModel).filter((name) => !seen.has(name)).map((model) => ({ model, proven: false }));
+  const models = [...listed, ...extra];
   return board(tools, { title: "Shop helper", aside: "This month, every shop" }, rows(tools, [
-    { mark: "chat", tint: share >= 0.1 ? "apricot" : "mint", title: tried ? plural(view.calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: view.seconds ? `${plural(view.seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion", level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(view.failed, tried)}` : "Quiet" },
-    ...view.models.map((m) => ({
-      mark: "spark", tint: m.proven ? "lilac" : "apricot", title: modelName(m.model), sub: m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
-      level: m.proven ? "good" : "warn", words: m.proven ? "Answers and changes" : "Answers only",
-    })),
+    { mark: "chat", tint: share >= 0.1 ? "apricot" : "mint", title: tried ? plural(calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: summarySub, level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(failed, tried)}` : "Quiet" },
+    ...models.map((m) => {
+      const stats = byModel[m.model] ?? null;
+      const mCalls = stats?.calls ?? 0;
+      const mFailed = stats?.failed ?? 0;
+      const mTried = mCalls + mFailed;
+      const avg = latencyWords(stats?.totalMs, mCalls);
+      const mSaved = savedWords(stats?.savedMicros);
+      const isResting = Boolean(circuit?.resting && circuit.model === m.model);
+      const restDate = isResting && circuit.restUntil ? new Date(circuit.restUntil) : null;
+      const restNote = isResting ? (restDate && !Number.isNaN(restDate.getTime()) ? `Resting until ${clock(restDate)}` : "Resting") : "";
+      const subParts = [
+        m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
+        ...(mTried > 0 ? [
+          plural(mCalls, "call").replace(/^\d+/, (n) => Number(n).toLocaleString("en")),
+          `Failed: ${shareWords(mFailed, mTried)}`,
+          avg ? `avg ${avg}` : "",
+          mSaved ? `saved ${mSaved}` : "",
+        ] : []),
+        restNote,
+      ].filter(Boolean);
+      return {
+        mark: "spark",
+        tint: isResting ? "apricot" : m.proven ? "lilac" : "apricot",
+        title: modelName(m.model),
+        sub: subParts.join(" · "),
+        level: isResting ? "warn" : m.proven ? "good" : "warn",
+        words: m.proven ? "Answers and changes" : "Answers only",
+        tag: isResting ? chipOf(tools, "Resting", "apricot") : null,
+      };
+    }),
     open.length ? {
       mark: "pencil", tint: "apricot", title: plural(open.length, "wrong answer"), sub: "Owners told us. Add each one to the test, then tick it off.", level: "warn", words: "To add",
       more: [rows(tools, open.map((m) => ({ title: m.asked, sub: [m.said && `It said: ${m.said}`, m.want && `Should have: ${m.want}`].filter(Boolean).join(" · ") || null, action: rowBtn(tools, "Done", () => onDone(m), `Done: ${m.asked}`) })), { label: "Wrong answers", shown: 10 }),

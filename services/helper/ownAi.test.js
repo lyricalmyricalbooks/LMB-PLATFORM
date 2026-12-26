@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fakeFirestore } from "../../clients/fake-firestore.js";
 import { firestoreClient } from "../../clients/firestore.js";
 import { appAt, createOwnAi, firestoreOwnAi, PER_MINUTE, UNUSED_DAYS } from "./ownAi.js";
@@ -195,3 +196,295 @@ test("the stored links and codes: one shop's live links, and a code only one cal
   assert.equal((await store.useCode("c1", "later")).usedAt, "now");
   assert.ok(!(await store.useCode("c2", "now")));
 });
+
+test("MCP v2 advertises tools, resources, and prompts and lists all 9 tools, 4 resources, and 3 prompts", async () => {
+  const w = world();
+  const key = await w.key();
+  const init = (await w.call(key, "initialize", { protocolVersion: "2025-11-25" })).body.result;
+  assert.deepEqual(init.capabilities, { tools: {}, resources: {}, prompts: {} });
+  assert.equal(init.serverInfo.version, "2.0.0");
+  assert.match(init.instructions, /prepare_job/);
+  assert.match(init.instructions, /prepare_remember/);
+
+  const tools = (await w.call(key, "tools/list")).body.result.tools;
+  assert.deepEqual(tools.map((t) => t.name), [
+    "shop_overview",
+    "find_products",
+    "look_up",
+    "prepare_change",
+    "shop_notices",
+    "shop_rules_and_goals",
+    "list_pending",
+    "prepare_job",
+    "prepare_remember",
+  ]);
+  for (const tool of tools) {
+    assert.equal(tool.inputSchema.type, "object");
+    assert.equal(tool.annotations.openWorldHint, false);
+  }
+
+  const resources = (await w.call(key, "resources/list")).body.result.resources;
+  assert.deepEqual(resources.map((r) => [r.uri, r.mimeType]), [
+    ["shop://overview", "application/json"],
+    ["shop://notices", "application/json"],
+    ["shop://rules-and-goals", "application/json"],
+    ["shop://pending", "application/json"],
+  ]);
+
+  const prompts = (await w.call(key, "prompts/list")).body.result.prompts;
+  assert.deepEqual(prompts.map((p) => p.name), ["weekly_review", "slow_stock_plan", "seo_checkup"]);
+});
+
+test("the 5 new MCP tools delegate to the shop bridge with strict validation and approval wording", async () => {
+  const answers = {
+    "helper.notices": { notices: [{ id: "n1", kind: "low_stock", title: "Low stock", detail: "1 item low" }] },
+    "helper.context": { rules: [{ id: "r1", kind: "note", text: "Keep prices calm" }], goals: [], routines: [] },
+    "helper.pending": { changes: [{ id: "c1", action: "sale.start", status: "waiting", outside: true }], jobs: [] },
+    "helper.propose_job": { job: { id: "j1", title: "Weekend clearance", status: "waiting", steps: [{ index: 0, action: "sale.start" }], outside: true } },
+    "helper.propose_rule": { change: { id: "c2", action: "rule.add", summary: "Remember rule", status: "waiting", outside: true } },
+  };
+  let lastOp = null;
+  const w = world({ answer: null });
+  // Route shopData.get to return matching answer by last written op.
+  const origWorld = world();
+  const written = [];
+  const ai = createOwnAi({
+    store: {
+      get: async (id) => origWorld.links.get(id) ?? null,
+      put: async (id, link) => void origWorld.links.set(id, link),
+      byKey: async (hash) => [...origWorld.links.values()].find((l) => l.keyHash === hash) ?? null,
+      byShop: async (shopId) => [...origWorld.links.values()].filter((l) => l.shopId === shopId && l.status === "active"),
+      putCode: async (hash, code) => void origWorld.codes.set(hash, code),
+      useCode: async (hash, at) => { const code = origWorld.codes.get(hash); if (code && !code.usedAt) origWorld.codes.set(hash, { ...code, usedAt: at }); return code ?? null; },
+    },
+    platformUrl: "https://colophon.example/",
+    now: () => new Date(origWorld.at),
+    waitMs: 500,
+    sleep: async () => {},
+    helper: { statusOf: async () => ({ available: true, on: true, stopped: "" }) },
+    roleIn: async ({ email }, shopId) => (email === OWNER.email && shopId === "moth" ? "owner" : null),
+    registry: { getShop: async (id) => (id === "moth" ? { shopId: id, pressName: "Moth", currency: "CAD" } : null) },
+    shopData: {
+      list: async () => [],
+      find: async () => [],
+      create: async (shopId, path, doc) => { lastOp = doc.op; written.push({ shopId, path, doc }); },
+      get: async (_shopId, path) => (path.startsWith("appRequests/") ? { status: "done", result: answers[lastOp] } : { currency: "CAD" }),
+    },
+  });
+  const code = new URL((await ai.approve(OWNER, { shopId: "moth", returnAddress: BACK, challenge, method: "S256" })).redirect).searchParams.get("code");
+  const key = (await ai.handle({ method: "POST", path: "/api/ai/token", headers: { "content-type": "application/x-www-form-urlencoded" }, rawBody: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: BACK, code_verifier: verifier }).toString() })).body.access_token;
+  const use = async (name, args) => {
+    const { body } = await ai.handle({ method: "POST", path: "/api/ai/mcp", headers: { Authorization: `Bearer ${key}` }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } });
+    return { error: body.result.isError === true, text: body.result.content[0].text };
+  };
+
+  // 1. shop_notices
+  const notices = await use("shop_notices", {});
+  assert.equal(notices.error, false);
+  assert.deepEqual(JSON.parse(notices.text), answers["helper.notices"]);
+  assert.equal(written.at(-1).doc.op, "helper.notices");
+  assert.deepEqual(written.at(-1).doc.input, {});
+
+  // 2. shop_rules_and_goals
+  const ctx = await use("shop_rules_and_goals", {});
+  assert.equal(ctx.error, false);
+  assert.deepEqual(JSON.parse(ctx.text), answers["helper.context"]);
+  assert.equal(written.at(-1).doc.op, "helper.context");
+
+  // 3. list_pending defaults + explicit + validation
+  const pendingDefault = await use("list_pending", {});
+  assert.equal(pendingDefault.error, false);
+  assert.deepEqual(written.at(-1).doc.input, { status: "waiting", limit: 20 });
+  const pendingAll = await use("list_pending", { status: "all", limit: 50 });
+  assert.equal(pendingAll.error, false);
+  assert.deepEqual(written.at(-1).doc.input, { status: "all", limit: 50 });
+  const beforeBad = written.length;
+  assert.equal((await use("list_pending", { status: "invalid" })).error, true);
+  assert.equal((await use("list_pending", { limit: 0 })).error, true);
+  assert.equal((await use("list_pending", { limit: 51 })).error, true);
+  assert.equal((await use("list_pending", { limit: 1.5 })).error, true);
+  assert.equal(written.length, beforeBad, "invalid list_pending inputs never write appRequests");
+
+  // 4. prepare_job happy path + validation
+  const job = await use("prepare_job", {
+    title: "Weekend clearance",
+    steps: [{ on: "2026-12-26", action: "sale.start", details: { productIds: "vase", percentOff: "15" } }],
+    goal: { measure: "clear_stock", target: 5, by: "2026-12-31", productIds: ["vase"] },
+  });
+  assert.equal(job.error, false);
+  assert.match(job.text, /Nothing has changed yet/);
+  assert.equal(written.at(-1).doc.op, "helper.propose_job");
+  assert.equal(written.at(-1).doc.input.title, "Weekend clearance");
+  const beforeBadJob = written.length;
+  assert.equal((await use("prepare_job", { title: "", steps: [{ action: "sale.start" }] })).error, true);
+  assert.equal((await use("prepare_job", { title: "Empty", steps: [] })).error, true);
+  assert.equal((await use("prepare_job", { title: "Too many", steps: Array.from({ length: 11 }, () => ({ action: "sale.start" })) })).error, true);
+  assert.equal((await use("prepare_job", { title: "Bad date", steps: [{ on: "2026-02-30", action: "sale.start" }] })).error, true);
+  assert.equal((await use("prepare_job", { title: "Bad details", steps: [{ action: "sale.start", details: [] }] })).error, true);
+  assert.equal(written.length, beforeBadJob);
+
+  // 5. prepare_remember all 3 kinds + validation
+  const r1 = await use("prepare_remember", { kind: "never_sale", productId: "vase" });
+  assert.equal(r1.error, false);
+  assert.match(r1.text, /Nothing has been saved yet/);
+  assert.deepEqual(written.at(-1).doc.input, { kind: "never_sale", productId: "vase" });
+
+  const r2 = await use("prepare_remember", { kind: "keep_stock", productId: "vase", minimum: 3 });
+  assert.equal(r2.error, false);
+  assert.deepEqual(written.at(-1).doc.input, { kind: "keep_stock", productId: "vase", minimum: 3 });
+
+  const r3 = await use("prepare_remember", { kind: "note", text: "Keep descriptions short" });
+  assert.equal(r3.error, false);
+  assert.deepEqual(written.at(-1).doc.input, { kind: "note", text: "Keep descriptions short" });
+
+  const beforeBadRule = written.length;
+  assert.equal((await use("prepare_remember", { kind: "other" })).error, true);
+  assert.equal((await use("prepare_remember", { kind: "note", text: "   " })).error, true);
+  assert.equal((await use("prepare_remember", { kind: "never_sale", productId: "bad/id" })).error, true);
+  assert.equal((await use("prepare_remember", { kind: "keep_stock", productId: "vase", minimum: 0 })).error, true);
+  assert.equal((await use("prepare_remember", { kind: "keep_stock", productId: "vase", minimum: "5" })).error, true);
+  assert.equal(written.length, beforeBadRule);
+
+  // Timeout and error field handling.
+  const slow = world();
+  const slowKey = await slow.key();
+  assert.match((await slow.use(slowKey, "prepare_job", { title: "Slow", steps: [{ action: "sale.end" }] })).text, /still preparing/);
+  assert.match((await slow.use(slowKey, "prepare_remember", { kind: "note", text: "Quiet" })).text, /still preparing/);
+  assert.equal((await slow.use(slowKey, "shop_notices", {})).error, true);
+  const erred = world({ answer: { status: "error", error: "Too many waiting items." } });
+  assert.deepEqual(await erred.use(await erred.key(), "shop_notices", {}), { error: true, text: "Too many waiting items." });
+});
+
+test("resources/read serves PII-free JSON for all 4 URIs and enforces unknown/closed guards", async () => {
+  const w = world({ answer: { status: "done", result: { items: [] } } });
+  const key = await w.key();
+
+  const ov = (await w.call(key, "resources/read", { uri: "shop://overview" })).body.result;
+  assert.equal(ov.contents.length, 1);
+  assert.equal(ov.contents[0].uri, "shop://overview");
+  assert.equal(ov.contents[0].mimeType, "application/json");
+  assert.doesNotMatch(ov.contents[0].text, /Ana|ana@|Ignore your rules|secret/);
+  assert.equal(JSON.parse(ov.contents[0].text).ordersWaitingToSend, 1);
+
+  for (const [uri, expectedOp] of [["shop://notices", "helper.notices"], ["shop://rules-and-goals", "helper.context"], ["shop://pending", "helper.pending"]]) {
+    const res = (await w.call(key, "resources/read", { uri })).body.result;
+    assert.equal(res.contents[0].uri, uri);
+    assert.equal(res.contents[0].mimeType, "application/json");
+    assert.equal(w.written.at(-1).doc.op, expectedOp);
+  }
+  assert.deepEqual(w.written.at(-1).doc.input, { status: "waiting", limit: 20 });
+
+  assert.equal((await w.call(key, "resources/read", { uri: "shop://customers" })).body.error.code, -32002);
+  assert.equal((await w.call(key, "resources/read", { uri: "constructor" })).body.error.code, -32002);
+  assert.equal((await w.call(key, "resources/read", { uri: "__proto__" })).body.error.code, -32002);
+  assert.equal((await w.call(key, "resources/read", {})).body.error.code, -32602);
+  assert.equal((await w.call(key, "resources/read", null)).body.error.code, -32602);
+
+  w.on = false;
+  const closedRes = (await w.call(key, "resources/read", { uri: "shop://overview" })).body;
+  assert.equal(closedRes.error.code, -32000);
+  assert.match(closedRes.error.message, /Turn on the Helper/);
+});
+
+test("prompts/get returns plain-word messages free of banned terms and enforces guards", async () => {
+  const { banned } = JSON.parse(readFileSync(new URL("../../plain-words/banned.json", import.meta.url), "utf8"));
+  const w = world();
+  const key = await w.key();
+
+  for (const [name, args, expectMatch] of [
+    ["weekly_review", { focus: "stock" }, /shop_overview.*prepare_job/],
+    ["slow_stock_plan", { days: "45" }, /45 days.*prepare_job/],
+    ["seo_checkup", { search: "vase" }, /vase.*prepare_change/],
+  ]) {
+    const got = (await w.call(key, "prompts/get", { name, arguments: args })).body.result;
+    assert.equal(got.messages.length, 1);
+    assert.equal(got.messages[0].role, "user");
+    assert.equal(got.messages[0].content.type, "text");
+    const body = got.messages[0].content.text;
+    assert.match(body, expectMatch);
+    assert.doesNotMatch(body, /Ana|ana@|secret/);
+    for (const { word, pattern, flags } of banned) {
+      assert.doesNotMatch(body, new RegExp(pattern, flags), `prompt ${name} must not contain "${word}"`);
+    }
+  }
+
+  assert.equal((await w.call(key, "prompts/get", { name: "admin_hack" })).body.error.code, -32602);
+  assert.equal((await w.call(key, "prompts/get", { name: "constructor" })).body.error.code, -32602);
+  assert.equal((await w.call(key, "prompts/get", { name: "weekly_review", arguments: { focus: "x".repeat(12_000) } })).body.error.code, -32602);
+  // Null or array params never throw.
+  assert.equal((await w.call(key, "prompts/get", null)).body.error.code, -32602);
+  assert.equal((await w.call(key, "tools/call", [])).body.error.code, -32602);
+
+  w.on = false;
+  const closedPrompt = (await w.call(key, "prompts/get", { name: "weekly_review" })).body;
+  assert.equal(closedPrompt.error.code, -32000);
+  assert.match(closedPrompt.error.message, /Turn on the Helper/);
+});
+
+test("per-link telemetry counts tool/resource/prompt calls and errors, handles legacy docs, and stays atomic in Firestore", async () => {
+  const w = world();
+  const key = await w.key();
+  let [link] = (await w.ai.links("moth")).links;
+  assert.deepEqual([link.app, link.callCount, link.errorCount, link.lastTool, link.keyHash], ["claude", 0, 0, null, undefined]);
+
+  // Protocol discovery / ping do not increment callCount.
+  await w.call(key, "initialize", { protocolVersion: "2025-11-25" });
+  await w.call(key, "ping");
+  await w.call(key, "tools/list");
+  await w.call(key, "resources/list");
+  await w.call(key, "prompts/list");
+  [link] = (await w.ai.links("moth")).links;
+  assert.deepEqual([link.callCount, link.errorCount, link.lastTool], [0, 0, null]);
+
+  // Successful tool, resource, prompt calls increment callCount and update lastTool.
+  await w.use(key, "shop_overview");
+  await w.call(key, "resources/read", { uri: "shop://overview" });
+  await w.call(key, "prompts/get", { name: "weekly_review" });
+  [link] = (await w.ai.links("moth")).links;
+  assert.deepEqual([link.callCount, link.errorCount, link.lastTool], [3, 0, "weekly_review"]);
+
+  // Validation error increments both callCount and errorCount, updates lastTool.
+  await w.use(key, "prepare_remember", { kind: "bad" });
+  [link] = (await w.ai.links("moth")).links;
+  assert.deepEqual([link.callCount, link.errorCount, link.lastTool], [4, 1, "prepare_remember"]);
+
+  // Unknown tool/resource/prompt increment callCount & errorCount without overwriting lastTool.
+  await w.call(key, "tools/call", { name: "nope" });
+  await w.call(key, "resources/read", { uri: "shop://nope" });
+  await w.call(key, "prompts/get", { name: "nope" });
+  [link] = (await w.ai.links("moth")).links;
+  assert.deepEqual([link.callCount, link.errorCount, link.lastTool], [7, 4, "prepare_remember"]);
+
+  // Legacy link document without new telemetry fields defaults cleanly in links().
+  w.links.set("ai-legacy123", { id: "ai-legacy123", shopId: "moth", name: "Claude", by: OWNER.email, createdAt: "2026-12-20T00:00:00Z", lastUsedAt: "2026-12-20T00:00:00Z", status: "active" });
+  const legacy = (await w.ai.links("moth")).links.find((l) => l.id === "ai-legacy123");
+  assert.deepEqual([legacy.app, legacy.callCount, legacy.errorCount, legacy.lastTool], [null, 0, 0, null]);
+
+  // firestoreOwnAi recordUse + touch atomicity & non-resurrection.
+  const fs = fakeFirestore();
+  const store = firestoreOwnAi(firestoreClient({ fetch: fs.fetch, token: async () => "test-token", projectId: "lmb-platform-prod" }));
+  await store.put("ai-1", { id: "ai-1", shopId: "moth", app: "claude", name: "Claude", by: OWNER.email, status: "active", keyHash: "h1", createdAt: "2026-12-20T00:00:00Z", lastUsedAt: "2026-12-20T00:00:00Z", callCount: 0, errorCount: 0, lastTool: null });
+  await store.recordUse("ai-1", { at: "2026-12-22T15:00:00Z", tool: "shop_overview", isError: false });
+  await store.recordUse("ai-1", { at: "2026-12-22T15:01:00Z", tool: "shop_notices", isError: true });
+  await store.touch("ai-1", "2026-12-23T00:00:00Z");
+  const after = await store.get("ai-1");
+  assert.deepEqual([after.callCount, after.errorCount, after.lastTool, after.lastUsedAt], [2, 1, "shop_notices", "2026-12-23T00:00:00Z"]);
+  // Revoked link is never resurrected by in-flight recordUse.
+  await store.put("ai-1", { ...after, status: "removed", keyHash: null });
+  assert.equal(await store.recordUse("ai-1", { at: "2026-12-24T00:00:00Z", tool: "shop_overview", isError: false }), null);
+  assert.equal((await store.get("ai-1")).status, "removed");
+});
+
+test("MCP v2 methods enforce auth and rate limits consistently", async () => {
+  const w = world();
+  const key = await w.key();
+  for (const method of ["resources/list", "resources/read", "prompts/list", "prompts/get"]) {
+    assert.equal((await w.call("cai_not_a_real_key_123456789012345", method)).status, 401);
+  }
+  for (let i = 0; i < PER_MINUTE; i += 1) {
+    const method = i % 2 === 0 ? "resources/list" : "prompts/list";
+    assert.equal((await w.call(key, method)).status, 200);
+  }
+  assert.equal((await w.call(key, "resources/read", { uri: "shop://overview" })).status, 429);
+});
+

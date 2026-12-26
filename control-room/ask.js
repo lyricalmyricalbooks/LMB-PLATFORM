@@ -16,6 +16,7 @@
 //   stories   story(claims, { shopId }) (shopStory.js), for a shop the question is about
 //   helper    askForRoom(request) (services/helper): the one door to the AI, counted for Colophon, never for a shop
 import { ControlError, adminOf } from "./controlRoom.js";
+import { quickRoomAnswer } from "./askQuick.js";
 import { PLACES } from "./palette.js";
 import { salesOf } from "./sales.js";
 import { buildTodo } from "./todo.js";
@@ -38,10 +39,17 @@ function standing(row) {
 }
 
 /** One shop's facts, as short as they can be said. */
-export function shopFactsLine(row, item, nowMs) {
+export function shopFactsLine(row, item, nowMs, helperInfo = null) {
   const sales = salesOf(row, nowMs);
   const billing = row.billing?.status;
   const last = sales ? [row.sales.days, row.sales.fair].flatMap((days) => Object.entries(days ?? {})).filter(([, d]) => d.orders > 0).map(([on]) => on).sort().at(-1) : null;
+  const helperFields = helperInfo ? {
+    ...(helperInfo.calls > 0 ? {
+      helperCallsThisMonth: helperInfo.calls,
+      ...(Number.isFinite(helperInfo.cents) ? { helperCostThisMonth: `${(helperInfo.cents / 100).toFixed(2)} ${helperInfo.currency ?? "CAD"}` } : {}),
+    } : {}),
+    ...(helperInfo.status ? { helperStatus: helperInfo.status } : {}),
+  } : {};
   return Object.fromEntries(Object.entries({
     id: row.shopId, name: row.pressName ?? row.shopId, state: standing(row), country: row.country ?? null,
     plan: billing === "trialing" ? `free trial until ${day(row.billing.trialEnd) ?? "unknown"}` : billing === "active" ? "paying" : billing === "past_due" || billing === "unpaid" ? "payment failed" : null,
@@ -50,8 +58,17 @@ export function shopFactsLine(row, item, nowMs) {
       ordersLast7Days: sales.thisWeek.orders, ordersLast28Days: sum(sales.weeks.slice(-4), "orders"), orders28DaysBefore: sum(sales.weeks.slice(-8, -4), "orders"),
       salesLast28Days: `${(sum(sales.weeks.slice(-4), "cents") / 100).toFixed(2)} ${sales.currency}`, lastOrder: last ?? "none in the last 12 weeks", firstOrder: sales.firstOrderOn,
     } : { orders: "not counted yet" }),
+    ...helperFields,
     needsJulian: item ? [...item.parts.map((part) => `${part.title}. ${part.why}`), ...item.tickets.map((t) => `Asked: ${t.subject}`)] : null,
   }).filter(([, value]) => value !== null && value !== undefined && value !== ""));
+}
+
+function helperStatusLabel(status) {
+  if (!status) return null;
+  if (status.offForAll) return "off for all shops";
+  if (!status.available) return "not offered";
+  if (status.stopped) return status.stopped;
+  return status.on ? "on" : "off";
 }
 
 const SCHEMA = {
@@ -118,35 +135,78 @@ const WHY_NOT = {
 
 export function createAsk({ admins, room, registry, stories = null, helper, now = () => new Date() }) {
   return {
-    async ask(claims, { question, before = [], shopId = null } = {}) {
+    async ask(claims, { question, before = [], shopId = null, forceAi = false } = {}) {
       const nowMs = now().getTime();
       adminOf(claims, admins, nowMs);
       const asked = text(question, MAX_QUESTION + 1);
       if (asked.length < 2) throw new ControlError(400, "Write your question first.");
       if (asked.length > MAX_QUESTION) throw new ControlError(400, `Keep it under ${MAX_QUESTION} characters.`);
-      if (!helper?.askForRoom) throw new ControlError(503, WHY_NOT.unavailable);
+      if (forceAi === true && !helper?.askForRoom) throw new ControlError(503, WHY_NOT.unavailable);
 
-      const [today, all] = await Promise.all([room.today(claims), registry.listShops()]);
+      const month = now().toISOString().slice(0, 7);
+      const [today, all, helperUse, helperHealth, helperOff] = await Promise.all([
+        room.today(claims),
+        registry.listShops(),
+        helper?.monthUse ? helper.monthUse(month).catch(() => null) : null,
+        helper?.health ? helper.health(month).catch(() => null) : null,
+        helper?.offForAll ? helper.offForAll().catch(() => false) : false,
+      ]);
       const rows = all.filter((row) => row.testShop !== true && row.closing?.stage !== "deleted");
       const items = buildTodo({ needs: today.needs, shops: rows.map((r) => ({ shopId: r.shopId, name: r.pressName, website: r.website })), owners: today.owners, now: now() });
       const itemOf = new Map(items.filter((i) => i.shopId).map((i) => [i.shopId, i]));
+
+      if (forceAi !== true) {
+        const quick = quickRoomAnswer({
+          question: asked, before, shopId, rows, items, itemOf, today, nowMs,
+          helperUse, helperHealth, helperOff: Boolean(helperOff), helperCents: helper?.cents ?? null,
+        });
+        if (quick) {
+          const checked = checkedAnswer(quick, { rows, items, owners: today.owners });
+          if (checked.words) return { ...checked, instant: true };
+        }
+      }
+
+      if (!helper?.askForRoom) throw new ControlError(503, WHY_NOT.unavailable);
+
       const said = fold([asked, ...(Array.isArray(before) ? before : []).map((b) => b?.question)].join(" "));
       const named = rows.filter((row) => row.shopId === shopId || (row.pressName && said.includes(fold(row.pressName))));
       const first = new Set(named.map((row) => row.shopId));
       const order = (row) => (first.has(row.shopId) ? 0 : itemOf.has(row.shopId) ? 1 : 2);
       const told = [...rows].sort((a, b) => order(a) - order(b) || String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, MAX_SHOPS);
-      const deeper = stories ? await Promise.all(named.slice(0, 3).map(async (row) => {
-        const story = await stories.story(claims, { shopId: row.shopId }).catch(() => null);
-        // The owner's name stays here: the page puts it into a note.
-        return story ? { id: row.shopId, working: story.working.map((w) => w.words), happened: story.lines.map((l) => `${day(l.at)}: ${l.kind === "question" ? l.title.replace(story.owner ?? "\0", "The owner") : l.title}${l.detail ? `. ${l.detail}` : ""}`) } : null;
-      })) : [];
+      const [deeper, namedStatusEntries] = await Promise.all([
+        stories ? Promise.all(named.slice(0, 3).map(async (row) => {
+          const story = await stories.story(claims, { shopId: row.shopId }).catch(() => null);
+          // The owner's name stays here: the page puts it into a note.
+          return story ? { id: row.shopId, working: story.working.map((w) => w.words), happened: story.lines.map((l) => `${day(l.at)}: ${l.kind === "question" ? l.title.replace(story.owner ?? "\0", "The owner") : l.title}${l.detail ? `. ${l.detail}` : ""}`) } : null;
+        })) : [],
+        helper?.statusOf ? Promise.all(named.slice(0, 3).map(async (row) => [
+          row.shopId,
+          helperStatusLabel(await helper.statusOf(row.shopId, row).catch(() => null)),
+        ])) : [],
+      ]);
+      const namedStatus = new Map(namedStatusEntries.filter(([, label]) => Boolean(label)));
+      const helperInfoOf = (row) => {
+        const use = helperUse?.[row.shopId];
+        const status = namedStatus.get(row.shopId) ?? null;
+        if (!use?.calls && !status) return null;
+        const currency = String(row.billing?.currency ?? "").toUpperCase() === "USD" ? "USD" : "CAD";
+        const cents = use?.calls && typeof helper?.cents === "function" ? helper.cents(currency, use.micros ?? 0) : null;
+        return { calls: use?.calls ?? 0, cents, currency, status };
+      };
+      const helperSummary = helperHealth ? [
+        `Shop helper this month: ${helperHealth.calls ?? 0} calls, ${helperHealth.failed ?? 0} failed, ${helperHealth.misses ?? 0} wrong answers waiting.`,
+        helperOff ? "Switched off for every shop right now." : "",
+        helperHealth.circuit?.resting ? "Main helper is resting and using the backup." : "",
+      ].filter(Boolean).join(" ") : "";
+
       const facts = [
         `Today is ${day(now().toISOString())}. There are ${rows.length} shops${rows.length > told.length ? `, and only ${told.length} of them are listed here, so say that a count may be low` : ""}. Test shops are left out.`,
         shopId && first.has(shopId) ? `They are looking at the page of ${shopId} right now, so "this shop" means that one.` : "",
-        `Shops:\n${told.map((row) => JSON.stringify(shopFactsLine(row, itemOf.get(row.shopId), nowMs))).join("\n")}`,
+        `Shops:\n${told.map((row) => JSON.stringify(shopFactsLine(row, itemOf.get(row.shopId), nowMs, helperInfoOf(row)))).join("\n")}`,
         deeper.some(Boolean) ? `More about the shops they named:\n${deeper.filter(Boolean).map((d) => JSON.stringify(d)).join("\n")}` : "",
         items.some((i) => !i.shopId) ? `Also on their to-do list: ${items.filter((i) => !i.shopId).map((i) => i.title).join("; ")}` : "",
         `This month's income: ${(today.monthlyIncome / 100).toFixed(2)} ${today.currency ?? "CAD"} from ${today.counts.paying} paying shops. On a free trial: ${today.counts.trial}.`,
+        helperSummary,
         `Places for "go": ${PLACES.map((p) => `${p.go} (${p.words})`).join(", ")}`,
       ].filter(Boolean).join("\n\n");
 

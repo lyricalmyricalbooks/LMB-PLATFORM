@@ -79,4 +79,4 @@ function createShopRules({ db, refuse = (message) => { const { Refused } = requi
   return { list, check, add, remove, notes };
 }
 
-module.exports = { createShopRules, readRules };
+module.exports = { createShopRules, readRules, keyOf, MAX_RULES };

@@ -33,7 +33,7 @@ export const shopHelperApi = {
 };
 
 /** The owner's own Claude or ChatGPT, connected to this shop (LMB-PLATFORM services/helper/ownAi.js). */
-export type OwnAis = { address: string; links: { id: string; name: string; by: string; createdAt: string; lastUsedAt: string }[] };
+export type OwnAis = { address: string; links: { id: string; name: string; by: string; createdAt: string; lastUsedAt: string; callCount?: number; errorCount?: number; lastTool?: string; app?: string }[] };
 export const ownAiApi = {
   async call(body: { op: "links" } | { op: "unlink"; id: string }): Promise<OwnAis> {
     const idToken = await auth.currentUser?.getIdToken();
@@ -65,31 +65,36 @@ export type HelperFinish = {
   run: string; args: Record<string, unknown>; id: string; request: unknown; /** Only the owner may say yes, and that isn't you. */ needsOwner?: boolean;
   status?: "done" | "failed" | "unsure" | "undone" | "dismissed"; said?: string; busy?: "run" | "undo";
 };
+export type HelperActivityFilter = "all" | "waiting" | "done" | "outside" | "routine" | "job";
 /** One line of the activity list (functions/shopActivity.js): what was asked, who said yes, and what became of it. */
 export type HelperActivity = {
   id: string; summary: string; asked: string; by: string; approvedBy: string; undoneBy: string; model: string; secondOpinion: boolean;
-  /** Prepared by the owner's own AI, whose name is in `by`. */ outside?: boolean; needsOwner?: boolean;
+  /** Prepared by the owner's own AI, whose name is in `by`. */ outside?: boolean; needsOwner?: boolean; routine?: string;
   createdAt: string; approvedAt: string; undoneAt: string;
 } & (
   | { type: "change"; status: HelperChange["status"] | "expired" | "started" | "failed"; /** Done by the owner's own page, so there is no Undo here. */ final?: boolean; changes: HelperLine[]; make: HelperChange["make"]; skipped: HelperChange["skipped"] }
   | { type: "job"; status: HelperJob["status"] | "expired"; steps: HelperStep[] }
 );
 export type HelperApproval = { id: string; title: string; who: "team" | "owner" };
+export type HelperApprovalLimits = { maxSalePercent: number | null; maxPriceDropPercent: number | null; maxBatchProducts: number | null };
 /** Several changes, each with its day (functions/shopJobs.js). */
-export type HelperStep = Pick<HelperChange, "summary" | "changes" | "make"> & { on: string; status: "waiting" | "doing" | "done" | "needs-you" | "stopped" | "undone"; note: string };
-export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[]; needsOwner?: boolean; /** What this job is meant to reach, and by when (functions/shopGoals.js). `start`: the stock on the day. */ goal?: { aim: string; by: string; start: number | null; active: boolean } };
+export type HelperStep = Pick<HelperChange, "summary" | "changes" | "make"> & { on: string; status: "waiting" | "doing" | "done" | "needs-you" | "skipped" | "stopped" | "undone"; note: string };
+export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "needs-you" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[]; needsOwner?: boolean; /** What this job is meant to reach, and by when (functions/shopGoals.js). `start`: the stock on the day. */ goal?: { aim: string; by: string; start: number | null; active: boolean } };
 export type HelperJobOp = "jobApply" | "jobStop" | "jobUndo" | "jobDismiss";
 /** Something the owner asked the helper to remember (functions/shopRules.js). */
 export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "note"; text: string; productId?: string; keep?: number };
+export type HelperRoutineLastRun = { at: string; day: string; done?: number; waiting?: number; news?: number; emailed?: boolean; summaries?: string[]; status?: string; summary?: string; count?: number };
+export type HelperRoutinePreviewItem = { id: string; routine?: string; level?: string; reason?: string; title: string; why: string; summary?: string; changes?: number; needsWriter?: boolean };
+export type HelperRoutinePreview = { pausedUntil: string; wouldDo: HelperRoutinePreviewItem[]; wouldAsk: HelperRoutinePreviewItem[]; budgetLeft: number };
 /** What the helper may do while the owner is away (functions/shopRoutines.js). */
-export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
+export type HelperRoutines = { email: boolean; pausedUntil?: string; lastRun?: HelperRoutineLastRun | null; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean; lastRun?: HelperRoutineLastRun | null }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
 export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** Words to ask the helper for the owner. */ asks?: string; /** News: nothing to do but read it. */ done?: boolean; /** A ready-made report to show (helper/reports.ts). */ report?: "week" | "search" };
-export type HelperReply = { /** Addresses people asked for that lead nowhere (functions/missedPagesStore.js). */ missed?: MissedPage[]; /** What to change on the page open in Studio (functions/shopWebsite.js). */ site?: SiteAnswer; /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; open?: HelperOpen; /** What the owner finishes after a job. */ finish?: HelperOpen[]; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
+export type HelperReply = { /** Addresses people asked for that lead nowhere (functions/missedPagesStore.js). */ missed?: MissedPage[]; /** What to change on the page open in Studio (functions/shopWebsite.js). */ site?: SiteAnswer; /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; open?: HelperOpen; /** What the owner finishes after a job. */ finish?: HelperOpen[]; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; pausedUntil?: string; lastRun?: HelperRoutineLastRun | null; wouldDo?: HelperRoutinePreviewItem[]; wouldAsk?: HelperRoutinePreviewItem[]; budgetLeft?: number; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; limits?: HelperApprovalLimits; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "website"; words: string; facts: string; before?: { asked: string; got: string }[] } | { op: "finishStart"; id: string; request: unknown; args: unknown; asked: string } | { op: "finishEnd"; id: string; status: "done" | "failed" | "undone" } | { op: "ask"; words: string; before?: { asked: string; got: string }[]; waiting?: string[] } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string; picks?: { key: string; to?: string }[] } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" | "waiting" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "open"; request: unknown } | { op: "missed" } | { op: "forward"; items: { from: string; to: string }[] } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
+  async call(body: { op: "website"; words: string; facts: string; before?: { asked: string; got: string }[] } | { op: "finishStart"; id: string; request: unknown; args: unknown; asked: string } | { op: "finishEnd"; id: string; status: "done" | "failed" | "undone" } | { op: "ask"; words: string; before?: { asked: string; got: string }[]; waiting?: string[] } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string; picks?: { key: string; to?: string }[] } | { op: "jobStepRetry" | "jobStepSkip"; id: string; index: number } | { op: "jobStepMove"; id: string; index: number; on: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "routinePreview" | "approvals" | "waiting" } | { op: "activity"; before?: string; filter?: HelperActivityFilter; search?: string } | { op: "approvalSet"; who?: Record<string, string>; kind?: string; level?: string; limits?: Partial<HelperApprovalLimits> } | { op: "routineSet"; levels?: Record<string, string>; id?: string; level?: string; email?: boolean; pausedUntil?: string | null } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "open"; request: unknown } | { op: "missed" } | { op: "forward"; items: { from: string; to: string }[] } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

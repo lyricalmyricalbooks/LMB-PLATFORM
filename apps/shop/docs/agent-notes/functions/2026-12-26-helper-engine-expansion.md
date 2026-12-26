@@ -1,0 +1,11 @@
+# Helper Engine Expansion — 26 December 2026
+
+Expanded the shop server's Helper engine (with zero live AI calls required for verification):
+
+- **MCP v2 bridge (`functions/appRequests.js`, `shopActions.js` `rule.add`)**: Added 5 PII-free `helper.*` ops (`helper.notices`, `helper.context`, `helper.pending`, `helper.propose_job`, `helper.propose_rule`) with a shared `OUTSIDE_WAITING = 20` cap across `helperChanges` and `helperJobs`, plus undoable human-approvable `rule.add` mapped to `setting` approvals.
+- **Link page parity (`functions/shopDo/linkPage.js`, `has.js`, `shopLookups.js`, `shopWaiting.js`)**: Added 5 undoable `linkpage.*` actions (`switch`, `feature`, `card_add`, `card_hide`, `update`), `link_page` analytics lookup over `linkPageStats/{day}`, and sold-out / ending-soon featured card notices.
+- **Job recovery & pagination (`functions/shopJobs.js`, `index.js`)**: Fixed the premature `needs-you` → `done` status bug via `settle()`, added `retryStep`, `skipStep`, and `rescheduleStep` (`jobStepRetry`, `jobStepSkip`, `jobStepMove`), and paginated `run()` beyond 20 running jobs via `__name__` cursors.
+- **Numeric approval thresholds (`functions/shopApprovals.js`, `shopActions.js`, `index.js`)**: Added optional `limits` (`maxSalePercent`, `maxPriceDropPercent`, `maxBatchProducts`) enforced atomically inside Firestore transactions for both single changes and multi-step jobs.
+- **Activity filtering & search (`functions/shopActivity.js`, `index.js`)**: Added server-side status/source filters (`all`, `waiting`, `done`, `outside`, `routine`, `job`) and strictly PII-safe `search` with bounded cursor pagination.
+- **Routines & SEO attribution (`functions/shopRoutines.js`, `shopNotices.js`, `shopDo/redirects.js`, `shopDo/marketing.js`, `searchLook.js`, `missedPagesStore.js`)**: Added `below-cost`, `broken-links` (`redirect.add`), and `expired-codes` (`discount.disable_expired`) routines, zero-write `preview()` (`routinePreview`), inclusive `pausedUntil` snooze, persisted `lastRun`, and 4-week Google click attribution for services and collections.
+- **Offline replay harness (`functions/shopReplay.test.js`)**: Added 22 scripted multi-turn transcripts running end-to-end against `fakeDb` at $0 AI cost.
