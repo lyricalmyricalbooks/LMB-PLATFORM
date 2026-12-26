@@ -25,6 +25,8 @@ export const WORDS: Record<string, string> = {
   pdpEditionMissing: "Veuillez d'abord choisir une option.",
   categoryFallback: "Article",
   catalogEmpty: "Aucun article ne correspond à ces filtres.",
+  catalogSoon: "Les premiers produits arrivent bientôt",
+  catalogSoonLine: "Laissez votre e-mail ci-dessous pour les découvrir en premier.",
   catalogCountOne: "{count} article",
   catalogCountMany: "{count} articles",
   catalogShowMore: "Afficher plus",

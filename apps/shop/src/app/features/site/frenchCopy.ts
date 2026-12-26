@@ -434,6 +434,8 @@ export const FRENCH_COPY: Record<string, string> = {
   wishlistInTitle: "Dans la liste de souhaits",
   categoryFallback: "Publication",
   catalogEmpty: "Aucune publication ne correspond à ces filtres.",
+  catalogSoon: "Les premiers produits arrivent bientôt",
+  catalogSoonLine: "Laissez votre courriel ci-dessous pour les voir en premier.",
   catalogAllCategories: "TOUT",
   catalogCountOne: "{count} titre",
   catalogCountMany: "{count} titres",

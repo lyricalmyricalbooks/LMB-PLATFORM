@@ -469,6 +469,8 @@ export const WORDS: Record<string, string> = {
   wishlistSaveTitle: "Guardar en la lista de deseos",
   wishlistInTitle: "En la lista de deseos",
   catalogEmpty: "Nada coincide con estos filtros.",
+  catalogSoon: "Los primeros productos están en camino",
+  catalogSoonLine: "Deja tu correo abajo y sé de los primeros en verlos.",
   catalogAllCategories: "TODO",
   catalogCountOne: "{count} artículo",
   catalogCountMany: "{count} artículos",

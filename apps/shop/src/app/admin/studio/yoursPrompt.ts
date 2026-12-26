@@ -1,4 +1,4 @@
-// The green prompt under the page (designer step 4, 23 December 2026): the five things that make a starter the owner's
+// The green prompt under the page (designer step 4, 23 December 2026): the things that make a starter the owner's
 // own, which are done, and what comes next. Pure; StudioYoursPrompt.tsx shows it and the Publish dialog names what is
 // still the sample. A website that wasn't started from a starter has no list.
 import { DEFAULT_SHOP_NAME, shopName } from "../../../shared/shopIdentity";
@@ -8,7 +8,7 @@ import { getSections, type Section } from "./studioModel";
 
 /** What the page is asked to click for the owner: words to type in, or a photo to change. */
 export type YoursSpot = { kind: "name" } | { kind: "words" | "photo" | "part"; sectionId: string; field?: string; blockId?: string };
-export type YoursItem = { id: "name" | "headline" | "photo" | "story" | "look"; what: string; done: boolean; spot?: YoursSpot };
+export type YoursItem = { id: "name" | "product" | "headline" | "photo" | "story" | "look"; what: string; done: boolean; spot?: YoursSpot };
 
 const HOME = { kind: "template" as const, id: "heroPage" };
 const STORY = /^(ImageWithText|StoryOrbit|RichText|TextContent)Section$/;
@@ -30,11 +30,12 @@ function firstPhoto(section: Section | undefined): Photo | null {
 }
 
 /**
- * The five, in order. `live` is the published design, or null when nothing was ever published: whatever the owner has
+ * All of them, in order. `live` is the published design, or null when nothing was ever published: whatever the owner has
  * published is theirs, sample words included, so a shop that likes its starter's headline isn't asked about it again.
  */
-export function yoursItems({ design, live, words = t => t, lookSeen }: {
+export function yoursItems({ design, live, words = t => t, lookSeen, product }: {
   design: any; live: any; words?: (text: string) => string; lookSeen: boolean;
+  /** Whether the shop has a product of its own; left out where there is nothing to add. */ product?: boolean;
 }): YoursItem[] {
   const starter = starterOf(design)?.theme;
   if (!starter) return [];
@@ -48,6 +49,7 @@ export function yoursItems({ design, live, words = t => t, lookSeen }: {
     id: "name", what: "your shop name", spot: { kind: "name" },
     done: !!live || shopName(design) !== DEFAULT_SHOP_NAME || [design?.logoUrl, design?.logoText, design?.wordmarkPrimary].some(own),
   }];
+  if (product !== undefined) items.push({ id: "product", what: "your first product", done: product });
   // An opening of tiles has no heading of its own: its headline is the first tile with words and no photo.
   const words0 = specs[0]?.settings?.title, tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
   const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.title;
@@ -72,7 +74,7 @@ export function yoursItems({ design, live, words = t => t, lookSeen }: {
 
 /** "headline, opening photo and 3 more parts": what Publish says is still the starter's. "" when nothing is. */
 export function stillTheSample(items: YoursItem[], design: any): { text: string; partId: string | null } {
-  const left = items.filter(i => !i.done && i.id !== "look");
+  const left = items.filter(i => !i.done && i.id !== "look" && i.id !== "product");
   const counted = new Set(left.map(i => i.spot && "sectionId" in i.spot ? i.spot.sectionId : ""));
   const others = sampleSectionList(design).filter(s => !counted.has(s.id));
   const names = left.map(i => i.what.replace(/^your /, ""));

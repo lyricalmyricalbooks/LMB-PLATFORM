@@ -195,6 +195,8 @@ import { finishedPage, finishedPagesFor, type FinishedPage } from "./finishedPag
 import { sellsBooks, shopKind, unusedBookMenu } from "../../../shared/shopSells";
 import type { WholePart } from "./StudioWholeSite";
 import { indexFor } from "./wholeSite";
+import { StudioAddHere, type AddHereSpot } from "./StudioAddHere";
+import { ownProducts, rowCategory, shownProduct, standInProducts } from "./standInProducts";
 import { deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock } from "./sectionLibrary";
 import { deleteList, linkList, listKindOf, listUsage, renameList, saveAsList, stopUsingList, syncSharedLists, type SharedList } from "./sharedLists";
 import { templateDetailsLine, templateDetailsSet, templateOnlyNote } from "./templateNote";
@@ -325,6 +327,8 @@ const FOOTER_LISTS: typeof HEADER_LISTS = [{ id: "main", label: "Layout and colo
 
 /** "Show announcement bar" for "announcement": the switch that turns on what was searched for. */
 const switchFor = (field: { kind?: string; label?: string }, query: string) => field.kind === "toggle" && String(field.label).toLowerCase().replace(/^(show|turn on|use) (the )?/, "").startsWith(query.trim().toLowerCase());
+
+const NO_SAMPLES: any[] = [];
 
 export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper, onOpenAdmin }: {
   /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
@@ -458,7 +462,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [styleFocus, setStyleFocus] = useState<{ id: string; label: string } | null>(null);
   const [focus, setFocus] = useState<StudioFocus>({ id: null, nonce: 0 });
   const [styleScope, setStyleScope] = useState<"all" | "page">("all");
-  const [productSlug, setProductSlug] = useState(remembered.productSlug || "");
+  const [askedProduct, setProductSlug] = useState(remembered.productSlug || "");
+  // Before the first products, the starter's samples fill the pages being designed (standInProducts.ts). `books` stays the
+  // shop's own: what shoppers get, what is checked and published, and what the pickers offer.
+  const [samplesOff, setSamplesOff] = useState(remembered.samplesOff === true), [booksRead, setBooksRead] = useState(false);
+  const mayStandIn = !beforeShop && booksRead && featureOn(settings, "starterproducts");
+  const allSamples = useMemo(() => (mayStandIn ? standInProducts(design, books, shopSells) : []), [mayStandIn, design?.themeBase, books, shopSells]); // eslint-disable-line react-hooks/exhaustive-deps
+  const samples = samplesOff ? NO_SAMPLES : allSamples;
+  const stageBooks = useMemo(() => (samples.length ? [...books, ...samples] : books), [books, samples]);
+  const productSlug = booksRead ? shownProduct(stageBooks, askedProduct) : askedProduct, sampleProduct = samples.find(s => s.slug === productSlug);
   const [collectionSlug, setCollectionSlug] = useState(remembered.collectionSlug || "publications");
   const [previewStatus, setPreviewStatus] = useState<"loading" | "ready" | "error">("loading");
   const [previewRevision, setPreviewRevision] = useState(0);
@@ -697,10 +709,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { setPages(await adminApi.getPages() || []); }
     catch { setPageLoadError(true); say("err", "Could not load your pages for the preview. Check your connection and retry."); }
   }, []);
+  /** The shop's products, on the same collision-safe routes as the storefront (missing or shared slugs use the product's id). */
+  const loadBooks = useCallback(async () => {
+    const all = await adminApi.getCategoryBooks() as any[];
+    const published = resolveProductRoutes((all || []).filter(x => x.status === "published" || !x.status));
+    setBooks(published); setBooksRead(true);
+    return published;
+  }, []);
   useEffect(() => {
     loadPages();
-    adminApi.getCategoryBooks().then((b: any[]) => { // Same collision-safe routes as the storefront (missing or shared slugs use the book id).
-    const published = resolveProductRoutes((b || []).filter(x => x.status === "published" || !x.status)); setBooks(published); setProductSlug(current => published.some(x => x.slug === current) ? current : published[0]?.slug || ""); }).catch(() => say("err", "Could not load preview products. Reopen the designer to retry."));
+    void loadBooks().catch(() => say("err", "Could not load preview products. Reopen the designer to retry."));
   }, [loadPages]);
   // Media's delete guard reads the retained versions itself (they may not be loaded in History yet).
   // Custom book fields (Books › Book fields) — offered by "Connect to a detail" in the inspector.
@@ -995,7 +1013,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     });
   }, [design.categories]);
 
-  const pickerList = useMemo(() => pickerOptions({ templates, books, collections: previewCollections }), [templates, books, previewCollections]);
+  const pickerList = useMemo(() => pickerOptions({ templates, books: stageBooks, collections: previewCollections }), [templates, stageBooks, previewCollections]);
   const pickedPage = currentOption(pickerList, { templateId: template.id, showGlobal, productSlug, collectionSlug });
   // A shop whose bag is a page of its own shows it at /cart: the bar says so, and picking any page leaves it again.
   const [onBagPage, setOnBagPage] = useState(false);
@@ -1019,8 +1037,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}), ...(phoneBeside ? {} : { phoneBeside }), ...(wholeSite ? { wholeSite } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen, phoneBeside, wholeSite]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}), ...(phoneBeside ? {} : { phoneBeside }), ...(wholeSite ? { wholeSite } : {}), ...(samplesOff ? { samplesOff } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen, phoneBeside, wholeSite, samplesOff]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1066,11 +1084,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => () => { cameraRef.current?.dispose(); cameraRef.current = null; }, []);
   const camera = () => (cameraRef.current ??= createPageCamera());
-  const pictureState = useRef<(d: any, at?: number, page?: any) => ReturnType<typeof buildPreviewState>>(null!);
+  const pictureState = useRef<(d: any, at?: number, page?: any, products?: any[]) => ReturnType<typeof buildPreviewState>>(null!);
   // What every preview and picture gets beside the design: the owner's own product details and their booking list.
-  const bookings = useDesignerBookings(shopSells, settings?.bookingsLive === true);
+  const bookings = useDesignerBookings(shopSells, settings?.bookingsLive === true, String(design?.themeBase?.id || ""));
   const previewSettings = useMemo(() => bookFields.length || bookings ? { ...(settings || {}), ...(bookFields.length ? { bookFields } : {}), ...(bookings ? { previewBookings: bookings } : {}) } : settings, [settings, bookFields, bookings]);
-  pictureState.current = (d, at, page) => buildPreviewState(previewSettings, scheduledPreview(d, at), withDraftPage(withDraftPage(pages, draftPage), page), books);
+  pictureState.current = (d, at, page, products = stageBooks) => buildPreviewState(previewSettings, scheduledPreview(d, at), withDraftPage(withDraftPage(pages, draftPage), page), products);
   /** Each part drawn by the shop, alone on the home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
     const shown = parts.map((part, i) => ({ ...part, id: `studio-picture-${i}`, hidden: false }));
@@ -1082,7 +1100,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // The whole website shows the pages as wide as the page being designed: a computer's or a phone's.
   const wholePhone = pagesOpen && wholeSite && !narrow && device === "mobile";
   const pageOf = useCallback(async (card: PageCard, wanted: () => boolean) => {
-    const of = [designRef.current, books, pages, previewSettings], kept = pagePictures.current;
+    const of = [designRef.current, stageBooks, pages, previewSettings], kept = pagePictures.current;
     if (of.some((x, i) => x !== kept.of[i])) pagePictures.current = { of, taken: new Map() };
     const { taken } = pagePictures.current, path = previewPath({ id: card.templateId, pageSlug: card.pageSlug }, { productSlug, collectionSlug, sharedPageSlug, pages });
     const key = wholePhone ? `phone ${path}` : path;
@@ -1092,7 +1110,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       taken.set(key, snap);
     }
     return taken.get(key) ?? null;
-  }, [books, pages, settings, productSlug, collectionSlug, sharedPageSlug, wholePhone, wholeSite && design]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stageBooks, pages, settings, productSlug, collectionSlug, sharedPageSlug, wholePhone, wholeSite && design]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A page in any design, as it is at a moment (Plan changes). `against` = shown beside that design, so both show the page that differs. */
   const designPicture = useCallback((d: any, at: number | undefined, wanted: () => boolean, against?: any) => {
@@ -1119,7 +1137,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : current);
     // The shop's own product details go along, so connected details and the Details tab show in the preview.
     let state: ReturnType<typeof buildPreviewState>;
-    try { state = buildPreviewState(previewSettings, scheduledPreview(previewDesign, previewAt), withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
+    try { state = buildPreviewState(previewSettings, scheduledPreview(previewDesign, previewAt), withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : mode === "edit" ? stageBooks : books); }
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
@@ -1130,11 +1148,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // trial) plus whether it is saved, so its banner can say so. Built only once a tab has said hello.
     if (channelRef.current && tabSeenRef.current) {
       try {
-        const tabState = previewAt === undefined && previewDesign === current ? state : buildPreviewState(previewSettings, current, withDraftPage(pages, draftPage), books);
+        const tabState = previewAt === undefined && previewDesign === current && !samples.length ? state : buildPreviewState(previewSettings, current, withDraftPage(pages, draftPage), books);
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, previewSettings, pages, books, draftPage, blockCandidate, blockPicker, brandChoice]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, previewSettings, pages, books, stageBooks, mode, draftPage, blockCandidate, blockPicker, brandChoice]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -1150,14 +1168,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
     const alt = parseAltSurface(template.id)?.base;
     const id = alt || template.id;
-    const path = id === "productPage" && productSlug ? productHref(productSlug)
+    const path = id === "productPage" && productSlug && !sampleProduct ? productHref(productSlug)
       : id === "collectionPage" && collectionSlug ? `/collections/${collectionSlug}`
       : id === "storefront" ? "/?catalog=true"
       : ["wishlistPage", "accountPage", "trackingPage", "bookingsPage", "eventsPage", "classesPage", "supportPage", "membershipPage", "rentalsPage", "setsPage", "journalPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", bookingsPage: "/book", eventsPage: "/events", classesPage: "/classes", supportPage: "/support", membershipPage: "/membership", rentalsPage: "/rentals", setsPage: "/sets", journalPage: "/journal" } as Record<string, string>)[id]
       : id === "page" || template.pageSlug ? (new URL(previewUrl).pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/")
       : "/";
     return `${base}${path}${path.includes("?") ? "&" : "?"}preview=true`;
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, previewUrl]);
+  }, [template.id, template.pageSlug, productSlug, sampleProduct, collectionSlug, previewUrl]);
   const openPreviewTab = () => { window.open(viewWebsiteUrl, "_blank"); };
   // Saving or publishing changes what the View website tab's banner says, even when the design itself didn't change.
   useEffect(() => { if (tabSeenRef.current) sendPreviewRef.current(); }, [dirtyDraft, unpublished]);
@@ -1258,10 +1276,35 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [clicked, setClicked] = useState<{ of: string; id?: string | null; slug?: string | null } | null>(null);
   const samplePage = useMemo(() => ({ show: setAskedSample, hidden: samplesHidden, onHidden: setSamplesHidden,
     fits: (name: ProductSample) => {
-      const b: any = books.find(x => x.slug === productSlug || x.id === productSlug), many = (b?.variants?.length ?? 0) > 1;
-      return name === "choiceGone" ? many : name === "choices" ? !many : name === "addOns" ? !bookAddOns(b).length : name === "giftCard" ? !isGiftCardProduct(b) : name === "boxSet" ? !isBundle(b) && books.length > 1 : true;
+      const b: any = stageBooks.find(x => x.slug === productSlug || x.id === productSlug), many = (b?.variants?.length ?? 0) > 1;
+      return name === "choiceGone" ? many : name === "choices" ? !many : name === "addOns" ? !bookAddOns(b).length : name === "giftCard" ? !isGiftCardProduct(b) : name === "boxSet" ? !isBundle(b) && stageBooks.length > 1 : true;
     },
-  }), [samplesHidden, books, productSlug]);
+  }), [samplesHidden, stageBooks, productSlug]);
+  // The bridge puts "Sample" on the starter's products and says where a clicked one is.
+  const sampleSlugs = useMemo(() => samples.map(s => String(s.slug)), [samples]), sampleSlugsRef = useRef(sampleSlugs);
+  sampleSlugsRef.current = sampleSlugs;
+  useEffect(() => { postPreview({ type: "SAMPLE_PRODUCTS", slugs: sampleSlugs }); }, [sampleSlugs]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** "Put your product here", beside the sample that was clicked. */
+  const [addHere, setAddHere] = useState<(AddHereSpot & { clicked: boolean }) | null>(null);
+  /** A place on the page, on the screen: the page can be drawn smaller than it is. */
+  const onScreen = (at: any): AddHereSpot["at"] => {
+    const frame = iframeRef.current, b = frame?.getBoundingClientRect(), k = b && frame ? b.width / (frame.clientWidth || b.width) : 0;
+    return b && at && typeof at.left === "number" ? { left: b.left + at.left * k, top: b.top + at.top * k, width: at.width * k, height: at.height * k } : null;
+  };
+  /** Asks the page for its first sample and opens beside it; a page without one gets the window in the middle. */
+  const askToAdd = () => { setPagesOpen(false); if (mode !== "edit") setMode("edit"); if (sampleSlugs.length && previewStatus === "ready") postPreview({ type: "SAMPLE_FIND" }); else setAddHere({ at: null, category: "", clicked: false }); };
+  const productsAdded = async (made: any[]) => {
+    const name = made.length === 1 ? made[0].title : `${made.length} ${shopWords("books")}`;
+    await loadBooks().catch(() => { /* saved all the same: the page shows them next time it is opened */ });
+    say("ok", `${name} ${made.length === 1 ? "is" : "are"} in your shop`, { label: "Undo", run: () => void (async () => {
+      try { for (const product of made) await adminApi.deleteBook(product.id); await loadBooks(); say("ok", `Taken out of your shop again`); }
+      catch { await loadBooks().catch(() => {}); say("err", "That couldn't be undone. Take it out on the Products page."); }
+    })() });
+  };
+  const seeAsShopper = () => {
+    if (template.id === "productPage" && sampleProduct) { say("warn", shopWords("This is a sample, so shoppers can't see this page until you add a book.")); return; }
+    setPagesOpen(false); setPlan(null); if (narrow) closePanel(); setMode("browse");
+  };
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
   useEffect(() => {
@@ -1336,7 +1379,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
   /** Slugs that exist, so Health can spot links to missing books, pages and collections. */
   const healthKnown = () => ({
-      books: new Set(books.flatMap((b: any) => [b.slug, b.id].filter(Boolean).map(String))),
+      books: new Set(stageBooks.flatMap((b: any) => [b.slug, b.id].filter(Boolean).map(String))),
       // Published custom pages, plus the shop policy pages (/page/policy-<key>; the footer only links the written ones).
       pages: new Set([
         ...pages.filter((p: any) => p.status === "published" || !p.status).map((p: any) => String(p.slug)),
@@ -1570,7 +1613,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const take = (d: any) => {
       if (d.type === "PREVIEW_ERROR") frameReady.current = false;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { frameReady.current = true; setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
+      if (d.type === "PREVIEW_READY") { frameReady.current = true; setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); postPreview({ type: "SAMPLE_PRODUCTS", slugs: sampleSlugsRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
       if (d.type === "TYPE_HERE_DONE") { typeHere.current = null; typedForPrompt.current = true; }
       // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
       if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
@@ -1602,11 +1645,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
           region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000), ...(typeof d.said === "string" && d.said ? { said: d.said.slice(0, 200) } : {}) };
-        if (d.type === "STUDIO_ELEMENT") { setClicked(typeof d.product === "string" ? { of: el.key, slug: d.product } : null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); setPagePhoto(photoOf(el)); if (!d.typing) setMobilePanel("settings"); }
+        if (d.type === "STUDIO_ELEMENT") { setClicked(typeof d.product === "string" ? { of: el.key, slug: d.product } : null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setPhotoPick(null); setPagePhoto(photoOf(el)); if (d.sampleAt) { setMobilePanel("preview"); setAddHere({ at: onScreen(d.sampleAt), category: "", clicked: true }); } else if (!d.typing) setMobilePanel("settings"); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
       if (d.type === "STRUCTURE") { const nodes = readStructure(d.nodes); if (nodes) setStructure(buildPageStructure(nodes)); return; }
+      if (d.type === "SAMPLE_FOUND") { setAddHere({ at: onScreen(d.at), category: "", clicked: false }); return; }
       if (d.type === "LINK_BLOCKED") {
         if (linkHintShown.current) return;
         linkHintShown.current = true;
@@ -1632,6 +1676,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           flashPanelRef.current(`[data-section-field="${CSS.escape(d.field)}"]`);
         }
         setPhotoPick(null); setPiece(null);
+        // A sample asks for the owner's own product; the row's settings are one link away.
+        if (d.sampleAt) { setMobilePanel("preview"); setAddHere({ at: onScreen(d.sampleAt), category: rowCategory(owner.section.settings), clicked: true }); return; }
         // Its settings open beside the page, or under it on a phone. Words that are being typed in need no panel.
         if (!d.typing || d.open) setMobilePanel("settings");
       }
@@ -2458,7 +2504,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const sec = selected && selected.id === spot.sectionId ? selected : null, own = Boolean(sec && !isPagePart(sec.type)), whole = own && !spot.blockId;
     const settings = () => { setPhotoPick(null); setPiece(null); setMobilePanel("settings"); };
     const list = (id: string) => () => { settings(); setOpenAt(id); };
-    const product = spot.product && !beforeShop ? clickedProduct(books, { slug: spot.product, id: spot.product }) : null;
+    const product = spot.product && !beforeShop ? clickedProduct(stageBooks, { slug: spot.product, id: spot.product }) : null;
     // A built-in part: the header's and footer's own pages, or the part's topics under More choices.
     const el = sec ? null : selectedElement, on = (labels?: string[]) => Boolean(labels?.some(l => structureHas(l)));
     const inHeader = Boolean(el && headerView), inFooter = Boolean(el && footerView);
@@ -2467,7 +2513,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : inFooter ? FOOTER_LISTS.filter(l => l.id === "main" || l.id === "add" || on(FOOTER_LABELS_OF[l.id])).map(l => ({ label: l.label, icon: <TopicMark icon={l.icon} />, onPick: () => openFooter(l.id) }))
       : selectedTabs ? topicsFor(selectedTabs.topicsId || ownPart?.title || (bagPart ? "Shopping bag" : el.label), [...selectedTabs.style, ...selectedTabs.layout, ...selectedTabs.visibility]).map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} />, onPick: list(t.id) })) : [];
     return tidyMenu([
-      product && { label: shopWords("Edit this book"), icon: icon(Package), onPick: () => openAdmin(product.sample ? "catalog" : `products/${product.id}`) },
+      product && (product.sample ? { label: shopWords("Put your book here"), icon: icon(Package), onPick: () => setAddHere({ at: { left: spot.at.x, top: spot.at.y, width: 0, height: 0 }, category: rowCategory(sec?.settings), clicked: true }) }
+        : { label: shopWords("Edit this book"), icon: icon(Package), onPick: () => openAdmin(`products/${product.id}`) }),
       spot.words && { label: "Edit the words", icon: icon(Type), onPick: () => postPreview({ type: "MENU_WORDS" }) },
       spot.photo && { label: "Change the photo", icon: icon(ImageIcon), onPick: () => fromPageRef.current({ type: "PHOTO_REPLACE", ...spot.photo }) },
       { label: "Settings", icon: icon(SlidersHorizontal), onPick: settings },
@@ -2831,7 +2878,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const everPublished = Boolean(settings?.design || publishedNow);
   // Every shop has a published design, the plain one it was made with; a website is the owner’s once a starter is live.
   const starterLive = Boolean(published?.themeBase?.id);
-  const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen }), [design, starterLive, published, shopWords, lookSeen]);
+  const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen, product: beforeShop || !booksRead || shopKind(shopSells) === "services" || !featureOn(settings, "starterproducts") ? undefined : ownProducts(books).length > 0 }), [design, starterLive, published, shopWords, lookSeen, beforeShop, booksRead, books, shopSells, settings]);
   const yoursLeft = yours.some(i => !i.done);
   // On a phone the settings take the lower half: what is being changed moves up into the half that is left.
   const sheetOpen = narrow && mobilePanel === "settings" && (!!selectedId || !!selectedElement);
@@ -2842,10 +2889,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [sheetOpen, selectedId, blockId, selectedElement?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // One the owner looked at and left for later goes to the back, so the prompt never keeps asking for the same thing.
   const [yoursAsked, setYoursAsked] = useState<YoursItem["id"][]>([]);
-  const goYours = (item: YoursItem) => { setYoursAsked(a => [...a.filter(id => id !== item.id), item.id]); if (item.spot) goToSpot(item.spot); else { setPagesOpen(false); openLook(); } };
+  const goYours = (item: YoursItem) => { setYoursAsked(a => [...a.filter(id => id !== item.id), item.id]); if (item.id === "product") askToAdd(); else if (item.spot) goToSpot(item.spot); else { setPagesOpen(false); openLook(); } };
   const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any, 6, pages), [design, pages]);
   const makeItNext = useMemo(() => nextFour({
-    design, sells: shopSells, hasOwnProducts: books.some((b: any) => b && !b.sample) || settings?.bookingsLive === true,
+    design, sells: shopSells, hasOwnProducts: ownProducts(books).length > 0 || settings?.bookingsLive === true,
     phoneChecked: phoneSeen, published: everPublished,
   }), [design, shopSells, books, settings, phoneSeen, everPublished]);
   // It belongs to Essentials: another workspace shows its own panel, and coming back starts from the list.
@@ -3239,8 +3286,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const publishItems = useMemo(() => confirmAction === "publish" ? diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext) : [], [confirmAction, published, design, normalizeForDiff, diffContext]);
   const sample = useMemo(() => confirmAction === "publish" ? stillTheSample(yours, design) : { text: "", partId: null }, [confirmAction, yours, design]);
   const publishPicture = (side: "live" | "draft", wanted: () => boolean) => {
-    const shown = differingPage(published, design);
-    return camera().page(previewPath(shown, { productSlug, collectionSlug, sharedPageSlug, pages }), pictureState.current(side === "live" ? published : designRef.current), wanted);
+    // Shoppers' own page: their products only, so a product page nobody can open yet is shown as the home page.
+    const differs = differingPage(published, design), shown = differs.id === "productPage" && !books.length ? templates.find(t => t.id === "heroPage") || differs : differs;
+    return camera().page(previewPath(shown, { productSlug: shownProduct(books, productSlug), collectionSlug, sharedPageSlug, pages }), pictureState.current(side === "live" ? published : designRef.current, undefined, undefined, books), wanted);
   };
   /** What the changes make worse on the pages they touch, on a computer and a phone (publishCheck.ts). */
   const checkChanges = async (wanted: () => boolean): Promise<NewProblem[]> => {
@@ -3249,9 +3297,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const everywhere = [...new Set([...Object.keys(draft), ...Object.keys(live || {})])].some(key => differs(key) && !templates.some(t => t.id === key));
     const checks: PageCheck[] = [];
     for (const t of pagesToCheck(templates, t => differs(t.id), everywhere)) {
-      const path = previewPath(t, { productSlug, collectionSlug, sharedPageSlug, pages }), name = t.id === "heroPage" ? "home page" : t.id === "productPage" ? "product page" : /page$/i.test(t.label) ? t.label : `${t.label} page`;
+      if (t.id.startsWith("productPage") && !books.length) continue;
+      const path = previewPath(t, { productSlug: shownProduct(books, productSlug), collectionSlug, sharedPageSlug, pages }), name = t.id === "heroPage" ? "home page" : t.id === "productPage" ? "product page" : /page$/i.test(t.label) ? t.label : `${t.label} page`;
       for (const on of ["computer", "phone"] as const) {
-        const seen = (d: any) => camera().look(path, pictureState.current(d), on === "phone" ? 390 : PICTURE_WIDTH, (doc, win) => publishFindings(doc, win, { ...options, device: on === "phone" ? "mobile" : "desktop" }), wanted);
+        const seen = (d: any) => camera().look(path, pictureState.current(d, undefined, undefined, books), on === "phone" ? 390 : PICTURE_WIDTH, (doc, win) => publishFindings(doc, win, { ...options, device: on === "phone" ? "mobile" : "desktop" }), wanted);
         const found = await seen(designRef.current);
         if (!wanted()) return [];
         if (!found) throw new Error("page not drawn");
@@ -3334,7 +3383,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" className="studio-text-button" onClick={() => setViewTools(false)}>Done</button>
             </>}
           </div>
-          {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a product in All pages to see this page.</p> :
+          {template.id === "productPage" && !productSlug ? <p className="studio-empty">Choose a product in All pages to see this page.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} fill={zoom === "fit" && (narrow ? device === "mobile" : device === "desktop" && desktopWidth === 1200)} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={frame.load} src={frame.url} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
@@ -3359,8 +3408,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const fixedPart = showGlobal ? undefined : sections.find(s => isRequiredPart(s.type));
   const [addPiece, setAddPiece] = useState(false);
   const ownPage = template.id === "productPage" && !showGlobal && selected?.type === "ProductMainSection";
-  const productRow = { product: beforeShop ? null : ownPage ? clickedProduct(books, { slug: productSlug }) : clicked && clicked.of === (selectedId || selectedElement?.key) ? clickedProduct(books, clicked) : null,
-    open: (p: { id: string; sample?: boolean }) => openAdmin(p.sample ? "catalog" : `products/${p.id}`) };
+  const productRow = { product: beforeShop ? null : ownPage ? clickedProduct(stageBooks, { slug: productSlug }) : clicked && clicked.of === (selectedId || selectedElement?.key) ? clickedProduct(stageBooks, clicked) : null,
+    open: (p: { id: string; sample?: boolean }) => p.sample ? setAddHere({ at: null, category: "", clicked: false }) : openAdmin(`products/${p.id}`) };
   const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
   const partPanel = selected && isPagePart(selected.type) && (
           <PartPanel section={selected} blockId={blockId} design={design} settings={settings} surface={productSurface}
@@ -3559,9 +3608,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     ...(!beforeShop ? [{ group: "Before you publish", label: "Share a preview link…", icon: <Link2 size={14} />, onSelect: () => setShareDraft({ name: "Your draft", design: designRef.current }) },
       { group: "Before you publish", label: "Plan changes…", icon: <CalendarDays size={14} />, onSelect: () => openPlan("calendar") }] : []),
     ...(!beforeShop ? [{ group: "See it", label: "View website", icon: <Eye size={14} />, onSelect: openPreviewTab }] : []),
-    ...(narrow ? [{ group: "See it", label: "See it as a shopper", icon: <MousePointer2 size={14} />, onSelect: () => afterTyping(() => { setPagesOpen(false); closePanel(); setMode("browse"); }) }]
+    ...(narrow ? [{ group: "See it", label: "See it as a shopper", icon: <MousePointer2 size={14} />, onSelect: () => afterTyping(seeAsShopper) }]
       : [{ group: "See it", label: device === "tablet" ? "Back to the computer size" : "Tablet preview", icon: <Tablet size={14} />, onSelect: () => setDevice(device === "tablet" ? "desktop" : "tablet") },
         { group: "See it", label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }]),
+    ...(allSamples.length ? [{ group: "See it", label: samplesOff ? "Show the samples" : "Hide the samples", icon: <Package size={14} />, onSelect: () => setSamplesOff(off => !off) }] : []),
     ...(narrow && hist.future.length ? [{ group: "History and help", label: "Redo", icon: <Redo2 size={14} />, onSelect: () => stepHistory("redo") }] : []),
     { group: "History and help", label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } },
     { group: "History and help", label: "Take the tour", icon: <CircleHelp size={14} />, onSelect: () => setTipsNonce(n => n + 1) },
@@ -3585,7 +3635,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         onFind={() => setFindOpen(true)}
         status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
         onUndo={() => afterTyping(() => stepHistory("undo"))} onRedo={() => afterTyping(() => stepHistory("redo"))}
-        onShopper={() => afterTyping(() => { setPlan(null); setPagesOpen(false); setMode("browse"); })} phone={device === "mobile"} onPhone={() => setDevice(device === "mobile" ? "desktop" : "mobile")}
+        onShopper={() => afterTyping(seeAsShopper)} phone={device === "mobile"} onPhone={() => setDevice(device === "mobile" ? "desktop" : "mobile")}
         helper={helper && !beforeShop ? { open: helperOpen, onToggle: () => afterTyping(() => showHelper(!helperOpen)) } : null}
         actions={studioActions} publish={publishButton} />}
 
@@ -3621,6 +3671,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       </div>}
       {draftPage && leftTab !== "pages" && <div className="studio-recovery" role="status"><span>{pageBusy ? "Saving" : "Unsaved edits to"} page “{draftPage.title || draftPage.slug || "Untitled"}”. {pageBusy ? "Wait for the save to finish." : "Return to Pages to review and save it."}</span>{!pageBusy && <SecondaryButton onClick={() => setLeftTab("pages")}>Return to Pages</SecondaryButton>}</div>}
       {hiddenPage && !draftPage && !pagesOpen && !plan && mode === "edit" && <div className="studio-page-offline" role="status" data-page-offline><EyeOff size={16} aria-hidden="true" /><span>Shoppers can't see this page yet.</span><button type="button" onClick={() => afterTyping(() => void putPageOnline(hiddenPage))}>Put it online</button></div>}
+      {sampleProduct && template.id === "productPage" && !pagesOpen && !plan && mode === "edit" && !historyPreview && !themePreview && <div className="studio-page-offline studio-page-sample" role="status" data-page-sample><Package size={16} aria-hidden="true" /><span>{shopWords("A sample book, so you can style this page.")}</span><button type="button" onClick={() => afterTyping(() => setAddHere({ at: null, category: "", clicked: false }))}>Put yours here</button></div>}
       {toast && (
         <div role={toast.kind === "err" ? "alert" : "status"} data-studio-toast={toast.kind}
           // A message that is being read stays up: it waits while the pointer or keyboard focus is on it.
@@ -3671,13 +3722,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onKeep={(apply, label) => change(apply, { label })}
           summary={next => publishSummary(published, next)} onPublish={publishFromHelper} onClose={() => showHelper(false)} /></Suspense>}
       </div>
-      {!picked && !panelOpen && !(narrow && selectedId) && !pagesOpen && !plan && adding === null && !shopperView && !helperOpen && !inlineEditing && confirmAction !== "publish" && (yoursLeft || (!starterLive && !beforeShop)) &&
+      {!picked && !panelOpen && !(narrow && selectedId) && !pagesOpen && !plan && adding === null && !shopperView && !helperOpen && !inlineEditing && !addHere && confirmAction !== "publish" && (yoursLeft || (!starterLive && !beforeShop)) &&
         <StudioYoursPrompt items={yours} asked={yoursAsked} onNext={item => afterTyping(() => goYours(item))} onPublish={beforeShop ? null : () => afterTyping(() => setConfirmAction("publish"))} />}
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>
       </ClickedProductContext.Provider>
       </OpenSettingsContext.Provider>
+      {addHere && <StudioAddHere spot={addHere} sells={shopSells} narrow={narrow} onSaved={made => void productsAdded(made)} onClose={() => setAddHere(null)}
+        onLook={addHere.clicked ? () => { setAddHere(null); setMobilePanel("settings"); } : null}
+        onHide={allSamples.length && !samplesOff ? () => { setAddHere(null); closePanel(); setSamplesOff(true); say("ok", "The samples are hidden", { label: "Show them", run: () => setSamplesOff(false) }); } : null} />}
       <MediaPickerDialog lib={mediaLib} />
       <StudioTour restart={tipsNonce} hold={makeIt || guided} />
 
@@ -3732,6 +3786,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         sample={sample.text} onFixSample={() => { setConfirmAction(null); const next = yours.find(i => !i.done && i.id !== "look"); if (next) goYours(next); else if (sample.partId) openSectionAnywhere(sample.partId); }}
         warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version the designer saw, so they may miss changes made elsewhere." : null}
         check={checkChanges} onFix={showNewProblem}
+        products={allSamples.length ? { samples: samples.length > 0, own: ownProducts(books).length, add: () => { setConfirmAction(null); askToAdd(); } } : null}
         busy={busy !== null && busy !== "draft"} onSchedule={() => { setConfirmAction(null); openPlan("calendar", ""); }} onTry={() => { setConfirmAction(null); openPlan("try"); }} trying={trying}
         onPublish={() => { setConfirmAction(null); void publish(); }} onClose={() => setConfirmAction(null)} />}
       <Dialog open={confirmAction === "discard"} onClose={() => setConfirmAction(null)} title="Discard this draft?">
