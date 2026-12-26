@@ -177,17 +177,18 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
   const setsOff = useAdminFeatures().off.includes("pickthree");
   const typeOptions = TYPE_OPTIONS.filter(t => !(t.id === "set" && setsOff) && (!t.automaticOnly || automatic) && !(t.id === "set" && isEdit)).map(t => ({ value: t.id, label: t.label }));
 
+  // The offer itself leads the card; its limits and dates follow on the line under it.
+  const [offer, ...conditions] = w(describeDiscount(form, books || [])).split(" · ");
   return (
     <>
     <PageHead title={pageTitle} description={pageLine} back={{ label: "Discounts", onClick: () => { void close(); } }} />
     <form onSubmit={e => { e.preventDefault(); if (missing) { validate(); toast.error("Fill in the highlighted fields."); } else void handleSave(); }}>
     <FormPage rail={
-      <SummaryRail art="tag" tone="sky" title="What it does"
+      <SummaryRail art="tag" tone="sky" title="What it does" value={offer} sub={conditions.join(", ")}
         rows={[
           { label: automatic ? "Offer" : "Code", value: automatic ? (String(form.title || "").trim() || "—") : batching ? `${Number(batch.count) || 0} single-use codes` : (String(form.code || "").trim().toUpperCase() || "—") },
           { label: "Status", value: runs },
-        ]}
-        note={w(describeDiscount(form, books || []))} />
+        ]} />
     }>
       <FormSection title={automatic ? "Offer" : "Code"} description={automatic ? "What shoppers see in the bag." : "What shoppers type."}>
         <FormChoice label="How shoppers get it" value={form.method} onChange={v => setMethod(v as "code" | "automatic")}

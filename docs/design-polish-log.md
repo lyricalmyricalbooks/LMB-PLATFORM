@@ -569,3 +569,12 @@ the pop-up windows and menus.
 - Orders has the illustrated first screen the other pages have; a first screen alone in a card no longer has a second frame.
 - Customers, Members, Shipping and Search: no words that contradict an empty shop. Events, Classes: pictures and icons no longer cover words.
 - Tax & Bookkeeping: six tabs stay on one row at 1280. Newsletter: room between the title and the words under it.
+
+**Round 3, the product page, a new discount and gift cards** (1440 and 1280, every section open)
+- Weight's unit box was too narrow to read. Costs in Other prices showed "$" where the page shows "CA$".
+- Hints that said "Blank = …", "reference prices" or named old tabs are plain sentences. A general shop no longer reads "book page" or "Publishing details".
+- Details rows line up along the top; the size guide's two boxes no longer touch; Repeat deliveries has its picture.
+- New discount: the offer is the big line in the blue card, with its limits under it. "Issue" and "Give a gift card" were two names for one thing: it is "Give" everywhere.
+
+**Noticed, left for later**
+- The product page has two checklists in its right column ("On this page" and "Still to fill in"). Joining them moves blocks, so it is an idea to show first.

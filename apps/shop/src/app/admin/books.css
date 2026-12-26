@@ -20,11 +20,14 @@
 .book-editor-riso .be-problems li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .book-editor-riso .be-problems li > span::before { content: "• "; }
 
-.book-editor-riso .be-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 12px; align-items: end; padding: 10px 0; border-bottom: var(--rp-hair) solid var(--rp-divider); }
+.book-editor-riso .be-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 12px; align-items: start; padding: 10px 0; border-bottom: var(--rp-hair) solid var(--rp-divider); }
 .book-editor-riso .be-detail-row:first-child { padding-top: 0; }
 .book-editor-riso .be-detail-row[data-hidden] > :not(.be-detail-row-tools) { opacity: .55; }
 .book-editor-riso .be-detail-row .rp-textarea { min-height: 46px; }
-.book-editor-riso .be-detail-row-tools { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; }
+.book-editor-riso .be-detail-row-tools { display: flex; gap: 4px; flex-wrap: wrap; padding-top: 26px; }
+.book-editor-riso .be-size-guide { grid-column: 1 / -1; display: grid; gap: 16px; }
+.book-editor-riso .be-weight { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 6px; align-items: start; }
+.book-editor-riso .be-weight .rp-select { padding-left: 12px; padding-right: 26px; }
 .book-editor-riso .be-detail-row + .rp-btn { margin-top: 14px; }
 
 .book-editor-riso .be-more-info { margin: 4px 0 12px; }

@@ -142,7 +142,7 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
   const giftCardsMissing = orders.filter((o) => o.paymentStatus === "paid" && !o.isTest && !o.giftCardsIssuedAt
     && (o.items || []).some((item: any) => item && item.giftCard === true) && now - paidAt(o) >= 10 * 60 * 1000);
   if (giftCardsMissing.length) out.push(alert("gift-cards-not-issued", "danger", `${plural(giftCardsMissing.length, "paid gift card order has", "paid gift card orders have")} no gift card yet`,
-    `The buyer paid but no gift card code was created: ${list(giftCardsMissing)}. Issue the card from Gift cards › Issue gift card and email it, then note it on the order.`, giftCardsMissing));
+    `The buyer paid but no gift card code was created: ${list(giftCardsMissing)}. Make the card in Gift cards › Give a gift card and email it, then note it on the order.`, giftCardsMissing));
 
   const oversold = orders.filter((o) => o.oversold && o.paymentStatus === "paid" && !isFinished(o));
   if (oversold.length) out.push(alert("oversold", "warning", `${plural(oversold.length, "paid order was", "paid orders were")} oversold`,

@@ -92,7 +92,7 @@ const STEP: Record<string, string> = {
   "partial-refund": "Partly refunded. Check what still has to go out.",
   "inventory-conflict": "It was paid after the stock ran out. Contact the buyer.",
   "gift-card-conflict": "The gift card couldn't cover its part. Sort out the difference.",
-  "gift-cards-not-issued": "The gift card was paid for but never made. Issue it from Gift cards.",
+  "gift-cards-not-issued": "The gift card was paid for but never made. Make it in Gift cards.",
   oversold: "More were sold than you had. Restock or contact the buyer.",
   "manual-pending": "Still waiting for the transfer or cash. Confirm it or cancel.",
   "label-purchase-uncertain": "The label may already be paid for. Check before buying another.",
