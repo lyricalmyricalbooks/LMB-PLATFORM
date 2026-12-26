@@ -1377,9 +1377,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
   };
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
-  /** Slugs that exist, so Health can spot links to missing books, pages and collections. */
-  const healthKnown = () => ({
-      books: new Set(stageBooks.flatMap((b: any) => [b.slug, b.id].filter(Boolean).map(String))),
+  /** Slugs that exist, so Health can spot links to missing books, pages and collections. Publishing passes the real products: a link to a sample is broken for shoppers. */
+  const healthKnown = (products: any[] = stageBooks) => ({
+      books: new Set(products.flatMap((b: any) => [b.slug, b.id].filter(Boolean).map(String))),
       // Published custom pages, plus the shop policy pages (/page/policy-<key>; the footer only links the written ones).
       pages: new Set([
         ...pages.filter((p: any) => p.status === "published" || !p.status).map((p: any) => String(p.slug)),
@@ -3292,7 +3292,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   /** What the changes make worse on the pages they touch, on a computer and a phone (publishCheck.ts). */
   const checkChanges = async (wanted: () => boolean): Promise<NewProblem[]> => {
-    const live = everPublished ? normalizeForDiff(published) : null, draft = normalizeForDiff(designRef.current), options = { base: import.meta.env.BASE_URL, known: healthKnown() };
+    const live = everPublished ? normalizeForDiff(published) : null, draft = normalizeForDiff(designRef.current), options = { base: import.meta.env.BASE_URL, known: healthKnown(books) };
     const differs = (key: string) => !live || !sameDesign(live[key], draft[key]);
     const everywhere = [...new Set([...Object.keys(draft), ...Object.keys(live || {})])].some(key => differs(key) && !templates.some(t => t.id === key));
     const checks: PageCheck[] = [];
