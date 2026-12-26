@@ -10095,6 +10095,7 @@ let _importRows = [];
 // how a date like 03/04 is read — the preview re-reads the dates when the owner
 // says their file is day-first.
 let _importParsed = [];
+let _importSkippedQty = 0;
 let _importFileName = '';
 let _importDateOrder = 'mdy';
 
@@ -10114,7 +10115,13 @@ function setImportReady(ready) {
 // letting parseFloat() read that as NaN and import the sale at 0.
 function importAmount(value) {
   if (typeof value === 'number') return value;
-  return parseFloat(String(value).replace(/[^\d.-]/g, ''));
+  let amount = String(value).replace(/[^\d.,-]/g, '');
+  // A lone comma with three trailing digits is a thousands group (1,250).
+  // Otherwise the last separator in mixed notation is the decimal mark.
+  if (amount.lastIndexOf(',') > amount.lastIndexOf('.') && !/^-?[1-9]\d{0,2}(,\d{3})+$/.test(amount)) {
+    amount = amount.replace(/\./g, '').replace(',', '.');
+  } else amount = amount.replace(/,/g, '');
+  return amount ? Number(amount) : NaN;
 }
 
 async function handleImportFile(event) {
@@ -10168,10 +10175,11 @@ async function handleImportFile(event) {
         const num = row[k('order')] || row[k('num')] || '';
         const date = row[k('date')] || '';
         const chan = row[k('channel')] || row[k('chan')] || 'Website';
-        const qty = importAmount(row[k('qty')] || row[k('quantity')] || 1) || 1;
+        const qtyColumn = k('qty') || k('quantity');
+        const qty = qtyColumn ? importAmount(row[qtyColumn]) : 1;
         const price = importAmount(row[k('unit')] || row[k('price')] || 0) || 0;
         const notes = row[k('note')] || '';
-        return { num: String(num || ''), rawDate: date, chan: String(chan), qty: Math.abs(Math.round(qty)), price, notes: String(notes) };
+        return { num: String(num || ''), rawDate: date, chan: String(chan), qty: Number.isSafeInteger(qty) ? qty : 0, price, notes: String(notes) };
       };
 
       const excelSerial = xlsx ? (n) => {
@@ -10179,11 +10187,12 @@ async function handleImportFile(event) {
         return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null;
       } : null;
       _importParsed = rows.map(colMap).filter(r => r.qty > 0).map(r => ({ ...r, excelSerial }));
+      _importSkippedQty = rows.length - _importParsed.length;
       _importFileName = String(file.name || sheetName || '');
       _importDateOrder = 'mdy';
       readImportDates();
 
-      if (!_importRows.length) { showToast('Could not parse any valid rows', 'warn'); return; }
+      if (!_importRows.length) { setImportReady(false); showToast('No orders with a positive whole quantity.', 'warn'); return; }
 
       // Reset modal layout for spreadsheet import
       const modalTitle = $('import-modal-title');
@@ -10228,15 +10237,28 @@ function readImportDates() {
     const idDate = issue === 'ambiguous' ? parseImportDate(rawDate, { order: 'mdy', todayStr, excelSerial }).date : date;
     return { ...r, num: r.num, date, idDate, dateIssue: issue, dateWritten: rawDate instanceof Date ? '' : String(rawDate ?? '').trim() };
   });
-  // Blank order numbers get a deterministic id (same row content => same id), so
-  // re-importing the same file is caught by the duplicate check. Identical rows within
-  // one file are told apart by an occurrence counter.
+  // Reuse each existing number once for the same sale. A file can arrive
+  // in another order, or include a new row with the same price and different notes.
+  const prior = new Map();
+  const reserved = new Set(_importRows.map(r => r.num).filter(Boolean));
+  for (const entry of getState().hist || []) {
+    if (entry.voided || !entry.num || reserved.has(entry.num)) continue;
+    const match = /^(IMP-.*)-(\d+)$/.exec(entry.num);
+    if (!match) continue;
+    reserved.add(entry.num);
+    const key = JSON.stringify([match[1], entry.notes || '']);
+    if (!prior.has(key)) prior.set(key, []);
+    prior.get(key).push(entry.num);
+  }
   const seenBlank = {};
   _importRows.forEach(r => {
     if (r.num) return;
-    const key = `${r.idDate}|${r.chan}|${r.qty}|${r.price}|${r.notes}`;
-    seenBlank[key] = (seenBlank[key] || 0) + 1;
-    r.num = `IMP-${r.idDate}-${r.chan}-${r.qty}-${r.price}-${seenBlank[key]}`.replace(/\s+/g, '');
+    const prefix = `IMP-${r.idDate}-${r.chan}-${r.qty}-${r.price}`.replace(/\s+/g, '');
+    const existing = prior.get(JSON.stringify([prefix, r.notes]))?.pop();
+    if (existing) { r.num = existing; return; }
+    let index = seenBlank[prefix] || 0;
+    do { r.num = `${prefix}-${++index}`; } while (reserved.has(r.num));
+    seenBlank[prefix] = index;
   });
 }
 
@@ -10257,6 +10279,7 @@ function renderImportPreview() {
   const book = getBook();
   const issues = importDateIssues(_importRows);
   const notes = [];
+  if (_importSkippedQty) notes.push('Skipped ' + _importSkippedQty + ' rows without a positive whole quantity.');
   if (issues.ambiguous) {
     notes.push(`<label class="import-date-order">${issues.ambiguous} date${issues.ambiguous === 1 ? '' : 's'} like 03/04 could be read two ways. In this file the
       <select data-on-change="import.dateOrder" aria-label="How dates like 03/04 are written in this file">

@@ -62,19 +62,27 @@ export function splitDelimitedRecords(raw) {
   const records = [];
   let cur = '';
   let inQuotes = false;
+  let delim = ',';
+  function finishRecord() {
+    records.push({ text: cur, delim });
+    cur = '';
+    delim = ',';
+  }
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (ch === '"') { inQuotes = !inQuotes; cur += ch; }
     else if ((ch === '\n' || ch === '\r') && !inQuotes) {
       if (ch === '\r' && text[i + 1] === '\n') i++;
-      records.push(cur);
-      cur = '';
-    } else cur += ch;
+      finishRecord();
+    } else {
+      if (ch === '\t' && !inQuotes) delim = '\t';
+      cur += ch;
+    }
   }
-  records.push(cur);
+  finishRecord();
 
   // Pass 2: split each record into fields — tab-delimited when the record
-  // contains a tab (Excel paste), comma otherwise — honoring quotes so a
+  // contains an unquoted tab (Excel paste), comma otherwise — honoring quotes so a
   // quoted field can carry the delimiter, and unescaping doubled quotes.
   const splitFields = (rec, delim) => {
     const fields = [];
@@ -101,7 +109,7 @@ export function splitDelimitedRecords(raw) {
 
   const result = [];
   for (const rec of records) {
-    const fields = splitFields(rec, rec.includes('\t') ? '\t' : ',');
+    const fields = splitFields(rec.text, rec.delim);
     if (fields.some(f => f !== '')) result.push(fields);
   }
   return result;
