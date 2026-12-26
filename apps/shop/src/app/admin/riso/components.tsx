@@ -154,15 +154,16 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
         .map((g) => ({ ...g, pages: g.pages.filter((p) => searchable.match(p, query)) }))
         .filter((g) => g.pages.length > 0)
     : groups;
-  // On a phone Settings' pills are one row that slides sideways: bring the open page's pill into view (only the row
-  // scrolls, never the page).
+  // A row that slides sideways (phones) or a column taller than the screen (a laptop's Settings): bring the open page
+  // into view. Only the menu scrolls, never the page.
   const row = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = row.current;
     const pill = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !pill || nav.scrollWidth <= nav.clientWidth) return;
-    const left = pill.offsetLeft - (nav.clientWidth - pill.offsetWidth) / 2;
-    nav.scrollLeft = Math.max(0, left);
+    if (!nav || !pill) return;
+    const box = nav.getBoundingClientRect(), at = pill.getBoundingClientRect();
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+    if (nav.scrollHeight > nav.clientHeight) nav.scrollTop += at.top - box.top - (box.height - at.height) / 2;
   }, [current]);
   return (
     <nav ref={row} className="rp-page-tabs" data-layout={column ? "column" : undefined} aria-label={label}>

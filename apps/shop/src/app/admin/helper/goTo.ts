@@ -44,7 +44,7 @@ export const SPOTS: Record<string, Spot> = {
   socials: general("gs-social", { name: "Your social media links", words: ["social media", "social links", "social media links", "social accounts", "instagram", "facebook", "tiktok", "instagram link", "facebook link", "social icons"], says: "They show as small icons on your website." }),
   "shop-address": general("gs-location", { name: "Your shop’s address", words: ["address", "business address", "location", "street address", "return address", "ship from address", "where i ship from"], says: "Parcels ship from here, and invoices show it." }),
   "web-address": general("gs-domain", { name: "Your web address", words: ["web address", "domain", "domain name", "custom domain", "own domain", "url", "website address", "website link"], says: "Use the free one, or your own.", guide: "web-address" }),
-  "shop-type": general("gs-offer", { name: "What you offer", words: ["shop type", "type of shop", "what i offer", "what i sell"], says: "Products, services or both. The menu follows it." }),
+  "shop-type": general("gs-offer", { name: "What you offer", words: ["shop type", "type of shop", "what i offer", "what i sell", "sell products", "sell services"], says: "Products, services or both. The menu follows it." }),
   ways: general("gs-ways", { name: "Ways to sell", words: ["ways to sell", "turn on bookings", "more ways to sell"], says: "Switch on bookings, events, classes, donations, memberships or rentals." }),
   extras: general("gs-extras", { name: "Extra features", words: ["extra features", "extras", "features", "more features"], says: "Repeat deliveries, trade accounts, points and ads. Switch on only what you use." }),
   policies: general("gs-policies", { name: "Your store policies", words: ["policies", "store policies", "privacy policy", "refund policy", "return policy", "returns policy", "shipping policy", "terms", "terms of service", "terms and conditions"], says: "The links at the foot of your website." }),
@@ -89,7 +89,7 @@ export const SPOTS: Record<string, Spot> = {
 };
 
 /** Other names people have for a page, besides the menu's own. */
-const CALLED: Record<string, string[]> = {
+export const CALLED: Record<string, string[]> = {
   overview: ["home", "dashboard", "home page", "start", "front page", "overview"], analytics: ["analytics", "stats", "statistics", "figures", "reports"], orders: ["orders", "website orders", "online orders", "new orders"], messages: ["messages", "inbox", "customer messages", "contact form messages"],
   catalog: ["products", "books", "catalogue", "catalog", "items", "product list", "all products"], collections: ["collections", "categories", "product groups"], filters: ["filters", "product filters"], reviews: ["reviews", "customer reviews", "ratings"],
   countries: ["prices by country", "country prices", "other currencies"], launches: ["launches", "waiting list", "waitlist", "waitlists"], inventory: ["inventory", "stock", "stock count", "stock levels", "count"], customers: ["customers", "clients", "buyers", "customer list", "people"],
@@ -189,10 +189,11 @@ const there = (f: Found, went: boolean): Report => {
 export type Directions = { report: Report; /** Open this right away. */ open?: string };
 const answer = (f: Found, how: "go" | "where"): Directions => ({ report: there(f, how === "go"), ...(how === "go" ? { open: f.place } : {}) });
 
-const WAYS = ["bookings", "events", "classes", "giving", "memberships", "rentals"];
+export const WAYS: string[] = ["bookings", "events", "classes", "giving", "memberships", "rentals"];
 /** What a shop switches on for itself, by its page. */
-const NAMES: Record<string, string> = { bookings: "Bookings", events: "Events", classes: "Classes", giving: "Donations", memberships: "Members", rentals: "Rentals", repeats: "Repeat deliveries", trade: "Trade accounts", points: "Points", ads: "Ads" };
+const NAMES: Record<string, string> = { bookings: "Bookings", events: "Events", classes: "Classes", giving: "Donations", memberships: "Members", rentals: "Rentals", repeats: "Repeat deliveries", trade: "Trade accounts", points: "Points", ads: "Ads", countries: "Prices by country", languages: "Languages" };
 export const SWITCHED_ON = Object.keys(NAMES);
+export { NAMES as SWITCHED_ON_NAMES };
 
 /** The way to a page or a part of one, or null when the words don't surely name one. */
 export function directions(words: string, around: Around): Directions | null {

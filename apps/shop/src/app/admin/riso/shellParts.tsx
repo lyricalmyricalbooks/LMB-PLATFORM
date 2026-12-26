@@ -3,6 +3,7 @@ import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchAc
 import { ChevronDown, Construction, Copy, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
+import { findPlaces } from "../searchEverywhere";
 import { matchCustomers, matchOrders } from "../globalSearch";
 import { INVENTORY_APP_URL, inventoryBookUrl, inventorySearchUrl, matchAppBooks, openInventoryApp, type AppBookEntry } from "../appSwitch";
 import { useShopWords } from "../shopWords";
@@ -13,7 +14,7 @@ import { IconButton, SearchField } from "./components";
 let catalogCache: Promise<any[]> | null = null;
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
-export type SearchTarget = { key: string; label: string; kind: string; run: () => void };
+export type SearchTarget = { key: string; label: string; kind: string; /** Said instead of the kind: where a page is. */ where?: string; run: () => void };
 
 /**
  * Combobox over admin destinations plus the book catalog (fetched once, on
@@ -23,7 +24,7 @@ export type SearchTarget = { key: string; label: string; kind: string; run: () =
 const openInApp = (url: string = INVENTORY_APP_URL) => { if (!openInventoryApp(window, url)) window.open(url, "_blank", "noopener"); };
 
 export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCustomer, shortcut = true, appBooks = null, appConnected = false, request, onJob, waysOffered = false }: {
-  destinations: Array<{ id: string; label: string; kind?: string; keywords?: readonly string[]; run: () => void }>;
+  destinations: Array<{ id: string; label: string; /** Where it is ("Marketing"), shown beside it. */ where?: string; keywords?: readonly string[]; run: () => void }>;
   onOpenBook: (book: any) => void;
   onOpenOrder?: (id: string) => void;
   onOpenCustomer?: (email: string) => void;
@@ -95,10 +96,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   const results = useMemo<SearchTarget[]>(() => {
     const term = q.trim().toLowerCase();
     if (!term) return [];
-    const nav = destinations
-      .filter((d) => d.label.toLowerCase().includes(term) || d.keywords?.some((k) => k.toLowerCase().includes(term)))
-      .slice(0, 8)
-      .map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: d.kind || "Go to", run: d.run }));
+    const nav = findPlaces(destinations, term).map((d) => ({ key: `nav-${d.id}`, label: d.label, kind: "Go to", where: d.where, run: d.run }));
     const productKind = w("Book");
     const bk = (books || [])
       .filter((b) => [b.title, b.author, b.isbn, b.sku].some((v) => String(v || "").toLowerCase().includes(term)))
@@ -189,7 +187,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
                 {groupHeading !== prevHeading && <li role="presentation" className="rp-search-group">{groupHeading}</li>}
                 <li id={`${listId}-${i}`} role="option" aria-selected={i === active}
                   onMouseEnter={() => setActive(i)} onMouseDown={(e) => { e.preventDefault(); choose(r); }}>
-                  <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.kind}</span>
+                  <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.where ?? r.kind}</span>
                 </li>
               </Fragment>
               );
@@ -201,7 +199,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
 }
 
 const APP_KIND = "Inventory app";
-const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Settings: "Settings & tools", Help: "Help", Account: "Account", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
+const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", Do: "Quick actions", [APP_KIND]: "In the inventory app" };
 
 /* ── Shop status (top bar) ───────────────────────────────────────────── */
 
