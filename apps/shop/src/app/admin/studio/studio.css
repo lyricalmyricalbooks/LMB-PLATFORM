@@ -1407,6 +1407,15 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-photo-shows > h3 { margin: 0; font-size: 13px; font-weight: 600; }
   .studio-photo-shows > input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font-size: 13.5px; }
   .studio-photo-shows > small { font-size: 12.5px; line-height: 1.4; color: var(--rp-text-muted); }
+  /* A photo among a part's settings (PhotoField in ThemeEditorExtensions.tsx). */
+  .studio-photo-field { gap: 8px; }
+  .studio-photo-field-now { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--rp-surface-sunken); }
+  .studio-photo-field-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+  .studio-photo-field-ways > button { flex: 1 1 124px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .studio-photo-field-ways > button:hover { background: var(--rp-surface-sunken); }
+  .studio-photo-field-ways > button:disabled { opacity: .5; cursor: wait; }
+  .studio-photo-field-ways > p { flex-basis: 100%; margin: 0; }
+  @media (pointer: coarse) { .studio-photo-field-ways > button { min-height: 44px; } }
   .studio-link-button.studio-photo-address { width: auto; min-height: 32px; padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--rp-text-muted); text-decoration: underline; text-underline-offset: 3px; }
   [data-studio-piece] .studio-flash { animation: none; }
   /* The list of parts: a picture and a name; the grip and what a row can do sit at its right end. */
@@ -1510,7 +1519,10 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-element-inspector > :is(.studio-edit-context, .studio-element-note) { margin: 8px 20px 4px; }
   .studio-note-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; padding: 8px 14px; border-radius: 12px; background: var(--rp-surface-sunken); font-size: 13px; }
   .studio-section-blocks { margin: 20px 0 16px; }
-  .studio-section-blocks > h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .studio-section-blocks > h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--rp-text); }
+  .studio-blocks .studio-tree-label:has(> .studio-block-photo) { display: flex; align-items: center; gap: 10px; }
+  .studio-blocks .studio-tree-label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .studio-block-photo { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: cover; background: var(--rp-surface-sunken); }
   .studio-section-blocks .studio-blocks { margin-right: 0; }
   .studio-section-blocks > .studio-blocks { margin: 0 -8px; padding: 0; border: 0; }
   .studio-section-blocks .studio-tree-row { min-height: 42px; }
