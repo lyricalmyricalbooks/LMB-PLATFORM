@@ -726,3 +726,16 @@ describe("the week in bars", () => {
     expect(bars.filter((x) => x.strong).map((x) => x.key)).toEqual(["2026-11-17"]);
   });
 });
+
+describe("spreadsheets with words customers typed", () => {
+  it("never lets a name, phone, note or answer run as a formula", async () => {
+    const { dayListRows, futureRows, noShowRows } = await import("./bookingsView");
+    const bad = '=HYPERLINK("http://x.example")', safe = `'${bad}`;
+    const person = { name: bad, phone: "+1 416 555 0100", email: "-a@example.com", tag: "", payment: "Paid", note: "@note", answers: [{ label: "Size", answer: bad }] };
+    const groups = [{ time: "9:00", serviceName: "Visit", people: [person] }] as any;
+    expect(dayListRows(groups)[1]).toEqual(["9:00", "Visit", safe, "'+1 416 555 0100", "'-a@example.com", "Paid", "'@note", safe]);
+    expect(dayListRows(groups, true)[1][2]).toBe(safe);
+    expect(futureRows([b({ customer: { name: bad, email: "a@example.com", phone: "+1" } })], ZONE)[1].slice(2, 5)).toEqual([safe, "a@example.com", "'+1"]);
+    expect(noShowRows({ clients: [{ name: bad, email: "a@example.com", phone: "", count: 1, lastDay: "", keptMinor: 0 }] } as any)[1][0]).toBe(safe);
+  });
+});

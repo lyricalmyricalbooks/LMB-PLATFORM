@@ -4,10 +4,11 @@ import { today } from "./discountState";
  * `otherCodes`: codes of the shop's other discounts — two copies of one code make checkout ambiguous.
  * Automatic offers (method "automatic") have no code; blank entries in otherCodes are ignored.
  * `giftBook`: the catalog record picked as the free gift, when the dialog has it loaded.
+ * `w`: the shop's own words (useShopWords), so a shop that doesn't sell books never reads "book".
  * `savedExpiry`: the expiry already saved on the code being edited. A past date is refused only when
  * this edit sets it, so an expired code can still be edited (e.g. paused or re-described).
  */
-export function validateDiscountDraft(form: any, now = today(), otherCodes: string[] = [], giftBook?: any, savedExpiry = ""): Record<string, string> {
+export function validateDiscountDraft(form: any, now = today(), otherCodes: string[] = [], giftBook?: any, savedExpiry = "", w: (text: string) => string = (text) => text): Record<string, string> {
   const errors: Record<string, string> = {};
   const automatic = form.method === "automatic";
   const code = String(form.code || "").trim();
@@ -19,8 +20,8 @@ export function validateDiscountDraft(form: any, now = today(), otherCodes: stri
   else if (!/^[A-Z0-9_-]{3,32}$/i.test(code)) errors.code = "Use 3–32 letters, numbers, hyphens, or underscores.";
   if (form.type === "gift") {
     if (!automatic) errors.gift = "A free gift can only be an automatic offer. Choose “Automatic (no code)”.";
-    else if (!form.giftBookId) errors.gift = "Choose the book to give away.";
-    else if (giftBook && (giftBook.variants || []).length && !form.giftVariantId) errors.gift = "That book is sold in editions: choose which edition to give.";
+    else if (!form.giftBookId) errors.gift = w("Choose the book to give away.");
+    else if (giftBook && (giftBook.variants || []).length && !form.giftVariantId) errors.gift = w("That book is sold in editions: choose which edition to give.");
     else if (giftBook && giftBook.productType === "giftCard") errors.gift = "A gift card can't be the free gift.";
   }
   if (form.type === "percentage" && !(Number(form.value) > 0 && Number(form.value) <= 100)) errors.value = "Enter a percentage between 1 and 100.";
@@ -31,7 +32,7 @@ export function validateDiscountDraft(form: any, now = today(), otherCodes: stri
   }
   if (form.type === "fixed" && !(Number(form.value) > 0)) errors.value = "Enter an amount greater than zero.";
   if (form.appliesTo === "categories" && !(form.selectedCategories || []).length) errors.applies = "Choose at least one category.";
-  if (form.type !== "set" && form.appliesTo === "products" && !(form.selectedProducts || []).length) errors.applies = "Choose at least one book.";
+  if (form.type !== "set" && form.appliesTo === "products" && !(form.selectedProducts || []).length) errors.applies = w("Choose at least one book.");
   if (form.appliesTo === "tags" && !(form.selectedTags || []).some((t: unknown) => String(t ?? "").trim())) errors.applies = "Choose at least one tag.";
   if (form.expiryDate && form.expiryDate !== savedExpiry && form.expiryDate < now) errors.expiryDate = "Choose today or a future date.";
   if (form.startDate && form.expiryDate && form.expiryDate < form.startDate) errors.expiryDate = "The end date must be on or after the start date.";

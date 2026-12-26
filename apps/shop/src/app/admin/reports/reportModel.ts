@@ -59,7 +59,7 @@ const emailOf = (o: Order) => String(o.customer?.email || "").trim().toLowerCase
 const lineMoney = (i: any) => Math.max(0, num(i?.quantity)) * num(i?.price);
 
 /** How much of each dollar of goods the shop kept, after the order's discount and anything given back. */
-function keptShare(o: Order): number {
+export function keptShare(o: Order): number {
   const goods = (o.items || []).reduce((sum: number, i: any) => sum + lineMoney(i), 0);
   if (goods <= 0) return 0;
   const refunded = refundedAmount(o);

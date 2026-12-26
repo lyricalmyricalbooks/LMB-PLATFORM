@@ -87,6 +87,20 @@ describe("planImport", () => {
     expect(planImport("ID,Weight\nb1,heavy\n", books).rows[0].action).toBe("error");
   });
 
+  it("refuses a sale price that isn't under the price, whichever one the file changes", () => {
+    const shop = [{ id: "s1", title: "A", retailPrice: 20, salePrice: 15, isOnSale: true }, { id: "s2", title: "B", retailPrice: 20, salePrice: 25, isOnSale: false }, { id: "s3", title: "C", retailPrice: 10, salePrice: 12, isOnSale: true },
+      { id: "s4", title: "D", retailPrice: 20, salePrice: 15, isOnSale: true, variants: [{ id: "v", name: "S", price: 20 }] }];
+    const row = (csv: string) => planImport(csv, shop).rows[0];
+    expect(row("ID,Sale price\ns1,20\n").errors).toEqual(["The sale price (20) must be lower than the price (20)."]);
+    expect(row("ID,Price\ns1,12\n").action).toBe("error");
+    expect(row("ID,Price,Sale price\ns1,12,9\n").action).toBe("update");
+    expect(row("ID,Price,Sale price\ns1,12,0\n").action).toBe("update");
+    expect(row("ID,Price\ns2,18\n").action).toBe("update"); // Not on sale: the old sale price is only kept for later.
+    expect(row("ID,Price,Sale price\ns3,10,12\n").action).toBe("unchanged"); // An export brought back changes nothing.
+    expect(row("ID,Sale price\ns4,30\n").action).toBe("unchanged"); // Sizes: prices are left alone.
+    expect(row("Title,Price,Sale price\nNew,10,10\n").action).toBe("error");
+  });
+
   it("creates new books as drafts with editor defaults and never publishes", () => {
     const plan = planImport("Title,ISBN,Price,Status,Categories,Image URL\nNew Moon,9781234567897,15,published,Poetry; Essays,https://img.test/n.jpg\n", books, ["Poetry"]);
     const row = plan.rows[0];

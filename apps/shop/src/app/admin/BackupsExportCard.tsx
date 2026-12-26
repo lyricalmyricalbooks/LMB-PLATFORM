@@ -9,6 +9,7 @@ import { backupCadence } from "./stockroom/backups";
 import { adminApi } from "./api";
 import { catalogToCsv } from "./bulkPricing";
 import { buildCustomers, customersToCsv } from "./customerInsights";
+import { forExcel } from "./xlsxWriter";
 import { exportOrdersCsv } from "./orderCsv";
 import { bookkeepingDaysCsv, bookkeepingMonths, bookkeepingOrdersCsv, bookkeepingPayoutsCsv } from "./bookkeepingCsv";
 import { productsForAnotherShop } from "./shopExport";
@@ -191,7 +192,7 @@ export function ExportDownloads({ extra }: { extra?: (run: ExportRun, busy: stri
   // Days are the press's own days (this browser's time zone); a sheet with only its heading has nothing to give.
   const bookkeeping = (kind: string, make: typeof bookkeepingDaysCsv) => run(`book-${kind}`, async () => {
     const text = make(await adminApi.getAllOrders(), { month, currency: SHOP_CURRENCY, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
-    return text.trim().includes("\n") ? [`bookkeeping-${month}-${kind}.csv`, text, "text/csv;charset=utf-8"] : null;
+    return text.trim().includes("\n") ? [`bookkeeping-${month}-${kind}.csv`, forExcel(text), "text/csv;charset=utf-8"] : null;
   });
   const customersElsewhere = async () => customerFileFor(await realOrders());
   return (
@@ -199,7 +200,7 @@ export function ExportDownloads({ extra }: { extra?: (run: ExportRun, busy: stri
       <div className="xp-files">
         <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("books-csv", async () => {
           const books = await adminApi.getAllBooks();
-          return books.length ? [`catalog-${today()}.csv`, catalogToCsv(books), "text/csv;charset=utf-8"] : null;
+          return books.length ? [`catalog-${today()}.csv`, forExcel(catalogToCsv(books)), "text/csv;charset=utf-8"] : null;
         })}>{busy === "books-csv" ? "Preparing…" : "Catalog (CSV)"}</SecondaryButton>
         <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("books-json", async () => {
           const books = await adminApi.getAllBooks();
@@ -207,11 +208,11 @@ export function ExportDownloads({ extra }: { extra?: (run: ExportRun, busy: stri
         })}>{busy === "books-json" ? "Preparing…" : "Catalog (JSON)"}</SecondaryButton>
         <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("customers", async () => {
           const rows = buildCustomers(await realOrders());
-          return rows.length ? [`customers-${today()}.csv`, customersToCsv(rows), "text/csv;charset=utf-8"] : null;
+          return rows.length ? [`customers-${today()}.csv`, forExcel(customersToCsv(rows)), "text/csv;charset=utf-8"] : null;
         })}>{busy === "customers" ? "Preparing…" : "Customers (CSV)"}</SecondaryButton>
         <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("orders", async () => {
           const orders = await realOrders();
-          return orders.length ? [`orders-${today()}.csv`, exportOrdersCsv(orders, { paidOnly: false }), "text/csv;charset=utf-8"] : null;
+          return orders.length ? [`orders-${today()}.csv`, forExcel(exportOrdersCsv(orders, { paidOnly: false })), "text/csv;charset=utf-8"] : null;
         })}>{busy === "orders" ? "Preparing…" : "Orders (CSV)"}</SecondaryButton>
         {extra?.(run, busy)}
       </div>
