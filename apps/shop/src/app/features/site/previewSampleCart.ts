@@ -30,6 +30,10 @@ export function previewSampleCart(books: any[]): CartItem[] {
 
 /** The order number of the preview's sample paid order (`/checkout?success=true&order_id=sample` in a preview). */
 export const PREVIEW_ORDER_ID = "sample";
+/** The number that order shows, written like a real one (functions/guestOrders.js › makeOrderId). */
+const PREVIEW_ORDER_NUMBER = "KRMT-482913-WPXA";
+/** What the thank-you page prints as the order number: the sample order's own, or the real order's id. */
+export const shownOrderNumber = (order: any, id: string): string => (order?.sample === true && id === PREVIEW_ORDER_ID ? PREVIEW_ORDER_NUMBER : id);
 
 /**
  * A display-only paid order for the preview's "Order confirmed" screen (starter playbook part 2), so Studio and the
