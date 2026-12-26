@@ -1557,6 +1557,7 @@ export function Dashboard() {
                 appearance={appearance}
                 settings={settings}
                 helper={helperOn ? { help: helperHelp, onOpenDraft: (card) => startProduct(card.prefill, card.review), onOpenTab: openFromHelper } : undefined}
+                onOpenAdmin={openFromHelper}
                 onExit={() => { setActiveTab("design"); setSettingsTab("general"); }}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))

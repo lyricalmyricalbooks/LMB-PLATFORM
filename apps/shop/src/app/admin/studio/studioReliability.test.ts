@@ -60,7 +60,7 @@ describe("Studio editing reliability", () => {
     // The body itself changed during the save: the newer typing wins.
     expect(reconcileSavedPage({ ...sent, body: "<p>New</p>" }, sent, saved)).toMatchObject({ body: "<p>New</p>" });
   });
-  it("checks nested global and custom-page images and reports manual checks as warnings", () => {
+  it("checks nested global and custom-page images, and warns only about something to fix", () => {
     const checks = designChecks({
       globalSections: [{ id: "global", type: "CompositionSection", settings: { items: [
         { id: "group", type: "group", children: [{ id: "image", type: "image", imageUrl: "/cover.jpg", alt: "" }] },
@@ -68,7 +68,7 @@ describe("Studio editing reliability", () => {
       "page:about": { sections: [{ id: "about", type: "HeroSection", settings: { title: "About" } }] },
     }, checkSchema);
     expect(checks.find(result => result.text.includes("description"))).toMatchObject({ tone: "warn" });
-    expect(checks.filter(result => /measured on the page in the preview/.test(result.text))).toEqual([expect.objectContaining({ tone: "warn" })]);
+    expect(checks.filter(result => result.tone === "warn")).toHaveLength(1);
   });
   it("counts connected fields as content and connected picture descriptions as described (2.7)", () => {
     const checks = designChecks({ productPage: { sections: [
@@ -81,6 +81,15 @@ describe("Studio editing reliability", () => {
   it("flags sections with only empty rich text markup", () => {
     const checks = designChecks({ heroPage: { sections: [{ id: "empty", type: "HeroSection", settings: { title: "<p><br></p>" } }] } }, checkSchema);
     expect(checks[0]).toMatchObject({ tone: "warn" });
+  });
+  it("never calls the shop's own product, reviews and shop parts empty, and names the part that is", () => {
+    const checks = designChecks({
+      productPage: { sections: ["ProductMainSection", "ProductRelatedSection", "ProductReviewsSection", "ProductRecentSection"].map(type => ({ id: type, type, settings: {} })) },
+      storefront: { sections: [{ id: "shop", type: "ShopMainSection", settings: {} }] },
+    }, checkSchema);
+    expect(checks[0]).toMatchObject({ tone: "ok" });
+    const one = designChecks({ heroPage: { sections: [{ id: "empty", type: "HeroSection", settings: {} }] } }, { ...checkSchema, label: () => "Opening" });
+    expect(one[0]).toEqual({ tone: "warn", text: "1 part has nothing in it yet: Opening." });
   });
 });
 

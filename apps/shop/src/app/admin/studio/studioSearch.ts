@@ -229,7 +229,7 @@ const TABS: { tab: StudioTab; title: string; keywords: string }[] = [
   { tab: "text", title: "Text & labels", keywords: "words wording copy messages" },
   { tab: "menus", title: "Menus", keywords: "menus navigation header footer categories links" },
   { tab: "pages", title: "Pages", keywords: "about journal custom page content" },
-  { tab: "media", title: "Media", keywords: "media library images pictures photos uploads files alt text description srcset replace delete unused" },
+  { tab: "media", title: "Photos", keywords: "media library images pictures photos uploads files alt text description srcset replace delete unused" },
 ];
 
 const MENU_PANELS: { panel: string; title: string; keywords: string }[] = [
@@ -689,7 +689,7 @@ export function contextCommands(ctx: {
   }
   if (ctx.element) {
     const where = `Selected part › ${ctx.element.label}`;
-    if (ctx.element.hasTheme) cmd("element-theme", `Open ${ctx.element.label} in Style`, where, "all style settings category");
+    if (ctx.element.hasTheme) cmd("element-theme", `Open ${ctx.element.label} in Every setting`, where, "all style settings category");
     cmd("element-close", `Close ${ctx.element.label}`, where, "deselect done", "deselect");
   }
   return out;

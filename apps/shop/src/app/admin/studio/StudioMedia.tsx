@@ -103,7 +103,7 @@ function MediaGrid({ items, onOpen, badges }: { items: MediaItem[]; onOpen: (ite
         <li key={item.id}>
           <button type="button" className="studio-media-card" onClick={() => onOpen(item)} aria-label={`${item.name}${item.alt ? ` — ${item.alt}` : ""}`} data-media-id={item.id}>
             <span className="studio-media-thumb"><img src={thumbUrl(item)} alt="" loading="lazy" decoding="async" /></span>
-            <span className="studio-media-name">{item.name}</span>
+            <span className="studio-media-name">{item.alt || item.name}</span>
             {badges && badges(item).length > 0 && <span className="studio-media-badges">{badges(item).map(b => <small key={b}>{b}</small>)}</span>}
           </button>
         </li>
@@ -113,7 +113,7 @@ function MediaGrid({ items, onOpen, badges }: { items: MediaItem[]; onOpen: (ite
 }
 
 const FILTERS: { id: MediaFilter; label: string }[] = [
-  { id: "all", label: "All" }, { id: "unused", label: "Unused" }, { id: "over", label: "Too large" }, { id: "noalt", label: "No description" },
+  { id: "all", label: "All" }, { id: "unused", label: "Not used" }, { id: "over", label: "Too large" }, { id: "noalt", label: "No description" },
 ];
 
 type Names = Parameters<typeof usagePlaces>[2];
@@ -174,28 +174,26 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
 
   return (
     <div className="studio-media" data-studio-panel="media">
-      <p className="studio-hint">Every picture you upload, here or in any section, lands in this library. Each is kept in a few sizes, so phones load it fast and big screens show it sharp.</p>
       <div className="studio-media-actions">
-        <UploadButton label="Upload images" multiple disabled={!!uploader.progress} onFiles={uploader.run} />
+        <UploadButton label="Upload photos" multiple disabled={!!uploader.progress} onFiles={uploader.run} />
         <SecondaryButton size="sm" data-free-photos onClick={() => setFreeOpen(true)}>Free photos</SecondaryButton>
         {uploader.progress && <span role="status">{uploader.progress}</span>}
       </div>
       {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
-      <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by file name or description" aria-label="Search images" />
+      <input className="studio-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your photos" aria-label="Search images" />
       <div className="studio-media-filters" role="group" aria-label="Show">
-        {FILTERS.map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label} <span>{counts[f.id]}</span></button>)}
+        {FILTERS.filter(f => f.id === "all" || f.id === filter || counts[f.id] > 0).map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label} <span>{counts[f.id]}</span></button>)}
       </div>
       {!lib.items.length ? <p className="studio-empty">No images yet. Upload pictures here, or use <strong>Upload image</strong> on any image field.</p>
         : !visible.length ? <p className="studio-empty">No images match. Try another word or show All.</p>
-        : <MediaGrid items={visible} onOpen={item => setOpenId(item.id)} badges={item => [
-            ...(!isUsed(item) ? ["Unused"] : []), ...(isOverBudget(item) ? ["Too large"] : []), ...(missingAlt(item) ? ["No description"] : []),
-          ]} />}
+        // What most photos share (no description, unused) is counted on the buttons above; only a photo that slows the page is marked.
+        : <MediaGrid items={visible} onOpen={item => setOpenId(item.id)} badges={item => isOverBudget(item) ? ["Too large"] : []} />}
     </div>
   );
 }
 
 /** Studio › Media › Free photos: search public-domain photographs and add one to the library (freePhotos.ts). */
-function FreePhotos({ lib, back = "All images", onBack, onAdded, say }: { lib: MediaLibrary; back?: string; onBack: () => void; onAdded: (item: MediaItem) => void; say: (kind: "ok" | "err", text: string) => void }) {
+function FreePhotos({ lib, back = "All photos", onBack, onAdded, say }: { lib: MediaLibrary; back?: string; onBack: () => void; onAdded: (item: MediaItem) => void; say: (kind: "ok" | "err", text: string) => void }) {
   const [words, setWords] = useState("");
   const [asked, setAsked] = useState("");
   const [photos, setPhotos] = useState<FreePhoto[]>([]);
