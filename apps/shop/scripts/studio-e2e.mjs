@@ -5049,6 +5049,12 @@ await check("checkout with something wrong shows in the designer: a card that di
   await inView("Enter your postal or ZIP code.");
   await find("Missing shipping details message");
   await inView("Some details need fixing");
+  // An everyday word turns it back to the form, though its list also holds a message or two.
+  await find("Low-stock line in order summary");
+  await page.waitForTimeout(1500);
+  if (await sees.count() && await sees.inputValue()) throw new Error(`An order summary word turned checkout to ${await sees.inputValue()}`);
+  if (await frame.getByText("Some details need fixing").count()) throw new Error("An order summary word left the message up");
+  if (await frame.getByText(/member/i).filter({ visible: true }).count()) throw new Error("An order summary word shows a membership message");
   await find("Empty cart heading");
   await inView("Nothing Here");
   // A refused code shows even in a shop that keeps its discount box off: a shared link can still bring one.

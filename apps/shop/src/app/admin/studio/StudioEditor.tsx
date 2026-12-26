@@ -2688,8 +2688,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (words.length) openPaid(asked ? afterPayingAs(asked) : words.every(afterPayingAs) ? afterPayingAs(words[0]) : undefined);
       else {
         // Words said when something is wrong turn the form to it; any other list turns back to the form as usual.
-        const wrong = group.fields.map(f => f.key).filter(key => troubleOf(key) && topicOfWord(group, key) === wordsShown);
-        if (wrong.length) openTrouble(troubleOf(fieldFocus && wrong.includes(fieldFocus.key) ? fieldFocus.key : wrong[0])!);
+        // A list with only one or two of them (the order summary, gift cards) stays on the form unless one is asked for.
+        const listed = group.fields.map(f => f.key).filter(key => topicOfWord(group, key) === wordsShown);
+        const asked = listed.find(key => key === fieldFocus?.key), wrong = listed.filter(troubleOf);
+        const as = asked ? troubleOf(asked) : wrong.length > listed.length / 2 ? troubleOf(wrong[0]) : undefined;
+        if (as) openTrouble(as);
         else if (template.id === "cartPage" && !selectedElement) { setAfter(null); setTrouble(null); }
       }
     } else if (styleFocus) turnCheckout(styleFocus.id.replace(/^regions?[.:-]/, ""));
