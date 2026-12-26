@@ -175,7 +175,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   text: { first: [], more: /^$/ }, collapsible: { first: [], more: /^$/ }, badge: { first: [], more: /^$/ },
   lookInside: { first: [], more: /^$/ }, customField: { first: [], more: /^$/ }, divider: { first: [], more: /^$/ },
   ProductRelatedSection: { first: ["relatedHeadingStyle", "relatedByArtist"], more: /^$/, region: "relatedBooks" },
-  ProductReviewsSection: { first: [], more: /^$/, region: "productReviews" },
+  ProductReviewsSection: { first: [], more: /^reviews/, region: "productReviews", target: "style:reviewsLayout|copy:Reviews" },
   ProductRecentSection: { first: ["recentlyViewedCount"], more: /^$/, region: "recentRow" },
   shopMain: { first: [], more: /^(productColumnsMobile|catalogGridGap)$/, words: /^$/ },
   shopTitle: { first: ["catalogHeading", "catalogIntro", "showCatalogCount"], more: /^(catalogHeading(?!$)|showCollectionBreadcrumbs$)/, words: /^(catalogCount|breadcrumb(Home|Separator))/, target: "copy:Catalog & empty states|copy:Collection & wishlist pages" },

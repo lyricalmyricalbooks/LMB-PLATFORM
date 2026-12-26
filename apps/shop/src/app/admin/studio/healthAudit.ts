@@ -4,6 +4,8 @@
 // names the part of the page it belongs to (the same keys the preview bridge uses), so Studio can show it and open its
 // settings. Pure DOM reading: nothing in the preview is changed.
 
+import { categoryNames, shopCollections, slugOfName } from "../../features/site/categoryMembership.mjs";
+
 export type HealthCategory = "contrast" | "images" | "links" | "tap" | "headings" | "performance" | "fonts" | "seo";
 export type HealthSeverity = "issue" | "tip";
 /** The editable part a finding belongs to: a section ("s:<id>") or a built-in part (as the preview bridge keys it). */
@@ -35,6 +37,12 @@ export const CATEGORY_LABELS: Record<HealthCategory, string> = {
   contrast: "Easy to read", images: "Pictures", links: "Links", tap: "Easy to tap", headings: "Headings",
   performance: "Speed", fonts: "Fonts", seo: "Search & sharing",
 };
+
+/** Every /collections/ address the shop opens: every product, its categories (under old names too) and the owner's collections. */
+export function collectionSlugs(categories: any[], collections: unknown): Set<string> {
+  return new Set(["all", "publications", ...categories.flatMap(c => categoryNames(c)).map(slugOfName),
+    ...shopCollections(collections).filter(c => !c.hidden).map(c => c.slug)]);
+}
 
 const SECTION = "[data-fm-section],[data-section-id]";
 const NODE = `${SECTION},[data-studio-target],[data-store-region]`;
@@ -314,14 +322,14 @@ export function auditDocument(doc: Document, win: Window = doc.defaultView as Wi
   if (!h1s.length) add("h1", { category: "headings", severity: "tip", owner: null, title: "The page has no main heading",
     detail: "Search engines and screen readers use one main heading (H1) to know what a page is about. A Hero section's title is one: add a Hero section near the top." });
   else if (h1s.length > 1) add("h1", { category: "headings", severity: "tip", owner: ownerOf(h1s[1]), element: h1s[1], title: `${h1s.length} main headings on one page`,
-    detail: "One main heading (H1) is clearest. Make the others smaller headings in their section's Style." });
+    detail: "One main heading (H1) is clearest. Make the others smaller, in their part's settings." });
   let previous = 0;
   for (const h of headings) {
     const level = Number(h.tagName.slice(1));
     if (previous && level > previous + 1) {
       add("skip", { category: "headings", severity: "tip", owner: ownerOf(h), element: h, groupKey: `${previous}-${level}`,
-        title: `Heading levels jump from H${previous} to H${level}`,
-        detail: `“${clip(textOf(h), 40)}” skips a level, which makes the page outline harder to follow with a screen reader.` });
+        title: "A heading skips a size",
+        detail: `“${clip(textOf(h), 40)}” is a much smaller heading than the one before it. People who listen to the page can lose their place: give it the next size down (heading ${previous + 1}).` });
     }
     previous = level;
   }
@@ -333,7 +341,7 @@ export function auditDocument(doc: Document, win: Window = doc.defaultView as Wi
     (fonts as any).forEach((face: FontFace) => {
       const family = String(face.family || "").replace(/["']/g, "");
       if (face.status === "error") add("fontfail", { category: "fonts", severity: "issue", owner: null, groupKey: family, title: `The font “${family}” didn't load`,
-        detail: "Text falls back to another font. Choose it again in Style › Typography." });
+        detail: "Text falls back to another font. Choose it again in Look." });
       if (face.status === "loaded") families.add(family);
     });
     if (families.size > 4) add("fontcount", { category: "fonts", severity: "tip", owner: null, title: `${families.size} fonts on one page`,

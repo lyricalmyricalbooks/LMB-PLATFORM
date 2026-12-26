@@ -12,7 +12,7 @@ export const GO_KEYS = [
   { key: "p", tab: "pages", label: "Pages" },
   { key: "n", tab: "menus", label: "Menus" },
   { key: "x", tab: "text", label: "Text & labels" },
-  { key: "m", tab: "media", label: "Media" },
+  { key: "m", tab: "media", label: "Photos" },
 ] as const;
 export type GoTab = typeof GO_KEYS[number]["tab"];
 export type GoAction = `go:${GoTab}`;

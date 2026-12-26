@@ -95,7 +95,7 @@
   .studio-shop-map > summary > svg { color: var(--rp-text-subtle); }
   .studio-shop-map[open] > summary > svg { rotate: 180deg; }
   .studio-shop-map > .studio-shop-map-grid { margin: 0; padding: 2px 12px 12px; }
-  .studio-category-cards { gap: 0; overflow: hidden; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface); }
+  .studio-category-cards { gap: 0; }
   .studio-category-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; }
   .studio-category-item + .studio-category-item { border-top: 1px solid var(--rp-divider); }
   .studio-category-card:only-child { grid-column: 1 / -1; }

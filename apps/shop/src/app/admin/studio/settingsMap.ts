@@ -34,7 +34,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
   { id: "top", band: "Parts of your shop, top to bottom", title: "Top of every page",
     blurb: "What shoppers see first: the announcement bar, logo and menu. Tip: click one in the preview to edit it there.",
     groups: ["header", "logo", "navlinks"] },
-  { id: "shop", title: "Shop & book pages", blurb: "The grid of books, each book card, and each book's own page.",
+  { id: "shop", title: "Shop and product pages", blurb: "The grid of books, each book card, and each book's own page.",
     groups: ["products", "catalog", "catalogLayout", "labels", "productPage", "productCard"] },
   { id: "buy", title: "Bag, checkout & accounts", blurb: "Everything after a shopper presses Add to bag.",
     groups: ["cartDrawer", "checkout", "accounts"] },
@@ -60,7 +60,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
 export type ShopMapBlock = { heading: string; label: string; note: string; shape: "bar" | "body" | "foot" | "float" | "look" };
 export const SHOP_MAP: ShopMapBlock[] = [
   { heading: "top", label: "Top of every page", note: "Announcement bar · logo · menu", shape: "bar" },
-  { heading: "shop", label: "Shop & book pages", note: "Book grid · book page", shape: "body" },
+  { heading: "shop", label: "Shop and product pages", note: "Book grid · book page", shape: "body" },
   { heading: "buy", label: "Bag & checkout", note: "Bag · checkout · accounts", shape: "body" },
   { heading: "pages", label: "Custom pages", note: "About · Journal · features", shape: "body" },
   { heading: "bottom", label: "Bottom of every page", note: "Footer links · social", shape: "foot" },
@@ -176,7 +176,7 @@ export function changedCounts(groups: StyleGroup[], design: any, defaults: any):
 
 export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = [
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
-  { id: "shop", title: "Shop & book pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Search & filters", "Product page", "Reviews"] },
+  { id: "shop", title: "Shop and product pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Search & filters", "Product page", "Reviews"] },
   { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Bookings page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Customer account"] },
   { id: "special", title: "Special pages & messages", groups: ["Link page", "Blog page", "Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
