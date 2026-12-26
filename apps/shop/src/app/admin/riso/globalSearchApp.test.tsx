@@ -68,6 +68,13 @@ describe("the search box before anything is typed", () => {
     expect(ran).toEqual(["repeats"]);
     expect(everything()).toBeNull();
   });
+  it("leaves Enter to the button it is pressed on", async () => {
+    await mount({ browse });
+    act(() => box().focus());
+    const press = (el: Element) => { const e = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }); act(() => { el.dispatchEvent(e); }); return e.defaultPrevented; };
+    expect(press(everything()!.querySelector("button")!)).toBe(false);
+    expect(press(box())).toBe(true);
+  });
   it("closes with Escape and opens again on a click", async () => {
     await mount({ browse });
     act(() => box().focus());

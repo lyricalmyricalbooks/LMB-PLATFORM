@@ -1129,9 +1129,9 @@ export function Dashboard() {
     ...(accountHref ? [{ id: "account", label: "Switch shop or manage your account", where: "Account", keywords: ["account", "switch shop", "your shops", "stores", "profile"], run: () => { window.location.href = accountHref; } }] : []),
   ];
 
-  // The same places by menu item, for the search box before anything is typed.
+  // The same places by menu item, for the search box before anything is typed. Home shows only where it holds more (Analytics).
   const browse: BrowseGroup[] = [
-    ...sidebarItems(nav, menuWithout(ADMIN_MENU, hiddenPages)).filter((n) => n.id !== "overview").map((n) => ({
+    ...sidebarItems(nav, menuWithout(ADMIN_MENU, hiddenPages)).filter((n) => n.id !== "overview" || (n.children?.length ?? 0) > 1).map((n) => ({
       id: n.id, label: w(n.label), icon: productsIcon(n.icon, w(n.label)), tone: pageLook(n.id).tone,
       pages: (itemSections(ADMIN_MENU, n.id, n.children || [n])?.flatMap((g) => g.pages) ?? n.children ?? [n]).map((c) => ({ id: c.id, label: w(c.label), run: () => openFromHelper(c.id) })),
     })),

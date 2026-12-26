@@ -152,7 +152,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
         if (e.key === "Escape") { const wasPhone = phoneOpen; close(); if (wasPhone) requestAnimationFrame(() => toggleRef.current?.focus()); }
         else if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
         else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
-        else if (e.key === "Enter") { e.preventDefault(); if (showList) choose(results[active]); }
+        // Only from the box itself: Enter on a button here presses that button.
+        else if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); if (showList) choose(results[active]); }
       }}>
       <IconButton ref={toggleRef} label={w("Search books, orders, customers and admin pages")} className="rp-search-toggle"
         aria-expanded={phoneOpen} onClick={openOnPhone}>
