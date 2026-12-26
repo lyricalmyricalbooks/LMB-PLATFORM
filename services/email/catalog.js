@@ -111,6 +111,8 @@ const ROWS = [
   ["chitchats-waiting", "Chit Chats orders waiting", "notices", "Chit Chats orders wait too long or hit a problem", "owner", { late: ["#1042"], days: 3, link: L }],
 
   ["support-received", "Support: we have your question", "tips", "Someone writes to support", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?" }],
+  ["report-received", "Report: we have it", "tips", "Someone reports a shop", "person", {}],
+  ["report-decided", "Report: what we decided", "tips", "You close a report in the Inbox", "person", { words: "We asked the shop, and it has taken the picture down." }],
   ["support-reply", "Support: our answer", "tips", "You answer from the Inbox", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "Go to Settings, then Shipping, and add a zone." }],
   ["support-note", "Support: a note from us", "tips", "You write to a shop's owner from the control room", "owner", { subject: "Your web address", body: "Your web address ran out on Monday. Renew it where you bought it and it comes back by itself." }],
   ["story-ask", "Can we show your shop?", "tips", "You ask a shop from Marketing, Shop stories", "owner", { pressName: "Moth Press", orders: 100, link: L }],

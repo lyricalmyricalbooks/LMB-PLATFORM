@@ -35,7 +35,7 @@ export const LOOKS = Object.freeze({
   "payments-moved": ["sky", "card"], "payments-switched": ["mint", "card"], "payout-schedule-changed": ["sky", "clock"],
   "chitchats-waiting": ["apricot", "parcel"],
 
-  "support-received": ["lilac", "chat"], "support-reply": ["lilac", "chat"], "support-note": ["lilac", "chat"],
+  "support-received": ["lilac", "chat"], "report-received": ["sky", "shield"], "report-decided": ["sky", "shield"], "support-reply": ["lilac", "chat"], "support-note": ["lilac", "chat"],
   "quiet-shop": ["lilac", "chat"], "first-sale-tips": ["mint", "gift"], "trial-tip": ["sky", "check"], "shop-checkup": ["mint", "check"],
 
   "support-new": ["lilac", "chat"], "recovery-new": ["apricot", "shield"], "health-alert": ["apricot", "alert"],

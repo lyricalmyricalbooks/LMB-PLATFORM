@@ -327,6 +327,22 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "report-received". */
+  "report-received": (_data, { settings }) => layout({
+    subject: "Nous avons reçu votre signalement",
+    greeting: "Bonjour,",
+    paragraphs: ["Merci de nous avoir prévenus. Une personne examine chaque signalement. Il se peut que nous devions d'abord en parler à la boutique.", "Nous vous écrirons ici quand nous aurons décidé quoi faire."],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "report-decided". */
+  "report-decided": ({ words }, { settings }) => layout({
+    subject: "Notre décision au sujet de votre signalement",
+    greeting: "Bonjour,",
+    paragraphs: [words, "Merci d'aider à garder les boutiques honnêtes."],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "support-note". */
   "support-note": ({ subject, body }, { settings }) => layout({
     subject,

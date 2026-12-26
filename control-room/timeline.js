@@ -58,6 +58,9 @@ function controlAction(what, d = {}) {
     case "tags-set": return { kind: "other", words: `Set the tags to ${(d.tags ?? []).join(", ") || "none"}${why(d.reason)}` };
     case "today-snoozed": return { kind: "other", words: `Snoozed a line on Today for ${d.days ?? "?"} days` };
     case "today-woken": return { kind: "other", words: "Put a line back on Today" };
+    case "report-asked": return { kind: "support", words: "Asked about a report" };
+    case "report-closed": return { kind: "support", words: "Closed a report about it" };
+    case "report-opened": return { kind: "support", words: "Opened a report about it again" };
     case "trial-longer": return { kind: "billing", words: `Free trial made ${d.days ?? "some"} days longer` };
     case "free-month-given": return { kind: "billing", words: d.kind === "gift" ? `Given ${d.months === 1 || !d.months ? "a free month" : `${d.months} free months`}` : `Earned a free month${d.name ? `, ${d.name}` : ""}` };
     case "money-back": return { kind: "billing", words: `${d.currency === "USD" ? "US$" : "CA$"}${((d.cents ?? 0) / 100).toFixed(2)} sent back on a bill` };

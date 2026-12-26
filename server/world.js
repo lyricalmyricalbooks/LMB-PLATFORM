@@ -150,6 +150,8 @@ import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
 import { createGettingStarted, gettingStartedRoutes } from "../control-room/gettingStarted.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { createDisputes, disputeRoutes } from "../control-room/disputes.js";
+import { createReports, reportPublicRoutes, reportRoutes } from "../control-room/reports.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
@@ -207,7 +209,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestoreMarketing, firestoreShopReports, firestoreBankDisputes, firestorePressMessages,
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -363,7 +365,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const deliveryStats = firestoreDeliveryStats(platform);
   // Each card payment as one line, for the control room's Live page (control-room/live.js).
   const liveSales = firestoreLiveSales(platform);
-  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, now: nowMs });
+  const disputeStore = firestoreBankDisputes(platform);
+  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, bankDisputes: disputeStore, now: nowMs });
 
   // Sign-up and the shop maker. Making the shop itself waits for the Google organization (15.5): a queued shop stays
   // queued, and the shop-maker job answers that it isn't switched on.
@@ -446,6 +449,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     parcels: () => chitChatsDesk.shops(),
     toReach: () => marketing.due(),
     ownDates: () => ahead.due(),
+    reports: () => reports.waiting(),
+    bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
     // A shared-system shop's profile is served from its record, so nothing is deployed; a shop with a project of its own
     // deploys its pages again. The shop record shows the fee the payment service charges.
@@ -554,12 +559,15 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Presses still in setup mode or opening (the Setting up page): read only.
   const setupDesk = createSetupDesk({ admins, presses: firestoreFrontDoorStores(platform).presses, registry, shopData, now });
   const signInSafety = createSignInSafety({ admins, registry, memberships: accountStores.memberships, shopAccess, now });
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, now });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, reports: { forget: () => reports.forget() }, now });
   const siteVisits = firestoreSiteVisits(platform);
   const signupFunnel = createSignupFunnel({ admins, registry, shopData, now });
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: firestoreFrontDoorStores(platform).presses, waitlist, live, settings, now });
   const marketing = createMarketing({ admins, ...firestoreMarketing(platform), growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now });
-  const ahead = createAhead({ admins, registry, state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
+  const reportStore = firestoreShopReports(platform);
+  const reports = createReports({ admins, registry, store: reportStore, email, activity, now });
+  const disputes = createDisputes({ admins, registry, store: disputeStore, now });
+  const ahead = createAhead({ admins, registry, disputes: () => disputes.toAnswer(), state: platformState, letters: () => letterRows.list(), people: () => marketing.people(), now });
   const broughtOver = createBroughtOver({ admins, registry, shopData, now });
   const dataExportStore = firestoreDataExports(platform);
   const tookData = createTookData({ admins, registry, shopData, exports: dataExportStore, now });
@@ -744,6 +752,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
     ...aheadRoutes(ahead),
+    ...disputeRoutes(disputes),
+    ...reportRoutes(reports),
     ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
@@ -788,7 +798,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     log,

@@ -708,3 +708,8 @@ What still meant leaving the control room, one round at a time. Why: `docs/decis
   on a paid bill (fold out the bill), keeping a cancelled plan. The money work is `services/billing/shopFavours.js`.
 - **Today › Coming up** (`ahead.js`, `ui/aheadPage.js`, `run.css`): the next three months from what is already kept, plus
   your own dates. A new kind of thing with a day gets a line in `comingUp` and one in the page's `KINDS`.
+- **Inbox › Reports** (`reports.js`, `ui/reportsPage.js`): what people say is wrong with a shop, from the public page
+  `/report/` (`site/pages/report.js`, `waitlist/report.js`; the kinds are in `waitlist/reportKinds.js`). Ask the owner, then
+  decide: both hear about it. Unlooked-at ones come to Today.
+- **Money › Disputes** (`disputes.js`, `ui/disputesPage.js`): payments shoppers' banks took back, in every shop. One with
+  three days or less left comes to Today, and each deadline is on Coming up.

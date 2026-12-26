@@ -317,6 +317,22 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
+  /** To whoever reported a shop from the public form (control-room/reports.js). Their own words are not sent back: the form is open to anyone. */
+  "report-received": (_data, { settings }) => layout({
+    subject: "We have your report",
+    greeting: "Hello,",
+    paragraphs: ["Thank you for telling us. A person looks at every report. We may need to ask the shop about it first.", "We'll write to you here when we've decided what to do."],
+    footer: signOff(settings),
+  }),
+
+  /** To whoever reported a shop, once it is decided. The words are written by the platform's own team. */
+  "report-decided": ({ words }, { settings }) => layout({
+    subject: "What we decided about your report",
+    greeting: "Hello,",
+    paragraphs: [words, "Thank you for helping keep shops honest."],
+    footer: signOff(settings),
+  }),
+
   /** To a shop's owner: the team writes first (the control room's Fix it panel and Write to the owner). */
   "support-note": ({ subject, body }, { settings }) => layout({
     subject,
