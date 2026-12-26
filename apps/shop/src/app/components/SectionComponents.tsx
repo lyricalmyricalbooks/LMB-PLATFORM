@@ -282,7 +282,7 @@ function linkS(s: any): Record<string, any> {
   const r = btnS(s), box = s.btnBg || s.btnStyle === "outline" || s.btnStyle === "solid";
   if (!box) return r;
   if (!r.backgroundColor) r.backgroundColor = "var(--btn-bg, var(--accent))";
-  return { color: "var(--btn-text, var(--on-accent))", padding: "0 22px", textDecoration: "none", ...r };
+  return { color: "var(--btn-text, var(--on-accent))", border: "none", padding: "0 22px", minHeight: 48, display: "inline-flex", alignItems: "center", textDecoration: "none", ...r };
 }
 
 // ──────────────────────────────
