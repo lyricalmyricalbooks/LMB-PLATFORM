@@ -13,6 +13,8 @@
 type Entry = {
   /** The admin pages that go (nav ids, `settings/<page>`, `stockroom/<page>`). */
   pages?: string[];
+  /** Tabs inside an admin page that go; the page itself stays, simpler. */
+  tabs?: string[];
   /** Style controls the website reads, held at one value. */
   look?: Record<string, unknown>;
   /** Parts of the shopper pages that go (storefrontRegions.ts). */
@@ -59,6 +61,8 @@ export const FEATURE_SWITCHES = {
   languages: { pages: ["languages"], settings: (s) => ({ ...s, extras: { ...s.extras, languages: false } }) },
   // Two tabs inside Analytics rather than a page: they go with the extra's own switch (extraFeatures.ts `extraChoice`).
   reports: { settings: (s) => ({ ...s, extras: { ...s.extras, reports: false } }) },
+  // Dashboard.tsx passes `simple`: these tabs go, and Overview drops its reasons and next steps.
+  insights: { tabs: ["an-sales", "an-customers"] },
   bringback: { pages: ["bringBack"] },
   welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
   linkpage: { pages: ["linkPage"], settings: (s) => ({ ...s, linkPage: { ...s.linkPage, on: false } }) },

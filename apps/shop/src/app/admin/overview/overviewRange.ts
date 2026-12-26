@@ -38,7 +38,7 @@ export function yearEarlier(key: string): string {
   return `${y - 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
-const dayLabel = (key: string, withYear = true) =>
+export const dayLabel = (key: string, withYear = true) =>
   new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
 const monthLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" });
 
