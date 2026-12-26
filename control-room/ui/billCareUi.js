@@ -1,6 +1,7 @@
 // A shop's Money tab › Look after its bill (control-room/billCare.js): a longer free trial, free months, keeping a plan its
 // owner cancelled, and money back on a paid bill. Each opens a small form that says what will happen, and the button says
 // what it does. Pure DOM through the `el` the page passes in.
+import { ownerOf } from "../todo.js";
 import { picks, rows } from "./rows.js";
 import { centsOf } from "./marketingPage.js";
 
@@ -35,9 +36,9 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     const until = () => day(new Date(Math.max(Date.parse(trialEnd), Date.now()) + days * 86_400_000).toISOString());
     form({
       title: "Make its free trial longer", label: () => `Give ${plural(days, "more day")}`,
-      lead: () => `${name}’s trial would end on ${until()} instead of ${day(trialEnd)}. Nothing is charged before then, and its owner gets a short email.`,
+      lead: () => `${ownerOf(name)} trial would end on ${until()} instead of ${day(trialEnd)}. Nothing is charged before then, and its owner gets a short email.`,
       fields: (show) => [choose([[7, "1 week"], [14, "2 weeks"], [30, "1 month"], [60, "2 months"]].filter(([n]) => n + daysLeft <= 90), days, (n) => { days = n; show(); }, "How much longer")],
-      send: async () => { const done = await api("POST", "/control/bill-care/trial", { shopId, days }); return `${name}’s free trial now ends on ${day(done.trialEnd)}. Its owner has an email.`; },
+      send: async () => { const done = await api("POST", "/control/bill-care/trial", { shopId, days }); return `${ownerOf(name)} free trial now ends on ${day(done.trialEnd)}. Its owner has an email.`; },
     });
   }
 
@@ -80,7 +81,7 @@ export function createBillCareUi({ el, api, money, day, openDrawer, closeDrawer,
     if (!now.plan) return null;
     const list = [
       now.canKeep ? { mark: "heart", tint: "apricot", title: `Its owner cancelled${now.leavesOn ? `, it closes ${day(now.leavesOn)}` : ""}`, sub: "If they changed their mind, you can keep it going for them.", action: act("Keep it", async (b) => {
-        if (!(await askYes(`Keep ${name}’s plan going? It’s billed as before, and its owner gets an email that says so.`, { yes: "Keep it" }))) return;
+        if (!(await askYes(`Keep ${ownerOf(name)} plan going? It’s billed as before, and its owner gets an email that says so.`, { yes: "Keep it" }))) return;
         b.disabled = true;
         try { await api("POST", "/control/bill-care/keep", { shopId }); say(`${name} stays open.`); again(); } catch (failure) { say(failure.message); b.disabled = false; }
       }) } : null,

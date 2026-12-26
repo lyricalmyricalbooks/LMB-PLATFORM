@@ -11,6 +11,7 @@
 //   POST /api/control/ahead/remove        { id }
 import { randomBytes } from "node:crypto";
 import { ControlError, adminOf } from "./controlRoom.js";
+import { clockWords, ownerOf } from "./todo.js";
 
 const DAY = 86_400_000;
 export const AHEAD_DAYS = 92;
@@ -49,15 +50,15 @@ export function comingUp({ rows = [], letters = [], people = [], disputes = [], 
     if (row.reminder?.on) add("reminder", row.shopId, day(row.reminder.on), { ...shop, title: `Come back to ${name}`, words: row.reminder.words || "You asked to be reminded." });
     if (closed) continue;
     if (b.cancelAtPeriodEnd) add("leaving", row.shopId, moment(b.endsAt ?? b.currentPeriodEnd ?? b.trialEnd), { ...shop, title: `${name} closes`, words: "Its owner cancelled. Everything is kept for a while after." });
-    else if (b.status === "trialing") add("trial", row.shopId, moment(b.trialEnd), { ...shop, title: `${name}’s free trial ends`, words: b.hasCard ? "It has a card, so its first bill goes out that day." : "No card yet. Without one it pauses that day.", card: b.hasCard === true });
-    else if (["active", "past_due"].includes(b.status)) add("bill", row.shopId, moment(b.currentPeriodEnd), { ...shop, title: `${name}’s bill`, words: b.hasCard === false ? "No card on file." : "Goes out by itself." });
+    else if (b.status === "trialing") add("trial", row.shopId, moment(b.trialEnd), { ...shop, title: `${ownerOf(name)} free trial ends`, words: b.hasCard ? "It has a card, so its first bill goes out that day." : "No card yet. Without one it pauses that day.", card: b.hasCard === true });
+    else if (["active", "past_due"].includes(b.status)) add("bill", row.shopId, moment(b.currentPeriodEnd), { ...shop, title: `${ownerOf(name)} bill`, words: b.hasCard === false ? "No card on file." : "Goes out by itself." });
     if (b.seasonPause?.resumeAt) add("back", row.shopId, moment(b.seasonPause.resumeAt), { ...shop, title: `${name} opens again`, words: "Its break is over that day." });
-    for (const d of row.domains ?? []) if (d?.name && !d.free && !d.former && d.expiresAt) add("address", `${row.shopId}/${d.name}`, moment(d.expiresAt), { ...shop, title: `${d.name} runs out`, words: `${name}’s web address. It renews where they bought it.` });
+    for (const d of row.domains ?? []) if (d?.name && !d.free && !d.former && d.expiresAt) add("address", `${row.shopId}/${d.name}`, moment(d.expiresAt), { ...shop, title: `${d.name} runs out`, words: `${ownerOf(name)} web address. It renews where they bought it.` });
   }
-  for (const letter of letters) if (letter.state === "waiting" && letter.when?.day) add("letter", letter.id, day(letter.when.day), { title: `“${letter.subject || "Your email"}” goes out`, words: `At ${letter.when.time ?? "9:00"}, each shop’s own time.`, go: `messages/${letter.id}` });
-  for (const c of renewals) add("renewal", c.id, day(c.on), { title: `${c.what} renews`, words: `${new Intl.NumberFormat("en-CA", { style: "currency", currency: c.currency }).format(c.cents / 100)}, once a year.`, go: "books" });
+  for (const letter of letters) if (letter.state === "waiting" && letter.when?.day) add("letter", letter.id, day(letter.when.day), { title: `“${letter.subject || "Your email"}” goes out`, words: `At ${clockWords(letter.when.time ?? "9:00")}, each shop’s own time.`, go: `messages/${letter.id}` });
+  for (const c of renewals) add("renewal", c.id, day(c.on), { title: `${c.what} renews`, words: `${new Intl.NumberFormat("en", { style: "currency", currency: c.currency }).format(c.cents / 100).replace(/^\$/, "US$")}, once a year.`, go: "books" });
   for (const p of planned) add("work", p.startsAt, moment(p.startsAt), { title: "Planned work", words: p.words, go: "runbook" });
-  for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} answers a bank by today`, words: "A shopper asked their bank for the money back.", go: "disputes" });
+  for (const d of disputes) add("bank", d.id, moment(d.dueAt), { title: `${d.name} has to answer a bank`, words: "A shopper asked their bank for the money back.", go: "disputes" });
   for (const p of people) if (p.remindOn) add("reach", p.id, day(p.remindOn), { title: `Write to ${p.name}`, words: p.note || "From People to reach.", go: "reach" });
   for (const d of dates) add("own", d.id, day(d.on), { title: d.title, words: d.note || (d.every ? { month: "Every month", quarter: "Every three months", year: "Every year" }[d.every] : ""), own: d.id });
   const key = (item) => item.on ?? item.at;

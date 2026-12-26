@@ -5,7 +5,7 @@ import { aboutPlace, reaches } from "../letterWords.js";
 import { buildWriter } from "./letterWriter.js";
 import { board, rows } from "./rows.js";
 
-const day = (time) => new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const day = (time) => new Date(time).toLocaleDateString("en", { day: "numeric", month: "long" });
 
 /** News on Home from before letters, and the week's cards, as lines of "Sent". */
 export function olderNews({ el, messages, to, onTakeDown }) {

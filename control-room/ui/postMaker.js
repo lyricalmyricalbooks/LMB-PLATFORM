@@ -1,6 +1,7 @@
 // Marketing › Posts and ads: one line, one picture and one colour become three pictures, a story, a post and a wide one for
 // Facebook, LinkedIn and Google. Drawn on the page itself, so nothing is uploaded and nothing costs anything. The person
 // saves them and posts or places them themselves.
+import { ownerOf } from "../todo.js";
 import { ARTWORK, TINTS, artSrc } from "../artwork.js";
 import { pictureOf } from "../shopPicture.js";
 import { FALLBACK, FOR, linkName, pricePostOf, pricePosts, priceText } from "../marketingWords.js";
@@ -206,7 +207,7 @@ export function buildPostMaker({ el, view, start, say, onLink = null }) {
   const audienceOf = (c) => FOR.find((one) => one.id === c?.audience) ?? FALLBACK;
   // The large pictures of the websites (waitlist/pictures) stay sharp on a story; a style of its own has only the small one.
   const sites = view.starters.map((s) => ({ id: s.id, name: s.name, src: `/waitlist/pictures/website-${s.id}.webp`, thumb: pictureOf({ starter: s.id, style: s.styles[0]?.id })?.src }));
-  const mine = story ? [{ id: "story", name: `${story.name}’s website`, src: story.picture ?? pictureOf(story.website)?.src, thumb: story.picture ?? pictureOf(story.website)?.src }].filter((s) => s.src) : [];
+  const mine = story ? [{ id: "story", name: `${ownerOf(story.name)} website`, src: story.picture ?? pictureOf(story.website)?.src, thumb: story.picture ?? pictureOf(story.website)?.src }].filter((s) => s.src) : [];
   const now = { say: story ? `“${story.words}”` : audienceOf(first).ad, typed: false, tint: story ? "mint" : "apricot", campaign: first?.id ?? "", picture: null, art: false, price: null };
   const prices = pricePosts(view.growth.feeCents, view.growth.currency);
   now.price = story ? null : prices.find((p) => p.id === (pricePostOf(first && start ? first : { id: start }))) ?? null;

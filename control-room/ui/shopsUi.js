@@ -9,10 +9,13 @@ const DAY = 86_400_000;
 const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString("en-CA")} ${n === 1 ? one : many}`;
 const dayOf = (at) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
 
+/** Whole calendar days since then. */
+export const daysSince = (at, now = new Date()) => Math.max(0, dayOf(now) - dayOf(at));
+
 /** "today", "yesterday", "9 days ago" in whole calendar days. */
 export function agoWords(at, now = new Date()) {
   if (!at || Number.isNaN(Date.parse(at))) return "";
-  const days = Math.max(0, dayOf(now) - dayOf(at));
+  const days = daysSince(at, now);
   return days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }
 

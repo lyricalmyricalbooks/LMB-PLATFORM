@@ -12,7 +12,7 @@ import { shopMatches, orderNumber, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS, placeOf } from "./palette.js";
 import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
 import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
-import { buildTodo, firstShop, greeting, greetingLine } from "./todo.js";
+import { buildTodo, firstShop, greeting, greetingLine, ownerOf } from "./todo.js";
 import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderTodo, renderWaiting } from "./ui/todayUi.js";
 import { sampleRoom } from "./samples/samples.js";
 import { renderTown, townShops } from "./ui/streetUi.js";
@@ -1124,7 +1124,7 @@ function testShopTile(shop, scenarios = []) {
     onReset: async (target) => {
       try {
         await api("POST", "/control/test-shop/reset", { shopId: target.shopId });
-        status.textContent = `${target.pressName}'s sample products are back as they started.`;
+        status.textContent = `${ownerOf(target.pressName)} sample products are back as they started.`;
         await loadTestShop();
       } catch (failure) {
         status.textContent = failure.message;
@@ -1158,7 +1158,7 @@ function testShopAdminButton(shop, variant = "secondary", words = "Open admin") 
       } else {
         window.open(url, "_blank", "noopener");
       }
-      status.textContent = `${shop.pressName}'s admin opened in a new tab, signed in as its owner.`;
+      status.textContent = `${ownerOf(shop.pressName)} admin opened in a new tab, signed in as its owner.`;
     } catch (failure) {
       tab?.close();
       status.textContent = failure.message;
@@ -1203,7 +1203,7 @@ async function loadLaunch() {
   fill($("#launch-sides"), renderLaunchSides({
     el, testShops, extras: steps.extras, google: googleSteps(google), googleMissing: google === null, siteOf, stepBody: body,
     openButtons: (shop) => el("span", { className: "cr-walk-tools" },
-      shop.storefrontUrl ? el("a", { href: shop.storefrontUrl, target: "_blank", rel: "noopener", className: "rp-btn cr-outline cr-row-btn", ariaLabel: `Open ${shop.pressName}’s shop`, textContent: "Shop" }) : null,
+      shop.storefrontUrl ? el("a", { href: shop.storefrontUrl, target: "_blank", rel: "noopener", className: "rp-btn cr-outline cr-row-btn", ariaLabel: `Open ${ownerOf(shop.pressName)} shop`, textContent: "Shop" }) : null,
       rowAdminButton(shop)),
   }));
   showWalk(launch);
@@ -1789,14 +1789,14 @@ function openShop(shop, tab = "") {
 // the press's real shop.
 async function actAsShop(shop, mode, clicked) {
   const what = mode === "edit"
-    ? `Open ${shop.pressName}'s admin for 30 minutes WITH the power to change their shop.`
-    : `Open ${shop.pressName}'s admin for 30 minutes, looking only.`;
-  if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
+    ? `Open ${ownerOf(shop.pressName)} admin for 30 minutes WITH the power to change their shop.`
+    : `Open ${ownerOf(shop.pressName)} admin for 30 minutes, looking only.`;
+  if (mode === "edit" && !(await askYes(`${what} Anything you change is changed in ${ownerOf(shop.pressName)} real shop, and the press sees it in their log.`, { yes: "Open with changes", danger: true }))) return;
   clicked.disabled = true;
   try {
     const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode });
     window.open(url, "_blank", "noopener");
-    status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
+    status.textContent = `Logged. ${ownerOf(shop.pressName)} admin opened in a new tab${mode === "edit" ? ", able to make changes" : ", looking only"}.`;
   } catch (failure) {
     status.textContent = failure.message;
   }
@@ -1897,7 +1897,7 @@ function shopTabs(shop, page) {
   twoStep.addEventListener("click", async () => {
     const email = await askBox(`Turn off two-step sign-in for one person on ${shop.pressName}.`, { field: "The email address they sign in with", type: "email", yes: "Next" });
     if (!email) return;
-    if (!(await askYes(`Turn off two-step sign-in for ${email}? After this, Google alone lets them into ${shop.pressName}'s admin until they set up two-step again.`, { yes: "Turn it off", danger: true }))) return;
+    if (!(await askYes(`Turn off two-step sign-in for ${email}? After this, Google alone lets them into ${ownerOf(shop.pressName)} admin until they set up two-step again.`, { yes: "Turn it off", danger: true }))) return;
     twoStep.disabled = true;
     try {
       const { removed } = await api("POST", "/control/two-step-reset", { shopId: shop.shopId, email });
@@ -1914,8 +1914,8 @@ function shopTabs(shop, page) {
   const closing = button(shop.closed ? "Open this shop again" : "Close this shop", shop.closed ? "secondary" : "danger");
   closing.addEventListener("click", async () => {
     const sure = await askYes(shop.closed
-      ? `Open ${shop.pressName}'s checkout and pages again?`
-      : `Close ${shop.pressName}'s checkout and pages? Shoppers see the shop's pause page until you open it again.`,
+      ? `Open ${ownerOf(shop.pressName)} checkout and pages again?`
+      : `Close ${ownerOf(shop.pressName)} checkout and pages? Shoppers see the shop's pause page until you open it again.`,
     { yes: shop.closed ? "Open the shop" : "Close the shop", danger: !shop.closed });
     if (!sure) return;
     closing.disabled = true;
@@ -3511,12 +3511,12 @@ async function showAccess(shop, slot) {
     const [tone, words] = ACCESS_STATE[latest.status] ?? ["neutral", latest.status];
     const open = latest.status === "approved" ? button("Open their admin", "primary") : null;
     open?.addEventListener("click", async () => {
-      if (!(await askYes(`Anything you change is changed in ${shop.pressName}'s real shop, and the press sees it in their log.`, { yes: "Open their admin", danger: true }))) return;
+      if (!(await askYes(`Anything you change is changed in ${ownerOf(shop.pressName)} real shop, and the press sees it in their log.`, { yes: "Open their admin", danger: true }))) return;
       open.disabled = true;
       try {
         const { url } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode: "edit", requestId: latest.id });
         window.open(url, "_blank", "noopener");
-        status.textContent = `Logged. ${shop.pressName}'s admin opened in a new tab for 30 minutes, able to make changes. Their yes is used.`;
+        status.textContent = `Logged. ${ownerOf(shop.pressName)} admin opened in a new tab for 30 minutes, able to make changes. Their yes is used.`;
       } catch (failure) {
         status.textContent = failure.message;
       }
@@ -3537,8 +3537,8 @@ async function askThePress(shop, clicked, slot) {
   try {
     const { emailed } = await api("POST", "/control/act-as", { shopId: shop.shopId, mode: "edit" });
     status.textContent = emailed
-      ? `Asked. ${shop.pressName}'s owner has an email; "Open their admin" shows here once they say yes.`
-      : `Asked, but the email to ${shop.pressName}'s owner didn't go. They can still answer on their account page.`;
+      ? `Asked. ${ownerOf(shop.pressName)} owner has an email; "Open their admin" shows here once they say yes.`
+      : `Asked, but the email to ${ownerOf(shop.pressName)} owner didn't go. They can still answer on their account page.`;
   } catch (failure) {
     status.textContent = failure.message;
   }
@@ -3823,7 +3823,7 @@ function timelineSection(shop) {
 /** When a shop gets each update: with everyone, a little earlier, or held where it is (fleetRelease.js rings). */
 function updatePick(shop) {
   if (shop.testShop) return null;
-  const sel = el("select", { className: "rp-input cr-row-pick", ariaLabel: `When ${shop.pressName} gets updates` },
+  const sel = el("select", { className: "rp-select cr-row-pick", ariaLabel: `When ${shop.pressName} gets updates` },
     ...[["general", "With everyone else"], ["canary", "Early, before the others"], ["pinned", "Hold it where it is"]].map(([v, label]) =>
       el("option", { value: v, textContent: label, selected: (shop.ring || "general") === v })));
   sel.addEventListener("change", async () => {
@@ -4033,7 +4033,7 @@ async function loadDeliverability() {
         if (!(await askYes(`Turn the newsletter back on for ${s.pressName}? Make sure they cleaned their list first.`, { yes: "Turn it on" }))) return;
         try {
           await api("POST", "/control/newsletter/resume", { shopId: s.shopId });
-          status.textContent = `${s.pressName}’s newsletter is back on.`;
+          status.textContent = `${ownerOf(s.pressName)} newsletter is back on.`;
           await loadDeliverability();
         } catch (failure) { status.textContent = failure.message; }
       },
@@ -4330,11 +4330,11 @@ async function loadUsage(month) {
 function exportButton(shop) {
   const b = button("Email the press its data", "secondary");
   b.addEventListener("click", async () => {
-    if (!(await askYes(`Make a copy of everything in ${shop.pressName}'s shop and stockroom, and email the owner a link that works 7 days?`, { yes: "Email the data" }))) return;
+    if (!(await askYes(`Make a copy of everything in ${ownerOf(shop.pressName)} shop and stockroom, and email the owner a link that works 7 days?`, { yes: "Email the data" }))) return;
     b.disabled = true;
     try {
       const { emailedTo } = await api("POST", "/control/export", { shopId: shop.shopId });
-      status.textContent = `Logged. The link to ${shop.pressName}'s data is emailed to ${emailedTo}.`;
+      status.textContent = `Logged. The link to ${ownerOf(shop.pressName)} data is emailed to ${emailedTo}.`;
     } catch (failure) {
       status.textContent = failure.message;
     }
@@ -4800,7 +4800,7 @@ function waysBetaSection(shop) {
     const showIt = (w) => {
       const flip = button("Show it in the shop", "secondary");
       flip.addEventListener("click", async () => {
-        if ((await askBox(`Switch ${w.label} on in ${name}'s admin? Its page appears in their menu. They can switch it off in Settings › Ways to sell.`, { yes: "Show it" })) === null) return;
+        if ((await askBox(`Switch ${w.label} on in ${ownerOf(name)} admin? Its page appears in their menu. They can switch it off in Settings › Ways to sell.`, { yes: "Show it" })) === null) return;
         flip.disabled = true;
         try {
           await api("POST", "/control/ways/set", { shopId: shop.shopId, way: w.id, on: true });

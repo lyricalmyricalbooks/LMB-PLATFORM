@@ -1,5 +1,6 @@
 // "The website over time" on a shop's page: one picture for each design the shop's website has had, newest first. Picking
 // one shows it large at the top of the page, on a computer and on a phone (sitePictures.js).
+import { ownerOf } from "../todo.js";
 import { shopPicture } from "../shopPicture.js";
 
 /** What changed between one picture and the one before it. */
@@ -33,7 +34,7 @@ export function renderWebsitePast({ el, name, past, onPick }) {
 /** The large picture at the top: the website on a computer, with the phone standing in front of it. */
 export function largePicture({ el, name, found, website, off = false, caption = "" }) {
   const real = found?.home;
-  const box = real ? el("div", { className: `cr-shot cr-shot-head${off ? " cr-shot-off" : ""}` }, el("img", { src: found.home, alt: `${name}’s website` })) : shopPicture({ name, website, off, size: "head", drawn: Boolean(caption) });
+  const box = real ? el("div", { className: `cr-shot cr-shot-head${off ? " cr-shot-off" : ""}` }, el("img", { src: found.home, alt: `${ownerOf(name)} website` })) : shopPicture({ name, website, off, size: "head", drawn: Boolean(caption) });
   return el("div", { className: "cr-shop-look" }, box,
     real && found.phone ? el("div", { className: "cr-shop-phone", ariaHidden: "true" }, el("img", { src: found.phone, alt: "" })) : null,
     caption ? el("p", { className: "cr-shop-then", textContent: caption }) : null);

@@ -10,6 +10,7 @@ import { shopHealth, shopProblems } from "./controlRoom.js";
 import { switchWaiting } from "./providerSwitch.js";
 import { mainAddress, ownAddress } from "../services/domains/names.js";
 import { reminderDue } from "./reminders.js";
+import { ownerOf } from "./todo.js";
 import { CONNECT_STEPS } from "../google/connect.js";
 
 // The Google setup steps in plain words, for a failed one on Today (google/connect.js CONNECT_STEPS).
@@ -133,11 +134,11 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   // A newsletter that stopped part-way (driftWatch.js keeps `newsletterPaused` on the row once a day).
   for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !r.closure)) {
     const n = row.newsletterPaused;
-    needs.push({ kind: "newsletter", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops", subject: n.subject ?? "", why: n.lastError ?? "" });
+    needs.push({ kind: "newsletter", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops", subject: n.subject ?? "", why: n.lastError ?? "" });
   }
   // A website Google can't see (searchWatch.js keeps `searchHidden` on the row each night).
   for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !r.closure)) {
-    needs.push({ kind: "search", shopId: row.shopId, words: `${row.pressName ?? row.shopId}'s website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
+    needs.push({ kind: "search", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
   }
   // Web addresses (services/domains, the daily watch): one that stopped opening its shop, or runs out within two weeks.
   for (const row of shops) {

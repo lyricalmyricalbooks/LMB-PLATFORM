@@ -226,10 +226,10 @@ export function walkSteps(launch) {
   const signUp = launch.signupOpen ? [] : launch.invites ? ["an invite for your test address (Sign-ups)"] : ["sign-up open to anyone"];
   // Since 10 November 2026 sign-up makes the store and stockroom at once, on a trial of both apps (#470).
   return [
-    { id: "front", title: "The front page", href: `${base}/`, try: "What a press sees first. Press Start your free trial.", needs: [] },
+    { id: "front", title: "The front page", href: `${base}/`, try: "What a new shop owner sees first. Press Start your free trial.", needs: [] },
     {
       id: "join", title: "Start a shop", href: `${base}/join/`,
-      try: "Use an address you read with +test added (you+test1@…), so each try is a new press. The code comes by email, then one screen of questions and Start my free trial. The store and stockroom are made while you wait.",
+      try: "Use an address you read with +test added (you+test1@…), so each try is a new shop. The code comes by email, then one screen of questions and Start my free trial. The store and stockroom are made while you wait.",
       needs: [...missing("email"), ...signUp, ...(launch.shopMaking ? [] : ["the platform's Google access, so it can make a store"])],
     },
     {
@@ -243,7 +243,7 @@ export function walkSteps(launch) {
       needs: missing("stripe", "billing-events"),
     },
     { id: "open", title: "Open my shop", href: null, try: "The final check on the store's Home, then Open my shop. Buy something with the test card.", needs: [] },
-    { id: "see", title: "See it here", href: "#setting-up", try: "The press shows in Setting up as Not open yet, then Open to shoppers. Its emails are in its record.", needs: [] },
+    { id: "see", title: "See it here", href: "#setting-up", try: "The shop shows in Setting up as Not open yet, then Open to shoppers. Its emails are in its record.", needs: [] },
   ];
 }
 

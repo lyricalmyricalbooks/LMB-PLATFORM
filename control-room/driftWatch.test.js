@@ -247,7 +247,7 @@ test("a newsletter stopped part-way is kept on the shop's row for Today, and cle
   assert.deepEqual((await w.registry.getShop("wasp")).newsletterPaused, { count: 1, subject: "Spring list", lastError: "Too many emails bounced." });
   assert.equal((await w.registry.getShop("moth")).newsletterPaused, undefined, "nothing written when nothing changed");
   const { needs } = todaySummary({ rows: await w.registry.listShops(), settings, now: new Date(NOW) });
-  assert.equal(needs.find((n) => n.kind === "newsletter").words, `Wasp Press's newsletter "Spring list" stopped part-way: Too many emails bounced.`);
+  assert.equal(needs.find((n) => n.kind === "newsletter").words, `Wasp Press’ newsletter "Spring list" stopped part-way: Too many emails bounced.`);
   await w.shopData.set("wasp", "newsletterIssues/n1", { subject: "Spring list", status: "sent" });
   await w.watch.sweep();
   assert.equal((await w.registry.getShop("wasp")).newsletterPaused, null);

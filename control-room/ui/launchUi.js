@@ -150,7 +150,7 @@ export function renderBreaches({ el, breaches, day: dayOnly, when, nameOf, mark 
           entry.peopleTold ? null : press("I’ve told the people", () => mark(entry, "peopleTold"))),
       ].filter(Boolean),
     };
-  }), { label: "Privacy breaches" })), figureTile({ el }, { title: "Still open", figure: String(open), lead: open ? "Until the Commissioner and the people it touched are told." : "Everyone who had to be told has been.", tint: breaches.some((b) => b.overdue) ? "alert" : open ? "apricot" : "mint", art: "safe" }));
+  }), { label: "Privacy breaches" })), figureTile({ el }, { title: "Still open", figure: String(open), lead: open ? "Until the Commissioner and the people it touched are told." : "Everyone who had to be told has been.", tint: breaches.some((b) => b.overdue) ? "alert" : open ? "apricot" : "mint", art: open ? null : "safe" }));
 }
 
 /** "Kestrel Books, moth-press" as shop ids: names or addresses, any case. `unknown` lists what matched no shop. */

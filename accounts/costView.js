@@ -20,7 +20,7 @@ export function costSummary(costs, french = false) {
     amount: estimate.freeTrial ? "Trial" : amount || "Pending",
     label: monthWords + " · " + currency,
     explanation: estimate.freeTrial ? "The trial covers this month. Regular pricing is shown for reference."
-      : !amount ? "Usage is not available yet. The estimate will appear when measurement is ready."
+      : !amount ? "We haven’t counted this month’s use yet. Your estimate will show here once we have."
       : "Estimated plan and usage before tax. Other charges may apply. See invoices for final amounts.",
   };
 }
@@ -35,7 +35,8 @@ export function monthLabel(month, french) {
 export function costMoney(value, currency, french) {
   if (!Number.isSafeInteger(value?.cents)) return value?.text || (french ? "En attente" : "Pending");
   if (!french && value.text) return value.text;
-  return new Intl.NumberFormat(french ? "fr-CA" : "en-CA", {
+  if (!french) return new Intl.NumberFormat("en", { style: "currency", currency }).format(value.cents / 100).replace("$", currency === "USD" ? "US$" : "$");
+  return new Intl.NumberFormat("fr-CA", {
     style: "currency", currency, currencyDisplay: "code",
   }).format(value.cents / 100);
 }

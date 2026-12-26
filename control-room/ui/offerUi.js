@@ -1,6 +1,7 @@
 // What shops get (control-room/README.md "Redesign four", step 4): the starter websites as pictures with one switch each,
 // then features, apps, emails and search as plain rows. Pure DOM through the `el` the page passes in; the figures come
 // from the desks named in app.js, and every switch calls back there, where a yes or no is asked first.
+import { ownerOf } from "../todo.js";
 import { shopPicture } from "../shopPicture.js";
 import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { adRow } from "./shopRecordUi.js";
@@ -237,9 +238,9 @@ export const appsLine = (waiting, failing) => [waiting ? `${plural(waiting, "app
 export function renderFailing({ el, failing, onAgain }) {
   if (!failing.length) return null;
   return board({ el }, { title: "Alerts that aren’t getting through", tint: "warn" }, rows({ el }, failing.map((row) => {
-    const again = el("button", { type: "button", className: "rp-btn rp-btn-primary cr-row-btn", textContent: "Send again", ariaLabel: `Send ${row.appName ?? row.appId}’s alerts again` });
+    const again = el("button", { type: "button", className: "rp-btn rp-btn-primary cr-row-btn", textContent: "Send again", ariaLabel: `Send ${ownerOf(row.appName ?? row.appId)} alerts again` });
     again.addEventListener("click", async () => { again.disabled = true; try { await onAgain(row); } finally { again.disabled = false; } });
-    return { title: row.appName ?? row.appId, sub: `${plural(row.alerts, "alert")} from ${plural(row.shops, "shop")} gave up this week: the app ${row.lastError ?? "didn’t answer"}.`, action: again };
+    return { title: row.appName ?? row.appId, sub: `${plural(row.alerts, "alert")} from ${plural(row.shops, "shop")} gave up this week: the app ${/^answered \d/.test(row.lastError ?? "") ? "answered with an error" : row.lastError ?? "didn’t answer"}.`, action: again };
   })));
 }
 
