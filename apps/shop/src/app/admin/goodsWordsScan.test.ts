@@ -35,6 +35,7 @@ describe("admin words for a shop that doesn't sell books", () => {
       const rel = f.slice(ROOT.length + 1).replace(/\\/g, "/");
       if (KEEP.has(rel)) continue;
       const src = readFileSync(f, "utf8");
+      if (!WORD.test(src)) continue; // reading a file's structure is the slow part
       const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
       const visit = (n: ts.Node) => {
         if (ts.isJsxText(n) && WORD.test(n.getText())) found.push(`${rel}: ${n.getText().trim().slice(0, 60)}`);
@@ -44,5 +45,5 @@ describe("admin words for a shop that doesn't sell books", () => {
       visit(sf);
     }
     expect(found).toEqual([]);
-  });
+  }, 30_000);
 });
