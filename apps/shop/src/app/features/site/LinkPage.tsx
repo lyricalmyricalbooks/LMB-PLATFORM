@@ -2,8 +2,8 @@
 // (admin/LinkPageEditor.tsx); the rules and the older bookings-only page it replaces are in shared/linkPage.ts, and what
 // each card shows right now in linkPageCards.ts. No website menu or footer: only the shop's name (which opens the shop)
 // and the cards. While it is off, a visitor lands on the shop's front page, never on an error.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, Navigate, useLocation } from "react-router";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useSEO } from "../../lib/seo";
 import { useCurrency } from "../../CurrencyContext";
@@ -52,6 +52,7 @@ function To({ to, className, children, ...rest }: { to: string; className?: stri
 export default function LinkPage() {
   const { settings, books, loading } = useSiteData();
   const { search } = useLocation();
+  const navigate = useNavigate();
   const cameFrom = bookingFrom(search, false);
   const preview = isBookingPreview();
   // undefined while it loads, null when it can't be read.
@@ -117,7 +118,7 @@ export default function LinkPage() {
   const [drawn] = useState(() => (arrivedPrerendered() ? prerenderedHtml() : null));
   const [waited, setWaited] = useState(false);
   useEffect(() => { const t = window.setTimeout(() => setWaited(true), HOLD_MS); return () => window.clearTimeout(t); }, []);
-  if (drawn && !preview && !settled && !waited) return <div style={{ display: "contents" }} onClickCapture={countTap} dangerouslySetInnerHTML={{ __html: drawn }} />;
+  if (drawn && !preview && !settled && !waited) return <div style={{ display: "contents" }} onClickCapture={(e) => { countTap(e); const to = insideTap(e); if (to) { e.preventDefault(); navigate(to); } }} dangerouslySetInnerHTML={{ __html: drawn }} />;
   // Nothing is known about the shop yet: wait, rather than send somebody away from a page that is on.
   if (loading || page === "loading" || (!shown && preview)) return <div data-fm-store className="fm-lp fm-page" aria-busy="true"><StorefrontThemeStyle design={settings?.design} /><style>{LINK_PAGE_CSS}</style></div>;
   if (!shown) return <Navigate to="/" replace />;
@@ -129,6 +130,12 @@ export default function LinkPage() {
 function countTap(e: { target: EventTarget }) {
   const link = (e.target as Element).closest?.("a"), id = link && link.closest("[data-cards]")?.getAttribute("data-cards");
   if (id) countLinkTap(id);
+}
+
+/** A plain tap on one of the drawn copy's links into the shop: opened without a new page load, so the booking that follows still knows its card. */
+function insideTap(e: MouseEvent): string {
+  const to = (e.target as Element).closest?.("a")?.getAttribute("href") || "";
+  return /^\/(?!\/)/.test(to) && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey ? to : "";
 }
 
 function Drawn({ answered, all, page, settings, books, info, dates, next, cameFrom, preview }: { answered: boolean; /** Every card, those whose days are still to come among them. */ all: LinkCard[]; page: Page; settings: any; books: any[]; info: BookingInfo | null; dates: Dates; next: Record<string, Slot>; cameFrom: string; preview: boolean }) {

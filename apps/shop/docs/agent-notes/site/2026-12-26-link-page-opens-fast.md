@@ -8,7 +8,8 @@
 - **When it stops.** `data-links-until` is the last day the copy is right (a card's own days, an event or class shown). The
   front door hands out the live page after that day. A new "true only for a while" card must add its day in `Drawn`'s `ends`.
 - **Taking over.** The page keeps the drawn copy up until all its answers are in (5 seconds at most), so nothing jumps.
-  Taps on the copy count from the moment the app has started; one made before that isn't counted.
+  Taps on the copy count from the moment the app has started and open without a page load; one made before that isn't counted. An
+  email started on the copy is carried over, and the form sends nothing by itself (`method="dialog"`).
 - **Link previews.** Before the first copy, `frontDoorRoutes.js` `linkPageWords` gives the name, line and picture.
 - **Hours.** `bookingInfo` answers `week`, the next seven days with holiday hours and days off counted, so "Open until"
   is never wrong on a holiday. `hoursLines` joins days in a row with the same hours.
