@@ -4961,6 +4961,7 @@ await check("the thank-you page shows in the designer: by its own switch, by Fin
   await find("thank-you page");
   await frame.getByRole("link", { name: "Track your order" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "After paying", pressed: true }).waitFor({ timeout: 5000 });
+  await frame.getByText(/ORDER #[A-Z0-9]{4}-\d{6}-/).waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: "Before paying" }).click();
   await form.waitFor({ timeout: 15000 });
   await find("one more thing");

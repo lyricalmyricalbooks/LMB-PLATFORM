@@ -75,6 +75,13 @@ describe("what a starter's sample shop must let the check reach (part 2)", () =>
     expect(order).toMatchObject({ id: PREVIEW_ORDER_ID, paymentStatus: "paid", total: 9, sample: true });
     expect(order.items).toHaveLength(1);
   });
+
+  it("shows the sample order with a number written like a real one, and never touches a real order's", async () => {
+    const { previewSampleOrder, PREVIEW_ORDER_ID, shownOrderNumber } = await import("../../features/site/previewSampleCart");
+    expect(shownOrderNumber(previewSampleOrder([]), PREVIEW_ORDER_ID)).toMatch(/^[A-Z2-9]{4}-\d{6}-[A-Z2-9]{4}$/);
+    expect(shownOrderNumber({ id: "ABCD-123456-EFGH" }, "ABCD-123456-EFGH")).toBe("ABCD-123456-EFGH");
+    expect(shownOrderNumber(null, PREVIEW_ORDER_ID)).toBe(PREVIEW_ORDER_ID);
+  });
 });
 
 describe("sizes and colours screens (plan step 10)", () => {

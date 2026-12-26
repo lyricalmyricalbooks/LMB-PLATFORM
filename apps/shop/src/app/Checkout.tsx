@@ -94,7 +94,7 @@ import { askId, clearAnswers, rememberAnswers, savedAnswers, type Answers } from
 import { GIFT_MESSAGE_MAX, giftBoxOn, giftFields } from "./features/site/gift";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
-import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder } from "./features/site/previewSampleCart";
+import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
 import { inEditorPreview } from "./lib/trackingGuard";
 import { shopDayKey } from "./lib/shopDay";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
@@ -2029,7 +2029,7 @@ export function Checkout() {
     const view = confirmationView(flow, successOrder);
     const isManual = view.manual;
     const stampState = view.stamp;
-    const orderNumber = flow.orderId;
+    const orderNumber = shownOrderNumber(successOrder, flow.orderId);
     const accountEmail = successOrder?.customer?.email || customer.email;
     return (
       <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
@@ -2039,7 +2039,8 @@ export function Checkout() {
         <m.div {...regionProps("checkoutSuccess")} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35 }}
           className="relative z-10 mx-auto w-full max-w-2xl px-4 sm:px-6 py-12 sm:py-16 space-y-8">
           <header {...regionProps("checkoutSuccessHeader")} className="fm-track-card p-6 sm:p-10">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            {/* On a phone the order number wraps under the status, right above the big heading: keep its tilted box off it. */}
+            <div className="flex flex-wrap items-start justify-between gap-4 max-sm:pb-3">
               <p className="fm-track-mono" style={{ color: "var(--accent)" }}>
                 {c(view.headline)}
               </p>

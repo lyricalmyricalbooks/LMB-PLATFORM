@@ -514,6 +514,9 @@ async function walkKind(starter, kind) {
         for (const re of LEFTOVER) { const m = re.exec(seen.text); if (m) problems.push(`${where}: words to replace: "${seen.text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"`); }
         for (const src of seen.broken) problems.push(`${where}: picture didn't load: ${src}`);
         if (shots) await page.screenshot({ path: `${shots}/${starter.id}${kind === "products" ? "" : `-${kind}`}-${size.tag}-${screen.id}.png` });
+        // A message ("Removed from your bag") stays six seconds and then fades out wherever the check happens to be: on a slow
+        // machine its words were read half gone. Hold it at full strength, as a shopper reads it.
+        await page.addStyleTag({ content: "[data-rht-toaster] *{animation:none!important;opacity:1!important}" });
         await page.addScriptTag({ path: AXE });
         const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
           .violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") || "" })));
