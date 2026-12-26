@@ -137,7 +137,7 @@ import { setupChecklist, type SetupItem } from "./setupChecklist";
 import { StudioBreadcrumb } from "./StudioBreadcrumb";
 import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCrumbs, placeKey, settlePlace, visitPlace, type Place, type PlaceHistory, type PlaceLabels } from "./placeHistory";
 import { StudioPlan, type PlanTab, type ScheduleApi } from "./StudioPlan";
-import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
+import { contactPageFrom, POLICY_KEYS, policySlug } from "../../features/site/policyPages";
 import { offeredLanguages, shopLanguageOf } from "../../features/site/shopLanguage";
 import { auditDocument, collectionSlugs, type HealthFinding } from "./healthAudit";
 import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageCheck } from "./publishCheck";
@@ -1384,6 +1384,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       pages: new Set([
         ...pages.filter((p: any) => p.status === "published" || !p.status).map((p: any) => String(p.slug)),
         ...POLICY_KEYS.map(policySlug),
+        // Without a Contact page of its own, the address shows the shop's email (PageView).
+        ...(contactPageFrom(settings?.info?.email, design) ? ["contact"] : []),
       ]),
       ...(Array.isArray(design.categories) && design.categories.length
         ? { collections: collectionSlugs(design.categories, settings?.collections) } : {}),

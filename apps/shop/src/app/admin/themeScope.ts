@@ -5,7 +5,7 @@ import { isSurfaceKey } from "../features/site/designModel";
  * page, and the cookie notice. No theme or fallback look changes one the shop has saved. Until 23 December 2026 the Riso
  * Noir look did, so a private shop showed as open to everyone.
  */
-const SHOP_SWITCHES = ["showUnderConstruction", "showUnderConstructionAdmin", "showCookieBanner"];
+export const SHOP_SWITCHES = ["showUnderConstruction", "showUnderConstructionAdmin", "showCookieBanner"];
 
 /**
  * Apply visual theme keys to the whole site (presets, Riso Noir default): the keys are set on the
