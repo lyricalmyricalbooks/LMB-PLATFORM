@@ -40,7 +40,7 @@ const MARKS: Record<string, [LucideIcon, Tone]> = {
   "Each variant in full": [Coins, "lilac"], "Each edition in full": [Coins, "lilac"], "Gift card amounts": [Gift, "lilac"], "About the maker": [Users, "mint"], "Publishing details": [BookOpen, "mint"], "Codes and measurements": [Ruler, "mint"],
   "International parcels (customs)": [Globe, "sky"], "Rows on the product page's Details tab": [FileText, "sky"], "Rows on the book page's Details tab": [FileText, "sky"], "Digital product (Beta)": [Download, "sky"],
   Visibility: [Eye, "mint"], "In the stockroom": [Warehouse, "sky"], "Box set": [Package, "lilac"], "Artist links": [Link, "lilac"], "Licence codes": [KeyRound, "apricot"], 
-  Customer: [Users, "lilac"], "Payment summary": [Wallet, "mint"], "Payment link": [Link, "mint"], "How they found you": [Globe, "sky"],
+  Customer: [Users, "lilac"], "Payment summary": [Wallet, "mint"], "Payment link": [Link, "mint"], "How they found you": [Globe, "sky"], "Store credit": [Gift, "lilac"],
   // Bookings' setup pages and figures.
   "Opening hours": [Clock, "mint"], "Days off": [CalendarOff, "lilac"], "Holiday hours": [Sun, "apricot"], Rules: [SlidersHorizontal, "sky"],
   "Ask clients to confirm": [BadgeCheck, "mint"], "Away reply": [Moon, "lilac"], "Text reminders": [MessageCircle, "sky"], "Promo texts": [Megaphone, "apricot"],

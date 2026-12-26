@@ -554,3 +554,12 @@ the pop-up windows and menus.
   into plain words).
 - The two profit figures were the preview pages too: Reports was not given the same made-up records as the Overview.
   Both pages add up profit the same way.
+
+## 26 December 2026, overnight rounds (asked by Julian: "continue refining the design of the colophon app over multiple rounds")
+
+**Round 1, the order page** (1440, 1280 and phone: to pack, needs attention, sent, plus the refund, hold, change and label windows)
+- Every time follows the shop's own clock (`shopMoments.ts`): the header and the history could show different days.
+- An address problem names only what is missing or wrong. Warning boxes are rounded and no longer touch the line above.
+- The price shows once for a quantity of one. "Mark delivered" shows once, in the bar. Steps count "items" like the rest.
+- "Order 1165" as the title; tags under it are white pills; lines that open use the admin's own arrow, here and on other pages.
+- Phone: the Pack and ship card had a double margin.

@@ -1,5 +1,5 @@
 import { productPhoto } from "./productPhoto";
-import { addressMissing, regionRequired, postalRequired } from "../features/site/addressRules";
+import { addressMissing } from "../features/site/addressRules";
 import { cleanTrackingLink } from "../lib/tracking";
 import { waitingPreorderLines, shipDateOf } from "../features/site/preorder";
 // Publisher workflow state is private; public order/payment records remain authoritative.
@@ -36,11 +36,14 @@ export const packingKey = (o: any) => JSON.stringify((o.items || []).map((i: any
  const left = copiesToSend(o, index);
  return left === Math.max(0, Math.floor(Number(i.quantity) || 0)) ? row : [...row, left];
 }));
+const BOX_WORDS: Record<string, string> = { state: "province or state", zip: "postal code" };
+const listed = (words: string[]) => words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 export function addressIssues(o: any): string[] {
  const a = o.customer?.address || {};
  const issues: string[] = [];
  // Only the boxes this country uses: no province outside Canada/US, no postal code where there is none.
- if (addressMissing(a).length) issues.push("Complete the street, city, country" + (regionRequired(a.country) ? ", province/state" : "") + (postalRequired(a.country) ? " and postal code." : "."));
+ const missing = addressMissing(a);
+ if (missing.length) issues.push(`Add the ${listed(missing.map((box) => BOX_WORDS[box] || box))}.`);
  const country = String(a.country || "").trim().toUpperCase();
  const ca = ["CA", "CANADA"].includes(country);
  const us = ["US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA"].includes(country);
@@ -48,8 +51,10 @@ export function addressIssues(o: any): string[] {
  const canadian = /^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT|ONTARIO|QUEBEC|BRITISH COLUMBIA|ALBERTA|MANITOBA|SASKATCHEWAN|NOVA SCOTIA|NEW BRUNSWICK|NEWFOUNDLAND AND LABRADOR|PRINCE EDWARD ISLAND|YUKON|NUNAVUT|NORTHWEST TERRITORIES)$/.test(province);
  const postal = String(a.zip || "").replace(/\s/g, "").toUpperCase();
  if (us && (canadian || /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(postal))) issues.push("The country conflicts with a Canadian province or postal code. Correct the address with the customer.");
- if (ca && (!canadian || !/^[ABCEGHJ-NPRSTVXY]\d[A-Z]\d[A-Z]\d$/.test(postal))) issues.push("Check the Canadian province and postal code.");
- if (us && !/^\d{5}(-\d{4})?$/.test(postal)) issues.push("Check the US ZIP code.");
+ // An empty box is already named above; these are for one that's filled in wrong.
+ const wrong = ca ? [province && !canadian && "province", postal && !/^[ABCEGHJ-NPRSTVXY]\d[A-Z]\d[A-Z]\d$/.test(postal) && "postal code"].filter((x): x is string => !!x) : [];
+ if (wrong.length) issues.push(`Check the Canadian ${listed(wrong)}.`);
+ if (us && postal && !/^\d{5}(-\d{4})?$/.test(postal)) issues.push("Check the US ZIP code.");
  if (o.addressVerified === false) issues.push(o.addressError === "verification_unavailable"
    ? "The address checker was unavailable when this order was placed. Confirm the address before shipping."
    : o.addressError || "Postal verification failed. Confirm the address with the customer.");

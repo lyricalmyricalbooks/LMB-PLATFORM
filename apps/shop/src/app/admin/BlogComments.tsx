@@ -8,6 +8,7 @@ import { db } from "../../lib/firebase";
 import { adminApi } from "./api";
 import type { PostComment } from "../lib/comments";
 import { ConfirmButton, EmptyState, IconButton, SectionCard, StatusBadge, Tabs, useRisoToast } from "./riso/components";
+import { shopMoment } from "./shopMoments";
 
 type Filter = "pending" | "approved";
 
@@ -59,7 +60,7 @@ export function BlogComments() {
                   <div style={{ minWidth: 0, flex: "1 1 320px" }}>
                     <div className="rp-row-meta" style={{ marginBottom: 6 }}>
                       <StatusBadge tone={c.status === "approved" ? "success" : "warning"}>{c.status === "approved" ? "Published" : "Waiting"}</StatusBadge>
-                      <time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleString()}</time>
+                      <time dateTime={c.createdAt}>{shopMoment(c.createdAt)}</time>
                     </div>
                     <p style={{ margin: "0 0 6px", lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{c.body}</p>
                     <p className="rp-hint" style={{ margin: 0 }}>{c.authorName} · on {post

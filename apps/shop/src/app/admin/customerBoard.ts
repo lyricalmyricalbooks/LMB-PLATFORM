@@ -1,6 +1,7 @@
 // The top of Customers (23 December 2026): who buys the most, how many come back, who has gone quiet. Pure; the
 // customers themselves are customerInsights.ts. Money here is website orders after refunds, like the list's own figures.
 import type { CustomerRow } from "./customerInsights";
+import { shopShortDay } from "./shopMoments";
 
 export type BestCustomers = { people: CustomerRow[]; /** Their part of all sales, 0 to 1. */ share: number; words: string };
 const SMALL = ["", "One person", "Two people", "Three people"];
@@ -44,6 +45,5 @@ export function lastBought(c: CustomerRow): { id?: unknown; title: string } | nu
 export function dayWords(at: number, daysAgo: number, now = new Date()): string {
   if (daysAgo <= 0) return "Today";
   if (daysAgo === 1) return "Yesterday";
-  const d = new Date(at);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  return shopShortDay(at, now);
 }
