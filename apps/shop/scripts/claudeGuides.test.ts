@@ -2,20 +2,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The shop's AGENTS.md is read by every session here, so it stays a short index (CLAUDE.md only loads it); each area's
-// notes live in the CLAUDE.md next to its code. New notes are new files in docs/agent-notes/<area>/, not in AGENTS.md.
+// The shop's CLAUDE.md is read by every session here, so it stays a short index; each area's
+// notes live in the CLAUDE.md next to its code. New notes are new files in docs/agent-notes/<area>/, not in the shop's CLAUDE.md.
 const root = join(__dirname, '..');
-const guide = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+const guide = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
 const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexOf('## Commands'));
 
 describe('agent guides', () => {
   it('keeps the root guide under its size budget', () => {
     expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(26_000);
   });
-  it('keeps CLAUDE.md a thin file that loads AGENTS.md', () => {
-    const wrapper = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
-    expect(wrapper).toContain('@AGENTS.md');
-    expect(wrapper.length, 'Put rules in AGENTS.md').toBeLessThan(3_000);
+  it('has no AGENTS.md beside it (owner, 25 December 2026)', () => {
+    expect(existsSync(join(root, 'AGENTS.md')), 'Put rules in CLAUDE.md').toBe(false);
   });
   it('keeps every area guide short (feature detail goes in docs/agent-notes/)', () => {
     // An area guide is loaded in full whenever work happens in its folder, so it holds standing rules only.

@@ -33,7 +33,7 @@ Section 6 (contrast, focus, reduced motion, live regions) is the same category �
 
 ## 1. The design system: Colophon
 
-**Where it lives.** `shared/admin-look/` at the repo root is the source of truth (never edit the copies in `src/styles/admin-look/`; run `node shared/admin-look/sync.mjs`). `stockroom-bridge.css` points the stockroom's older token names at it, `stockroom-shell.css` draws the frame and `colophon-shapes.css` the shapes. The root `AGENTS.md` › Design has the rules every screen meets.
+**Where it lives.** `shared/admin-look/` at the repo root is the source of truth (never edit the copies in `src/styles/admin-look/`; run `node shared/admin-look/sync.mjs`). `stockroom-bridge.css` points the stockroom's older token names at it, `stockroom-shell.css` draws the frame and `colophon-shapes.css` the shapes. The root `CLAUDE.md` › Design has the rules every screen meets.
 
 - **Page and tiles.** A cream page with white tiles: big corners (`--r3`), no ink outline, no offset shadow. Group with tiles and space, not lines.
 - **One lead per page.** The figure that matters sits on the mint tile (`--rp-tile-mint` with `--rp-on-tile`). Small figures are quiet cream chips.

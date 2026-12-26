@@ -486,7 +486,7 @@ Two tiers exist; use the richer one whenever the empty state is a primary destin
 
 **Plain** (nested table body, low-stakes): `<div class="empty-state" style="padding:1rem;">No sales yet.</div>`
 
-**Rich** (a tab or panel's main empty state) — icon + message + primary CTA, per AGENTS.md
+**Rich** (a tab or panel's main empty state) — icon + message + primary CTA, per the old design guide
 §3 "No Blank States":
 ```html
 <div class="empty-state">
@@ -681,7 +681,7 @@ Use `showToast(message, type)` for all non-blocking feedback (`type` omitted = s
 `'warn'`, or `'err'`) — `.toast` (`style.css:1812`) already has color-coded left borders and
 slide-up motion. Use `confirmDialog()`/`promptDialog()` (already on `window`, see the
 `Object.assign(window, {...})` export block) for anything that would otherwise be a native
-`confirm()`. This is a hard rule in AGENTS.md §9 — flag it in review if you see a raw
+`confirm()`. This is a hard rule in the old design guide §9 — flag it in review if you see a raw
 `alert(`/`confirm(` sneak into a diff.
 
 ---
@@ -882,11 +882,11 @@ here before "fixing" anything in this list.
 | Decision | Ruling | Why it matters |
 | :-- | :-- | :-- |
 | **Shadows** | Keep the two-layer elevation scale. `--shadow`/`--shadow2` stay aliased onto `--elev-2`/`--elev-3`. | Reviewed on real cards and stat tiles. Prefer `--elev-*` directly in new code. |
-| **Button height** | `.btn` stays at ~33px. **Overrides AGENTS.md §3's 44px minimum.** | Raising it reflows every screen, and the density is wanted. Do *not* add `min-height` to `.btn`. Apply `.sys-target` to individual controls that genuinely need a full target. |
+| **Button height** | `.btn` stays at ~33px. **Overrides the old design guide §3's 44px minimum.** | Raising it reflows every screen, and the density is wanted. Do *not* add `min-height` to `.btn`. Apply `.sys-target` to individual controls that genuinely need a full target. |
 | **Dark mode** | **Shipped** (supersedes the earlier groundwork-only ruling). Lives entirely in [src/styles/theme-dark.css](../src/styles/theme-dark.css). | Re-points the PRIMITIVES rather than waiting on the semantic migration — the aliases are defined in terms of them, so flipping the primitives carries the whole system. Add a `@media (prefers-color-scheme)` block to `style.css` and you are back to half-themed; `tests/tokens.test.js` blocks it. |
 | **View transitions** | Helper stays available and unwired. | See §1 — shipped and reverted in PR #128/#129. |
 
-Button height is a place where the codebase deliberately does *not* match `AGENTS.md`. That is
+Button height is a place where the codebase deliberately does *not* match the old design guide. That is
 intentional. If a future change makes it worth reopening, raise it with the user rather than
 silently converging on the written guideline. (Dark mode used to be the second such divergence;
 the user asked for it and it now ships — the row above records what replaced the old ruling.)
