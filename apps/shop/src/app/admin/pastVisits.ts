@@ -1,6 +1,7 @@
 // Bookings › List › Past › Spreadsheet (plan 4, 3.8, Beta): every past visit in a date range as a spreadsheet, with
 // what happened (came, checked in, no-show, cancelled), the money and the team member, so the owner can follow up
 // no-shows or hand the figures to a bookkeeper.
+import { plainCell } from "./csvCell";
 import { dayOf, moneyKept, tipTaken, visitName } from "../../shared/bookingTimes";
 import type { Booking } from "./bookingsApi";
 import { paymentText } from "./bookingsView";
@@ -63,9 +64,9 @@ export function pastVisitRows(list: ReadonlyArray<{ booking: Booking; outcome: V
       dayOf(start, zone),
       new Date(start).toLocaleTimeString("en-CA", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }),
       visitName(b), String(b.minutes || ""), b.staffName || "",
-      b.customer.name, b.customer.email, b.customer.phone || "",
+      plainCell(b.customer.name), plainCell(b.customer.email), plainCell(b.customer.phone || ""),
       outcome, amount(b.priceMinor), amount(moneyKept(b)), amount(b.refund?.amountMinor || 0), amount(tipTaken(b)), amount(b.fee?.amountMinor || 0),
-      b.currency || "", paymentText(b), (b.note || "").replace(/\s+/g, " ").trim(),
+      b.currency || "", paymentText(b), plainCell((b.note || "").replace(/\s+/g, " ").trim()),
     ]);
   }
   return rows;

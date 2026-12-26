@@ -18,6 +18,10 @@ describe("what a customer's page says", () => {
     expect(m[11].spent).toBeLessThanOrEqual(40);
     expect(m.slice(0, 11).every((x) => x.spent === 0)).toBe(true);
   });
+  it("puts a late order on the last evening in the shop's own month", () => {
+    const m = spentByMonth([{ ...order("a", "2026-12-01"), createdAt: "2026-12-01T03:30:00Z" }], NOW);
+    expect([m[10].key, m[10].orders, m[11].orders]).toEqual(["2026-11", 1, 0]);
+  });
   it("only calls a gap usual after three orders", () => {
     expect(usualGap([order("a", "2026-11-01"), order("b", "2026-11-15")])).toBeNull();
     expect(usualGap([order("a", "2026-11-01"), order("b", "2026-11-15"), order("c", "2026-11-29")])).toBe(14);

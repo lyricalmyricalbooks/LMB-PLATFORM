@@ -1,3 +1,4 @@
+import { saveCsv } from "./xlsxWriter";
 import { lazy, Suspense, useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, LogOut } from "lucide-react";
 import { hasStockroom, shopProfile } from "../../lib/shopProfile";
@@ -24,12 +25,7 @@ const BookkeeperReportsCard = lazy(() => import("./stockroom/BookkeeperReportsCa
 
 const money = (n: number) => `${MONEY_SIGN}${(Math.round(n * 100) / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
+const download = saveCsv;
 
 // What a press's accountant sees instead of the admin (Team role "bookkeeper", shown as "Accountant"; plan 7.17): the
 // books as the owner's Bookkeeping pages draw them (overview with profit and loss, transactions, expenses with their

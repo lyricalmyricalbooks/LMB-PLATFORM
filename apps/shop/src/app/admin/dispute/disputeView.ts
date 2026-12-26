@@ -1,4 +1,5 @@
 // What the bank's card on an order says. Pure; every fact comes from the server.
+import { shopDayKey } from "../../lib/shopDay";
 import { SHOP_CURRENCY } from "../moneySign";
 import { formatMinor } from "../orderLines";
 import { sum } from "../orderChange/changeView";
@@ -13,13 +14,13 @@ export const dayWords = (day: string) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 };
 
-/** The day to answer by, for the calendar leaf. */
+/** The day to answer by, for the calendar leaf, on the shop's own calendar. */
 export function dueLeaf(dueAt: string, now = new Date()): { month: string; day: string; left: string } | null {
   const due = new Date(dueAt);
   if (!dueAt || Number.isNaN(due.getTime())) return null;
-  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(due) - midnight(now)) / 86_400_000);
-  return { month: due.toLocaleDateString("en-US", { month: "long" }), day: String(due.getDate()), left: days > 1 ? `${days} days left` : days === 1 ? "Tomorrow" : days === 0 ? "Today" : "Passed" };
+  const day = shopDayKey(due.getTime()), days = Math.round((Date.parse(day) - Date.parse(shopDayKey(now.getTime()))) / 86_400_000);
+  const [month, date] = dayWords(day).split(" ");
+  return { month, day: date, left: days > 1 ? `${days} days left` : days === 1 ? "Tomorrow" : days === 0 ? "Today" : "Passed" };
 }
 
 const SAID: Record<string, [said: string, show: string]> = {
