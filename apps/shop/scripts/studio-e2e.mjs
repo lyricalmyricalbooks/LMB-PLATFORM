@@ -5043,8 +5043,15 @@ await check("checkout with something wrong shows in the designer: a card that di
   await inView("We couldn’t confirm your payment");
   await page.locator('[data-copy-key="coCardPaymentError"]').getByRole("textbox").first().fill("Your card said no. Try another one.");
   await inView("Your card said no. Try another one.");
+  await find("Email address looks wrong");
+  await inView("Check your email address");
   await find("Empty cart heading");
   await inView("Nothing Here");
+  // A refused code shows even in a shop that keeps its discount box off: a shared link can still bring one.
+  await find("Discount code box at checkout");
+  await page.locator('[data-style-key="showCheckoutDiscountBox"]').getByRole("switch").first().click();
+  await find("Discount error — specific products only");
+  await inView("This code only applies to specific products");
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);

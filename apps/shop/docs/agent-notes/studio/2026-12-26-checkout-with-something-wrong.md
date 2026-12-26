@@ -6,3 +6,5 @@
 - The editor's `trouble` sits beside `after`; `turnCheckout(key)` turns to either. `StudioCheckoutSide.tsx` is the picker, and lists a message opened from its words under its own name.
 - The sample line is never repriced: "We updated your bag" used to show in the designer for it.
 - Checks: `previewCheckoutTrouble.test.ts`, and "checkout with something wrong" in `scripts/studio-e2e.mjs`.
+
+Find: three or more typed words that begin a setting's own name now put that setting first ("Discount code box at checkout" used to open the bag's).

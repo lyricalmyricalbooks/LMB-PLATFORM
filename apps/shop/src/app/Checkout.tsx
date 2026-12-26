@@ -1384,8 +1384,9 @@ export function Checkout() {
   const bagShown = cart.length > 0;
   useEffect(() => {
     if (!troubleState || !bagShown) return;
-    const at = troubleState === "missing" ? document.getElementById(detailInputId("email")) : [noticeRef.current, ...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]")].find(el => el?.offsetParent);
-    (at || document.querySelector<HTMLElement>("[aria-invalid=true]"))?.scrollIntoView({ block: "center" });
+    const field = Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
+    const at = field ? document.getElementById(detailInputId(field)) : [noticeRef.current, ...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]")].find(el => el?.offsetParent);
+    at?.scrollIntoView({ block: "center" });
   }, [troubleState, bagShown]);
   // A field's message goes away as soon as it is fixed.
   useEffect(() => {
@@ -2231,7 +2232,7 @@ export function Checkout() {
   const mark = (key: string) => checkoutMarker(checkoutDesign, sectionOrder.indexOf(key));
   const itemCount = c(cartCount === 1 ? "coItemCountOne" : "coItemCountMany", { count: cartCount });
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode);
+  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode) || Boolean(trouble?.code);
   const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false;
   // The next of their own cards not yet on this order, while there is something left to pay.
   const ownCard = finalTotal > 0 && giftCards.length < 5 && accountChoices((settings as any)?.accountChoices).giftCards
