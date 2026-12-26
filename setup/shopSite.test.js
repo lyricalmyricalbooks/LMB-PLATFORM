@@ -65,8 +65,8 @@ test("the catalogue file carries its snapshot time as a label, so the page refre
     await scripts.run(script, options);
     if (basename(script) === "build-storefront-data.mjs") await writeFile(join(options.env.SHOP_BUILD_DIR, "storefront-data.json"), JSON.stringify({ v: 1, readTime: "2026-11-17T01:02:03.456789Z" }));
   };
-  await buildAndPublish({ shop: SHOP("press-a"), siteFiles: bucket, projectId: "lmb-test-shop", distDir: dist, run });
-  assert.deepEqual(bucket.objects.get("shops/press-a/site/storefront-data.json").labels, { readTime: "2026-11-17T01:02:03.456789Z" });
+  await buildAndPublish({ shop: SHOP("press-a"), siteFiles: bucket, projectId: "lmb-test-shop", distDir: dist, run, version: "1.2.3" });
+  assert.deepEqual(bucket.objects.get("shops/press-a/site/storefront-data.json").labels, { readTime: "2026-11-17T01:02:03.456789Z", version: "1.2.3" });
   // A file with no snapshot time (or a bucket client without labels) is published as before, with no label.
   const plain = fakeBucket();
   await buildAndPublish({ shop: SHOP("press-a"), siteFiles: plain, projectId: "lmb-test-shop", distDir: dist, run: fakeScripts().run });
