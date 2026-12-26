@@ -4929,6 +4929,13 @@ await check("a part's buttons take its own style, corners and capitals whatever 
   await page.waitForTimeout(800);
   const drawn = await button.evaluate(b => { const c = getComputedStyle(b); return [c.backgroundColor, c.borderTopStyle, c.borderRadius].join(" "); });
   if (drawn !== "rgba(0, 0, 0, 0) solid 40px") throw new Error(`Buttons › Outline with round corners is drawn as ${drawn}`);
+  await page.locator('[data-section-style-key="btnMagnetic"]').getByRole("switch").click();
+  await page.waitForTimeout(800);
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + 6, box.y + 6, { steps: 4 });
+  await page.waitForTimeout(400);
+  const leaned = await button.evaluate(b => getComputedStyle(b).translate);
+  if (!/^-\d/.test(leaned)) throw new Error(`Buttons › Follows the mouse: the button stays at ${leaned}`);
   await openPage(page, "page:about");
   await openStyleCategory(page, "Custom pages");
   await openStyleField(page, "pageTitleSize");
