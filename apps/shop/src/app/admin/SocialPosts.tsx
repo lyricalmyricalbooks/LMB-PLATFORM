@@ -20,6 +20,7 @@ import {
   CHANNELS, PLACE_WORDS, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postState, postablePlaces, socialError,
   starterCaption, whenText, type SocialPost, type SocialStatus,
 } from "./socialChannels";
+import { shopShortDay } from "./shopMoments";
 
 type Props = {
   /** Opens another admin page ("channels"). */
@@ -297,7 +298,7 @@ function Composer({ places, bookId, written = "", from = null, posts, onClose, o
           {books === null ? <LoadingState label="Loading your products…" /> : (
             <div className="rp-pop"><Pan title="Product">
               {book ? <div className="rp-pop-person"><Photo src={photos[0] || ""} name={String(book.title || "")} size={52} /><div><strong>{book.title}</strong><span>{priceNote(book)}</span></div><GhostButton size="sm" onClick={() => setChosen("")}>Change</GhostButton></div>
-                : <ProductPicks books={books} tick where="picked" inIt={() => 0} onPick={(b) => setChosen(b.id)} note={(b) => { const p = last.get(String(b.id)); return `${priceNote(b)}, ${!p ? "never posted" : p.waiting ? "waiting to go out" : `posted ${new Date(p.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}`; }} />}
+                : <ProductPicks books={books} tick where="picked" inIt={() => 0} onPick={(b) => setChosen(b.id)} note={(b) => { const p = last.get(String(b.id)); return `${priceNote(b)}, ${!p ? "never posted" : p.waiting ? "waiting to go out" : `posted ${shopShortDay(p.at)}`}`; }} />}
             </Pan></div>
           )}
           {books && books.length === 0 && <p className="rp-hint" style={{ margin: 0 }}>Add a photo to a product to post it.</p>}

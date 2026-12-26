@@ -87,7 +87,7 @@ function Ledger({ rows }: { rows: StockistLedgerRow[] }) {
             <li key={r.key} className="rp-sk-row" data-voided={r.voided || undefined}>
               <div className="rp-sk-row-main"><strong>{r.type === "Shipment" ? "Sent out" : r.type === "Sale" ? "Sold" : r.type === "Return" ? "Returned" : r.type} · {r.qty} {copyWord(w, r.qty)}</strong>
                 <span className="rp-sk-meta">{[fmtD(r.date), r.bookTitle, r.rate != null ? `${r.rate}% to the stockist` : "", r.invoiceNum, r.notes].filter(Boolean).join(" · ")}</span></div>
-              <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "—"}</span>{ledgerBadge(r)}</div>
+              <div className="rp-sk-row-end"><span className="rp-sk-amount">{r.amountDue > 0 ? fmt(r.amountDue, r.code) : "Nothing to pay"}</span>{ledgerBadge(r)}</div>
             </li>
           ))}
         </ul>

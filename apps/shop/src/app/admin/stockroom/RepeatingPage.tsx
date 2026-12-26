@@ -204,7 +204,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
                 <td className="sb-pic"><Initials name={r.billedTo} /></td>
                 <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
                   <span className="rp-row-sub">{sendingWords(r)}</span></td>
-                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "—"}</td>
+                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "None"}</td>
                 <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{fmtD(r.lastMade.date)}</span></> : "Not yet"}</td>
                 <td className="rp-wide">{statusCell(r)}</td>
                 <td className="rp-num">{repeatAmount(r)}<span className="rp-row-sub">{everyWord(r.every)}</span></td>

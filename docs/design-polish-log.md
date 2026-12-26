@@ -578,3 +578,12 @@ the pop-up windows and menus.
 
 **Noticed, left for later**
 - The product page has two checklists in its right column ("On this page" and "Still to fill in"). Joining them moves blocks, so it is an idea to show first.
+
+**Round 4, the product table, the till and the windows behind the lists** (1440 and 1280, phone glance for the table)
+- Edit in a table: white rounded card, cream boxes with the money sign and "g" inside, one focus ring, orange for a changed
+  box, 40px photos, all seven columns in view at 1280, the save bar as the usual floating pill.
+- Till: "Sold out" instead of "0 left". Stockist window: "They owe you" shrinks before it breaks; "Nothing to pay" for a dash.
+- Classes and bookings: "Sat 26" instead of "26 Sat". Event guests: amounts line up on the right.
+- Dates on the shop's clock in gift cards, payment links, team, security, saved websites, shop errors and social posts.
+- Looked at and left alone: invoices, quotes, repeating, payments, expenses, money in and out, rentals, donations, links,
+  link page, social posts, reviews, launches, prices by country, bring people back.

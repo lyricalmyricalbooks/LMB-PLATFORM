@@ -73,8 +73,8 @@
 .rp-skd-facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .rp-skd-fact { padding: 5px 10px; border-radius: 999px; background: var(--rp-surface); font-size: var(--rp-text-sm); font-weight: 600; }
 .rp-skd-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.rp-skd-tiles .rp-sk-tile { padding: 14px; gap: 4px; }
-.rp-skd-tiles .rp-sk-tile strong { font-size: 20px; }
+.rp-skd-tiles .rp-sk-tile { padding: 14px; gap: 4px; container-type: inline-size; }
+.rp-skd-tiles .rp-sk-tile strong { font-size: clamp(14px, 13.5cqw + 1px, 20px); line-height: 22px; overflow-wrap: break-word; } /* An amount shrinks before it breaks. */
 .rp-skd-h { margin: 0; font: 700 var(--rp-text-base)/1.2 var(--rp-font-body); }
 .rp-skd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 :root .rp-dialog .rp-skd .rp-btn.rp-skd-btn { border: 1px solid var(--rp-border-strong); border-radius: 999px; background: var(--rp-surface); padding-inline: 14px; }

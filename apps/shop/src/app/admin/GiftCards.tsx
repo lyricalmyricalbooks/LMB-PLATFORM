@@ -28,11 +28,12 @@ import { Board, BoardTile, FilterTabs, Initials, Meter, PartBar, RankBars, TileL
 import { giftCardNudge, giftCardNudges, giftCardTotals } from "./giftCardBoard";
 import "./stockroom/boards.css";
 import { Chips, FootSum, Pan } from "./riso/popup";
+import { shopDay } from "./shopMoments";
 import "./marketing.css";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
-const when = (t: number) => (t ? new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
+const when = (t: number) => (t ? shopDay(t) : "—");
 const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 
 const copy = (text: string, what = "Code") => copyText(text, what);
