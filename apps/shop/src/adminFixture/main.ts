@@ -3527,7 +3527,7 @@ if (!helperShown) {
     { id: "g3", name: "Quiet for a while", seg: "at-risk", q: "", consent: "all", tag: "", country: "", sort: "recent" },
     { id: "g4", name: "Wholesale", seg: "all", q: "", consent: "all", tag: "wholesale", country: "", sort: "recent" }];
   customerGroupsStore.load = async () => groups;
-  customerGroupsStore.save = async (next) => { groups = next; };
+  customerGroupsStore.change = async (change) => (groups = change(groups));
 }
 if (MANY_ALERTS) {
   const api = adminApi as any, orders = api.getFulfillmentOrders, settings = api.getSettings;

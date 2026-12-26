@@ -1,3 +1,4 @@
+import { changedFields } from "./changedFields";
 import type { ReferralProgram } from "../../shared/referrals";
 import type { ShelfSettings } from "../features/site/merchantFeed.mjs";
 import { legacyZone } from "./legacyShipping";
@@ -2207,12 +2208,16 @@ export const adminApi = {
   },
 
   /** Save settings/notifications with the Resend key moved to adminSecrets. */
-  saveNotificationSettings: async (data: Record<string, any>) => {
+  /** Only what differs from `was` (what the page had read) is written, so a choice made on another page since stays. */
+  saveNotificationSettings: async (data: Record<string, any>, was: Record<string, any>) => {
     const { publicData, secrets } = splitNotificationSecrets(data);
     await adminApi.writePrivateKeys(secrets);
-    await setDoc(doc(db, "settings", "notifications"), publicData);
-    // Settings › Emails can switch the welcome offer on or off too, so the website hears of it.
-    await tellWebsiteOfWelcome(publicData.welcome_offer);
+    const before = was.brand ? { ...was, brand: { ...was.brand } } : was;
+    if (before.brand) delete before.brand.resendApiKeyStored; // Only on screen, never in the record.
+    const { data: changed, paths } = changedFields(before, publicData, deleteField());
+    if (paths.length) await setDoc(doc(db, "settings", "notifications"), changed, { mergeFields: paths });
+    // Settings › Emails can switch the welcome offer on or off too, so the website hears of it, as it is saved now.
+    if ("welcome_offer" in changed) await tellWebsiteOfWelcome({ ...publicData.welcome_offer, ...(await adminApi.getNotificationSettings()).welcome_offer });
     return publicData;
   },
 
