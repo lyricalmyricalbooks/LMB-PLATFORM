@@ -1540,7 +1540,9 @@ const known: Record<string, (...a: any[]) => any> = {
         bookViews: { b1: Math.round(visits * 0.3), b2: Math.round(visits * 0.2), b3: Math.round(visits * 0.1) },
         bookAdds: { b1: Math.round(visits * 0.04), b2: Math.round(visits * 0.03) },
         funnel: { view: Math.round(visits * 0.6), add_to_cart: Math.round(visits * 0.12), checkout_start: Math.round(visits * 0.06), purchase: i % 5 === 0 ? 1 : 0 },
-        searches: { poetry: 2, riso: 1, ...(i % 3 === 0 ? { "night songs": 1 } : {}) }, noResults: i % 4 === 0 ? { "cook book": 1 } : {} });
+        searches: { poetry: 2, riso: 1, ...(i % 3 === 0 ? { "night songs": 1 } : {}) }, noResults: i % 4 === 0 ? { "cook book": 1 } : {},
+        checkout: { email: Math.round(visits * 0.05), address: Math.round(visits * 0.04), delivery: Math.round(visits * 0.03), pay: Math.round(visits * 0.03), fields: i % 6 ? 0 : 1, declined: i % 9 ? 0 : 1 },
+        vitals: { phone_ggg: Math.round(visits * 0.4), phone_ogg: Math.round(visits * 0.2), computer_ggg: Math.round(visits * 0.25) } });
     }
     return rows;
   },
@@ -3156,7 +3158,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getAllBooks = async () => products;
   api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const visits = api.getDailyAnalyticsBetween;
-  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: r.visits % 5 === 0 ? { teapot: 1 } : {} }));
+  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map(busy.busyDay);
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
   api.giftCardAdmin = async (op: string, body: any) => (op === "issue" ? { id: "gc-new", code: "ABCD-EFGH-JKMN-PQRS", last4: "PQRS" } : op === "adjust" ? { ok: true, balanceMinor: 2500, appliedMinor: body.deltaMinor } : { ok: true });

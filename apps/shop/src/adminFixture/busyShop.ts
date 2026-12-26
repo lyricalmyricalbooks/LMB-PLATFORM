@@ -56,6 +56,10 @@ export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, cate
 
 const PEOPLE = ["Priya Nair", "Tom Wells", "Dana Oduya", "Jules Martin", "Ada Moreau", "Ben Okafor", "Cleo Tran", "Dee Walsh", "Dev Shah", "Cy Romano", "Flo Beck", "Gus Lind", "Hana Ito", "Ivo Marsh", "Jo Pike", "Kit Alder", "Lena Voss", "Marc Dubois", "Noor Haddad"];
 const PLACES = [["Toronto", "ON", "Canada", "M5V 1A1"], ["Montréal", "QC", "Canada", "H2T 2V5"], ["Vancouver", "BC", "Canada", "V6B 1A1"], ["Halifax", "NS", "Canada", "B3H 1A1"], ["Portland", "ME", "United States", "04101"]];
+// The last few live further away, so a page about places has more than five.
+const AWAY = [["Calgary", "AB", "Canada", "T2P 1J9"], ["Winnipeg", "MB", "Canada", "R3C 0A5"], ["Ottawa", "ON", "Canada", "K1P 5M7"], ["London", "", "United Kingdom", "E2 7DD"], ["Brooklyn", "NY", "United States", "11201"], ["Saskatoon", "SK", "Canada", "S7K 1J5"]];
+/** Most people buy over lunch or in the evening. */
+const HOURS = [17, 16, 23, 18, 17, 14, 22, 17, 21, 13];
 type Row = [person: number, items: Array<[string, number]>, daysAgo: number, state: "pack" | "label" | "transit" | "late" | "done" | "unpaid" | "address" | "refunded"];
 const RECENT: Row[] = [
   [0, [["mug", 2], ["napkins", 1]], 1, "pack"], [1, [["cardigan", 1]], 0, "pack"], [2, [["oil", 1], ["jam", 2], ["tea", 1]], 0, "pack"],
@@ -71,16 +75,16 @@ const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["j
 
 export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
   const name = LONG && who % 2 === 0 ? `${PEOPLE[who]}-Featherstonehaugh Montgomery` : PEOPLE[who];
-  const [city, st, country, zip] = PLACES[who % PLACES.length];
+  const [city, st, country, zip] = AWAY[who - 10] || PLACES[who % PLACES.length], hour = HOURS[(i * 7 + who) % HOURS.length];
   const items = lines.map(([id, quantity]) => ({ id, title: product(id)[1], quantity, price: product(id)[2] }));
   const subtotal = items.reduce((n, l) => n + l.price * l.quantity, 0);
   const sent = ["transit", "late", "done"].includes(state);
   const o: any = {
-    id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, 9 + (i % 9)), paidAt: state === "unpaid" ? null : at(ago, 9 + (i % 9)),
+    id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, hour), paidAt: state === "unpaid" ? null : at(ago, hour),
     status: state === "unpaid" ? "pending" : sent ? "shipped" : "paid", paymentStatus: state === "unpaid" ? "pending" : state === "refunded" ? "refunded" : "paid",
-    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, referralSource: ["direct", "instagram", "direct", "google com", "instagram", "newsletter"][i % 6], trackingKey: `sample-${all.length - i}`, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shipping: 9, shippingCost: 9, total: subtotal + 9, referralSource: ["direct", "instagram", "direct", "google com", "instagram", "newsletter"][i % 6], trackingKey: `sample-${all.length - i}`, currency: "CAD", ...(ago > 8 && i % 5 === 2 ? { paymentMethod: "PayPal" } : {}), fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
     activity: state === "unpaid" ? [] : [
-      { type: "event", message: "Paid by card", createdAt: at(ago, 9 + (i % 9)) },
+      { type: "event", message: "Paid by card", createdAt: at(ago, hour) },
       ...(sent ? [{ type: "event", message: "Packed", createdAt: at(Math.max(0, ago - 1), 10) }, { type: "event", message: "Handed to the carrier, tracking emailed", createdAt: at(Math.max(0, ago - 1), 15) }] : state === "label" ? [{ type: "event", message: "Packed", createdAt: at(1) }, { type: "note", message: "Asked for no plastic, used paper tape.", createdAt: at(1, 16) }] : []),
       ...(state === "done" ? [{ type: "event", message: "Delivered", createdAt: at(Math.max(0, ago - 3), 13) }] : []),
     ],
@@ -210,7 +214,22 @@ function spent() {
 }
 
 /** Product pages opened each day, by this shop's own products. */
-export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["jumper", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
+export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["jumper", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04], ["plates", 0.08], ["towels", 0.06], ["notebook", 0.11], ["bowls", 0.05], ["tins", 0.07], ["kombucha", 0.03]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
+
+/** A day of the busy shop's own counter: a rising, uneven stream of people, further into checkout than most get, and a few things going wrong. */
+export function busyDay(row: any): any {
+  const n = Math.round(Date.parse(`${row.date}T00:00:00Z`) / DAY), ago = Math.round(Date.now() / DAY) - n, week = new Date(`${row.date}T12:00:00Z`).getUTCDay();
+  const visits = Math.max(6, Math.round((52 - Math.min(30, ago * 0.16)) * (1 + 0.22 * Math.sin(n / 3.1) + 0.12 * Math.sin(n * 1.7)) * (week === 0 || week === 4 ? 1.25 : week === 2 ? 0.8 : 1)));
+  const part = (share: number) => Math.round(visits * share);
+  return { ...row, visits,
+    sources: { instagram: part(0.36), direct: part(0.28), "google com": part(0.22), newsletter: part(0.09), "chatgpt com": n % 3 ? 0 : 1 },
+    devices: { phone: part(0.68), computer: part(0.27), tablet: part(0.05) },
+    bookViews: busyViews(visits), bookAdds: { mug: part(0.05), cardigan: part(0.02) }, unbuyableViews: { tins: part(0.07), kombucha: part(0.03) }, wishlistAdds: { cardigan: n % 2, stool: n % 3 ? 0 : 1, plates: n % 5 ? 0 : 1 },
+    funnel: { view: part(0.62), add_to_cart: part(0.15), checkout_start: part(0.07), purchase: n % 3 ? 1 : 0 },
+    checkout: { email: part(0.065), address: part(0.05), delivery: part(0.045), pay: part(0.035), fields: n % 4 ? 0 : 1, declined: n % 6 ? 0 : 1, failed: n % 29 ? 0 : 1 },
+    vitals: { phone_ggg: part(0.38), phone_ogg: part(0.17), phone_pog: part(0.08), computer_ggg: part(0.23), computer_ogg: part(0.03) },
+    searches: { mug: 2, scarf: 1, ...(n % 3 ? {} : { "gift box": 1 }), ...(n % 4 ? {} : { candle: 1 }) }, noResults: n % 5 ? {} : { teapot: 1 } };
+}
 
 export const BUSY_DISCOUNTS = [
   { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-5), createdAt: at(30) },

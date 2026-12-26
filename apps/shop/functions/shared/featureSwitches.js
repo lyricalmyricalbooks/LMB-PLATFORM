@@ -53,6 +53,8 @@ exports.FEATURE_SWITCHES = {
     languages: { pages: ["languages"], settings: (s) => ({ ...s, extras: { ...s.extras, languages: false } }) },
     // Two tabs inside Analytics rather than a page: they go with the extra's own switch (extraFeatures.ts `extraChoice`).
     reports: { settings: (s) => ({ ...s, extras: { ...s.extras, reports: false } }) },
+    // Dashboard.tsx passes `simple`: these tabs go, and Overview drops its reasons and next steps.
+    insights: { tabs: ["an-sales", "an-customers"] },
     bringback: { pages: ["bringBack"] },
     welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
     linkpage: { pages: ["linkPage"], settings: (s) => ({ ...s, linkPage: { ...s.linkPage, on: false } }) },

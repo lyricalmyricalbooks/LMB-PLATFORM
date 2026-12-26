@@ -25,7 +25,7 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   payments: [["status", "pay-status"], ["methods", "pay-methods"], ["more", "pay-more"]],
   notifications: [["templates", "email-templates"], ["alerts", "email-alerts"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
-  analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"], ["reports", "an-reports"], ["notes", "an-notes"]],
+  analytics: [["overview", "an-overview"], ["sales", "an-sales"], ["traffic", "an-traffic"], ["products", "an-products"], ["customers", "an-customers"], ["checkout", "an-checkout"], ["reports", "an-reports"], ["notes", "an-notes"]],
   // Newsletter › Welcome offer (`#newsletter/welcome`).
   newsletter: [["issues", "nl-issues"], ["welcome", "nl-welcome"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],

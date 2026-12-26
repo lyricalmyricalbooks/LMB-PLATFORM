@@ -423,7 +423,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   helper: { title: "Helper", description: "Ask for anything. You say yes before it changes." },
   alerts: { title: "Alerts", description: "Things in your shop that need you, most urgent first." },
   help: { title: "Help", description: "Ask, be shown how, or write to a person." },
-  analytics: { title: "Analytics", description: "Who visits your shop, where they come from and what they look at." },
+  analytics: { title: "Analytics", description: "What sells, who buys, and why it went up or down." },
   orders: { title: "Orders", description: "Every order: check the payment, pack it and ship it." },
   repeats: { title: "Repeat deliveries", description: "What goes out again and again, to whom, and when." },
   bookings: { title: "Bookings", description: "Times customers reserved with you, the services on offer, and your hours." },

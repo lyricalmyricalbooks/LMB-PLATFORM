@@ -84,6 +84,8 @@ export const SPOTS: Record<string, Spot> = {
   "welcome-offer": tab("newsletter", "nl-welcome", { name: "The welcome offer", words: ["welcome offer", "welcome email", "sign up offer", "newsletter popup", "sign-up discount", "email pop-up"] }),
   searched: tab("searchCheck", "search-words", { name: "What people searched on Google", words: ["search words", "google searches", "searched words", "keywords"] }),
   visitors: tab("analytics", "an-traffic", { name: "Your visitors", words: ["visitors", "traffic", "where visitors come from", "website visitors", "website traffic", "visits"] }),
+  "sales-figures": tab("analytics", "an-sales", { name: "What your sales are made of", words: ["sales report", "sales figures", "average order", "profit", "where orders go", "discount report"] }),
+  "customer-figures": tab("analytics", "an-customers", { name: "Who comes back", words: ["returning customers", "repeat customers", "customer report", "who spent the most", "top customers"] }),
   "product-figures": tab("analytics", "an-products", { name: "How each product does", words: ["product analytics", "product performance", "product report", "product views"] }),
   "checkout-figures": tab("analytics", "an-checkout", { name: "Where shoppers stop at checkout", words: ["checkout analytics", "conversion", "conversion rate", "checkout report"] }),
 };

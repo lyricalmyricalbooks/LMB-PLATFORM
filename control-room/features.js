@@ -72,6 +72,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("suppliers", "Orders to suppliers", "Buy more before it runs out.", "truck"),
     f("tax", "Tax and bookkeeping", "Costs, receipts, tax and reports.", "chart", "Every figure is kept, and sales keep being counted."),
     f("reports", "Reports and notes", "Their own sales reports, and notes on days.", "list", "Reports and notes already made are kept."),
+    f("insights", "Fuller analytics", "Sales, customers and why sales moved.", "chart", "The figures keep being counted. The simpler page shows instead."),
     f("shares", "Shares and royalties", "What each maker earned.", "people", "What makers are owed is kept.", { needs: "tax" }),
     f("receiptmail", "Receipts by email", "Forward a receipt, and it is filed.", "mail", "Receipts already filed stay. A shop with its address already open keeps it.", { ...ask("receipt-mail"), needs: "tax" }),
     f("bank", "Bank feed", "Bank lines arrive by themselves.", "card", "A shop already paying for it keeps it. Nobody new can add it.", { ...ask("bank-feed"), needs: "tax" }),
