@@ -14,7 +14,7 @@ const { actions: doing } = require("./shopDo");
 const { shopDate } = require("./shared/preorder");
 const { Refused, NOTHING } = require("./shopActions");
 const { steady } = require("./shopDo/common");
-const { kindsOf } = require("./shopApprovals");
+const { kindsOf, metricsOfJob } = require("./shopApprovals");
 const { aim } = require("./shopGoals");
 
 const COLLECTION = "helperJobs";
@@ -22,6 +22,8 @@ const MAX_STEPS = 10;
 const MAX_DAYS_AHEAD = 90;
 const DAYS_TO_ANSWER = 7;
 const LIST_LIMIT = 20;
+const SWEEP_PAGE = LIST_LIMIT;
+const MAX_SWEEP_PAGES = 100;
 /** A step left "doing" this long was interrupted. */
 const STUCK_MS = 10 * 60 * 1000;
 
@@ -35,13 +37,39 @@ const timeless = (to) => (to?.createdAt ? { ...to, createdAt: "" } : to);
 /** What a plan does, whatever the values are now: compared on the day with what was shown. */
 const effect = ({ changes, make }) => JSON.stringify(make ? steady(make) : steady(changes.map((c) => [c.path || c.productId, c.variantId, c.field, timeless(c.to)]).sort()));
 
+const settle = (job) => {
+  if (job.status !== "running" && job.status !== "needs-you") return;
+  if (job.steps.some((s) => s.status === "waiting" || s.status === "doing")) job.status = "running";
+  else if (job.steps.some((s) => s.status === "needs-you")) job.status = "needs-you";
+  else job.status = "done";
+};
+
+const stepIndex = (job, index) => {
+  const i = typeof index === "number" ? index : typeof index === "string" && /^\d+$/.test(index.trim()) ? Number(index.trim()) : -1;
+  if (!Number.isInteger(i) || i < 0 || i >= job.steps.length) refuse("That step isn't in this job.");
+  return i;
+};
+
+function checkDay(value, at, label) {
+  const today = shopDate(at);
+  const last = shopDate(new Date(at.getTime() + MAX_DAYS_AHEAD * 86400000));
+  const on = String(value || "").trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(on) || Number.isNaN(Date.parse(on)) || new Date(on).toISOString().slice(0, 10) !== on || on < today || on > last) {
+    refuse(`${label} needs a day between today and ${MAX_DAYS_AHEAD} days from now.`);
+  }
+  return on;
+}
+
 function createShopJobs({ db, actions, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, job) => ({
     id, title: job.title, status: job.status, createdAt: job.createdAt,
     ...(job.goal ? { goal: { aim: aim(job.goal), by: job.goal.by, start: job.goal.start ?? null, active: job.goal.active === true } } : {}),
     kinds: [...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))],
-    steps: job.steps.map(({ on, summary, status, note, shown }) => ({ on, summary, status, note: note || "", changes: shown.changes, make: shown.make })),
+    steps: job.steps.map(({ on, summary, status, note, shown, request }) => ({
+      on, summary, status, note: note || "", changes: shown.changes, make: shown.make,
+      ...(shown.percentOff ? { percentOff: shown.percentOff } : request?.percentOff ? { percentOff: request.percentOff } : {}),
+    })),
   });
 
   async function propose({ title, steps, goal } = {}, by = "", origin = {}) {
@@ -49,10 +77,8 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
     if ((!list.length && !goal) || list.length > MAX_STEPS) refuse(`A job has between 1 and ${MAX_STEPS} steps.`);
     const at = now();
     const today = shopDate(at);
-    const last = shopDate(new Date(at.getTime() + MAX_DAYS_AHEAD * 86400000));
     const dated = list.map((step, i) => {
-      const on = String(step?.on || today).slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(on) || Number.isNaN(Date.parse(on)) || on < today || on > last) refuse(`Step ${i + 1} needs a day between today and ${MAX_DAYS_AHEAD} days from now.`);
+      const on = checkDay(step?.on || today, at, `Step ${i + 1}`);
       return { on, request: step?.request };
     }).sort((a, b) => a.on.localeCompare(b.on));
     const planned = [];
@@ -86,8 +112,8 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       const snap = await tx.get(ref);
       if (!snap.exists) refuse("That job isn't there.");
       const job = structuredClone(snap.data());
-      if (change(job) !== false) {
-        if (job.status === "running" && !job.steps.some((s) => s.status === "waiting" || s.status === "doing")) job.status = "done";
+      if ((await change(job, tx)) !== false) {
+        settle(job);
         tx.set(ref, job);
       }
       return job;
@@ -131,31 +157,133 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
   }
 
   async function apply(id, by = "", check = () => {}) {
-    await edit(id, (job) => {
+    await edit(id, async (job, tx) => {
       if (job.status !== "proposed") return false;
       if (now().getTime() - Date.parse(job.createdAt) > DAYS_TO_ANSWER * 86400000) refuse("That plan is more than a week old. Ask again.");
-      check([...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))]);
+      const kinds = [...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))];
+      await check(kinds, metricsOfJob(job), tx);
       Object.assign(job, { status: "running", appliedBy: by, appliedAt: now().toISOString() });
       if (job.goal) job.goal = { ...job.goal, active: true, from: shopDate(now()) };
     });
     return runJob(id);
   }
 
+  /** Re-previews and runs a drifted/failed step under the caller's transactional approval guard. */
+  async function retryStep(id, index, by = "", check = () => {}) {
+    let i = -1;
+    let prevNote = "";
+    let stepRequest = null;
+    await edit(id, (job) => {
+      if (job.status !== "running" && job.status !== "needs-you") {
+        refuse(job.status === "proposed" ? "Say yes to the job first." : "That job isn't running any more.");
+      }
+      i = stepIndex(job, index);
+      const step = job.steps[i];
+      if (step.status !== "needs-you") {
+        refuse(step.status === "done" ? "That step is already done." : step.status === "doing" ? "That step is being made right now. Try again in a minute." : "Only a step that needs you can be tried again.");
+      }
+      if (job.steps.some((s) => s.status === "doing")) refuse("A step is being made right now. Try again in a minute.");
+      prevNote = step.note || "";
+      stepRequest = structuredClone(step.request);
+      Object.assign(step, { status: "doing", startedAt: now().getTime() });
+    });
+
+    let proposed = null;
+    let done = null;
+    try {
+      proposed = await actions.propose(stepRequest, "Shop helper job");
+      done = await actions.apply(proposed.id, by || "Shop helper job", check);
+    } catch (error) {
+      if (proposed?.id) await actions.dismiss(proposed.id).catch(() => {});
+      const note = isRefused(error) && !error.message.startsWith("Only the owner") ? error.message : prevNote;
+      await edit(id, (j) => {
+        if (j.steps[i]?.status !== "doing") return false;
+        delete j.steps[i].startedAt;
+        Object.assign(j.steps[i], { status: "needs-you", note });
+      });
+      throw error;
+    }
+
+    const updated = await edit(id, (j) => {
+      delete j.steps[i].startedAt;
+      Object.assign(j.steps[i], {
+        status: "done",
+        changeId: done.id,
+        summary: done.summary,
+        shown: { summary: done.summary, changes: done.changes, make: done.make },
+        note: done.status === "partly" ? "Some lines had changed and were left as they were." : "",
+      });
+    });
+    return { job: view(id, updated), change: done };
+  }
+
+  /** Marks a waiting or needs-you step skipped and advances job status cleanly. */
+  async function skipStep(id, index, by = "") {
+    const updated = await edit(id, (job) => {
+      if (job.status !== "running" && job.status !== "needs-you") {
+        refuse(job.status === "proposed" ? "Say yes to the job first." : "That job isn't running any more.");
+      }
+      const i = stepIndex(job, index);
+      const step = job.steps[i];
+      if (step.status !== "needs-you" && step.status !== "waiting") {
+        refuse("Only a waiting step or one that needs you can be skipped.");
+      }
+      delete step.startedAt;
+      Object.assign(step, { status: "skipped", note: "", skippedBy: by, skippedAt: now().toISOString() });
+    });
+    return view(id, updated);
+  }
+
+  /** Moves a waiting or needs-you step to another day within 90 days. */
+  async function rescheduleStep(id, index, on) {
+    const day = checkDay(on, now(), "That step");
+    const updated = await edit(id, (job) => {
+      if (job.status !== "running" && job.status !== "needs-you") {
+        refuse(job.status === "proposed" ? "Say yes to the job first." : "That job isn't running any more.");
+      }
+      const i = stepIndex(job, index);
+      const step = job.steps[i];
+      if (step.status !== "waiting" && step.status !== "needs-you") {
+        refuse("Only a waiting step or one that needs you can be moved to another day.");
+      }
+      delete step.startedAt;
+      Object.assign(step, { on: day, status: "waiting", note: "" });
+    });
+    return view(id, updated);
+  }
+
   /** `allowed` is only asked when a job is waiting (the helper switched off pauses them all). */
   async function run(allowed = async () => true) {
-    const snap = await records().where("status", "==", "running").limit(LIST_LIMIT).get();
-    if (!snap.docs.length || !(await allowed())) return;
-    for (const doc of snap.docs) await runJob(doc.id);
+    let checked = false;
+    let afterId = "";
+    for (let page = 0; page < MAX_SWEEP_PAGES; page += 1) {
+      let query = records().where("status", "==", "running").orderBy("__name__").limit(SWEEP_PAGE);
+      if (afterId) query = query.startAfter(afterId);
+      const snap = await query.get();
+      if (!snap.docs.length) return;
+      if (!checked) {
+        checked = true;
+        if (!(await allowed())) return;
+      }
+      for (const doc of snap.docs) await runJob(doc.id);
+      if (snap.docs.length < SWEEP_PAGE) return;
+      const lastId = snap.docs[snap.docs.length - 1].id;
+      if (!lastId || lastId === afterId) return;
+      afterId = lastId;
+    }
   }
 
   const halt = (job) => {
-    for (const step of job.steps) if (step.status === "waiting") Object.assign(step, { status: "stopped", note: "" });
+    for (const step of job.steps) if (step.status === "waiting" || step.status === "needs-you") Object.assign(step, { status: "stopped", note: "" });
     job.status = "stopped";
     if (job.goal) job.goal.active = false;
   };
 
   async function stop(id) {
-    return view(id, await edit(id, (job) => { if (job.status !== "running" && !job.goal?.active) return false; halt(job); }));
+    return view(id, await edit(id, (job) => {
+      if (job.status !== "running" && job.status !== "needs-you" && !job.goal?.active) return false;
+      halt(job);
+    }));
   }
 
   async function undo(id, by = "") {
@@ -192,7 +320,7 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       .map(({ id, job }) => view(id, job));
   }
 
-  return { propose, apply, run, stop, undo, dismiss, list };
+  return { propose, apply, run, stop, undo, dismiss, list, retryStep, skipStep, rescheduleStep };
 }
 
 module.exports = { createShopJobs };

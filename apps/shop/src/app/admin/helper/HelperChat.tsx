@@ -106,7 +106,7 @@ function SiteDone({ site }: { site: NonNullable<HelperMessage["site"]> }) {
   );
 }
 
-const STEP_WORDS: Record<HelperStep["status"], string> = { waiting: "Waiting", doing: "Being made", done: "Done", "needs-you": "Needs you", stopped: "Stopped", undone: "Put back" };
+const STEP_WORDS: Record<HelperStep["status"], string> = { waiting: "Waiting", doing: "Being made", done: "Done", "needs-you": "Needs you", skipped: "Skipped", stopped: "Stopped", undone: "Put back" };
 
 function JobCard({ message }: { message: HelperMessage }) {
   const job = message.job!;

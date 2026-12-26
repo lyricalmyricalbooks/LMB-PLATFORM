@@ -67,7 +67,7 @@ export function fakeDb(seed = {}) {
           return false;
         });
       }
-      const key = (s, f) => (typeof f === "string" ? getPath(s.data(), f) : s.id);
+      const key = (s, f) => (typeof f === "string" && f !== "__name__" ? getPath(s.data(), f) : s.id);
       rows.sort((a, b) => { for (const f of order) { const x = key(a, f), y = key(b, f); if (x < y) return -1; if (x > y) return 1; } return 0; });
       if (desc) rows.reverse();
       if (after) rows = rows.filter(s => order.map(f => key(s, f)).join("\u0000") > after.join("\u0000"));

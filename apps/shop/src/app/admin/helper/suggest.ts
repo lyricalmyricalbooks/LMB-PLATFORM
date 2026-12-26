@@ -4,6 +4,7 @@
 import type { FeatureId } from "../../../shared/featureSwitches";
 import { pagesFor, type Page } from "./goTo";
 import { quickAsk } from "./quickAsks";
+import { matchPlaybook } from "./playbooks";
 import { reportFor } from "./chat";
 
 /** `ends`: ready to send. Without it the words go in the box for the owner to finish. */
@@ -17,6 +18,19 @@ const JOBS: Job[] = [
   { text: "What do I need to ship?", ends: true, also: "orders send pack parcels" },
   { text: "What should I restock?", ends: true, also: "reorder low running out stock order" },
   { text: "How was my week?", ends: true, also: "report summary sales" },
+  { text: "What’s on sale?", ends: true, also: "discounts reduced promotions current sale" },
+  { text: "What’s sold out?", ends: true, also: "out of stock zero empty" },
+  { text: "What discount codes are active?", ends: true, needs: "discounts", also: "coupons promo codes live" },
+  { text: "What’s waiting for a yes?", ends: true, also: "pending approvals activity" },
+  { text: "How are my goals going?", ends: true, also: "targets progress" },
+  { text: "What do you remember?", ends: true, also: "rules memory preferences" },
+  { text: "What’s the price of ", also: "how much costs" },
+  { text: "How’s my link page doing?", ends: true, needs: "linkpage", also: "bio links visits taps" },
+  { text: "Feature on my link page: ", needs: "linkpage", also: "highlight bio link" },
+  { text: "Run the weekend sale prep", ends: true, also: "playbook checklist promotion weekend" },
+  { text: "Run the holiday check", ends: true, also: "playbook away vacation checklist" },
+  { text: "Run the launch checklist", ends: true, also: "playbook release coming soon" },
+  { text: "Run the month-end closeout", ends: true, also: "playbook monthly closeout summary" },
   { text: "Show me my best customers", ends: true, also: "people buyers clients" },
   { text: "Plan a sale", ends: true, also: "discount offer promotion slow" },
   { text: "Change the price of ", also: "cost cheaper raise lower" },
@@ -56,7 +70,7 @@ const split = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\
 const SMALL = new Set(["a", "an", "the", "my", "i", "me", "to", "of", "for", "is", "are", "do", "did", "how", "what", "which", "many", "much", "can", "want", "need", "like", "you", "please", "have", "on", "in", "at", "s", "left"]);
 /** Every word typed starts a word of this one (the last may be half typed). */
 const holds = (typed: string[], words: string[]) => typed.every((t, i) => words.some((w) => (i === typed.length - 1 || t.length > 3 ? w.startsWith(t) : w === t)));
-const quick = (text: string) => !!quickAsk(text) || ["orders", "restock", "week"].includes(reportFor(text) || "");
+const quick = (text: string) => !!quickAsk(text) || !!matchPlaybook(text) || ["orders", "restock", "week"].includes(reportFor(text) || "");
 
 export const MOST = 5;
 /** Up to five, the closest first. Nothing once the words say more than any of these: the owner is on their own way. */

@@ -51,15 +51,15 @@ function missedCounter({ db, increment, now = () => Date.now(), log = console })
   };
 }
 
-/** The addresses that still lead nowhere, most asked for first. Old ones and any past the limit are dropped for good. */
-async function missedList({ db, now = () => new Date() }) {
+/** The addresses that still lead nowhere, most asked for first. Old ones and any past the limit are dropped for good when `tidy` is true. */
+async function missedList({ db, now = () => new Date(), tidy = true }) {
   const ref = db.collection("helperSearch").doc("missed");
   const snap = await ref.get();
   const all = Object.entries(snap.exists ? snap.data().pages || {} : {});
   if (!all.length) return [];
   const since = new Date(now().getTime() - KEPT_DAYS * DAY).toISOString();
   const kept = all.filter(([, m]) => m?.path && m.last >= since).sort(([, a], [, b]) => b.times - a.times || b.last.localeCompare(a.last)).slice(0, MOST_KEPT);
-  if (kept.length < all.length) await ref.set({ pages: Object.fromEntries(kept) });
+  if (tidy && kept.length < all.length) await ref.set({ pages: Object.fromEntries(kept) });
   const [pages, legacy] = await Promise.all([db.collection("redirects").get(), db.collection("settings").doc("redirects").get()]);
   const sent = redirectMap({ pages: pages.docs.map((d) => ({ id: d.id, items: d.data()?.items })), legacy: legacy.exists ? legacy.data() : null });
   return kept.map(([, m]) => ({ path: m.path, times: Number(m.times) || 1, last: m.last, ...(m.from ? { from: m.from } : {}) })).filter((m) => !sent.has(m.path));

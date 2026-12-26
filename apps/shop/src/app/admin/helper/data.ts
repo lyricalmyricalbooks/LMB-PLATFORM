@@ -75,4 +75,10 @@ export const helperData = {
     const saved = await saveTaxCenter((tc) => saveBill(tc, form, bill.amount, id, { now: Date.now() }), "Bill added.");
     if (!saved.ok) throw new Error("The stock was added but the bill didn't save. Add it under Bills.");
   },
+  /** Active and past discount codes (customer-made codes are excluded before display). */
+  discounts: () => adminApi.getDiscounts() as Promise<any[]>,
+  /** Bookings between two ISO timestamps (service name and time only are shown by quick-asks). */
+  bookings: (fromIso: string, toIso: string) => import("../bookingsApi").then((m) => m.readBookingsBetween(fromIso, toIso)) as Promise<any[]>,
+  /** Link page visit, tap, and source counts for the last 28 days. */
+  linkPageCounts: () => import("../linkPageResults").then((m) => m.linkPageData.counts()),
 };

@@ -153,6 +153,7 @@ const HINTS = [
   [/\b(filters?|in (us|american|australian) dollars|in (euros|pounds)|prices? (in|for) (the )?(us|usa|america\w*|states|uk|europe|australia))\b/i, "products"],
   [/\b(welcome (offer|code)|(short|campaign) link|link for (a|the|my)|note (that|down)|what happened)\b/i, "marketing"],
   [/\b(missed you|win .+ back|(stop|cancel) .*\bpost)\b/i, "marketing"],
+  [/\b(link page|bio link|link in bio|\/links)\b/i, "marketing"],
 ];
 const withHints = (parts, words) => PART_NAMES.filter((part) => parts.includes(part) || HINTS.some(([said, named]) => named === part && said.test(words)));
 const WAY_WORDS = { events: /\b(tickets?|events?|seats|launch|reading night)\b/i, classes: /\b(class(es)?|workshops?|course)\b/i, digital: /\b(downloads?|digital|e-?books?|pdfs?)\b/i, giving: /\b(donat\w*|tips?|tip jar|fundrais\w*)\b/i, memberships: /\b(member(s|ship|ships)?|subscri\w*)\b/i, rentals: /\brent(al|als|s|ed|ing)?\b/i };

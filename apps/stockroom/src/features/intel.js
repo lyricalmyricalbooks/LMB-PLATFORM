@@ -26,7 +26,8 @@ import { escapeHtml } from '../lib/html.js';
 import { localDay } from '../lib/calendar-day.js';
 import { confirmDialog } from '../lib/modal.js';
 import { buildAttentionSignals } from '../lib/attention-signals.js';
-import { INTEL_TOOL_SCHEMAS } from '../lib/publisher-intel-tools.js';
+import { INTEL_TOOL_SCHEMAS, runIntelTool } from '../lib/publisher-intel-tools.js';
+import { formatQuickIntelAnswer, matchIntelQuickAsk } from '../lib/intel-quick-asks.js';
 import { friendlyChatError, runIntelTurn } from '../lib/gemini-chat.js';
 import { _geminiNoteSpent, _geminiResting } from '../lib/gemini-quota.js';
 import { friendlyOpenRouterError, runOpenRouterTurn } from '../lib/openrouter-chat.js';
@@ -194,9 +195,13 @@ function toolTrace(names, msg) {
   const backup = msg && msg.via === 'backup'
     ? `<span class="intel-via">answered by your backup model${msg.viaModel ? ` (${escapeHtml(msg.viaModel)})` : ''}</span>`
     : '';
-  if (!names || !names.length) return backup ? `<div class="intel-trace">${backup}</div>` : '';
+  const local = msg && msg.instant
+    ? '<span class="intel-via-local">instant from your local records</span>'
+    : '';
+  const note = backup || local;
+  if (!names || !names.length) return note ? `<div class="intel-trace">${note}</div>` : '';
   const label = [...new Set(names)].map(n => TOOL_LABELS[n] || n).join(', ');
-  return `<div class="intel-trace">Checked: ${escapeHtml(label)}${backup ? ` · ${backup}` : ''}</div>`;
+  return `<div class="intel-trace">Checked: ${escapeHtml(label)}${note ? ` · ${note}` : ''}</div>`;
 }
 
 const TOOL_LABELS = {
@@ -206,6 +211,7 @@ const TOOL_LABELS = {
   queryEvents: 'fairs and trips',
   queryCatalog: 'the catalogue and stock',
   findAnomalies: 'record checks',
+  findMissingCosts: 'missing costs',
   proposeEdits: 'changes for you to approve',
 };
 
@@ -223,16 +229,54 @@ function intelErrorHtml(msg) {
     </div>`;
 }
 
+/**
+ * Renders a deterministic instant answer card computed strictly from local
+ * records. Every text field is escaped before insertion into the DOM.
+ */
+function intelQuickAnswerHtml(msg) {
+  const q = msg && msg.quick;
+  if (!q) return '';
+  const rows = Array.isArray(q.rows) ? q.rows : [];
+  const rowsHtml = rows.length
+    ? `<table class="intel-quick-rows"><tbody>${rows.map(r => {
+      const tone = r && (r.tone === 'good' || r.tone === 'warn' || r.tone === 'danger') ? ` is-${r.tone}` : '';
+      return `<tr class="intel-quick-row${tone}">
+          <td class="intel-quick-label">
+            <span class="intel-quick-name">${escapeHtml(r?.label || '')}</span>
+            ${r?.detail ? `<span class="intel-quick-detail">${escapeHtml(r.detail)}</span>` : ''}
+          </td>
+          <td class="intel-quick-value intel-fig">${escapeHtml(r?.value || '')}</td>
+        </tr>`;
+    }).join('')}</tbody></table>`
+    : '';
+  return `<div class="intel-quick">
+      <div class="intel-quick-head">
+        <span class="pill green">Instant</span>
+        <strong>${escapeHtml(q.headline || q.title || '')}</strong>
+      </div>
+      ${rowsHtml}
+      ${q.summary ? `<p class="intel-quick-summary">${escapeHtml(q.summary)}</p>` : ''}
+    </div>`;
+}
+
 function intelMessageHtml(msg, i) {
   const mine = msg.role === 'you';
   const isError = !mine && msg.isError;
-  const body = mine ? escapeHtml(msg.text) : intelText(msg.text);
-  return `<article class="intel-msg ${mine ? 'is-you' : 'is-app'}${isError ? ' is-error' : ''}" id="intel-msg-${i}">
+  const isQuick = !mine && !isError && !!msg.quick;
+  const body = mine ? escapeHtml(msg.text) : (isQuick ? intelQuickAnswerHtml(msg) : intelText(msg.text));
+  const escalateHtml = isQuick && msg.quick.canEscalateToAi !== false
+    ? `<div class="intel-quick-actions">
+          <button type="button" class="btn ghost sm sys-target" data-action="intel.askAi"
+            data-question="${escapeHtml(msg.question || '')}" ${msg.question ? '' : 'disabled'}>Ask AI instead</button>
+        </div>`
+    : '';
+  return `<article class="intel-msg ${mine ? 'is-you' : 'is-app'}${isError ? ' is-error' : ''}${isQuick ? ' is-quick' : ''}" id="intel-msg-${i}">
       ${mine ? '' : '<div class="intel-msg-avatar" aria-hidden="true">L</div>'}
       <div class="intel-msg-content">
         <div class="intel-msg-who">${mine ? 'You' : 'Your Press Intelligence'}</div>
         ${isError ? intelErrorHtml(msg) : `<div class="intel-msg-body">${body}</div>
         ${mine ? '' : toolTrace(msg.tools, msg)}
+        ${escalateHtml}
         ${mine ? '' : `<div class="intel-msg-actions">
           <button type="button" class="intel-msg-action" data-action="intel.copy" aria-label="Copy this answer" title="Copy">⧉</button>
         </div>`}`}
@@ -401,6 +445,17 @@ function intelBlocker() {
   return '';
 }
 
+/** Plain-word notice shown when AI cannot be reached (instant local answers still work). */
+function intelAiUnavailableNotice() {
+  if (!TAX_CENTER?.settings?.geminiKey && !backupProvider()) {
+    return 'AI is not set up yet. Open Tax Centre settings to connect an AI provider, or keep using instant local answers.';
+  }
+  if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) {
+    return 'You are offline right now. Instant local answers still work, and AI answers will be available when you reconnect.';
+  }
+  return '';
+}
+
 /**
  * The model picker, shown only when there's an actual choice to make — a
  * lone Gemini key has nothing to switch to. Auto is the long-standing
@@ -448,7 +503,7 @@ function renderIntel() {
   const notice = $i('intel-notice');
   if (notice) {
     notice.hidden = !blocker;
-    notice.textContent = blocker;
+    notice.textContent = blocker ? intelAiUnavailableNotice() : '';
   }
 
   const input = $i('intel-input');
@@ -456,8 +511,10 @@ function renderIntel() {
   const stop = $i('intel-stop');
   // The composer is permanent markup and is only ever enabled or disabled here.
   // Rebuilding it would drop the caret out of a half-typed question.
-  if (input) input.disabled = !!blocker || intelPending;
-  if (send) send.disabled = !!blocker || intelPending;
+  // Instant local quick asks work offline and without an AI provider, so only
+  // disable the composer while an AI request is actively running.
+  if (input) input.disabled = intelPending;
+  if (send) send.disabled = intelPending;
   if (stop) stop.hidden = !intelPending;
 
   const clear = $i('intel-clear');
@@ -592,20 +649,87 @@ async function askWithFallback(question, pref = 'auto') {
   }
 }
 
-async function sendIntelMessage() {
+function quickAnswerPlainText(formatted) {
+  const lines = [];
+  if (formatted.headline) lines.push(formatted.headline);
+  for (const r of (formatted.rows || [])) {
+    if (!r) continue;
+    lines.push(`${r.label}: ${r.value}${r.detail ? ` (${r.detail})` : ''}`);
+  }
+  if (formatted.summary) lines.push(formatted.summary);
+  return lines.join('\n');
+}
+
+/**
+ * Run a deterministic local quick ask against the in-memory records.
+ * Returns null if the question is not a confident quick ask or if the tool errors.
+ */
+function runQuickIntelAsk(question, ctx = intelContext()) {
+  const match = matchIntelQuickAsk(question, ctx?.books || BOOKS, ctx?.now);
+  if (!match) return null;
+  const toolResult = runIntelTool(match.tool, match.args, ctx);
+  if (!toolResult || toolResult.error) return null;
+  const formatted = formatQuickIntelAnswer(match, toolResult);
+  if (!formatted) return null;
+  return { match, toolResult, formatted };
+}
+
+async function sendIntelMessage(opts = {}) {
   if (intelPending || isAuthor()) return;
   const input = $i('intel-input');
-  const question = (input?.value || '').trim();
+  const fromOpts = typeof opts?.question === 'string';
+  const question = (fromOpts ? opts.question : (input?.value || '')).trim();
   if (!question) return;
 
+  const forceAi = opts?.forceAi === true;
+  if (!forceAi) {
+    const quick = runQuickIntelAsk(question, intelContext());
+    if (quick) {
+      if (!fromOpts && input) input.value = '';
+      const text = quickAnswerPlainText(quick.formatted);
+      INTEL_MESSAGES.push({ role: 'you', text: question, at: Date.now() });
+      INTEL_MESSAGES.push({
+        role: 'app',
+        text,
+        at: Date.now(),
+        tools: [quick.match.tool],
+        instant: true,
+        question,
+        quick: {
+          kind: quick.match.kind,
+          title: quick.match.title,
+          ...quick.formatted,
+        },
+      });
+      saveIntelThread();
+      setIntelStatus('Answered from your local records.');
+      renderIntel();
+      return;
+    }
+  }
+
   const blocker = intelBlocker();
-  if (blocker) { showToast(blocker, 'warn', 4200); return; }
+  if (blocker) {
+    const noticeText = intelAiUnavailableNotice();
+    showToast(noticeText, 'warn', 4200);
+    setIntelStatus(noticeText);
+    if (!fromOpts && input) input.value = '';
+    if (!forceAi) INTEL_MESSAGES.push({ role: 'you', text: question, at: Date.now() });
+    INTEL_MESSAGES.push({ role: 'app', text: noticeText, at: Date.now(), tools: [] });
+    saveIntelThread();
+    renderIntel();
+    return;
+  }
   if (!disclosureAccepted()) {
-    showToast('Have a read of the note above first, then tap "I understand".', 'warn', 4200);
+    intelPrivacyDetailsOpen = true;
+    renderIntel();
+    const gateMsg = 'Have a read of the note above first, then tap "I understand".';
+    showToast(gateMsg, 'warn', 4200);
+    setIntelStatus(gateMsg);
     return;
   }
 
-  input.value = '';
+  if (!fromOpts && input) input.value = '';
   INTEL_MESSAGES.push({ role: 'you', text: question, at: Date.now() });
   intelPending = true;
   intelAbort = new AbortController();
@@ -664,6 +788,12 @@ async function sendIntelMessage() {
     saveIntelThread();
     renderIntel();
   }
+}
+
+/** Sends a previously quick-answered question through the AI path instead. */
+function escalateIntelToAi(question) {
+  if (!question || intelPending || isAuthor()) return;
+  sendIntelMessage({ question, forceAi: true });
 }
 
 /** Re-asks a failed question exactly as it was typed, as a new turn. */
@@ -919,6 +1049,7 @@ loadIntelThread();
 // break out of a JS string the way it could inside an inline onclick.
 const intelActions = {
   'intel.retry': (el) => retryIntelQuestion(el.dataset.question),
+  'intel.askAi': (el) => escalateIntelToAi(el.dataset.question),
   'intel.copy': (el) => copyIntelAnswer(el),
   'intel.toggle': (el) => toggleIntelEdit(el.dataset.batch, el.dataset.ref),
   'intel.apply': (el) => applyIntelProposal(el.dataset.batch),
@@ -940,12 +1071,16 @@ export {
   clearIntelThread,
   copyIntelAnswer,
   dismissIntelProposal,
+  escalateIntelToAi,
+  intelAiUnavailableNotice,
   intelBatchHtml,
   intelComposerKey,
   intelContext,
+  intelQuickAnswerHtml,
   intelText,
   renderIntel,
   retryIntelQuestion,
+  runQuickIntelAsk,
   scrollToIntelMessage,
   sendIntelMessage,
   setIntelProviderPref,

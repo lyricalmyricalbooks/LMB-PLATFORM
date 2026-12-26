@@ -9,6 +9,7 @@ const { readRules } = require("./shopRules");
 const { waiting, waitingReads } = require("./shopWaiting");
 const { shopDate } = require("./shared/preorder");
 const { saleActive } = require("./shared/promotions");
+const { forwards } = require("./shared/missedPages");
 
 const COLLECTION = "helperNotices";
 const DAY = 86400000;
@@ -36,6 +37,16 @@ const names = (list) => (list.length > 3 ? `${list.slice(0, 3).join(", ")} and $
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const paid = (order) => order.paymentStatus === "paid" && !order.isTest && !order.sandbox && order.status !== "cancelled";
 const age = (order, at) => (at - Date.parse(order.paidAt || order.createdAt || "")) / DAY;
+
+function isExpiredDiscount(d, at, today) {
+  if (!d || d.isActive === false || d.madeFor) return false;
+  const raw = String(d.expiryDate || "").trim();
+  if (!raw) return false;
+  const day = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  if (day < today) return true;
+  return raw.length > 10 && Date.parse(raw) < at;
+}
 
 /**
  * Something going wrong: far fewer orders than usual, more refunds than usual, or a price below what the thing cost.
@@ -66,15 +77,15 @@ function trouble({ books, orders, costs = {} }, at) {
     found.push({
       id: "below-cost", title: below.length === 1 ? `${below[0].title} sells for less than it cost` : `${below.length} products sell for less than they cost`,
       why: below.length === 1 ? `It sells for ${cash(priced(below[0]))} and cost you ${cash(costs[below[0].id])}.` : `${names(below.map((b) => b.title))}.`,
-      ...(bySale.length === below.length ? { prepare: { action: "sale.end", productIds: below.slice(0, 50).map((b) => b.id) }, prepareLabel: "See ending the sale" } : { tab: "catalog" }),
+      ...(bySale.length === below.length ? { routine: "below-cost", prepare: { action: "sale.end", productIds: below.slice(0, 50).map((b) => b.id) }, prepareLabel: "See ending the sale" } : { tab: "catalog" }),
     });
   }
   return found;
 }
 
 /** The items, most pressing first. Pure. */
-function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [], search = [], reads = {} }, at) {
-  const waits = waiting({ books, orders, ...reads }, at), later = waits.filter((i) => i.later).map(({ later: _, ...item }) => item);
+function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [], search = [], reads = {}, pages = [], missed = [], discounts = [] }, at) {
+  const waits = waiting({ books, orders, ...reads, settings }, at), later = waits.filter((i) => i.later).map(({ later: _, ...item }) => item);
   const found = waits.filter((i) => !i.later);
   // The weekly note, from Monday until it is read (the chat works it out: helper/reports.ts). Quiet until there has been an order.
   const real = orders.filter(paid);
@@ -88,6 +99,34 @@ function notices({ books, orders, messages, settings, rules = [], changes = [], 
   if (unread.length) found.push({ id: "messages", title: `${many(unread.length, "message")} not read`, why: "Someone is waiting to hear from you.", tab: "messages" });
 
   found.push(...later, ...trouble({ books, orders, costs }, at), ...goals, ...results, ...search);
+
+  const lost = forwards(missed, { books, pages, settings }).filter((m) => m.to).slice(0, 20);
+  if (lost.length) {
+    found.push({
+      id: "broken-links",
+      routine: "broken-links",
+      title: lost.length === 1 ? "1 broken link can be forwarded" : `${lost.length} broken links can be forwarded`,
+      why: lost.length === 1
+        ? `${lost[0].path} leads nowhere; send it to ${lost[0].name}.`
+        : `${lost[0].path} and ${lost.length - 1} more lead nowhere.`,
+      prepare: { action: "redirect.add", items: lost.map((m) => ({ from: m.path, to: m.to })) },
+      prepareLabel: lost.length === 1 ? "See forwarding it" : `See forwarding ${lost.length}`,
+    });
+  }
+
+  const today = shopDate(new Date(at));
+  const expired = discounts.filter((d) => isExpiredDiscount(d, at, today)).slice(0, 50);
+  if (expired.length) {
+    const codeNames = expired.map((d) => String(d.code || d.title || d.id).trim()).filter(Boolean);
+    found.push({
+      id: "expired-codes",
+      routine: "expired-codes",
+      title: expired.length === 1 ? `Discount ${codeNames[0]} has expired` : `${expired.length} expired discount codes are still active`,
+      why: expired.length === 1 ? `It ended on ${String(expired[0].expiryDate).slice(0, 10)} and is still switched on.` : `${names(codeNames)}.`,
+      prepare: { action: "discount.disable_expired", discountIds: expired.map((d) => d.id) },
+      prepareLabel: expired.length === 1 ? "See switching it off" : `See switching off ${expired.length}`,
+    });
+  }
 
   // "Keep at least N" is a low point of its own: low below N.
   const keep = new Map(rules.filter((r) => r.kind === "keep_stock").map((r) => [r.productId, r.keep - 1]));
@@ -153,7 +192,7 @@ function createShopNotices({ db, now = () => new Date() }) {
   const extra = (name, work) => work().catch((error) => { console.error(`shopNotices: ${name} could not be read`, error); return []; });
 
   async function list() {
-    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals, search, reads] = await Promise.all([
+    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals, search, reads, pages, missed, discounts] = await Promise.all([
       rows(db.collection("books").limit(1000)),
       rows(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS)),
       rows(db.collection("contactMessages").orderBy("createdAt", "desc").limit(100)),
@@ -166,9 +205,12 @@ function createShopNotices({ db, now = () => new Date() }) {
       extra("goals", require("./shopGoals").createShopGoals({ db, now }).notices),
       extra("search", require("./searchLook").createSearchLook({ db, now }).notices),
       waitingReads(db, now().getTime()),
+      extra("pages", () => rows(db.collection("pages").limit(500))),
+      extra("missed", () => require("./missedPagesStore").missedList({ db, now, tidy: false })),
+      extra("discounts", () => rows(db.collection("discounts").limit(500))),
     ]);
     const at = now().getTime();
-    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results, search, reads }, at).filter((item) => !(hidden[item.id] > at));
+    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results, search, reads, pages, missed, discounts }, at).filter((item) => !(hidden[item.id] > at));
   }
 
   async function skip(id) {

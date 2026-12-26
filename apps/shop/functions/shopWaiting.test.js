@@ -55,4 +55,50 @@ describe("what is waiting on the owner", () => {
     const list = (await createShopNotices({ db, now: () => NOW }).list()).map((i) => i.id);
     expect(list[0]).toBe("bank-a"); expect(list[1]).toMatch(/^trade-/); expect(list.indexOf("late-orders")).toBeLessThan(list.findIndex((i) => i.startsWith("no-results"))); expect(list).toContain("restock");
   });
+
+  it("alerts on sold-out featured products and ending-soon scheduled cards on the link page", async () => {
+    const books = [
+      book("Blue Mug", { id: "mug", slug: "blue-mug", trackInventory: true, stockLevel: 0 }),
+      book("Stone Bowl", { id: "bowl", slug: "stone-bowl", trackInventory: true, stockLevel: 0 }),
+      book("In Stock Cup", { id: "cup", slug: "cup", trackInventory: true, stockLevel: 5 }),
+    ];
+    const settings = {
+      linkPage: {
+        on: true,
+        layout: "list",
+        cards: [
+          { id: "top-1", kind: "top", to: "/products/blue-mug" },
+          { id: "products-1", kind: "products", items: ["bowl", "cup"] },
+          { id: "link-1", kind: "link", title: "Holiday Pop-up", to: "/events", until: "2026-12-27" },
+          { id: "link-2", kind: "link", title: "Far off", to: "/about", until: "2027-01-20" },
+        ],
+      },
+    };
+    const items = waiting({ books, settings }, at);
+    expect(items.find((i) => i.id.startsWith("link-sold-out-"))).toMatchObject({
+      title: "2 products on your link page are sold out",
+      tab: "linkPage",
+      later: true,
+    });
+    expect(items.find((i) => i.id === "link-card-ends-2026-12-27")).toMatchObject({
+      title: "A card on your link page ends in 2 days",
+      why: "“Holiday Pop-up” comes off on December 27.",
+      tab: "linkPage",
+      later: true,
+    });
+
+    // Quiet when link page is off, feature is disabled, or cards are hidden
+    expect(waiting({ books, settings: { linkPage: { ...settings.linkPage, on: false } } }, at)).toEqual([]);
+    expect(waiting({ books, settings: { ...settings, featuresOff: ["linkpage"] } }, at)).toEqual([]);
+    expect(waiting({ books, settings: { linkPage: { on: true, cards: settings.linkPage.cards.map((c) => ({ ...c, off: true })) } } }, at)).toEqual([]);
+
+    // End-to-end through createShopNotices().list()
+    const db = fakeDb({
+      "books/mug": books[0],
+      "settings/website": { linkPage: { on: true, cards: [{ id: "top-1", kind: "top", to: "/products/blue-mug" }, { id: "link-1", kind: "link", title: "Pop-up", to: "/events", until: "2026-12-26" }] } },
+    });
+    const list = await createShopNotices({ db, now: () => NOW }).list();
+    expect(list.some((i) => i.id === "link-sold-out-mug")).toBe(true);
+    expect(list.some((i) => i.id === "link-card-ends-2026-12-26")).toBe(true);
+  });
 });
