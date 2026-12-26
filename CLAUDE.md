@@ -95,6 +95,8 @@ affect, a newer push cancels the older run, and a push to main runs only the qui
 
 ## Pull requests
 
+- **Codex cloud sessions:** For completed code changes, use the GitHub connector to check open work and create the pull request after pushing a task branch. Use authenticated Git or the GitHub CLI for steps the connector cannot perform. Follow the merge rule below. After merge, verify the platform and test shop workflows for the merged commit and report the PR and deployment links. Keep customer shop rollouts separate. Respect requests for local-only work, drafts or review before merging.
+
 - Run `npm test` before pushing, plus the checks of any app copy you changed, from its folder.
 - After a change, end the reply with a "Next moves" list written for the shop owner, in plain words: up to 5 suggestions, best first, each with **What** (one concrete action), **Why it matters to you** (a real sale, customer, screen or order) and **Effort** (quick, medium or larger, and what that means). No code names in those sentences, tie them to what just changed, and offer to do the top one. If nothing is worth doing, say "nothing pressing".
 - **Merge your own PRs automatically (owner's instruction, 27 October 2026).** Open PRs ready for review and wait for the
