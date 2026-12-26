@@ -175,7 +175,7 @@ const { claimEmailSend, claimEmailSendDetailed, reminderFirstName, nextDailyCoun
 const { paypalCredentials, paypalWebhookId } = require("./paypalCredentials");
 const { shopOrigin, checkoutClosed, planPaused, dailyDigestEnabled, backupStatusRecord, ownCopyDue } = require("./shopSettings");
 const { runInBatches, backupFoldersToPrune } = require("./sweepLimits");
-const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
+const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, staleBookingEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
 
 // Cost ceiling for every function (#147): an anonymous flood can scale a public endpoint or a
 // Firestore trigger only this far. A function that sets its own maxInstances overrides it.
@@ -841,6 +841,10 @@ async function queuedEmailStale(entry) {
     const card = await db.collection("giftCards").doc(entry.giftCardId).get();
     if (!card.exists) return "the gift card no longer exists";
     if (card.data().enabled === false) return "the gift card was disabled since";
+  }
+  if (entry.bookingId) {
+    const booking = await db.collection("bookings").doc(entry.bookingId).get();
+    return staleBookingEmailReason(entry.bookingStart, booking.exists ? booking.data() : null, Date.now());
   }
   return "";
 }

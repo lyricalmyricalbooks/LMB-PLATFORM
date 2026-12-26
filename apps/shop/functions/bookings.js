@@ -215,6 +215,8 @@ const MAX_PLACES_READ = 300;
 const WALK_IN_MAX_MINOR = 1_000_000;
 /** How many people may wait for one day of one service. */
 const MAX_WAITING = 30;
+// Emails about a held place that fail in a row before the rest wait for the next opening: the senders are down.
+const MAX_MISSED = 3;
 /** A waiting-list hold the sweep never got to stops blocking its place this long after its end. */
 const OFFER_GRACE_MS = 15 * 60 * 1000;
 const WAIT_ID = /^[a-f0-9]{32}$/;
@@ -888,14 +890,17 @@ function bookingActions({
         ${review}
         ${calendar}
       `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop });
-      await sendEmail({ to, subject, html, kind: kind === "reminder" ? "booking-reminder" : "booking-reply" });
+      // Refused by every sender: it is tried again later (while the booking still stands, for one about a visit to come),
+      // and the owner is told all the same.
+      await sendEmail({ to, subject, html, kind: kind === "reminder" ? "booking-reminder" : "booking-reply", queue: kind === "reminder" ? "booking-reminder" : "booking-reply", ...(arriving ? { about: { bookingId: id, bookingStart: b.start } } : {}) })
+        .catch((err) => console.warn(`Booking ${id} ${kind} email failed:`, err?.message || err));
       const owners = lang === "en" ? mine : details("en");
       const ownerWhen = whenWords(b);
       const runDates = owners.runDates, money = owners.money, held = owners.held;
       const owner = ownerEmail();
       if (owner && toOwner) {
         await sendEmail({
-          to: owner, kind: "new-booking",
+          to: owner, kind: "new-booking", queue: "new-booking",
           subject: `[BOOKING] ${{ booked: "New", requested: "Please answer",  moved: "Moved", notCleared: "Payment didn't clear", restPaid: "Paid in full", tipPaid: `${tipText} tip` }[kind] || "Cancelled"}: ${visitName(b)}, ${ownerWhen}`,
           html: risoLayout(`<h2 style="margin:0 0 12px;">${escapeHtml(b.customer.name)}: ${escapeHtml(visitName(b))}</h2>
             <p style="margin:0 0 4px;">${escapeHtml(ownerWhen)} · ${b.minutes} minutes${b.staffName ? ` · ${escapeHtml(withWhom(b))}` : ""}</p>
@@ -979,6 +984,22 @@ function bookingActions({
     });
   }
 
+  /**
+   * Takes a hold back from someone who couldn't be told about it, so the next person can have it. They stay on the list.
+   * Never throws.
+   */
+  async function takeBackOffer(ref, itemKey, start, err) {
+    console.warn("bookings: someone waiting couldn't be told, so their hold was let go:", err?.message || err);
+    try {
+      await dropOffer(ref.id, { offerStart: new Date(start).toISOString() }, itemKey);
+      await db.runTransaction(async (tx) => {
+        if ((await tx.get(ref)).exists) tx.set(ref, { offerStart: null, offerUntil: null, offerKeyHash: null }, { merge: true });
+      });
+    } catch (e) {
+      console.warn("bookings: a hold couldn't be let go; it ends by itself:", e?.message || e);
+    }
+  }
+
   /** A held place named on the Book a time page (`offer`, `offerKey` from the email), still theirs and for this service; else null. */
   async function offerFor(body, serviceId, nowMs) {
     const wid = String(body?.offer || "");
@@ -1020,6 +1041,7 @@ function bookingActions({
       const settings = await readSettings();
       if (!settings.live) return 0;
       let told = 0;
+      let missed = 0;
       let list = null;
       for (const day of [...new Set(days)]) {
         const snap = await waitlist().where("day", "==", day).limit(MAX_WAITING * 4).get();
@@ -1032,6 +1054,7 @@ function bookingActions({
           .sort((a, b) => String(a.w.createdAt || "").localeCompare(String(b.w.createdAt || "")) || a.doc.id.localeCompare(b.doc.id));
         let busy = await busyAround(day, nowMs);
         for (const { doc, w } of queue) {
+          if (missed >= MAX_MISSED) return told;
           if (w.offerUntil) continue;
           const service = list.find((s) => s.id === w.serviceId && s.active);
           if (!service) { await doc.ref.delete(); continue; }
@@ -1048,16 +1071,24 @@ function bookingActions({
           const when = whenWords({ start: new Date(start).toISOString() });
           const untilText = new Date(until).toLocaleTimeString("en-CA", { timeZone: zone(), hour: "numeric", minute: "2-digit" });
           const link = `/book?service=${encodeURIComponent(service.id)}&day=${day}&offer=${doc.id}&offerKey=${key}`;
-          await sendEmail({
-            to: w.email, kind: "booking-held",
-            subject: `A place is held for you: ${service.name}, ${when}`,
-            html: risoLayout(`
-              <h4 style="margin:0 0 8px;">A place has opened</h4>
-              <h2 style="margin:0 0 12px;">${escapeHtml(service.name)}</h2>
-              <p style="margin:0 0 16px;">You were first on ${escapeHtml(shop)}'s waiting list, so a place on ${escapeHtml(when)} is held for you until ${escapeHtml(untilText)}. Book it before then and it's yours. After that it goes to the next person waiting.</p>
-              ${risoButton(escapeHtml(siteLink(link)), "Book my place", brand.accent, brand.theme)}
-            `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop }),
-          });
+          try {
+            await sendEmail({
+              to: w.email, kind: "booking-held",
+              subject: `A place is held for you: ${service.name}, ${when}`,
+              html: risoLayout(`
+                <h4 style="margin:0 0 8px;">A place has opened</h4>
+                <h2 style="margin:0 0 12px;">${escapeHtml(service.name)}</h2>
+                <p style="margin:0 0 16px;">You were first on ${escapeHtml(shop)}'s waiting list, so a place on ${escapeHtml(when)} is held for you until ${escapeHtml(untilText)}. Book it before then and it's yours. After that it goes to the next person waiting.</p>
+                ${risoButton(escapeHtml(siteLink(link)), "Book my place", brand.accent, brand.theme)}
+              `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop }),
+            });
+          } catch (err) {
+            await takeBackOffer(doc.ref, offerItem(doc.id), start, err);
+            busy = await busyAround(day, nowMs);
+            missed += 1;
+            continue;
+          }
+          missed = 0;
           told += 1;
         }
       }
@@ -1090,8 +1121,10 @@ function bookingActions({
       const shop = brand.shopName || shopName() || "the shop";
       const busy = new Set();
       let told = 0;
+      let missed = 0;
       for (const start of times) {
         for (const { doc, e } of queue) {
+          if (missed >= MAX_MISSED) return told;
           if (e.offerUntil || busy.has(doc.id) || (Array.isArray(e.passed) && e.passed.includes(new Date(start).toISOString()))) continue;
           const bSnap = await bookings().doc(doc.id).get();
           const b = bSnap.exists ? bSnap.data() : null;
@@ -1116,17 +1149,24 @@ function bookingActions({
           const was = whenWords(b);
           const untilText = new Date(until).toLocaleTimeString("en-CA", { timeZone: zone(), hour: "numeric", minute: "2-digit" });
           const link = siteLink(`/book?earlier=${encodeURIComponent(doc.id)}&ekey=${key}`);
-          await sendEmail({
-            to: b.customer.email,
-            kind: "booking-earlier",
-            subject: `An earlier time is free: ${b.serviceName}, ${when}`,
-            html: risoLayout(`
-              <h4 style="margin:0 0 8px;">An earlier time has opened</h4>
-              <h2 style="margin:0 0 12px;">${escapeHtml(b.serviceName || "")}</h2>
-              <p style="margin:0 0 16px;">${escapeHtml(when)}${namesForClient(b, settings).staffName ? ` ${escapeHtml(withWhom(b))}` : ""} is free, and ${escapeHtml(shop)} is holding it for you until ${escapeHtml(untilText)}. Your booking is now ${escapeHtml(was)}. Take the earlier time and your booking moves to it. If you do nothing, you keep your booking.</p>
-              ${risoButton(escapeHtml(link), "Take the earlier time", brand.accent, brand.theme)}
-            `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop }),
-          });
+          try {
+            await sendEmail({
+              to: b.customer.email,
+              kind: "booking-earlier",
+              subject: `An earlier time is free: ${b.serviceName}, ${when}`,
+              html: risoLayout(`
+                <h4 style="margin:0 0 8px;">An earlier time has opened</h4>
+                <h2 style="margin:0 0 12px;">${escapeHtml(b.serviceName || "")}</h2>
+                <p style="margin:0 0 16px;">${escapeHtml(when)}${namesForClient(b, settings).staffName ? ` ${escapeHtml(withWhom(b))}` : ""} is free, and ${escapeHtml(shop)} is holding it for you until ${escapeHtml(untilText)}. Your booking is now ${escapeHtml(was)}. Take the earlier time and your booking moves to it. If you do nothing, you keep your booking.</p>
+                ${risoButton(escapeHtml(link), "Take the earlier time", brand.accent, brand.theme)}
+              `, { logoUrl: brand.logoUrl || "", accent: brand.accent || "", theme: brand.theme || "light", shopName: shop }),
+            });
+          } catch (err) {
+            await takeBackOffer(doc.ref, earlierItem(doc.id), start, err);
+            missed += 1;
+            continue;
+          }
+          missed = 0;
           await earlierText(doc.id, b, when, link, key);
           told += 1;
           break;
@@ -1219,7 +1259,7 @@ function bookingActions({
    * on the team the booking goes to `staffId` (the client's pick), else to whoever is free (whoIsFree), chosen inside
    * the transaction so two bookings at once go to two people; the person and room go on the day item and the booking.
    */
-  async function takeTime({ id, service, settings, start, record, check = true, offer = null, waitingEntry = null, staffId = "", visit = null }) {
+  async function takeTime({ id, service, settings, start, record, check = true, offer = null, waitingEntry = null, staffId = "", visit = null, includedLimit = 0 }) {
     // A discount code's use is counted with the time, so its usage limit holds even when many book at once.
     const code = record.discount?.id ? db.collection("discounts").doc(record.discount.id) : null;
     // A gift card is debited with the time too, so one balance can never pay for two bookings.
@@ -1227,6 +1267,8 @@ function bookingActions({
     const testMode = gift ? await shopTestMode() : false;
     // A pack's visit is counted with the time too, so one pack can never book more visits than it holds.
     const pack = record.pack?.id ? packs().doc(record.pack.id) : null;
+    // So is a visit included in a membership (`includedLimit` a month): two at once never both get the last one.
+    const memberUse = record.membershipPerk?.kind === "included" ? memberUsageDoc(record.membershipPerk.membershipId, record.membershipPerk.monthYm) : null;
     // Several services in one visit (plan 4, 2.1): `visit.more` runs back to back after `service`, each with its own
     // person; the booking ends when the last ends, and only the last keeps its tidy-up time.
     const more = visit?.more?.length && !isCourse(service) ? visit.more : [];
@@ -1268,6 +1310,7 @@ function bookingActions({
       const codeSnap = code ? await tx.get(code) : null;
       const giftSnap = gift ? await tx.get(gift) : null;
       const packSnap = pack ? await tx.get(pack) : null;
+      const memberSnap = memberUse ? await tx.get(memberUse) : null;
       const nearby = snaps.filter((_, i) => days.includes(all[i]));
       const busy = busyFrom(nearby, nowMs, offer?.item || "");
       // A visit is checked whole: each service has someone free when it starts, never one person twice at once.
@@ -1295,12 +1338,15 @@ function bookingActions({
       if (giftSnap && (giftCardProblem(card, { now: new Date(nowMs), testMode }) || availableMinor(card, "", nowMs) < giftMinor)) return "gift_short";
       const packData = packSnap?.exists ? packSnap.data() : null;
       if (packSnap && packProblem(packData, record.serviceId, dayOf(start, zone()), weeklyClass(service))) return "pack_used";
+      const memberUsed = Math.max(0, Number(memberSnap?.exists ? memberSnap.data()?.used : 0) || 0);
+      if (memberUse && memberUsed >= includedLimit) return "member_limit";
       if (codeSnap) {
         const used = Number(codeSnap.data()?.usageCount) || 0;
         const limit = Number(codeSnap.data()?.usageLimit) || 0;
         if (!codeSnap.exists || (limit > 0 && used >= limit)) return "code_used";
         tx.set(code, { usageCount: used + 1 }, { merge: true });
       }
+      if (memberUse) tx.set(memberUse, { used: memberUsed + 1, updatedAt: new Date(nowMs).toISOString() }, { merge: true });
       if (giftSnap) {
         const at = new Date(nowMs).toISOString();
         tx.set(gift, { balanceMinor: Math.floor(Number(card.balanceMinor) || 0) - giftMinor, history: withHistory(card, { type: "redeemed", minor: giftMinor, bookingId: id, at }), updatedAt: at }, { merge: true });
@@ -1466,7 +1512,7 @@ function bookingActions({
       const resized = minutes !== b.minutes;
       const what = `moved from ${b.start}${resized ? ` (${b.minutes} to ${minutes} min)` : ""}${newName && assigned.record.staffId !== b.staffId ? ` to ${newName}` : ""}`;
       const changes = {
-        start: new Date(start).toISOString(), end: new Date(end).toISOString(), updatedAt: new Date(nowMs).toISOString(), reminderSentAt: null, clientConfirmedAt: null,
+        start: new Date(start).toISOString(), end: new Date(end).toISOString(), updatedAt: new Date(nowMs).toISOString(), reminderSentAt: null, reminder2SentAt: null, clientConfirmedAt: null,
         ...(resized ? { minutes } : {}),
         ...staffChange, history: [...(b.history || []), { at: new Date(nowMs).toISOString(), what, by }].slice(-20),
       };
@@ -1526,7 +1572,7 @@ function bookingActions({
       const nextParts = parts.map((p, n) => ({ ...p, staffId: assigned[n + 1].record.staffId || "", staffName: assigned[n + 1].record.staffName || "" }));
       const at = new Date(nowMs).toISOString();
       const changes = {
-        start: new Date(start).toISOString(), end: new Date(end).toISOString(), updatedAt: at, reminderSentAt: null, clientConfirmedAt: null,
+        start: new Date(start).toISOString(), end: new Date(end).toISOString(), updatedAt: at, reminderSentAt: null, reminder2SentAt: null, clientConfirmedAt: null,
         staffId: "", staffName: "", roomId: "", roomName: "", ...assigned[0].record, parts: nextParts,
         history: [...(b.history || []), { at, what: `moved from ${b.start}`, by }].slice(-20),
       };
@@ -1564,8 +1610,13 @@ function bookingActions({
     }));
   }
 
-  /** Takes a booking back out entirely (a run that couldn't be booked whole): its time freed, its record deleted. */
-  async function dropBooking(id, b) {
+  /**
+   * Takes a booking back out entirely (a run or group that couldn't be booked whole): its time freed, its record deleted.
+   * Reads the booking as saved: only that copy has its start and end, which freeing its time needs.
+   */
+  async function dropBooking(id) {
+    const b = (await bookings().doc(id).get()).data();
+    if (!b) return;
     await freeTime(id, b, { status: "cancelled", updatedAt: now().toISOString() });
     await bookings().doc(id).delete();
   }
@@ -1596,12 +1647,7 @@ function bookingActions({
       else taken.push(new Date(starts[n]).toISOString());
     }
     if (taken.length) {
-      for (const id of made) {
-        const b = (await bookings().doc(id).get()).data();
-        if (b) await dropBooking(id, b);
-      }
-      const b = (await bookings().doc(firstId).get()).data();
-      if (b) await dropBooking(firstId, b);
+      for (const id of [...made, firstId]) await dropBooking(id);
       return { taken };
     }
     // Into the shop's Google Calendar too, each visit on its own.
@@ -2794,13 +2840,15 @@ function bookingActions({
         }
         let before = service.payment === "free" || pack ? 0 : priced ? priced.priceMinor : offered.priceMinor;
         let memberPerk = null;
+        const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(Number(req.body?.guests) || 1)));
         let memberIncludedLimit = 0;
         if (req.body?.useMemberPerk === true && !pack && !visit && !run && service.payment !== "free") {
           const who = await identify(req);
           if (who?.email && who.email === customer.email) {
             const benefit = await activeMemberBenefit(who.email, service.id, dayOf(start, zone()).slice(0, 7));
             if (benefit) {
-              if (req.body?.redeemIncluded === true && benefit.includedLeft > 0) {
+              // An included visit pays for one person, so a group never books on it.
+              if (req.body?.redeemIncluded === true && benefit.includedLeft > 0 && guests === 1) {
                 before = 0;
                 memberIncludedLimit = benefit.includedVisits || 0;
                 memberPerk = { membershipId: benefit.membershipId, planName: benefit.planName, monthYm: benefit.monthYm, kind: "included", returned: false };
@@ -2838,7 +2886,6 @@ function bookingActions({
         }
         // The customer goes to a card page to pay now, to save a card for the missed-booking fee, or both.
         const paid = cardDue > 0 || holdCard;
-        const guests = Math.max(1, Math.min(MAX_GROUP_GUESTS, Math.round(Number(req.body?.guests) || 1)));
         if (guests >= 2) {
           if (!service.allowGroup) return refuse(res, 400, "Group bookings aren't offered for this service.", "guests");
           if (guests > (service.maxGroup || 4)) return refuse(res, 400, `At most ${service.maxGroup || 4} people can book together.`, "guests");
@@ -2876,7 +2923,7 @@ function bookingActions({
             };
             const tookGuest = await takeTime({ id: bid, service, settings, start: bStart, record: rec, staffId: bStaff });
             if (!tookGuest) {
-              for (const prev of created) await dropBooking(prev.id, prev.rec);
+              for (const prev of created) await dropBooking(prev.id);
               return refuse(res, 409, "Those spots just filled up. Please pick another time.", "taken");
             }
             created.push({ id: bid, key: bkey, rec, start: bStart });
@@ -2927,27 +2974,14 @@ function bookingActions({
           source: "website", history: [{ at, what: run ? `booked (visit 1 of ${run.visits})` : "booked", by: "customer" }], createdAt: at, updatedAt: at,
           ...(run ? { series: { id: `run_${id}`, everyWeeks: run.everyWeeks, visits: run.visits, visit: 1 } } : {}),
         };
-        const took = await takeTime({ id, service, settings: locSettings, start, record, offer: visit ? null : await offerFor(req.body, service.id, nowMs), staffId, visit });
+        const took = await takeTime({ id, service, settings: locSettings, start, record, offer: visit ? null : await offerFor(req.body, service.id, nowMs), staffId, visit, includedLimit: memberIncludedLimit });
         if (took === "code_used") return refuse(res, 409, "This code has reached its usage limit.", "code");
         if (took === "gift_short") return refuse(res, 409, "This gift card's balance just changed. Please check it and try again.", "gift");
         if (took === "pack_used") return refuse(res, 409, "This pack can't book another visit just now. Please check it and try again.", "pack");
+        if (took === "member_limit") return refuse(res, 409, "You've used all included visits for this month.", "member_limit");
         if (!took && isCourse(service)) return refuse(res, 409, "This course just filled up, or one of its dates is no longer free. Please contact the shop.", "taken");
         if (!took && visit) return refuse(res, 409, "Someone just took part of that visit. Please pick another time.", "taken");
         if (!took) return refuse(res, 409, isClass(service) ? "That class just filled up. Please pick another time." : staffId ? "That person was just booked then. Please pick another time or anyone free." : "Someone just took that time. Please pick another.", "taken");
-        if (memberPerk?.kind === "included") {
-          const usageRef = memberUsageDoc(memberPerk.membershipId, memberPerk.monthYm);
-          const claimed = await db.runTransaction(async (tx) => {
-            const uSnap = await tx.get(usageRef);
-            const cur = Math.max(0, Number(uSnap.exists ? uSnap.data()?.used : 0) || 0);
-            if (cur >= memberIncludedLimit) return false;
-            tx.set(usageRef, { used: cur + 1, updatedAt: at }, { merge: true });
-            return true;
-          });
-          if (!claimed) {
-            await dropBooking(id, record);
-            return refuse(res, 409, "You've used all included visits for this month.", "member_limit");
-          }
-        }
         if (run && !paid) {
           const later = await bookRun({ firstId: id, first: record, service, settings, starts: runAt, staffId, by: "customer" });
           if (later.taken.length) { if (offered.intro) await releaseIntro(customer.email, id); return res.status(409).json({ error: "Someone just took one of those dates. Choose another time, gap or number of visits.", code: "run_taken", taken: later.taken }); }

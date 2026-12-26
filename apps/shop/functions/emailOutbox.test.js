@@ -831,6 +831,26 @@ describe("abandoned-cart reminders can't be used to spam strangers", () => {
     settings: { website: { payments: {}, location: { street: "1 Main St", city: "Toronto" } }, notifications: {} },
     orders: { o1: { customer: { email: "stranger@example.org" }, stripePaymentIntentId: "pi_1" } }, ...extra });
 
+  test("a booking email waiting for a retry goes only while its booking still stands at that time", () => {
+    const start = "2026-12-01T15:00:00.000Z", now = Date.parse("2026-11-30T15:00:00Z");
+    const why = (booking, at = now) => outbox.staleBookingEmailReason(start, booking, at);
+    expect(why({ status: "confirmed", start })).toBe("");
+    expect(why({ status: "confirmed", start: "2026-11-24T15:00:00.000Z", course: { starts: ["2026-11-24T15:00:00.000Z", start] } })).toBe("");
+    expect(why({ status: "cancelled", start })).toMatch(/cancelled/);
+    expect(why({ status: "confirmed", start: "2026-12-02T15:00:00.000Z" })).toMatch(/moved/);
+    expect(why(null)).toMatch(/no longer exists/);
+    expect(why({ status: "confirmed", start }, Date.parse(start))).toMatch(/started/);
+  });
+
+  test("a queued booking confirmation is dropped once the booking is cancelled", async () => {
+    const start = new Date(Date.now() + 864e5).toISOString();
+    const entry = { to: ["reader@example.com"], subject: "Booked", html: "<p>x</p>", kind: "booking-reply", status: "pending", attempts: 1, nextAttemptAt: "2026-01-01T00:00:00.000Z", bookingId: "k1", bookingStart: start };
+    const app = harness({ gmailFails: false, docs: { bookings: { k1: { status: "cancelled", start }, k2: { status: "confirmed", start } }, emailOutbox: { a: entry, b: { ...entry, bookingId: "k2" } } } });
+    await app.exports.__runOutbox();
+    expect(app.delivered).toHaveLength(1);
+    expect(Object.keys(app.docs.emailOutbox || {})).toHaveLength(0);
+  });
+
   test("only a plain first name from the visitor is used", () => {
     expect(throttle.reminderFirstName("Sam Smith")).toBe("Sam");
     expect(throttle.reminderFirstName("Zoë")).toBe("Zoë");

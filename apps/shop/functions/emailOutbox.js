@@ -102,6 +102,15 @@ function staleOrderEmailReason(kind, order) {
   return "";
 }
 
+// Why a queued email about a visit to come (a confirmation, a reminder) no longer fits its booking, or "" when it should
+// still go. `booking` is the current booking (null = deleted); `start` is the visit the email names.
+function staleBookingEmailReason(start, booking, nowMs) {
+  if (!booking) return "the booking no longer exists";
+  if (booking.status === "cancelled") return "the booking was cancelled since";
+  if (![booking.start, ...(booking.course?.starts || [])].includes(start)) return "the booking was moved since";
+  return Date.parse(start) <= nowMs ? "the visit has started" : "";
+}
+
 const daysAgoIso = (days, nowMs) => new Date(nowMs - days * 24 * 60 * 60 * 1000).toISOString();
 
 const { EMAIL_LANGUAGES } = require("./emailLanguages");
@@ -142,6 +151,6 @@ function blankUnknownPlaceholders(text) {
 
 module.exports = {
   RETRY_DELAYS_MS, MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, REQUIRED_PLACEHOLDERS, REQUIRED_PLACEHOLDERS_FR,
-  cleanRecipients, cleanSubject, cleanFromName, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason,
+  cleanRecipients, cleanSubject, cleanFromName, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, staleBookingEmailReason,
   daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders,
 };
