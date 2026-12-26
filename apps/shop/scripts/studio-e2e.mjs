@@ -4943,6 +4943,28 @@ await check("a part's buttons take its own style, corners and capitals whatever 
   if (said !== 1) throw new Error(`A page made of parts: the note is shown ${said} times, not once`);
 }, "?starter=starter-homeware&goods=starter-homeware#designer");
 
+await check("the thank-you page shows in the designer: by its own switch, by Find, and when a setting or word of it is opened", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first(), form = frame.getByText("Ship to", { exact: true }).first();
+  const find = async words => {
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await page.getByRole("combobox", { name: /^Find a setting/ }).fill(words);
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Enter");
+  };
+  await find("thank-you page");
+  await frame.getByRole("link", { name: "Track your order" }).waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "After paying", pressed: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Before paying" }).click();
+  await form.waitFor({ timeout: 15000 });
+  await find("one more thing");
+  await page.locator('[data-style-key="showThanksOffer"]').getByRole("switch").click();
+  await frame.getByText("Goes well with your order").waitFor({ timeout: 15000 });
+  await find("checkout words");
+  await page.getByRole("button", { name: /^Pay button/ }).first().click();
+  await form.waitFor({ timeout: 15000 });
+}, "?starter=starter-homeware&goods=starter-homeware#designer");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

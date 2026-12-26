@@ -1,6 +1,6 @@
 // The buttons' style reaches sections once it is picked in the designer; a website from before keeps its look.
 import { describe, expect, it } from "vitest";
-import { buttonStyleEverywhereCss, openEdge, openFace } from "./buttonStyleEverywhere";
+import { buttonDetailsEverywhereCss, buttonStyleEverywhereCss, openEdge, openFace } from "./buttonStyleEverywhere";
 import { storefrontOverridesCss } from "./StorefrontOverrides";
 
 describe("button style everywhere", () => {
@@ -18,5 +18,17 @@ describe("button style everywhere", () => {
     expect(outline).not.toContain("color-mix");
     expect(soft).toContain("color-mix");
     expect(storefrontOverridesCss({ buttonStyle: "outline", buttonStyleEverywhere: true })).toContain(outline);
+  });
+  it("draws capitals and the shadow in every section once picked, and leaves a website from before alone", () => {
+    expect(buttonDetailsEverywhereCss({ buttonUppercase: true, buttonShadow: true })).toBe("");
+    const on = buttonDetailsEverywhereCss({ buttonUppercase: true, buttonUppercaseEverywhere: true, buttonShadow: true, buttonShadowEverywhere: true });
+    expect(on).toContain("text-transform:var(--own-case,uppercase)");
+    expect(on).toContain("box-shadow:var(--template-btn-shadow,0 10px");
+    expect(on).toContain(".fm-cl-open-btn2");
+    expect(storefrontOverridesCss({ buttonUppercase: true, buttonUppercaseEverywhere: true })).toContain("text-transform:var(--own-case,uppercase)");
+  });
+  it("turns them off again, and draws no shadow behind an outline button", () => {
+    expect(buttonDetailsEverywhereCss({ buttonUppercase: false, buttonUppercaseEverywhere: true })).toContain("var(--own-case,none)");
+    expect(buttonDetailsEverywhereCss({ buttonShadow: true, buttonShadowEverywhere: true, buttonStyle: "outline", buttonStyleEverywhere: true })).toContain("var(--template-btn-shadow,none)");
   });
 });

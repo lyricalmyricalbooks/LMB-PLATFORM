@@ -1,7 +1,7 @@
 // A setting another choice has taken over says so, and its way back really brings it back (quietSettings.ts).
 import { describe, expect, it } from "vitest";
 import { STYLE_GROUPS, needFor } from "./styleSchema";
-import { quietSetting, QUIET_WAYS } from "./quietSettings";
+import { QUIET_ONCE_CSS, quietSetting, QUIET_WAYS } from "./quietSettings";
 
 const FIELDS = STYLE_GROUPS.flatMap(g => g.fields);
 const DENIM = { pageGrid: true, contentWidthMode: "margins", productDetailsLayout: "sections", productImageLayout: "stack", pdpTitleSize: 44, pdpShowTag: false,
@@ -15,7 +15,7 @@ describe("settings another choice decides", () => {
   });
 
   it("stays silent on a website that decides nothing itself", () => {
-    const loud = FIELDS.filter(f => !["logoHeight", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed"].includes(f.key) && quietSetting(f.key, {})).map(f => f.key);
+    const loud = FIELDS.filter(f => !["logoHeight", "phoneNameSide", "hideNewsletter", "risoGrain", "navLineMode", "navLinkActiveColor", "showRecentlyViewed"].includes(f.key) && quietSetting(f.key, { catalogLayoutStyle: "modern" })).map(f => f.key);
     expect(loud).toEqual([]);
     expect(quietSetting("logoHeight", { logoUrl: "/logo.png" })).toBeNull();
   });
@@ -43,6 +43,27 @@ describe("settings another choice decides", () => {
     expect(quietSetting("pageGrid", { onPageOfParts: true })).toBeNull();
     expect(quietSetting("navFlatSubcategories", { categories: [{ id: "a", name: "Coats" }] })?.id).toBe("no-inner-lists");
     expect(quietSetting("navFlatSubcategories", { categories: [{ id: "a" }, { id: "b", parentId: "a" }] })).toBeNull();
+  });
+
+  it("says when the header's layout places the logo, or the categories sit inside the Shop menu", () => {
+    for (const headerLayout of ["rail", "market", "split", "centered"]) expect(quietSetting("logoPosition", { headerLayout })?.id, headerLayout).toBe("logo-placed");
+    expect(quietSetting("logoPosition", { headerLayout: "classic" })).toBeNull();
+    expect(quietSetting("phoneNameSide", { headerLayout: "market", logoPosition: "center" })?.id).toBe("logo-placed");
+    expect(quietSetting("phoneNameSide", { headerLayout: "centered", logoPosition: "left" })).toBeNull();
+    expect(quietSetting("phoneNameSide", { logoPosition: "center" })).toBeNull();
+    expect(quietSetting("phoneNameSide", { logoPosition: "left" })?.id).toBe("name-side");
+    expect(quietSetting("footerBrandVAlign", { footerBrandAlign: "start" })?.id).toBe("footer-logo-side");
+    expect(quietSetting("navFlatSubcategories", { navShopLink: "menu", categories: [{ id: "a" }, { id: "b", parentId: "a" }] })?.id).toBe("inside-shop-menu");
+    expect(quietSetting("navDropdownHideAll", { navShopLink: "menu", categories: [{ id: "a" }] })).toBeNull();
+  });
+
+  it("says what the Classic header, a full-screen bag and a split header decide, once in a list", () => {
+    expect(quietSetting("wordmarkSize", { headerLayout: "classic", catalogLayoutStyle: "modern" })?.id).toBe("classic-name");
+    expect(quietSetting("navShopLink", { catalogLayoutStyle: "reference" })?.id).toBe("classic-header");
+    expect(quietSetting("wordmarkSize", { headerLayout: "modern" })).toBeNull();
+    expect(quietSetting("cartDrawerWidth", { cartDrawerSide: "full" })?.id).toBe("bag-full");
+    expect(quietSetting("navCentred", { headerLayout: "split", logoPosition: "left" })?.id).toBe("links-placed");
+    expect(QUIET_ONCE_CSS).toContain('[data-quiet="classic-name"] ~ .studio-field[data-quiet="classic-name"]');
   });
 
   it("the footer line's thickness waits for the line", () => expect(needFor("footerAccentLineWidth")?.key).toBe("showFooterAccentLine"));

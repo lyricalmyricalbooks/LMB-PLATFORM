@@ -426,6 +426,7 @@
 .studio-connected .studio-link-button { width: auto; justify-self: start; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 
 /* Page layout › Book page / Collection page template (StudioTemplateCard.tsx, Studio 2.8) */
+.studio-checkout-side { margin: 12px; }
 .studio-template-card { margin: 12px; border: var(--rp-stroke, 2px) solid var(--rp-border-strong); background: var(--rp-surface); }
 .studio-template-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; list-style: none; }
 .studio-template-card > summary::-webkit-details-marker { display: none; }
@@ -734,19 +735,6 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-found-field:has([data-waits="showAnnouncement"]) ~ .studio-found-field [data-needs="showAnnouncement"],
 .studio-found-field:has([data-waits="announcementScrolling"]) ~ .studio-found-field [data-needs="announcementScrolling"],
 .studio-found-field:has([data-waits="showSocialInFooter"]) ~ .studio-found-field [data-needs="showSocialInFooter"] { display: none; }
-/* What another choice decides now (quietSettings.ts) is said once in a list too. */
-.studio-field[data-quiet="page-grid"] ~ .studio-field[data-quiet="page-grid"] [data-quiet-note],
-.studio-field[data-quiet="details-sections"] ~ .studio-field[data-quiet="details-sections"] [data-quiet-note],
-.studio-field[data-quiet="bag-page"] ~ .studio-field[data-quiet="bag-page"] [data-quiet-note],
-.studio-found-field:has([data-quiet="page-grid"]) ~ .studio-found-field [data-quiet-note="page-grid"],
-.studio-found-field:has([data-quiet="details-sections"]) ~ .studio-found-field [data-quiet-note="details-sections"],
-.studio-found-field:has([data-quiet="bag-page"]) ~ .studio-found-field [data-quiet-note="bag-page"] { display: none; }
-.studio-field[data-quiet="page-of-parts"] ~ .studio-field[data-quiet="page-of-parts"] [data-quiet-note],
-.studio-style-page :has([data-quiet="page-of-parts"]) ~ * [data-quiet-note="page-of-parts"],
-.studio-found-field:has([data-quiet="page-of-parts"]) ~ .studio-found-field [data-quiet-note="page-of-parts"],
-.studio-field[data-quiet="header-own"] ~ .studio-field[data-quiet="header-own"] [data-quiet-note],
-.studio-style-page :has([data-quiet="header-own"]) ~ * [data-quiet-note="header-own"],
-.studio-found-field:has([data-quiet="header-own"]) ~ .studio-found-field [data-quiet-note="header-own"] { display: none; }
 .studio-field :is([data-needs], [data-quiet-note]) { margin-bottom: 12px; }
 .studio-field :is([data-needs], [data-quiet-note]) small { font-size: 12px; line-height: 1.45; }
 

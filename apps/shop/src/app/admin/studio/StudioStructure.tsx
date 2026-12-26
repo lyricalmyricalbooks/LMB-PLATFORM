@@ -44,6 +44,9 @@ type Props = {
   children: ReactNode;
 };
 
+/** Every row of the thank-you page starts with the page's own name, which hid the part's: "Order summary" is enough there. */
+const shortPart = (label: string) => label.replace(/^Order confirmation: ([a-z])/i, (_, first: string) => first.toUpperCase());
+
 /**
  * The Page panel: everything on the page in one tree — Header, the page's own content
  * (built-in parts plus sections), Footer and pop-overs. Rows and the preview highlight each
@@ -82,7 +85,7 @@ export function StudioStructure(p: Props) {
           ? <button type="button" className="studio-expand" aria-expanded={open} aria-label={`Parts inside ${w(item.label)}`} title={open ? "Hide the parts inside" : `Show the ${item.children.length === 1 ? "part" : `${item.children.length} parts`} inside`} onClick={() => setOpened(list => open ? list.filter(k => k !== item.key) : [...list, item.key])}><ChevronRight size={14} aria-hidden="true" /></button>
           : <span className="studio-expand" aria-hidden="true" />)}
         <button className="studio-tree-label" title={w(item.label)} aria-current={p.selectedKey === item.key || undefined} onClick={() => p.onOpen(item)} onFocus={() => p.onHover(item.key)} onBlur={() => p.onHover(null)}>
-          {lead ? item.label.replace("Page background, colours & fonts", "Page colours and fonts") : w(item.label)}
+          {lead ? item.label.replace("Page background, colours & fonts", "Page colours and fonts") : shortPart(w(item.label))}
           {note && <small>{note}</small>}
         </button>
         {toggle && (toggle.required

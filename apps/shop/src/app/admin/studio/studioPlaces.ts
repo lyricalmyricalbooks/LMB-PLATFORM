@@ -27,7 +27,7 @@ export const STUDIO_PLACES: { id: string; title: string; places: StudioPlace[] }
     p("Product cards", "style:products", "grid photo price columns catalogue", "storefront"), p("Shop page title and categories", "style:catalog", "catalogue heading filter", "storefront"), p("Sale and sold out badges", "style:labels", "label sticker new preorder", "storefront"),
     p("Product page", "style:productPage", "photos gallery layout details", "productPage"), p("Price and Add to bag", "style:productCard", "buy box cart button size", "productPage"), p("Product page words", "copy:Product page", "text stock tabs", "productPage"), p("Reviews", "copy:Reviews", "stars rating", "productPage")] },
   { id: "bag", title: "Bag and checkout", places: [
-    p("Bag", "bag", "cart basket drawer", "storefront"), p("Checkout page", "style:checkout", "payment colours", "cartPage"), p("Checkout words", "copy:Checkout", "text shipping delivery", "cartPage"),
+    p("Bag", "bag", "cart basket drawer", "storefront"), p("Checkout page", "style:checkout", "payment colours", "cartPage"), p("Thank-you page", "paid", "order confirmed confirmation after paying receipt", "cartPage"), p("Checkout words", "copy:Checkout", "text shipping delivery", "cartPage"),
     p("Order tracking", "copy:Order tracking", "where is my order", "trackingPage"), p("Customer accounts", "style:accounts", "sign in login past orders", "accountPage")] },
   { id: "words", title: "Words and photos", places: [
     p("All words", "nav:text", "text labels copy wording"), p("Photos", "nav:media", "images pictures upload library")] },
