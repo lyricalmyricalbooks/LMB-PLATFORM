@@ -376,3 +376,13 @@
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-group:has(> .rp-page-tabs-heading) .rp-page-tab { padding: 0 9px; }
   .rp-page-tabs:not([data-layout="column"]) .rp-page-tabs-heading { left: 9px; }
 }
+
+/* Lines that open and close something: the admin's own small arrow, never the browser's black triangle. */
+.rp :is(.fw-address-details, .fw-scanner, .od-returns, .rt-line, .ss-preset, .bkg-history, .bkg-google, .bkg-ocal-how, .pb-more, .rp-er-more, .pp-more, .ha-own, .bc-skipped) summary { list-style: none; }
+.rp :is(.fw-address-details, .fw-scanner, .od-returns, .rt-line, .ss-preset, .bkg-history, .bkg-google, .bkg-ocal-how, .pb-more, .rp-er-more, .pp-more, .ha-own, .bc-skipped) summary::-webkit-details-marker { display: none; }
+.rp :is(.fw-address-details, .fw-scanner, .od-returns, .rt-line, .ss-preset, .bkg-history, .bkg-google, .bkg-ocal-how, .pb-more, .rp-er-more, .pp-more, .ha-own, .bc-skipped) summary::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 2px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg);
+}
+.rp :is(.fw-address-details, .fw-scanner, .od-returns, .rt-line, .ss-preset, .bkg-history, .bkg-google, .bkg-ocal-how, .pb-more, .rp-er-more, .pp-more, .ha-own, .bc-skipped)[open] summary::before,
+.rp :is(.ss-preset, .rt-line, .ha-own) details[open] summary::before { transform: translateY(-2px) rotate(45deg); }

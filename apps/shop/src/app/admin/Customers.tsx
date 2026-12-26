@@ -33,6 +33,7 @@ import { emailHash } from "./emailHash";
 import type { CustomerNote } from "./customers/CustomerNotes";
 import { CustomerPage } from "./customers/CustomerPage";
 import { TagDialog } from "./customers/TagDialog";
+import { shopDay } from "./shopMoments";
 
 const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // Opened rarely, so it loads only when asked for (plan 3.1).
@@ -45,7 +46,7 @@ const SORTS: Record<Sort, string> = { spent: "Most spent", orders: "Most orders"
 type Note = { note: string; tags: string[]; phone?: string };
 /** How far back and ahead the Customers page reads bookings: a year back, six months ahead. */
 const BOOKINGS_BACK_DAYS = 365, BOOKINGS_AHEAD_DAYS = 183;
-const shortDate = (at: number | string) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const shortDate = (at: number | string) => shopDay(at);
 
 export { emailHash };
 

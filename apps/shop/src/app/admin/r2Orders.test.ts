@@ -87,8 +87,9 @@ describe("address rules follow the destination country (PR 5 carry-over)", () =>
     expect(addressIssues(base)).toEqual([]);
   });
   it("Canada still needs its province and postal code; France its postal code only", () => {
-    expect(addressIssues({ customer: { address: { street: "1", city: "T", state: "", zip: "M1M1M1", country: "Canada" } } }).join(" ")).toMatch(/Complete the street/);
-    expect(addressIssues({ customer: { address: { street: "1", city: "Paris", state: "", zip: "", country: "France" } } }).join(" ")).toMatch(/postal code/);
+    expect(addressIssues({ customer: { address: { street: "1", city: "T", state: "", zip: "M1M1M1", country: "Canada" } } }).join(" ")).toBe("Add the province or state.");
+    expect(addressIssues({ customer: { address: { street: "1", city: "Paris", state: "", zip: "", country: "France" } } }).join(" ")).toBe("Add the postal code.");
+    expect(addressIssues({ customer: { address: { street: "", city: "", state: "", zip: "", country: "France" } } })).toEqual(["Add the street, city and postal code."]);
     expect(addressIssues({ customer: { address: { street: "1", city: "Paris", state: "", zip: "75001", country: "France" } } })).toEqual([]);
   });
 });
