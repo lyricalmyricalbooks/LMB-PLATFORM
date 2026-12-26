@@ -563,3 +563,9 @@ the pop-up windows and menus.
 - The price shows once for a quantity of one. "Mark delivered" shows once, in the bar. Steps count "items" like the rest.
 - "Order 1165" as the title; tags under it are white pills; lines that open use the admin's own arrow, here and on other pages.
 - Phone: the Pack and ship card had a double margin.
+
+**Round 2, what a brand new shop sees** (about 30 pages with nothing on them, 1280 and phone; open the preview admin with `&empty=1`)
+- Stockroom pages that said "Add a title first" now say "Add a book first" (or product) and have a button to the products page.
+- Orders has the illustrated first screen the other pages have; a first screen alone in a card no longer has a second frame.
+- Customers, Members, Shipping and Search: no words that contradict an empty shop. Events, Classes: pictures and icons no longer cover words.
+- Tax & Bookkeeping: six tabs stay on one row at 1280. Newsletter: room between the title and the words under it.

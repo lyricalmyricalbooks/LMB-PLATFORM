@@ -277,7 +277,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
         ) : (
           <BoardTile title="Missing text" tone={check.checked && !toFix ? "mint" : undefined}>
             <p className="rp-btile-big" data-size="words">{!check.checked ? "Nothing is published yet" : toFix ? "The rest needs a few words from you" : "Every page has what Google shows"}</p>
-            <p className="rp-btile-note">{check.checked ? "Nothing left to fill in for you." : "Publish something and it's checked here."}</p>
+            <p className="rp-btile-note">{check.checked ? toFix ? "Each one is listed below." : "Nothing left to do." : "Publish something and it's checked here."}</p>
           </BoardTile>
         )}
         <BoardTile title="Ready for Google" phone>
@@ -285,7 +285,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
         </BoardTile>
         <BoardTile title="What's missing most">
           {summary.length ? <RankBars label="What's missing most" rows={summary.slice(0, 3).map((id) => ({ key: id, name: MISSING_WORDS[id] || PROBLEM_WORDS[id].many(check.counts[id]), value: check.counts[id], text: String(check.counts[id]), tone: "apricot" as const }))} />
-            : <p className="rp-btile-empty">Nothing is missing.</p>}
+            : <p className="rp-btile-empty">{toFix ? "Only what’s listed below." : "Nothing is missing."}</p>}
         </BoardTile>
       </Board>
 

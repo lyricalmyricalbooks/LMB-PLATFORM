@@ -354,7 +354,7 @@ function downloadCsv(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-const against = (pair: Pair, before: string) => { const d = change(pair); return d ? `${d} vs ${before}` : `None ${before} either`; };
+const against = (pair: Pair, before: string) => { const d = change(pair); return d ? `${d} vs ${before}` : `None ${/^the .*days before|^the .*months before/.test(before) ? "in " : ""}${before} either`; };
 function backWords(pctBack: number) {
   if (pctBack <= 0) return "Nobody has bought twice yet";
   if (pctBack >= 45 && pctBack <= 55) return "About half your customers buy again";

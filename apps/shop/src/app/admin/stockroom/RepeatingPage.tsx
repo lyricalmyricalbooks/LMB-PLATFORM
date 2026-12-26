@@ -28,6 +28,7 @@ import "./sales.css";
 import "./stockroom.css";
 import "./stockists.css";
 import "./boards.css";
+import { GoToProducts } from "../GoToProducts";
 
 type Rec = Record<string, any>;
 const EACH = { week: "week", month: "month", quarter: "3 months", year: "year" } as const;
@@ -219,7 +220,7 @@ export function RepeatingBoard({ initial, onOpen }: { initial: StockroomRecords;
           </table>
         </ListCard>
         <p className="rp-hint">Invoices are made when their day comes, while your admin is open on a weekday between 9 and 6. Each one then shows under Invoices, and late ones get your usual reminders.</p>
-      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a title first, then set up repeating invoices here.")} /></section>}
+      </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a book first, then set up repeating invoices here.")} action={canMake ? undefined : <GoToProducts />} /></section>}
       {current && <RepeatStory row={current} records={records} busy={acting === current.id} notice={notice} badge={statusCell(current)} onClose={() => setPicked(null)} onEdit={() => edit(current)}
         onPause={() => void pause(current)} onSkip={() => void skip(current)} onDelete={() => void remove(current)} onInvoices={onOpen ? () => onOpen("invoices") : undefined} />}
       {confirmNode}

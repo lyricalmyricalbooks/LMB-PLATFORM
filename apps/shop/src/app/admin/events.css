@@ -112,3 +112,5 @@
 
 /* On a narrow laptop the amount goes under the name, so event names are not cut off. */
 @media (min-width: 721px) and (max-width: 1360px) { .rp .bkg-tile .rp-rankbars li { grid-template-columns: minmax(0, 1fr); } }
+/* The small pictures sit under the words, never on them. */
+@media (min-width: 768px) { .rp .evt-bento:has(.rp-tileart[data-corner]) > .bkg-tile { min-height: 218px; } }
