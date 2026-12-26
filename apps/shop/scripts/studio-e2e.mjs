@@ -517,8 +517,8 @@ await check("Back returns to where you were after a Find jump, and the path show
   await page.waitForTimeout(1000);
   await page.keyboard.press(`${mod}+k`);
   await page.getByRole("dialog").getByRole("combobox").fill("announcement");
-  await page.getByRole("option").first().waitFor({ state: "attached", timeout: 5000 });
-  await page.keyboard.press("Enter");
+  // The announcement bar itself comes first; one of its settings is a jump to the full list.
+  await page.locator('[role=option][data-kind="style"]').first().click();
   await page.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
   // Find opens the Header & announcement bar settings: the path names them, and Back returns to the page.
   await page.waitForFunction(() => /^Every setting › Header & announcement bar/.test((document.querySelector("[data-studio-breadcrumb] .studio-crumbs")?.textContent || "").replace(/\s+/g, " ").trim()), null, { timeout: 5000 })
