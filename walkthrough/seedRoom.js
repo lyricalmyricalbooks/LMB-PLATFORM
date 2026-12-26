@@ -412,6 +412,9 @@ export async function seedRoom(world) {
   await sent("msg-walk-emails", 21, { title: "Quieter emails to shoppers", ...art("parcel") }, "Parcels that go out together now send one email, not one each.", ["kestrel", "fieldnote", "moth-press"], 0);
   await seedLetters(world, { daysAgo, dayOf });
   await seedMarketing(world, { daysAgo, dayOf });
+  // Your own dates (control-room/ahead.js): none is due yet, so Today stays as it was.
+  await world.platformState.set("own-dates", { dates: [["salestax", "File the sales tax return", "Everything it needs is in Money, Sales tax.", 5, "quarter"], ["fair", "Makers’ fair, a table for Colophon", "Bring the QR cards.", 19, ""], ["insurance", "Renew the business insurance", "", 46, "year"]]
+    .map(([id, title, note, ahead, every]) => ({ id: `walk-${id}`, title, note, on: dayOf(-ahead), every, savedAt: daysAgo(8), by: "admin@example.com" })) });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });

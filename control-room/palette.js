@@ -11,6 +11,7 @@ import { shopMatches } from "./shopSearch.js";
 export const GROUPS = [
   { id: "today", name: "Today", tabs: [
     { words: "To do", pages: [["today"]] },
+    { words: "Coming up", pages: [["ahead"]] },
     { words: "Live", pages: [["live"]] },
     { words: "The week", pages: [["week"]] },
   ] },
@@ -69,6 +70,7 @@ export function placeOf(pageId) {
 /** Every page, and the places on a page worth jumping to. `go` is the address's #; `keywords` keep the old names findable. */
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
+  { words: "What’s coming up", go: "ahead", group: "Today", keywords: "calendar dates schedule deadlines reminders trials ending renewals add a date tax return plan ahead month" },
   { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
   { words: "The week", go: "week", group: "Today", keywords: "monday weekly summary best moments first sale congratulations card shop of the week milestones" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },

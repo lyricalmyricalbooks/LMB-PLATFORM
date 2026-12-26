@@ -90,6 +90,8 @@ import { createVisits, visitPublicRoutes } from "../signup/visits.js";
 import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { aheadRoutes, createAhead } from "../control-room/ahead.js";
+import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { pretendAnswer } from "./pretendHelper.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
@@ -297,6 +299,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     // Today lists shops with stuck Chit Chats orders; the desk is made further down, and only called once a request comes.
     parcels: () => chitChatsDesk.shops(),
     toReach: () => marketing.due(),
+    ownDates: () => ahead.due(),
     // Web addresses for the Fix it panel: a broken address stays broken here, and the free one can stand in for it.
     domains: {
       check: async (shopId, name) => ({ state: (await registry.getShop(shopId))?.domains?.find((d) => d.name === name)?.state ?? "waiting_dns" }),
@@ -429,6 +432,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const marketingStores = { campaigns: fakeLetters(), stories: fakeLetters(), reach: fakeLetters() };
   const growth = createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: frontDoorStores.presses, waitlist, live, settings, now: clock.date });
   const marketing = createMarketing({ admins, ...marketingStores, growth, registry, visits: siteVisits, signups: stores.signups, state: platformState, auditLog, activity, email, settings, now: clock.date });
+  const ahead = createAhead({ admins, registry, state: platformState, letters: () => letterStore.list(), people: () => marketing.people(), now: clock.date });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now: clock.date });
   // What each shop used, kept by month (seedRoom.js fills it), and the helper's ceiling: the Costs page has both.
   const usageRecords = new Map();
@@ -519,6 +523,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
+    ...aheadRoutes(ahead),
+    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, activity, now: clock.date })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),

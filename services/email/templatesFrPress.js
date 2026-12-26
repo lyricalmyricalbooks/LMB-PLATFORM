@@ -611,6 +611,42 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "trial-longer". */
+  "trial-longer": ({ days, date, hasCard, price, link }, { settings, pressName }) => layout({
+    subject: `${days} ${days === 1 ? "jour" : "jours"} de plus pour essayer ${settings.platformName}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons prolongé l'essai gratuit de ${pressName}. Il se termine maintenant le ${frenchDay(date)}, et tout reste ouvert d'ici là.`,
+      hasCard ? `Votre carte sera débitée de ${frenchMoney(price)} ce jour-là, pas avant. Vous pouvez annuler en tout temps.` : "Il n'y a rien à payer et aucune carte à ajouter d'ici là.",
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "free-months". */
+  "free-months": ({ months, worth, trialing, link }, { settings, pressName }) => layout({
+    subject: months === 1 ? `Un mois gratuit pour ${pressName}` : `${months} mois gratuits pour ${pressName}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons retiré les frais mensuels ${months === 1 ? "de la prochaine facture" : `des ${months} prochaines factures`} de ${pressName}. C'est ${frenchMoney(worth)} que vous ne payez pas.`,
+      `${trialing ? "Cela commence après votre essai gratuit. " : ""}Ce que coûte le fonctionnement de votre boutique est facturé comme d'habitude, et vous n'avez rien à faire.`,
+    ],
+    buttons: [["Voir vos factures", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "money-back". */
+  "money-back": ({ amount, whole, billDate, number, link }, { settings, pressName }) => layout({
+    subject: `${frenchMoney(amount)} vous sont remboursés`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Nous avons remboursé ${whole ? `la facture du ${frenchDay(billDate)} en entier` : `${frenchMoney(amount)} de la facture du ${frenchDay(billDate)}`} pour ${pressName}${number ? ` (${number})` : ""}.`,
+      "L'argent retourne sur la carte qui a payé, et les banques prennent habituellement de 5 à 10 jours pour l'afficher. Votre boutique et votre forfait restent comme ils sont.",
+    ],
+    buttons: [["Voir vos factures", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "season-pause-started". */
   "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
     subject: `${pressName} fait une pause`,

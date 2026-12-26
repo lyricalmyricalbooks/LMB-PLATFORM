@@ -90,7 +90,7 @@ export function incomeByCurrency(shops, settings) {
   return out;
 }
 
-export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], now = new Date() }) {
+export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], now = new Date() }) {
   const shops = rows.filter((row) => row.testShop !== true);
   const counts = {
     shops: shops.length,
@@ -178,6 +178,8 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     needs.push({ kind: "parcels", shopId: p.shopId, words: `${p.pressName ?? p.shopId}: ${parts.join(", and ")}`, go: "#apps", refused: Boolean(p.lastProblem), problems: p.problems ?? 0, late: p.late ?? 0 });
   }
   // Somebody the owner asked to be reminded about (marketing.js).
+  // Your own dates from Coming up (ahead.js), once their day is here.
+  for (const d of ownDates) needs.push({ kind: "date", pressId: d.id, words: d.title, note: d.note ?? "", on: d.on, go: `#ahead/${d.id}` });
   for (const p of toReach) needs.push({ kind: "reach", pressId: p.id, words: `Write to ${p.name}${p.step === "write" ? "" : " again"}`, name: p.name, note: p.note ?? "", first: p.step === "write", go: "#reach" });
   const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
   if (repairCount) needs.push({ kind: "repairs", count: repairCount, words: `${repairCount} item${repairCount === 1 ? "" : "s"} in the repair queue`, go: "#repairs" });

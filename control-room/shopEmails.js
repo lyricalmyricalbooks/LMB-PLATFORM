@@ -22,7 +22,7 @@ export const KIND_WORDS = Object.freeze({
   "domain-unfinished": "Web address left halfway", "domain-bought": "New web address bought", "domain-ready-to-switch": "Web address ready to switch",
   "own-email-paused": "Own email address paused", "payment-failed": "Plan payment failed", "payment-needs-confirming": "Payment needs confirming",
   "payment-received": "Payment received (receipt)", "bill-paid": "Bill paid (receipt)", "bills-for-bookkeeper": "Bills sent to their bookkeeper", "card-changed": "Card changed",
-  "shop-reopened": "Shop reopened", "cancel-undone": "Cancelling undone", "season-pause-started": "Season break started", "season-pause-ended": "Season break over", "subscription-cancelled": "Plan cancelled",
+  "shop-reopened": "Shop reopened", "cancel-undone": "Cancelling undone", "trial-longer": "Trial made longer", "free-months": "Free months", "money-back": "Money back", "season-pause-started": "Season break started", "season-pause-ended": "Season break over", "subscription-cancelled": "Plan cancelled",
   "subscription-ended": "Plan ended", "payments-past-due": "Stripe needs details", "plan-changed": "Plan changed",
   "app-closing-soon": "App closing soon", "app-closed": "App closed", "app-download-ending": "Download ending",
   "app-records-deleted": "App records deleted", "card-expiring": "Card expiring", "helper-limit": "Shop helper near its limit", "bill-heads-up": "Bill may pass their amount", "payments-moved": "Card payments moved",

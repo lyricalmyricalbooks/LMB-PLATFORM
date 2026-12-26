@@ -597,6 +597,42 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
+  /** A free trial made longer by hand (control room). `data`: { days, date: the new last day, hasCard, link }. */
+  "trial-longer": ({ days, date, hasCard, price, link }, { settings, pressName }) => layout({
+    subject: `${days} more ${days === 1 ? "day" : "days"} to try ${settings.platformName}`,
+    greeting: "Hello,",
+    paragraphs: [
+      `We made the free trial for ${pressName} longer. It now ends on ${date}, and everything stays open until then.`,
+      hasCard ? `Your card is charged ${price} on that day, not before. You can cancel at any time.` : "There is nothing to pay and no card to add before then.",
+    ],
+    buttons: [["See your plan", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** Free months given by hand (control room). `data`: { months, worth, trialing, link }. */
+  "free-months": ({ months, worth, trialing, link }, { settings, pressName }) => layout({
+    subject: months === 1 ? `A free month for ${pressName}` : `${months} free months for ${pressName}`,
+    greeting: "Hello,",
+    paragraphs: [
+      `We took the monthly fee off ${months === 1 ? "the next bill" : `the next ${months} bills`} for ${pressName}. That is ${worth} you don't pay.`,
+      `${trialing ? "It starts after your free trial. " : ""}What your shop costs to run is still billed as usual, and there is nothing for you to do.`,
+    ],
+    buttons: [["See your bills", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** Money sent back on a paid bill (control room). `data`: { amount, whole, billDate, number, link }. */
+  "money-back": ({ amount, whole, billDate, number, link }, { settings, pressName }) => layout({
+    subject: `${amount} is on its way back to you`,
+    greeting: "Hello,",
+    paragraphs: [
+      `We sent back ${whole ? `the whole bill of ${billDate}` : `${amount} of the bill of ${billDate}`} for ${pressName}${number ? ` (${number})` : ""}.`,
+      "It goes to the card that paid, and banks usually take 5 to 10 days to show it. Your shop and your plan stay as they are.",
+    ],
+    buttons: [["See your bills", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** A season's break began. `data`: { date: when it opens again, fee, link }. */
   "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
     subject: `${pressName} is taking a break`,
