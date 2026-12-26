@@ -215,6 +215,9 @@ describe("customers book", () => {
     expect(Object.keys(body.services[0]).sort()).toEqual(["depositMinor", "depositPercent", "description", "id", "location", "minutes", "name", "payment", "places", "priceMinor", "questions"]);
     // The opening hours, Sunday first, for the website's hours section.
     expect(body.hours).toHaveLength(7);
+    // The next seven days as really open, today first, for "Open until" on the link page.
+    expect(body.week).toHaveLength(7);
+    expect(body.week[0].day).toBe(body.today);
     expect(body.hours.flat().every((w) => /^\d\d:\d\d$/.test(w.start) && /^\d\d:\d\d$/.test(w.end))).toBe(true);
   });
 

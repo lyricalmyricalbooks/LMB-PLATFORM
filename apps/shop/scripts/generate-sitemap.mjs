@@ -40,7 +40,9 @@ for (const directory of process.env.SHOP_BUILD_DIR ? [dist] : [dist, resolve(roo
   writeFileSync(resolve(directory, 'sitemap.xml'), indexed.xml);
   writeFileSync(resolve(directory, 'robots.txt'), robotsFor(indexed.robots, settings));
 }
-writeFileSync(resolve(dist, 'prerender-routes.xml'), rendered.xml);
+// The link page for the shop's Instagram bio is drawn too, but stays out of the site map (src/shared/sectionPages.ts LINK_PAGE).
+const { linkPageLive } = createRequire(import.meta.url)('../functions/shared/linkPage.js');
+writeFileSync(resolve(dist, 'prerender-routes.xml'), linkPageLive(createRequire(import.meta.url)('../functions/shared/featureSwitches.js').withFeaturesOff(settings || {})) ? rendered.xml.replace('</urlset>', `<url><loc>${siteUrl.replace(/\/$/, '')}/links</loc></url>\n</urlset>`) : rendered.xml);
 writeFileSync(resolve(dist, 'seo-published-fingerprint.txt'), publishedFingerprint({ books, pages: allPages, settings, reviews }) + '\n');
 // Google Merchant Center fetches this file (Books › Google Shopping feed shows its address).
 // The press's own name (Text & labels › Site name, plan 5.8), never the placeholder for a named shop.

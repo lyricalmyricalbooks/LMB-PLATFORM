@@ -67,7 +67,7 @@
 const crypto = require("crypto");
 const { ownerMessages, readMessage } = require("./ownerMessage");
 const {
-  cleanService, cleanBookingSettings, cleanAnswers, formsFor, formVersion, formStillSigned, formRunsOut, freeTimes, isClass, isCourse, joinableCourse, runDecisionDue, classStartsOn, courseStarts, coursePlacesLeft, daysTouched, addDays, dayOf, isDay, customerCanChange,
+  cleanService, cleanBookingSettings, cleanAnswers, formsFor, formVersion, formStillSigned, formRunsOut, freeTimes, isClass, isCourse, joinableCourse, runDecisionDue, classStartsOn, courseStarts, coursePlacesLeft, daysTouched, addDays, weekAhead, dayOf, isDay, customerCanChange,
   googleCalendarLink, bookingsFeedIcs, bookingIcs, MAX_SERVICES, depositOf, cardAsk, cardTaken, giftCardPart, giftTaken, bookedCardTaken, restTaken, balanceDue, restPayable, feeChargeable, tipTaken, tipFits, tipOpen, tipLimitMinor,
   secondReminderDue, summaryDue, thanksDue, rebookDue, reviewOpen, cleanVisitReview, REBOOK_WINDOW_DAYS, zonedTime, offersPack, packLeft, packProblem, packEndsOn, PACK_MESSAGES, MIN_CARD_MINOR,
   pickupSlots, pickupTimeProblem, PICKUP_MESSAGES, PICKUP_DAYS_AHEAD,
@@ -2331,6 +2331,8 @@ function bookingActions({
           on: true, zone: zone(), currency: currency(), cancelHours: settings.cancelHours, maxDaysAhead: settings.maxDaysAhead, today: dayOf(nowMs, zone()),
           // The shop's opening hours, Sunday first, for the Hours & where to find us section.
           hours: settings.hours,
+          // The next seven days with holiday hours and days off counted, for "Open until 5:00 pm" on the link page.
+          week: weekAhead(settings, dayOf(nowMs, zone())),
           codes: await codesOffered(), giftCards: await giftCardsOffered(),
           // Approved reviews of visits, newest first, for the Client reviews section (only while the shop takes them).
           reviews: settings.siteReviews ? await visitReviews() : [],

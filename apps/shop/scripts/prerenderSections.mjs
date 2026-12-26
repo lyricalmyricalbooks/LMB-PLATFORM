@@ -3,7 +3,7 @@
 // computer, so those requests are passed on to the shop's real server as if asked from the shop's own address. Only the
 // questions that read what is on are passed on; anything that would book, count or sell is refused.
 import { createRequire } from 'node:module';
-const { SECTION_PAGES } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
+const { SECTION_PAGES, LINK_PAGE } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
 
 /** What each page asks the server when it opens (functions/index.js validateDiscountCode), and nothing else. */
 export const SECTION_READS = Object.freeze({
@@ -14,7 +14,8 @@ export const SECTION_READS = Object.freeze({
 const LOCAL_SERVER = /^http:\/\/127\.0\.0\.1:5001\/[^/]+\/[^/]+\/([\w-]+)(\?.*)?$/;
 
 /** A page with one address (/book, /events…) or a service's own (/book/<slug>): both ask the server what is on. */
-export const isSectionRoute = route => Object.hasOwn(SECTION_PAGES, route.slice(1)) || /^\/book\/[^/]+$/.test(route);
+export const isLinkRoute = route => route === `/${LINK_PAGE}`;
+export const isSectionRoute = route => isLinkRoute(route) || Object.hasOwn(SECTION_PAGES, route.slice(1)) || /^\/book\/[^/]+$/.test(route);
 
 /** The real address and question for one of the page's requests, or null when it must not be passed on. */
 export function sectionRequest(url, body, profile) {
@@ -26,15 +27,18 @@ export function sectionRequest(url, body, profile) {
   return { url: `https://${profile.functionsRegion}-${profile.firebase.projectId}.cloudfunctions.net/${name}${query}`, action, main: SECTION_READS[action] };
 }
 
+/** The link page's copy leaves out the next free times: they change by the minute, and its links would name a day gone by. */
+const RIGHT_NOW = new Set(['bookingNextAvailable', 'bookingNextAvailableBatch']);
+
 /** Passes the page's reads on to the shop's server. The answer says how it went: `{ filled, problem }`. */
-export async function answerSection(context, { profile, siteUrl }) {
+export async function answerSection(context, { profile, siteUrl, links = false }) {
   const state = { filled: false, problem: '' };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   await context.route(LOCAL_SERVER, async route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const wanted = sectionRequest(request.url(), request.postData(), profile);
-    if (!wanted) return route.abort();
+    if (!wanted || (links && RIGHT_NOW.has(wanted.action))) return route.abort();
     try {
       const response = await fetch(wanted.url, {
         method: 'POST',
@@ -67,3 +71,7 @@ export async function sectionReady(page, state, timeout = 30000) {
     return !!main?.querySelector('h1') && !main.querySelector('.animate-spin, [data-tone="danger"], [data-service-gone]');
   }, undefined, { timeout }).then(() => true, () => false);
 }
+
+/** The link page says itself when everything it asked for is in (LinkPage.tsx `data-links`), so one card the server couldn't
+ *  answer never leaves a half page behind. */
+export const linksReady = (page, timeout = 30000) => page.waitForSelector('[data-links="ready"] main h1', { timeout, state: 'attached' }).then(() => true, () => false);

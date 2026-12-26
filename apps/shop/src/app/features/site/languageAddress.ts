@@ -18,3 +18,9 @@ export const ADDRESS_LANGUAGE: ShopLanguage | null = typeof window === "undefine
 export const ROUTER_BASENAME = `${BASE}${ADDRESS_LANGUAGE ? `/${ADDRESS_LANGUAGE}` : ""}`;
 /** The same with its slash, for writing a page's full address. Files (icons, the feed) stay under import.meta.env.BASE_URL. */
 export const PAGES_BASE = `${ROUTER_BASENAME}/`;
+
+/** A drawn link's address as the router wants it, without the part it adds itself (such as /fr). Empty for a link that leaves these pages. */
+export function routerPath(href: string, base: string = ROUTER_BASENAME): string {
+  const path = !base ? href : href === base ? "/" : href.startsWith(`${base}/`) ? href.slice(base.length) : "";
+  return /^\/(?!\/)/.test(path) ? path : "";
+}

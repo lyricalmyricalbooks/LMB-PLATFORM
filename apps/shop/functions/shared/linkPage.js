@@ -1,7 +1,7 @@
 // GENERATED from src/shared/linkPage.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.linkAddressFor = exports.isOlderCardId = exports.isLinkCardId = exports.LINK_RESULT_DAYS = exports.LINK_PLACES = exports.newLinkCard = exports.linkedEventId = exports.cardDays = exports.NEXT_DATES = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
+exports.linkAddressFor = exports.isOlderCardId = exports.isLinkCardId = exports.LINK_RESULT_DAYS = exports.LINK_PLACES = exports.linkPageLive = exports.newLinkCard = exports.linkedEventId = exports.cardDays = exports.NEXT_DATES = exports.FIRST_SERVICES = exports.NEWEST_PRODUCTS = exports.LINK_WORDS = exports.MAX_CARD_ITEMS = exports.EASY_LINK_CARDS = exports.MAX_LINK_CARDS = exports.LINK_LAYOUTS = exports.LINK_CARD_KINDS = void 0;
 exports.linkCardTo = linkCardTo;
 exports.readLinkInput = readLinkInput;
 exports.linkCard = linkCard;
@@ -9,6 +9,7 @@ exports.cleanLinkPage = cleanLinkPage;
 exports.starterLinkPage = starterLinkPage;
 exports.linkPageFrom = linkPageFrom;
 exports.linkPageShown = linkPageShown;
+exports.linkPageUntil = linkPageUntil;
 exports.linkPlace = linkPlace;
 exports.linkTap = linkTap;
 exports.putOnTop = putOnTop;
@@ -113,9 +114,9 @@ const newLinkCard = (kind, taken = [], more = {}) => {
 };
 exports.newLinkCard = newLinkCard;
 /** The page a shop starts with: its own products and services, ready to turn on. */
-function starterLinkPage({ products, services, events, classes, signup }) {
-    const kinds = [...(services ? ["services"] : []), ...(classes ? ["classes"] : []), ...(events ? ["events"] : []), ...(products ? ["products"] : []), "gifts", "link", ...(signup ? ["signup"] : []), "social", ...(services ? ["hours"] : [])];
-    return { on: false, intro: "", photo: "", layout: "list", cards: kinds.map((kind) => (0, exports.newLinkCard)(kind, [], kind === "link" ? { to: "/" } : {})) };
+function starterLinkPage({ products, services, events, classes, signup, top = "", intro = "" }) {
+    const kinds = [...(top ? ["top"] : []), ...(services ? ["services"] : []), ...(classes ? ["classes"] : []), ...(events ? ["events"] : []), ...(products ? ["products"] : []), "gifts", "link", ...(signup ? ["signup"] : []), "social", ...(services ? ["hours"] : [])];
+    return { on: false, intro: line(intro, exports.LINK_WORDS.intro), photo: "", layout: "list", cards: kinds.map((kind) => (0, exports.newLinkCard)(kind, [], kind === "link" ? { to: "/" } : kind === "top" ? { to: top } : {})) };
 }
 /** The older bookings page, card for card: it was on for every shop that takes bookings, so it stays on. */
 function linkPageFrom(old) {
@@ -144,6 +145,16 @@ function linkPageShown(settings, old) {
     if (settings?.bookingsLive !== true)
         return null;
     return old === undefined ? "loading" : linkPageFrom(old);
+}
+/** Whether /links shows a page at all, before anything is asked of the server. */
+const linkPageLive = (settings) => linkPageShown(settings, undefined) !== null;
+exports.linkPageLive = linkPageLive;
+/** The last day this page still reads the same, when a card's own days or a dated line end it ("" = nothing ends it). A copy
+ *  drawn ahead carries it (`data-links-until`), and the front door stops handing the copy out once that day is over. */
+function linkPageUntil(cards, today, dated = []) {
+    const before = (at) => new Date(Date.parse(at) - 86400000).toISOString().slice(0, 10);
+    const ends = cards.filter((card) => !card.off).flatMap((card) => ((0, exports.cardDays)(card, today) === "soon" ? [before(card.from)] : (0, exports.cardDays)(card, today) === "now" && card.until ? [card.until] : []));
+    return [...ends, ...dated.filter((at) => at >= today)].sort()[0] || "";
 }
 // ── What it brought in (functions/linkPageStats.js counts, admin/linkPageResults.ts adds the orders) ─────────────────
 /** Where somebody opened the page from. Anything else is "other"; no answer is "direct" (many apps don't say). */

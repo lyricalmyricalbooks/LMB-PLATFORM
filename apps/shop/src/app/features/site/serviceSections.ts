@@ -1,6 +1,7 @@
 // Pure rules for the website sections a services shop uses (Services plan phase 6, 17 November 2026): the price list,
 // the team, the big Book button and hours & where to find us. They read the same `bookingInfo` answer as the Book a
 // time page and section (`bookingInfoOnce`), so none of them asks the server for anything new.
+import { zonedTime } from "../../../shared/bookingTimes";
 import type { BookingInfo, BookingPerson, BookingServiceView } from "./bookTimeRules";
 
 /** One opening window as the server keeps it ("09:00" to "17:00"). */
@@ -45,6 +46,31 @@ export function hoursRows(hours: OpenWindow[][] | undefined, today = "", locale?
     windows: (hours[weekday] || []).filter((w) => w?.start && w?.end).map((w) => `${clockText(w.start, locale)} – ${clockText(w.end, locale)}`),
     today: weekday === todayWeekday,
   }));
+}
+
+/** The same week in as few lines as it takes: days in a row with the same hours share one ("Monday – Friday"). `every` names all seven. */
+export function hoursLines(rows: HoursRow[], every: string): { days: string; windows: string[] }[] {
+  const runs: { first: string; last: string; windows: string[] }[] = [];
+  for (const row of rows) {
+    const run = runs.at(-1);
+    if (run && run.windows.join() === row.windows.join()) run.last = row.day;
+    else runs.push({ first: row.day, last: row.day, windows: row.windows });
+  }
+  return runs.map((r) => ({ days: runs.length === 1 ? every : r.first === r.last ? r.first : `${r.first} – ${r.last}`, windows: r.windows }));
+}
+
+/** Whether the shop is open this minute and what changes next: until when, or when it opens. Null when the week ahead isn't known or has nothing in it. */
+export function openNow(week: { day: string; hours: OpenWindow[] }[] | undefined, zone: string, nowMs: number, locale?: string): { open: boolean; at: string } | null {
+  for (const [i, { day, hours }] of (week || []).entries()) {
+    for (const w of [...(hours || [])].sort((a, b) => a.start.localeCompare(b.start))) {
+      const from = zonedTime(day, w.start, zone), to = zonedTime(day, w.end, zone);
+      if (to <= nowMs) continue;
+      if (from <= nowMs) return { open: true, at: clockText(w.end, locale) };
+      const name = i ? new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", weekday: "short" }) : "";
+      return { open: false, at: [name, clockText(w.start, locale)].filter(Boolean).join(" ") };
+    }
+  }
+  return null;
 }
 
 /** A link that opens the address in the visitor's maps (Google Maps works on every phone and computer). */

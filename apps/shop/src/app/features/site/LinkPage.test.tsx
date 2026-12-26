@@ -5,13 +5,14 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, test, vi } from "vitest";
 import { newLinkCard, type LinkCard } from "../../../shared/linkPage";
 
-const site = vi.hoisted(() => ({ settings: { design: {} } as any, books: [] as any[], asked: [] as string[], events: null as any, weeks: null as any, joined: [] as string[] }));
+const site = vi.hoisted(() => ({ settings: { design: {} } as any, books: [] as any[], asked: [] as string[], events: null as any, weeks: null as any, joined: [] as string[], hold: null as Promise<unknown> | null, free: (() => {}) as (v?: unknown) => void }));
 vi.mock("./useSiteData", () => ({ useSiteData: () => ({ settings: site.settings, pages: [], books: site.books, loading: false }) }));
 vi.mock("../../CurrencyContext", () => ({ useCurrency: () => ({ formatPrice: (n: number) => `$${n}` }) }));
 vi.mock("./StorefrontThemeStyle", () => ({ StorefrontThemeStyle: () => null }));
 vi.mock("./bookTimeAsk", () => ({
   askBooking: async (action: string) => {
     site.asked.push(action);
+    if (site.hold) await site.hold;
     return action === "bookingInfo"
       ? { on: true, zone: "America/New_York", currency: "CAD", today: "2026-12-26", services: [{ id: "cut", name: "Haircut", minutes: 45, priceMinor: 4500 }, { id: "colour", name: "Colour", minutes: 90, priceMinor: 9000 }] }
       : action === "bookingNextAvailableBatch"
@@ -25,6 +26,7 @@ vi.mock("./newsletterSignup", () => ({ isEmailAddress: (e: string) => e.includes
 const counted = vi.hoisted(() => ({ visits: 0, taps: [] as string[] }));
 vi.mock("../../lib/linkPageTap", () => ({ countLinkVisit: () => { counted.visits += 1; }, countLinkTap: (id: string) => { counted.taps.push(id); } }));
 import LinkPage from "./LinkPage";
+import { endPrerenderedHandoff, keepPrerenderedPage } from "../../lib/prerenderedPage";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 async function show(settings: any, books: any[] = []) {
@@ -135,4 +137,38 @@ test("counts a visit, and a tap on a card but not on its words", async () => {
   to.addEventListener("click", (e) => e.preventDefault());
   await act(async () => { to.click(); [...host.querySelectorAll<HTMLElement>("[data-cards]")][1].querySelector<HTMLElement>("p, h2, h3")!.click(); });
   expect(counted.taps).toEqual([link.id]);
+});
+
+test("says when a drawn copy may be taken, and until which day it holds", async () => {
+  const host = await show(withCards(newLinkCard("products"), { ...newLinkCard("text"), title: "Boxing week", until: "2999-12-31" }), [mug]);
+  expect(host.querySelector('[data-links="ready"][data-links-until="2999-12-31"] main h1')).toBeTruthy();
+  site.events = null;
+  const half = await show({ eventsLive: true, ...withCards(newLinkCard("events"), newLinkCard("link", [], { to: "/" })) });
+  expect(half.querySelector("main h1")).toBeTruthy();
+  expect(half.querySelector("[data-links]")).toBeNull();
+});
+
+test("a drawn copy stays up until the answers are in; its links open in the page, and a started email is kept", async () => {
+  window.history.replaceState(null, "", "/links");
+  const root = document.createElement("div");
+  root.innerHTML = '<main data-cards="services-1"><a href="/">Shop</a><form class="fm-lp-form"><input></form></main>';
+  root.querySelector("input")!.value = "ana@exa";
+  keepPrerenderedPage(root);
+  site.settings = { design: {}, bookingsLive: true, ...withCards(newLinkCard("services"), newLinkCard("signup")) };
+  counted.taps.length = 0;
+  const page = () => { const host = document.createElement("div"); document.body.append(host); return host; };
+  const draw = async (host: HTMLElement) => act(async () => createRoot(host).render(<MemoryRouter initialEntries={["/links"]}><Routes><Route path="/links" element={<LinkPage />} /><Route path="/" element={<p>Front page</p>} /></Routes></MemoryRouter>));
+  site.hold = new Promise((done) => { site.free = done; });
+  const tapped = page();
+  await draw(tapped);
+  expect(tapped.querySelector("h1")).toBeNull();
+  await act(async () => { tapped.querySelector("a")!.click(); });
+  expect([tapped.textContent, ...counted.taps]).toEqual(["Front page", "services-1"]);
+  const waited = page();
+  await draw(waited);
+  await act(async () => { site.free(); await new Promise((done) => setTimeout(done, 0)); });
+  expect(waited.querySelector("h1")).toBeTruthy();
+  expect(waited.querySelector<HTMLInputElement>(".fm-lp-form input")!.value).toBe("ana@exa");
+  expect(waited.querySelector("form")!.getAttribute("method")).toBe("dialog");
+  endPrerenderedHandoff();
 });

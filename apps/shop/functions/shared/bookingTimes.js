@@ -21,6 +21,7 @@ exports.roomUnits = roomUnits;
 exports.cleanSpecialHours = cleanSpecialHours;
 exports.specialOn = specialOn;
 exports.hoursOnDay = hoursOnDay;
+exports.weekAhead = weekAhead;
 exports.personHoursOn = personHoursOn;
 exports.cleanBlocks = cleanBlocks;
 exports.blockSpan = blockSpan;
@@ -228,6 +229,10 @@ function specialOn(special, day) {
 /** The shop's opening hours on one day: its holiday hours when a stretch covers it, else the weekday's. */
 function hoursOnDay(settings, day) {
     return specialOn(settings.specialHours, day)?.hours ?? settings.hours[(0, exports.weekdayOf)(day)] ?? [];
+}
+/** The next seven days as the shop will really be open: holiday hours and days off counted, today first. */
+function weekAhead(settings, today) {
+    return Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, hours: (settings.daysOff || []).includes(day) ? [] : hoursOnDay(settings, day) }));
 }
 /**
  * One person's working hours on one day: their own holiday hours first, then their own weekly hours, else the shop's

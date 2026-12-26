@@ -17,8 +17,8 @@ import { createRequire } from "node:module";
 import { profileValue } from "./shopProfile.mjs";
 
 // The pages with one address each, /book and the rest (src/shared/sectionPages.ts).
-const { SECTION_PAGES, JOURNAL_PAGE } = createRequire(import.meta.url)("../functions/shared/sectionPages.js");
-const SECTIONS = [...Object.keys(SECTION_PAGES), JOURNAL_PAGE];
+const { SECTION_PAGES, JOURNAL_PAGE, LINK_PAGE } = createRequire(import.meta.url)("../functions/shared/sectionPages.js");
+const SECTIONS = [...Object.keys(SECTION_PAGES), JOURNAL_PAGE, LINK_PAGE];
 
 export const OUT_DIR = ".deploy";
 export const CONFIG_FILE = "firebase.deploy.json";

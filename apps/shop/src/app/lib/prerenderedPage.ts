@@ -3,6 +3,11 @@
 // same content: no blank, no splash, no second fade-in. Only for the page the visitor landed on; any
 // navigation ends it. Never in the Studio preview (its canvas shows the unsaved draft).
 
+const EARLY_FIELD = ".fm-lp-form input";
+let typed = "";
+/** What was typed in the link page's email box before the page came alive. */
+export const typedEarly = () => typed;
+
 let snapshot: { path: string; html: string } | null = null;
 
 /** Called once, before React mounts: remembers the server-rendered page in #root, if there is one. */
@@ -10,6 +15,12 @@ export function keepPrerenderedPage(root: HTMLElement | null) {
   if (typeof window === "undefined" || !root?.firstElementChild) return;
   if (new URLSearchParams(window.location.search).get("preview") === "true") return;
   snapshot = { path: window.location.pathname, html: root.innerHTML };
+  // An email started on the drawn link page is carried over to its live form (LinkSignup.tsx). In memory only.
+  const field = root.querySelector<HTMLInputElement>(EARLY_FIELD);
+  if (field) {
+    typed = field.value;
+    root.addEventListener("input", (e) => { const at = e.target as HTMLInputElement; if (at.matches?.(EARLY_FIELD)) typed = at.value; }, { capture: true });
+  }
 }
 
 /** The landing page's HTML while the app is still taking over on that same address; else null. */

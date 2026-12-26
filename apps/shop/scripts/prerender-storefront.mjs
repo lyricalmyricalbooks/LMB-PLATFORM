@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { resolve, dirname, extname, sep } from 'node:path';
 import { publicRoutes, routeOutputPath, captureDocument } from './prerenderHtml.mjs';
-import { answerSection, isSectionRoute, sectionReady } from './prerenderSections.mjs';
+import { answerSection, isLinkRoute, isSectionRoute, linksReady, sectionReady } from './prerenderSections.mjs';
 import { homePictures, PICTURES_FILE } from './homePicture.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopSiteUrl } from './shopProfile.mjs';
 
@@ -86,7 +86,7 @@ try {
         localStorage.setItem('fm_currency', currency);
         if (cache) sessionStorage.setItem('site-bootstrap-v1', cache);
       }, { cache: publishedCache, currency: readShopProfileSync().currency === 'USD' ? 'USD' : 'CAD' });
-      const section = isSectionRoute(route) ? await answerSection(context, { profile: readShopProfileSync(), siteUrl }) : null;
+      const section = isSectionRoute(route) ? await answerSection(context, { profile: readShopProfileSync(), siteUrl, links: isLinkRoute(route) }) : null;
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -106,7 +106,7 @@ try {
       } else if (section) {
         // What's on and when comes from the shop's server. A page it can't fill (the server is busy, the shop switched
         // it off a moment ago) is left out: the front door answers it as before, and the rest is still published.
-        if (!(await sectionReady(page, section))) {
+        if (!(await (isLinkRoute(route) ? linksReady(page) : sectionReady(page, section)))) {
           await rm(resolve(dist, routeOutputPath(route)), { force: true });
           console.warn(`::warning::${route} wasn't drawn: ${section.problem || 'it never finished loading'}.`);
           continue;

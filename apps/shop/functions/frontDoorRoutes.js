@@ -13,8 +13,11 @@
 const { featureOn, soldHere, withFeaturesOff } = require("./shared/featureSwitches");
 const { aiCrawlersAllowed } = require("./shared/aiCrawlers");
 
-const { shopCalendarDay } = require("./shared/shopTimeZone");
+const { shopCalendarDay, shopTimeZoneOf } = require("./shared/shopTimeZone");
 const { findServicePage, liveServicePages, servicePath } = require("./shared/servicePages");
+
+const { cardDays, cleanLinkPage, linkPageLive } = require("./shared/linkPage");
+const { LINK_PAGE } = require("./shared/sectionPages");
 
 const TTL_MS = 5 * 60 * 1000;
 const MAX_SHOPS = 2000;
@@ -75,6 +78,19 @@ function pageWords(kind, doc, shopName, nowMs = Date.now()) {
     ...(image ? { image } : {}),
     ...(doc.seoNoindex === true ? { noindex: true } : {}),
   };
+}
+
+const firstPhoto = (doc) => (Array.isArray(doc?.photos) ? doc.photos : []).find((p) => /^https:\/\//.test(String(p?.url || "")))?.url || "";
+/**
+ * What the link page says about itself when somebody sends its address in a message: the shop's name, the owner's line and
+ * a picture (the page's own, else the big card's, else its product's: `photoOf(slug)`).
+ */
+async function linkPageWords(website, shopName, today, photoOf) {
+  const page = cleanLinkPage(website?.linkPage);
+  const top = page.cards.find((card) => card.kind === "top" && !card.off && cardDays(card, today) === "now");
+  const slug = /^\/(?:products|books)\/([^/?#]+)/.exec(top?.to || "")?.[1];
+  const image = [page.photo, top?.photo, slug && !page.photo && !top.photo ? await photoOf(decodeURIComponent(slug)) : ""].find((url) => /^https:\/\//.test(String(url || "")));
+  return { ...(shopName ? { title: shopName } : {}), ...(page.intro ? { description: page.intro } : {}), ...(image ? { image } : {}), noindex: true };
 }
 
 // The redirect list's own rules (features/site/redirects.ts normalizePath / normalizeTarget; parity-tested).
@@ -152,6 +168,8 @@ async function readCatalog(db, shopId) {
     productIds: idsBySlug(sold.filter(book => !book.status || book.status === "published"), book => [book.slug, titleSlug(book.title), book.id]),
     pageIds: idsBySlug(pageDocs.map(doc => ({ ...doc.data(), id: doc.id })).filter(page => page.status === "published"), page => [page.slug]),
     pages: pageSlugs,
+    // The link page (/links), when the shop has one on: only what its preview says is kept.
+    links: linkPageLive(website) ? { linkPage: website.linkPage || null, name: website.design?.copy?.siteName || "" } : null,
     // The services with a page of their own; null until the server has listed them (functions/bookings.js tellWebsite).
     services: !website || (website.bookingsLive === true && !Array.isArray(website.servicePages)) ? null : liveServicePages(website),
     redirects: redirectMap({
@@ -178,10 +196,11 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
   }
   async function check(shop, pathname) {
     const parts = String(pathname || "").replace(/\/+$/, "").split("/");
-    if (parts.length !== 3) return { state: "unknown" };
+    const links = parts.length === 2 && parts[1] === LINK_PAGE;
+    if (parts.length !== 3 && !links) return { state: "unknown" };
     const [, kind, raw] = parts;
     let slug;
-    try { slug = decodeURIComponent(raw); } catch { return { state: "unknown" }; }
+    try { slug = decodeURIComponent(raw || ""); } catch { return { state: "unknown" }; }
     let data;
     try {
       data = await catalog(shop.id);
@@ -189,6 +208,8 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
       log.error?.(`shop ${shop.id}: couldn't check ${pathname}: ${err?.message || err}`);
       return { state: "unknown" };
     }
+    // One that is off sends its visitor to the front page (LinkPage.tsx), so it is never "not found".
+    if (links) return { state: data.links ? "live" : "unknown" };
     let live = null;
     if (kind === "books" || kind === "products") live = data.products.has(slug);
     else if (kind === "page") live = data.pages.has(slug);
@@ -208,11 +229,16 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     try {
       const [, kind, raw] = String(pathname || "").replace(/\/+$/, "").split("/");
       const data = await catalog(shop.id);
+      const shopName = String(shop.record?.profile?.name || "").trim();
+      if (kind === LINK_PAGE) return data.links ? await linkPageWords(data.links, plainLine(data.links.name) || shopName, shopCalendarDay(now(), shopTimeZoneOf(shop.record?.profile?.timeZone)), async (one) => {
+        const id = data.productIds?.get(one);
+        return id ? firstPhoto((await db().collection("shops").doc(shop.id).collection("books").doc(id).get()).data()) : "";
+      }) : null;
       const slug = decodeURIComponent(raw);
       const [from, id] = kind === "page" ? ["pages", data.pageIds?.get(slug)] : kind === "book" ? ["bookingServices", findServicePage(data.services || [], slug)?.page.id] : ["books", data.productIds?.get(slug)];
       if (!id) return null;
       const doc = await db().collection("shops").doc(shop.id).collection(from).doc(id).get();
-      return doc.exists ? pageWords(kind, doc.data() || {}, String(shop.record?.profile?.name || "").trim(), now()) : null;
+      return doc.exists ? pageWords(kind, doc.data() || {}, shopName, now()) : null;
     } catch (err) {
       log.error?.(`shop ${shop.id}: couldn't read the words for ${pathname}: ${err?.message || err}`);
       return null;
