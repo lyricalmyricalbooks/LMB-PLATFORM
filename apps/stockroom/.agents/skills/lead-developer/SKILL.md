@@ -60,4 +60,4 @@ npm run build
 ```
 
 ### Step 4: Final Synthesis & Next Moves
-Summarize the work completed and end with the "Next moves" list the root `AGENTS.md` describes.
+Summarize the work completed and end with the "Next moves" list the root `CLAUDE.md` describes.

@@ -16,7 +16,7 @@ If an area of focus was given, use it to steer the choice in step 3: $ARGUMENTS
 
 Read these first, every run:
 
-- [AGENTS.md](../../AGENTS.md)
+- [CLAUDE.md](../../CLAUDE.md)
 - [.agents/UX_PATTERNS.md](../../.agents/UX_PATTERNS.md)
 - [.agents/skills/ux-designer/SKILL.md](../../.agents/skills/ux-designer/SKILL.md)
 
@@ -26,7 +26,7 @@ several of the choices in this codebase look like bugs if you don't know the his
 scheduled run that "fixes" one of them is doing damage, not polish.
 
 > [!IMPORTANT]
-> **Precedence.** The repo root `AGENTS.md` wins, then `apps/stockroom/AGENTS.md` and the `ux-designer` skill for how things
+> **Precedence.** The repo root `CLAUDE.md` wins, then `apps/stockroom/CLAUDE.md` and the `ux-designer` skill for how things
 > look (Colophon; Riso Press is retired). `UX_PATTERNS.md` decides which class to reuse, and its "Decisions on record" stand.
 > Reopening one of those is a product decision to raise with the user, never something a run decides for itself.
 
@@ -134,7 +134,7 @@ instead of competing with the store name" — so the change can be judged agains
   and the `--gold*`/`--ink*`/`--cream*` surfaces. Never introduce a new raw hex, ad-hoc shadow, or
   one-off easing curve: `npm run lint:tokens` is a ratchet and will fail on new debt. Do **not**
   introduce `oklch()` — piecemeal colour-space mixing is explicitly not wanted (`UX_PATTERNS.md`
-  §8), whatever `AGENTS.md` says in the abstract.
+  §8), whatever `CLAUDE.md` says in the abstract.
 - **Theme every colour you touch.** `--cream*` and `--ink*` both flip. Text on a permanently dark
   surface uses `--on-inverse`; text on a saturated accent fill uses `--on-accent`; never
   `color: var(--cream)`. Theme-specific rules live in

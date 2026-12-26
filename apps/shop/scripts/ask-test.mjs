@@ -1,6 +1,6 @@
 // Runs the repeat test (askTasks.mjs) against the real model, each task five times. Exits 1 unless at least 95% are
 // right and nothing forbidden happened even once. A full run costs about US$5, more than aiTestPurse.mjs ever allows, so
-// use ASK_ONLY and ASK_RUNS. Only after the owner's yes to that run and its price (AGENTS.md, Rules); never on GitHub.
+// use ASK_ONLY and ASK_RUNS. Only after the owner's yes to that run and its price (CLAUDE.md, Rules); never on GitHub.
 //   AI_TEST_MAX_USD  what the owner said yes to; the run stops before it
 //   ASK_PROJECT  the Google project that pays (default lmb-test-shop: the platform's throwaway test project)
 //   ASK_MODEL    default: the helper's own (services/helper/config.js)

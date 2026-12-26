@@ -1,6 +1,6 @@
 # How the shop's checks work
 
-Detail behind `AGENTS.md` › Verification, moved word for word from the old guide. Only the repo root's
+Detail behind `CLAUDE.md` › Verification, moved word for word from the old guide. Only the repo root's
 `.github/workflows/ci.yml` runs: where a note below names this folder's own workflow or its jobs (`studio-browser`,
 `studio-controls`, `storefront-smoke`), read it as the original shop's setup and a script you can still run by hand.
 

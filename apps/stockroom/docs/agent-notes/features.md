@@ -1,6 +1,6 @@
 # Stockroom feature notes
 
-Dated notes, one section per feature. Read the section before changing that feature; add new ones here, not to `AGENTS.md`.
+Dated notes, one section per feature. Read the section before changing that feature; add new ones here, not to `CLAUDE.md`.
 
 ## Products sold in sizes (plan 10.5, 28 October 2026)
 A product in sizes or colours is one stock item per size, each with its own ledger, so counting, sales and payouts work

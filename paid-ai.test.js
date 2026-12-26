@@ -1,6 +1,6 @@
 // Nothing may start spending on AI by accident (24 December 2026: tests that started by themselves after merges ran up the
 // Google bill). Made for a mistake, not for someone set on getting round it: the lists below are in this same repository, so
-// adding to one needs the owner's yes (AGENTS.md, Rules).
+// adding to one needs the owner's yes (CLAUDE.md, Rules).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
