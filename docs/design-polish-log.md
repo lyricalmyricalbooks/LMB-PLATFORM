@@ -614,3 +614,28 @@ the pop-up windows and menus.
 - Activity logs, email deliveries and backups: days and times on the shop's clock.
 - Home's help panel and browser tab say "Home", like the menu (they said "Overview").
 - Layout ideas to show, not built: the product page has two checklists on the right; Settings › Shipping has no settings list on the left.
+
+## 26 December 2026, daily pass (desktop only: control room, public website, account pages)
+
+**Screens reviewed** (walkthrough, 1440, with a check at 1280 and on a phone): all 52 control room pages, the public
+website, sign-up, status, trust, Your shops and Plan & billing.
+
+**Fixed**
+- Control room dates read one way ("December 14"); some pages said "14 December". Times too ("9:00 AM", not "09:00").
+- Canadian amounts say CA$ on Coming up, a shop's ads and Your shops; they said "$24.00" and "CAD 0.00".
+- Names ending in s: "Moth Press’ free trial", not "Moth Press’s", on every control room page.
+- Every switch in the control room is the same green when on; some were black.
+- Drop-downs and lines that open on Test shops and the account pages show our own arrow, not the browser's.
+- Your shops: "Storefront setting", "Check provider" and "2026-12-26 · America/Toronto" are now plain words.
+- Plan & billing: "Displayed invoices · 3 / 3", "loaded history", "Issue month" and the email alert note are plain words,
+  in English and French.
+- The number on a chosen black pill can be read; an open privacy breach no longer shows a green tick; the waitlist and
+  the shops board count days the same way.
+- Public footer: "Français" no longer falls alone on a second row.
+- Small print on platform pages is in the page's own type, not typewriter type.
+
+**Noticed, left for later**
+- Plan & billing: "Pending" shows three times in one card before a shop's first count.
+- Page subtitles in the control room: some end with a full stop, some don't.
+- Pricing (Add your card fees) and a shop's page (Everything on record) still show the browser's triangle.
+- Small print in tables, labels and web addresses on platform pages still uses typewriter type.

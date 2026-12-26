@@ -1,6 +1,7 @@
 // Behind the scenes (control-room/README.md "Redesign four", step 3): the last 30 days as strips, the next update and
 // where it is, what to do when something goes wrong, then web addresses, backups, emails, repairs, the daily jobs, the
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
+import { ownerOf } from "../todo.js";
 import { waitsFor } from "./addressWords.js";
 import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { face, figureTile, split } from "./tiles.js";
@@ -13,7 +14,7 @@ const DAY = 86_400_000;
 export const shortVersion = (version) => /^\d+(\.\d+)+/.exec(String(version ?? ""))?.[0] ?? String(version ?? "");
 const dayWords = (iso) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "long" });
 const clock = (iso) => new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
-/** "2 minutes ago", "3 hours ago", "yesterday", "6 December". */
+/** "2 minutes ago", "3 hours ago", "yesterday", "December 6". */
 export function agoWords(iso, now = Date.now()) {
   if (!iso) return "";
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
@@ -343,7 +344,7 @@ export const drillDone = (last, now = new Date()) => {
 export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const last = data.lastDrill;
   const proof = board({ el }, { title: "Does a copy really open?" },
-    para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${last.pressName}’s copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
+    para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${ownerOf(last.pressName)} copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
     data.drillAsked ? para({ el }, "A new try is on its way. It starts by itself within a few hours, and the answer shows here.")
       : drillDone(last, data.asOf) ? para({ el }, "The next one opens on the 1st.")
         : el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
@@ -389,7 +390,7 @@ export function renderEmailHealth({ el, data, siteOf, onResume, onOpen }) {
       shop: { name: s.pressName, website: siteOf(s.shopId) }, title: s.pressName, open: () => onOpen(s.shopId),
       sub: s.paused ? "Too many emails came back or were marked as spam. The shop has been told to clean its list." : [plural(s.sent, "email"), s.bounced ? `${s.bounced} came back` : "", s.complained ? `${s.complained} marked as spam` : ""].filter(Boolean).join(", "),
       level: s.paused ? "bad" : s.atRisk ? "warn" : "good", words: s.paused ? "Newsletter stopped" : s.atRisk ? "Getting close to a stop" : "Fine",
-      action: s.paused ? rowBtn({ el }, "Turn it on", () => onResume(s), `Turn ${s.pressName}’s newsletter back on`) : null,
+      action: s.paused ? rowBtn({ el }, "Turn it on", () => onResume(s), `Turn ${ownerOf(s.pressName)} newsletter back on`) : null,
     })), { label: "Emails by shop", shown: 15 }) : nothing({ el }, "Nothing to show yet", "Each shop shows here with its first email of the week."))];
 }
 

@@ -20,7 +20,7 @@ export const ownerOf = (name) => `${name}${/s$/i.test(name) ? "’" : "’s"}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (words) => { const t = String(words ?? "").trim(); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""; };
 
-/** "today", "yesterday", "on Monday", "on 3 December": when something started, or "" without a date. */
+/** "today", "yesterday", "on Monday", "on December 3": when something started, or "" without a date. */
 export function sinceWhen(iso, now = new Date()) {
   const at = new Date(iso ?? "");
   if (Number.isNaN(at.getTime())) return "";
@@ -29,8 +29,11 @@ export function sinceWhen(iso, now = new Date()) {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 7) return `on ${at.toLocaleDateString("en", { weekday: "long" })}`;
-  return `on ${at.getDate()} ${at.toLocaleDateString("en", { month: "long" })}`;
+  return `on ${at.toLocaleDateString("en", { month: "long", day: "numeric" })}`;
 }
+
+/** "9:00 AM" from an email's "09:00". */
+export const clockWords = (time) => { const [h, m] = String(time).split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** "3 hours", "2 days": how long someone has been waiting. */
 export function waitedFor(iso, now = new Date()) {

@@ -45,7 +45,7 @@ test("counts live shops with a website by type and lists changes newest first", 
   assert.deepEqual(view.totals, { shops: 4, products: 1, services: 2, both: 1, books: 1, changed: 2, switchedBack: 1, unread: 0 });
   assert.deepEqual(view.changes.map((c) => c.shopId), ["studio", "goods"]);
   assert.equal(view.changes[1].line, "Product shop → Products and services · website followed");
-  assert.match(view.changes[0].line, /^Services → Product shop · website left for later · switched back 25 Nov$/);
+  assert.match(view.changes[0].line, /^Services → Product shop · website left for later · switched back Nov 25$/);
   assert.deepEqual(view.shops.map((s) => [s.shopId, s.type]), [["moth-press", "products"], ["salon", "services"], ["studio", "services"], ["goods", "both"]]);
 });
 

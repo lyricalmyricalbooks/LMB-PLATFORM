@@ -240,7 +240,7 @@ export function renderParcels({ el, found, day, when }) {
 const AD_TROUBLE = { lost: "Connection lost", still_running: "Couldn’t be paused", refused: "Turned down", review: "Being checked" };
 /** One ad a shop made in its own ad account: what it spent of its limit, and what is wrong with it. */
 export const adRow = (ad) => {
-  const cash = (n) => new Intl.NumberFormat("en-CA", { style: "currency", currency: ad.currency, currencyDisplay: "code" }).format(n).replace(/\u00a0/g, " ");
+  const cash = (n) => new Intl.NumberFormat("en", { style: "currency", currency: ad.currency }).format(n).replace(/^\$/, "US$");
   const bad = ad.stillRunning || ["lost", "refused"].includes(ad.problem);
   return { mark: "spark", tint: bad ? "apricot" : ad.status === "on" ? "mint" : "paper", title: ad.name,
     sub: [ad.pressName, ad.placeName, `${cash(ad.spent)} of ${cash(ad.total)}`, `${ad.status === "ended" ? "ended" : "ends"} ${new Date(`${ad.end}T12:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" })}`].filter(Boolean).join(", "),

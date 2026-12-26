@@ -205,8 +205,8 @@ main:focus { outline: 0; }
 
 /* The footer */
 .ft { padding: 36px 0 56px; color: var(--soft); font-size: 16px; text-align: center; }
-.ft nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
-.ft a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; } .ft a:hover { text-decoration: underline; }
+.ft nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+.ft a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; text-decoration: none; } .ft a:hover { text-decoration: underline; }
 .ft p { margin-top: 14px; font-size: 15px; }
 
 /* Shops on Colophon: filled by site.js, hidden until an owner has said yes. */

@@ -9,7 +9,7 @@ const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const cap = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
 export const secondsWords = (n) => `${n.toFixed(1)}s`;
-const clock = (at) => new Date(at).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" }).replace(/\./g, "").toLowerCase();
+const clock = (at) => new Date(at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
 
 /** "20 minutes ago", "This morning", "Yesterday", "9 days ago". A bare day (a sale at a fair) never claims an hour. */
 export function sinceWords(at, now = new Date()) {

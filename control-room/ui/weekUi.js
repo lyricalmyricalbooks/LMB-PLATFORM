@@ -5,7 +5,7 @@ import { blank } from "./rows.js";
 
 const plural = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
 const at = (day) => new Date(`${day.slice(0, 10)}T12:00:00`);
-export const dayMonth = (day) => { const d = at(day); return `${d.getDate()} ${d.toLocaleDateString("en", { month: "long" })}`; };
+export const dayMonth = (day) => { const d = at(day); return d.toLocaleDateString("en", { month: "long", day: "numeric" }); };
 
 /** What the big tile says over its figure. "Ever" only when every order there has been is in the bars. */
 export function weekTitle({ orders, best, whole, bars, before }) {
@@ -21,7 +21,7 @@ export function weekChange({ orders, before }) {
 
 function figures({ el, week, money }) {
   const top = Math.max(1, ...week.bars);
-  const monday = (i) => { const d = at(week.from); d.setDate(d.getDate() - (week.bars.length - 1 - i) * 7); return `${d.getDate()} ${d.toLocaleDateString("en", { month: "long" })}`; };
+  const monday = (i) => { const d = at(week.from); d.setDate(d.getDate() - (week.bars.length - 1 - i) * 7); return d.toLocaleDateString("en", { month: "long", day: "numeric" }); };
   const sums = Object.entries(week.totals).sort(([a], [b]) => a.localeCompare(b)).map(([code, cents]) => money(cents, code).replace(/\.\d\d$/, "")).join(" and ");
   return el("section", { className: "cr-tile cr-week-big", dataset: { tint: "mint" } },
     el("h2", { textContent: weekTitle(week) }),
