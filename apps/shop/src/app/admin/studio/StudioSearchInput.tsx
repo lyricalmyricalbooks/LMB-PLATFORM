@@ -27,7 +27,7 @@ export function StudioSearchInput({
       <Search size={14} aria-hidden="true" />
       <input
         ref={inputRef}
-        type="search"
+        type="text"
         className="studio-search"
         aria-label={ariaLabel}
         placeholder={placeholder}

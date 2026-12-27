@@ -122,7 +122,7 @@ describe("Round 3 Studio improvements", () => {
         clearLabel: "Clear sections",
       }),
     ));
-    const input = host.querySelector('input[type="search"]') as HTMLInputElement;
+    const input = host.querySelector('input.studio-search') as HTMLInputElement;
     expect(host.querySelector("svg")).toBeTruthy();
 
     await act(async () => {
