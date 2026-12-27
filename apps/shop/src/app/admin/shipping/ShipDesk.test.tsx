@@ -39,15 +39,18 @@ function Shop({ settings, live = [] }: any) {
 const open = async (props: any = {}) => { box = document.createElement("div"); document.body.replaceChildren(box); root = createRoot(box); await act(async () => { root.render(<Shop settings={{ location: { street: "18 Harbour Road", city: "Lunenburg", state: "NS", zip: "B0J 2C0", country: "Canada" }, ...props.settings }} live={props.live} />); }); };
 const words = (el: Element | null | undefined) => (el?.textContent || "").replace(/\s+/g, " ").trim();
 const find = (name: string, within: ParentNode = document) => [...within.querySelectorAll<HTMLElement>("button")].find((b) => (b.getAttribute("aria-label") || words(b)) === name || words(b) === name);
-// A press is over when everything it set off is: a save asks, reads again and only then speaks, which a slow machine showed half way.
-const press = async (name: string, within?: ParentNode) => { const b = find(name, within); if (!b) throw new Error(`No button "${name}" in: ${[...document.querySelectorAll("button")].map(words).join(" | ")}`); await act(async () => { b.click(); await new Promise((r) => setTimeout(r)); }); };
+const press = async (name: string, within?: ParentNode) => { const b = find(name, within); if (!b) throw new Error(`No button "${name}" in: ${[...document.querySelectorAll("button")].map(words).join(" | ")}`); await act(async () => { b.click(); }); };
 const box_ = (label: string, within: ParentNode = document) => { const l = [...within.querySelectorAll("label")].find((x) => words(x) === label || words(x.querySelector("span")) === label); return (l?.querySelector("input") || (l?.htmlFor && document.getElementById(l.htmlFor))) as HTMLInputElement; };
 const type = async (el: HTMLInputElement | HTMLSelectElement, value: string) => { await act(async () => { const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value); el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true })); }); };
 const price = (place: string) => words([...document.querySelectorAll(".shn-pays li")].find((li) => words(li.querySelector("b")) === place)?.querySelector("em"));
 const says = (text: string) => expect(words(document.body)).toContain(text);
 
 beforeEach(() => { localStorage.clear(); w.profiles = [usual()]; w.books = goods(); w.fail = ""; w.calls = []; w.made = 0; Element.prototype.scrollIntoView = () => {}; });
-afterEach(async () => { await act(async () => { root.unmount(); }); });
+// "Go to that box" waits a few frames for the box to be drawn. One still waiting when a test ends would find the same box in
+// the next test, put the cursor in it and take it out again, which tidies its price and clears what the page just said.
+const frame = globalThis.requestAnimationFrame, waiting = new Set<number>();
+globalThis.requestAnimationFrame = (then) => { const id = frame((at) => { waiting.delete(id); then(at); }); waiting.add(id); return id; };
+afterEach(async () => { await act(async () => { root.unmount(); }); for (const id of waiting) cancelAnimationFrame(id); waiting.clear(); });
 
 it("makes a profile from one answer, with one Save", async () => {
   await open();
