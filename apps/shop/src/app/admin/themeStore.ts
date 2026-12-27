@@ -25,6 +25,11 @@ export class ThemeConflictError extends Error {
   }
 }
 
+/** Thrown when a design was only to go live while the shop is closed, and the shop has been opened since. */
+export class ShopOpenError extends Error {
+  constructor() { super("The shop is open now."); this.name = "ShopOpenError"; }
+}
+
 /** Thrown when the private draft documents can't be read or written (rules not deployed, signed out). */
 export class ThemeStoreUnavailableError extends Error {
   constructor(cause?: unknown) {
@@ -58,8 +63,8 @@ export function studioTabId() {
  */
 export type ThemeBackend = {
   open(settings: any): Promise<Workspace>;
-  /** Compare-and-set the draft (and, for Publish, the live design). Returns the new revision. */
-  write(expectedRev: number, draft: any, live?: any): Promise<number>;
+  /** Compare-and-set the draft (and, for Publish, the live design). Returns the new revision. `whileClosed`: only while shoppers can't see the shop. */
+  write(expectedRev: number, draft: any, live?: any, whileClosed?: boolean): Promise<number>;
   saveThemes(previous: any[], next: any[]): Promise<void>;
   /** Change single draft fields (categories, the under-construction wall). Moves the revision on so open Studios see it. */
   fieldUpdate(fields: Record<string, any>): Promise<void>;
@@ -126,14 +131,16 @@ export const opensClosedShop = (live: any, next: any) => live?.showUnderConstruc
 
 const firestoreBackend: ThemeBackend = {
   open: openFirestore,
-  async write(expectedRev, draft, live) {
+  async write(expectedRev, draft, live, whileClosed) {
     let next = expectedRev;
     try {
       await runTransaction(firestore, async tx => {
         const current: any = (await tx.get(WORKSPACE())).data() || {};
         const rev = Number(current.rev) || 0;
         if (rev !== expectedRev) throw new ThemeConflictError({ draft: current.draft, rev });
-        const keepShut = live && opensClosedShop(((await tx.get(SETTINGS())).data() as any)?.design, live) ? { showUnderConstruction: true } : {};
+        const shop: any = live && ((await tx.get(SETTINGS())).data() as any)?.design;
+        if (live && whileClosed && shop?.showUnderConstruction !== true) throw new ShopOpenError();
+        const keepShut = live && opensClosedShop(shop, live) ? { showUnderConstruction: true } : {};
         next = rev + 1;
         if (live) tx.set(SETTINGS(), { design: { ...live, ...keepShut }, designPublishedAt: now() }, { mergeFields: ["design", "designPublishedAt"] });
         tx.set(WORKSPACE(), { draft: { ...draft, ...keepShut }, rev: next, updatedAt: now(), tabId: studioTabId(), action: live ? "publish" : "save" });
@@ -223,10 +230,10 @@ export async function saveDraft(_ws: Workspace, design: any, expectedRev: number
   return saving(() => backend.write(expectedRev, upgradeDesign(clone(design))));
 }
 
-/** Publish: the live design and the draft change together in one transaction. */
-export async function publishDesign(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
+/** Publish: the live design and the draft change together in one transaction. `whileClosed` refuses (ShopOpenError) once the shop is open. */
+export async function publishDesign(_ws: Workspace, design: any, expectedRev: number, whileClosed = false): Promise<number> {
   const snapshot = upgradeDesign(clone(design));
-  const rev = await saving(() => backend.write(expectedRev, snapshot, snapshot));
+  const rev = await saving(() => backend.write(expectedRev, snapshot, snapshot, whileClosed));
   await auditLog.record("settings", "Published the website design").catch(() => {});
   return rev;
 }
