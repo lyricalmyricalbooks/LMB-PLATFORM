@@ -47,15 +47,15 @@
 .shn-do { display: flex; flex-wrap: wrap; gap: 6px; }
 .rp:not(.studio-editor) .shn-fixes .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
 .shn-ask { display: grid; gap: 8px; margin-top: 14px; }
-.shn-ask > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.shn-ask .rp-field { flex: 1; min-width: 0; }
+.shn-ask > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.shn-ask .rp-field { flex: 1 1 170px; min-width: 0; } /* How many goes under the name before the name gets too short to read. */
 .rp:not(.studio-editor) .shn-ask .rp-select { min-width: 0; background-color: var(--rp-surface); color: var(--rp-text); text-overflow: ellipsis; }
 .shn-ask .rp-pop-step { flex: none; }
 .shn-answer { margin-top: 16px; }
 .rp:not(.studio-editor) .shn-answer .rp-btile-big { margin: 0 0 4px; }
 .shn-low { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .shn-places > li + li { border-top: 1px solid var(--rp-divider); }
-.shn-place { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name price arrow" "count count ."; gap: 2px 14px; align-items: center; width: 100%; min-height: 66px; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.shn-place { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name name arrow" "count price arrow"; gap: 2px 14px; align-items: center; width: 100%; min-height: 66px; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .shn-place > span:first-child { grid-area: name; min-width: 0; }
 .shn-place b { display: block; }
 .shn-place strong { grid-area: price; font-size: 16px; font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -231,6 +231,11 @@
   .shn-chips { grid-column: auto; }
   .shn-side { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
   .shn-side > :only-child { grid-column: 1 / -1; }
+}
+/* Two cards side by side leave each place less room than a phone does: back to two lines. */
+@container (min-width: 760px) and (max-width: 1000px) {
+  .shn-place { grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name name arrow" "count price arrow"; }
+  .shn-place > span:nth-of-type(2) { text-align: left; }
 }
 @container (min-width: 940px) {
   .shn-cols { grid-template-columns: minmax(0, 1fr) 316px; }

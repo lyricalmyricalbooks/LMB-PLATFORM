@@ -54,9 +54,12 @@ async function visit(name, size, query, steps) {
       }
       for (const img of root.querySelectorAll("img")) if (img.complete && !img.naturalWidth && img.currentSrc) bad.push(`a picture is missing: ${img.currentSrc.split("/").pop()}`);
       const press = items.filter((el) => el.matches("button, select, h2, h3"));
+      // Only what is on the screen counts: a list cut by its window hides its own rows, and a bar that floats is meant to pass over them.
+      const floats = (el) => { for (let at = el; at && at !== document.body; at = at.parentElement) if (["sticky", "fixed"].includes(getComputedStyle(at).position)) return at; return null; };
+      const shown = (el) => { let { left, top, right, bottom } = el.getBoundingClientRect(); for (let at = el.parentElement; at; at = at.parentElement) { if (getComputedStyle(at).overflowY === "visible") continue; const r = at.getBoundingClientRect(); left = Math.max(left, r.left); top = Math.max(top, r.top); right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom); } return { left, top, right, bottom }; };
       press.forEach((one, i) => press.slice(i + 1).forEach((two) => {
-        if (one.contains(two) || two.contains(one)) return;
-        const a = one.getBoundingClientRect(), b = two.getBoundingClientRect();
+        if (one.contains(two) || two.contains(one) || floats(one) !== floats(two)) return;
+        const a = shown(one), b = shown(two);
         if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push(`"${words(one)}" is over "${words(two)}"`);
       }));
       return { list, bad };

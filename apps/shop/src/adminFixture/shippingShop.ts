@@ -31,7 +31,7 @@ export function installShippingShop(api: any, kind: string, fails: boolean) {
   }
   if (kind === "stop") { profiles[1].zones[2].rates = []; profiles[1].onlyThese = false; profiles[2].zones[0].rates[0].enabled = false; on.tee = "gone"; }
   if (kind === "many") [["Heavy and large", 24, ["stool", "shelf"]], ["Clothing", 11, ["cardigan", "tee"]], ["Bottles", 14, ["oil"]], ["Candles", 10, ["tins", "candle"]], ["Food", 12, ["jam"]], ["Bulky linens", 16, ["towels"]], ["Gift boxes", 13, []]].forEach(([name, n, list]: any, i) => { profiles.push({ id: `more${i}`, name, zones: zones([n, n * 1.75, n + 5, n + 14], [4, 6, 5, 8]) }); put(`more${i}`, list); });
-  let books = shown.map(([id, title, price, weight, path]) => ({ id, title, price, weight, status: "live", photos: pic(path), ...(on[id] ? { shippingProfileId: on[id] } : {}) }));
+  let books = shown.map(([id, title, price, weight, path]) => ({ id, title, retailPrice: price, weight, status: "live", photos: pic(path), ...(on[id] ? { shippingProfileId: on[id] } : {}) }));
   let fail = fails;
   const copy = (v: any) => JSON.parse(JSON.stringify(v)), wait = async () => { await new Promise((r) => setTimeout(r, 250)); if (fail) { fail = false; throw Object.assign(new Error("Failed to get document because the client is offline."), { code: "unavailable" }); } };
   const move = (to: string, is: (b: any) => boolean) => { books = books.map((b) => (is(b) ? { ...b, shippingProfileId: to } : b)); };
@@ -42,7 +42,9 @@ export function installShippingShop(api: any, kind: string, fails: boolean) {
     getSettings: async () => ({ ...(await settings()), location: { street: "18 Harbour Road", city: "Lunenburg", state: "Nova Scotia", zip: "B0J 2C0", country: "Canada" }, design: { showUnderConstruction: kind === "new" }, returns: { enabled: kind !== "new", windowDays: 30 }, localFulfillment: { enabled: kind !== "new", pickupLocations: [{ id: "front", enabled: true }], deliveryZones: [] } }),
     createShippingProfile: async (p: any) => { await wait(); const id = `made${++ids}`; profiles = [...profiles, { ...copy(p), id }]; return { id }; },
     updateShippingProfile: async (id: string, p: any) => { await wait(); profiles = profiles.map((x) => (x.id === id ? { ...x, ...copy(p), id } : x)); },
-    saveUsualShippingProfile: async (p: any, was?: string) => { await wait(); profiles = [{ ...copy(p), id: "general-profile" }, ...profiles.filter((x) => x.id !== was)]; if (was) move("general-profile", (b) => b.shippingProfileId === was); return { id: "general-profile" }; },
+    createUsualShippingProfile: async (p: any) => { await wait(); profiles = [{ ...copy(p), id: "general-profile" }]; return { id: "general-profile" }; },
+    keepUsualShippingProfile: async (was: string) => { await wait(); profiles = profiles.map((p) => (p.id === was ? { ...p, id: "general-profile" } : p)); move("general-profile", (b) => b.shippingProfileId === was); },
+    noteShippingProfile: async (id: string, note: any) => { await wait(); profiles = profiles.map((p) => (p.id === id ? { ...p, ...note } : p)); },
     deleteShippingProfile: async (id: string) => { await wait(); move("general-profile", (b) => b.shippingProfileId === id); profiles = profiles.filter((p) => p.id !== id); },
     assignProductsToShippingProfile: async (to: string, add: string[], removed: string[] = []) => { await wait(); move(to, (b) => add.includes(b.id)); move("general-profile", (b) => removed.includes(b.id)); },
   });
