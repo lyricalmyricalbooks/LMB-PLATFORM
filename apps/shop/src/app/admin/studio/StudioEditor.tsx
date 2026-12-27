@@ -1310,7 +1310,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Re-highlight right away when the selection changes, but only after edits settle when the design changes.
   useEffect(() => { highlight(selectedId); }, [selectedId, highlight]);
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
-  useEffect(() => { const t = setTimeout(() => { highlight(selectedId, false, blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What is picked by then, not when the edit was made: a part clicked right after Undo lost its bar to the one picked before.
+  const pickedNow = useRef({ selectedId, blockId }); pickedNow.current = { selectedId, blockId };
+  useEffect(() => { const t = setTimeout(() => { highlight(pickedNow.current.selectedId, false, pickedNow.current.blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (mode === "browse") browsed.current = true; iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // A product shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being
   // edited, never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
