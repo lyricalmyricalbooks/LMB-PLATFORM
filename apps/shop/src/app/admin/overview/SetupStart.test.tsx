@@ -13,7 +13,7 @@ const checks = vi.hoisted(() => ({ UNCHECKED_MESSAGE: "Your shop couldn't be che
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
 vi.mock("../api", () => ({ adminApi: api }));
 // Every shop here has today's setup; startHome.test.tsx has the new way to start.
-vi.mock("../featuresApi", async (real) => { const none: any[] = []; return { ...(await real<any>()), useNewFeatures: () => none }; });
+vi.mock("../featuresApi", async (real) => { const none: any[] = []; return { ...(await real<any>()), useStartParts: () => none }; });
 vi.mock("../launchCheck", () => checks);
 vi.mock("./publishWebsite", () => site);
 vi.mock("./LiveShop", () => ({ LiveShop: () => null, default: () => null }));

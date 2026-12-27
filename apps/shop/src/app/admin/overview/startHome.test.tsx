@@ -18,7 +18,7 @@ const look = vi.hoisted(() => ({ applyChosenLook: vi.fn(async (..._: any[]) => {
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
 const seen = vi.hoisted(() => ({ markTourSeen: vi.fn(), markTourSeenOnAccount: vi.fn(async () => {}) }));
 vi.mock("../api", () => ({ adminApi: api }));
-vi.mock("../featuresApi", async (real) => ({ ...(await real<any>()), useNewFeatures: () => features.on }));
+vi.mock("../featuresApi", async (real) => ({ ...(await real<any>()), useStartParts: () => features.on }));
 vi.mock("../chooseLook", () => look);
 vi.mock("./publishWebsite", () => site);
 vi.mock("../guides/seen", () => seen);

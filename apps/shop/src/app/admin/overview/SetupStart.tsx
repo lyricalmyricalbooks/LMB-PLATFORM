@@ -47,7 +47,7 @@ import { SignupDesignStage } from "./SignupDesignStage";
 import { StageFrame } from "./StageFrame";
 import { askGuide, START_GUIDES, type StartGuideId } from "../guides/startGuides";
 import { markTourSeen, markTourSeenOnAccount } from "../guides/seen";
-import { useNewFeatures } from "../featuresApi";
+import { useStartParts } from "../featuresApi";
 import type { PlatformPaymentsAnswer } from "../platformPayments";
 import { payState, startHome, startLink, type StartPage, type StartRow } from "./startCards";
 import { draftsNow } from "./startDrafts";
@@ -136,7 +136,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   const [calendar, setCalendar] = useState<BookingsFacts | null | undefined>(undefined);
   const bar = useRef<HTMLElement>(null);
   // The new way to start (startWay.ts): null until the control room's switches have been read.
-  const known = startWay(useNewFeatures()), way = known ?? TODAY;
+  const known = startWay(useStartParts()), way = known ?? TODAY;
   const cards = useRef<HTMLDivElement>(null);
   const [made, setMade] = useState<Made | null>(null);
   const [bringAt, setBringAt] = useState<"first" | "start" | undefined>();

@@ -3,20 +3,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { FEATURES, FEATURE_GROUPS, LISTED_FEATURES, NEW_FEATURES, featureOf, flagIdOf } from "./features.js";
+import { FEATURES, FEATURE_GROUPS, LISTED_FEATURES, featureOf, flagIdOf } from "./features.js";
 import { EDITABLE } from "../services/settings.js";
 import { WAYS } from "../shared/ways/ways.js";
 
-const { FEATURE_SWITCHES, NEW_FEATURES: NEW_IN_SHOP, newFeatures } = createRequire(import.meta.url)("../apps/shop/functions/shared/featureSwitches.js");
+const { FEATURE_SWITCHES, START_PARTS, startParts } = createRequire(import.meta.url)("../apps/shop/functions/shared/featureSwitches.js");
 
 test("every feature a shop is told about is one it can switch off, and the other way round", () => {
   assert.deepEqual([...LISTED_FEATURES.map((x) => x.id), "refer"].sort(), Object.keys(FEATURE_SWITCHES).sort());
 });
 
-test("a new feature is one the shop asks for by id, and starts off or needs one that does", () => {
-  assert.deepEqual(NEW_FEATURES.map((x) => x.id).sort(), [...NEW_IN_SHOP].sort());
-  for (const x of NEW_FEATURES) assert.ok(x.starts === "off" || featureOf(x.needs)?.starts === "off", `${x.id} would switch itself on`);
-  assert.deepEqual([newFeatures(undefined), newFeatures({ on: ["firstweek"] }), newFeatures({ on: ["newstart", "drawings", "made-up"] })], [[], [], ["newstart", "drawings"]], "not told, or without the main one, is not there");
+test("a feature a shop only has when told is one it reads that way, and starts off or needs one that does", () => {
+  const asked = LISTED_FEATURES.filter((x) => x.asked);
+  assert.deepEqual(asked.map((x) => x.id).sort(), Object.keys(FEATURE_SWITCHES).filter((id) => FEATURE_SWITCHES[id].asked).sort());
+  assert.deepEqual(asked.filter((x) => x.id === "newstart" || x.needs === "newstart").map((x) => x.id), [...START_PARTS]);
+  for (const x of asked) assert.ok(x.starts === "off" || featureOf(x.needs)?.starts === "off", `${x.id} would switch itself on`);
+  assert.deepEqual([startParts(undefined), startParts({ on: ["firstweek"] }), startParts({ on: ["newstart", "drawings", "made-up"] })], [[], [], ["newstart", "drawings"]], "not told, or without the main one, is not there");
 });
 
 test("Bookings and all six ways to sell have a switch", () => {

@@ -2,14 +2,12 @@
 // are listed in control-room/features.js; who has each is saved in platformState and read by
 // services/featureRollout.js.
 //
-// A choice reaches a shop in one of five ways (a feature's `how`):
+// A choice reaches a shop in one of four ways (a feature's `how`):
 //   desk  Bookings and the six ways keep a switch in the shop's own folder. The desks (bookingsBeta.js, waysBeta.js)
 //         flip it, and the registry row says what is true, so the page never shows a hope.
 //   ask   the platform is asked when the shop calls. Nothing is written.
 //   list  the shop is told the ids that are off for it: platform/features { off, kept } for its server and admin,
 //         settings/website.featuresOff for its pages, and `featuresOff` on its registry row for this page.
-//   new   the shop is told the ids it has: platform/features { on } for its admin, and `featuresOn` on its registry row. A
-//         shop nobody has told keeps things as they were.
 //   own   a setting of the platform's own (platformControls.js), like open sign-up.
 //
 // Turning something off never deletes anything, and what customers already have is looked after (lookedAfter.js).
@@ -18,7 +16,7 @@ import { activityEntry } from "./activity.js";
 import { FEATURES_DOC } from "./bookingsBeta.js";
 import { stillThere } from "./lookedAfter.js";
 import { PLANS } from "../setup/steps.js";
-import { FEATURES, LISTED_FEATURES, NEW_FEATURES, SHOP_FEATURES, featureOf, flagIdOf } from "./features.js";
+import { FEATURES, LISTED_FEATURES, SHOP_FEATURES, featureOf, flagIdOf } from "./features.js";
 import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FIRST_FEW, FLAG_RECORD, FLAG_SCOPES, RING_RECORD, earlyRings, exceptOf, hasFlag, inScope, pausedIn, scopeOf } from "../services/featureRollout.js";
 
 export { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, FLAG_SCOPES };
@@ -74,13 +72,13 @@ export function createFlagDesk({ admins, platformState, registry, shopData = nul
 
   /** The ids that are off for one shop, in the list's order. */
   function offFor(row, { saved, rings, own }) {
-    const off = LISTED_FEATURES.filter((x) => !hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
+    const off = LISTED_FEATURES.filter((x) => !x.asked && !hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
     return own.referrals?.on === false ? [...off, OWN_LISTED] : off;
   }
 
-  /** The new features one shop has, in the list's order (hasFlag waits for what each one needs). */
-  const onFor = (row, { saved, rings }) => NEW_FEATURES.filter((x) => hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
-  /** Whether a shop already knows both. */
+  /** The features one shop only has because it was told so (features.js `asked`), in the list's order. */
+  const onFor = (row, { saved, rings }) => LISTED_FEATURES.filter((x) => x.asked && hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
+  /** Whether a shop's records already say what this page says. */
   const knows = (row, state) => same(offFor(row, state), row.featuresOff ?? []) && same(onFor(row, state), row.featuresOn ?? []);
 
   function overview(state, more = {}) {
@@ -118,22 +116,18 @@ export function createFlagDesk({ admins, platformState, registry, shopData = nul
     return problems;
   }
 
-  /** Tells one shop which features are off for it, and which new ones it has. Writes nothing when it already knows. */
+  /** Tells one shop which features are off for it, and which it only has when told. Writes nothing when it already knows. */
   async function tell(row, state) {
-    if (knows(row, state)) return false;
     const off = offFor(row, state), on = onFor(row, state);
+    if (knows(row, state)) return false;
     if (!shopData?.set) throw new Error("The shop's own records can't be reached from here.");
-    if (!same(on, row.featuresOn ?? [])) {
-      await shopData.set(row.shopId, FEATURES_DOC, { on }, { fields: ["on"] });
-      await registry.updateShop(row.shopId, { featuresOn: on });
-    }
-    if (same(off, row.featuresOff ?? [])) return true;
     const kept = [];
     for (const id of off) if (featureOf(id).keeps && (await stillThere(shopData, row.shopId, id))) kept.push(id);
-    await shopData.set(row.shopId, FEATURES_DOC, { off, kept }, { fields: ["off", "kept"] });
+    const told = on.length || row.featuresOn ? { on } : {}; // most shops never hear of these
+    await shopData.set(row.shopId, FEATURES_DOC, { off, kept, ...told }, { fields: ["off", "kept", ...Object.keys(told)] });
     if (hasWebsite(row)) await shopData.set(row.shopId, "settings/website", { featuresOff: off }, { fields: ["featuresOff"] });
     // Last, so a shop that couldn't be told all of it is tried again.
-    await registry.updateShop(row.shopId, { featuresOff: off });
+    await registry.updateShop(row.shopId, { featuresOff: off, ...("on" in told ? { featuresOn: on } : {}) });
     return true;
   }
 

@@ -77,6 +77,18 @@ test("off for everyone: each shop is told, one that is unreachable is named, and
   assert.equal(again.last.id, "newsletter", "trying again is not a change");
 });
 
+test("a feature shops only have when told starts with nobody, and one that is on is sent by name", async () => {
+  const w = world();
+  let page = await w.desk.flags(ADMIN);
+  assert.deepEqual([w.pick(page, "trywebsites"), page.behind], [{ id: "trywebsites", scope: "off", except: {} }, []], "no shop is waiting to hear about it");
+  page = await w.set({ id: "trywebsites", scope: "test" });
+  assert.deepEqual([w.store.get("test-press platform/features"), w.rows.get("test-press").featuresOn, w.rows.get("test-press").featuresOff], [{ off: [], kept: [], on: ["trywebsites"] }, ["trywebsites"], []]);
+  assert.equal(w.store.has("moth platform/features"), false, "a shop without it hears nothing");
+  assert.deepEqual([page.problems, page.behind], [[], []]);
+  page = await w.set({ id: "trywebsites", scope: "off" });
+  assert.deepEqual([w.store.get("test-press platform/features").on, w.rows.get("test-press").featuresOn, page.behind], [[], [], []]);
+});
+
 test("on again gives it back to whoever had it, and Undo puts the last change back", async () => {
   const w = world();
   await w.set({ id: "blog", scope: "canary" });

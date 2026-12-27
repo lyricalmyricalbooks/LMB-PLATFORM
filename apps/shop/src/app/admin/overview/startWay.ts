@@ -2,7 +2,7 @@
 // control room's switches (control-room/features.js, "Starting a shop") all start off, and a shop without them keeps the
 // setup it has today. SetupStart reads them once; the pages it opens read them here.
 import { createContext, useContext } from "react";
-import type { NewFeatureId } from "../../../shared/featureSwitches";
+import type { StartPartId } from "../../../shared/featureSwitches";
 
 export type StartWay = {
   /** The new Home and the short pages. */
@@ -20,9 +20,9 @@ export type StartWay = {
 export const TODAY: StartWay = Object.freeze({ on: false, site: false, drawings: false, week: false, mail: false });
 
 /** Null while the switches are being read. */
-export function startWay(ids: readonly NewFeatureId[] | null): StartWay | null {
+export function startWay(ids: readonly StartPartId[] | null): StartWay | null {
   if (!ids) return null;
-  const has = (id: NewFeatureId) => ids.includes("newstart") && ids.includes(id);
+  const has = (id: StartPartId) => ids.includes("newstart") && ids.includes(id);
   return { on: has("newstart"), site: has("startsite"), drawings: has("drawings"), week: has("firstweek"), mail: has("cardsmail") };
 }
 
