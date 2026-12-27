@@ -152,6 +152,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         if (!await until(page, order, changed)) { fault(`${where} › ${name}: ${what} changed nothing`); return; }
         await undo();
         if (!await until(page, order, now => now === first)) fault(`${where} › ${name}: Undo after ${what} didn't put the page back`);
+        await page.waitForTimeout(600);
       };
       if (ids.length > 1) await step("move up", bar => bar.getByRole("button", { name: "Move up" }).click({ timeout: 5000 }), now => now !== first && now.split(" ").length === ids.length);
       await step("duplicate", bar => bar.getByRole("button", { name: "Duplicate" }).click({ timeout: 5000 }), now => now.split(" ").length === ids.length + 1);
@@ -160,7 +161,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
 
     // It saves by itself, and is all there after coming back.
     const last = typed.filter(t => t.at === at).pop();
-    if (!await until(page, async () => (await saves(page)).pop(), d => d && (!last || JSON.stringify(d).includes(last.word)), 60)) fault(`${where}: the last change was never saved`);
+    if (!await until(page, async () => (await saves(page)).pop(), d => d && (!last || JSON.stringify(d).includes(last.word)), 60)) fault(`${where}: the last change isn't saved yet (${await page.locator("[data-studio-status]").first().evaluate(el => `${el.dataset.studioStatus}, ${el.textContent}`).catch(() => "no status")}; ${await page.evaluate(() => `${document.activeElement?.tagName} ${window.__studioFixture.calls.slice(-4).map(c => c.method).join(",")}`)})`);
     kept = (await saves(page)).pop() || kept;
     if (!kept) { fault(`${where}: nothing was saved`); continue; }
     const text = JSON.stringify(kept);
