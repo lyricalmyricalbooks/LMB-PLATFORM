@@ -39,6 +39,8 @@ exports.FEATURE_SWITCHES = {
     accounts: { pages: ["settings/accounts"], look: { customerAccounts: false }, parts: ["checkoutAccountOffer"] },
     questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
     pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
+    // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
+    trywebsites: { asked: true },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
@@ -86,10 +88,10 @@ exports.featuresOff = featuresOff;
 /** Whether this shop has a feature. On unless the control room said otherwise. */
 const featureOn = (settings, id) => !(0, exports.featuresOff)(settings).includes(id);
 exports.featureOn = featureOn;
-/** The admin's side, from platform/features: what is off, and which of those keep their page for what was already sold. */
+/** The admin's side, from platform/features: what is off, which of those keep their page for what was already sold, and what this shop has only because it was told so. */
 function adminFeatures(platform) {
     const off = idsIn(platform?.off);
-    return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
+    return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), on: idsIn(platform?.on), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
 }
 /** The admin pages that leave the menu. */
 function pagesOff({ off, kept }) {

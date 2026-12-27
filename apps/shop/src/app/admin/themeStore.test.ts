@@ -152,6 +152,18 @@ describe("Studio theme store", () => {
     expect(store.get("savedThemes/t1").name).toBe("Spring");
   });
 
+  it("a design meant for a closed shop is refused, whole, once the shop is open", async () => {
+    store.set("settings/website", { design: { ...draft, showUnderConstruction: true } });
+    const ws = await openWorkspace(store.get("settings/website"));
+    const rev = await publishDesign(ws, { ...draft, primaryColor: "pink", showUnderConstruction: true }, ws.rev, true);
+    expect(store.get("settings/website").design.primaryColor).toBe("pink");
+    // Opened from another window a moment before the write.
+    store.set("settings/website", { design: { ...store.get("settings/website").design, showUnderConstruction: false } });
+    await expect(publishDesign(ws, { ...draft, primaryColor: "teal", showUnderConstruction: true }, rev, true)).rejects.toBeInstanceOf(themeStore.ShopOpenError);
+    expect(store.get("settings/website").design).toMatchObject({ primaryColor: "pink", showUnderConstruction: false });
+    expect(store.get("themes/workspace").draft.primaryColor).toBe("pink");
+  });
+
   it("publishing a design never opens a closed shop, and never closes an open one", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);

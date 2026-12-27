@@ -157,10 +157,11 @@ const writeSent = new Map<string, number>();
 }
 
 // ── What the platform's control room has switched off: `?off=reviews,till` takes those pages away, `?kept=giftcards` keeps the
-// page with its "nobody new" line, `?closed=events` does the same for a way to sell. Nothing is off without them. ──
+// page with its "nobody new" line, `?closed=events` does the same for a way to sell. `?on=trywebsites` gives it a feature
+// a shop only has when told. Nothing is off without them. ──
 {
   const list = (name: string) => (new URLSearchParams(window.location.search).get(name) || "").split(",").filter(Boolean);
-  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
+  const features = { off: [...list("off"), ...list("kept")], kept: list("kept"), on: list("on"), closed: Object.fromEntries(list("closed").map((id) => [id, true])) };
   featuresData.watch = (onChange) => { onChange(features); return () => {}; };
 }
 
@@ -2421,7 +2422,7 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
 
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
-  // days ago that can be switched back; `&draft=0` starts with nothing waiting. Every starter is offered, two of them marked New.
+  // days ago that can be switched back; `&draft=0` starts with nothing waiting; `&wall=1` is a shop that isn't open yet. Every starter is offered, two of them marked New.
   const q = new URLSearchParams(location.search);
   const site = q.get("site");
   let live: any = { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
@@ -2432,6 +2433,7 @@ if (new URLSearchParams(location.search).get("page") === "design") {
     const { libraryLook } = await import("../app/admin/lookGallery");
     live = shopInTheme(starterTheme(site, q.get("style")), { kind: "products" }, { design: {}, info: { name: q.get("mix") ? "Fern & Kiln" : "Moth Press" } }, "other", q.get("mix") ? starterSampleBooks(libraryLook("starter-gallery")) : []).design;
   }
+  if (q.get("wall")) live = { ...live, showUnderConstruction: true };
   const { startersData } = await import("../app/admin/platformStarters");
   const { STARTER_SITES } = await import("../app/admin/lookGallery");
   startersData.watch = (onChange) => { onChange({ known: STARTER_SITES, fresh: ["starter-larder", "starter-salon"] }); return () => {}; };
@@ -2449,6 +2451,8 @@ if (new URLSearchParams(location.search).get("page") === "design") {
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
     ] : [];
+  // Publishing writes a line in the shop's history: without this it waits for a database that isn't there.
+  (await import("../app/admin/auditLog")).auditLog.record = async () => {};
   setThemeBackend({
     open: async () => ({ draft, rev, savedThemes }),
     write: async (_rev: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; }, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
