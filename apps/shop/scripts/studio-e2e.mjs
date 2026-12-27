@@ -10,6 +10,7 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
+import { walkStarter } from "./starterWalk.mjs";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -46,7 +47,7 @@ let checkNo = 0;
 // The long ones start first so no machine ends on a single slow check. A check that fails beside others gets one more
 // go on its own at the end: only a check that also fails alone is a failure.
 const queue = [];
-const LONG = /^(every part's|Check every page|every Show on page)/;
+const LONG = /^(every part's|walk through \S+: |Check every page|every Show on page)/;
 // Studio opens in Essentials (plan 1.27). Checks start in Page, as they were written for, unless they name a
 // workspace; FIRST_VISIT opens Studio exactly as a new press sees it.
 const FIRST_VISIT = "first-visit";
@@ -2890,6 +2891,22 @@ for (const starter of STARTERS) for (const sells of ["books", "clothing", "hair"
     await page.waitForTimeout(1500);
     await look("phone");
   }, `?starter=${starter}&sells=${sells}#designer`);
+}
+
+// And gone through the way its owner does (starterWalk.mjs): click, type, move, undo, save, come back, publish, and the page
+// being edited looks as shoppers see it. Then how it opens for a shop with nothing to sell yet, a few things, or services.
+for (const starter of STARTERS) {
+  const own = `?starter=${starter}&goods=${starter}&starterPages=1`;
+  const go = (query, how) => async page => {
+    await previewReady(page);
+    const { faults, typed } = await walkStarter(page, { base, query, ...how });
+    if (process.env.STUDIO_WALK_SAY) console.log(`  ${starter} ${query}: ${typed} lines typed, ${faults.length} faults\n${faults.map(f => `    · ${f}`).join("\n")}`);
+    if (faults.length) throw new Error(`${faults.length} faults: ${faults.join(" | ")}`);
+  };
+  await check(`walk through ${starter}: every part can be clicked, typed in, moved and undone, it's all there after coming back, and shoppers get what the designer shows`, desktop, go(own), `${own}#designer`);
+  await check(`walk through ${starter} on a phone: words in every part can be changed`, { width: 390, height: 844, touch: true }, go(own, { quick: true }), `${own}#designer`);
+  for (const [shop, query] of [["an empty shop", "&empty=1"], ["two products", "&own=2"], ["services", "&sells=hair&bookings=1"]])
+    await check(`walk through ${starter} with ${shop}: shoppers get what the designer shows`, desktop, go(`?starter=${starter}&starterPages=1${query}`, { edit: false }), `?starter=${starter}&starterPages=1${query}#designer`);
 }
 
 await check("Version history › Compare with the starter keeps the owner's own changes apart, and Use the starter's puts one back", desktop, async page => {
