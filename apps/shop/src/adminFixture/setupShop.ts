@@ -1,6 +1,8 @@
 // A shop being set up, kept in memory (`?page=overview&setup=new|some|ready`, `&ask=1` before What do you sell is answered): Home's cards, every page they open, Make it
 // yours and Open your shop all work, and what is saved shows on the cards. `&kind=products|services|both`,
-// `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet.
+// `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet. The new way to start (`&on=newstart,…`):
+// `&pay=half|check` is a Stripe setup left halfway or being checked, `&moved=42` a shop that moved in with that many
+// products, `&open=1` with `&setup=ready` one that opened yesterday (scripts/start-check.mjs).
 import { shopProfile } from "../lib/shopProfile";
 import { adminApi } from "../app/admin/api";
 import { bookingsData } from "../app/admin/bookingsApi";
@@ -35,7 +37,8 @@ let profiles: any[] = [];
 let draft: any = structuredClone(settings.design), rev = 1, saved: any[] = [];
 let services: any[] = step === "ready" && kind !== "products" ? [{ id: "s1", name: "Cut and finish", minutes: 45, priceMinor: 6500, payment: "atShop", active: true, location: "", photo: "" }] : [];
 let calendar = { ...(await bookingsData.readSetup()).settings, live: step === "ready", hours: [[], ...Array.from({ length: 5 }, () => [{ start: "10:00", end: "17:00" }]), []] } as any;
-let paid = step === "ready";
+const pay = params.get("pay");
+let paid = step === "ready" && !pay;
 
 setThemeBackend({
   open: async () => ({ draft: structuredClone(draft), rev, savedThemes: saved }),
@@ -77,6 +80,7 @@ Object.assign(api, {
   },
   updateBook: async (id: string, patch: any) => { books = books.map((b) => (b.id === id ? { ...b, ...copy(patch) } : b)); },
   deleteBook: async (id: string) => { books = books.filter((b) => b.id !== id); },
+  uploadFile: (file: File) => new Promise<string>((done, no) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = no; r.readAsDataURL(file); }),
   clearExampleProducts: async () => 0, recordAuditLog: async () => {},
   ...kept("pages", "getPages", "createPage", "deletePage"), ...kept("posts", "getPosts", "createPost", "deletePost"), ...kept("discounts", "getDiscounts", "saveDiscount", "deleteDiscount"),
   getRedirects: async () => copy(moved.redirects), saveRedirects: async (list: any[]) => { moved.redirects = copy(list); },
@@ -91,7 +95,9 @@ Object.assign(api, {
   getOrders: async () => [], getAllOrders: async () => [], getRecentOrders: async () => [],
   platformPayments: async (what: string) => {
     if (what !== "status") paid = true;
-    return { provider: (shopProfile as any).payments.provider, connected: paid, detailsSubmitted: paid, chargesEnabled: paid, payoutsEnabled: paid, platformFee: { percent: 0, refundedWithRefunds: false }, needs: [], deadline: null };
+    const given = paid || pay === "check";
+    return { provider: (shopProfile as any).payments.provider, connected: given || pay === "half", detailsSubmitted: given, chargesEnabled: paid, payoutsEnabled: paid, platformFee: { percent: 0, refundedWithRefunds: false },
+      needs: pay === "half" && !paid ? [{ key: "bank", words: "your bank details", pastDue: false }] : [], deadline: null };
   },
 });
 bookingsData.readSetup = async () => ({ services: copy(services), settings: copy(calendar), saved: true });
@@ -120,5 +126,15 @@ if (step === "ready") {
   const { starterProfile, shippingStarterFor } = await import("../app/admin/shippingStage");
   profiles = [starterProfile(shippingStarterFor("Canada"), () => crypto.randomUUID(), "other", { freeOver: 75 })];
   settings.location = { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" };
+}
+if ((params.get("on") || "").split(",").includes("newstart")) {
+  if (past) week.done = { ...week.done, startSet: at, ...(pay ? { payStarted: at } : {}) };
+  if (kind === "products") week.productGroups = ["home"];
+  if (params.get("open") && step === "ready") week.finalCheck = { at: new Date(Date.now() - 86_400_000).toISOString(), opened: true };
+  const count = Number(params.get("moved")) || 0;
+  if (count) {
+    books = Array.from({ length: count }, (_, i) => ({ ...samples[i % samples.length], id: `own-${i + 1}`, status: "published", isExample: false }));
+    week.bring = { at, from: "online" }; week.sellingToday = "online";
+  }
 }
 (window as any).__setupShop = { week, settings, moved, books: () => copy(books), services: () => copy(services) };

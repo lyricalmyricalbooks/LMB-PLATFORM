@@ -6,7 +6,7 @@
 //   node walkthrough/browser-check.js        (needs Playwright; CHROMIUM_PATH to use an installed Chromium,
 //                                             WALKTHROUGH_SHOTS=<folder> to keep a screenshot of each page)
 import { createRequire } from "node:module";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SETUP_ADMIN_FOLDER, startWalkthrough } from "./server.js";
@@ -328,6 +328,95 @@ async function checkFrontDoor(browser, walk, log) {
   return errors.map((error) => `/join/ flow: ${error}`);
 }
 
+/**
+ * The new sign-up (join/start.js, the control room's "New way to start a shop"), the way a new person meets it once it is
+ * on: signing in, what they sell, their old shop's products, a name, and their shop made. Then the making screen's moments
+ * on a preview that makes nothing. Pictures of each screen on both sizes with WALKTHROUGH_SHOTS (new-start-*.png).
+ */
+async function checkNewStart(browser, walk, log) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId: "America/Toronto" });
+  await context.route("**/*", (route) => (route.request().url().startsWith(walk.url) ? route.continue() : route.abort()));
+  await context.route("**/api/plans", async (route) => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), newStart: true } }); });
+  await context.addInitScript(() => addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "#walkthrough-note { display: none }" }))));
+  const page = await context.newPage(), errors = [], address = "new-start@example.com";
+  page.setDefaultTimeout(10_000);
+  page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
+  const visible = (selector) => page.locator(selector).first().waitFor({ state: "visible" });
+  let last = "the first screen";
+  const shot = async (name) => {
+    last = name;
+    for (const [size, viewport] of [["computer", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(400);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) errors.push(`${name} scrolls sideways (${size})`);
+      if (process.env.WALKTHROUGH_SHOTS) await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, `new-start-${name}-${size}.png`), fullPage: size === "phone" });
+    }
+  };
+  const tile = (name) => page.locator(".tile", { hasText: name });
+  try {
+    await page.goto(`${walk.url}/join/`);
+    await visible("#in-again");
+    await shot("01-sign-in");
+    await page.fill("#email-form input[name=email]", address);
+    await page.click("#email-form button[type=submit]");
+    await visible("#agree-error");
+    await page.check("#agree");
+    await page.click("#country-change");
+    await page.selectOption("#country", "CA");
+    await page.click("#email-form button[type=submit]");
+    await visible("#view-code");
+    await shot("02-code");
+    await page.fill("#code", walk.world.email.list().filter((m) => m.kind === "sign-in-code" && m.to === address).at(-1)?.data?.code ?? "");
+    await visible("#view-ask");
+    if (await page.locator("#to-bring").isVisible()) throw new Error("today's link to an old shop shows beside the new one");
+    await shot("03-ask-nothing-picked");
+    await tile("Home").first().click();
+    await shot("04-ask-home");
+    await page.click("#to-bring-new");
+    await visible("#view-bring");
+    await shot("05-old-shop");
+    await page.fill("#old", "hollowandpine.example");
+    await page.click("#bring-go");
+    await visible("#view-found");
+    await shot("06-found");
+    await page.click("#found-go");
+    await visible("#view-name");
+    await page.fill("#name", "Fern & Kiln");
+    await shot("07-name");
+    const name = await page.locator("#name-go").textContent();
+    if (name.trim() !== "Make my shop") throw new Error(`the last button says ${name}`);
+    await page.click("#name-go");
+    await visible("#view-making");
+    const [made] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
+    const want = (await walk.world.stores.signups.get(made.shopId))?.openUrl || `https://${made.shopId}`;
+    await page.route(`${want}**`, (route) => route.fulfill({ contentType: "text/html", body: "<p>the admin</p>" }));
+    await page.waitForURL((url) => !url.pathname.startsWith("/join"), { timeout: 25_000 });
+    await page.unroute(`${want}**`);
+    const [saved] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
+    if (saved?.status !== "open" || saved?.pressName !== "Fern & Kiln" || !saved?.look) throw new Error(`the shop isn't as asked: ${JSON.stringify(saved)}`);
+    // The making screen, which the made-up shop maker leaves too quickly to look at.
+    for (const [how, name, wait] of [["hold", "08-making-started", 2200], ["hold", "09-making-nearly", 7000], ["slow", "10-making-slow", 500]]) {
+      await page.goto(`${walk.url}/join/?preview=demo-press&start=new&making=${how}`);
+      await visible("#view-ask, #view-in");
+      if (await page.locator("#view-in").isVisible()) { await page.fill("#email-form input[name=email]", address); await page.check("#agree").catch(() => {}); await page.click("#email-form button[type=submit]"); if (await page.locator("#view-code").isVisible().catch(() => false)) await page.fill("#code", "123456"); }
+      await visible("#view-ask");
+      await tile("Home").first().click();
+      await page.click("#ask-go");
+      await visible("#view-name");
+      await page.fill("#name", "Fern & Kiln");
+      await page.click("#name-go");
+      await visible("#view-making");
+      await page.waitForTimeout(wait);
+      await shot(name);
+    }
+    await page.goto(`${walk.url}/join/?lang=fr`);
+    await visible("#view-in, #view-ask, #view-pick");
+    await shot("11-french");
+  } catch (error) { errors.push(`after ${last}: ${error.message.split("\n")[0]}`); await shot("STOPPED").catch(() => {}); } finally { await context.close(); }
+  log(`${errors.length ? "✗" : "✓"} The new way to start a shop, sign-up to a made shop${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
+  return errors.map((error) => `/join/ new start: ${error}`);
+}
+
 /** See your own shop: the Websites page's box, the made-up shop's things, and Keep this shop into sign-up, on a phone. */
 async function checkOwnShop(browser, walk, log) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -500,6 +589,7 @@ async function checkAccount(browser, walk, log) {
 
 export async function checkWalkthrough({ log = console.log, shots = process.env.WALKTHROUGH_SHOTS } = {}) {
   const { chromium } = await loadPlaywright();
+  if (shots) mkdirSync(shots, { recursive: true });
   const walk = await startWalkthrough({ sweepEveryMs: 50 });
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const problems = [];
@@ -570,6 +660,7 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
     problems.push(...(await checkAccount(browser, walk, log)));
     problems.push(...(await checkOwnShop(browser, walk, log)));
     problems.push(...(await checkFrontDoor(browser, walk, log)));
+    problems.push(...(await checkNewStart(browser, walk, log)));
     if (process.env.SETUP_ADMIN_REQUIRED) problems.push(...await publicAccessibility(browser, log));
   } finally {
     await browser.close();

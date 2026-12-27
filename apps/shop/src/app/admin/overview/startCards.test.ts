@@ -3,7 +3,7 @@ import type { SetupTile } from "./setupCards";
 import { payState, startHome, startLink } from "./startCards";
 import { startWay } from "./startWay";
 import { drawingFor } from "./startDrawing";
-import { weekJobs, weekShows } from "./startWeek";
+import { weekJobs, weekShows } from "./weekJobs";
 import { fittingWebsite, untouchedPolicies } from "./startSetup";
 
 const t = (id: SetupTile["id"], done: boolean, note = "", needed = true): SetupTile => ({ id, done, needed, title: id, note });

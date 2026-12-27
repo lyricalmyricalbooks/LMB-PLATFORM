@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { TileArt } from "../riso/tileArt";
 import { friendlyError } from "../studio/friendlyError";
 import { useShareShop } from "./shareShop";
-import { weekMessage, type WeekJob } from "./startWeek";
+import { weekMessage, type WeekJob } from "./weekJobs";
 import "./startHome.css";
 
 /** The first week's one job today, in Home's big tile. */

@@ -57,7 +57,7 @@ import { StartOpened } from "./StartOpened";
 import { StartRest } from "./StartRest";
 import { startWay, StartWayContext, TODAY } from "./startWay";
 import { WeekLead, WeekList } from "./StartWeek";
-import { weekJobs, weekKey, weekShows, weekSkipKey, type WeekJob } from "./startWeek";
+import { weekJobs, weekKey, weekShows, weekSkipKey, type WeekJob } from "./weekJobs";
 import { moveSteps as partsOf } from "../moveProgress";
 import { taxCollectionOn } from "../../features/site/taxRate";
 import { providerName } from "../../../lib/shopProfile";
