@@ -75,11 +75,12 @@ const factsFor = (settings: any, known: ReturnType<typeof pressDetailsFrom>, sel
 
 /**
  * The policies that still say word for word what `fillInTheRest` wrote, before the shop had an address (pure). Opening the
- * shop writes those again with the address in them; one the owner changed is never in the list.
+ * shop writes those again with the address in them, wherever it was typed (the window, or Settings before it). One the
+ * owner changed, or that already has the address, is never in the list.
  */
 export function untouchedPolicies(settings: any, doc: FirstWeekDoc, known: { name?: string | null; email?: string | null }): PolicyKey[] {
-  if (settings?.location?.street) return [];
-  const sells = currentSells(doc), facts = factsFor(settings, pressDetailsFrom(settings, { ...known, country: doc.country }), sells);
+  const sells = currentSells(doc), before = { ...settings, location: {} };
+  const facts = factsFor(before, pressDetailsFrom(before, { ...known, country: doc.country || settings?.location?.country }), sells);
   return policiesToFill(servicesOnly(doc)).filter((k) => { const says = String(settings?.policies?.[k] || "").trim(); return !!says && says === starterPolicy(k, facts).trim(); });
 }
 
