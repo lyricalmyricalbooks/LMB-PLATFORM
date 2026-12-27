@@ -413,8 +413,8 @@ async function checkNewStart(browser, walk, log) {
       await page.waitForTimeout(wait);
       await shot(name);
     }
-    await page.goto(`${walk.url}/join/?lang=fr`);
-    await visible("#view-in:visible, #view-ask:visible, #view-pick:visible");
+    await page.goto(`${walk.url}/join/?lang=fr&preview=demo-press&start=new`);
+    await visible("#view-ask");
     await shot("11-french");
   } catch (error) { errors.push(`after ${last}: ${error.message.split("\n")[0]}`); await shot("STOPPED").catch(() => {}); } finally { await context.close(); }
   log(`${errors.length ? "✗" : "✓"} The new way to start a shop, sign-up to a made shop${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);

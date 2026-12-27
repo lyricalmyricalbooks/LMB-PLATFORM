@@ -55,7 +55,10 @@ function drawSite(doc, box, { site, name, address, french, country }) {
   picture.addEventListener("error", () => picture.remove());
   const frame = make("iframe", { title: name || site.name, tabIndex: -1 });
   const fit = () => { const scale = page.clientWidth / 1280; if (scale) Object.assign(frame.style, { transform: `scale(${scale})`, height: `${Math.ceil(page.clientHeight / scale)}px` }); };
-  frame.addEventListener("load", () => { fit(); setTimeout(() => { frame.dataset.ready = ""; }, 1200); });
+  // Shown once the sample shop has drawn itself; when it can't be opened, its picture stays.
+  const drawn = () => { try { return Boolean(frame.contentDocument?.querySelector("#root > *")); } catch { return false; } };
+  const look = (left) => { if (drawn()) setTimeout(() => { frame.dataset.ready = ""; }, 900); else if (left && frame.isConnected) setTimeout(look, 300, left - 1); };
+  frame.addEventListener("load", () => { fit(); look(40); });
   frame.src = `/demo/?${query}`;
   page.append(picture, frame);
   win.append(bar, page);
