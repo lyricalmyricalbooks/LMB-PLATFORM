@@ -77,8 +77,8 @@ const WALKS = {
   product: ["setup=new", async (t) => {
     await t.see("Where do you want to start?"); await t.page.waitForSelector("[data-set]"); await t.page.waitForTimeout(2500); await t.shot("first Home");
     await t.go("[data-card=product]"); await t.page.waitForSelector("[data-start-part=photo]"); await t.shot("product page");
-    await t.press("Put it in my shop"); await t.see("Add a price above 0"); await t.shot("product errors");
-    await t.page.getByLabel("Title", { exact: true }).fill("Speckled mug"); await t.see("Kept"); await t.press("Finish later");
+    await t.press("Put it in my shop"); await t.see("Add a photo, or use a drawing for now"); await t.shot("product errors");
+    await t.page.getByLabel("Name", { exact: true }).fill("Speckled mug"); await t.see("Kept"); await t.press("Finish later");
     await t.see("Finish Speckled mug"); await t.shot("Home with a page left halfway");
     await t.go("[data-card=product]"); await t.press("Use a drawing for now");
     await t.page.getByLabel("Price", { exact: true }).fill("32"); await t.page.getByLabel("How many you have").fill("8"); await t.shot("product with a drawing");
@@ -112,7 +112,8 @@ const WALKS = {
     await t.page.waitForSelector("[data-week=tell]"); await t.shot("first week");
     await t.press("I've sent it"); await t.page.waitForSelector("[data-week=bio]"); await t.press("Skip this one"); await t.page.waitForSelector("[data-week]:not([data-week=bio])"); await t.shot("one done and one skipped");
   }],
-  weekservice: ["setup=ready&open=1&kind=services", async (t) => { await t.page.waitForSelector("[data-week]"); await t.shot("first week"); }],
+  // Someone is booked in today, so the day comes first and the week is a list under it.
+  weekservice: ["setup=ready&open=1&kind=services", async (t) => { await t.see("Your first week"); await t.shot("first week"); }],
   moved: ["setup=some&moved=42", async (t) => { await t.see("42 products came over"); await t.shot("Home"); await t.go("[data-row=rest]"); await t.page.waitForSelector("[data-part]"); await t.shot("the rest of the old shop"); }],
   tour: ["setup=some", async (t) => { await t.press("Take the tour"); await guide(t, "tour"); await t.is(t.page.getByRole("button", { name: "Take the tour" }).count().then((n) => !n), "the tour's strip stays after the tour"); }],
   guideproduct: ["setup=new", async (t) => { await t.page.waitForSelector("[data-set]"); await t.go("[data-card=product]"); await t.press("Show me how"); await guide(t, "product guide"); }],

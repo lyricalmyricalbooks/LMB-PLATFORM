@@ -51,6 +51,7 @@ setThemeBackend({
 } as any);
 
 const api = adminApi as any;
+(await import("../app/admin/auditLog")).auditLog.record = async () => {};
 const copy = <T,>(x: T): T => structuredClone(x);
 /** What a move from an old shop brings besides products, kept so it can be looked at and taken back. */
 const moved: Record<string, any[]> = { pages: [], posts: [], discounts: [], redirects: [], notes: [], joiners: [] };
@@ -113,7 +114,8 @@ bookingsData.admin = (async (op: string, body: any) => {
     return { added: copy(added), skipped: [] };
   }
   if (op === "times") return { times: ["10:00", "11:30", "14:00"] };
-  return { ok: true, id: services[services.length - 1]?.id };
+  const last = services[services.length - 1];
+  return { ok: true, id: last?.id, service: copy(last) };
 }) as any;
 
 if (past) {
@@ -129,9 +131,15 @@ if (step === "ready") {
   settings.location = { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" };
 }
 if ((params.get("on") || "").split(",").includes("newstart")) {
+  // Without a plan document the last look asks for no agreement; the fixture has no shop database to wait for.
+  const { platformPlanSource } = await import("../app/admin/platformPlanApi");
+  if (!params.get("plan")) platformPlanSource.watch = (next) => { next(null); return () => {}; };
   if (past) week.done = { ...week.done, startSet: at, ...(pay ? { payStarted: at } : {}) };
   if (kind === "products") week.productGroups = ["home"];
   if (params.get("open") && step === "ready") week.finalCheck = { at: new Date(Date.now() - 86_400_000).toISOString(), opened: true };
+  // A shop this new has nothing waiting in its stockroom or its calendar.
+  const { stockroomApi } = await import("../app/admin/stockroom/stockroomData"), full = stockroomApi.load;
+  stockroomApi.load = async (...a: any[]) => { const all: any = await (full as any)(...a); return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Array.isArray(v) ? [] : v])) as any; };
   const count = Number(params.get("moved")) || 0;
   if (count) {
     books = Array.from({ length: count }, (_, i) => ({ ...samples[i % samples.length], id: `own-${i + 1}`, status: "published", isExample: false }));
