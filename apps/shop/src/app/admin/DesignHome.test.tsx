@@ -67,6 +67,19 @@ describe("Online store", () => {
     expect(store.early).toEqual(["code", "draft"]);
   });
 
+  it("keeps the preview size and website order when returning from a website", async () => {
+    await mount();
+    const cards = () => [...document.querySelectorAll("[data-starter-card]")].map((card) => card.getAttribute("data-starter-card"));
+    const all = cards();
+    await click(button("Large previews"));
+    await click(document.querySelector("[data-open-website='starter-salon']")!);
+    await click(button("All websites"));
+    expect(button("Large previews").getAttribute("aria-pressed")).toBe("true");
+    expect(cards()).toEqual(all);
+    await click(button("Compact previews"));
+    expect(document.querySelector(".rp-site-grid")?.getAttribute("data-large")).toBe("false");
+  });
+
   it("a card's colour goes with it to the website's page, and Use this website makes a draft without leaving", async () => {
     const { onOpenStudio } = await mount();
     const card = document.querySelector("[data-starter-card='starter-larder']")!;

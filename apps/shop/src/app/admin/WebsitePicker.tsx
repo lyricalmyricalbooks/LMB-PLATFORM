@@ -1,9 +1,10 @@
 // Online store's "Choose a website" (plan "Choose a website, the way a theme store does it", approved 23 December 2026):
-// every website as a tall picture with its colours, Mix your own last. A picture opens the website's own page
+// every website as a preview with its colours, Mix your own last. A picture opens the website's own page
 // (WebsitePage.tsx), and Use this website puts it in the draft that waits under the live one (DesignHome.tsx).
 // The rules (which starters, in what order, what switching back keeps) live in websiteChoice.ts.
 import "./mixYourOwn.css";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Grid3x3, LayoutGrid } from "lucide-react";
 import { adminApi } from "./api";
 import type { Workspace } from "./themeStore";
 import { usePlatformStarters } from "./platformStarters";
@@ -34,9 +35,6 @@ type Props = {
   /** A website's own page is open, so the rest of Online store steps aside. */
   onLooking: (looking: boolean) => void;
 };
-
-/** How many of three columns Mix your own fills, so the last row is always full. */
-export const mixSpan = (websites: number) => 3 - (websites % 3);
 
 export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking }: Props) {
   const toast = useRisoToast();
@@ -94,6 +92,7 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking }: 
   const mixSettings = useMemo(() => (ws?.draft ? { ...settings, design: ws.draft } : settings), [settings, ws]);
   // The website the owner is working on has its own card above, so it isn't offered again.
   const draft = ws?.draft ? currentWebsite(ws.draft) : live;
+  const [large, setLarge] = useState(false);
   const fresh = newStarters(choice);
   const others = startersForKind(kind, choice).filter((id) => id !== draft.id);
   const showAs: ShowAs = { kind, ...(lead ? { lead } : {}) };
@@ -177,26 +176,38 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking }: 
   return (
     <>
       <section className="rp-cardbox rp-site-choose" aria-labelledby="website-change" data-testid="change-website">
-        <h2 id="website-change" className="rp-cardbox-title">Choose a website</h2>
-        <ul className="rp-site-grid">
+        <div className="rp-site-heading">
+          <h2 id="website-change" className="rp-cardbox-title">Choose a website</h2>
+          {others.length > 0 && (
+            <div className="rp-site-size" role="group" aria-label="Preview size">
+              <button type="button" aria-label="Compact previews" title="Compact previews" aria-pressed={!large} onClick={() => setLarge(false)}>
+                <Grid3x3 size={18} aria-hidden />
+              </button>
+              <button type="button" aria-label="Large previews" title="Large previews" aria-pressed={large} onClick={() => setLarge(true)}>
+                <LayoutGrid size={18} aria-hidden />
+              </button>
+            </div>
+          )}
+        </div>
+        <ul className="rp-site-grid" data-large={large}>
           {others.map((id) => (
             <WebsiteCard key={id} id={id} style={styleOf(id)} onStyle={(st) => setPicked((p) => ({ ...p, [id]: st }))} choice={choice}
               isNew={fresh.includes(id)} onOpen={() => look(id)} />
           ))}
-          <li className="rp-site-mix" data-span={mixSpan(others.length)} data-testid="mix-card-open">
-            <div>
-              <h3>Mix your own</h3>
-              <p>Pick a feel and some colours. You get three websites made with your own products.</p>
-            </div>
-            <div className="rp-site-acts">
-              <PrimaryButton onClick={() => setMixing("new")}>Start mixing</PrimaryButton>
-              {kept.length > 0 && <SecondaryButton onClick={() => setMixing("kept")}>{kept.length === 1 ? "See the one you kept" : `See the ${kept.length} you kept`}</SecondaryButton>}
-            </div>
-            <div className="rp-site-mix-pictures" aria-hidden="true">
-              {["four", "beside"].map((p) => <img key={p} src={`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}starters/thumbs/mix-${p}.jpg`} alt="" loading="lazy" decoding="async" />)}
-            </div>
-          </li>
         </ul>
+        <div className="rp-site-mix" data-testid="mix-card-open">
+          <div>
+            <h3>Mix your own</h3>
+            <p>Pick a feel and some colours. You get three websites made with your own products.</p>
+          </div>
+          <div className="rp-site-acts">
+            <PrimaryButton onClick={() => setMixing("new")}>Start mixing</PrimaryButton>
+            {kept.length > 0 && <SecondaryButton onClick={() => setMixing("kept")}>{kept.length === 1 ? "See the one you kept" : `See the ${kept.length} you kept`}</SecondaryButton>}
+          </div>
+          <div className="rp-site-mix-pictures" aria-hidden="true">
+            {["four", "beside"].map((p) => <img key={p} src={`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}starters/thumbs/mix-${p}.jpg`} alt="" loading="lazy" decoding="async" />)}
+          </div>
+        </div>
         {saved.length > 0 && (
           <p className="rp-hint rp-site-saved">
             You have {saved.length} saved design{saved.length === 1 ? "" : "s"}. <button type="button" className="rp-link" onClick={() => setSavedOpen(true)}>Bring one back</button>
