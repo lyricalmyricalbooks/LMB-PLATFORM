@@ -13,4 +13,9 @@ describe("the menu a right click on the page opens", () => {
     expect(placeMenu({ x: 900, y: 700 }, size, screen)).toEqual({ left: 650, top: 392 });
     expect(placeMenu({ x: 100, y: 100 }, size, { width: 260, height: 300 })).toEqual({ left: 8, top: 8 });
   });
+  it("drops separators around empty nested submenus", () => {
+    const shown = tidyMenu([row("Edit"), "line", { label: "Layout", across: 4, items: [] }, "line", { label: "Add", items: [row("Below")] }]);
+    expect(shown.map(i => i === "line" ? "—" : i.label)).toEqual(["Edit", "—", "Add"]);
+  });
 });
+

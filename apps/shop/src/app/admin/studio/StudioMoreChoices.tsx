@@ -41,7 +41,7 @@ export function PanelPages({ open, onOpen, label }: { open: boolean; onOpen: (op
 /** One topic in a list: its picture, its name, what is in it. */
 export function TopicRow({ group: g, onClick, className = "", ...rest }: { group: Omit<MoreGroup, "render">; onClick: () => void; className?: string; title?: string } & Record<`data-${string}`, string>) {
   const Icon = ICONS[g.icon || "list"];
-  return <button type="button" className={`studio-topic-row ${className}`.trim()} aria-expanded={false} onClick={onClick} {...rest}>
+  return <button type="button" className={`studio-topic-row ${className}`.trim()} onClick={onClick} {...rest}>
     <span className="studio-topic-icon"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span>
     <span className="studio-topic-name"><strong>{g.title}</strong>{g.hint && <small>{g.hint}</small>}</span>
     {g.changed ? <span className="studio-topic-changed" title={`${g.changed} changed by you`}>{g.changed}<span className="sr-only"> changed by you</span></span> : null}

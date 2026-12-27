@@ -118,7 +118,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         {pieces.map(key => choice(key, ADDABLE[key]!.icon, FOOTER_PIECE_NAMES[key], ADDABLE[key]!.hint, () => {
           const next = toggleFooterPiece(p.design, key, true), shows = footerPieceShown(next, p.settings, key);
           p.change(d => toggleFooterPiece(d, key, true), { label: `Add ${FOOTER_PIECE_NAMES[key]}` });
-          p.onNotice(!shows || (key === "social" && !shopSocialLinks(p.settings).length) ? WAITING[key]! : `${FOOTER_PIECE_NAMES[key]} ${/s$/.test(FOOTER_PIECE_NAMES[key]) ? "are" : "is"} now in your footer.`, shows);
+          p.onNotice(!shows || (key === "social" && !shopSocialLinks(p.settings).length) ? (WAITING[key] || "That footer piece isn't set up in your shop settings yet.") : `${FOOTER_PIECE_NAMES[key]} ${/s$/.test(FOOTER_PIECE_NAMES[key]) ? "are" : "is"} now in your footer.`, shows);
           if (shows) p.onView(key);
         }))}
         {!pieces.length && <p className="studio-hint">Everything that can go in the footer is already there.</p>}

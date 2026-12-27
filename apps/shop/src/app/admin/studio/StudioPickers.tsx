@@ -87,16 +87,17 @@ function SinglePicker({ label, value, options, emptyText, chooseText, searchLabe
   placeholder: string; missingText: (value: string) => string; onChange: (value: string) => void; children?: ReactNode;
 }) {
   const w = useShopWords();
+  const triggerId = useId();
   const [open, setOpen] = useState(false);
   const found = options.find((o) => o.value === value);
   return (
     <div className="studio-field-picker" data-picker-value={value || undefined}>
-      <FieldLabel>{w(label)}</FieldLabel>
+      <FieldLabel htmlFor={triggerId}>{w(label)}</FieldLabel>
       <div className="studio-field-picker-current">
         <span className="studio-field-picker-summary" data-missing={value && !found ? true : undefined}>
           {found ? <><small>{w(found.group)}</small>{found.label}</> : value ? w(missingText(value)) : <em>{w(emptyText)}</em>}
         </span>
-        <button type="button" className="studio-field-picker-button" aria-expanded={open} aria-label={`${chooseText}: ${label}`}
+        <button id={triggerId} type="button" className="studio-field-picker-button" aria-expanded={open} aria-label={`${chooseText}: ${label}`}
           onClick={() => setOpen((o) => !o)}>{chooseText}<ChevronDown size={12} aria-hidden /></button>
         {value && <button type="button" className="studio-field-picker-icon" aria-label={`Clear ${label}`} onClick={() => onChange("")}><X size={13} /></button>}
       </div>
@@ -179,6 +180,7 @@ export function PagePicker({ label, value, onChange, emptyText = "No page chosen
 export function BooksPicker({ label, value, onChange }: { label: string; value: any; onChange: (v: string) => void }) {
   const { books } = useStudioPickerData();
   const w = useShopWords();
+  const addBtnId = useId();
   const options = useMemo(() => bookOptions(books), [books]);
   const [open, setOpen] = useState(false);
   const slugs = parseSlugList(value);
@@ -192,7 +194,7 @@ export function BooksPicker({ label, value, onChange }: { label: string; value: 
   const available = options.filter((o) => !slugs.includes(o.value));
   return (
     <div className="studio-field-picker" data-picker-kind="books">
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel htmlFor={addBtnId}>{label}</FieldLabel>
       {slugs.length ? <ol className="studio-field-picker-list" aria-label={w(`${label}: chosen books`)}>
         {slugs.map((slug, i) => {
           const found = options.find((o) => o.value === slug);
@@ -204,7 +206,7 @@ export function BooksPicker({ label, value, onChange }: { label: string; value: 
           </li>;
         })}
       </ol> : <p className="studio-field-picker-summary"><em>{w("No books picked yet")}</em></p>}
-      <button type="button" className="studio-field-picker-button studio-field-picker-add" aria-expanded={open} aria-label={w(`Add a book: ${label}`)}
+      <button id={addBtnId} type="button" className="studio-field-picker-button studio-field-picker-add" aria-expanded={open} aria-label={w(`Add a book: ${label}`)}
         onClick={() => setOpen((o) => !o)}>{w("+ Add a book")}</button>
       {open && <OptionSearch options={available} label={w("Find a book to add")} placeholder={w("Find a book by title or author…")}
         onPick={(o) => { save([...slugs, o.value]); setOpen(false); }} onClose={() => setOpen(false)} />}

@@ -23,12 +23,25 @@ export function placeMenu(at: { x: number; y: number }, size: { width: number; h
   };
 }
 
-/** A side list near the bottom of the screen moves up until all of it shows. */
-const liftIntoView = (el: HTMLElement | null) => {
-  if (!el || el.style.marginTop) return;
-  const over = el.getBoundingClientRect().bottom + EDGE - window.innerHeight;
-  if (over > 0) el.style.marginTop = `${-over}px`;
+/** A side list stays fully on screen: shifted up (never past the top edge), scrolled if taller than the screen, and nudged inward if wider than the space beside it. */
+const clampSideIntoView = (el: HTMLElement | null) => {
+  if (!el) return;
+  el.style.marginTop = "";
+  el.style.maxHeight = `calc(100vh - ${EDGE * 2}px)`;
+  el.style.overflowY = "auto";
+  el.style.transform = "";
+  const r = el.getBoundingClientRect();
+  const overBottom = r.bottom + EDGE - window.innerHeight;
+  if (overBottom > 0) {
+    const shift = Math.min(overBottom, Math.max(0, r.top - EDGE));
+    if (shift > 0) el.style.marginTop = `${-shift}px`;
+  }
+  const overRight = r.right + EDGE - window.innerWidth;
+  if (overRight > 0) el.style.transform = `translateX(${-overRight}px)`;
+  else if (r.left < EDGE) el.style.transform = `translateX(${EDGE - r.left}px)`;
 };
+
+const sideWidthFor = (across?: number) => (across === 5 ? 360 : across === 4 ? 320 : across === 2 ? 300 : 250);
 
 function MenuList({ items, label, onDone, onLeave, onSide, first, across }: {
   items: PageMenuItem[]; label: string; across?: number; onDone: () => void; onLeave: () => void; /** Lists open to the left when there is no room on the right. */ onSide?: "left" | "right"; first?: boolean;
@@ -39,31 +52,34 @@ function MenuList({ items, label, onDone, onLeave, onSide, first, across }: {
   useEffect(() => () => clearTimeout(wait.current), []);
   const rows = () => Array.from(box.current?.querySelectorAll<HTMLElement>(":scope > .studio-page-menu-row > [role^=menuitem]:not(:disabled)") || []);
   useEffect(() => { if (first) box.current?.focus({ preventScroll: true }); else if (onSide) rows()[0]?.focus({ preventScroll: true }); }, [first, onSide]);
-  const show = (name: string, el: HTMLElement, keyboard: boolean) => {
+  const show = (name: string, el: HTMLElement, keyboard: boolean, subAcross?: number) => {
     clearTimeout(wait.current);
-    setSide(el.getBoundingClientRect().right + 240 > window.innerWidth ? "left" : "right");
+    const rect = el.getBoundingClientRect(), need = sideWidthFor(subAcross);
+    const rightRoom = window.innerWidth - rect.right - EDGE, leftRoom = rect.left - EDGE;
+    setSide(rightRoom >= need || rightRoom >= leftRoom ? "right" : "left");
     setByKey(keyboard); setOpen(name);
   };
   return <div ref={box} role="menu" aria-label={label} tabIndex={-1} className="studio-page-menu-list" data-across={across} onKeyDown={e => {
     const all = rows(), at = all.indexOf(document.activeElement as HTMLElement), go = (i: number) => all[(i + all.length) % all.length]?.focus();
-    const sub = items.find((i): i is Row => i !== "line" && Boolean(i.items) && i.label === all[at]?.dataset.name);
+    type SubRow = Extract<Row, { items: PageMenuItem[] }>;
+    const sub = items.find((i): i is SubRow => i !== "line" && Array.isArray(i.items) && i.label === all[at]?.dataset.name);
     if (e.key === "ArrowDown") go(at < 0 ? 0 : at + (across || 1)); else if (e.key === "ArrowUp") go(at < 0 ? all.length - 1 : at - (across || 1));
     else if (across && e.key === "ArrowRight") go(at + 1); else if (across && e.key === "ArrowLeft" && at % across) go(at - 1);
     else if (e.key === "Home") go(0); else if (e.key === "End") go(all.length - 1);
-    else if (e.key === "ArrowRight" && sub) show(sub.label, all[at], true);
+    else if (e.key === "ArrowRight" && sub) show(sub.label, all[at], true, sub.across);
     else if (e.key === "ArrowLeft" && !first || e.key === "Escape" || e.key === "Tab") onLeave();
     else return;
     e.preventDefault(); e.stopPropagation();
   }}>
     {items.map((item, i) => item === "line" ? <div key={`line${i}`} role="separator" /> : <div key={item.label} className="studio-page-menu-row"
-      onPointerEnter={e => { if (e.pointerType === "touch") return; const el = e.currentTarget; clearTimeout(wait.current); wait.current = setTimeout(() => item.items && !item.disabled ? show(item.label, el, false) : setOpen(null), 110); }}>
+      onPointerEnter={e => { if (e.pointerType === "touch") return; const el = e.currentTarget; clearTimeout(wait.current); wait.current = setTimeout(() => item.items && !item.disabled ? show(item.label, el, false, item.across) : setOpen(null), 110); }}>
       <button type="button" role={item.on === undefined ? "menuitem" : "menuitemradio"} aria-checked={item.on} data-name={item.label} data-tone={item.tone} disabled={item.disabled} aria-haspopup={item.items ? "menu" : undefined} aria-expanded={item.items ? open === item.label : undefined}
-        onClick={e => { if (item.items) show(item.label, e.currentTarget, e.detail === 0); else { onDone(); item.onPick(); } }}>
+        onClick={e => { if (item.items) { if (open === item.label && e.detail > 0) setOpen(null); else show(item.label, e.currentTarget, e.detail === 0, item.across); } else { onDone(); item.onPick(); } }}>
         {item.art ? <span className="studio-page-menu-art" aria-hidden="true">{item.art}</span> : <span className="studio-page-menu-icon" aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
         {item.on && !item.art && <Check size={16} aria-hidden="true" />}
         {item.keys && <kbd>{item.keys}</kbd>}{item.items && <ChevronRight size={16} aria-hidden="true" />}
       </button>
-      {item.items && open === item.label && <div className="studio-page-menu-side" data-side={side} data-across={item.across} ref={liftIntoView}>
+      {item.items && open === item.label && <div className="studio-page-menu-side" data-side={side} data-across={item.across} ref={clampSideIntoView}>
         <MenuList items={item.items} across={item.across} label={item.label} onDone={onDone} onSide={byKey ? side : undefined}
           onLeave={() => { setOpen(null); rows().find(r => r.dataset.name === item.label)?.focus(); }} />
       </div>}
