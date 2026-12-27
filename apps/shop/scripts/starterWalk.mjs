@@ -60,9 +60,10 @@ const clickPart = async (page, id) => {
     // Bare ground first; a part that is one big photo has none, so the photo is clicked.
     for (const taken of ["[data-theme-field],[data-studio-overlay]", "[data-studio-overlay]"])
       for (const x of [5, 12, 24, b.width / 2]) for (let y = from + 4; y < to - 2; y += 8) { const hit = document.elementFromPoint(b.left + x, y); if (hit && el.contains(hit) && !hit.closest(taken)) return { x, y: y - b.top }; }
-    return null;
+    const over = document.elementFromPoint(b.left + b.width / 2, (from + to) / 2);
+    return { none: `${over ? `${over.tagName.toLowerCase()}.${String(over.className?.baseVal ?? over.className).slice(0, 40)} ${over.getAttribute("aria-label") || ""} lies over it` : "it is off the screen"} (${Math.round(b.top)} to ${Math.round(b.bottom)} of ${innerHeight})` };
   }, id);
-  if (!at) return false;
+  if (at.none) throw new Error(at.none);
   await page.frameLocator("iframe").first().locator(`[data-fm-section="${id}"]`).first().click({ position: at, timeout: 5000 });
   await page.waitForTimeout(150);
   const frame = page.frameLocator("iframe").first();
@@ -74,7 +75,6 @@ const clickPart = async (page, id) => {
     await page.locator("[data-studio-settings-back]").first().click({ timeout: 5000 });
     await page.waitForTimeout(300);
   }
-  return true;
 };
 
 /** What sits elsewhere, or has another size, for shoppers than while editing. */
@@ -170,7 +170,8 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       if (quick) continue;
       // The part itself opens its settings.
       if (part.size[1] < 12) { fault(`${where} › ${part.name}: too small to click`); continue; }
-      if (!await clickPart(page, id).catch(() => false)) { fault(`${where} › ${part.name}: there is nowhere to click it`); continue; }
+      const missed = await clickPart(page, id).then(() => "", why);
+      if (missed) { fault(`${where} › ${part.name}: a click doesn't pick it (${missed})`); continue; }
       const open = page.locator(".studio-inspector, .studio-photo-panel, [data-studio-piece]").first();
       if (!await open.waitFor({ timeout: 4000 }).then(() => true, () => false)) fault(`${where} › ${part.name}: a click doesn't open its settings`);
     }
@@ -182,7 +183,8 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       const count = now => now.split(" ").filter(Boolean).length; // A page left with no parts at all counts as none.
       const first = await order();
       const step = async (what, act, changed) => {
-        if (!await clickPart(page, pick).catch(() => false)) { fault(`${where} › ${name}: there is nowhere to click it`); return; }
+        const missed = await clickPart(page, pick).then(() => "", why);
+        if (missed) { fault(`${where} › ${name}: a click doesn't pick it (${missed})`); return; }
         const bar = f.locator("[role=toolbar]");
         try { await act(bar); } catch (error) { fault(`${where} › ${name}: can't ${what} (${why(error)}; the bar has ${await bar.evaluateAll(all => all.map(b => b.innerText || [...b.querySelectorAll("button")].map(x => x.getAttribute("aria-label")).join("/")).join(" + ")).catch(() => "?")})`); return; }
         if (!await until(page, order, changed)) { fault(`${where} › ${name}: ${what} changed nothing`); return; }
