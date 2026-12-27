@@ -32,6 +32,9 @@ export function readAdminFeatures(platform: any, running: readonly FeatureId[] =
 /** Whether Online store's websites open in the list. Off until the control room says so, and while that is being read. */
 export const useTryWebsites = (): boolean => useAdminFeatures().on.includes("trywebsites");
 
+/** Whether this admin has the new lists, calendars and top menus (pickers/newMenus.tsx). Off until the control room says so. */
+export const newMenusOn = (features: Pick<AdminFeatures, "on">): boolean => features.on.includes("newmenus");
+
 /** Whether Settings › Shipping shows its redesigned Overview and Profiles. Off until the control room says so. */
 export const useNewShipping = (): boolean => useAdminFeatures().on.includes("newshipping");
 

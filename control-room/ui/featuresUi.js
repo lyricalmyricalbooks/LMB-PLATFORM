@@ -109,9 +109,10 @@ const PAUSE_MARKS = { "plaid-sync": ["card", "sky"], "bulk-email": ["mail", "lil
 /**
  * Draws into `host`. `api(method, path, body)` asks the platform; `room` holds the panel and the questions;
  * `websiteOf(shopId)` gives a shop's picture; `extra(feature)` answers more for a feature's panel ({ nodes }, or null);
- * `onPause(switch, paused)` answers whether an emergency switch moved; `onChange` hears of every change.
+ * `onPause(switch, paused)` answers whether an emergency switch moved; `onChange` hears of every change, and
+ * `onView` of every reading of the switches.
  */
-export function createFeaturesPage({ el, api, host, room, websiteOf, extra = async () => null, onPause, onChange = () => {}, openShop, now = () => new Date() }) {
+export function createFeaturesPage({ el, api, host, room, websiteOf, extra = async () => null, onPause, onChange = () => {}, onView = () => {}, openShop, now = () => new Date() }) {
   let view = null, use = null, useAsked = null, shop = null, wantShop = null, show = "all", typed = "", busy = false, look = {}, open = null;
   const fill = (node, ...kids) => node.replaceChildren(...kids.filter(Boolean));
   const btn = (words, className, onClick, props = {}) => { const b = el("button", { type: "button", className, textContent: words, ...props }); b.addEventListener("click", onClick); return b; };
@@ -163,6 +164,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
     try {
       const answer = await api("POST", "/control/flags/set", ask);
       view = answer;
+      onView(view);
       syncShop();
       const stuck = answer.problems ?? [];
       const said = answer.last && !ask.again ? `${featureOf(answer.last.id)?.name}: ${lower(changeSaid(answer.last.change))}.` : stuck.length ? "" : "Every shop knows now.";
@@ -340,6 +342,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
 
   async function load() {
     view = await api("GET", "/control/flags");
+    onView(view);
     syncShop();
     if (!host.contains(top)) fill(host, top, bar, behind, groups, pauses);
     draw();
