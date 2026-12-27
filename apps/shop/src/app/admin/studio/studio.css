@@ -1025,12 +1025,54 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-words-search { position: relative; display: flex; align-items: center; margin: 0 0 10px; }
 .studio-words-search > svg { position: absolute; left: 12px; color: var(--rp-text-muted); pointer-events: none; }
 .studio-words-search > input { width: 100%; min-height: 38px; padding: 6px 34px 6px 36px; border: 1px solid var(--rp-border); border-radius: 999px !important; background: var(--rp-surface); color: var(--rp-text); font-size: 13.5px; }
+.studio-words-search > input.studio-search { margin: 0; padding: 6px 34px 6px 36px; border-radius: 999px !important; background: var(--rp-surface); font-size: 13px; }
+.studio-words-search > input[type="search"]::-webkit-search-cancel-button,
+.studio-words-search > input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .studio-search-clear { position: absolute; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px !important; background: transparent; color: var(--rp-text-muted); cursor: pointer; }
 .studio-search-clear:hover { background: var(--rp-surface-sunken); color: var(--rp-text); }
 
+/* Round 2 shared inspector, list, journal, picture-tools, and page-card controls (Day & Night token-safe). */
+.studio-field-input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: 13px; line-height: 1.4; transition: border-color .14s ease; }
+.studio-field-input:hover { border-color: var(--rp-border-strong); }
+.studio-field-input:focus-visible { border-color: var(--rp-text); outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+select.studio-field-input { appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--rp-text-muted) 50%), linear-gradient(135deg, var(--rp-text-muted) 50%, transparent 50%); background-position: right 14px center, right 10px center; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+.studio-image-style-label, .studio-journal-label, .studio-picture-tools-label { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--rp-text); }
+.studio-journal-label, .studio-picture-tools-label { margin-bottom: 4px; }
+.studio-focal-pad { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--rp-border); background: var(--rp-surface-sunken); cursor: crosshair; user-select: none; touch-action: none; }
+.studio-focal-pad:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-color: var(--rp-text); }
+.studio-focal-dot { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--rp-primary); border: 2px solid var(--rp-on-primary); box-shadow: 0 0 0 1.5px var(--rp-primary), var(--rp-shadow-sm); transform: translate(-50%, -50%); pointer-events: none; }
+.studio-image-style-coords { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.studio-image-style-coords .studio-link-button { width: auto; min-height: 28px; padding: 0 8px; }
+.studio-image-style-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--rp-border); border-radius: 12px; background: var(--rp-surface-sunken); }
+.studio-image-style-body .studio-row-slider { width: 100%; }
+.studio-list-grip { color: var(--rp-text-subtle); flex: none; cursor: grab; display: inline-grid; place-items: center; padding: 4px 2px; }
+.studio-list-grip:hover { color: var(--rp-text); }
+.studio-list-grip:active { cursor: grabbing; }
+.studio-list-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 38px; margin-top: 8px; padding: 6px 12px; border: 1.5px dashed var(--rp-border-strong); border-radius: 12px !important; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
+.studio-list-add:hover { border-color: var(--rp-text); background: var(--rp-border); }
+.studio-list-add:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.studio-icon-btn-sm { min-width: 28px; min-height: 28px; padding: 4px; }
+.studio-icon-btn-danger { color: var(--rp-danger); border-color: var(--rp-border); }
+.studio-icon-btn-danger:hover:not(:disabled) { border-color: var(--rp-danger); background: var(--rp-danger-tint); color: var(--rp-danger); }
+.studio-list-card { padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface); color: var(--rp-text); transition: border-color .14s ease, background-color .14s ease; }
+.studio-list-card:hover { border-color: var(--rp-border-strong); }
+.studio-list-card-meta { font-size: 12px; line-height: 1.4; color: var(--rp-text-muted); }
+.studio-list-empty { padding: 18px 16px; border: 1.5px dashed var(--rp-border-strong); border-radius: 14px; background: var(--rp-surface-sunken); color: var(--rp-text-muted); font-size: 13px; line-height: 1.45; }
+.studio-journal-filters { display: grid; gap: 8px; }
+.studio-journal-filters .studio-words-search { margin: 0; }
+.studio-picture-tools { padding: 12px; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface-sunken); color: var(--rp-text); }
+.studio-body-stats { margin: 6px 0 0; font-size: 12px; color: var(--rp-text-muted); }
+.studio-body-note { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 12.5px; line-height: 1.45; }
+.studio-body-note[data-tone="warn"] { background: var(--rp-warning-tint); color: var(--rp-on-tile, var(--rp-text)); }
+.studio-sample-note { padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: 12px; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 12.5px; line-height: 1.45; }
+.studio-unsaved-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--rp-warning-tint); color: var(--rp-on-tile, var(--rp-text)); font-size: 12px; font-weight: 600; }
+.studio-info-card { padding: 14px; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 13px; line-height: 1.45; }
+.studio-divider-section { border-top: 1px solid var(--rp-divider); padding-top: 12px; margin-top: 12px; }
+
 /* Touch comfort on coarse pointers. */
 @media (pointer: coarse) {
-  .studio-icon-btn, .studio-row-menu summary, .studio-search-clear, .studio-toast > button { min-width: 44px; min-height: 44px; }
+  .studio-icon-btn, .studio-icon-btn-sm, .studio-row-menu summary, .studio-search-clear, .studio-toast > button { min-width: 44px; min-height: 44px; }
+  .studio-list-add, .studio-field-input { min-height: 44px; }
   .studio-toggle { min-height: 26px; position: relative; }
   .studio-toggle::before { content: ""; position: absolute; inset: -9px -4px; }
   .studio-editor :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: max(16px, 1rem); }
@@ -1704,8 +1746,6 @@ ul.studio-update-notes { padding-left: 18px; }
   /* Photos and buying: four layouts, then the pieces in order (StudioProductPart.tsx). */
   .studio-part-sub { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--rp-text); }
   .studio-inspector-body > .studio-part-sub:first-child { margin-top: 6px; }
-  /* A switch that is on is black like every other chosen thing, not the old admin's blue. */
-  [role=switch][class~="bg-blue-600"][class] { background-color: var(--rp-primary) !important; } [role=switch][class~="bg-blue-600"] > span { background-color: var(--rp-on-primary); }
   .studio-layout-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .studio-layout-tile { display: grid; gap: 8px; padding: 8px; border: 2px solid transparent; border-radius: 16px !important; background: var(--rp-surface-sunken); color: var(--rp-text); font-size: 12.5px; font-weight: 600; text-align: center; cursor: pointer; }
   .studio-layout-tile:hover { background: var(--rp-border); }

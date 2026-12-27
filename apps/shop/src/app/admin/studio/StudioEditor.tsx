@@ -3085,9 +3085,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioCheckoutSide after={after} trouble={trouble} onChange={(nextAfter, nextTrouble) => { setAfter(nextAfter); setTrouble(nextTrouble); }} />
             )}
             {leftTab === "sections" && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some(showsPageWords) && (
-              <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
+              <div className="studio-info-card mx-4 my-3 space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
-                <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
+                <p className="studio-hint">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
                 <button className={btn} onClick={() => {
                   const s = makeSection("PageContentSection", getSectionMeta("PageContentSection")?.defaults || {});
                   setList((l) => insertSection(l, s, l.length), { label: "Make page text movable" }); setSelectedId(s.id); setBlockId(null);
@@ -3331,7 +3331,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   setStyle("navOrder", intoWholeOrder(design, reslotPages(buildNavItems(cats, ordered, design.navOrder), ordered)));
                 }}
                 onEditSections={(slug) => { setShowGlobal(false); setTemplateId(`page:${slug}`); setSelectedId(null); setLeftTab("sections"); }} />
-              <div className="border-t border-neutral-200 mt-2">
+              <div className="studio-divider-section">
                 <StudioJournal say={say} languages={offeredLanguages(design)} />
               </div>
             </div>
@@ -3350,14 +3350,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 <StudioCategories design={design} published={published} confirm={askConfirm} onChange={(c) => setStyle("categories", c)}
                   onReorder={(c) => change(d => ({ ...d, categories: c, navOrder: intoWholeOrder(d, categoryNavOrder(d.categories ?? [...CATEGORIES], c, pages, d.navOrder)) }))}
                   onBooksChanged={(all) => setBooks(all.filter(b => b.status === "published" || !b.status))} />
-                <div className="p-4 space-y-2 border-b border-neutral-200">
+                <div className="studio-divider-section p-4 space-y-2">
                   <p className="text-sm font-bold">Menu at the top</p>
-                  <p className="text-xs text-neutral-500">Its links, their order and their words are changed in Header and menu.</p>
+                  <p className="studio-hint">Its links, their order and their words are changed in Header and menu.</p>
                   <button className={btn} onClick={() => openTarget("menus:header-links")}>Open the menu links</button>
                 </div>
-                <div className="p-4 space-y-2">
+                <div className="studio-divider-section p-4 space-y-2">
                   <p className="text-sm font-bold">Links at the bottom</p>
-                  <p className="text-xs text-neutral-500">The footer’s links and their groups are changed in Footer.</p>
+                  <p className="studio-hint">The footer’s links and their groups are changed in Footer.</p>
                   <button className={btn} onClick={() => openTarget("menus:links")}>Open the footer links</button>
                 </div>
               </>

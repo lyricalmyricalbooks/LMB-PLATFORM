@@ -39,6 +39,7 @@ function normalizeHexForColorInput(hex: string): string {
  * wrong setting and couldn't pick that first choice (no change event). It shows "Automatic" instead.
  */
 const UNSET_OPTION_LABEL = "Automatic";
+const fieldInputClass = "studio-field-input";
 function needsDefaultOption(options: { value: string }[], value: any): boolean {
   return !options.some(o => o.value === String(value ?? ""));
 }
@@ -1313,6 +1314,15 @@ function ImageStyleControls({
 }) {
   const [open, setOpen] = useState(false);
   const dragRef = useRef<HTMLDivElement>(null);
+  const activePointerRef = useRef<number | null>(null);
+  const idPrefix = useId();
+  const panelId = `${idPrefix}-panel`;
+  const fitId = `${idPrefix}-fit`;
+  const filterId = `${idPrefix}-filter`;
+  const overlayColorId = `${idPrefix}-overlay-color`;
+  const overlayOpacityId = `${idPrefix}-overlay-opacity`;
+  const zoomId = `${idPrefix}-zoom`;
+  const hoverZoomId = `${idPrefix}-hover-zoom`;
 
   const k = (suffix: string) => `${fieldKey}__${suffix}`;
   const fit = record?.[k("fit")] || "cover";
@@ -1323,70 +1333,125 @@ function ImageStyleControls({
   const overlayOpacity = record?.[k("overlayOpacity")] ?? 0;
   const hoverZoom = !!record?.[k("hoverZoom")];
   const zoom = Math.max(100, Number(record?.[k("zoom")]) || 100);
+  const roundedX = Math.round(focalX);
+  const roundedY = Math.round(focalY);
+
+  const clampPct = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
   const setFocalFromEvent = (clientX: number, clientY: number) => {
     const el = dragRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-    onPatch({ [k("focalX")]: Math.round(x), [k("focalY")]: Math.round(y) });
+    if (!rect.width || !rect.height) return;
+    const x = clampPct(((clientX - rect.left) / rect.width) * 100);
+    const y = clampPct(((clientY - rect.top) / rect.height) * 100);
+    onPatch({ [k("focalX")]: x, [k("focalY")]: y });
   };
 
-  const handleDotMouseDown = (e: any) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
+    activePointerRef.current = e.pointerId;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     setFocalFromEvent(e.clientX, e.clientY);
-    const handleMove = (ev: MouseEvent) => setFocalFromEvent(ev.clientX, ev.clientY);
-    const handleUp = () => {
-      document.removeEventListener("mousemove", handleMove);
-      document.removeEventListener("mouseup", handleUp);
-    };
-    document.addEventListener("mousemove", handleMove);
-    document.addEventListener("mouseup", handleUp);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const captured = e.currentTarget.hasPointerCapture?.(e.pointerId) || activePointerRef.current === e.pointerId;
+    if (!captured) return;
+    setFocalFromEvent(e.clientX, e.clientY);
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointerRef.current === e.pointerId) activePointerRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }
+  };
+
+  const handleFocalKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 1 : 5;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      onPatch({ [k("focalX")]: clampPct(focalX - step), [k("focalY")]: roundedY });
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      onPatch({ [k("focalX")]: clampPct(focalX + step), [k("focalY")]: roundedY });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      onPatch({ [k("focalX")]: roundedX, [k("focalY")]: clampPct(focalY - step) });
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      onPatch({ [k("focalX")]: roundedX, [k("focalY")]: clampPct(focalY + step) });
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onPatch({ [k("focalX")]: 50, [k("focalY")]: 50 });
+    }
   };
 
   return (
     <div className="studio-image-style border rounded-xl overflow-hidden">
       <button
         type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
         className="studio-image-style-toggle w-full flex items-center justify-between px-3 py-2 transition-colors"
       >
-        <span className="text-[9px] font-black tracking-[0.3em] text-neutral-500 uppercase">Image style</span>
-        <ChevronDown size={12} className={`text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <span>Image style</span>
+        <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="studio-image-style-body p-3 space-y-3">
+        <div id={panelId} className="studio-image-style-body p-3 space-y-3">
           {/* Focal point */}
           <div>
-            <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">
+            <span className="studio-image-style-label mb-1">
               Focal point
-            </label>
+            </span>
             {imageUrl ? (
               <div
                 ref={dragRef}
-                onMouseDown={handleDotMouseDown}
-                className="relative aspect-video w-full rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100 cursor-crosshair select-none"
+                role="group"
+                tabIndex={0}
+                aria-label={`Focal point, ${roundedX}% across, ${roundedY}% down. Use arrow keys to move, Home to centre.`}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerEnd}
+                onPointerCancel={handlePointerEnd}
+                onKeyDown={handleFocalKeyDown}
+                className="studio-focal-pad"
               >
                 <img src={imageUrl} className="w-full h-full object-cover pointer-events-none" alt="" draggable={false} />
                 <div
-                  className="absolute w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white shadow -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                  className="studio-focal-dot"
                   style={{ left: `${focalX}%`, top: `${focalY}%` }}
                 />
               </div>
             ) : (
-              <p className="text-[10px] text-neutral-400">Add an image above to set a focal point.</p>
+              <p className="studio-hint">Add an image above to set a focal point.</p>
             )}
-            <p className="text-[9px] text-neutral-400 mt-1">{Math.round(focalX)}%, {Math.round(focalY)}%</p>
+            <div className="studio-image-style-coords">
+              <span>{roundedX}%, {roundedY}%</span>
+              {(roundedX !== 50 || roundedY !== 50) && (
+                <button
+                  type="button"
+                  className="studio-link-button"
+                  onClick={() => onPatch({ [k("focalX")]: 50, [k("focalY")]: 50 })}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Object fit</label>
+              <label htmlFor={fitId} className="studio-image-style-label mb-1">Object fit</label>
               <select
+                id={fitId}
                 value={fit}
                 onChange={(e) => onPatch({ [k("fit")]: e.target.value })}
-                className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                className={fieldInputClass}
               >
                 <option value="cover">Cover</option>
                 <option value="contain">Contain</option>
@@ -1394,11 +1459,12 @@ function ImageStyleControls({
               </select>
             </div>
             <div>
-              <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Filter</label>
+              <label htmlFor={filterId} className="studio-image-style-label mb-1">Filter</label>
               <select
+                id={filterId}
                 value={filter}
                 onChange={(e) => onPatch({ [k("filter")]: e.target.value === "none" ? undefined : e.target.value })}
-                className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                className={fieldInputClass}
               >
                 {IMAGE_FILTER_PRESETS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -1408,62 +1474,82 @@ function ImageStyleControls({
           </div>
 
           <div>
-            <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Color overlay</label>
-            <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5 mb-2">
-              <div className="w-5 h-5 rounded-md border border-neutral-200 relative overflow-hidden flex-shrink-0" style={{ background: overlayColor || "transparent" }}>
+            <label htmlFor={overlayColorId} className="studio-image-style-label mb-1">Color overlay</label>
+            <div className="studio-color-field flex items-center gap-2 border rounded-xl px-2 py-1.5 mb-2">
+              <div className="studio-color-swatch w-5 h-5 rounded-md border relative overflow-hidden flex-shrink-0" style={{ background: overlayColor || "transparent" }}>
                 <input
                   type="color"
+                  aria-label="Color overlay swatch"
                   value={overlayColor || "#000000"}
                   onChange={(e) => onPatch({ [k("overlayColor")]: e.target.value })}
                   className="absolute inset-0 opacity-0 cursor-pointer scale-150"
                 />
               </div>
               <input
+                id={overlayColorId}
                 value={overlayColor}
                 onChange={(e) => onPatch({ [k("overlayColor")]: e.target.value || undefined })}
                 placeholder="none"
-                className="flex-1 min-w-0 bg-transparent outline-none text-[10px] font-bold uppercase"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="studio-color-hex flex-1 min-w-0"
               />
               {overlayColor && (
-                <button type="button" aria-label="Clear overlay colour" title="Clear overlay colour" onClick={() => onPatch({ [k("overlayColor")]: undefined })} className="text-[9px] text-neutral-400 hover:text-red-400"><span aria-hidden="true">✕</span></button>
+                <button type="button" aria-label="Clear overlay colour" title="Clear overlay colour" onClick={() => onPatch({ [k("overlayColor")]: undefined })} className="studio-icon-btn studio-icon-btn-sm"><span aria-hidden="true">✕</span></button>
               )}
             </div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black tracking-widest text-neutral-400 uppercase">Overlay opacity</span>
-              <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg">{overlayOpacity}</span>
+              <label htmlFor={overlayOpacityId} className="studio-image-style-label">Overlay opacity</label>
+              <output htmlFor={overlayOpacityId} className="studio-row-value">{Math.round(overlayOpacity * 100)}%</output>
             </div>
             <input
+              id={overlayOpacityId}
               type="range"
               min={0}
               max={1}
               step={0.05}
               value={overlayOpacity}
+              aria-valuetext={`${Math.round(overlayOpacity * 100)}%`}
               onChange={(e) => onPatch({ [k("overlayOpacity")]: Number(e.target.value) })}
-              className="w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer"
+              className="studio-row-slider"
+              style={{ "--at": `${overlayOpacity * 100}%` } as React.CSSProperties}
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black tracking-widest text-neutral-400 uppercase">How close</span>
-              <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg">{zoom}%</span>
+              <label htmlFor={zoomId} className="studio-image-style-label">How close</label>
+              <output htmlFor={zoomId} className="studio-row-value">{zoom}%</output>
             </div>
-            <input type="range" min={100} max={300} step={5} value={zoom} aria-label="How close"
+            <input
+              id={zoomId}
+              type="range"
+              min={100}
+              max={300}
+              step={5}
+              value={zoom}
+              aria-label="How close"
+              aria-valuetext={`${zoom}%`}
               onChange={(e) => onPatch({ [k("zoom")]: Number(e.target.value) > 100 ? Number(e.target.value) : undefined })}
-              className="w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer" />
+              className="studio-row-slider"
+              style={{ "--at": `${((zoom - 100) / 200) * 100}%` } as React.CSSProperties}
+            />
           </div>
 
-          <div className="flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
-            <span className="text-[11px] font-bold text-neutral-700">Hover zoom</span>
+          <div className="studio-image-style-row">
+            <label htmlFor={hoverZoomId} className="studio-image-style-label">Hover zoom</label>
             <button
+              id={hoverZoomId}
               type="button"
               role="switch"
-              aria-checked={!!hoverZoom}
+              aria-checked={hoverZoom}
               aria-label="Hover zoom"
               onClick={() => onPatch({ [k("hoverZoom")]: !hoverZoom })}
-              className={`w-10 h-5 rounded-full relative transition-all ${hoverZoom ? "bg-blue-600" : "bg-neutral-200"}`}
+              className="studio-toggle"
+              data-on={hoverZoom || undefined}
             >
-              <span className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${hoverZoom ? "left-6" : "left-1"}`} />
+              <span className="studio-toggle-thumb" />
             </button>
           </div>
         </div>
@@ -1554,7 +1640,7 @@ export function BlockListFieldEditor({
 
     return (
       <div>
-        <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
+        <label className="studio-image-style-label mb-1.5">
           {field.label}
         </label>
 
@@ -1576,9 +1662,10 @@ export function BlockListFieldEditor({
                   <>
                     <span
                       {...handleProps}
-                      className="text-neutral-300 flex-shrink-0 cursor-grab active:cursor-grabbing"
+                      aria-label={`Reorder ${itemLabel.toLowerCase()} ${idx + 1}`}
+                      className="studio-list-grip"
                     >
-                      <GripVertical size={14} />
+                      <GripVertical size={14} aria-hidden="true" />
                     </span>
                     <div className={`flex-1 min-w-0 flex gap-1.5 ${hasLink ? "flex-col items-stretch" : "items-center"}`}>
                       {itemFields.map((f) => f.kind === "link" ? (
@@ -1595,17 +1682,18 @@ export function BlockListFieldEditor({
                           value={item[f.key] ?? ""}
                           onChange={(e) => updateItem(idx, f.key, e.target.value)}
                           placeholder={f.label}
-                          className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                          className={`${fieldInputClass} flex-1 min-w-0`}
                         />
                       ))}
                     </div>
                     <button
                       type="button"
                       onClick={() => removeItem(idx)}
-                      className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 flex-shrink-0"
+                      className="studio-icon-btn studio-icon-btn-danger flex-shrink-0"
+                      aria-label={`Remove ${itemLabel.toLowerCase()} ${idx + 1}`}
                       title={`Remove ${itemLabel.toLowerCase()}`}
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={14} aria-hidden="true" />
                     </button>
                   </>
                 )}
@@ -1617,9 +1705,9 @@ export function BlockListFieldEditor({
         <button
           type="button"
           onClick={addItem}
-          className="w-full mt-1.5 flex items-center justify-center gap-2 py-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 text-[10px] font-black tracking-[0.2em] uppercase text-blue-600"
+          className="studio-list-add"
         >
-          <Plus size={12} strokeWidth={3} />
+          <Plus size={14} aria-hidden="true" />
           Add {itemLabel.toLowerCase()}
         </button>
       </div>
@@ -1642,7 +1730,7 @@ export function BlockListFieldEditor({
 
   return (
     <div>
-      <label className="text-xs font-semibold leading-snug text-neutral-700 block mb-1.5">
+      <label className="studio-image-style-label mb-1.5">
         {field.label}
       </label>
 
@@ -1664,23 +1752,26 @@ export function BlockListFieldEditor({
                 <>
                   <span
                     {...handleProps}
-                    className="text-neutral-300 flex-shrink-0 cursor-grab active:cursor-grabbing"
+                    aria-label={`Reorder ${itemLabel.toLowerCase()} ${idx + 1}`}
+                    className="studio-list-grip"
                   >
-                    <GripVertical size={14} />
+                    <GripVertical size={14} aria-hidden="true" />
                   </span>
                   <input
+                    aria-label={`${field.label} ${idx + 1}`}
                     value={item}
                     onChange={(e) => updateItem(idx, e.target.value)}
                     placeholder={itemLabel}
-                    className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                    className={`${fieldInputClass} flex-1 min-w-0`}
                   />
                   <button
                     type="button"
                     onClick={() => removeItem(idx)}
-                    className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 flex-shrink-0"
+                    className="studio-icon-btn studio-icon-btn-danger flex-shrink-0"
+                    aria-label={`Remove ${itemLabel.toLowerCase()} ${idx + 1}`}
                     title={`Remove ${itemLabel.toLowerCase()}`}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </>
               )}
@@ -1692,9 +1783,9 @@ export function BlockListFieldEditor({
       <button
         type="button"
         onClick={addItem}
-        className="w-full mt-1.5 flex items-center justify-center gap-2 py-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 text-[10px] font-black tracking-[0.2em] uppercase text-blue-600"
+        className="studio-list-add"
       >
-        <Plus size={12} strokeWidth={3} />
+        <Plus size={14} aria-hidden="true" />
         Add {itemLabel.toLowerCase()}
       </button>
     </div>
@@ -1751,7 +1842,7 @@ export function BlockFieldEditor({
         <input id={inputId} aria-label={field.label}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+          className={fieldInputClass}
         />
       </div>
     );
@@ -1765,7 +1856,7 @@ export function BlockFieldEditor({
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           rows={field.rows || 3}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none"
+          className={`${fieldInputClass} resize-y`}
         />
       </div>
     );
@@ -1779,7 +1870,7 @@ export function BlockFieldEditor({
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           rows={5}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none font-mono"
+          className={`${fieldInputClass} resize-y font-mono`}
           placeholder="<p>Your HTML here</p>"
         />
       </div>
@@ -1807,7 +1898,7 @@ export function BlockFieldEditor({
           max={field.max}
           step={field.step ?? 1}
           onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+          className={fieldInputClass}
         />
       </div>
     );
@@ -2802,8 +2893,8 @@ export function getSectionFields(type: string): SectionFieldSchema[] {
 function PhotoAddress({ label, value, onChange }: { label: string; value: any; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" className="studio-link-button studio-photo-address" onClick={() => setOpen(true)}>Use a web address</button>;
-  return <input aria-label={label} value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder="https://…" autoFocus
-    className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5" />;
+  return <input type="url" autoCorrect="off" autoCapitalize="none" spellCheck={false} aria-label={label} value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder="https://…" autoFocus
+    className={`${fieldInputClass} mb-1.5`} />;
 }
 
 /** A photo in a list of settings: the photo, its two ways to change it side by side, then how it sits. */
@@ -2875,7 +2966,7 @@ export function SectionFieldEditor({
           <input id={inputId} aria-label={field.label} placeholder={(field as { placeholder?: string }).placeholder}
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className={fieldInputClass}
           />
         </div>
       );
@@ -2888,7 +2979,7 @@ export function SectionFieldEditor({
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             rows={field.kind === "html" ? 6 : (field as any).rows || 3}
-            className={`w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none ${
+            className={`${fieldInputClass} resize-y ${
               field.kind === "html" ? "font-mono" : ""
             }`}
           />
@@ -2925,7 +3016,7 @@ export function SectionFieldEditor({
             max={field.max}
             step={field.step ?? 1}
             onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className={fieldInputClass}
           />
         </div>
       );
@@ -2977,7 +3068,7 @@ export function SectionFieldEditor({
             type="datetime-local"
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className={fieldInputClass}
           />
         </div>
       );
