@@ -81,7 +81,7 @@ export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone
 
   const paid = of("pay"), payNeeded = needs.some((t) => t.id === "pay");
   if (paid?.done || pay === "yes") rows.push({ id: "pay", state: "done", title: "You can take cards", note: `${provider}, straight to your own bank` });
-  else if (pay === "check") rows.push({ id: "pay", state: "waiting", title: `${provider} is checking your details`, note: mail ? "We’ll email you when cards work" : "Cards work as soon as they’re done" });
+  else if (pay === "check") rows.push({ id: "pay", state: "waiting", title: `${provider} is checking your details`, note: mail ? "We'll email you when cards work" : "Cards work as soon as they're done" });
   else if (pay === "half") cards.push({ id: "pay", title: "Finish getting paid", note: payNeeded ? `${provider} still needs a few details` : "Cards work. A few details left for your payouts", art: "bank", draft: true });
   else cards.push({ id: "pay", title: "Get paid", note: "About 5 minutes, with your bank details", art: "bank" });
 
@@ -97,7 +97,9 @@ export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone
     };
   }
   const NEED: Partial<Record<SetupTileId, string>> = { website: "a website", product: "something to sell", service: both ? "something to book" : "a service", hours: "your hours", pay: "a way to be paid" };
-  const need = and(needs.map((t) => NEED[t.id] ?? t.title));
+  // In the order of the cards.
+  const ORDER: SetupTileId[] = ["website", "product", "service", "hours", "pay"];
+  const need = and([...needs].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((t) => NEED[t.id] ?? t.title));
   const first = !rows.length && !cards.some((c) => c.draft);
   return {
     title: first ? "Where do you want to start?" : "What do you want to do next?",

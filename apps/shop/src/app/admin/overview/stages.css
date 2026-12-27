@@ -736,6 +736,7 @@ label.rp-stage-row {
 }
 
 .rp-stage-notice[data-tone="danger"] { background: var(--rp-danger-tint); }
+.rp-stage-notice[data-tone="info"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp-stage-notice[data-tone="success"] { background: var(--rp-success-tint); }
 
 button.rp-stage-card {

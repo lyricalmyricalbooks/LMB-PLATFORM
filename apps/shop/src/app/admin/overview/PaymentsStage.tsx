@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, CreditCard, IdCard } from "lucide-react";
 import { adminApi } from "../api";
 import { feeLine, accountConnected, CONTINUE_WITH_STRIPE, needsLine, paymentsReady, providerName, returnNotice, withoutReturnFlags, type PlatformPaymentsAnswer, type ReturnNotice } from "../platformPayments";
 import { friendlyError } from "../studio/friendlyError";
@@ -9,6 +9,8 @@ import { paymentsMarker, type PaymentsMarker } from "../paymentsStage";
 import { sampleOrder, useOpenerShop } from "./openerShop";
 import { StageFrame, StagePaper } from "./StageFrame";
 import { StageError } from "./StageParts";
+import { payState } from "./startCards";
+import { useStartWay } from "./startWay";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 const TITLE = "Where should your money go?";
@@ -27,10 +29,15 @@ export const usualCardFee = (total: number) => cents(total * 0.029 + 0.3);
  * "Continue" once cards and payouts work. "Set up later" is always there; the final check keeps the card blocker until
  * they work. No key or account ID is ever shown.
  */
-export function PaymentsStage({ provider, onDone }: {
+export function PaymentsStage({ provider, onDone, started = false, onLeave }: {
   provider: "stripe" | "square";
   onDone: (payments: PaymentsMarker) => Promise<void>;
+  /** They have been to the card company's page before: an account still waiting for details was left halfway. */
+  started?: boolean;
+  /** Writes down that they went, before the page changes. */
+  onLeave?: () => Promise<void>;
 }) {
+  const way = useStartWay();
   const name = providerName(provider);
   const shop = useOpenerShop();
   const [answer, setAnswer] = useState<PlatformPaymentsAnswer | null>(null);
@@ -80,6 +87,7 @@ export function PaymentsStage({ provider, onDone }: {
     try {
       const link = await adminApi.platformPayments("connect");
       if (!link.url) throw new Error(`${name} didn't give a page to open.`);
+      await onLeave?.().catch(() => { /* only the words on the card depend on it */ });
       window.location.assign(link.url);
     } catch (e) {
       setError(friendlyError(e, `open ${name}`));
@@ -124,6 +132,36 @@ export function PaymentsStage({ provider, onDone }: {
     : connected && !needs ? `${name} hasn't turned on card payments yet. It may still be checking your details.`
     : PROVIDERS[provider].note;
 
+  if (way.on) {
+    const at = payState(answer, started || !!notice), checking = at === "check";
+    const again = <p className="rp-stage-links"><button type="button" className="rp-link-btn" disabled={!!busy} onClick={load}>Check again</button></p>;
+    return (
+      <StageFrame title={ready ? "You're ready to be paid" : checking ? `${name} is checking your details` : "Get paid"}
+        sub={ready ? "Card payments go straight to your own bank. Nothing else to do here." : `Card payments go to your own ${name} account, never through Colophon.`} preview={preview}>
+        <div className="rp-stage-fields" data-pay={at}>
+          {notice && !ready && notice.tone !== "success" && <p role="status" className="rp-stage-notice" data-tone={notice.tone}>{notice.text}</p>}
+          {at === "half" && <p role={pastDue ? "alert" : undefined} className="rp-stage-notice" data-tone={pastDue ? "danger" : "warning"}><strong>{pastDue ? "Your payments are paused." : "You're halfway."}</strong> {needs || `${name} still needs a few details.`} It opens where you left off.</p>}
+          {checking && <p className="rp-stage-notice" data-tone="info"><strong>Nothing for you to do.</strong> {way.mail ? "We'll email you the moment cards work, and your shop can open then." : "Your shop can open as soon as cards work."}</p>}
+          {ready || checking
+            ? <div className="rp-start-ok" data-done={ready ? "" : undefined}>{ready ? <Check size={22} strokeWidth={2.2} aria-hidden /> : <em className="rp-start-spin" aria-hidden="true" />}
+              <span><strong>{ready ? `${name} is connected` : `With ${name}`}</strong><small>{ready ? (provider === "square" ? "Your shop takes cards." : "Cards, Apple Pay and Google Pay work.") : "You can finish everything else while they look."}</small></span></div>
+            : <div data-start-part="need"><strong className="rp-label">Have these nearby</strong>
+              <ul className="rp-start-need">
+                <li><CreditCard size={22} strokeWidth={1.7} aria-hidden /><span><strong>Your bank details</strong><small>Where your sales are sent</small></span></li>
+                <li><IdCard size={22} strokeWidth={1.7} aria-hidden /><span><strong>An ID</strong><small>{name} checks who it's paying</small></span></li>
+              </ul></div>}
+          <p className="rp-stage-note">{ready || checking ? feeLine(answer.platformFee) : <>About 5 minutes, on {name}'s own page. You come straight back. {feeLine(answer.platformFee)}</>}</p>
+          {error && <StageError>{error}</StageError>}
+          {(checking || at === "half") && again}
+        </div>
+        <WizardActions
+          primary={ready ? { label: busy === "save" ? "Saving…" : "Go to Home", disabled: !!busy, onClick: () => void finish("ready") }
+            : checking ? { label: "Go to Home", disabled: !!busy, onClick: () => void finish("skipped") }
+            : { label: busy === "connect" ? "Opening…" : at === "half" ? `Carry on with ${name}` : provider === "square" ? connectLabel : CONTINUE_WITH_STRIPE, disabled: !!busy, onClick: () => void connect() }}
+          later={ready || checking ? null : undefined} />
+      </StageFrame>
+    );
+  }
   return (
     <StageFrame title={ready ? "You're ready to be paid" : TITLE} sub={ready ? "Card payments go to your own account. Nothing else to do here." : SUB} preview={preview}>
       <div className="rp-stage-fields">

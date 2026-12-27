@@ -92,6 +92,7 @@ import { GuideRunner } from "./guides/GuideRunner";
 import { handOver } from "./helper/handOver";
 import { pagesIn, pointAt, SPOTS, SWITCHED_ON, WAYS } from "./helper/goTo";
 import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
+import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
 import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
@@ -600,6 +601,12 @@ export function Dashboard() {
   const [doneGuides, setDoneGuides] = useState<string[]>(guidesDone);
   const startedFromWelcome = useRef(false);
   const [guide, setGuide] = useState<Guide | null>(null);
+  // Home's tour strip and "Show me how" on a new shop's first pages (guides/startGuides.ts).
+  useEffect(() => {
+    const asked = (e: Event) => { setWelcome(null); setGuide((e as CustomEvent<Guide>).detail); };
+    window.addEventListener(GUIDE_ASKED_EVENT, asked);
+    return () => window.removeEventListener(GUIDE_ASKED_EVENT, asked);
+  }, []);
   const [helpAnswer, setHelpAnswer] = useState("");
   // The "?" by the page title: its panel, or its tour of the page from one part (pageHelp/PageHelpPanel.tsx).
   const [pageHelp, setPageHelp] = useState<{ mode: "panel" } | { mode: "tour"; start: number } | null>(null);

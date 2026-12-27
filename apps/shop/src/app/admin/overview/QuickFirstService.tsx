@@ -9,6 +9,8 @@ import { hoursSentence, type DayWindows } from "./openerHours";
 import { useOpenerFrench } from "./openerShop";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
 import { StageError, StagePhoto, StageSwitch } from "./StageParts";
+import { keepPhoto, keptPhoto, readDraft, useKeptDraft } from "./startDrafts";
+import { useStartWay } from "./startWay";
 import { WizardActions, type WizardAction } from "./WizardActions";
 
 function amount(value: string) {
@@ -18,6 +20,7 @@ function amount(value: string) {
 
 const LENGTHS = [15, 30, 45, 60, 75, 90, 120];
 type Payment = BookingService["payment"];
+type Kept = { name?: string; length?: string; ownLength?: string; price?: string; photo?: boolean };
 
 /**
  * The opener's first service (setup pages redesign, 22 December 2026): a photo, a name, a length and a price, on the
@@ -35,10 +38,14 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
   const [fr, toggle, t] = useOpenerFrench();
   const image = useLookImage();
   const priceId = useId(), depositId = useId();
-  const [name, setName] = useState("");
-  const [length, setLength] = useState("60");
-  const [ownLength, setOwnLength] = useState("");
-  const [price, setPrice] = useState("");
+  // The new way to start: a name, a length and a price, kept while they are half typed; a photo is one press further.
+  const way = useStartWay();
+  const [was] = useState(() => (way.on ? readDraft<Kept>("service") : null));
+  const [name, setName] = useState(was?.name ?? "");
+  const [length, setLength] = useState(was?.length ?? "60");
+  const [ownLength, setOwnLength] = useState(was?.ownLength ?? "");
+  const [price, setPrice] = useState(was?.price ?? "");
+  const [photoOpen, setPhotoOpen] = useState(!way.on || !!was?.photo);
   const [deposit, setDeposit] = useState("");
   const [payment, setPayment] = useState<Payment>("atShop");
   const [location, setLocation] = useState("");
@@ -57,6 +64,14 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
   const uploaded = useRef<{ file: File; url: string } | null>(null);
   const currency = shopCurrency();
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+  const pick = (f: File) => { setPhoto(f); setPhotoUrl(URL.createObjectURL(f)); if (way.on) void keepPhoto("service", f); };
+  useEffect(() => {
+    if (!was?.photo) return;
+    let on = true;
+    void keptPhoto("service").then((f) => { if (on && f) { setPhoto(f); setPhotoUrl(URL.createObjectURL(f)); } });
+    return () => { on = false; };
+  }, [was]);
+  const [kept, drop] = useKeptDraft("service", name.trim() || price.trim() || photo ? { name, length, ownLength, price, ...(photo ? { photo: true } : {}) } : null, way.on);
   useEffect(() => {
     let live = true;
     // Only the hours line reads this: a calendar that can't be read still takes the service, and says so when it can't.
@@ -113,7 +128,9 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
         if (!result.ok || result.service?.id !== attempt.current) throw new Error("unconfirmed");
         made = result.service;
       }
-      await finishCalendar(facts).catch(() => {});
+      // The new way asks for the hours on their own page, which also turns booking on.
+      if (!way.on) await finishCalendar(facts).catch(() => {});
+      drop();
       await onSaved?.(made);
     } catch {
       setError(t("Couldn’t confirm the save. Retry to check your calendar first.", "Enregistrement non confirmé. Réessayez pour vérifier le calendrier."));
@@ -129,16 +146,17 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
   const started = !!(name.trim() || photoUrl || priceMinor > 0);
 
   return (
-    <StageFrame title={t("Add your first service", "Ajoutez votre premier service")} sub={t("What people can book, how long it takes and what it costs.", "Ce que l’on peut réserver, la durée et le prix.")} preview={{
+    <StageFrame title={way.on ? t("Add a service", "Ajouter un service") : t("Add your first service", "Ajoutez votre premier service")}
+      sub={way.on ? t("A name, a length and a price are enough to start.", "Un nom, une durée et un prix suffisent pour commencer.") : t("What people can book, how long it takes and what it costs.", "Ce que l’on peut réserver, la durée et le prix.")} preview={{
       caption: t("What clients will see", "Ce que verra votre clientèle"),
       body: started ? <ShopWindow path="/book" services={[draft]} /> : <ShopWindow path="/book" />,
       strip: { title: t("What clients see", "Ce que voit la clientèle"), note: name.trim() ? [name.trim(), `${minutes || 60} min`, shownPrice].filter(Boolean).join(", ") : t("Fills in as you type", "Se remplit à mesure"), image: photoUrl || image },
     }}>
       <form className="rp-stage-fields" noValidate lang={fr ? "fr-CA" : undefined} onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <StagePhoto file={photo} url={photoUrl} disabled={busy} empty={t("Add a photo", "Ajouter une photo")} note={t("Your work, or you at work", "Votre travail, ou vous à l’œuvre")} change={t("Change photo", "Changer la photo")}
-          onPick={(f) => { setPhoto(f); setPhotoUrl(URL.createObjectURL(f)); }} />
-        <TextField label={t("Name", "Nom")} value={name} maxLength={80} disabled={busy} placeholder={t("Cut and finish", "Coupe et mise en plis")} onChange={(e) => setName(e.target.value)} />
-        <div className="rp-stage-cols">
+        {photoOpen && <StagePhoto file={photo} url={photoUrl} disabled={busy} empty={t("Add a photo", "Ajouter une photo")} note={t("Your work, or you at work", "Votre travail, ou vous à l’œuvre")} change={t("Change photo", "Changer la photo")}
+          onPick={pick} />}
+        <div data-start-part="name"><TextField label={t("Name", "Nom")} value={name} maxLength={80} disabled={busy} placeholder={t("Cut and finish", "Coupe et mise en plis")} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="rp-stage-cols" data-start-part="price">
           <SelectField label={t("Length", "Durée")} value={length} disabled={busy} onChange={(e) => setLength(e.target.value)}>
             {LENGTHS.map((m) => <option key={m} value={m}>{m < 60 || m % 60 ? `${m} minutes` : `${m / 60} ${m === 60 ? t("hour", "heure") : t("hours", "heures")}`}</option>)}
             <option value="other">{t("Something else", "Autre durée")}</option>
@@ -164,22 +182,23 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
           </div>
           <TextField label={t("Where it happens (optional)", "Lieu (facultatif)")} value={location} maxLength={160} disabled={busy} onChange={(e) => setLocation(e.target.value)} />
         </>}
-        <div className="rp-stage-card">
+        {!way.on && <div className="rp-stage-card">
           <StageSwitch title={t("People can book online", "Réservation en ligne")} checked={online} disabled={busy} onChange={setOnline}
             note={week ? hoursSentence(week, fr) : t("In the hours you set in Calendar.", "Selon les heures du calendrier.")}
             action={week && !hoursOpen ? <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setHoursOpen(true)}>{t("Change", "Modifier")}</button> : null} />
           {week && hoursOpen && <HoursEditor hours={week} french={fr} t={t} disabled={busy} onChange={setHours} />}
-        </div>
+        </div>}
         <p className="rp-stage-links">
+          {!photoOpen && <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setPhotoOpen(true)}>{t("Add a photo", "Ajouter une photo")}</button>}
           {!more && <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setMore(true)}>{t("Take payment when they book", "Paiement à la réservation")}</button>}
-          <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
-          {onBringAll && <button type="button" className="rp-link-btn" disabled={busy} onClick={onBringAll}>{t("Bring your old site over", "Transférer votre ancien site")}</button>}
+          <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar} hidden={way.on}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
+          {onBringAll && <button type="button" className="rp-link-btn" disabled={busy} onClick={onBringAll}>{way.on ? t("Bring a list of services", "Importer une liste de services") : t("Bring your old site over", "Transférer votre ancien site")}</button>}
           <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={toggle}>{fr ? "English" : "Français"}</button>
         </p>
         {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
-      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save", "Enregistrer"), busy, onClick: () => void add() }}
+      <WizardActions kept={kept} primary={{ label: busy ? t("Saving…", "Enregistrement…") : way.on ? t("Put it in my shop", "Mettre dans ma boutique") : t("Save", "Enregistrer"), busy, onClick: () => void add() }}
         later={later ? { ...later, label: t(later.label, "Plus tard"), disabled: later.disabled || busy } : undefined} />
     </StageFrame>
   );
