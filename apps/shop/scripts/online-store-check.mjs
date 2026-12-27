@@ -49,6 +49,7 @@ async function visit(name, size, query, steps) {
           if (ratio < 4.5) bad.push(`"${words(el)}" is hard to read (${ratio.toFixed(1)})`);
         }
       }
+      for (const img of root.querySelectorAll("img")) if (img.complete && !img.naturalWidth && img.currentSrc) bad.push(`a picture is missing: ${img.currentSrc.split("/").pop()}`);
       const press = items.filter((el) => el.matches("button, select, h2, h3") && !el.matches(".rp-site-look"));
       press.forEach((one, i) => press.slice(i + 1).forEach((two) => {
         if (one.contains(two) || two.contains(one)) return;
@@ -83,6 +84,7 @@ const onComputer = async ({ page, check, shot, awake, fits, tidy }) => {
   await tidy("the list's heading", ".rp-site-heading");
   await shot("1-page", true);
   await fits("the page");
+  await tidy("every website's card", ".rp-site-grid");
   const names = () => page.locator("[data-starter-card], [data-starter-open]").evaluateAll((all) => all.map((el) => el.dataset.starterOpen || el.dataset.starterCard));
   const before = await names();
   await page.getByRole("button", { name: "Try Larder" }).click();
