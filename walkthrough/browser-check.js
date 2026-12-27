@@ -400,7 +400,7 @@ async function checkNewStart(browser, walk, log) {
     // The making screen, which the made-up shop maker leaves too quickly to look at.
     for (const [how, name, wait] of [["hold", "08-making-started", 2200], ["hold", "09-making-nearly", 7000], ["slow", "10-making-slow", 500]]) {
       await page.goto(`${walk.url}/join/?preview=demo-press&start=new&making=${how}`);
-      await visible("#view-ask, #view-in");
+      await visible("#view-ask:visible, #view-in:visible");
       if (await page.locator("#view-in").isVisible()) { await page.fill("#email-form input[name=email]", address); await page.click("#email-form button[type=submit]"); if (await page.locator("#view-code").isVisible().catch(() => false)) await page.fill("#code", "123456"); }
       await visible("#view-ask");
       await tile("Home").first().click();
@@ -414,7 +414,7 @@ async function checkNewStart(browser, walk, log) {
       await shot(name);
     }
     await page.goto(`${walk.url}/join/?lang=fr`);
-    await visible("#view-in, #view-ask, #view-pick");
+    await visible("#view-in:visible, #view-ask:visible, #view-pick:visible");
     await shot("11-french");
   } catch (error) { errors.push(`after ${last}: ${error.message.split("\n")[0]}`); await shot("STOPPED").catch(() => {}); } finally { await context.close(); }
   log(`${errors.length ? "✗" : "✓"} The new way to start a shop, sign-up to a made shop${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
