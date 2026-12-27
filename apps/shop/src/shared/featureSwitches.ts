@@ -21,6 +21,8 @@ type Entry = {
   parts?: string[];
   /** Kinds of section that go from every page (SectionComponents.tsx). */
   sections?: string[];
+  /** Only in the admin, and only once the control room says so (`on`, below): there is nothing for the server to stop. */
+  asked?: boolean;
   /** The rest of the website's settings. */
   settings?: (s: any) => any;
 };
@@ -47,6 +49,8 @@ export const FEATURE_SWITCHES = {
   accounts: { pages: ["settings/accounts"], look: { customerAccounts: false }, parts: ["checkoutAccountOffer"] },
   questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
   pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
+  // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
+  trywebsites: { asked: true },
   // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
   starterproducts: { look: { fitFewProducts: false } },
   wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
@@ -96,10 +100,10 @@ export const featuresOff = (settings: any): FeatureId[] => idsIn(settings?.featu
 /** Whether this shop has a feature. On unless the control room said otherwise. */
 export const featureOn = (settings: any, id: FeatureId): boolean => !featuresOff(settings).includes(id);
 
-/** The admin's side, from platform/features: what is off, and which of those keep their page for what was already sold. */
-export function adminFeatures(platform: any): { off: FeatureId[]; kept: FeatureId[]; closed: string[] } {
+/** The admin's side, from platform/features: what is off, which of those keep their page for what was already sold, and what this shop has only because it was told so. */
+export function adminFeatures(platform: any): { off: FeatureId[]; kept: FeatureId[]; on: FeatureId[]; closed: string[] } {
   const off = idsIn(platform?.off);
-  return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
+  return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), on: idsIn(platform?.on), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
 }
 /** The admin pages that leave the menu. */
 export function pagesOff({ off, kept }: { off: FeatureId[]; kept: FeatureId[] }): string[] {

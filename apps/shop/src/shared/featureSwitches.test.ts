@@ -41,7 +41,8 @@ describe("the switches", () => {
   });
   it("take pages out of the menu, except one kept for what was already sold", () => {
     expect(pagesOff(adminFeatures({ off: ["giftcards", "reviews"], kept: ["giftcards"] }))).toEqual(["reviews"]);
-    expect(adminFeatures(undefined)).toEqual({ off: [], kept: [], closed: [] });
+    expect(adminFeatures(undefined)).toEqual({ off: [], kept: [], on: [], closed: [] });
+    expect(adminFeatures({ on: ["trywebsites", "made-up"] }).on).toEqual(["trywebsites"]);
   });
   it("charge home prices and show one language, wherever the settings are read from, and leave English and French alone", () => {
     const shop: any = { extras: { countries: true, languages: true, reports: true }, countryPrices: { USD: { on: true, percent: 10 } }, languages: { es: true }, design: { bilingual: true } };

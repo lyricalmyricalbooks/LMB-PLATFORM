@@ -6,6 +6,8 @@
 //       "ask"   the platform is asked each time the shop calls (services/featureRollout.js `offered`)
 //       "list"  the shop is sent the ids that are off for it: platform/features.off and settings/website.featuresOff
 //       "own"   a setting of the platform's own (services/settings.js), not a shop's
+//   asked       a "list" feature a shop only has once it is told so (platform/features.on), so a new one can start with
+//               nobody and stay hidden in every shop until the control room turns it on
 //   starts      who has it until the control room says otherwise (off, test, canary or all)
 //   keeps       the owner keeps the feature's page while it is off, for what customers already have
 //   needs       another feature it can't work without
@@ -45,6 +47,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("accounts", "Customer accounts", "Sign in to see orders and addresses.", "lock", "Orders and addresses are kept. People can still follow an order from its email."),
     f("questions", "Checkout questions", "Ask for a delivery day or a name to engrave.", "text"),
     f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
+    f("trywebsites", "Try websites in the list", "Open, look around and compare without leaving.", "grid", "Owners choose from pictures again. Their website and draft stay as they are.", { starts: "off", asked: true }),
     f("starterproducts", "Starting with no products", "Samples in the designer, bigger cards when few.", "box", "Samples were never in a shop. Products added from the designer stay."),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
