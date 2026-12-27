@@ -1044,7 +1044,7 @@ ul.studio-update-notes { padding-left: 18px; }
   /* Colophon bento look for Studio (13 November 2026): soft corners, pill buttons in the top bar, a mint tips tile and
      no hard ink outlines, so Studio matches the rest of the admin. The !important corners beat adminCompat.css, which
      squares every Tailwind-rounded control. Colours stay tokens (adminThemes.css). */
-  { --rp-radius-sm: 12px; --rp-radius: 14px; --rp-radius-lg: 22px; }
+  --rp-radius-sm: 12px; --rp-radius: 14px; --rp-radius-lg: 22px;
   button[class*="rounded-"],
   a[class*="rounded-"] { border-radius: 12px !important; }
   .studio-topbar button,
