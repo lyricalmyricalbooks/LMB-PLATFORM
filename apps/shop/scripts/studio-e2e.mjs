@@ -2906,7 +2906,7 @@ for (const starter of STARTERS) {
   await check(`walk through ${starter}: every part can be clicked, typed in, moved and undone, it's all there after coming back, and shoppers get what the designer shows`, desktop, go(own), `${own}#designer`);
   await check(`walk through ${starter} on a phone: words in every part can be changed`, { width: 390, height: 844, touch: true }, go(own, { quick: true }), `${own}#designer`);
   for (const [shop, query] of [["an empty shop", "&empty=1"], ["two products", "&own=2"], ["services", "&sells=hair&bookings=1"]])
-    await check(`walk through ${starter} with ${shop}: shoppers get what the designer shows`, desktop, go(`?starter=${starter}&starterPages=1${query}`, { edit: false }), `?starter=${starter}&starterPages=1${query}#designer`);
+    await check(`walk through ${starter} with ${shop}: no holes in the page shoppers get`, desktop, go(`?starter=${starter}&starterPages=1${query}`, { edit: false }), `?starter=${starter}&starterPages=1${query}#designer`);
 }
 
 await check("Version history › Compare with the starter keeps the owner's own changes apart, and Use the starter's puts one back", desktop, async page => {
