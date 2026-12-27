@@ -43,7 +43,8 @@ async function visit(name, size, query, steps) {
       for (const el of items) {
         const r = el.getBoundingClientRect(), s = getComputedStyle(el), own = (el.innerText || "").trim();
         list.push(`${el.tagName.toLowerCase()} "${words(el)}" ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} ${s.fontSize}`);
-        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && s.display !== "inline" && s.textOverflow !== "ellipsis" && !el.matches("select, .rp-wf-url")) bad.push(`"${words(el)}" is cut off`);
+        // A box whose words may spill hides nothing: only one that clips them, or a button or title, counts.
+        if ((s.overflowX !== "visible" || el.matches("button, h2, h3")) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth && s.display !== "inline" && s.textOverflow !== "ellipsis" && !el.matches("select, .rp-wf-url")) bad.push(`"${words(el)}" is cut off`);
         if (own && !el.disabled && !el.closest(".rp-wf") && el.children.length < 3) {
           const a = light(rgb(s.color)), b = light(behind(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           if (ratio < 4.5) bad.push(`"${words(el)}" is hard to read (${ratio.toFixed(1)})`);
