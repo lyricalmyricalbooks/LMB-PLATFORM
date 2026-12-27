@@ -616,6 +616,15 @@ test("the account's state is kept in the registry and logged once, in the regist
   assert.equal(auditLog.entries.get(SHOP).get("payments-account-evt_4").kind, "payments.account-updated");
 });
 
+test("account.updated says when Stripe still asks for something, so a shop isn't told it is only being checked", async () => {
+  const { service, registry } = await world();
+  const event = (id, due) => ({ id, livemode: true, account: "acct_moth", type: "account.updated", data: { object: { id: "acct_moth", charges_enabled: false, details_submitted: true, requirements: { currently_due: due } } } });
+  await service.stripeEvent(signed(event("evt_a1", ["external_account"])).headers, signed(event("evt_a1", ["external_account"])).raw);
+  assert.equal((await registry.getShop(SHOP)).payments.asks, true);
+  await service.stripeEvent(signed(event("evt_a2", [])).headers, signed(event("evt_a2", [])).raw);
+  assert.equal((await registry.getShop(SHOP)).payments.asks, false);
+});
+
 test("account.updated keeps the merchant category Stripe holds, so the control room can check it", async () => {
   const { service, registry } = await world();
   const event = { id: "evt_mcc", livemode: true, account: "acct_moth", type: "account.updated", data: { object: { id: "acct_moth", charges_enabled: true, business_profile: { mcc: "5651" } } } };

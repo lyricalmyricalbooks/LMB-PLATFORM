@@ -878,6 +878,8 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
           payoutsEnabled: account.payouts_enabled === true,
           detailsSubmitted: account.details_submitted === true,
           pastDue: needs.pastDue,
+          // Something is still asked for, late or not: Stripe isn't only checking (services/trial-tips).
+          ...(needs.needs.length || held.asks !== undefined ? { asks: needs.needs.length > 0 } : {}),
           // The merchant category Stripe holds (what the shop sells, for the control room's check against its answer).
           ...(typeof account.business_profile?.mcc === "string" && account.business_profile.mcc ? { mcc: account.business_profile.mcc } : {}),
           // When Stripe pays the press, for the control room's shop record; an event without it keeps the kept one.

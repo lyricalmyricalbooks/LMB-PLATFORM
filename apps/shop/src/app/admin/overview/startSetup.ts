@@ -31,17 +31,21 @@ export function fittingWebsite(doc: FirstWeekDoc, handover: SetupHandover | null
   return style ? { theme: id, style } : { theme: id };
 }
 
-/** Whether nobody has worked on the shop's design yet: its draft was only just made, or already wears this website from a try that stopped halfway. */
-export async function designUntouched(settings: any, theme: string): Promise<boolean> {
+/**
+ * Whether the shop's design is still as it was made, so a website can go on by itself. "put": nothing has been saved to its
+ * draft. "publish": the draft holds this website from a try that stopped before it went live, with nothing saved since, so it
+ * only has to be published. Null once anything else has been saved: that draft is somebody's work.
+ */
+export async function designState(settings: any, theme: string): Promise<"put" | "publish" | null> {
   const { draft, rev } = await (await import("../themeStore")).openWorkspace(settings), on = draft?.themeBase?.id;
-  return on ? on === theme : rev <= 1;
+  return !on && rev <= 1 ? "put" : on === theme && rev <= 2 ? "publish" : null;
 }
 
 /** Puts it on: into Studio's draft, then live. Answers what to record. */
-export async function putWebsiteOn(want: { theme: string; style?: string }, doc: FirstWeekDoc, settings: any): Promise<WelcomeDone & { firstRun: true }> {
+export async function putWebsiteOn(want: { theme: string; style?: string }, doc: FirstWeekDoc, settings: any, drafted = false): Promise<WelcomeDone & { firstRun: true }> {
   const kind = shopKindOf(doc), theme = starterTheme(want.theme, want.style ?? null);
   const look = await import("../chooseLook");
-  await look.applyChosenLook(theme, settings, doc.publishes, { kind, lead: kind === "both" ? leadSideOf(doc as any) : undefined });
+  if (!drafted) await look.applyChosenLook(theme, settings, doc.publishes, { kind, lead: kind === "both" ? leadSideOf(doc as any) : undefined });
   await look.followEmailTheme(want.theme);
   await (await import("./publishWebsite")).publishWebsite(settings);
   return { ...want, at: new Date().toISOString(), firstRun: true };

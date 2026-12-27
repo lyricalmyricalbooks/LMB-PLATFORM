@@ -95,7 +95,7 @@ import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/g
 import { GUIDE_ASKED_EVENT } from "./guides/startGuides";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
+import { announceShopOpened, askToOpen, HOME_ASKED_EVENT, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
 import { guidesDone, markGuideDone, markTourSeen, markTourSeenOnAccount, tourSeen, tourSeenOnAccount } from "./guides/seen";
 import { stockroomBridge } from "./stockroomBridge";
 import { NATIVE_PAGES } from "./stockroom/nativePages";
@@ -949,6 +949,7 @@ export function Dashboard() {
   const goTo = async (id: string, customer?: string): Promise<boolean> => {
     // Nothing unsaved: switch at once (callers such as What's new set a Settings tab right after).
     if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
+    if (id === "overview" && activeTab === "overview") window.dispatchEvent(new Event(HOME_ASKED_EVENT));
     setActiveTab(id);
     setShowEditor(false);
     setSelectedOrder(null);

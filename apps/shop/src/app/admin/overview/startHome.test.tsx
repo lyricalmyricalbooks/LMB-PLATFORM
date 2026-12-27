@@ -33,6 +33,8 @@ const { shopProfile } = await import("../../../lib/shopProfile");
 const { setThemeBackend } = await import("../themeStore");
 const studio = { draft: {} as any, rev: 1 };
 setThemeBackend({ open: async () => ({ ...studio, savedThemes: [] }), watch: () => () => {} } as any);
+const { bookingsData } = await import("../bookingsApi");
+bookingsData.readSetup = async () => ({ services: [], settings: { live: false, hours: [] } as any, saved: true });
 (shopProfile as any).payments = { provider: "stripe", mode: "platform" };
 const { SetupStart } = await import("./SetupStart");
 await Promise.all([import("./OpenShopDialog"), import("./BringShopStage"), import("./startSetup"), import("../bookingsApi")]);
@@ -118,7 +120,12 @@ describe("the first visit", () => {
     expect(look.applyChosenLook).not.toHaveBeenCalled();
     expect(card("look")).toBeTruthy();
     expect(store.doc.done.startSet).toBeTruthy();
-    act(() => root!.unmount()); root = null; document.body.innerHTML = ""; studio.rev = 1; vi.clearAllMocks();
+    // Even one that wears the same website.
+    act(() => root!.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks();
+    studio.draft = { themeBase: { id: "juniper-slow-season" } };
+    await mount({ ...NEW, productGroups: [], sells: "other" });
+    expect(site.publishWebsite).not.toHaveBeenCalled();
+    act(() => root!.unmount()); root = null; document.body.innerHTML = ""; studio.rev = 1; studio.draft = {}; vi.clearAllMocks();
     await mount({ ...NEW, finalCheck: { at: "2026-12-01T00:00:00Z", opened: true } });
     expect(look.applyChosenLook).not.toHaveBeenCalled();
     expect(api.updateSettings).not.toHaveBeenCalled();
@@ -184,6 +191,20 @@ describe("a first product", () => {
     expect(document.querySelector(".rp-stage-error")).toBeTruthy();
     await press(button("Finish later"));
     expect(card("product")?.textContent).toContain("Finish Speckled mug");
+  });
+});
+
+describe("a first service", () => {
+  it("left halfway keeps how it is paid for, and Home in the menu goes back to Home", async () => {
+    await mount({ ...NEW, ...SET, publishes: "hair", sells: "hair", productGroups: [] });
+    await press(card("service"));
+    type("Name", "Cut and finish"); type("Price", "65");
+    await press(button("Take payment when they book"));
+    type("When people pay", "deposit"); type("Deposit", "20");
+    await act(async () => { window.dispatchEvent(new Event("rp-home-asked")); }); await flush();
+    expect(card("service")?.textContent).toContain("Finish Cut and finish");
+    await press(card("service"));
+    expect([...document.querySelectorAll<HTMLInputElement>("input")].map((i) => i.value)).toContain("20");
   });
 });
 

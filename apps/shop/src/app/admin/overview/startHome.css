@@ -86,8 +86,9 @@
 .rp-start-offline { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 14px 18px; border-radius: 18px; background: var(--rp-tile-alert); color: var(--rp-on-tile); }
 .rp-start-kept { display: inline-flex; align-items: center; gap: 7px; margin-right: auto; color: var(--rp-text-muted); font-weight: 500; }
 .rp-setup-foot:has(.rp-start-kept) .rp-wizard-actions { flex: 1; }
-/* On a phone the two buttons fill the row, so it goes on a line above them. */
-@media (max-width: 768px) { .rp-setup-foot .rp-wizard-actions:has(.rp-start-kept) { flex-wrap: wrap; row-gap: 6px; } .rp-start-kept { order: 1; flex: 1 0 100%; justify-content: flex-end; font-size: 14.5px; } }
+/* On a phone the two buttons fill the row, so it goes on a line above them, and both fit a narrow one. */
+@media (max-width: 768px) { .rp-start-pagetop ~ .rp-setup-foot .rp-wizard-actions { gap: 10px; } .rp .rp-start-pagetop ~ .rp-setup-foot .rp-btn { padding-inline: 14px; }
+  .rp-setup-foot .rp-wizard-actions:has(.rp-start-kept) { flex-wrap: wrap; row-gap: 6px; } .rp-start-kept { order: 1; flex: 1 0 100%; justify-content: flex-end; font-size: 14.5px; } }
 .rp-start-photo { display: flex; align-items: center; gap: 18px; }
 .rp-start-photo > label:first-child { display: grid; flex: none; place-items: center; width: 112px; height: 112px; border-radius: 22px; background: var(--rp-canvas); overflow: hidden; cursor: pointer; }
 .rp-start-photo img { width: 100%; height: 100%; object-fit: cover; }

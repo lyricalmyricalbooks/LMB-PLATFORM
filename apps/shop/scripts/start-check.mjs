@@ -93,7 +93,7 @@ const WALKS = {
     await t.page.getByLabel("Name", { exact: true }).fill("Cut and finish"); await t.press("Finish later"); await t.see("Finish Cut and finish"); await t.shot("Home with a page left halfway");
     await t.go("[data-card=service]"); await t.page.getByLabel("Price", { exact: true }).fill("65"); await t.shot("service filled in");
     await t.go("[data-wizard-primary]"); await t.page.waitForSelector("[data-start-made=service]"); await t.shot("service made");
-    await t.press("Home"); await t.go("[data-card=hours]"); await t.page.waitForSelector(".rp-stage-days"); await t.shot("hours");
+    await t.press("Home"); await t.page.waitForSelector("[data-start-home]"); await t.go("[data-card=hours]"); await t.page.waitForSelector(".rp-stage-days"); await t.shot("hours");
     await t.go("[data-wizard-primary]"); await t.page.waitForSelector("[data-start-home]"); await t.shot("Home after hours");
   }],
   both: ["setup=new&kind=both", async (t) => { await t.see("Where do you want to start?"); await t.page.waitForSelector("[data-set]"); await t.page.waitForTimeout(2500); await t.shot("first Home"); }],

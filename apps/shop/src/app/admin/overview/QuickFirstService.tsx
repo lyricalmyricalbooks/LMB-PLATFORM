@@ -20,7 +20,7 @@ function amount(value: string) {
 
 const LENGTHS = [15, 30, 45, 60, 75, 90, 120];
 type Payment = BookingService["payment"];
-type Kept = { name?: string; length?: string; ownLength?: string; price?: string; photo?: boolean };
+type Kept = { name?: string; length?: string; ownLength?: string; price?: string; photo?: boolean; payment?: Payment; deposit?: string; location?: string };
 
 /**
  * The opener's first service (setup pages redesign, 22 December 2026): a photo, a name, a length and a price, on the
@@ -46,10 +46,10 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
   const [ownLength, setOwnLength] = useState(was?.ownLength ?? "");
   const [price, setPrice] = useState(was?.price ?? "");
   const [photoOpen, setPhotoOpen] = useState(!way.on || !!was?.photo);
-  const [deposit, setDeposit] = useState("");
-  const [payment, setPayment] = useState<Payment>("atShop");
-  const [location, setLocation] = useState("");
-  const [more, setMore] = useState(false);
+  const [deposit, setDeposit] = useState(was?.deposit ?? "");
+  const [payment, setPayment] = useState<Payment>(was?.payment ?? "atShop");
+  const [location, setLocation] = useState(was?.location ?? "");
+  const [more, setMore] = useState(!!was?.payment);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [settings, setSettings] = useState<BookingSettings | null>(null);
@@ -71,7 +71,7 @@ export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
     void keptPhoto("service").then((f) => { if (on && f) { setPhoto(f); setPhotoUrl(URL.createObjectURL(f)); } });
     return () => { on = false; };
   }, [was]);
-  const [kept, drop] = useKeptDraft("service", name.trim() || price.trim() || photo ? { name, length, ownLength, price, ...(photo ? { photo: true } : {}) } : null, way.on);
+  const [kept, drop] = useKeptDraft("service", name.trim() || price.trim() || photo ? { name, length, ownLength, price, ...(more ? { payment, deposit, location } : {}), ...(photo ? { photo: true } : {}) } : null, way.on);
   useEffect(() => {
     let live = true;
     // Only the hours line reads this: a calendar that can't be read still takes the service, and says so when it can't.

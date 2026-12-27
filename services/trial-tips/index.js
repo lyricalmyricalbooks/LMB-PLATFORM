@@ -185,7 +185,7 @@ export function createTrialTips({ registry, auditLog, guide, email, store, setti
             const start = await guide.read(shopId);
             const profile = await registry.getProfile(shopId);
             const newStart = Array.isArray(row.featuresOn) && row.featuresOn.includes("newstart");
-            const checking = newStart && row.payments?.detailsSubmitted === true && row.payments.chargesEnabled !== true && row.payments.pastDue !== true;
+            const checking = newStart && row.payments?.detailsSubmitted === true && row.payments.chargesEnabled !== true && row.payments.pastDue !== true && row.payments.asks !== true;
             const due = startNudgeDue({ day, doc: start, platformCards: profile?.payments?.mode === "platform", open: start?.finalCheck?.opened === true, checking, record: mine });
             if (due.nudge) {
               if (!row.ownerEmail || !profile?.siteUrl || profile.apps?.shop === false) {

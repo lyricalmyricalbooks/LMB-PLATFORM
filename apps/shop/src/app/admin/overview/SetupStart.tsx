@@ -24,7 +24,7 @@ import { startersForKind } from "../websiteChoice";
 import { AddressStage } from "./AddressStage";
 import { firstOrderToCelebrate } from "./firstOrder";
 import { FirstOrderCard } from "./FirstOrderCard";
-import { OPEN_ASKED_EVENT, setRunLeft, setSetupBusy, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
+import { HOME_ASKED_EVENT, OPEN_ASKED_EVENT, setRunLeft, setSetupBusy, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
 import { HomeRow, Ring } from "./HomeTiles";
 import { HoursStage } from "./HoursStage";
 import { KeptFileCard } from "./KeptFileCard";
@@ -233,7 +233,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
         const start = await import("./startSetup");
         const want = way.site && !doc.welcome && !settings?.design?.themeBase?.id && !start.designWaits(handover) ? start.fittingWebsite(doc, handover, starters) : null;
         // A draft the owner has been working on stays theirs: Home asks them to choose instead.
-        if (want && await start.designUntouched(settings, want.theme)) change.welcome = await start.putWebsiteOn(want, doc, settings);
+        const design = want && await start.designState(settings, want.theme);
+        if (want && design) change.welcome = await start.putWebsiteOn(want, doc, settings, design === "publish");
         await start.fillInTheRest(doc, settings, shippingProfiles, auth?.currentUser?.email);
         change.done = { startSet: new Date().toISOString() };
       } catch { /* the cards say what is still missing, and "Open your shop?" fills in the rest as it does today */ }
@@ -279,6 +280,13 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
     window.addEventListener(OPEN_ASKED_EVENT, on);
     return () => window.removeEventListener(OPEN_ASKED_EVENT, on);
   }, [board, reading, needs, way.on]);
+
+  // Home in the menu goes back to Home from a short page, as the page's own Home does. What was typed is kept.
+  useEffect(() => {
+    if (!way.on || !page) return;
+    window.addEventListener(HOME_ASKED_EVENT, closePage);
+    return () => window.removeEventListener(HOME_ASKED_EVENT, closePage);
+  }, [way.on, page, closePage]);
 
   // The new Home offers the tour itself, on a strip, so the welcome window never opens over it.
   useEffect(() => {
