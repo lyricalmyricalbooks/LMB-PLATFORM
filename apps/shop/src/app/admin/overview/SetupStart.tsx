@@ -384,7 +384,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   };
 
   /** "Show me how" points at the fields of a first product or service, not at a list being brought over. */
-  const howFor = (p: Page | null): StartGuideId | null => (!p ? null : p === "bring" && (kind === "services" || bringAt === "start" || (bringAt !== "first" && !!ownProducts(books).length)) ? null
+  const howFor = (p: Page | null): StartGuideId | null => (!p ? null : p === "bring" && (kind === "services" || bringAt === "start" || (bringAt !== "first" && (!!ownProducts(books).length || (!!lateFile && !doc.bring)))) ? null
     : p === "service" && bringAt !== "first" && bookable(facts.bookings).length ? null : p === "payments" && payState(account, false) === "yes" ? null : HOW[p] ?? null);
 
   const loadingPage = (title: string, words: string) => <StageFrame title={title}><LoadingState label={words} /></StageFrame>;

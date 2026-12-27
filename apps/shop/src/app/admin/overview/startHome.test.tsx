@@ -183,6 +183,7 @@ describe("a first product", () => {
     expect(card("product")?.textContent).toContain("Bring in your 10 products");
     await press(card("product"));
     expect(document.querySelector("[data-start-part=photo]")).toBeNull();
+    expect(button("Show me how")).toBeUndefined();
   });
 
   it("with drawings off, asks for a photo as it does today", async () => {
