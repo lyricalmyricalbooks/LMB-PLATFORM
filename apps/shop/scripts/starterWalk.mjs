@@ -22,16 +22,27 @@ const settle = async page => {
   });
   await page.waitForTimeout(300);
 };
+/** What the page did while Playwright waited to click. */
+const why = error => { const all = String(error.message).split("\n").map(l => l.trim()); return [all[0], all.find(l => /intercepts|not visible|not stable|disabled/.test(l))].filter(Boolean).join(", ").slice(0, 220); };
+/** The page keeps its size when the designer's own bars come and go, so heights set by the screen can be compared. */
+const sameSize = async (page, want) => {
+  for (let i = 0; i < 3; i++) {
+    const now = await frameOf(page).evaluate(() => [innerWidth, innerHeight]), view = page.viewportSize();
+    if (now[0] === want[0] && now[1] === want[1]) return;
+    await page.setViewportSize({ width: view.width + want[0] - now[0], height: view.height + want[1] - now[1] });
+    await page.waitForTimeout(400);
+  }
+};
 /** Where every part, photo and piece of words sits, from the top of the page. */
 const places = page => frameOf(page).evaluate(() => {
   const out = {};
   for (const part of document.querySelectorAll("[data-fm-section]")) {
-    const name = part.dataset.pagePart || part.dataset.sectionType || part.id, box = el => { const b = el.getBoundingClientRect(); return [b.left, b.top - part.getBoundingClientRect().top, b.width, b.height].map(Math.round); };
+    const heading = part.querySelector("h1,h2,h3,p"), name = `part ${Object.keys(out).length + 1} (${(heading?.textContent || "no words").trim().slice(0, 24)})`, box = el => { const b = el.getBoundingClientRect(); return [b.left, b.top - part.getBoundingClientRect().top, b.width, b.height].map(Math.round); };
     const b = part.getBoundingClientRect();
     out[`${part.dataset.fmSection}`] = { name, size: [Math.round(b.width), Math.round(b.height)],
       inside: [...part.querySelectorAll("img,[data-theme-field],video")].filter(el => el.getClientRects().length && !el.closest("[data-photo-slot],.animate-marquee")).map(el => ({ what: el.dataset.themeField || el.tagName.toLowerCase(), at: box(el) })) };
   }
-  return { parts: out, sideways: document.documentElement.scrollWidth > innerWidth + 1, words: document.body.innerText };
+  return { parts: out, screen: [innerWidth, innerHeight], sideways: document.documentElement.scrollWidth > innerWidth + 1, words: document.body.innerText };
 });
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
 const saves = page => page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").map(c => c.args[0].design));
@@ -44,7 +55,9 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
   const faults = [], fault = words => faults.push(words), mod = process.platform === "darwin" ? "Meta" : "Control";
   const undo = () => page.getByRole("button", { name: /^Undo/ }).first().click();
   const typed = [];
+  const view = page.viewportSize();
   let mark = 0, kept = null;
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const at of pages) {
     const where = at || "home";
     if (kept) await page.evaluate(d => sessionStorage.setItem("fixtureDesign", d), JSON.stringify(kept));
@@ -61,19 +74,21 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
     if (!quick) {
       await page.getByRole("button", { name: "See it as a shopper" }).click();
       await page.getByRole("button", { name: "Back to editing" }).waitFor({ timeout: 8000 });
+      await sameSize(page, editing.screen);
       await settle(page);
       const shopper = await places(page);
       for (const [id, part] of Object.entries(editing.parts)) {
         const other = shopper.parts[id];
         if (!other) { fault(`${where} › ${part.name}: shows while editing but not to shoppers`); continue; }
         if (!near(part.size, other.size)) fault(`${where} › ${part.name}: ${part.size.join("×")} while editing, ${other.size.join("×")} for shoppers`);
-        const moved = part.inside.filter((el, i) => { const o = other.inside[i]; return o && (o.what !== el.what || !near(el.at, o.at)); });
+        const moved = part.inside.map((el, i) => ({ ...el, was: other.inside[i] })).filter(el => el.was && (el.was.what !== el.what || !near(el.at, el.was.at)));
         if (part.inside.length !== other.inside.length) fault(`${where} › ${part.name}: ${part.inside.length} pieces while editing, ${other.inside.length} for shoppers`);
-        else if (moved.length) fault(`${where} › ${part.name}: ${[...new Set(moved.map(m => m.what))].join(", ")} sit elsewhere for shoppers`);
+        else if (moved.length) fault(`${where} › ${part.name}: ${moved.slice(0, 3).map(m => `${m.what} at ${m.at.join(",")}, for shoppers ${m.was.at.join(",")}`).join("; ")}`);
       }
       for (const [id, part] of Object.entries(shopper.parts)) if (!editing.parts[id]) fault(`${where} › ${part.name}: shoppers see it, the designer doesn't`);
       await page.getByRole("button", { name: "Back to editing" }).click();
       await page.getByRole("button", { name: "See it as a shopper" }).waitFor({ timeout: 8000 });
+      await page.setViewportSize(view);
       await page.waitForTimeout(300);
     }
 
@@ -88,12 +103,13 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         if (!key) continue;
         const word = `Zq${++mark}x`, name = `${where} › ${part.name} › ${key}`;
         try {
+          await page.keyboard.press("Escape");
           await field.scrollIntoViewIfNeeded({ timeout: 3000 });
           await field.click({ timeout: 4000 });
           await f.locator("[contenteditable]:focus").waitFor({ timeout: 3000 });
         } catch (error) {
           const over = await field.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(hit) || hit?.contains(el) ? "" : `, ${hit?.tagName.toLowerCase()}.${String(hit?.className?.baseVal ?? hit?.className).split(" ")[0]} lies over it`; }).catch(() => "");
-          fault(`${name}: a click doesn't start typing${over} (${String(error.message).split("\n")[0].slice(0, 60)})`);
+          fault(`${name}: a click doesn't start typing${over} (${why(error)})`);
           await page.keyboard.press("Escape");
           continue;
         }
@@ -126,7 +142,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         await part.scrollIntoViewIfNeeded();
         await part.click({ position: { x: 5, y: 6 } });
         const bar = f.locator("[role=toolbar]");
-        try { await act(bar, part); } catch (error) { fault(`${where} › ${name}: can't ${what} (${String(error.message).split("\n")[0].slice(0, 80)})`); return; }
+        try { await act(bar, part); } catch (error) { fault(`${where} › ${name}: can't ${what} (${why(error)}; the bar has ${await bar.evaluateAll(all => all.map(b => b.innerText || [...b.querySelectorAll("button")].map(x => x.getAttribute("aria-label")).join("/")).join(" + ")).catch(() => "?")})`); return; }
         if (!await until(page, order, changed)) { fault(`${where} › ${name}: ${what} changed nothing`); return; }
         await undo();
         if (!await until(page, order, now => now === first)) fault(`${where} › ${name}: Undo after ${what} didn't put the page back`);
@@ -137,8 +153,8 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
     }
 
     // It saves by itself, and is all there after coming back.
-    await page.waitForTimeout(250);
-    await page.locator("[data-studio-status]:not([data-studio-status=\"unsaved\"])").waitFor({ timeout: 10000 }).catch(() => fault(`${where}: it never said it was saved`));
+    const last = typed.filter(t => t.at === at).pop();
+    if (!await until(page, async () => (await saves(page)).pop(), d => d && (!last || JSON.stringify(d).includes(last.word)), 60)) fault(`${where}: the last change was never saved`);
     kept = (await saves(page)).pop() || kept;
     if (!kept) { fault(`${where}: nothing was saved`); continue; }
     const text = JSON.stringify(kept);
