@@ -34,14 +34,14 @@ const sameSize = async (page, want) => {
     await page.waitForTimeout(400);
   }
 };
-/** Where every part, photo and piece of words sits, from the top of the page. */
+/** Where every part, photo and piece of words sits, from the top of the page. A page's own title (h1) may stand alone, over a photo; a heading (h2) with nothing under it is a fault. */
 const places = page => frameOf(page).evaluate(() => {
   const out = {};
   for (const part of document.querySelectorAll("[data-fm-section]")) {
     const heading = part.querySelector("h1,h2,h3,p"), name = `part ${Object.keys(out).length + 1} (${(heading?.textContent || "no words").trim().slice(0, 24)})`, box = el => { const b = el.getBoundingClientRect(); return [b.left, b.top - part.getBoundingClientRect().top, b.width, b.height].map(Math.round); };
     const b = part.getBoundingClientRect();
     out[`${part.dataset.fmSection}`] = { name, size: [Math.round(b.width), Math.round(b.height)],
-      bare: b.height > 8 && !!part.querySelector("h1,h2") && !part.querySelector("img,video,iframe,input,svg,a,button") && part.innerText.trim() === part.querySelector("h1,h2").innerText.trim(),
+      bare: b.height > 8 && !part.querySelector("h1") && !!part.querySelector("h2") && !part.querySelector("img,video,iframe,input,svg,a,button") && part.innerText.trim() === part.querySelector("h2").innerText.trim(),
       inside: [...part.querySelectorAll("img,[data-theme-field],video")].filter(el => el.getClientRects().length && !el.closest("[data-photo-slot],.animate-marquee")).map(el => ({ what: el.dataset.themeField || el.tagName.toLowerCase(), at: box(el) })) };
   }
   return { parts: out, screen: [innerWidth, innerHeight], sideways: document.documentElement.scrollWidth > innerWidth + 1, words: document.body.innerText };
@@ -57,7 +57,9 @@ const clickPart = async (page, id) => {
     el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * .7 ? "start" : "center", behavior: "instant" });
     await new Promise(r => setTimeout(r, 120));
     const b = el.getBoundingClientRect(), from = Math.max(b.top, 0), to = Math.min(b.bottom, innerHeight);
-    for (const x of [5, 12, 24]) for (let y = from + 4; y < to - 2; y += 8) { const hit = document.elementFromPoint(b.left + x, y); if (hit && el.contains(hit) && !hit.closest("[data-theme-field],[data-studio-overlay]")) return { x, y: y - b.top }; }
+    // Bare ground first; a part that is one big photo has none, so the photo is clicked.
+    for (const taken of ["[data-theme-field],[data-studio-overlay]", "[data-studio-overlay]"])
+      for (const x of [5, 12, 24, b.width / 2]) for (let y = from + 4; y < to - 2; y += 8) { const hit = document.elementFromPoint(b.left + x, y); if (hit && el.contains(hit) && !hit.closest(taken)) return { x, y: y - b.top }; }
     return null;
   }, id);
   if (!at) return false;
