@@ -54,8 +54,14 @@ const saves = page => page.evaluate(() => window.__studioFixture.calls.filter(c 
 const clickPart = async (page, id) => {
   const f = frameOf(page), at = await f.evaluate(async key => {
     const el = document.querySelector(`[data-fm-section="${key}"]`);
-    el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * .7 ? "start" : "center", behavior: "instant" });
-    await new Promise(r => setTimeout(r, 120));
+    // The part picked just before may still be scrolling into view, so this waits until the page rests on this one.
+    for (let i = 0, was = NaN; i < 12; i++) {
+      const now = el.getBoundingClientRect();
+      if (now.top === was && now.top < innerHeight * .7 && now.bottom > innerHeight * .2) break;
+      el.scrollIntoView({ block: now.height > innerHeight * .7 ? "start" : "center", behavior: "instant" });
+      was = el.getBoundingClientRect().top;
+      await new Promise(r => setTimeout(r, 200));
+    }
     const b = el.getBoundingClientRect(), from = Math.max(b.top, 0), to = Math.min(b.bottom, innerHeight);
     // Bare ground first; a part that is one big photo has none, so the photo is clicked.
     for (const taken of ["[data-theme-field],[data-studio-overlay]", "[data-studio-overlay]"])
