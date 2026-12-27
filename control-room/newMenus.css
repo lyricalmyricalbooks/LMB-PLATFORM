@@ -1,6 +1,9 @@
 /* The control room's menus while "New lists and calendars" is on (ui/newMenus.js): the website admin's shared menu, by size,
    corners, edge and hover. Every colour is colophon.css's. */
 .rp.cl[data-new-menus] .cr-menu-list { min-width: 220px; border: 1px solid var(--rp-border); }
+/* The account menu grows left from the side menu's own edge, so it keeps the width that fits there. */
+.rp.cl[data-new-menus] .cr-who-menu .cr-menu-list { box-sizing: border-box; width: 204px; min-width: 0; }
+.rp.cl[data-new-menus] .cr-who-menu .cr-menu-item { padding: 0 10px; }
 .rp.cl[data-new-menus] .cr-menu-item { display: flex; align-items: center; min-height: 40px; line-height: 1.3; white-space: nowrap; }
 .rp.cl[data-new-menus] .cr-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--rp-primary-tint); }
 .rp.cl[data-new-menus] .cr-who-email { margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--rp-surface-2); color: var(--rp-text); font: 500 14px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
