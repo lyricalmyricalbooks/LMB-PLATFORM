@@ -8,6 +8,7 @@ export function optionsOf(select: HTMLSelectElement): PickerRow[];
 export function matching(rows: PickerRow[], query: string): PickerRow[];
 export function readDay(words: string, how?: { back?: boolean; today?: string }): string | null;
 export function quickDays(how: { min?: string; max?: string; today: string }): [string, number][];
+export function readTime(words: string, half?: boolean): string | null;
 export function timesFor(how?: { step?: number; min?: string; max?: string; value?: string }): string[];
 export function whereTo(box: { left: number; right: number; top: number; bottom: number }, size: { width: number; height: number }, room: { width: number; height: number }, whole?: boolean): { left: number; top: number; height: number };
 export function hexToHsv(hex: string): { h: number; s: number; v: number } | null;

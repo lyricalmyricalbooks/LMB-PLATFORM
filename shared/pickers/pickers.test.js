@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hexToHsv, hsvToHex, matching, optionsOf, plusDays, quickDays, readDay, timesFor, whereTo } from "./pickers.js";
+import { hexToHsv, hsvToHex, matching, optionsOf, plusDays, quickDays, readDay, readTime, timesFor, whereTo } from "./pickers.js";
 import { stale } from "./sync.mjs";
 
 test("both copies match (node shared/pickers/sync.mjs)", () => assert.deepEqual(stale(), []));
@@ -43,7 +43,13 @@ test("quick days and times keep to what the box takes", () => {
   assert.deepEqual(quickDays({ today, max: today }).map(([w]) => w), ["Today", "Yesterday", "A week ago", "A month ago"]);
   assert.deepEqual(quickDays({ today, min: "2026-12-28" }).map(([w]) => w), ["Tomorrow", "In a week", "In a month"]);
   assert.equal(timesFor().length, 96);
+  assert.deepEqual(timesFor({ step: 300, min: "09:00", max: "09:20" }), ["09:00", "09:05", "09:10", "09:15", "09:20"], "opening hours go by five minutes");
   assert.deepEqual(timesFor({ step: 3600, min: "09:00", max: "11:00", value: "09:07" }), ["09:00", "09:07", "10:00", "11:00"]);
+});
+
+test("a typed time", () => {
+  for (const [typed, half, time] of [["9:05", true, "09:05"], ["9am", true, "09:00"], ["12 am", true, "00:00"], ["2:30 pm", true, "14:30"], ["2:30", true, "14:30"], ["2:30", false, "02:30"], ["02:30", true, "02:30"], ["14h30", false, "14:30"], ["905", true, "09:05"], ["17", false, "17:00"]]) assert.equal(readTime(typed, half), time, typed);
+  for (const not of ["25:00", "9:75", "13pm", "noon", ""]) assert.equal(readTime(not), null, not);
 });
 
 test("colours come back the same", () => {

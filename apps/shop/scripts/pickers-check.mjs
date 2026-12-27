@@ -116,7 +116,7 @@ const adminPage = async (kit) => {
     box.innerHTML = `<label>Who sees it <select class="rp-select" id="t-list"><option>Everyone</option><option data-hint="42 people">People who bought</option><optgroup label="Groups"><option>Regulars</option></optgroup></select></label>
       <label>Country <select class="rp-select" id="t-long">${["Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "Denmark", "France", "Germany", "Italy", "Netherlands", "United Kingdom", "United States"].map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label>Starts <input class="rp-input" id="t-date" type="date" value="2027-01-14"></label><label>Opens <input class="rp-input" id="t-when" type="datetime-local" value="2027-01-14T10:00"></label>
-      <label>From <input class="rp-input" id="t-time" type="time" value="10:00"></label><label>Colour <input id="t-colour" type="color" value="#336699"></label>
+      <label>From <input class="rp-input" id="t-time" type="time" step="300" value="10:00"></label><label>Colour <input id="t-colour" type="color" value="#336699"></label>
       <label>Seller <input class="rp-input" id="t-hints" list="t-names"></label><datalist id="t-names"><option value="Paper Lantern"><option value="Kiln House"></datalist>`;
     at.after(box);
   });
@@ -132,9 +132,15 @@ const adminPage = async (kit) => {
   check((await value("#t-long")) === "Netherlands", "a long list finds by typing", await value("#t-long"));
   await press(page.locator("#t-date")); await page.waitForTimeout(300); await press(page.locator('[data-picker] [data-day="2027-01-21"]'));
   check((await value("#t-date")) === "2027-01-21", "a date picks", await value("#t-date"));
+  await press(page.locator("#t-time")); await page.waitForTimeout(300); await press(page.locator('[data-picker] [data-time="10:05"]'));
+  check((await value("#t-time")) === "10:05", "a time goes by five minutes", await value("#t-time"));
+  await press(page.locator("#t-time")); await page.waitForTimeout(300); await press(page.locator("[data-picker] [data-type]")); await page.keyboard.type("9:40 am"); await shot("time typed"); await page.keyboard.press("Enter");
+  check((await value("#t-time")) === "09:40", "a time can be typed", await value("#t-time"));
+  await page.locator("#t-hints").evaluate((el) => el.addEventListener("blur", () => { el.dataset.left = "1"; }));
   await press(page.locator("#t-hints")); await page.keyboard.type("ki"); await page.waitForTimeout(300); await shot("suggestions");
   await press(page.locator("[data-picker] .row", { hasText: "Kiln House" }));
   check((await value("#t-hints")) === "Kiln House", "a suggestion fills the box", await value("#t-hints"));
+  check(!(await page.locator("#t-hints").evaluate((el) => el.dataset.left)), "and the box is never left on the way");
   // The menus at the top.
   const menu = async (what, button, name) => {
     if (!(await button.count()) || !(await button.first().isVisible())) return check(false, `${what} is there to press`);
