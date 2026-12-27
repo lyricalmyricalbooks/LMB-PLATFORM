@@ -268,7 +268,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
 
   // ── One feature, from the side ──
   const then = (list) => el("ul", { className: "fx-then" }, ...list.filter(Boolean).map(([name, words]) => el("li", {}, icon(name, 20), el("span", { textContent: words }))));
-  const leaves = (feature) => (feature.keeps ? "It leaves the shop’s website. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website.");
+  const leaves = (feature) => feature.gone ?? (feature.keeps ? "It leaves the shop’s website. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website.");
   let extras = { id: null, node: null }, allShown = false, sought = "";
   function openPanel(id) {
     const fresh = open !== id;
@@ -324,7 +324,7 @@ export function createFeaturesPage({ el, api, host, room, websiteOf, extra = asy
       el("div", { className: "fx-askhead" }, markOf(feature), el("h2", { id: "fx-ask-title", textContent: `Turn off ${feature.name}${who ? ` for ${who.name}` : ""}?` })),
       el("div", { className: "fx-whouses" }, users.length ? el("div", { className: "fx-faces" }, ...users.slice(0, 4).map(faceOf)) : null,
         el("p", {}, ...(users.length ? [el("b", { textContent: users.length < 4 ? `${namesOf(users.map((s) => s.name))} ${users.length === 1 ? "uses" : "use"} it` : `${users.length} shops use it` }), held ? el("br") : null, held ? `${held}.` : null] : [unsure]))),
-      then([["list", feature.keeps ? "It leaves the shop’s website straight away. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website straight away."], ["shield", feature.kept], ["refresh", "Nothing is deleted. Turn it back on any time."]]),
+      then([["list", feature.gone ?? (feature.keeps ? "It leaves the shop’s website straight away. The owner keeps its page while there’s something to look after." : "It leaves the shop’s menu and website straight away.")], ["shield", feature.kept], ["refresh", "Nothing is deleted. Turn it back on any time."]]),
       el("div", { className: "fx-askfoot" }, no, go));
     question.showModal();
     no.focus();

@@ -6,6 +6,7 @@ import { HoursEditor } from "./HoursEditor";
 import { hoursSentence, type DayWindows } from "./openerHours";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
 import { StageError } from "./StageParts";
+import { useStartWay } from "./startWay";
 import { WizardActions } from "./WizardActions";
 
 const TITLE = "When can people book?";
@@ -36,6 +37,7 @@ export function HoursStage({ address, onDone, onCalendar }: {
   onCalendar: () => void;
 }) {
   const image = useLookImage();
+  const way = useStartWay();
   const [facts, setFacts] = useState<{ settings: BookingSettings; services: BookingService[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [hours, setHours] = useState<DayWindows[] | null>(null);
@@ -108,7 +110,7 @@ export function HoursStage({ address, onDone, onCalendar }: {
         {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
-      <WizardActions primary={{ label: busy ? "Saving…" : "Save", busy, onClick: () => void save() }} />
+      <WizardActions primary={{ label: busy ? "Saving…" : way.on ? "Save my hours" : "Save", busy, onClick: () => void save() }} />
     </StageFrame>
   );
 }
