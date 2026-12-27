@@ -66,7 +66,7 @@ describe("tax-season file", () => {
   it("a book with no saved rate is flagged as unconverted", () => {
     const f = taxSeasonExport({ ...input, fxRateCache: { CAD_CAD: 1 } }, "2026", { pressName: "Pine Press", today: "2026-11-11" });
     expect(f.unconverted).toEqual([{ title: "Night Ferry", cur: "EUR" }]);
-    expect(f.text).toContain('"Night Ferry","EUR",1.00');
+    expect(f.text).toContain('"Night Ferry","EUR",Missing');
   });
 
   it("the author's share year by year adds up to the lifetime figure", () => {

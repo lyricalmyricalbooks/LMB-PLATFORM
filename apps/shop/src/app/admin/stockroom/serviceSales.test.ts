@@ -217,3 +217,14 @@ describe("service sales", () => {
     });
   });
 });
+
+it("uses the same sales for year comparisons and charts, leaving gifts in the ledger", () => {
+  const visit = { id: "v", date: "2026-01-01", serviceName: "Visit", keptMinor: 1200, currency: "CAD", tipMinor: 0, taxMinor: 0, taxLines: [] };
+  const model = taxCenterModel({ books: {}, states: {}, taxCenter: {}, fxRateCache: {}, serviceSales: [
+    visit, { ...visit, id: "last", date: "2025-11-01", keptMinor: 800 }, { ...visit, id: "g", kind: "gift" },
+  ] }, "2026");
+  expect(model.summary.deltas?.sales).toMatchObject({ pct: 50 });
+  expect(model.summary.deltas?.net).toMatchObject({ pct: 50 });
+  expect(model.buckets[0].income).toBe(12);
+  expect(model.rows).toHaveLength(2);
+});

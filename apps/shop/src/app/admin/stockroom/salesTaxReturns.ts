@@ -1,3 +1,5 @@
+import { normalizeCurrencyCode } from "@stockroom/money.js";
+import { toCents } from "@stockroom/cents.js";
 // Sales tax returns (Sales tax + Tax centre plan, steps 4 to 9, 5 December 2026). Pure. From the shop's Sales tax answers
 // (settings.taxes.setup) and a period's figures (taxPeriods.ts `taxPeriodModel`), each tax office gets its own return:
 // the Canada Revenue Agency's GST/HST return (Regular or Quick Method, with the CRA's line numbers), a provincial one
@@ -105,9 +107,23 @@ const paidOf = (s: SavedReturn) => sum((s.payments || []).map((p) => Math.round(
  * only big purchases kept for years (`capital`), the only costs whose tax comes back under the Quick Method.
  */
 export function taxPaidOnCosts(taxCenter: Row | null | undefined, start: string, end: string, bigOnly = false): number {
-  const rows: Row[] = Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : [];
-  return sum(rows.filter((e) => e && !e.deleted && !e.voided && e.date >= start && e.date <= end && Number(e.taxPaid) > 0 && (!bigOnly || e.capital === true))
-    .map((e) => Math.round(Number(e.taxPaid) * (Number(e.fxRate) > 0 ? Number(e.fxRate) : 1) * 100)));
+  return sum(costTaxRows(taxCenter, start, end).filter(({ cost }) => !bigOnly || cost.capital === true).map(row => row.taxCents));
+}
+
+/** One valuation for the tax return and its supporting receipt list. */
+export function costTaxRows(tc: Row | null | undefined, start: string, end: string) {
+  const rows: Row[] = Array.isArray(tc?.businessExpenses) ? tc!.businessExpenses : [];
+  const home = normalizeCurrencyCode(tc?.settings?.baseCurrency, "CAD");
+  return rows.flatMap(cost => {
+    if (!cost || cost.deleted || cost.voided || cost.pendingAuth || cost.noTax || !cost.date ||
+      cost.date < start || cost.date > end || !(Number(cost.taxPaid) > 0)) return [];
+    const original = Number(cost.origAmount ?? cost.amount);
+    const currency = normalizeCurrencyCode(cost.origCurrency || cost.currency, home);
+    const rate = currency === home ? 1 : Number(cost.fxRate) > 0 ? Number(cost.fxRate)
+      : original > 0 ? Number(cost.baseAmount) / original : 0;
+    if (!(rate > 0) || !Number.isFinite(rate) || (currency !== home && cost.fxMissing)) return [];
+    return [{ cost, cents: toCents(cost.baseAmount ?? original * rate), taxCents: toCents(Number(cost.taxPaid) * rate) }];
+  });
 }
 
 /** Kinds of cost that never carry GST/HST (card fees, most rights payments abroad), so a missing tax there is fine. */
