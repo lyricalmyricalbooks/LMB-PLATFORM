@@ -123,6 +123,15 @@ jobs:
       - run: node walkthrough/browser-check.js
         env:
           SETUP_ADMIN_REQUIRED: "1"
+          WALKTHROUGH_SHOTS: ${{ runner.temp }}/walkthrough
+      # The new sign-up (join/start.js), screen by screen, to look at.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sign-up-pictures
+          path: ${{ runner.temp }}/walkthrough/new-start-*
+          if-no-files-found: ignore
+          retention-days: 5
       # Plan 13.12: the same pages at 390px as a touch screen: no sideways scroll, nothing you press under 44px tall.
       - run: node walkthrough/phone-check.js
 
@@ -242,7 +251,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [phone, budget 1/2, budget 2/2]
+        suite: [phone, start, budget 1/2, budget 2/2]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -272,7 +281,7 @@ jobs:
         run: pnpm run test:admin-phone
       # Calmer admin plan (4 December 2026): every admin page at laptop and phone width stays inside the page budget
       # (scripts/page-budget-check.mjs); pages listed in scripts/page-budget-baseline.json may only get calmer.
-      - if: matrix.suite != 'phone'
+      - if: startsWith(matrix.suite, 'budget')
         run: BUDGET_SHARD="${SUITE#budget }" pnpm run test:page-budget
         env:
           SUITE: ${{ matrix.suite }}
@@ -294,6 +303,32 @@ jobs:
         with:
           name: online-store-pictures
           path: ${{ runner.temp }}/online-store
+          if-no-files-found: ignore
+          retention-days: 5
+      # The new way to start a shop (control-room/features.js newstart), used from the first Home to the first week on a
+      # computer and a phone, with a picture of every step (scripts/start-check.mjs). Made-up data, no AI.
+      - if: matrix.suite == 'start'
+        run: pnpm run test:start
+        env:
+          START_SHOTS: ${{ runner.temp }}/start
+      - if: always() && matrix.suite == 'start'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: start-pictures
+          path: ${{ runner.temp }}/start
+          if-no-files-found: ignore
+          retention-days: 5
+      # Settings › Shipping's redesigned pages: a profile made, changed and deleted on a computer and a phone, day and
+      # night (scripts/shipping-check.mjs), with pictures. Made-up data, no AI.
+      - if: matrix.suite == 'phone'
+        run: pnpm run test:shipping
+        env:
+          SHIPPING_SHOTS: ${{ runner.temp }}/shipping
+      - if: always() && matrix.suite == 'phone'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shipping-pictures
+          path: ${{ runner.temp }}/shipping
           if-no-files-found: ignore
           retention-days: 5
 

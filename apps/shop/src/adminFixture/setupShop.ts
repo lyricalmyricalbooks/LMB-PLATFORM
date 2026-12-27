@@ -1,6 +1,8 @@
 // A shop being set up, kept in memory (`?page=overview&setup=new|some|ready`, `&ask=1` before What do you sell is answered): Home's cards, every page they open, Make it
 // yours and Open your shop all work, and what is saved shows on the cards. `&kind=products|services|both`,
-// `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet.
+// `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet. The new way to start (`&on=newstart,…`):
+// `&pay=half|check` is a Stripe setup left halfway or being checked, `&moved=42` a shop that moved in with that many
+// products, `&brought=10` one that picked ten while signing up, `&open=1` with `&setup=ready` one that opened yesterday (scripts/start-check.mjs).
 import { shopProfile } from "../lib/shopProfile";
 import { adminApi } from "../app/admin/api";
 import { bookingsData } from "../app/admin/bookingsApi";
@@ -35,7 +37,8 @@ let profiles: any[] = [];
 let draft: any = structuredClone(settings.design), rev = 1, saved: any[] = [];
 let services: any[] = step === "ready" && kind !== "products" ? [{ id: "s1", name: "Cut and finish", minutes: 45, priceMinor: 6500, payment: "atShop", active: true, location: "", photo: "" }] : [];
 let calendar = { ...(await bookingsData.readSetup()).settings, live: step === "ready", hours: [[], ...Array.from({ length: 5 }, () => [{ start: "10:00", end: "17:00" }]), []] } as any;
-let paid = step === "ready";
+const pay = params.get("pay");
+let paid = step === "ready" && !pay;
 
 setThemeBackend({
   open: async () => ({ draft: structuredClone(draft), rev, savedThemes: saved }),
@@ -48,6 +51,7 @@ setThemeBackend({
 } as any);
 
 const api = adminApi as any;
+(await import("../app/admin/auditLog")).auditLog.record = async () => {};
 const copy = <T,>(x: T): T => structuredClone(x);
 /** What a move from an old shop brings besides products, kept so it can be looked at and taken back. */
 const moved: Record<string, any[]> = { pages: [], posts: [], discounts: [], redirects: [], notes: [], joiners: [] };
@@ -62,10 +66,12 @@ const kept = (list: string, get: string, make: string, drop: string) => ({
 Object.assign(api, {
   getFirstWeek: async () => copy(week),
   updateFirstWeek: async ({ done, ...rest }: any) => { Object.assign(week, rest); if (done) week.done = { ...week.done, ...done }; },
-  getSetupHandover: async () => null,
+  getSetupHandover: async () => (params.get("brought") ? { file: { name: "old shop.csv", rows: Number(params.get("brought")), parts: 1, at } } : null),
+  getSetupHandoverFile: async () => ["Title,Price,Stock", ...Array.from({ length: Number(params.get("brought")) || 0 }, (_, i) => `Oak piece ${i + 1},${40 + i * 5},${1 + (i % 4)}`)].join("\n"),
   getSettings: async () => copy(settings), getPublicSettings: async () => copy(settings),
   updateSettings: async (change: any) => { Object.assign(settings, copy(change)); },
   setUnderConstruction: async (on: boolean) => { settings.design.showUnderConstruction = on; },
+  getNotificationSettings: async () => ({ brand: {} }), setEmailTheme: async () => {},
   setReturnDays: async () => {}, getRecentEmailLog: async () => [],
   getBooks: async () => copy(books), getAllBooks: async () => copy(books),
   getBook: async (id: string) => copy(books.find((b) => b.id === id) ?? null),
@@ -77,6 +83,7 @@ Object.assign(api, {
   },
   updateBook: async (id: string, patch: any) => { books = books.map((b) => (b.id === id ? { ...b, ...copy(patch) } : b)); },
   deleteBook: async (id: string) => { books = books.filter((b) => b.id !== id); },
+  uploadFile: (file: File) => new Promise<string>((done, no) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = no; r.readAsDataURL(file); }),
   clearExampleProducts: async () => 0, recordAuditLog: async () => {},
   ...kept("pages", "getPages", "createPage", "deletePage"), ...kept("posts", "getPosts", "createPost", "deletePost"), ...kept("discounts", "getDiscounts", "saveDiscount", "deleteDiscount"),
   getRedirects: async () => copy(moved.redirects), saveRedirects: async (list: any[]) => { moved.redirects = copy(list); },
@@ -91,7 +98,9 @@ Object.assign(api, {
   getOrders: async () => [], getAllOrders: async () => [], getRecentOrders: async () => [],
   platformPayments: async (what: string) => {
     if (what !== "status") paid = true;
-    return { provider: (shopProfile as any).payments.provider, connected: paid, detailsSubmitted: paid, chargesEnabled: paid, payoutsEnabled: paid, platformFee: { percent: 0, refundedWithRefunds: false }, needs: [], deadline: null };
+    const given = paid || pay === "check";
+    return { provider: (shopProfile as any).payments.provider, connected: given || pay === "half", detailsSubmitted: given, chargesEnabled: paid, payoutsEnabled: paid, platformFee: { percent: 0, refundedWithRefunds: false },
+      needs: pay === "half" && !paid ? [{ key: "bank", words: "your bank details", pastDue: false }] : [], deadline: null };
   },
 });
 bookingsData.readSetup = async () => ({ services: copy(services), settings: copy(calendar), saved: true });
@@ -106,7 +115,8 @@ bookingsData.admin = (async (op: string, body: any) => {
     return { added: copy(added), skipped: [] };
   }
   if (op === "times") return { times: ["10:00", "11:30", "14:00"] };
-  return { ok: true, id: services[services.length - 1]?.id };
+  const last = services[services.length - 1];
+  return { ok: true, id: last?.id, service: copy(last) };
 }) as any;
 
 if (past) {
@@ -120,5 +130,21 @@ if (step === "ready") {
   const { starterProfile, shippingStarterFor } = await import("../app/admin/shippingStage");
   profiles = [starterProfile(shippingStarterFor("Canada"), () => crypto.randomUUID(), "other", { freeOver: 75 })];
   settings.location = { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" };
+}
+if ((params.get("on") || "").split(",").includes("newstart")) {
+  // Without a plan document the last look asks for no agreement; the fixture has no shop database to wait for.
+  const { platformPlanSource } = await import("../app/admin/platformPlanApi");
+  if (!params.get("plan")) platformPlanSource.watch = (next) => { next(null); return () => {}; };
+  if (past) week.done = { ...week.done, startSet: at, ...(pay ? { payStarted: at } : {}) };
+  if (kind === "products") week.productGroups = ["home"];
+  if (params.get("open") && step === "ready") week.finalCheck = { at: new Date(Date.now() - 86_400_000).toISOString(), opened: true };
+  // A shop this new has nothing waiting in its stockroom or its calendar.
+  const { stockroomApi } = await import("../app/admin/stockroom/stockroomData"), full = stockroomApi.load;
+  stockroomApi.load = async (...a: any[]) => { const all: any = await (full as any)(...a); return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Array.isArray(v) ? [] : v])) as any; };
+  const count = Number(params.get("moved")) || 0;
+  if (count) {
+    books = Array.from({ length: count }, (_, i) => ({ ...samples[i % samples.length], id: `own-${i + 1}`, status: "published", isExample: false }));
+    week.bring = { at, from: "online" }; week.sellingToday = "online";
+  }
 }
 (window as any).__setupShop = { week, settings, moved, books: () => copy(books), services: () => copy(services) };

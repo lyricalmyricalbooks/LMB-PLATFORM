@@ -9,7 +9,7 @@ import { MADE_WITH_IN_MIND, STARTER_BLURB, madeFor } from "./websiteChoice";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-const store = vi.hoisted(() => ({ draft: null as any, savedThemes: [] as any[], published: [] as any[], publishFails: false, sampleFails: false, open: false, readFails: false }));
+const store = vi.hoisted(() => ({ draft: null as any, savedThemes: [] as any[], published: [] as any[], publishFails: false, sampleFails: false, open: false, readFails: false, rev: 1 }));
 vi.mock("./api", () => ({
   adminApi: {
     getDefaultSettings: () => ({ design: { themeBase: { id: "atlas", name: "Atlas" }, tokens: { bg: "#ffffff" } } }),
@@ -20,11 +20,11 @@ vi.mock("./studio/fetchDesigner", () => ({ fetchDesignerSoon: () => {} }));
 vi.mock("./themeStore", () => ({
   ThemeConflictError: class extends Error {},
   openWorkspaceSoon: () => {},
-  openWorkspace: async () => { if (store.readFails) throw new Error("offline"); return { rev: 1, draft: store.draft, savedThemes: store.savedThemes }; },
-  publishDesign: async (_ws: any, design: any, _rev: number, whileClosed?: boolean) => { if (store.publishFails || (whileClosed && store.open)) throw new Error("offline"); store.published.push(design); store.draft = design; return 2; },
+  openWorkspace: async () => { if (store.readFails) throw new Error("offline"); return { rev: store.rev, draft: store.draft, savedThemes: store.savedThemes }; },
+  publishDesign: async (_ws: any, design: any, _rev: number, whileClosed?: boolean) => { if (store.publishFails || (whileClosed && store.open)) throw new Error("offline"); store.published.push(design); store.draft = design; return ++store.rev; },
 }));
 vi.mock("./chooseLook", () => {
-  const wear = async (theme: any) => { store.draft = { ...store.draft, themeBase: { id: theme.id, name: theme.name, style: theme.styleId } }; };
+  const wear = async (theme: any) => { store.rev += 1; store.draft = { ...store.draft, themeBase: { id: theme.id, name: theme.name, style: theme.styleId } }; };
   return { applyChosenLook: wear, applyColours: wear };
 });
 vi.mock("./WebsitePage", () => ({ WebsitePage: () => h("div", { "data-testid": "website-page" }), sampleShopState: (id: string, style: string) => { if (store.sampleFails) throw new Error("offline"); return { id, style }; } }));
@@ -39,7 +39,7 @@ const shut = () => ({ ...gallery(), showUnderConstruction: true });
 let root: Root | null = null;
 let phone = false;
 beforeEach(() => {
-  store.draft = gallery(); store.savedThemes = []; store.published = []; store.publishFails = false; store.sampleFails = false; store.open = false; store.readFails = false; phone = false;
+  store.draft = gallery(); store.savedThemes = []; store.published = []; store.publishFails = false; store.sampleFails = false; store.open = false; store.readFails = false; store.rev = 1; phone = false;
   vi.spyOn(featuresData, "watch").mockImplementation((tell) => { tell({ on: ["trywebsites"] }); return () => {}; });
   (window as any).matchMedia = (q: string) => ({ matches: phone && q.includes("max-width"), addEventListener() {}, removeEventListener() {} });
 });
@@ -209,6 +209,18 @@ describe("trying a website in the list", () => {
     await click(part("your-website")!.querySelector("[role=radio][aria-checked=false]")!);
     expect(store.published).toEqual([]);
     expect(part("your-draft")).not.toBeNull();
+  });
+
+  it("edits saved in another window meanwhile are never published with the pick", async () => {
+    store.draft = shut();
+    await mount(shut());
+    store.draft = { ...shut(), tokens: { bg: "#faf8f5" } };
+    store.rev += 1;
+    await click(larder());
+    await click(button("Use this website"));
+    expect(store.published).toEqual([]);
+    expect(part("your-draft")!.textContent).toContain("Larder");
+    expect(store.draft.tokens.bg).toBe("#faf8f5");
   });
 
   it("on a phone it opens over the page, Back closes it, and Compare flips between two", async () => {
