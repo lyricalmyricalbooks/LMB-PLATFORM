@@ -51,6 +51,16 @@ export const FEATURE_SWITCHES = {
   pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
   // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
   trywebsites: { asked: true },
+  // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
+  newmenus: { asked: true },
+  // The new way to start a shop (admin/overview/startWay.ts reads these by name, `startParts` below).
+  newstart: { asked: true },
+  startsite: { asked: true },
+  drawings: { asked: true },
+  firstweek: { asked: true },
+  cardsmail: { asked: true },
+  // Settings › Shipping by place and by product group (admin/shipping/ShipDesk.tsx; featuresApi.ts `useNewShipping`).
+  newshipping: { asked: true },
   // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
   starterproducts: { look: { fitFewProducts: false } },
   wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
@@ -90,6 +100,15 @@ export const FEATURE_SWITCHES = {
   // The platform's own setting (Colophon's refer-a-shop), sent along with the rest while it is off.
   refer: { pages: ["settings/refer"] },
 } as const satisfies Record<string, Entry>;
+
+/** The new way to start a shop and its parts, all `asked`: a shop that hasn't been told, or can't read it, starts as it always has. */
+export const START_PARTS = ["newstart", "startsite", "drawings", "firstweek", "cardsmail"] as const;
+export type StartPartId = (typeof START_PARTS)[number];
+/** The parts this shop has, from platform/features. Nothing without the main one. */
+export function startParts(platform: any): StartPartId[] {
+  const on = Array.isArray(platform?.on) ? START_PARTS.filter((id) => platform.on.includes(id)) : [];
+  return on.includes("newstart") ? on : [];
+}
 
 export type FeatureId = keyof typeof FEATURE_SWITCHES;
 const entryOf = (id: string): Entry | null => (Object.prototype.hasOwnProperty.call(FEATURE_SWITCHES, id) ? (FEATURE_SWITCHES as Record<string, Entry>)[id] : null);

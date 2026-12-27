@@ -92,11 +92,11 @@ export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiec
   onReplayMotion?: () => void;
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
-  /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
   /** The page's own words, under Pages (the part that holds them). */
   onWritePage?: () => void;
   /** A list of settings to open, asked for elsewhere (the right click menu). */
   openAt?: string; onOpenedAt?: () => void;
+  /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
   listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
 }) {
   // The open group under More choices ("content" = none), and whether More choices is open at all.

@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MOUNTS } from "../walkthrough/server.js";
-import { buildSite, drawAhead, DRAWN_AHEAD, firebaseJson, liveConfig, neededFiles, outsideFolder, outsideFolders, referencesIn, SITE_MOUNTS } from "./build.js";
+import { buildSite, drawAhead, DRAWN_AHEAD, firebaseJson, liveConfig, neededFiles, outsideFolder, outsideFolders, pageAddresses, referencesIn, SITE_MOUNTS } from "./build.js";
 
 test("the live site publishes every page the walkthrough has, at the same address", () => {
   for (const [address, folder] of Object.entries(MOUNTS)) {
@@ -112,10 +112,10 @@ test("a build writes the pages, firebase.json and the platform's rules", () => {
 test("the live check fails on Hosting's not-found page and passes on the real pages", async () => {
   const { checkLive } = await import("./check-live.js");
   const pages = [["/", "Colophon"], ["/help/", "Colophon help"]];
-  const fake = (bodies) => async (url) => {
+  const fake = (bodies, kept = "no-cache") => async (url) => {
     const path = new URL(url).pathname;
     const body = bodies[path];
-    return { status: body ? 200 : 404, text: async () => body ?? "Page Not Found", headers: new Map([["content-type", "text/html"]]) };
+    return { status: body ? 200 : 404, text: async () => body ?? "Page Not Found", headers: new Map([["content-type", "text/html"], ["cache-control", kept]]) };
   };
   const good = await checkLive("https://platform.example", { pages, fetch: fake({ "/": "<title>Colophon</title>", "/help/": "<title>Colophon help</title>" }) });
   assert.equal(good.ok, true);
@@ -123,6 +123,8 @@ test("the live check fails on Hosting's not-found page and passes on the real pa
   const bad = await checkLive("https://platform.example", { pages, fetch: fake({ "/": "<title>Colophon</title>" }) });
   assert.equal(bad.ok, false);
   assert.ok(bad.lines.some((l) => l.startsWith("FAIL /help/")));
+  const old = await checkLive("https://platform.example", { pages: pages.slice(0, 1), fetch: fake({ "/": "<title>Colophon</title>" }, "max-age=3600") });
+  assert.equal(old.ok, false, "a page browsers keep for an hour");
 });
 
 test("a mistyped address gets Colophon's own not-found page, and the top bar's button starts a shop unless sign-up is closed", () => {
@@ -154,4 +156,16 @@ test("the trust page's words are in the published page, for readers that don't r
 test("drawing ahead stops the build when the page lost its box", () => {
   assert.throws(() => drawAhead("/trust/index.html", "<main></main>"), /no empty <div id="trust">/);
   assert.equal(drawAhead("/terms/index.html", "<main></main>"), "<main></main>");
+});
+
+test("a page is always checked for a new copy, by its folder or its name, so an old page never runs a new script", () => {
+  const { headers } = firebaseJson({ api: true, app: true, designer: true, demo: true }).hosting;
+  const rule = headers.find((h) => h.regex === pageAddresses(["app", "design", "demo"]));
+  assert.deepEqual(rule?.headers, [{ key: "Cache-Control", value: "no-cache" }]);
+  const page = new RegExp(rule.regex);
+  for (const path of ["/", "/join/", "/control/", "/account/", "/fr/help/", "/pricing", "/account/billing", "/app", "/app/books", "/design/studio", "/demo/starters/starter-larder"]) assert.ok(page.test(path), path);
+  // Pictures and the built files keep their own time, and the server answers for itself.
+  for (const path of ["/join/app.js", "/join/shop.png", "/app/assets/index-a1b2.js", "/demo/assets/index-a1b2.css", "/api/plans", "/go/spring", "/n/abc", "/tips/off"]) assert.ok(!page.test(path), path);
+  // Only the parts that are built are named.
+  assert.ok(!new RegExp(pageAddresses()).test("/demo/products/x"));
 });

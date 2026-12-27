@@ -851,6 +851,8 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fm-pair-photos:has(.fm-photo-slot-more) { position: relative; }
 :root[data-studio-mode="edit"] .fm-photo-slot-more { position: absolute; top: 50%; right: 24px; translate: 0 -50%; flex-direction: row; gap: 10px; width: auto; min-height: 44px; padding: 8px 18px 8px 8px; border-style: solid; border-radius: 999px; background: var(--bg-color); }
 .fm-photo-slot-more span { width: 28px; height: 28px; font-size: 18px; }
+/* On a phone the button is as wide as half the photo: higher up, so a tap on the middle still picks the photo itself. */
+@media (max-width: 767px) { :root[data-studio-mode="edit"] .fm-photo-slot-more { top: 72px; right: 16px; translate: none; } }
 .fm-pair-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: baseline; padding: 18px 16px 0; }
 .fm-pair-small { margin: 0 0 4px; font-size: 15px; color: var(--text-muted, rgba(var(--fg-rgb), .7)); }
 .fm-pair-title { margin: 0; font-family: var(--heading-font); font-weight: var(--rp-heading-weight, 600); font-size: clamp(24px, 2.2vw, 34px); line-height: 1.12; letter-spacing: -.015em; }
