@@ -9,7 +9,8 @@ const until = async (page, read, want, tries = 40) => { for (let i = 0; i < trie
 const frameOf = page => page.frames().find(f => f !== page.mainFrame() && /preview=true/.test(f.url()));
 const ready = async page => {
   await page.locator(".studio-preview-status", { hasText: "Preview connected" }).waitFor({ state: "attached", timeout: 40000 });
-  await page.frameLocator("iframe").first().locator("[data-fm-section]").first().waitFor({ timeout: 20000 });
+  await page.frameLocator("iframe").first().locator("[data-fm-section]:visible").first().waitFor({ timeout: 20000 })
+    .catch(async () => { throw new Error(`the page stayed empty at ${page.url().split("#")[1]}: ${await frameOf(page)?.evaluate(() => `${location.pathname} "${document.body.innerText.slice(0, 160).replace(/\s+/g, " ")}" ${[...document.querySelectorAll("[data-fm-section]")].map(e => Math.round(e.getBoundingClientRect().height)).join(",")}`).catch(() => "no preview")}`); });
   await page.waitForTimeout(800);
 };
 /** Lets every photo further down load, so nothing moves while two readings are compared. */
@@ -48,6 +49,25 @@ const places = page => frameOf(page).evaluate(() => {
 const STRAY = /\bundefined\b|\bNaN\b|\[object Object\]|\{\{/;
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
 const saves = page => page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").map(c => c.args[0].design));
+
+/** Clicks a part itself, near its left edge, where nothing lies over it (a header can stay at the top of the screen). */
+const clickPart = async (page, id) => {
+  const f = frameOf(page), at = await f.evaluate(async key => {
+    const el = document.querySelector(`[data-fm-section="${key}"]`);
+    el.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * .7 ? "start" : "center", behavior: "instant" });
+    await new Promise(r => setTimeout(r, 120));
+    const b = el.getBoundingClientRect(), from = Math.max(b.top, 0), to = Math.min(b.bottom, innerHeight);
+    for (const x of [5, 12, 24]) for (let y = from + 4; y < to - 2; y += 8) { const hit = document.elementFromPoint(b.left + x, y); if (hit && el.contains(hit) && !hit.closest("[data-theme-field],[data-studio-overlay]")) return { x, y: y - b.top }; }
+    return null;
+  }, id);
+  if (!at) return false;
+  await page.frameLocator("iframe").first().locator(`[data-fm-section="${id}"]`).first().click({ position: at, timeout: 5000 });
+  await page.waitForTimeout(150);
+  // A photo or card that fills the part takes the click. The way back in the panel picks the part around it.
+  if (await page.frameLocator("iframe").first().locator("[contenteditable]:focus").count()) await page.keyboard.press("Escape");
+  if (await page.frameLocator("iframe").first().getByRole("toolbar", { name: "Selected block actions" }).count()) await page.locator("[data-studio-settings-back]").first().click({ timeout: 5000 });
+  return true;
+};
 
 /** What sits elsewhere, or has another size, for shoppers than while editing. */
 function differences(where, editing, shopper) {
@@ -141,10 +161,8 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       await page.keyboard.press("Escape");
       if (quick) continue;
       // The part itself opens its settings.
-      await box.scrollIntoViewIfNeeded().catch(() => {});
-      const size = await box.boundingBox();
-      if (!size || size.height < 12) { fault(`${where} › ${part.name}: too small to click`); continue; }
-      await box.click({ position: { x: 5, y: Math.min(6, size.height / 2) }, timeout: 4000 }).catch(() => {});
+      if (part.size[1] < 12) { fault(`${where} › ${part.name}: too small to click`); continue; }
+      if (!await clickPart(page, id).catch(() => false)) { fault(`${where} › ${part.name}: there is nowhere to click it`); continue; }
       const open = page.locator(".studio-inspector, .studio-photo-panel, [data-studio-piece]").first();
       if (!await open.waitFor({ timeout: 4000 }).then(() => true, () => false)) fault(`${where} › ${part.name}: a click doesn't open its settings`);
     }
@@ -155,14 +173,9 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       const ids = Object.keys(editing.parts), pick = ids.length > 1 ? ids[1] : ids[0], name = editing.parts[pick]?.name;
       const first = await order();
       const step = async (what, act, changed) => {
-        const part = f.locator(`[data-fm-section="${pick}"]`).first();
-        await part.scrollIntoViewIfNeeded();
-        await part.click({ position: { x: 5, y: 6 } });
-        // Words that start right at the part's edge take the click: Escape leaves the words, and the part stays picked.
-        await page.waitForTimeout(150);
-        if (await f.locator("[contenteditable]:focus").count()) await page.keyboard.press("Escape");
+        if (!await clickPart(page, pick).catch(() => false)) { fault(`${where} › ${name}: there is nowhere to click it`); return; }
         const bar = f.locator("[role=toolbar]");
-        try { await act(bar, part); } catch (error) { fault(`${where} › ${name}: can't ${what} (${why(error)}; the bar has ${await bar.evaluateAll(all => all.map(b => b.innerText || [...b.querySelectorAll("button")].map(x => x.getAttribute("aria-label")).join("/")).join(" + ")).catch(() => "?")})`); return; }
+        try { await act(bar); } catch (error) { fault(`${where} › ${name}: can't ${what} (${why(error)}; the bar has ${await bar.evaluateAll(all => all.map(b => b.innerText || [...b.querySelectorAll("button")].map(x => x.getAttribute("aria-label")).join("/")).join(" + ")).catch(() => "?")})`); return; }
         if (!await until(page, order, changed)) { fault(`${where} › ${name}: ${what} changed nothing`); return; }
         await undo();
         if (!await until(page, order, now => now === first)) fault(`${where} › ${name}: Undo after ${what} didn't put the page back`);
