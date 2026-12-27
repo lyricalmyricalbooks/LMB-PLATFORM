@@ -197,7 +197,7 @@ jobs:
   # Studio (the shop designer) clicked through in a real browser (apps/shop/scripts/studio-e2e.mjs): the real editor over
   # in-memory data (studio-fixture.html), so nothing is read from or saved to a shop. These checks came with the shop's
   # code but ran nowhere here until 13 November 2026, and five had gone stale. Split across
-  # two machines (STUDIO_SHARD), each running four checks at once (STUDIO_WORKERS; each check opens its own page).
+  # three machines (STUDIO_SHARD; the walk through every starter came on 27 December 2026), each running four checks at once (STUDIO_WORKERS; each check opens its own page).
   shop-studio:
     needs: changes
     if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' studio ')
@@ -206,7 +206,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: apps/shop
@@ -232,7 +232,7 @@ jobs:
           fi
       - run: pnpm run test:studio
         env:
-          STUDIO_SHARD: ${{ matrix.shard }}/2
+          STUDIO_SHARD: ${{ matrix.shard }}/3
 
   # Plan 13.11: the shop admin's busiest pages at phone width in a real browser (apps/shop/scripts/admin-phone-check.mjs):
   # each opens with content, does not scroll sideways and does not crash. Sample orders and books only; nothing real is read.
