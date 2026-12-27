@@ -2,13 +2,15 @@
 // Finish later, a closed tab or a lost connection never loses it. The words are in localStorage and a chosen photo in the
 // browser's own file store. Best effort: with neither (a private window) the page works as it always did.
 import { useEffect, useRef, useState } from "react";
+import { auth } from "../../../lib/firebase";
 import { shopProfile } from "../../../lib/shopProfile";
 import type { Drafts } from "./startCards";
 
 export type DraftPage = "product" | "service";
 export type DraftWords = { name?: string } & Record<string, unknown>;
 
-const key = (page: DraftPage) => `colophon:start:${shopProfile.shopId}:${page}`;
+// Kept for this shop and this person: two people who share a computer don't see each other's.
+const key = (page: DraftPage) => `colophon:start:${shopProfile.shopId}:${auth?.currentUser?.uid || ""}:${page}`;
 
 export function readDraft<T extends DraftWords>(page: DraftPage): T | null {
   try {

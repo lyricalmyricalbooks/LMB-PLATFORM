@@ -62,10 +62,10 @@ export const NEW_START_WORDS = Object.freeze({
   final: { subject: "Open your shop", paragraphs: ["Everything your shop needs is in place. Have a last look, then let people in.", "You can close it again at any time."], action: "Open Home", hash: "overview" },
 });
 const HOW_MANY = ["", "One thing", "Two things", "Three things", "Four things"];
-/** "Two things left before you can open: add a product". */
-export function newStartSubject(step, stage, left) {
+/** "Two things left before you can open: add a product". `left` counts opening as one unless Stripe is still checking (stagesLeft); it is what the rest is for, so it isn't said. */
+export function newStartSubject(step, stage, left, checking = false) {
   if (stage === "final") return "Your shop is ready to open";
-  const things = left - 1; // opening is what the rest is for, so it isn't counted
+  const things = checking ? left : left - 1;
   return `${HOW_MANY[things] ?? `${things} things`} left before you can open: ${step[0].toLowerCase()}${step.slice(1)}`;
 }
 

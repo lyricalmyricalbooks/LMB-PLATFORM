@@ -89,8 +89,9 @@ export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone
 
   const ready = !needs.length, waiting = !ready && pay === "check" && needs.every((t) => t.id === "pay");
   if (ready || waiting) {
-    // Everything a shop needs is in or on its way: only what was left halfway keeps its card.
-    const left = cards.filter((c) => c.draft || (waiting && c.id !== "yours") || c.id === "yours");
+    // Everything a shop needs is in or on its way: what was left halfway keeps its card, and so do the
+    // hours of a shop doing both, whose service can't be booked without them.
+    const left = cards.filter((c) => c.draft || waiting || c.id === "yours" || c.id === "hours");
     return {
       title: ready ? `${shop} is ready to open` : `Just waiting for ${provider}`, sub: ready ? "Until then, only you can see it." : "Everything else is ready.",
       lead: ready ? "ready" : "waiting", cards: left, rows,

@@ -51,6 +51,9 @@ describe("the new Home's words", () => {
     const both = [t("website", true), t("product", false), t("service", false, "", false), t("pay", false), t("hours", false, "", false)];
     expect(at(both).cards.map((c) => c.id)).toEqual(["yours", "product", "service", "pay"]);
     expect(at(both.map((x) => (x.id === "service" ? { ...x, done: true, note: "Cut, $65" } : x))).cards.map((c) => c.id)).toEqual(["yours", "product", "hours", "pay"]);
+    // Ready to open without them, but the service can't be booked until they are set.
+    const able = both.map((x) => (x.id === "hours" ? x : { ...x, done: true, note: x.note || "Cut, $65" }));
+    expect(startHome({ tiles: able, needs: [], pay: "yes", styled: true, name: "Fern" })).toMatchObject({ lead: "ready", cards: [{ id: "hours" }] });
   });
 });
 

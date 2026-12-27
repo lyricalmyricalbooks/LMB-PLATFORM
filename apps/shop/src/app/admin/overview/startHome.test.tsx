@@ -30,6 +30,9 @@ vi.mock("../inventoryLinkApi", () => ({ inventoryLinkApi: { links: async () => (
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 URL.createObjectURL ??= () => "blob:x"; URL.revokeObjectURL ??= () => {};
 const { shopProfile } = await import("../../../lib/shopProfile");
+const { setThemeBackend } = await import("../themeStore");
+const studio = { draft: {} as any, rev: 1 };
+setThemeBackend({ open: async () => ({ ...studio, savedThemes: [] }), watch: () => () => {} } as any);
 (shopProfile as any).payments = { provider: "stripe", mode: "platform" };
 const { SetupStart } = await import("./SetupStart");
 await Promise.all([import("./OpenShopDialog"), import("./BringShopStage"), import("./startSetup"), import("../bookingsApi")]);
@@ -43,7 +46,7 @@ const half = { provider: "stripe", detailsSubmitted: false, needs: [{ words: "yo
 const base = () => ({ books: [] as any[], orders: [], readiness: [block("books"), block("card-account")], shippingProfiles: [], account: half as any });
 beforeEach(() => {
   window.history.replaceState(null, "", "/admin"); localStorage.clear();
-  features.on = ["newstart", "startsite", "drawings", "firstweek"]; store.profiles = [];
+  features.on = ["newstart", "startsite", "drawings", "firstweek"]; store.profiles = []; studio.draft = {}; studio.rev = 1;
   store.settings = { info: { name: "Fern & Kiln", email: "hi@fern.example" }, location: { country: "Canada" }, policies: {}, design: { showUnderConstruction: true } };
 });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks(); });
@@ -107,6 +110,18 @@ describe("the first visit", () => {
     expect(store.settings.policies.returns).toBe("All sales final.");
     expect(api.createShippingProfile).not.toHaveBeenCalled();
     expect(look.applyChosenLook).not.toHaveBeenCalled();
+  });
+
+  it("leaves a design the owner has worked on alone, and one from a shop that was open before", async () => {
+    studio.rev = 4;
+    await mount(NEW);
+    expect(look.applyChosenLook).not.toHaveBeenCalled();
+    expect(card("look")).toBeTruthy();
+    expect(store.doc.done.startSet).toBeTruthy();
+    act(() => root!.unmount()); root = null; document.body.innerHTML = ""; studio.rev = 1; vi.clearAllMocks();
+    await mount({ ...NEW, finalCheck: { at: "2026-12-01T00:00:00Z", opened: true } });
+    expect(look.applyChosenLook).not.toHaveBeenCalled();
+    expect(api.updateSettings).not.toHaveBeenCalled();
   });
 
   it("a shop without the switch, or whose switches can't be told yet, sees today's Home or waits", async () => {
@@ -242,8 +257,6 @@ describe("open, and after", () => {
     expect(onView).toHaveBeenLastCalledWith("page");
     expect(store.doc.finalCheck).toMatchObject({ opened: true });
     await press(button("Go to Home"));
-    act(() => root!.unmount()); root = null;
-    await mount(store.doc, { ...ready, weekLead: lead, weekList: list, onWeek });
     expect(onWeek).toHaveBeenLastCalledWith(true);
     expect(lead.textContent).toContain("Send your link to five people you know");
     await press([...lead.querySelectorAll("button")].find((b) => b.textContent === "I've sent it"));

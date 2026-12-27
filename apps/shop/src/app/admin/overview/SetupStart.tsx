@@ -196,7 +196,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   useEffect(() => {
     if (!opened || !doc || told.current || doc.finalCheck?.opened) return;
     told.current = true;
-    adminApi.updateFirstWeek({ finalCheck: { at: new Date().toISOString(), opened: true } }).catch(() => { told.current = false; });
+    const finalCheck = { at: new Date().toISOString(), opened: true };
+    adminApi.updateFirstWeek({ finalCheck }).then(() => setDoc((was) => (was ? { ...was, finalCheck } : was)), () => { told.current = false; });
   }, [opened, doc]);
 
   const board = !!doc && doc.plan !== "stockroom" && (opened ? settings !== null && !(way.on && wentHome) : setupBoardShows(doc, settings, orders));
@@ -220,16 +221,19 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   // The new way: a website that fits, and the prices and policies every shop starts with, go on by themselves the first
   // time Home opens (startSetup.ts). Whatever doesn't work is tried again on the next visit; Home never waits for it twice.
   const [filling, setFilling] = useState<"todo" | "now" | "over">("todo");
-  const fills = board && way.on && !opened && !!doc?.offer && !doc.done?.startSet && !!settings && shippingProfiles !== undefined && filling !== "over";
+  const fills = board && way.on && !opened && !doc?.finalCheck?.opened && !!doc?.offer && !doc.done?.startSet && !!settings && shippingProfiles !== undefined && filling !== "over";
   useEffect(() => {
     if (!fills || filling !== "todo" || !doc) return;
     setFilling("now");
+    // A connection that drops halfway leaves a save waiting for good: Home opens anyway, and the rest carries on behind it.
+    const late = window.setTimeout(() => setFilling("over"), 15000);
     void (async () => {
       const change: { welcome?: WelcomeDone; done?: Record<string, string> } = {};
       try {
         const start = await import("./startSetup");
         const want = way.site && !doc.welcome && !settings?.design?.themeBase?.id && !start.designWaits(handover) ? start.fittingWebsite(doc, handover, starters) : null;
-        if (want) change.welcome = await start.putWebsiteOn(want, doc, settings);
+        // A draft the owner has been working on stays theirs: Home asks them to choose instead.
+        if (want && await start.designUntouched(settings, want.theme)) change.welcome = await start.putWebsiteOn(want, doc, settings);
         await start.fillInTheRest(doc, settings, shippingProfiles, auth?.currentUser?.email);
         change.done = { startSet: new Date().toISOString() };
       } catch { /* the cards say what is still missing, and "Open your shop?" fills in the rest as it does today */ }
@@ -240,6 +244,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
           setDoc((was) => (was ? { ...was, ...change, done: { ...was.done, ...change.done } } : was));
         }
       } catch { /* tried again next time */ }
+      window.clearTimeout(late);
       setFilling("over");
     })();
   }, [fills, filling]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -416,7 +421,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
       return <ServicesStage adding={bringAt === "first"} onBringAll={() => openPage("bring")} bookings={facts.bookings} onOpen={(tab) => leaveTo(tab)} onDone={async (bring, s) => { await readCalendar(); if (kind === "both") await added(s); else await record({ bring }, "service", way.on && s ? showMade(madeService(s)) : closePage); }} />;
     }
     if (page === "payments" && platform) return <PaymentsStage provider={platform} onDone={(payments: PaymentsMarker) => record({ payments }, "pay")}
-      started={!!doc.done?.payStarted} onLeave={() => adminApi.updateFirstWeek({ done: { payStarted: new Date().toISOString() } })} />;
+      started={!!doc.done?.payStarted} onLeave={way.on ? () => adminApi.updateFirstWeek({ done: { payStarted: new Date().toISOString() } }) : undefined} />;
     if (page === "rest") return <StartRest doc={doc} setDoc={setDoc} products={ownProducts(books).length} onBring={(s) => (s.hash ? (leaveTo(s.tab), window.location.hash = s.hash, s.anchor && jumpWhenShown(s.anchor)) : leaveTo(s.tab))} />;
     if (page === "made" && made) return <StartMade made={made} onHome={closePage}
       onAnother={() => { setBringAt("first"); openPage(made.kind === "service" ? "service" : "bring"); }}

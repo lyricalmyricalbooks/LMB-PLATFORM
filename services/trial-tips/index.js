@@ -84,10 +84,10 @@ export function tipWords(step, sells, { freeAddress = "" } = {}) {
  * A Get started nudge in the shop's words, like tipWords. With `left` (stages still to do), the subject says how close
  * the press is: "One step from open: add your first book" (sign-up plan, move 5).
  */
-export function nudgeWords(stage, sells, left, { newStart = false } = {}) {
+export function nudgeWords(stage, sells, left, { newStart = false, checking = false } = {}) {
   if (newStart && NEW_START_WORDS[stage]) {
     const words = NEW_START_WORDS[stage], says = sellsBooks(sells) ? (t) => t.replace("Add a product", "Add a book") : (t) => t;
-    return { ...words, action: says(words.action), subject: left ? newStartSubject(says(words.subject), stage, left) : says(words.subject) };
+    return { ...words, action: says(words.action), subject: left ? newStartSubject(says(words.subject), stage, left, checking) : says(words.subject) };
   }
   const base = START_NUDGE_WORDS[stage];
   if (!base) return base;
@@ -192,7 +192,7 @@ export function createTrialTips({ registry, auditLog, guide, email, store, setti
                 skipped.push({ shopId, why: "no-shop-admin", nudge: due.nudge.stage });
               } else {
                 const { stage, day: nudgeDay, left } = due.nudge;
-                const words = nudgeWords(stage, sellsOf(start, profile), left, { newStart });
+                const words = nudgeWords(stage, sellsOf(start, profile), left, { newStart, checking });
                 const sentAt = at.toISOString();
                 await email.sendPlatform({
                   kind: "trial-tip",

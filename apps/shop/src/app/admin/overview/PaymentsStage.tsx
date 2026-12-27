@@ -87,7 +87,8 @@ export function PaymentsStage({ provider, onDone, started = false, onLeave }: {
     try {
       const link = await adminApi.platformPayments("connect");
       if (!link.url) throw new Error(`${name} didn't give a page to open.`);
-      await onLeave?.().catch(() => { /* only the words on the card depend on it */ });
+      // Only the words on Home's card depend on it, so it never holds the owner up.
+      if (onLeave) await Promise.race([onLeave().catch(() => {}), new Promise((go) => setTimeout(go, 1500))]);
       window.location.assign(link.url);
     } catch (e) {
       setError(friendlyError(e, `open ${name}`));

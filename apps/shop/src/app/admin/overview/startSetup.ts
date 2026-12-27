@@ -31,6 +31,12 @@ export function fittingWebsite(doc: FirstWeekDoc, handover: SetupHandover | null
   return style ? { theme: id, style } : { theme: id };
 }
 
+/** Whether nobody has worked on the shop's design yet: its draft was only just made, or already wears this website from a try that stopped halfway. */
+export async function designUntouched(settings: any, theme: string): Promise<boolean> {
+  const { draft, rev } = await (await import("../themeStore")).openWorkspace(settings), on = draft?.themeBase?.id;
+  return on ? on === theme : rev <= 1;
+}
+
 /** Puts it on: into Studio's draft, then live. Answers what to record. */
 export async function putWebsiteOn(want: { theme: string; style?: string }, doc: FirstWeekDoc, settings: any): Promise<WelcomeDone & { firstRun: true }> {
   const kind = shopKindOf(doc), theme = starterTheme(want.theme, want.style ?? null);

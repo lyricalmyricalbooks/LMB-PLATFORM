@@ -100,6 +100,8 @@ test("the new start's nudges open the page itself, say how many things are left,
   assert.equal(newStartSubject("Add a product", "bring", 3), "Two things left before you can open: add a product");
   assert.equal(newStartSubject("Get paid", "payments", 2), "One thing left before you can open: get paid");
   assert.equal(newStartSubject("Open your shop", "final", 1), "Your shop is ready to open");
-  assert.deepEqual(stagesLeft(started, { platformCards: true, checking: true }), ["bring"]);
+  const checking = stagesLeft(started, { platformCards: true, checking: true });
+  assert.deepEqual(checking, ["bring"]);
+  assert.equal(newStartSubject("Add a product", "bring", checking.length, true), "One thing left before you can open: add a product", "while Stripe is checking there is no last step to leave out");
   assert.deepEqual(stagesLeft(step("welcome", "bring"), { platformCards: true, checking: true }), []);
 });
