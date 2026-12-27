@@ -80,7 +80,7 @@ export function DayStrip({ from, value, min, notes, onPick, onFrom, action }: {
       <div className="rp-pop-monthrow" style={{ marginBottom: 12 }}>
         <label className="rp-pop-month">{words(value >= days[0] && value <= days[6] ? value : days[0], { month: "long", year: "numeric" })}
           <input type="date" aria-label="Go to another date" value={value} min={min} data-not-typed
-            onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the browser opens it its own way */ } }}
+            onClick={(e) => { if (e.defaultPrevented) return; /* the new calendar is open (pickers/) */ try { e.currentTarget.showPicker?.(); } catch { /* the browser opens it its own way */ } }}
             onChange={(e) => { const d = e.target.value; if (d && (!min || d >= min)) { onPick(d); onFrom(d); } }} />
         </label>
         {action}

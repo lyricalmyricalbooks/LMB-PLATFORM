@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { jobLabel, orderByNumber, searchJobs, type SearchJob } from "../searchActions";
-import { ChevronDown, Construction, Copy, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Construction, Copy, DoorClosed, DoorOpen, LayoutDashboard, MoreHorizontal, Plus, Search, SlidersHorizontal, Store, X } from "lucide-react";
+import { MenuFace, MenuSheet, useNewMenus } from "../pickers/newMenus";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { findPlaces } from "../searchEverywhere";
@@ -257,6 +258,7 @@ export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWa
     open: "Shoppers can browse and buy.",
   }[state];
   const pick = (fn: () => void) => { setOpen(false); btn.current?.focus(); fn(); };
+  const fresh = useNewMenus();
   return (
     <div className="rp-menu-wrap" ref={wrap}
       onKeyDown={(e) => {
@@ -276,7 +278,21 @@ export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWa
         <span className="rp-status-short" aria-hidden="true">{busy ? "Saving…" : { closed: "Closed", paused: "Paused", open: "Open" }[state]}</span>
         <ChevronDown size={14} aria-hidden />
       </button>
-      {open && (
+      {open && fresh && (
+        <MenuSheet onClose={() => setOpen(false)}>
+          <div className="rp-menu" role="menu" id={menuId} aria-label="Shop status">
+            <MenuFace tone={state === "open" ? "mint" : "apricot"} name={{ closed: "Your shop is closed", paused: "Checkout is paused", open: "Your shop is open" }[state]}
+              note={state === "closed" ? "Shoppers see a closed page." : detail} />
+            {onCopyLink && <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onCopyLink)}><Copy size={16} aria-hidden /><span>Copy shop link</span></button>}
+            <button type="button" role="menuitem" className="rp-menu-item" onClick={() => pick(onOpenSettings)}><SlidersHorizontal size={16} aria-hidden /><span>Shop status settings</span><ArrowRight size={16} aria-hidden /></button>
+            {wallOn
+              ? <button type="button" role="menuitem" className="rp-menu-item" data-apart disabled={busy} onClick={() => pick(() => onSetWall(false))}><DoorOpen size={16} aria-hidden /><span>Open the shop</span></button>
+              : <button type="button" role="menuitem" className="rp-menu-item" data-apart disabled={busy} aria-describedby={`${menuId}-close`} aria-labelledby={`${menuId}-shut`} onClick={() => pick(() => onSetWall(true))}>
+                <DoorClosed size={16} aria-hidden /><span><span id={`${menuId}-shut`}>Close the shop…</span><small id={`${menuId}-close`}>You can open it again any time</small></span></button>}
+          </div>
+        </MenuSheet>
+      )}
+      {open && !fresh && (
         <div className="rp-menu rp-status-menu" role="menu" id={menuId} aria-label="Shop status">
           <div className="rp-menu-label"><strong>{word}.</strong> {detail}</div>
           {wallOn
@@ -328,6 +344,7 @@ export function DrawerAccount({ avatar, name, email, role, onViewSite, menuItems
     return () => { document.removeEventListener("mousedown", away); node?.removeEventListener("keydown", esc); };
   }, [open]);
   const close = () => setOpen(false);
+  const fresh = useNewMenus();
   return (
     <div className="rp-drawer-account" ref={wrap}
       onKeyDown={(e) => {
@@ -348,10 +365,12 @@ export function DrawerAccount({ avatar, name, email, role, onViewSite, menuItems
         <MoreHorizontal size={18} aria-hidden />
       </button>
       {open && (
-        <div className="rp-menu rp-drawer-account-menu" role="menu" id={menuId}>
-          <div className="rp-menu-label">{email}</div>
-          {menuItems(close)}
-        </div>
+        <MenuSheet onClose={close}>
+          <div className="rp-menu rp-drawer-account-menu" role="menu" id={menuId}>
+            {fresh ? <MenuFace name={name} note={name === email ? undefined : email} /> : <div className="rp-menu-label">{email}</div>}
+            {menuItems(close)}
+          </div>
+        </MenuSheet>
       )}
     </div>
   );
@@ -374,6 +393,7 @@ export function StoreSwitcher({ name, tag, storesUrl, addUrl, onOverview }: {
     node?.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); node?.removeEventListener("keydown", esc); };
   }, [open]);
+  const fresh = useNewMenus();
   return (
     <div className="rp-store-switcher" ref={wrap}>
       <button type="button" className="rp-store-switch" aria-haspopup="menu" aria-expanded={open}
@@ -385,7 +405,16 @@ export function StoreSwitcher({ name, tag, storesUrl, addUrl, onOverview }: {
         </span>
         <ChevronDown size={16} aria-hidden />
       </button>
-      {open && (
+      {open && fresh && (
+        <MenuSheet onClose={() => setOpen(false)}>
+          <div className="rp-menu rp-store-menu" role="menu" id={menuId} aria-label="Your shops">
+            <button type="button" role="menuitem" className="rp-menu-item" onClick={() => { setOpen(false); onOverview(); }}><LayoutDashboard size={16} aria-hidden /><span>Overview</span></button>
+            <a role="menuitem" className="rp-menu-item" href={storesUrl}><Store size={16} aria-hidden /><span>All shops and account</span><ArrowRight size={16} aria-hidden /></a>
+            {addUrl && <a role="menuitem" className="rp-menu-item" data-apart href={addUrl}><Plus size={16} aria-hidden /><span>Add another shop</span><ArrowRight size={16} aria-hidden /></a>}
+          </div>
+        </MenuSheet>
+      )}
+      {open && !fresh && (
         <div className="rp-menu rp-store-menu" role="menu" id={menuId}>
           <button type="button" role="menuitem" className="rp-menu-item" onClick={() => { setOpen(false); onOverview(); }}>Overview</button>
           {addUrl ? <a role="menuitem" className="rp-menu-item" href={addUrl}>+ Add another store</a> : null}

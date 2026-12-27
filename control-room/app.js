@@ -34,6 +34,7 @@ import {
 } from "./ui/offerUi.js";
 import { FEATURES } from "./features.js";
 import { askedExtra, bookingsExtra, createFeaturesPage } from "./ui/featuresUi.js";
+import { newMenus } from "./ui/newMenus.js";
 import { shopPicture, useRealPictures } from "./shopPicture.js";
 import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
 import { createMarketingPage } from "./ui/marketingPage.js";
@@ -3893,7 +3894,9 @@ async function switchAi(on) {
 }
 
 // ── What shops get › Features (ui/featuresUi.js): one switch for every feature. #flags/<shop> opens it on that shop. ──
+const wearNewMenus = newMenus({ root: $("#room"), button: $("#more-filters-btn"), panel: $("#more-filters"), onClear: () => { for (const name of FILTER_NAMES) $("#shop-filters")[name].value = ""; showShops(); } });
 const featuresPage = createFeaturesPage({
+  onView: wearNewMenus,
   el, api, host: $("#flags-board"), room: $("#room"), websiteOf: (shopId) => websiteOf(shopId), openShop: (shopId) => inspectShop(shopId),
   extra: async (feature) => {
     if (feature.how !== "desk") return null;
