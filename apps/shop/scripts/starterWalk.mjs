@@ -177,6 +177,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
     if (!quick) {
       const order = () => frameOf(page).evaluate(() => [...document.querySelectorAll("[data-fm-section]")].map(el => el.dataset.fmSection).join(" "));
       const ids = Object.keys(editing.parts), pick = ids.length > 1 ? ids[1] : ids[0], name = editing.parts[pick]?.name;
+      const count = now => now.split(" ").filter(Boolean).length; // A page left with no parts at all counts as none.
       const first = await order();
       const step = async (what, act, changed) => {
         if (!await clickPart(page, pick).catch(() => false)) { fault(`${where} › ${name}: there is nowhere to click it`); return; }
@@ -186,9 +187,9 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         await undo();
         if (!await until(page, order, now => now === first)) fault(`${where} › ${name}: Undo after ${what} didn't put the page back`);
       };
-      if (ids.length > 1) await step("move up", bar => bar.getByRole("button", { name: "Move up" }).click({ timeout: 5000 }), now => now !== first && now.split(" ").length === ids.length);
-      await step("duplicate", bar => bar.getByRole("button", { name: "Duplicate" }).click({ timeout: 5000 }), now => now.split(" ").length === ids.length + 1);
-      await step("delete", bar => bar.getByRole("button", { name: "Delete", exact: true }).click({ timeout: 5000 }), now => now.split(" ").length === ids.length - 1);
+      if (ids.length > 1) await step("move up", bar => bar.getByRole("button", { name: "Move up" }).click({ timeout: 5000 }), now => now !== first && count(now) === ids.length);
+      await step("duplicate", bar => bar.getByRole("button", { name: "Duplicate" }).click({ timeout: 5000 }), now => count(now) === ids.length + 1);
+      await step("delete", bar => bar.getByRole("button", { name: "Delete", exact: true }).click({ timeout: 5000 }), now => count(now) === ids.length - 1);
     }
 
     // It saves by itself, and is all there after coming back.
