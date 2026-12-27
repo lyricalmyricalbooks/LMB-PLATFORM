@@ -1109,6 +1109,18 @@ export const PRESS_TEMPLATES_FR = {
     });
   },
 
+  /** French twin of "cards-work". */
+  "cards-work": ({ provider = "Stripe", link }, { settings, pressName }) => layout({
+    subject: `${pressName} accepte maintenant les cartes`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `${provider} a terminé de vérifier vos renseignements. Les cartes, Apple Pay et Google Pay fonctionnent dans ${pressName}, et vos ventes vont directement à votre banque.`,
+      "Il n'y a rien d'autre à faire pour les paiements. L'accueil montre ce qui reste avant l'ouverture.",
+    ],
+    buttons: link ? [["Ouvrir l'accueil", safeLink(link)]] : [],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "payout-schedule-changed". */
   "payout-schedule-changed": ({ before, after, link }, { settings }) => {
     const days = { monday: "lundi", tuesday: "mardi", wednesday: "mercredi", thursday: "jeudi", friday: "vendredi", saturday: "samedi", sunday: "dimanche" };

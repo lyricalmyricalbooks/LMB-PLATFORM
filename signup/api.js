@@ -74,7 +74,7 @@ const header = (headers, name) => {
 };
 
 // `plusTax`: whether plan prices are shown "plus tax" (billing's BILLING_TAX), so the plan choices say so only when it is true.
-export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, log = console.error }) {
+export function createApi({ openingAvailable = true, signup, verifyIdToken, settings, routes = {}, publicRoutes = {}, onSignedIn, limits = null, live = () => liveSettings(), plusTax = false, newStart = async () => false, log = console.error }) {
   const pathOf = (request) => String(request?.path ?? "").split("?")[0].replace(/\/+$/, "");
   const queryOf = (request) => String(request?.path ?? "").split("?")[1] ?? "";
   const routeOf = (request) => `${request?.method} ${pathOf(request)}`;
@@ -127,6 +127,8 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
         openingAvailable: openingAvailable === true,
         // The Services kind of shop shows at sign-up only while the control room has it on.
         servicesOpen: now.servicesShops === true,
+        // The new way to start a shop (control-room/features.js `newstart`): these screens only once every shop has it.
+        newStart: (await Promise.resolve().then(newStart).catch(() => false)) === true,
         // The front door (14 November 2026): the countries a shop can open in today (the rest are kept on a later
         // list, signup.js), and the fee in each billing currency, so a US shop sees US dollars before it signs up.
         openCountries: [...(settings.openCountries ?? ["CA", "US"])],

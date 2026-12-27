@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
 const checks = vi.hoisted(() => ({ UNCHECKED_MESSAGE: "Your shop couldn't be checked. Look at your connection and try again.", blockersBeforeOpening: vi.fn(async () => [] as any[] | null) }));
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
 vi.mock("../api", () => ({ adminApi: api }));
+// Every shop here has today's setup; startHome.test.tsx has the new way to start.
+vi.mock("../featuresApi", async (real) => { const none: any[] = []; return { ...(await real<any>()), useStartParts: () => none }; });
 vi.mock("../launchCheck", () => checks);
 vi.mock("./publishWebsite", () => site);
 vi.mock("./LiveShop", () => ({ LiveShop: () => null, default: () => null }));
