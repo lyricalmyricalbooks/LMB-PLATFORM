@@ -34,9 +34,9 @@ type Props = {
   settings: any;
   ws: Workspace | null;
   /** Reads the draft and the saved designs again. */
-  onReload: () => Promise<void>;
-  /** A new website is in the draft. */
-  onDrafted: (name: string) => void | Promise<void>;
+  onReload: (chosen?: true) => Promise<boolean | void>;
+  /** A website was chosen: `on` when it is the shop's website already, otherwise it waits in the draft. */
+  onDrafted: (name: string, on: boolean | void) => void;
   /** A website's own page is open, so the rest of Online store steps aside. */
   onLooking: (looking: boolean) => void;
   /** A press opens a website right in the list. */
@@ -85,7 +85,7 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
   const steps = !inPlace || phone;
   const look = (id: string) => {
     last.current = id;
-    if (inPlace) snap(); else onLooking(true);
+    if (inPlace) snap("bring"); else onLooking(true);
     setOpen(id);
     if (steps) history.pushState({ ...history.state, website: id }, "");
   };
@@ -102,18 +102,15 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [open, steps]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A website that opens in the list takes the focus and comes into view. Going to the next one moves neither.
-  const stepping = useRef<1 | -1 | 0>(0), broughtIn = useRef<string | null>(null);
+  // A website that opens in the list takes the focus; going to the next one keeps it on the arrow.
+  const stepping = useRef<1 | -1 | 0>(0);
   useEffect(() => {
     const tile = inPlace && !phone && open ? grid.current?.querySelector<HTMLElement>("[data-starter-open]") : null;
     const by = stepping.current;
     stepping.current = 0;
-    const seen = broughtIn.current === open;
-    broughtIn.current = open;
     if (!tile) return;
     if (by) { tile.querySelector<HTMLElement>(by < 0 ? "[aria-label='Previous website']" : "[aria-label='Next website']")?.focus({ preventScroll: true }); return; }
     tile.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
-    if (!seen) tile.scrollIntoView?.({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [open, !pair]); // eslint-disable-line react-hooks/exhaustive-deps
   // Turning a phone, or making the window narrow, closes what was open for the other size.
   const wasPhone = useRef(phone);
@@ -147,15 +144,15 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
     const next = listed[(listed.indexOf(open!) + by + listed.length) % listed.length];
     stepping.current = by;
     last.current = next;
-    snap(true);
+    snap("hold");
     setOpen(next);
   };
   const compare = () => {
     const other = listed.find((id) => id !== open) ?? others.find((id) => id !== open);
-    if (open && other) { snap(true); setPair([open, listed[listed.indexOf(open) + 1] ?? other]); }
+    if (open && other) { snap("hold"); setPair([open, listed[listed.indexOf(open) + 1] ?? other]); }
   };
   const stopComparing = () => {
-    snap(true);
+    snap("hold");
     if (pair && listed.includes(pair[0])) { last.current = pair[0]; setOpen(pair[0]); }
     setPair(null);
   };
@@ -166,11 +163,11 @@ export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking, in
     setBusy(id);
     try {
       await (await actions()).applyChosenLook(theme, settings, sells, { kind, lead, keepBefore: true });
-      await onReload();
+      const on = await onReload(true);
       setMixed(null);
       setMixing(false);
       if (open) leave("top");
-      await onDrafted(mix ? theme.name : websiteTitle({ id, style, name: theme.name }));
+      onDrafted(mix ? theme.name : websiteTitle({ id, style, name: theme.name }), on);
     } catch {
       toast?.("That website couldn't be put in your draft. Nothing changed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(null); }

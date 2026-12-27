@@ -197,9 +197,9 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   };
 
   const picker = (
-    <WebsitePicker settings={now} ws={ws} onReload={() => load()} onLooking={setLooking} inPlace={inPlace}
-      onDrafted={async (name) => {
-        said(name, await putOn());
+    <WebsitePicker settings={now} ws={ws} onReload={async (chosen) => (chosen && await putOn()) || void await load()} onLooking={setLooking} inPlace={inPlace}
+      onDrafted={(name, on) => {
+        said(name, !!on);
         document.querySelector("[data-testid='design-home']")?.scrollIntoView?.({ block: "start" });
       }} />
   );

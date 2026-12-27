@@ -27,13 +27,44 @@ async function visit(name, size, query, steps) {
   await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(origin) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
   const shot = async (step, whole = false) => { if (shots) await page.screenshot({ path: join(shots, `${name}-${step}.jpg`), type: "jpeg", quality: 80, fullPage: whole }); };
   // A shop in a window is awake once it says what it is.
-  const awake = (box, nth = 0) => page.locator(`${box} [data-website-frame]`).nth(nth).and(page.locator("[data-drawn]")).waitFor({ timeout: 60000 }).then(() => page.waitForTimeout(1200));
+  const awake = (box, nth = 0) => page.locator(`${box} [data-website-frame]`).nth(nth).and(page.locator("[data-drawn]")).waitFor({ state: "attached", timeout: 60000 }).then(() => page.waitForTimeout(1200));
   const fits = async (what) => { const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); check(over <= 1, `${what} fits across`, `${over}px too wide`); };
+  // How `box` is laid out: nothing cut off, nothing over anything else, every word readable. The log lists where each
+  // thing sits, so a change can be read without its picture.
+  const tidy = async (what, box) => {
+    const { list, bad } = await page.locator(box).first().evaluate((root) => {
+      const seen = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.opacity !== "0"; };
+      const rgb = (c) => { const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+      const light = (c) => { const [r, g, b] = c.map((v) => { const n = v / 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const behind = (el) => { for (let at = el; at; at = at.parentElement) { const c = rgb(getComputedStyle(at).backgroundColor); if (c[3] > 250) return c; } return [255, 255, 255, 255]; };
+      const items = [...root.querySelectorAll("h2, h3, p, li, label, select, button, .rp-badge, .rp-wf-url")].filter(seen).filter((el) => el.getAttribute("role") !== "radio");
+      const words = (el) => (el.getAttribute("aria-label") || el.innerText || el.value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const bad = [], list = [];
+      for (const el of items) {
+        const r = el.getBoundingClientRect(), s = getComputedStyle(el), own = (el.innerText || "").trim();
+        list.push(`${el.tagName.toLowerCase()} "${words(el)}" ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} ${s.fontSize}`);
+        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && s.display !== "inline" && s.textOverflow !== "ellipsis" && !el.matches("select, .rp-wf-url")) bad.push(`"${words(el)}" is cut off`);
+        if (own && !el.disabled && !el.closest(".rp-wf") && el.children.length < 3) {
+          const a = light(rgb(s.color)), b = light(behind(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (ratio < 4.5) bad.push(`"${words(el)}" is hard to read (${ratio.toFixed(1)})`);
+        }
+      }
+      const press = items.filter((el) => el.matches("button, select, h2, h3") && !el.matches(".rp-site-look"));
+      press.forEach((one, i) => press.slice(i + 1).forEach((two) => {
+        if (one.contains(two) || two.contains(one)) return;
+        const a = one.getBoundingClientRect(), b = two.getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push(`"${words(one)}" is over "${words(two)}"`);
+      }));
+      return { list, bad };
+    });
+    check(!bad.length, `${what} is tidy`, bad.join("; "));
+    lines.push(...list.slice(0, 40).map((x) => `      ${x}`));
+  };
   try {
     await page.goto(`${base}/admin-fixture.html?page=design&on=trywebsites&site=starter-gallery&${query}`);
     await page.locator("[data-starter-card]").first().waitFor({ timeout: 60000 });
     await awake("[data-testid=your-website]");
-    await steps({ page, check, shot, awake, fits });
+    await steps({ page, check, shot, awake, fits, tidy });
   } catch (error) {
     check(false, "ran to the end", error?.message || String(error));
     await shot("failed").catch(() => {});
@@ -47,7 +78,9 @@ const COMPUTER = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const tile = ".rp-try", sheet = "dialog.rp-try-sheet";
 
-const onComputer = async ({ page, check, shot, awake, fits }) => {
+const onComputer = async ({ page, check, shot, awake, fits, tidy }) => {
+  await tidy("your website", "[data-testid=your-website]");
+  await tidy("the list's heading", ".rp-site-heading");
   await shot("1-page", true);
   await fits("the page");
   const names = () => page.locator("[data-starter-card], [data-starter-open]").evaluateAll((all) => all.map((el) => el.dataset.starterOpen || el.dataset.starterCard));
@@ -60,6 +93,7 @@ const onComputer = async ({ page, check, shot, awake, fits }) => {
   check(box && box.y >= -2 && box.y < 200 && box.y + box.height <= 902, "the open website fits the screen", JSON.stringify(box));
   await shot("2-open");
   await fits("the open website");
+  await tidy("the open website", tile);
   const inside = page.frameLocator(`${tile} iframe`);
   check((await inside.locator("body").innerText()).length > 100, "the sample shop is really there");
   // It works: scroll it, then go somewhere in it.
@@ -87,6 +121,7 @@ const onComputer = async ({ page, check, shot, awake, fits }) => {
   await page.getByRole("button", { name: "Computer", exact: true }).last().click();
   await page.waitForTimeout(900);
   await shot("5-compare-computer");
+  await tidy("two side by side", tile);
   await fits("two side by side");
   await page.getByRole("button", { name: "Stop comparing" }).click();
   await page.keyboard.press("Escape");
@@ -102,18 +137,22 @@ const onComputer = async ({ page, check, shot, awake, fits }) => {
   await page.getByTestId("your-draft").waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
   await shot("7-draft");
+  await tidy("the draft", "[data-testid=your-website]");
   await page.getByRole("button", { name: "Live now" }).click();
   await page.waitForTimeout(1200);
   await shot("8-live");
   check(await page.getByRole("button", { name: "View shop" }).isVisible(), "the live shop is one press away");
 };
 
-const onPhone = async ({ page, check, shot, awake, fits }) => {
+const onPhone = async ({ page, check, shot, awake, fits, tidy }) => {
+  await tidy("your website", "[data-testid=your-website]");
+  await tidy("the list's heading", ".rp-site-heading");
   await shot("1-page", true);
   await fits("the page");
   await page.getByRole("button", { name: "Try Larder" }).click();
   await awake(sheet);
   await shot("2-open");
+  await tidy("the open website", sheet);
   const box = await page.locator(sheet).boundingBox();
   check(box && box.width === 390 && Math.round(box.height) === 844, "it covers the screen", JSON.stringify(box));
   check(await page.locator(sheet).getByRole("button", { name: "Use this website" }).isVisible(), "Use this website is in reach");
@@ -122,6 +161,7 @@ const onPhone = async ({ page, check, shot, awake, fits }) => {
   await page.locator(sheet).getByRole("button", { name: "Compare" }).click();
   await awake(sheet, 0); await awake(sheet, 1);
   await shot("3-compare");
+  await tidy("two to flip between", sheet);
   await page.locator(".rp-try-seg[data-wide] button").nth(1).click();
   await page.waitForTimeout(500);
   await shot("4-compare-other");
@@ -151,11 +191,13 @@ try {
     visit("computer", COMPUTER, "draft=0", onComputer),
     visit("phone", PHONE, "draft=0", onPhone),
     visit("not-open", { viewport: { width: 1180, height: 820 } }, "draft=0&wall=1", notOpenYet),
-    visit("night", { ...COMPUTER, colorScheme: "dark" }, "back=1", async ({ page, shot, awake }) => {
+    visit("night", { ...COMPUTER, colorScheme: "dark" }, "back=1", async ({ page, shot, awake, tidy }) => {
       await page.evaluate(() => document.querySelectorAll("[data-rp-appearance]").forEach((el) => el.setAttribute("data-rp-appearance", "dark")));
       await page.getByRole("button", { name: "Try Riso" }).click();
       await awake(tile);
       await shot("1-open");
+      await tidy("the open website", tile);
+      await tidy("your website", "[data-testid=your-website]");
       await page.keyboard.press("Escape");
       await shot("2-page", true);
     }),
