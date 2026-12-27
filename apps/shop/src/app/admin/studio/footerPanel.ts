@@ -16,6 +16,7 @@ import { writeDesignValue } from "../../features/site/designModel";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import { footerHourRows } from "../../features/site/FooterPieces";
 import { headerLook, linkKind } from "./headerPanel";
+import { footerPieceState, type StudioFeatures } from "./studioFeatures";
 
 const all = (design: any, writes: Record<string, any>) => Object.entries(writes).reduce((d, [key, value]) => writeDesignValue(d, key, value, "all"), design);
 /** What the storefront reads: the shop pages' own values first, then the whole website's. */
@@ -49,8 +50,9 @@ export const FOOTER_PIECE_NAMES: Record<FooterPieceId, string> = {
 const writtenPolicies = (settings: any) => POLICY_KEYS.filter(k => String(settings?.policies?.[k] || "").trim());
 const words = (design: any, key: string) => String(getCopy(design, key) ?? "").replace(/\s+/g, " ").trim();
 
-export function footerPieceShown(design: any, settings: any, id: FooterPieceId): boolean {
+export function footerPieceShown(design: any, settings: any, id: FooterPieceId, features?: StudioFeatures): boolean {
   const look = footerLook(design);
+  if (features && footerPieceState(features, id, look).state !== "on") return false;
   switch (id) {
     case "brand": return look.hideFooterBrand !== true;
     case "signup": return look.hideNewsletter !== true;
@@ -88,7 +90,7 @@ export function toggleFooterPiece(design: any, id: FooterPieceId, show: boolean)
 const OPTIONAL: FooterPieceId[] = ["contact", "social", "payment", "policies", "hours", "currency", "language", "top"];
 
 /** What is in the footer now: the everyday four, then whatever else shows. */
-export function footerPieces(design: any, settings: any, links: number): FooterPieceRow[] {
+export function footerPieces(design: any, settings: any, links: number, features?: StudioFeatures): FooterPieceRow[] {
   const look = footerLook(design), tile = footerDesign(look), inside = footerSignup(look);
   const email = String(settings?.info?.email || "").trim(), policies = writtenPolicies(settings).length;
   const values: Partial<Record<FooterPieceId, string>> = {
@@ -98,18 +100,20 @@ export function footerPieces(design: any, settings: any, links: number): FooterP
     social: shopSocialLinks(settings).map(l => l.name).join(", ") || "No accounts yet",
   };
   const row = (id: FooterPieceId, eye: boolean, optional = false): FooterPieceRow => {
-    const hidden = !footerPieceShown(design, settings, id);
+    const hidden = !footerPieceShown(design, settings, id, features);
     return { id, name: FOOTER_PIECE_NAMES[id], value: hidden ? "Hidden" : values[id] || "", hidden, eye, ...(optional ? { optional } : {}) };
   };
+  const showSignup = !features || footerPieceState(features, "signup", look).state === "on";
   return [
     // The sign-up takes the place of the name and words.
-    ...(inside ? [] : [row("brand", true)]), row("signup", true), row("links", true),
+    ...(inside && showSignup ? [] : [row("brand", true)]), ...(showSignup ? [row("signup", true)] : []), row("links", true),
     ...(tile === "contact" ? [row("contact", false)] : []),
-    ...OPTIONAL.filter(id => !(id === "contact" && tile === "contact") && footerPieceShown(design, settings, id)).map(id => row(id, false, true)),
+    ...OPTIONAL.filter(id => !(id === "contact" && tile === "contact") && footerPieceShown(design, settings, id, features)).map(id => row(id, false, true)),
     row("small", false),
   ];
 }
-export const addableFooterPieces = (design: any, settings: any): FooterPieceId[] => OPTIONAL.filter(id => !footerPieceShown(design, settings, id));
+export const addableFooterPieces = (design: any, settings: any, features?: StudioFeatures): FooterPieceId[] =>
+  OPTIONAL.filter(id => !footerPieceShown(design, settings, id, features) && (!features || footerPieceState(features, id, footerLook(design)).state === "on"));
 
 /** The sign-up inside the footer, or in its own band just above it. The Card layout always holds it. */
 export const setSignupPlace = (design: any, inside: boolean): any => all(design, { hideNewsletter: false, footerSignup: inside });

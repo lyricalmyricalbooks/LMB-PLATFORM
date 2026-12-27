@@ -3960,7 +3960,7 @@ await check("a page that lists things: a photo on top comes into view, and a sma
   await page.frameLocator('iframe[title="Live preview"]').getByRole("heading", { name: /what.s on/i }).first().click();
   await page.locator("[data-page-panel]").click();
   await page.locator("[data-page-choice=top][aria-pressed=true]").waitFor({ timeout: 5000 });
-});
+}, "?events=1");
 
 await check("the blog: its list and each post in pictures, sample posts until there is one, and one shop header", desktop, async page => {
   await openPage(page, "journalPage");
@@ -4493,7 +4493,7 @@ await check("a Book a time section added to the home page shows sample services 
   const href = await cards.first().locator("a").getAttribute("href");
   if (!/\/book\?service=sample-visit/.test(href || "")) throw new Error(`the Book button points at ${href}`);
   if (process.env.STUDIO_SHOTS) await frame.locator(".fm-booktime-grid").locator("xpath=ancestor::section[1]").screenshot({ path: `${process.env.STUDIO_SHOTS}/booktime-section.png` });
-});
+}, "?bookings=1");
 
 await check("the four services sections (price list, team, big Book button, hours) draw sample answers that link to booking", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -4518,7 +4518,7 @@ await check("the four services sections (price list, team, big Book button, hour
   await days.first().waitFor({ timeout: 10000 });
   if (await days.count() !== 7) throw new Error(`the hours list shows ${await days.count()} days`);
   if (process.env.STUDIO_SHOTS) for (const [, part] of picks) await frame.locator(`.fm-svc-${part}`).first().screenshot({ path: `${process.env.STUDIO_SHOTS}/services-${part}.png` });
-});
+}, "?bookings=1");
 
 await check("the Client reviews section shows sample reviews of visits with stars and the owner's reply", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -5091,6 +5091,85 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     await page.waitForTimeout(800);
     if (await frame.locator(".fm-card").count()) throw new Error("a shopper would see the samples");
   }, "?starter=starter-denim&sells=clothing&empty=1#designer");
+
+// Connected main-app feature gating checks (27 December 2026):
+await check("feature gating: default shop hides Bookings pages, sections, header pieces, and redirects stale booking deep links", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  if (await board.locator('[data-page-card="bookingsPage"]').count()) throw new Error("bookingsPage showed when Bookings is off");
+  await board.getByRole("button", { name: "Close" }).click().catch(() => page.keyboard.press("Escape"));
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await openAdd(page);
+  await page.getByLabel("Find a part").fill("book");
+  if (await page.locator("[data-library-type=ServiceMenuSection], [data-library-type=BookTimeSection]").count()) throw new Error("booking sections showed when Bookings is off");
+  await page.getByLabel("Find a part").fill("service");
+  if (await page.locator("[data-library-type=ServiceMenuSection]").count()) throw new Error("ServiceMenuSection showed when Bookings is off");
+  await page.keyboard.press("Escape");
+  await showList(page);
+  await openHeaderPanel(page);
+  await page.locator(".studio-piece-add").click();
+  if (await page.locator(".studio-piece-choices").getByText("Book a time").count()) throw new Error("Book a time header piece showed when Bookings is off");
+  // Stale deep link redirects cleanly to Home with notice.
+  const baseUrl = page.url().split("#")[0];
+  await page.goto(`${baseUrl}#designer?t=bookingsPage`);
+  await page.reload();
+  await expectText(page, "Preview connected", 30000);
+  await expectText(page, "That feature is off, so we opened your Home page.", 10000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator('[data-page-card="heroPage"][aria-current="page"]').waitFor({ timeout: 8000 });
+});
+
+await check("feature gating: turn-on ways show only in quiet All pages footer and Find anything", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  if (await board.locator('[data-page-card="eventsPage"]').count()) throw new Error("eventsPage showed as an active card before owner turned it on");
+  const footer = board.locator("[data-all-pages-more]");
+  await footer.waitFor({ timeout: 5000 });
+  if (!/Events & tickets/.test(await footer.innerText())) throw new Error(`quiet footer did not mention Events & tickets: ${await footer.innerText()}`);
+  await page.keyboard.press("Escape");
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await barButton(page, "Find").click();
+  await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("events");
+  await page.getByText("Turn on Events & tickets").first().waitFor({ timeout: 5000 });
+}, "?waysAllowed=events");
+
+await check("feature gating: Classes unlocks Classes page and class photos without unlocking Bookings", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.waitFor({ timeout: 10000 });
+  await board.locator('[data-page-card="classesPage"]').waitFor({ timeout: 5000 });
+  if (await board.locator('[data-page-card="bookingsPage"]').count()) throw new Error("bookingsPage unlocked when only Classes is on");
+  await page.keyboard.press("Escape");
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await openAdd(page);
+  await page.getByLabel("Find a part").fill("class");
+  await page.locator('[data-library-design="BookTimeSection~photos"]').waitFor({ timeout: 5000 });
+  await page.getByLabel("Find a part").fill("service");
+  if (await page.locator("[data-library-type=ServiceMenuSection]").count()) throw new Error("ServiceMenuSection unlocked when only Classes is on");
+}, "?classes=1");
+
+await check("feature gating: turning a feature off live hides its section in preview without deleting draft data", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openAdd(page);
+  await page.locator("[data-library-type=BookTimeSection] .studio-library-card").first().click();
+  const frame = page.frameLocator("iframe").first();
+  await frame.locator(".fm-booktime-grid").waitFor({ timeout: 15000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookings: false, bookingsLive: false }));
+  await frame.locator(".fm-booktime-grid").waitFor({ state: "detached", timeout: 10000 });
+  await showList(page);
+  const offRow = page.locator('.studio-tree-row[data-feature-off="true"]').first();
+  await offRow.waitFor({ timeout: 8000 });
+  await offRow.locator(".studio-feature-off-pill").waitFor({ timeout: 5000 });
+  await offRow.click();
+  await page.locator("[data-studio-feature-off-banner]").waitFor({ timeout: 8000 });
+  await page.evaluate(() => window.__studioSetFeatures({ bookings: true, bookingsLive: true }));
+  await frame.locator(".fm-booktime-grid").waitFor({ timeout: 15000 });
+}, "?bookings=1");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

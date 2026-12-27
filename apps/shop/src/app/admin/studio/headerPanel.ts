@@ -10,6 +10,7 @@ import { isBilingual } from "../../features/site/shopLanguage";
 import { catName, childCategories, headerNav, menuKey, oneListItems, pageKey, referenceNavCategories, shopLinkMode, splitNavigation, type NavItem, type NavLinkOverride } from "../../features/site/navItems";
 import { resolveLogoPosition } from "../../features/site/selectors";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
+import { headerPieceState, type StudioFeatures } from "./studioFeatures";
 
 type Writes = Record<string, any>;
 const all = (design: any, writes: Writes) => Object.entries(writes).reduce((d, [key, value]) => writeDesignValue(d, key, value, "all"), design);
@@ -67,9 +68,9 @@ export const SPOT_NAMES: Record<HeaderSpot, string> = { left: "Left", middle: "M
 const HIDDEN_UNLESS: Partial<Record<PlacedPiece, (design: any) => boolean>> = { language: design => isBilingual(design) };
 export const placedName = (id: PlacedPiece): string => (id === "language" ? "Language" : PIECE_NAMES[id]);
 /** The pieces the header draws now, spot by spot: the board of "Your own". */
-export function shownPlaces(design: any, settings: any): HeaderPlaces {
+export function shownPlaces(design: any, settings: any, features?: StudioFeatures): HeaderPlaces {
   const places = headerPlaces(headerLook(design));
-  const shown = (id: PlacedPiece) => (HIDDEN_UNLESS[id] ? HIDDEN_UNLESS[id]!(headerLook(design)) : pieceShown(design, settings, id as HeaderPieceId));
+  const shown = (id: PlacedPiece) => (HIDDEN_UNLESS[id] ? HIDDEN_UNLESS[id]!(headerLook(design)) : pieceShown(design, settings, id as HeaderPieceId, features));
   return Object.fromEntries(HEADER_SPOTS.map(s => [s, places[s].filter(shown)])) as HeaderPlaces;
 }
 export const pieceSpot = (design: any, id: HeaderPieceId): HeaderSpot | null => (headerTile(design) !== "own" || id === "announcement" ? null : spotOf(headerPlaces(headerLook(design)), id));
@@ -97,11 +98,12 @@ const SWITCH: Partial<Record<HeaderPieceId, { key: string; on: any; off: any }>>
 const LIVE: Partial<Record<HeaderPieceId, string>> = { bookings: "bookingsLive", events: "eventsLive", classes: "classesLive", support: "givingLive" };
 const live = (id: HeaderPieceId, settings: any) => settings?.[LIVE[id]!] === true;
 
-export function pieceShown(design: any, settings: any, id: HeaderPieceId): boolean {
+export function pieceShown(design: any, settings: any, id: HeaderPieceId, features?: StudioFeatures): boolean {
   const look = headerLook(design);
   if (id === "announcement") return announcementOn(design);
+  if (features && headerPieceState(features, id).state !== "on") return false;
   if (id === "account" && !accountsEnabled(design)) return false;
-  if (LIVE[id] && !live(id, settings)) return false;
+  if (!features && LIVE[id] && !live(id, settings)) return false;
   const s = SWITCH[id];
   if (!s) return true;
   return s.on === true ? look[s.key] === true : look[s.key] !== true;
@@ -120,21 +122,21 @@ const clip = (text: string) => text.replace(/\s+/g, " ").trim();
 const SEARCH_WORDS: Record<HeaderSearchLook, string> = { word: "Word", icon: "Icon", box: "Box" };
 
 /** What is in the header now, in the order it is listed: the everyday five, then whatever the owner added. */
-export function headerPieces(design: any, settings: any, links: number): HeaderPieceRow[] {
+export function headerPieces(design: any, settings: any, links: number, features?: StudioFeatures): HeaderPieceRow[] {
   const look = headerLook(design);
   const message = (Array.isArray(look.announcements) ? look.announcements : []).map((m: any) => m?.text).find(Boolean) || look.announcementText || settings?.announcements?.[0]?.message || "";
-  const row = (id: HeaderPieceId, value: string, eye = true): HeaderPieceRow => { const hidden = !pieceShown(design, settings, id); return { id, name: PIECE_NAMES[id], value: hidden ? "Hidden" : value, hidden, eye }; };
+  const row = (id: HeaderPieceId, value: string, eye = true): HeaderPieceRow => { const hidden = !pieceShown(design, settings, id, features); return { id, name: PIECE_NAMES[id], value: hidden ? "Hidden" : value, hidden, eye }; };
   return [
     row("announcement", clip(String(message)) || "No words yet"), row("logo", look.logoUrl ? "Picture" : "Your name", false),
     row("links", `${links} link${links === 1 ? "" : "s"}`), row("search", SEARCH_WORDS[headerSearchLook(look)]),
     row("bag", headerLayout(look) === "classic" ? "With the total" : look.headerActionsAsWords === true ? "Word" : "Button", false),
-    ...OPTIONAL.filter(id => pieceShown(design, settings, id)).map(id => ({ ...row(id, ""), eye: false, optional: true })),
+    ...OPTIONAL.filter(id => pieceShown(design, settings, id, features)).map(id => ({ ...row(id, ""), eye: false, optional: true })),
   ];
 }
 
-/** The pieces "Add a piece" offers: the ones that aren't in the header. Ways to sell the shop doesn't use stay out, except Book a time. */
-export const addablePieces = (design: any, settings: any): HeaderPieceId[] =>
-  OPTIONAL.filter(id => !pieceShown(design, settings, id) && (!LIVE[id] || id === "bookings" || live(id, settings)));
+/** The pieces "Add a piece" offers: the ones that aren't in the header. Ways to sell (and Bookings, when features are provided) stay out when off. */
+export const addablePieces = (design: any, settings: any, features?: StudioFeatures): HeaderPieceId[] =>
+  OPTIONAL.filter(id => !pieceShown(design, settings, id, features) && (features ? headerPieceState(features, id).state === "on" : (!LIVE[id] || id === "bookings" || live(id, settings))));
 
 /** Search as a word, an icon or a box; the bag as a word or a button. Each leaves the other as it is. */
 export const setSearchLook = (design: any, look: HeaderSearchLook) => all(design, { headerSearch: look });

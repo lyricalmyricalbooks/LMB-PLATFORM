@@ -106,9 +106,9 @@ export function lookEverywhere(design: any, look: string): any {
 }
 
 /** The parts of this page the owner can show or hide: the ones on it now, and the ones already hidden. */
-export function pageSwitches(spec: PagePartSpec, onPage: Set<string>, visible: (id: string) => boolean) {
+export function pageSwitches(spec: PagePartSpec, onPage: Set<string>, visible: (id: string) => boolean, available?: (id: string) => boolean) {
   const group = REGION_GROUPS.find(g => g.id === spec.regions);
-  return (group?.regions || []).filter(r => !r.required && !/navigation$/i.test(r.label)).map(r => ({ id: r.id, label: r.label, on: visible(r.id) }))
+  return (group?.regions || []).filter(r => !r.required && !/navigation$/i.test(r.label) && (!available || available(r.id))).map(r => ({ id: r.id, label: r.label, on: visible(r.id) }))
     .filter(r => onPage.has(r.id) || !r.on);
 }
 
