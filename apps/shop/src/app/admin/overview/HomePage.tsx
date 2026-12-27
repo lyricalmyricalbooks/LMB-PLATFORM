@@ -160,7 +160,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
   // "When you have a minute": where SetupStart draws its rows, and how many it has.
   const [minuteSlot, setMinuteSlot] = useState<HTMLElement | null>(null);
   const [setupRows, setSetupRows] = useState(0);
-  // A new shop's first week (startWeek.ts) takes the big tile on a quiet day, with its list under it; SetupStart draws both.
+  // A new shop's first week (weekJobs.ts) takes the big tile on a quiet day, with its list under it; SetupStart draws both.
   const [weekOn, setWeekOn] = useState(false);
   const [weekLead, setWeekLead] = useState<HTMLElement | null>(null);
   const [weekList, setWeekList] = useState<HTMLElement | null>(null);

@@ -96,7 +96,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   shippingProfiles?: any[] | null;
   /** The shop's own card account, where the platform takes its cards; null when it couldn't be read. */
   account?: PlatformPaymentsAnswer | null;
-  /** The first week (startWeek.ts) is Home's big tile and a list under it, drawn here; `onWeek` says whether there is one. */
+  /** The first week (weekJobs.ts) is Home's big tile and a list under it, drawn here; `onWeek` says whether there is one. */
   weekLead?: HTMLElement | null;
   weekList?: HTMLElement | null;
   onWeek?: (on: boolean) => void;
