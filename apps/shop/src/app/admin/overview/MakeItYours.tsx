@@ -132,10 +132,19 @@ export default function MakeItYours({ settings, first, onLeave, onSaved, onStudi
         </div>
         <div className="rp-yours-view" data-device={as}>
           {shown && (
-            <div className={as === "phone" ? "rp-yours-phone" : "rp-yours-window"}>
-              {as === "desktop" && <p className="rp-stage-address">{shop.address || shop.name}</p>}
-              <div><LiveShop key={as} shop={shop} starter={shop.look?.theme ?? null} style={shop.look?.style ?? null} path="/" design={shown} device={as} /></div>
-            </div>
+            <LiveShop
+              shop={shop}
+              starter={shop.look?.theme ?? null}
+              style={shop.look?.style ?? null}
+              path="/"
+              design={shown}
+              device={as}
+              showDeviceSwitch={false}
+              allowExpand={false}
+              containScroll
+              address={shop.address || shop.name}
+              className="rp-yours-frame"
+            />
           )}
         </div>
       </div>

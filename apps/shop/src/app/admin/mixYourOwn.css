@@ -26,8 +26,7 @@
 .rp-mix-other { display: grid; gap: 6px; margin-top: 12px; font-size: var(--rp-text-sm); }
 .rp-mix-results ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .rp-mix-results li { display: flex; flex-direction: column; padding: 12px 12px 18px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
-.rp-mix-shot { position: relative; height: clamp(420px, calc(100vh - 330px), 760px); overflow: hidden; border-radius: var(--rp-radius); background: var(--rp-surface-sunken); }
-.rp-mix-shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--rp-border); pointer-events: none; }
+.rp-mix-shot { height: clamp(420px, calc(100vh - 330px), 760px); }
 .rp-mix-words { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 16px 8px 0; }
 .rp-mix-words strong { font-size: 18px; letter-spacing: -0.02em; font-weight: 600; }
 .rp-mix-words p { margin: 0; font-size: var(--rp-text-sm); line-height: 1.5; color: var(--rp-text-muted); }

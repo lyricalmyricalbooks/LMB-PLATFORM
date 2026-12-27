@@ -146,8 +146,21 @@ function WebsiteDone({ name, shop, look, design, onChange, onEdit }: { name: str
           <button type="button" className="rp-setup-pill" onClick={onEdit}>Edit</button>
         </span>
       </span>
-      <span className="rp-setup-shot" data-blank={!pictured || undefined}>
-        {running ? <Suspense fallback={null}><LiveShop shop={own} starter={look!.theme} style={look!.style ?? null} path="/" design={design} device={typeof window !== "undefined" && window.matchMedia?.("(max-width: 768px)").matches ? "phone" : "desktop"} /></Suspense> : pictured ? <img src={thumbUrl(look!.theme, look!.style ?? null)} alt="" decoding="async" onError={() => setBroken(true)} /> : <span>{shop || "Your shop"}</span>}
+      <span className="rp-setup-shot" data-blank={(!running && !pictured) || undefined}>
+        {running ? (
+          <Suspense fallback={null}>
+            <LiveShop
+              shop={own}
+              starter={look!.theme}
+              style={look!.style ?? null}
+              path="/"
+              design={design}
+              address={own.address || shop}
+              showDeviceSwitch
+              containScroll={false}
+            />
+          </Suspense>
+        ) : pictured ? <img src={thumbUrl(look!.theme, look!.style ?? null)} alt="" decoding="async" onError={() => setBroken(true)} /> : <span>{shop || "Your shop"}</span>}
       </span>
     </section>
   );

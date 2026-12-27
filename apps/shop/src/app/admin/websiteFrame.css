@@ -1,0 +1,373 @@
+/* Unified Colophon browser window for live website previews (WebsiteFrame.tsx).
+   Strictly --rp-* tokens only (adminThemes.test.ts checks every admin stylesheet). */
+
+.rp-wf {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  box-shadow: 0 0 0 1px var(--rp-border), 0 14px 36px color-mix(in srgb, var(--rp-inverse) 10%, transparent);
+}
+
+.rp-wf[data-compact] {
+  border-radius: 14px;
+}
+
+.rp-wf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--rp-border);
+  background: var(--rp-surface-2);
+}
+
+.rp-wf[data-compact] .rp-wf-bar {
+  gap: 6px;
+  height: 34px;
+  padding: 0 7px;
+}
+
+.rp-wf-nav,
+.rp-wf-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-wf-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rp-text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.rp-wf[data-compact] .rp-wf-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.rp-wf-icon:hover:not(:disabled) {
+  background: var(--rp-surface-inset);
+  color: var(--rp-text);
+}
+
+.rp-wf-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rp-wf-icon:focus-visible,
+.rp-wf-devices button:focus-visible,
+.rp-wf-dialog-head button:focus-visible {
+  outline: 2.5px solid var(--rp-focus);
+  outline-offset: 1px;
+}
+
+.rp-wf-url {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  color: var(--rp-text-muted);
+  font-size: 12.5px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px var(--rp-border);
+}
+
+.rp-wf[data-compact] .rp-wf-url {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.rp-wf-url > svg {
+  flex: none;
+  color: var(--rp-text-subtle);
+}
+
+.rp-wf-url > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-wf-url > em {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--rp-surface-2);
+  color: var(--rp-text);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rp-wf-devices {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--rp-surface-inset);
+}
+
+.rp-wf-devices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rp-text-muted);
+  font: 600 12px/1 var(--rp-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.rp-wf-devices button[aria-pressed="true"] {
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--rp-inverse) 12%, transparent);
+}
+
+.rp-wf-devices button:hover:not([aria-pressed="true"]) {
+  color: var(--rp-text);
+}
+
+.rp-wf-body {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--rp-surface);
+}
+
+.rp-wf-body[data-device="phone"] {
+  justify-content: center;
+  align-items: stretch;
+  padding: 14px 14px 0;
+  background: var(--rp-surface-inset);
+}
+
+.rp-wf-phone-shell {
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rp-wf-body[data-device="phone"] .rp-wf-phone-shell {
+  flex: 0 1 360px;
+  width: min(100%, 360px);
+  max-width: 390px;
+  padding: 8px 8px 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--rp-inverse);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--rp-inverse) 22%, transparent);
+}
+
+.rp-wf-screen {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--rp-surface);
+}
+
+.rp-wf-body[data-device="phone"] .rp-wf-screen {
+  border-radius: 18px 18px 0 0;
+}
+
+.rp-wf-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.rp-wf-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.rp-wf[data-drawn] .rp-wf-poster,
+.rp-wf[data-drawn] .rp-wf-placeholder {
+  opacity: 0;
+}
+
+.rp-wf-screen > iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: var(--rp-surface);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.rp-wf[data-drawn] .rp-wf-screen > iframe {
+  opacity: 1;
+}
+
+.rp-wf-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Container-aware bar slimming */
+@container (max-width: 480px) {
+  .rp-wf-devices span {
+    display: none;
+  }
+
+  .rp-wf-devices button {
+    width: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .rp-wf-nav .rp-wf-icon:disabled,
+  .rp-wf-nav [data-at-start="true"] {
+    display: none;
+  }
+}
+
+@container (max-width: 320px) {
+  .rp-wf-devices {
+    display: none;
+  }
+
+  .rp-wf-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .rp-wf-devices {
+    display: none;
+  }
+}
+
+/* Expanded native <dialog> preview modal */
+dialog.rp-wf-dialog {
+  width: min(1280px, calc(100vw - 32px));
+  height: min(880px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  box-shadow: 0 28px 80px color-mix(in srgb, var(--rp-inverse) 32%, transparent);
+}
+
+dialog.rp-wf-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+dialog.rp-wf-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.rp-wf-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--rp-overlay);
+}
+
+.rp-wf-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 12px 18px;
+  border-bottom: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+}
+
+.rp-wf-dialog-head strong {
+  overflow: hidden;
+  font: 600 15px/1.2 var(--rp-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-wf-dialog-body {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  background: var(--rp-canvas);
+}
+
+@media (max-width: 767px) {
+  dialog.rp-wf-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+    border-radius: 16px;
+  }
+
+  .rp-wf-dialog-body {
+    padding: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-wf-icon,
+  .rp-wf-devices button,
+  .rp-wf-poster,
+  .rp-wf-placeholder,
+  .rp-wf-screen > iframe {
+    transition: none;
+  }
+}
