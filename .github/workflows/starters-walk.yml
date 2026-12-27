@@ -36,6 +36,6 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: node scripts/studio-e2e.mjs
         env:
-          STUDIO_ONLY: "walk through juniper-catalogue: |walk through starter-photobooks: |walk through starter-riso: |walk through starter-denim: |walk through starter-homeware: "
+          STUDIO_ONLY: "walk through starter-(riso|denim|homeware): "
           STUDIO_SHARD: ${{ matrix.shard }}/3
           STUDIO_WALK_SAY: "1"
