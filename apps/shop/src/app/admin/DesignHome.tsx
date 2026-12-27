@@ -137,7 +137,9 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const putOn = async (): Promise<boolean> => {
     if (!straightIn) return false;
     try {
-      const design = await publishWebsite(now, undefined, true);
+      // Exactly one save after the draft this page read with nothing waiting: the pick. More means another window saved
+      // edits meanwhile, and those are the owner's to publish.
+      const design = await publishWebsite(now, undefined, { rev: ws!.rev + 1 });
       setLive({ design, at: new Date().toISOString() });
       await load(design);
       return true;
