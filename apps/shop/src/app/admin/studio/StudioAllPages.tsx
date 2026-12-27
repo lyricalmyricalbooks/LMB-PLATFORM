@@ -10,6 +10,7 @@ import { PagePicture } from "./PagePicture";
 import type { Snap } from "./pageCamera";
 import { StudioWholeSite, type WholePart } from "./StudioWholeSite";
 import { filterOptions, type PickerOption } from "./templatePicker";
+import type { TurnOnShortcut } from "./studioFeatures";
 
 const nameOf = (label?: string) => (!label ? "Choose a page" : label === "Home" ? "Home page" : label === "404" ? "Page not found" : label);
 
@@ -25,6 +26,9 @@ export function StudioAllPages(p: {
   groups: PageGroup[]; options: PickerOption[]; current?: PickerOption;
   /** No live shop yet: nothing to say about publishing. */
   beforeShop?: boolean;
+  /** Owner-toggleable features allowed by the platform but not yet switched on in Settings. */
+  moreInSettings?: TurnOnShortcut[];
+  onOpenSettings?: (page: string) => void;
   /** The picture of a page as the draft has it now, or null when it can't be drawn. */
   picture: (card: PageCard, wanted: () => boolean) => Promise<Snap | null>;
   onPick: (option: PickerOption) => void; onAddPage: () => void; onClose: () => void;
@@ -85,20 +89,34 @@ export function StudioAllPages(p: {
         onMouseEnter={() => setActive(i)} onClick={() => p.onPick(o)}><span>{o.id === "t:productPage" ? w(o.label) : o.label}</span><small>{w(o.hint || o.group)}</small></li>)}
       {!results.length && <li role="presentation" className="studio-picker-empty">Nothing matches “{query}”.</li>}
     </ul> : whole ? <StudioWholeSite groups={p.groups.map(g => ({ ...g, label: w(g.label) }))} currentId={p.current?.templateId} beforeShop={p.beforeShop} phone={whole.phone} picture={picture} nameOf={label => w(nameOf(label))}
-      partsOf={whole.partsOf} takes={whole.takes} onOpen={whole.onOpen} onEdge={whole.onEdge} onMove={whole.onMove} /> : p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
-      <h3>{w(group.label)}</h3>
-      <div className="studio-all-pages-grid">
-        {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>
-          <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : <span className="studio-shot-status">Drawing…</span>}</span>
-          <span className="studio-page-name"><strong>{w(nameOf(card.label))}</strong>{!p.beforeShop && <small data-status={card.status}>{STATUS_WORDS[card.status]}</small>}</span>
-        </button>)}
-        {!p.beforeShop && group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
-          <span className="studio-page-shot studio-page-new"><Plus size={20} aria-hidden /><strong>Add a page</strong></span>
-        </button>}
-        {group.id === "product" && everyPage && <button type="button" className="studio-page-card" data-every-page onClick={() => p.onPick(everyPage)}>
-          <span className="studio-page-shot studio-page-new"><PanelsTopLeft size={20} aria-hidden /><strong>Header and footer</strong><small>On every page</small></span>
-        </button>}
-      </div>
-    </div>)}
+      partsOf={whole.partsOf} takes={whole.takes} onOpen={whole.onOpen} onEdge={whole.onEdge} onMove={whole.onMove} /> : <>
+      {p.groups.map(group => <div key={group.id} className="studio-all-pages-group" role="group" aria-label={w(group.label)} data-page-group={group.id}>
+        <h3>{w(group.label)}</h3>
+        <div className="studio-all-pages-grid">
+          {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>
+            <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : <span className="studio-shot-status">Drawing…</span>}</span>
+            <span className="studio-page-name"><strong>{w(nameOf(card.label))}</strong>{!p.beforeShop && <small data-status={card.status}>{STATUS_WORDS[card.status]}</small>}</span>
+          </button>)}
+          {!p.beforeShop && group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
+            <span className="studio-page-shot studio-page-new"><Plus size={20} aria-hidden /><strong>Add a page</strong></span>
+          </button>}
+          {group.id === "product" && everyPage && <button type="button" className="studio-page-card" data-every-page onClick={() => p.onPick(everyPage)}>
+            <span className="studio-page-shot studio-page-new"><PanelsTopLeft size={20} aria-hidden /><strong>Header and footer</strong><small>On every page</small></span>
+          </button>}
+        </div>
+      </div>)}
+      {!p.beforeShop && p.moreInSettings && p.moreInSettings.length > 0 && (
+        <footer className="studio-all-pages-more" data-all-pages-more>
+          <p className="studio-hint">
+            More pages available in Settings: {p.moreInSettings.map(item => item.label).join(", ")}.
+          </p>
+          {p.onOpenSettings && (
+            <button type="button" className="studio-text-button" onClick={() => p.onOpenSettings!("general")}>
+              Open Settings
+            </button>
+          )}
+        </footer>
+      )}
+    </>}
   </section>;
 }

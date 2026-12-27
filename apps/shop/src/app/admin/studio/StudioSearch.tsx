@@ -4,6 +4,7 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { Dialog } from "../riso/components";
 import { paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
 import { oneSmallPiece, plainName, PLACE_ENTRIES, placesFor, shortTrail, SHOP_ONLY_PLACES } from "./studioPlaces";
+import { filterPlace, type StudioFeatures } from "./studioFeatures";
 
 const RECENT_KEY = "studio-find-recent";
 const readRecent = (): string[] => {
@@ -17,8 +18,14 @@ const FIRST = 8;
 type Group = { title: string; entries: SearchEntry[]; note?: string };
 
 /** What a query finds, in the order an owner needs it: places, then settings and words, then single small pieces. */
-export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean }): { groups: Group[]; more: number } {
-  const placeEntries = options.beforeShop ? PLACE_ENTRIES.filter(e => e.target.type === "place" && !SHOP_ONLY_PLACES.has(e.target.go)) : PLACE_ENTRIES;
+export function findGroups(index: SearchEntry[], query: string, options: { context: SearchEntry[]; recent: string[]; all?: boolean; beforeShop?: boolean; features?: StudioFeatures }): { groups: Group[]; more: number } {
+  const placeEntries = PLACE_ENTRIES.flatMap(e => {
+    if (e.target.type !== "place") return [e];
+    if (options.beforeShop && SHOP_ONLY_PLACES.has(e.target.go)) return [];
+    if (!options.features) return [e];
+    const next = filterPlace(options.features, { title: e.title, go: e.target.go, page: e.target.page });
+    return next ? [{ ...e, target: { type: "place" as const, go: next.go, page: next.page } }] : [];
+  });
   const groups = paletteGroups([...placeEntries, ...index], query, { ...options, limit: 60 });
   // Before a word is typed the list of places stands in for the shortcuts; a recent pick stays one press away.
   if (!query.trim()) return { groups: groups.filter(g => g.title !== "Shortcuts" && g.title !== "Commands").map(g => g.title === "Recent" ? { ...g, entries: g.entries.slice(0, 3) } : g), more: 0 };
@@ -45,8 +52,8 @@ export function findGroups(index: SearchEntry[], query: string, options: { conte
  * Find: every place of the designer in one list, and one box that looks through all of it (settings, words, pages,
  * products, parts and actions). Typing ">" lists what the designer can do; the button under the places does the same.
  */
-export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, onPick }: {
-  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; onPick: (entry: SearchEntry, query: string) => void;
+export function StudioSearch({ open, onClose, index, context = [], beforeShop = false, features, onPick }: {
+  open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; beforeShop?: boolean; features?: StudioFeatures; onPick: (entry: SearchEntry, query: string) => void;
 }) {
   const w = useShopWords();
   const [q, setQ] = useState("");
@@ -55,8 +62,8 @@ export function StudioSearch({ open, onClose, index, context = [], beforeShop = 
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [all, setAll] = useState(false);
-  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop }), [index, q, context, recent, all, beforeShop]);
-  const placeGroups = useMemo(() => placesFor(beforeShop), [beforeShop]);
+  const { groups, more } = useMemo(() => findGroups(index, q, { context, recent, all, beforeShop, features }), [index, q, context, recent, all, beforeShop, features]);
+  const placeGroups = useMemo(() => placesFor(beforeShop, features), [beforeShop, features]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
   useEffect(() => { if (open) { setQ(""); setAll(false); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
   useEffect(() => { setActive(0); setAll(false); }, [q]);

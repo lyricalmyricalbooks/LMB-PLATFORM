@@ -100,7 +100,7 @@ export function NestedBlocks({ blocks, section, depth, selectedId, blockId, labe
   </div>;
 }
 
-export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false, notes = {} }: {
+export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "", tools = false, notes = {}, featureNotes = {} }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
   device?: string; previewAt?: number; onPreviewAt?: (at?: number) => void;
@@ -120,6 +120,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   tools?: boolean;
   /** Extra words under a row's name, by section id (where a page's reviews show, for example). */
   notes?: Record<string, string>;
+  /** Already-placed sections whose feature is off: kept non-destructively with a quiet badge. */
+  featureNotes?: Record<string, { label: string; state: "off" | "turnOn"; settingsPage?: string }>;
 }) {
   // Sections picked for bulk actions (Ctrl/⌘-click, Shift-click for a range, or "Select" in a row's menu).
   const [picked, setPicked] = useState<string[]>([]);
@@ -262,7 +264,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const key = getBlocksKey(section.type);
         const blocks = section.settings[key] || section.settings.blocks || [];
         const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
-        const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
+        const offInfo = featureNotes[section.id];
+        const note = offInfo ? `${offInfo.label} is off` : section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
         const part = isPagePart(section.type), fixed = isRequiredPart(section.type);
         const name = (section as any).label || partName(section.type, meta?.label);
         const photo = partPhoto(section.settings, blocks), says = (section as any).label ? "" : partSays(section.settings);
@@ -270,7 +273,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">
             {({ handleProps }) => <>
-              <div className="studio-tree-row" data-selected={selectedId === section.id && !blockId} data-hidden={section.visible === false}
+              <div className="studio-tree-row" data-selected={selectedId === section.id && !blockId} data-hidden={section.visible === false || Boolean(offInfo)}
+                data-feature-off={offInfo ? "true" : undefined}
                 data-picked={picked.includes(section.id) || undefined}
                 data-hovered={hoveredId === section.id} onMouseEnter={() => onHover?.(section.id)} onMouseLeave={() => onHover?.(null)}
                 onContextMenu={e => openMenu(section.id, e)}>
@@ -279,7 +283,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                 <button type="button" className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && !part && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
                   {photo ? <img className="studio-row-photo" src={photo} alt="" loading="lazy" decoding="async" /> : <span className="studio-row-photo" aria-hidden="true"><LayoutTemplate size={16} /></span>}
-                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}</strong>
+                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}{offInfo && <span className="studio-feature-off-pill">Feature off</span>}</strong>
                   {(note || says) && <small>{note || says}</small>}
                 </button>
                 {!fixed && <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>}

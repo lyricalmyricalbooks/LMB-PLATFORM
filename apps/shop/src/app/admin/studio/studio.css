@@ -2023,6 +2023,56 @@ select.studio-field-input { appearance: none; padding-right: 28px; background-im
   .studio-inspector .studio-field-picker-list li { border-radius: 12px; }
   .studio-flash { border-radius: 12px; animation-name: studio-flash-around; }
   .studio-publish-sample[data-tone=mint] { background: var(--rp-success-tint); }
+  .studio-tree-row[data-feature-off="true"] { opacity: 0.72; }
+  .studio-feature-off-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--rp-border-strong);
+    background: var(--rp-surface-subtle);
+    color: var(--rp-text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .studio-feature-off-banner {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--rp-border-strong);
+    background: var(--rp-surface-subtle);
+    color: var(--rp-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .studio-feature-off-banner p { margin: 0; }
+  .studio-feature-off-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .studio-all-pages-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 28px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px dashed var(--rp-border-strong);
+    background: var(--rp-surface-subtle);
+  }
+  .studio-all-pages-more p { margin: 0; }
+  .studio-piece-more-settings {
+    display: grid;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rp-border);
+  }
+  .studio-piece-more-settings p { margin: 0; }
   @media (max-width: 767px) {
     /* One bar at the top, the tools under the thumb, and what is being changed slides up under the page. */
     .studio-topbar-wide { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; padding: 0 8px; }

@@ -75,8 +75,8 @@ export function PageLead({ spec, surface, design, schemes, books, change, onNoti
 }
 
 /** "What it shows": the parts of the page that can be hidden, under More choices. */
-export function pageShowsGroup({ spec, onPage, visible, onToggle }: { spec: PagePartSpec; onPage: Set<string>; visible: (id: string) => boolean; onToggle: (id: string, on: boolean) => void }): MoreGroup[] {
-  const rows = pageSwitches(spec, onPage, visible);
+export function pageShowsGroup({ spec, onPage, visible, onToggle, available }: { spec: PagePartSpec; onPage: Set<string>; visible: (id: string) => boolean; onToggle: (id: string, on: boolean) => void; available?: (id: string) => boolean }): MoreGroup[] {
+  const rows = pageSwitches(spec, onPage, visible, available);
   return rows.length ? [{ id: "shows", title: "What it shows", hint: "Hide what you don't need", render: () => <PageShows rows={rows} onToggle={onToggle} /> }] : [];
 }
 function PageShows({ rows, onToggle }: { rows: { id: string; label: string; on: boolean }[]; onToggle: (id: string, on: boolean) => void }) {
