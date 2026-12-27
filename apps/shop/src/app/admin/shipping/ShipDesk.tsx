@@ -2,7 +2,7 @@
 // page is open, the profiles still being worked on, and every save. The pages only draw (ShipOverview, ShipProfiles,
 // ShipProfilePage); prices and rules are in shipWork.ts. Shops without the switch keep ShippingOverview and
 // ProfilesWorkspace.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { findCountry, regionCode } from "../../features/site/shippingZones";
 import { adminApi } from "../api";
@@ -16,15 +16,18 @@ import { ShipDelete } from "./ShipDelete";
 import { ShipOverview } from "./ShipOverview";
 import { ShipProfilePage } from "./ShipProfilePage";
 import { ShipProfiles, ShipStart } from "./ShipProfiles";
+import { focusOn } from "./shipParts";
 import { GENERAL } from "./profilesWorkspace";
 import { keepDrafts, readDrafts } from "./shipDrafts";
-import { copyDraft, editDraft, goodsOf, isRest, isWork, lostGoods, many, nameOf, readyProfile, restZone, startProfile, usualOf, type Draft, type Trouble } from "./shipWork";
+import { contentOf, copyDraft, editDraft, goodsOf, isOffered, isRest, isWork, lostGoods, many, nameOf, noPrice, onToday, pickedSince, priceBox, readyProfile, restZone, settleDrafts, startProfile, tidyProfile, usualOf, type Draft, type Trouble } from "./shipWork";
 import "./ship.css";
 
 type Page = { at: "start" } | { at: "profile"; id: string; focus?: string } | null;
+/** Back on the list, on the row it came from. */
+const toRow = (id: string) => focusOn(id ? `shn-open-${id}` : "shn-new");
 const toTop = () => { const el = document.querySelector("main"); el?.scrollIntoView?.({ block: "start" }); };
 
-export function ShipDesk({ view, home: pressed, profiles, books, settings, live, carrierNote, refreshProfiles, reloadBooks, onView, onAddress }: {
+export function ShipDesk({ view, home: pressed, profiles: saved_, books, settings, live, carrierNote, refreshProfiles, reloadBooks, onView, onAddress }: {
   view: "overview" | "profiles"; /** Goes up each time a tab is pressed: an open profile closes. */ home: number; profiles: any[]; books: any[]; settings: any;
   live: string[]; carrierNote?: ShippingIssue; refreshProfiles: () => Promise<any> | void; reloadBooks: () => Promise<any> | void;
   onView: (view: "overview" | "profiles" | "carrier" | "local" | "returns") => void; onAddress: () => void;
@@ -32,6 +35,7 @@ export function ShipDesk({ view, home: pressed, profiles, books, settings, live,
   const w = useShopWords(), sells = useShopSells();
   const [page, setPage] = useState<Page>(null), [drafts, setAll] = useState<Record<string, Draft>>(readDrafts), [kept, setKept] = useState(true);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [hit, setHit] = useState(""), [gone, setGone] = useState("");
+  const profiles = useMemo(() => saved_.map(tidyProfile), [saved_]), seen = useRef<any[] | null>(null), stored = useRef<Record<string, Draft>>({}), removing = useRef("");
   const goods = useMemo(() => goodsOf(books, profiles), [books, profiles]);
   const home = useMemo(() => { const at = settings?.location, cc = findCountry(at?.country)?.code || SHOP_COUNTRY; return regionCode(cc, at?.state) || cc; }, [settings?.location]);
   const sentFrom = shipFromLine(settings?.location) ? [settings.location.street, settings.location.city, settings.location.state].map((x: any) => String(x || "").trim()).filter(Boolean).join(", ") : "";
@@ -39,9 +43,20 @@ export function ShipDesk({ view, home: pressed, profiles, books, settings, live,
 
   const setDrafts = (fn: (all: Record<string, Draft>) => Record<string, Draft>) => setAll((was) => fn(was));
   const work = Object.fromEntries(Object.entries(drafts).filter(([, d]) => isWork(d)));
-  useEffect(() => { setKept(keepDrafts(work)); }, [drafts]);
-  // Someone may have deleted a profile this device still has changes for.
-  useEffect(() => { if (profiles.length) setDrafts((all) => { const on = Object.entries(all).filter(([id, d]) => d.isNew || profiles.some((p) => p.id === id)); return on.length === Object.keys(all).length ? all : Object.fromEntries(on); }); }, [profiles]);
+  useEffect(() => { const ok = keepDrafts(work, stored.current); setKept(ok); if (ok) stored.current = work; }, [drafts]);
+  // Profiles and products move while a page is open, here or on another device: unfinished work follows them.
+  useEffect(() => {
+    let next = drafts;
+    if (seen.current !== profiles) {
+      seen.current = profiles;
+      const { [removing.current]: _own, ...rest } = drafts, now = settleDrafts(rest, profiles);
+      next = now.drafts;
+      if (page?.at === "profile" && now.moved[page.id]) setPage({ ...page, id: now.moved[page.id], focus: undefined });
+      if (now.gone.length) toast(`${now.gone[0]} was deleted somewhere else. Your changes are kept as a new profile.`);
+    }
+    next = Object.fromEntries(Object.entries(next).map(([id, d]) => [id, onToday(d, goods)]));
+    if (Object.keys(next).length !== Object.keys(drafts).length || Object.entries(next).some(([id, d]) => drafts[id] !== d)) setAll(next);
+  }, [profiles, goods]);
   useSettingsDirty("shipping-profiles", !kept && Object.keys(work).length > 0);
   useEffect(() => { if (pressed) leave(); }, [pressed]);
   useEffect(() => { if (view === "overview") setPage(null); }, [view]);
@@ -52,7 +67,7 @@ export function ShipDesk({ view, home: pressed, profiles, books, settings, live,
     if (page?.at === "profile") { const d = drafts[page.id]; if (d && !isWork(d)) drop(page.id); }
     setPage(null); setError("");
   }
-  const show = (next: Page) => { setPage(next); setError(""); setHit(""); if (view !== "profiles") onView("profiles"); toTop(); };
+  const show = (next: Page) => { setPage(next); setError(""); setHit(""); if (view !== "profiles") onView("profiles"); toTop(); if (next?.at === "start") focusOn("shn-page"); };
   function open(id: string, change?: (d: Draft) => Draft, focus?: string) {
     leave();
     const saved = profiles.find((p) => p.id === id), d = work[id] || (saved && editDraft(saved, goods));
@@ -79,52 +94,65 @@ export function ShipDesk({ view, home: pressed, profiles, books, settings, live,
     const d = drafts[id];
     if (!d || busy) return;
     setBusy(true); setError("");
-    const usual = usualOf(profiles), ready = readyProfile(d.p), { id: _temp, ...fields } = ready;
-    let to = d.isNew ? d.made || "" : id, wrote = false;
+    const ready = readyProfile(d.p), { id: _temp, ...fields } = ready;
+    let to = d.isNew ? d.made || "" : id, wrote = false, moving = false;
     try {
+      // What is saved now, not what this page read when it opened: a price changed on another device is never written over unseen.
+      const now: any[] = ((await adminApi.getShippingProfiles()) as any[]).map(tidyProfile), usual = usualOf(now), theirs = now.find((p) => p.id === id), known = profiles.find((p) => p.id === id);
+      const elsewhere = d.isNew ? (!to && !profiles.length && now.length ? "Delivery prices were set up somewhere else while you were here, so this is a second profile. Look it over, then save." : "")
+        : !theirs ? `${nameOf(d.p)} was deleted somewhere else. Save again to make it as a new profile.` : contentOf(theirs) !== contentOf(known) ? `${nameOf(known)} was changed somewhere else while you were here. Look it over, then save.` : "";
+      if (elsewhere) { await reload(); setBusy(false); setError(elsewhere); return; }
       if (d.isNew && !to) {
         // Checkout falls back to `general-profile`, or to whichever profile comes first. Before there is a second one, the
         // shop's usual prices take that id, so the new one can never become everybody's.
-        if (usual && usual.id !== GENERAL) {
-          await adminApi.saveUsualShippingProfile(usual, usual.id);
-          wrote = true;
-          setDrafts(({ [usual.id]: own, ...rest }) => (own ? { ...rest, [GENERAL]: { ...own, p: { ...own.p, id: GENERAL }, was: own.was.replace(JSON.stringify(usual.id), JSON.stringify(GENERAL)) } } : { ...rest }));
-        }
-        to = (usual ? await adminApi.createShippingProfile(fields) : await adminApi.saveUsualShippingProfile(fields)).id;
-        wrote = true;
+        if (usual && usual.id !== GENERAL) { await adminApi.keepUsualShippingProfile(usual.id); wrote = true; }
+        to = (usual ? await adminApi.createShippingProfile(fields) : await adminApi.createUsualShippingProfile(fields)).id;
         // It exists from here on: if a later step fails, Save again carries on with it and never makes a second one.
         setDrafts((all) => (all[id] ? { ...all, [id]: { ...all[id], made: to } } : all));
-      } else await adminApi.updateShippingProfile(to, ready);
-      if (usual && to !== usual.id) {
-        const before = goods.filter((g) => g.on === d.p.id).map((g) => g.id), add = d.picks.filter((x) => !before.includes(x)), removed = before.filter((x) => !d.picks.includes(x));
-        if (add.length || removed.length) await adminApi.assignProductsToShippingProfile(to, add, removed);
+      } else {
+        await adminApi.updateShippingProfile(to, ready);
+        if (!d.isNew) setDrafts((all) => (all[id] ? { ...all, [id]: { ...all[id], was: JSON.stringify({ p: { ...JSON.parse(all[id].was).p, ...ready }, picks: JSON.parse(all[id].was).picks }) } } : all));
       }
+      wrote = true;
+      const { add, removed } = pickedSince(d);
+      if (usual && to !== usual.id && (add.length || removed.length)) { moving = true; await adminApi.assignProductsToShippingProfile(to, add, removed); }
     } catch (err) {
       setBusy(false);
-      setError(`${friendlyError(err, "save this profile")} Your changes are still here.`);
+      setError(moving && !d.isNew ? w(`${friendlyError(err, "move its books")} The prices are saved.`) : `${friendlyError(err, "save this profile")} Your changes are still here.`);
       if (wrote) void reload(); // part of it is saved: show the shop as it is now
       return;
     }
     await reload();
-    setBusy(false); drop(id); setPage(null); setHit(to); toTop();
-    toast.success(d.isNew && usual && !d.picks.length ? w(`${ready.name} is saved. Add books to it when you're ready.`) : `${ready.name} is saved. Customers see it now.`);
+    setBusy(false); drop(id); setPage(null); setHit(to); toTop(); toRow(to);
+    toast.success(d.isNew && profiles.length && !d.picks.length ? w(`${ready.name} is saved. Add books to it when you're ready.`) : `${ready.name} is saved. Customers see it now.`);
   }
   async function remove(id: string, to: string) {
-    const p = profiles.find((x) => x.id === id), mine = goods.filter((g) => g.on === id).map((g) => g.id), dest = profiles.find((x) => x.id === to);
-    const ok = await quick("delete this profile", async () => { if (mine.length && dest) await adminApi.assignProductsToShippingProfile(to, mine); await adminApi.deleteShippingProfile(id); },
+    const p = profiles.find((x) => x.id === id), mine = goods.filter((g) => g.on === id), dest = profiles.find((x) => x.id === to);
+    // Archived ones too: they come back with the prices the owner picked.
+    const all = books.filter((b) => b.shippingProfileId === id).map((b) => b.id);
+    removing.current = id;
+    const ok = await quick("delete this profile", async () => { if (all.length && dest) await adminApi.assignProductsToShippingProfile(to, all); await adminApi.deleteShippingProfile(id); },
       w(`${nameOf(p)} is deleted.${mine.length ? ` ${many(mine.length, "book")} moved to ${nameOf(dest)}.` : ""}`));
-    if (ok) { setGone(""); drop(id); setPage(null); if (view !== "profiles") onView("profiles"); }
+    removing.current = "";
+    if (ok) { setGone(""); drop(id); setPage(null); if (view !== "profiles") onView("profiles"); toRow(""); }
+  }
+  async function toss(id: string) {
+    // A new one whose save stopped half way is already in the shop, with nothing on it: it goes too.
+    const made = drafts[id]?.made;
+    if (made && !(await quick("throw it away", () => adminApi.deleteShippingProfile(made)))) return;
+    drop(id); toast.success("It's gone. Nothing changed for customers.");
   }
   function fix(t: Trouble) {
     if (t.fix === "new") return start("other");
     if (t.fix === "lost") { const usual = usualOf(profiles); return void quick("move them", () => adminApi.assignProductsToShippingProfile(usual.id, lostGoods(goods, profiles).map((g) => g.id)), "They're on your usual prices."); }
     if (!t.id) return;
-    if (t.fix === "on") return open(t.id, (d) => ({ ...d, touched: true, p: { ...d.p, zones: d.p.zones.map((z: any) => (z.id === t.zone ? { ...z, rates: z.rates.map((r: any) => ({ ...r, enabled: true })) } : z)) } }), `shn-${t.zone}-row`);
+    if (t.fix === "on") return open(t.id, (d) => ({ ...d, touched: true, p: { ...d.p, zones: d.p.zones.map((z: any) => (z.id === t.zone ? { ...z, rates: z.rates.map((r: any) => (isOffered({ ...r, enabled: true }) ? { ...r, enabled: true } : r)) } : z)) } }), `shn-${t.zone}-row`);
     if (t.fix === "rest") {
       const saved = profiles.find((p) => p.id === t.id), now = work[t.id] || editDraft(saved, goods), z = restZone(now, profiles);
       return open(t.id, (d) => (d.p.zones.some(isRest) ? d : { ...d, touched: true, p: { ...d.p, zones: [...d.p.zones, z] } }), `shn-${z.id}-base`);
     }
-    open(t.id, undefined, t.fix === "price" ? `shn-${t.zone}-base` : t.fix === "place" ? "shn-addplace" : undefined);
+    const z = (work[t.id]?.p || profiles.find((p) => p.id === t.id))?.zones.find((x: any) => x.id === t.zone), first = z?.rates[0];
+    open(t.id, undefined, t.fix === "place" ? "shn-addplace" : !z ? undefined : t.fix === "price" && (!first || (first.enabled !== false && noPrice(first))) ? priceBox(z) : `shn-${z.id}-row`);
   }
 
   const draft = page?.at === "profile" ? drafts[page.id] : undefined, going = profiles.find((p) => p.id === gone);
@@ -132,20 +160,20 @@ export function ShipDesk({ view, home: pressed, profiles, books, settings, live,
     <>
       {view === "overview" ? (
         <ShipOverview profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} settings={settings} live={live} carrierNote={carrierNote} busy={busy} onAddress={onAddress} onTab={onView} onOpen={(id) => open(id)} onFix={fix}
-          onLeave={(t) => { const p = profiles.find((x) => x.id === t.id); if (p) void quick("keep that", () => adminApi.updateShippingProfile(p.id, { ...p, onlyThese: true }), `${nameOf(p)} stays as it is. You won't be asked again.`); }}
-          onLooked={() => { const p = profiles[0]; void quick("keep that", () => adminApi.updateShippingProfile(p.id, { ...p, looked: true })); }} />
+          onLeave={(t) => { const p = profiles.find((x) => x.id === t.id); if (p) void quick("keep that", () => adminApi.noteShippingProfile(p.id, { onlyThese: true }), `${nameOf(p)} stays as it is. You won't be asked again.`); }}
+          onLooked={() => { const p = profiles[0]; void quick("keep that", () => adminApi.noteShippingProfile(p.id, { looked: true })); }} />
       ) : page?.at === "start" ? (
-        <ShipStart profiles={profiles} goods={goods} onReason={start} onCopy={copy} onBack={leave} />
+        <ShipStart profiles={profiles} goods={goods} onReason={start} onCopy={copy} onBack={() => { leave(); toRow(""); }} />
       ) : draft && page?.at === "profile" ? (
         <ShipProfilePage key={page.id} draft={draft} profiles={profiles} goods={goods} home={home} sentFrom={sentFrom} live={live} focus={page.focus} saving={busy} error={error}
           onChange={(fn) => { setError(""); setDrafts((all) => (all[page.id] ? { ...all, [page.id]: fn(all[page.id]) } : all)); }} onSave={() => void save(page.id)}
-          onLater={() => { setDrafts((all) => ({ ...all, [page.id]: { ...all[page.id], touched: true } })); setPage(null); setError(""); toTop(); toast.success("It's kept here until you finish it."); }}
+          onLater={() => { setDrafts((all) => ({ ...all, [page.id]: { ...all[page.id], touched: true } })); setPage(null); setError(""); toTop(); toRow(""); toast.success("It's kept here until you finish it."); }}
           onUndo={() => { const saved = profiles.find((p) => p.id === page.id); if (saved) { setDrafts((all) => ({ ...all, [page.id]: editDraft(saved, goods) })); setError(""); toast.success("Your changes are undone."); } }}
-          onBack={() => { const stays = isWork(draft); leave(); toTop(); if (stays) toast.success("Your changes are kept here until you save them."); }}
+          onBack={() => { const stays = isWork(draft); leave(); toTop(); toRow(draft.isNew ? "" : page.id); if (stays) toast.success("Your changes are kept here until you save them."); }}
           onCopy={() => copy(page.id)} onDelete={() => setGone(page.id)} onAddress={onAddress} />
       ) : (
-        <ShipProfiles profiles={profiles} goods={goods} drafts={work} hit={hit} onNew={() => (profiles.length ? show({ at: "start" }) : start("other"))} onOpen={(id) => open(id)} onCarryOn={(id) => open(id)} onReason={start} onCopy={copy} onDelete={setGone}
-          onToss={(id) => { drop(id); toast.success("It's gone. Nothing changed for customers."); }} />
+        <ShipProfiles profiles={profiles} goods={goods} home={home} drafts={work} hit={hit} onNew={() => (profiles.length ? show({ at: "start" }) : start("other"))} onOpen={(id) => open(id)} onCarryOn={(id) => open(id)} onReason={start} onCopy={copy} onDelete={setGone}
+          onToss={(id) => void toss(id)} />
       )}
       {going && <ShipDelete profile={going} profiles={profiles} goods={goods} home={home} busy={busy} onClose={() => setGone("")} onDelete={(to) => void remove(gone, to)} />}
     </>

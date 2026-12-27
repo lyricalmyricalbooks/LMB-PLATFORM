@@ -7,18 +7,17 @@ import { ActionMenu, IconButton, PageHead, PrimaryButton, SecondaryButton, Selec
 import { StatusBar } from "../riso/FormKit";
 import { Stepper } from "../riso/popup";
 import { useShopWords } from "../shopWords";
-import { Amount, GoodsPhoto, Pile, goodsOptions } from "./shipParts";
+import { Amount, GoodsPhoto, Pile, focusOn, goodsOptions, whenDrawn } from "./shipParts";
 import { goesLive } from "./ShipOverview";
 import { ShipPick } from "./ShipPick";
 import { ShipPlaces } from "./ShipPlaces";
 import { ShipWay } from "./ShipWay";
-import { asIf, freeBecause, gapsIn, isBlank, isChanged, isRest, isStale, listed, many, money, nameOf, newRate, num, placesLine, price, quoteBag, rateLine, reasonOf, restZone, ruleLine, somewhereIn, usualOf, usualPriceFor, weightWords, wrongWith, zoneName, type Draft, type Goods } from "./shipWork";
+import { asIf, freeBecause, gapsIn, isBlank, isChanged, isPlain, isRest, isStale, listed, many, money, nameOf, newRate, num, placesLine, price, quoteBag, rateLine, reasonOf, restZone, ruleLine, somewhereIn, usualOf, usualPriceFor, weightWords, wrongWith, zoneName, type Draft, type Goods } from "./shipWork";
 
 const FIRST_GOODS = 8;
 type Win = { type: "pick" } | { type: "places"; zone?: any } | { type: "way"; zoneId: string; rate?: any } | null;
-const plainRate = (r: any) => !!r && (r.type || "flat") === "flat" && r.enabled !== false;
 /** Moves to a box and brings it into view; the page may draw it first. */
-export const goTo = (id: string) => requestAnimationFrame(() => { const el = document.getElementById(id); el?.focus({ preventScroll: true }); el?.scrollIntoView?.({ block: "center" }); });
+export const goTo = (id: string) => whenDrawn(id, (el) => { el.focus({ preventScroll: true }); el.scrollIntoView?.({ block: "center" }); });
 
 export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, focus, saving, error, onChange, onSave, onLater, onUndo, onBack, onCopy, onDelete, onAddress }: {
   draft: Draft; profiles: any[]; goods: Goods[]; home: string; sentFrom: string; live: string[]; focus?: string; saving: boolean; error: string;
@@ -32,7 +31,7 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
   const left = wrongWith(draft, profiles), bad = (id: string) => tried && left.some((x) => x.at === id), changed = isChanged(draft);
   const hint = reason?.suggest && !isUsual ? goods.filter((g) => reason.suggest!(g) && !draft.picks.includes(g.id) && g.on === usual?.id) : [];
   const from = isUsual ? [] : profiles.filter((x) => x.id !== p.id && x.id !== usual?.id).map((x) => ({ p: x, goods: mine.filter((g) => g.on === x.id) })).filter((x) => x.goods.length);
-  useEffect(() => { if (focus) goTo(focus); }, []);
+  useEffect(() => { if (focus) goTo(focus); else focusOn("shn-page"); }, []);
 
   const edit = (fn: (p: any) => any) => onChange((d) => ({ ...d, touched: true, p: fn(d.p) }));
   const setZones = (fn: (z: any[]) => any[]) => edit((x) => ({ ...x, zones: fn(x.zones || []) }));
@@ -47,14 +46,14 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
     const u = usualPriceFor(z, zones, profiles, home);
     return u === null ? "" : !isBlank(r?.base) && num(r.base) === u ? "same as usual" : `usually ${money(u)}`;
   };
-  const firstPlain = zones.find((z) => plainRate(z.rates?.[0]));
+  const firstPlain = zones.find((z) => isPlain(z.rates?.[0]));
 
   return (
     <>
-    <div className="shn" data-page>
+    <div className="shn" data-page id="shn-page" tabIndex={-1} role="group" aria-label={draft.isNew ? "New profile" : nameOf(saved || p)}>
       <PageHead title={draft.isNew ? "New profile" : nameOf(saved || p)} back={{ label: "Profiles", onClick: onBack }} />
       {isStale(draft, saved) && <p className="shn-stale" role="status"><TriangleAlert size={18} aria-hidden /><span>This profile was changed somewhere else after you started. Saving replaces it with what you see here.</span></p>}
-      <div className="shn-cols">
+      <div className="shn-cols" inert={saving || undefined}>
         <div className="shn-main">
           <section className="shn-card" aria-label="Name">
             <div className="shn-namerow">
@@ -80,7 +79,7 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
               {draft.isNew && !draft.touched && reason && reason.id !== "other" ? ` ${reason.only ? "It starts with your own country only." : reason.free ? "Your own country starts as free." : "The prices are a first guess, worked out from your usual ones."}` : ""}</p>
             <ul className="shn-zones">
               {zones.map((z) => {
-                const r = z.rates?.[0], flat = plainRate(r) || !r, others = (z.rates || []).slice(1), carrier = goesLive(live, somewhereIn(z, zones, home)), name = zoneName(z), line = placesLine(z);
+                const r = z.rates?.[0], flat = isPlain(r) || !r, others = (z.rates || []).slice(1), carrier = goesLive(live, somewhereIn(z, zones, home)), name = zoneName(z), line = placesLine(z);
                 return (
                   <li key={z.id} className="shn-zone" id={`shn-${z.id}-row`} tabIndex={-1} data-lab={z === firstPlain || !flat || undefined} aria-invalid={bad(`shn-${z.id}-row`) || undefined}>
                     <div className="shn-zn"><b>{name}</b>{line && <small>{line}</small>}</div>
@@ -132,7 +131,7 @@ export function ShipProfilePage({ draft, profiles, goods, home, sentFrom, live, 
       {win?.type === "places" && <ShipPlaces draft={draft} zone={win.zone} profiles={profiles} home={home} onClose={() => setWin(null)} onUse={(next, id) => { setZones(() => next); setWin(null); goTo(`shn-${id}-base`); }} />}
       {win?.type === "way" && <ShipWay draft={draft} zoneId={win.zoneId} rate={win.rate} goods={mine.length ? mine : goods} home={home} onClose={() => setWin(null)}
         onUse={(zoneId, rate) => { setZones((zs) => zs.map((z) => { if (z.id !== zoneId) return z; const rs = z.rates || [], at = rs.findIndex((x: any) => x.id === rate.id); return { ...z, rates: at < 0 ? [...rs, rate] : rs.map((x: any, i: number) => (i === at ? rate : x)) }; })); setWin(null); }}
-        onDelete={(zoneId, id) => { setZones((zs) => zs.map((z) => (z.id === zoneId ? { ...z, rates: z.rates.filter((x: any) => x.id !== id) } : z))); setWin(null); }} />}
+        onDelete={(zoneId, id) => { setZones((zs) => zs.map((z) => (z.id === zoneId ? { ...z, rates: z.rates.filter((x: any) => x.id !== id) } : z))); setWin(null); goTo(`shn-${zoneId}-row`); }} />}
     </>
   );
 }

@@ -10,7 +10,7 @@ import { Stepper } from "../riso/popup";
 import { useShopWords } from "../shopWords";
 import type { ShippingIssue } from "../shippingHealth";
 import { GoodsPhoto, OpenRow, Pile, goodsOptions } from "./shipParts";
-import { addressOf, countryName, destChoices, destName, freeBecause, listed, many, money, nameOf, placeRows, price, quoteBag, stillFilledIn, troubles, usualOf, type Goods, type Trouble } from "./shipWork";
+import { addressOf, countryName, destChoices, destName, freeBecause, listed, many, money, nameOf, placeRows, price, quoteBag, spanWords, stillFilledIn, troubles, usualOf, type Goods, type Trouble } from "./shipWork";
 
 export function ShipOverview({ profiles, goods, home, sentFrom, settings, live, carrierNote, onOpen, onFix, onLeave, onLooked, onAddress, onTab, busy }: {
   profiles: any[]; goods: Goods[]; home: string; sentFrom: string; settings: any;
@@ -120,11 +120,11 @@ function Places({ profiles, goods, home, live, onOpen }: { profiles: any[]; good
         <li key={r.key}>
           <button type="button" className="shn-place" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? "" : r.key)}>
             <span><b>{r.name}</b><small>{goesLive(live, r.dest) ? "Carrier's live price first" : r.days ? `${r.days} days` : "No delivery time given"}</small></span>
-            <strong>{r.lo === null ? (goods.length ? "Nothing can go" : "") : r.lo === r.hi ? price(r.lo) : `${price(r.lo)} to ${money(r.hi!)}`}</strong>
+            <strong>{r.lo === null ? (goods.length ? "Nothing can go" : "") : spanWords(r.lo, r.hi!)}</strong>
             <span data-short={r.short || undefined}>{!r.of ? "" : r.can < r.of ? w(`${r.can} of ${r.of} books`) : r.of === 1 ? w("Your one book") : w(`All ${r.of} books`)}</span>
             <ChevronDown size={18} aria-hidden />
           </button>
-          {open === r.key && (r.by.length ? <ul className="shn-who">{r.by.map((x) => <li key={x.p.id}><OpenRow media={<Pile goods={goods.filter((g) => g.on === x.p.id)} size={28} />} name={nameOf(x.p)} note={w(many(x.n, "book"))} value={x.q ? price(x.q.price) : "Not sent there"} onOpen={() => onOpen(x.p.id)} /></li>)}</ul>
+          {open === r.key && (r.by.length ? <ul className="shn-who">{r.by.map((x) => <li key={x.p.id}><OpenRow media={<Pile goods={goods.filter((g) => g.on === x.p.id)} size={28} />} name={nameOf(x.p)} note={w(x.can && x.can < x.n ? `${x.can} of ${x.n} books` : many(x.n, "book"))} value={x.lo && x.hi ? spanWords(x.lo.price, x.hi.price) : "Can't buy it"} onOpen={() => onOpen(x.p.id)} /></li>)}</ul>
             : <p className="shn-blank">{w("No books to send yet.")}</p>)}
         </li>
       ))}</ul>

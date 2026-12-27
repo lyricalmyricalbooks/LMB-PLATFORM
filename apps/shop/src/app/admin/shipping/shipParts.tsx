@@ -6,6 +6,12 @@ import { productPhoto } from "../productPhoto";
 import { Photo } from "../riso/board";
 import { isBlank, num, type Goods } from "./shipWork";
 
+/** Moves to something the page may not have drawn yet: looks for a few frames, then lets it be. */
+export function whenDrawn(id: string, then: (el: HTMLElement) => void, tries = 12) {
+  requestAnimationFrame(() => { const el = document.getElementById(id); if (el) then(el); else if (tries > 1) whenDrawn(id, then, tries - 1); });
+}
+const quietly = (el: HTMLElement) => el.focus({ preventScroll: true });
+export const focusOn = (id: string) => whenDrawn(id, quietly);
 /** A box for an amount, a weight or a few words. An amount tidies itself when you leave it: "12" reads 12.00. */
 export function Amount({ id, label, value, onChange, unit = "money", note, placeholder, error, wide, invalid }: {
   id?: string; label: string; value: unknown; onChange: (v: string) => void; unit?: "money" | "g" | "%" | "words" | "count"; note?: ReactNode; placeholder?: string; error?: string; wide?: boolean; invalid?: boolean;

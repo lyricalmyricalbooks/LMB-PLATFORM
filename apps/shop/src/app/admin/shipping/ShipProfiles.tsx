@@ -6,7 +6,7 @@ import { ActionMenu, GhostButton, PageHead, PrimaryButton, SearchField, Secondar
 import { RowPic, type BoardTone } from "../riso/board";
 import { useShopWords } from "../shopWords";
 import { Pile } from "./shipParts";
-import { REASONS, chipPrice, inOrder, isRest, many, nameOf, price, usualOf, zoneName, type Draft, type Goods } from "./shipWork";
+import { REASONS, chipWords, inOrder, isRest, many, nameOf, usualOf, zoneName, type Draft, type Goods } from "./shipWork";
 
 /** More profiles than this and the page gets a search in place of the reasons. */
 const FEW = 5;
@@ -18,17 +18,20 @@ export function ReasonCards({ onPick, small }: { onPick: (id: string) => void; s
   ))}</div>;
 }
 
-export function ShipProfiles({ profiles, goods, drafts, hit, onOpen, onNew, onReason, onCopy, onDelete, onCarryOn, onToss }: {
-  profiles: any[]; goods: Goods[]; drafts: Record<string, Draft>; /** The one just saved. */ hit: string;
+export function ShipProfiles({ profiles, goods, home, drafts, hit, onOpen, onNew, onReason, onCopy, onDelete, onCarryOn, onToss }: {
+  profiles: any[]; goods: Goods[]; home: string; drafts: Record<string, Draft>; /** The one just saved. */ hit: string;
   onOpen: (id: string) => void; onNew: () => void; onReason: (id: string) => void; onCopy: (id: string) => void; onDelete: (id: string) => void; onCarryOn: (id: string) => void; onToss: (id: string) => void;
 }) {
   const w = useShopWords();
   const [find, setFind] = useState("");
-  const usual = usualOf(profiles), list = useMemo(() => inOrder(profiles), [profiles]), lots = list.length > FEW, q = lots ? find.trim().toLowerCase() : "";
+  const usual = usualOf(profiles), half = Object.values(drafts).map((d) => d.made).filter(Boolean).join();
+  // One whose save stopped half way is shown once, as not finished.
+  const list = useMemo(() => inOrder(profiles).filter((p) => !half.split(",").includes(p.id)), [profiles, half]), lots = list.length > FEW, q = lots ? find.trim().toLowerCase() : "";
+  const chips = useMemo(() => new Map(list.map((p) => [p.id, (p.zones || []).map((z: any) => ({ id: z.id, name: zoneName(z), ...chipWords(p, z, goods, profiles, home) }))])), [list, goods, profiles, home]);
   const things = (n: number) => w(many(n, "book"));
   const shown = list.map((p) => { const mine = goods.filter((g) => g.on === p.id), named = nameOf(p).toLowerCase().includes(q); return { p, mine, named, found: q && !named ? mine.find((g) => g.name.toLowerCase().includes(q)) : undefined }; }).filter((x) => !q || x.named || x.found);
   const open = Object.entries(drafts);
-  const New = profiles.length === 1 && !open.length ? SecondaryButton : PrimaryButton;
+  const New = list.length === 1 && !open.length ? SecondaryButton : PrimaryButton;
 
   return (
     <div className="shn">
@@ -46,7 +49,7 @@ export function ShipProfiles({ profiles, goods, drafts, hit, onOpen, onNew, onRe
               <Pile goods={found ? [found, ...mine.filter((g) => g !== found)] : mine} size={52} />
               <span className="shn-rowname"><b>{nameOf(p)}</b>{p === usual && list.length > 1 && <i>For everything else</i>}
                 <small>{found ? `${found.name} is on this one` : mine.length ? things(mine.length) : p === usual ? "Anything not on another profile" : w("No books yet")}</small></span>
-              <span className="shn-chips">{(p.zones || []).map((z: any) => { const n = chipPrice(p, z); return <span key={z.id} data-bad={n === null || undefined}>{zoneName(z)} <b>{n === null ? "no price" : price(n)}</b></span>; })}
+              <span className="shn-chips">{chips.get(p.id)!.map((c: any) => <span key={c.id} data-bad={c.bad || undefined}>{c.name} <b>{c.text}</b></span>)}
                 {(p.zones || []).some(isRest) ? null : <span data-out>{(p.zones || []).length ? "Not sent anywhere else" : "Not sent anywhere yet"}</span>}</span>
             </button>
             <ActionMenu label={`More for ${nameOf(p)}`} actions={[
@@ -70,7 +73,7 @@ export function ShipProfiles({ profiles, goods, drafts, hit, onOpen, onNew, onRe
 export function ShipStart({ profiles, goods, onReason, onCopy, onBack }: { profiles: any[]; goods: Goods[]; onReason: (id: string) => void; onCopy: (id: string) => void; onBack: () => void }) {
   const w = useShopWords();
   return (
-    <div className="shn">
+    <div className="shn" id="shn-page" tabIndex={-1} role="group" aria-label="New profile">
       <PageHead title={w("What's different about these books?")} description="Your answer fills in a name and prices to start from. You can change all of it next." back={{ label: "Profiles", onClick: onBack }} />
       <ReasonCards onPick={onReason} />
       <section className="shn-card" aria-labelledby="shn-copy"><div className="shn-cardtop"><h2 id="shn-copy">Or copy one you have</h2></div>

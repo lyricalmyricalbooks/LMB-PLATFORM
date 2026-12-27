@@ -17,6 +17,7 @@ export function ShipWay({ draft, zoneId, rate, goods, home, onUse, onDelete, onC
   const w = useShopWords();
   const zones: any[] = draft.p.zones || [], isNew = !rate;
   const [at, setAt] = useState(zoneId), [kind, setKind] = useState<WayKind>("fast"), [r, setR] = useState<any>(() => (rate ? { type: "flat", ...clone(rate) } : startWay(zones.find((z) => z.id === zoneId), "fast"))), [tried, setTried] = useState(false);
+  const [start, setStart] = useState(r), begin = (z: any, k: WayKind) => { const x = startWay(z, k); setR(x); setStart(x); };
   const zone = zones.find((z) => z.id === at) || zones[0], set = (patch: any) => setR((x: any) => ({ ...x, ...patch }));
   const type = r.type || "flat", paid = type !== "free" && type !== "pickup", wrong = wayProblem(r, zone), err = tried ? wrong : null;
   const box = (key: string, label: string, unit: "money" | "g" | "%" | "count" | "words" = "money", placeholder = "0.00", error?: string) => <Amount key={key} label={label} unit={unit} value={r[key]} placeholder={placeholder} error={error} onChange={(v) => set({ [key]: v })} />;
@@ -28,12 +29,12 @@ export function ShipWay({ draft, zoneId, rate, goods, home, onUse, onDelete, onC
   const unpriced = paid && isBlank(r.base) && (type === "flat" || type === "order");
 
   return (
-    <Dialog open onClose={onClose} title={isNew ? "Add a way to deliver" : `Price for ${zoneName(zone)}`}
-      footerStart={!isNew && zone.rates.length > 1 ? <DestructiveButton onClick={() => onDelete(zone.id, r.id)}>Delete</DestructiveButton> : undefined}
+    <Dialog open onClose={onClose} title={isNew ? "Add a way to deliver" : `Price for ${zoneName(zone)}`} unsaved={JSON.stringify(r) !== JSON.stringify(start)}
+      footerStart={!isNew && (zone.rates || []).length > 1 ? <DestructiveButton onClick={() => onDelete(zone.id, r.id)}>Delete</DestructiveButton> : undefined}
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={() => { if (wrong) return setTried(true); onUse(zone.id, { ...r, name: String(r.name).trim() }); }}>Use this</PrimaryButton></>}>
       <div className="shn-win">
-        {isNew && <><Chips label="Start from" hideLabel options={KINDS} value={kind} onChange={(k) => { setKind(k); setR(startWay(zone, k)); setTried(false); }} />
-          <SelectField label="Where" value={at} onChange={(e) => { setAt(e.target.value); if (kind !== "own") setR(startWay(zones.find((z) => z.id === e.target.value), kind)); }}>{zones.map((z) => <option key={z.id} value={z.id}>{zoneName(z)}</option>)}</SelectField></>}
+        {isNew && <><Chips label="Start from" hideLabel options={KINDS} value={kind} onChange={(k) => { setKind(k); begin(zone, k); setTried(false); }} />
+          <SelectField label="Where" value={at} onChange={(e) => { setAt(e.target.value); if (kind !== "own") begin(zones.find((z) => z.id === e.target.value), kind); }}>{zones.map((z) => <option key={z.id} value={z.id}>{zoneName(z)}</option>)}</SelectField></>}
         <Amount wide unit="words" label="Name people see at checkout" value={r.name} placeholder="Such as Express" error={err?.at === "name" ? err.text : undefined} onChange={(v) => set({ name: v })} />
         <Chips label="How it's priced" options={type === "pickup" ? [...WAYS, { value: "pickup", label: "They collect it" }] : WAYS} value={type} onChange={(t) => set({ type: t })} />
         <div className="shn-three">

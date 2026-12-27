@@ -484,7 +484,7 @@ export function ShippingSettings({ settings, onAddress, profiles, profilesError 
   const lastView = useRef(shippingView);
   useEffect(() => {
     // Overview says what Pickup and Returns are set to: read again after either was open.
-    if (shippingView === "overview" && (lastView.current === "local" || lastView.current === "returns")) void adminApi.getSettings().then(setNearby, () => {});
+    if (redesigned && shippingView === "overview" && (lastView.current === "local" || lastView.current === "returns")) void adminApi.getSettings().then(setNearby, () => {});
     lastView.current = shippingView;
   }, [shippingView]);
 
@@ -547,7 +547,7 @@ export function ShippingSettings({ settings, onAddress, profiles, profilesError 
           description={profilesError ? "Your shipping profiles couldn't be read, so this page may look empty when it isn't. Check your connection and try again." : "Your catalog couldn't be read, so assigned-book counts and checks may be wrong. Check your connection and try again."}
           onRetry={() => { if (profilesError) refreshProfiles(); if (booksError) loadBooks(); }} />
       )}
-      {redesigned && (shippingView === "overview" || shippingView === "profiles") && !(profilesError && !profiles.length) && (ready ? (
+      {redesigned && (shippingView === "overview" || shippingView === "profiles") && !(profilesError && !profiles.length) && !(booksError && !books.length) && (ready ? (
         <ShipDesk view={shippingView} home={tabPressed} profiles={profiles} books={books} settings={nearby || settings} carrierNote={carrierProblems[0]}
           live={shippoConnected && shippoConfig?.dynamicRatesEnabled ? (shippoConfig.dynamicRateCountries || []).map(countryCode).filter(Boolean) : []}
           refreshProfiles={refreshProfiles} reloadBooks={loadBooks} onView={setShippingView} onAddress={onAddress} />

@@ -720,23 +720,37 @@ export const adminApi = {
     return { id, ...profile };
   },
 
-  /**
-   * The shop's usual prices, under the id checkout looks for first. A shop's first profile used to get a random id and
-   * checkout then took whichever came first in the list, so a second profile could quietly become everyone's prices.
-   * `was` is the id it had: its products come along and the old record goes, all or nothing.
-   */
-  saveUsualShippingProfile: async (profile: any, was?: string) => {
-    const now = new Date().toISOString();
-    const batch = writeBatch(firestore);
-    batch.set(doc(db, "shipping-profiles", "general-profile"), { ...shippingProfileFields(profile), createdAt: profile.createdAt || now, updatedAt: was ? profile.updatedAt || now : now });
-    if (was && was !== "general-profile") {
-      const booksSnap = await getDocs(collection(db, "books"));
-      booksSnap.docs.filter(b => b.data().shippingProfileId === was).forEach(b => batch.update(b.ref, { shippingProfileId: "general-profile", updatedAt: now }));
-      batch.delete(doc(db, "shipping-profiles", was));
-    }
-    await batch.commit();
-    await adminApi.recordAuditLog("shipping", was ? `Kept ${profile.name} as the shop's usual shipping prices.` : `Created shipping profile: ${profile.name}`);
+  // The shop's usual prices sit under the id checkout looks for first (`general-profile`). A first profile used to get a
+  // random id and checkout then took whichever came first in the list, so a second one could quietly become everyone's.
+  /** A shop's first profile. Another device may have made one meanwhile: theirs is never written over. */
+  createUsualShippingProfile: async (profile: any) => {
+    const now = new Date().toISOString(), ref = doc(db, "shipping-profiles", "general-profile");
+    await runTransaction(firestore, async (tx) => {
+      if ((await tx.get(ref)).exists()) throw new Error("Delivery prices were set up somewhere else. Reload this page to see them.");
+      tx.set(ref, { ...shippingProfileFields(profile), createdAt: now, updatedAt: now });
+    });
+    await adminApi.recordAuditLog("shipping", `Created shipping profile: ${profile.name}`);
     return { ...profile, id: "general-profile" };
+  },
+  /** Moves the first profile to the usual id just as it is saved now, with its products, all or nothing. Safe to run twice. */
+  keepUsualShippingProfile: async (was: string) => {
+    if (was === "general-profile") return;
+    const now = new Date().toISOString(), from = doc(db, "shipping-profiles", was), to = doc(db, "shipping-profiles", "general-profile");
+    const books = (await getDocs(collection(db, "books"))).docs.filter((b) => b.data().shippingProfileId === was);
+    const name = await runTransaction(firestore, async (tx) => {
+      const [old, usual] = [await tx.get(from), await tx.get(to)];
+      if (usual.exists()) return ""; // another device got there first
+      if (!old.exists()) throw new Error("Your usual prices were changed somewhere else. Reload this page to see them.");
+      tx.set(to, old.data());
+      books.forEach((b) => tx.update(b.ref, { shippingProfileId: "general-profile", updatedAt: now }));
+      tx.delete(from);
+      return String(old.data().name || "");
+    });
+    if (name) await adminApi.recordAuditLog("shipping", `Kept ${name} as the shop's usual shipping prices.`);
+  },
+  /** One answer from the owner on a profile (`onlyThese`, `looked`); its prices are left alone. */
+  noteShippingProfile: async (id: string, note: { onlyThese?: boolean; looked?: boolean }) => {
+    await updateDoc(doc(db, "shipping-profiles", id), note);
   },
 
   deleteShippingProfile: async (id: string) => {

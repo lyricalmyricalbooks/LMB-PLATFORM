@@ -14,11 +14,14 @@ export function readDrafts(s: Store | null = store()): Record<string, Draft> {
     return Object.fromEntries(Object.entries(all || {}).filter(([id, d]) => isDraft(d) && (d as Draft).p.id === id)) as Record<string, Draft>;
   } catch { return {}; }
 }
-/** False when this browser keeps nothing: then the page asks before it is left. */
-export function keepDrafts(drafts: Record<string, Draft>, s: Store | null = store()): boolean {
+/** Writes what this page changed (`now` against `before`) and leaves the rest, so a second tab's work stays. False when this
+ *  browser keeps nothing: then the page asks before it is left. */
+export function keepDrafts(now: Record<string, Draft>, before: Record<string, Draft> = {}, s: Store | null = store()): boolean {
   try {
     if (!s) return false;
-    if (Object.keys(drafts).length) s.setItem(KEY, JSON.stringify(drafts)); else s.removeItem(KEY);
+    const all = readDrafts(s);
+    for (const id of new Set([...Object.keys(before), ...Object.keys(now)])) { if (now[id] === before[id]) continue; if (now[id]) all[id] = now[id]; else delete all[id]; }
+    if (Object.keys(all).length) s.setItem(KEY, JSON.stringify(all)); else s.removeItem(KEY);
     return true;
   } catch { return false; }
 }

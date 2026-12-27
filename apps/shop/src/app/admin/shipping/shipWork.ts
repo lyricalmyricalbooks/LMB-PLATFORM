@@ -13,7 +13,7 @@ import { copyZones, starterPrices } from "../shippingProfileStarters";
 import { STARTER_PROFILE_NAME, USUAL_DAYS } from "../shippingStage";
 import { settleCommas } from "../typedAmount";
 import { GENERAL, normalizeRate } from "./profilesWorkspace";
-import { EMPTY_TAKEN, FAR, FAR_LABEL, countriesOf, isEmpty, picksOf, pickedChips, suggestName, takenBy, zoneFromPicks, type Picks, type Taken } from "./zonePlaces";
+import { EMPTY_TAKEN, FAR, FAR_LABEL, countriesOf, isEmpty, picksOf, pickedChips, suggestName, takenBy, toggleRegion, zoneFromPicks, type Picks, type Taken } from "./zonePlaces";
 import { cleanRegions } from "./zoneRegions";
 
 export type Goods = { id: string; name: string; price: number; grams: number | null; on: string; book: any };
@@ -37,6 +37,15 @@ export function weightWords(g: number | null): string {
   const oz = Math.round(g / 28.3495), lb = Math.floor(oz / 16);
   return lb ? `${lb} lb${oz % 16 ? ` ${oz % 16} oz` : ""}` : `${Math.max(1, oz)} oz`;
 }
+
+/** A saved profile with nothing missing: older ones can lack a name, a list, or the ids a page tells its rows apart by. */
+export function tidyProfile(p: any) {
+  const own = (list: any, mark: string) => { const seen = new Set<string>(); return (Array.isArray(list) ? list : []).filter(Boolean).map((x: any, i: number) => { const id = text(x.id) && !seen.has(x.id) ? x.id : `${mark}${i + 1}`; seen.add(id); return x.id === id ? x : { ...x, id }; }); };
+  return { ...p, name: String(p.name ?? ""), zones: own(p.zones, `${p.id}-place-`).map((z: any) => ({ ...z, rates: own(z.rates, `${z.id}-way-`) })) };
+}
+const canon = (v: any): any => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).filter((k) => k !== "id" && v[k] !== undefined).sort().map((k) => [k, canon(v[k])])) : v);
+/** What a profile charges and is called, whatever order it was saved in: two alike are the same to a customer. */
+export const contentOf = (p: any) => { const { name, zones, freeShippingOver, handlingFee, defaultItemWeightG } = readyProfile(tidyProfile(p)); return JSON.stringify(canon({ name, zones, freeShippingOver, handlingFee, defaultItemWeightG })); };
 
 /* ── Profiles and what is on them ──────────────────────────────────── */
 
@@ -69,6 +78,8 @@ export const lostGoods = (goods: Goods[], profiles: any[]) => goods.filter((g) =
 const needsBase = (r: any) => !["free", "pickup", "weight", "percent"].includes(r?.type || "flat");
 /** A way to deliver a shopper could be offered: on, not pickup, and with a price. */
 export const isOffered = (r: any) => r?.enabled !== false && (r?.type || "flat") !== "pickup" && (!needsBase(r) || !isBlank(r?.base));
+/** A price left empty. Checkout reads one that is switched on as nothing to pay. */
+export const noPrice = (r: any) => needsBase(r) && isBlank(r?.base);
 export const offeredIn = (z: any): any[] => (z?.rates || []).filter(isOffered);
 const numOrNull = (v: unknown) => (isBlank(v) ? null : num(v));
 
@@ -78,7 +89,7 @@ export function readyProfile(p: any) {
     ...p, name: text(p.name),
     freeShippingOver: numOrNull(p.freeShippingOver), handlingFee: numOrNull(p.handlingFee), defaultItemWeightG: numOrNull(p.defaultItemWeightG),
     onlyThese: !(p.zones || []).some(isRest),
-    zones: (p.zones || []).map((z: any) => ({ ...z, name: text(z.name), rates: (z.rates || []).map((r: any) => normalizeRate({ ...r, ...Object.fromEntries(AMOUNTS.map((k) => [k, isBlank(r[k]) ? "" : String(num(r[k]))])) })) })),
+    zones: (p.zones || []).map((z: any) => ({ ...z, name: text(z.name), rates: (z.rates || []).map((r: any) => ({ ...normalizeRate({ ...r, ...Object.fromEntries(AMOUNTS.map((k) => [k, isBlank(r[k]) ? "" : String(num(r[k]))])) }), ...(noPrice(r) ? { base: null } : {}) })) })),
   };
 }
 const AMOUNTS = ["base", "additional", "perKg", "percent", "handlingFee", "freeOver", "minPrice", "maxPrice", "minWeight", "maxWeight", "minItems", "maxItems"];
@@ -159,15 +170,27 @@ export function freeBecause(lines: BagLine[], profiles: any[]): number {
   const over = Math.max(0, ...lines.map((l) => num((profiles.find((p) => p.id === (l.on ?? l.goods.on)) || usual)?.freeShippingOver)));
   return over > 0 && Math.round(total * 100) / 100 >= over ? over : 0;
 }
-/** The usual price of one product on a profile, before any "free over" its own price would reach. */
-export function onePrice(goods: Goods[], p: any, dest: string, profiles: any[]): ShippingQuote | null {
-  const g = goods.find((x) => x.on === p.id);
-  if (!g) return null;
-  for (const at of [Math.min(1, g.price), g.price, 1000]) { const q = quoteBag([{ goods: { ...g, price: at }, qty: 1, on: p.id }], dest, profiles)[0]; if (q) return q; }
-  return null;
+export type Span = { lo: ShippingQuote | null; hi: ShippingQuote | null; /** How many can go there on their own. */ can: number };
+const differs = (p: any, z: any) => num(p?.freeShippingOver) > 0 || (z?.rates || []).some((r: any) => ["weight", "percent"].includes(r.type) || num(r.freeOver) > 0 || ["minPrice", "maxPrice", "minWeight", "maxWeight"].some((k) => !isBlank(r[k])));
+/** What one of these products costs to send, each at its own price and weight: the least and the most anyone would see. */
+export function spanFor(mine: Goods[], p: any, dest: string, profiles: any[]): Span {
+  const a = addressOf(dest), zone = matchShippingZone(a.country, p.zones || [], a.state), each = differs(p, zone), out: Span = { lo: null, hi: null, can: 0 };
+  if (!dest || !mine.length) return out;
+  const alike = new Map<string, { g: Goods; n: number }>();
+  for (const g of mine) { const key = each ? `${g.price}/${g.grams}` : ""; const x = alike.get(key); if (x) x.n += 1; else alike.set(key, { g, n: 1 }); }
+  for (const { g, n } of alike.values()) {
+    const q = quoteBag([{ goods: g, qty: 1, on: p.id }], dest, profiles)[0];
+    if (!q) continue;
+    out.can += n;
+    if (!out.lo || q.price < out.lo.price) out.lo = q;
+    if (!out.hi || q.price > out.hi.price) out.hi = q;
+  }
+  return out;
 }
+/** "CA$8.00", or "Free to CA$12.00" when it depends on the product. */
+export const spanWords = (lo: number, hi: number) => (lo === hi ? price(lo) : `${price(lo)} to ${money(hi)}`);
 
-export type PlaceRow = { key: string; name: string; rest: boolean; dest: string; days: string; lo: number | null; hi: number | null; can: number; of: number; short: boolean; by: { p: any; n: number; q: ShippingQuote | null }[] };
+export type PlaceRow = { key: string; name: string; rest: boolean; dest: string; days: string; lo: number | null; hi: number | null; can: number; of: number; short: boolean; by: ({ p: any; n: number } & Span)[] };
 /** Overview's list: every place any profile names, with what one product costs to send there. */
 export function placeRows(profiles: any[], goods: Goods[], home: string): PlaceRow[] {
   const rows = new Map<string, { key: string; name: string; rest: boolean; dest: string }>();
@@ -175,20 +198,23 @@ export function placeRows(profiles: any[], goods: Goods[], home: string): PlaceR
     const key = placeKey(z);
     if (!rows.has(key)) rows.set(key, { key, name: zoneName(z), rest: isRest(z), dest: somewhereIn(z, p.zones, home) });
   }
-  const used = inOrder(profiles).map((p) => ({ p, n: goods.filter((g) => g.on === p.id).length })).filter((x) => x.n);
+  const used = inOrder(profiles).map((p) => ({ p, mine: goods.filter((g) => g.on === p.id) })).filter((x) => x.mine.length);
   return [...rows.values()].filter((r) => r.dest).sort((a, b) => Number(a.rest) - Number(b.rest)).map((r) => {
-    const by = used.map((x) => ({ ...x, q: onePrice(goods, x.p, r.dest, profiles) })), can = by.filter((x) => x.q);
-    const prices = can.map((x) => x.q!.price);
-    return { ...r, by, days: daysOnly(can[0]?.q!.deliveryDays), can: can.reduce((n, x) => n + x.n, 0), of: goods.length,
-      lo: prices.length ? Math.min(...prices) : null, hi: prices.length ? Math.max(...prices) : null, short: by.some((x) => !x.q && x.p.onlyThese !== true) };
+    const at = addressOf(r.dest), by = used.map(({ p, mine }) => ({ p, n: mine.length, ...spanFor(mine, p, r.dest, profiles) })), can = by.filter((x) => x.lo && x.hi);
+    return { ...r, by, days: daysOnly(can[0]?.lo!.deliveryDays), can: can.reduce((n, x) => n + x.can, 0), of: goods.length,
+      lo: can.length ? Math.min(...can.map((x) => x.lo!.price)) : null, hi: can.length ? Math.max(...can.map((x) => x.hi!.price)) : null,
+      // Left out on purpose isn't a problem; a place it does go to, but not for every product, is.
+      short: by.some((x) => x.can < x.n && (x.p.onlyThese !== true || !!matchShippingZone(at.country, x.p.zones || [], at.state))) };
   });
 }
-/** The first price a shopper sees for a place on Profiles' own list, packing fee and all; null when there isn't one. */
-export function chipPrice(p: any, z: any): number | null {
+/** A place's price on Profiles' own list, for the products on it (or any of yours, when it has none yet). */
+export function chipWords(p: any, z: any, goods: Goods[], profiles: any[], home: string): { text: string; bad: boolean } {
   const on = offeredIn(z);
-  if (!on.length) return null;
-  const n = Math.min(...on.map((r) => (r.type === "free" ? 0 : num(r.base) + num(r.handlingFee))));
-  return n || on.every((r) => r.type !== "free") ? n + num(p.handlingFee) : 0;
+  if (!on.length && !(z.rates || []).some((r: any) => r.enabled !== false && noPrice(r))) return { text: "no price", bad: true };
+  const mine = goods.filter((g) => g.on === p.id), dest = somewhereIn(z, p.zones || [], home), s = spanFor(mine.length ? mine : goods, p, dest, profiles);
+  if (s.lo && s.hi) return { text: spanWords(s.lo.price, s.hi.price), bad: false };
+  if (goods.length && dest) return { text: "not on its own", bad: mine.length > 0 };
+  return { text: on.length ? rateLine(on[0]) : "Free", bad: false };
 }
 
 /** A way to deliver, in words: "CA$8.00, then CA$3.00 each". */
@@ -235,12 +261,17 @@ export function troubles(profiles: any[], goods: Goods[], things: (n: number) =>
     if (!n || isFlatPriced(p, profiles)) continue;
     const them = things(n);
     if (!zones.length) out.push({ key: `${p.id}:places`, stop: true, id: p.id, text: `${name} isn't sent anywhere yet`, sub: `${them} can't be bought.`, act: "Add a place", fix: "place" });
-    for (const z of zones) if (!offeredIn(z).length) {
-      const off = (z.rates || []).some((r: any) => r.enabled === false && (r.type || "flat") !== "pickup" && isOffered({ ...r, enabled: true }));
+    for (const z of zones) {
       // Checkout reads a price left empty as nothing to pay, so people can buy, for less than the owner meant.
-      const given = !off && (z.rates || []).some((r: any) => r.enabled !== false && needsBase(r) && isBlank(r.base));
-      out.push({ key: `${p.id}:${z.id}`, stop: !given, id: p.id, zone: z.id, text: off ? `${name} is switched off for ${zoneName(z)}` : `${name} has no price for ${zoneName(z)}`,
-        sub: given ? "It goes there free until you add one." : `${them} can't be bought there.`, act: off ? "Switch it on" : "Add the price", fix: off ? "on" : "price" });
+      const ways: any[] = z.rates || [], given = ways.find((r) => r.enabled !== false && noPrice(r)), offered = offeredIn(z).length > 0;
+      if (given) { out.push({ key: `${p.id}:${z.id}`, stop: false, id: p.id, zone: z.id, text: offered ? `${text(given.name) || "One way"} to ${zoneName(z)} has no price on ${name}` : `${name} has no price for ${zoneName(z)}`, sub: "It goes there free until you add one.", act: "Add the price", fix: "price" }); continue; }
+      if (!offered) {
+        const off = ways.some((r) => r.enabled === false && isOffered({ ...r, enabled: true }));
+        out.push({ key: `${p.id}:${z.id}`, stop: true, id: p.id, zone: z.id, text: off ? `${name} is switched off for ${zoneName(z)}` : `${name} has no price for ${zoneName(z)}`, sub: `${them} can't be bought there.`, act: off ? "Switch it on" : "Add the price", fix: off ? "on" : "price" });
+        continue;
+      }
+      const dest = somewhereIn(z, zones), left = dest ? n - spanFor(goods.filter((g) => g.on === p.id), p, dest, profiles).can : 0;
+      if (left > 0) out.push({ key: `${p.id}:${z.id}:alone`, stop: false, id: p.id, zone: z.id, text: `${things(left)} on ${name} can't go to ${zoneName(z)} alone`, sub: "Every way to deliver there asks for a different order or weight.", act: "Look at it", fix: "open" });
     }
     const gaps = gapsIn(zones);
     if (gaps.length && p.onlyThese !== true) out.push({ key: `${p.id}:gaps`, stop: false, id: p.id, text: `${gaps.length > 3 ? `${gaps.slice(0, 2).join(", ")} and ${gaps.length - 2} more` : listed(gaps)} can't buy ${name}`, sub: "The rest of the country can.", act: "Look at it", fix: "open" });
@@ -325,10 +356,44 @@ export const isChanged = (d: Draft) => d.isNew || base(d) !== d.was;
 /** Work worth keeping: an edited profile, or a new one someone has touched. One that was only looked at isn't. */
 export const isWork = (d: Draft) => isChanged(d) && (!d.isNew || d.touched === true);
 /** The saved one isn't what this page started from: someone changed it somewhere else. */
-export const isStale = (d: Draft, saved: any) => !d.isNew && !!saved && JSON.stringify(JSON.parse(d.was).p) !== JSON.stringify(saved);
+export const isStale = (d: Draft, saved: any) => !d.isNew && !!saved && contentOf(JSON.parse(d.was).p) !== contentOf(saved);
+/** What the owner did to the products, not a copy of the list: others may have moved some since the page was opened. */
+export function pickedSince(d: Draft): { add: string[]; removed: string[] } {
+  const had: string[] = d.isNew ? [] : JSON.parse(d.was).picks;
+  return { add: d.picks.filter((x) => !had.includes(x)), removed: had.filter((x) => !d.picks.includes(x)) };
+}
+/** The same changes on top of the products the profile has now. */
+export function onToday(d: Draft, goods: Goods[]): Draft {
+  if (d.isNew) return d;
+  const was = JSON.parse(d.was), now = goods.filter((g) => g.on === d.p.id).map((g) => g.id).sort();
+  if (now.join() === [...was.picks].sort().join()) return d;
+  const { add, removed } = pickedSince(d);
+  return { ...d, picks: [...new Set([...now.filter((x) => !removed.includes(x)), ...add])], was: JSON.stringify({ p: was.p, picks: now }) };
+}
+/** Unfinished work against the profiles there are now. One whose profile took the usual id follows it; one whose profile
+ *  is gone goes on as a new profile, so its typing is never lost. `moved` says where a page that is open went. */
+export function settleDrafts(drafts: Record<string, Draft>, profiles: any[]): { drafts: Record<string, Draft>; moved: Record<string, string>; gone: string[] } {
+  const out: Record<string, Draft> = {}, moved: Record<string, string> = {}, gone: string[] = [], has = (id?: string) => profiles.some((p) => p.id === id);
+  const now = profiles.find((p) => p.id === GENERAL);
+  for (const [id, d] of Object.entries(drafts)) {
+    if (d.isNew) { out[id] = d.made && !has(d.made) ? { ...d, made: undefined } : d; continue; }
+    if (has(id)) { out[id] = d; continue; }
+    const was = JSON.parse(d.was);
+    if (now && !drafts[GENERAL] && (was.p.createdAt ? was.p.createdAt === now.createdAt : text(was.p.name) === text(now.name))) {
+      out[GENERAL] = { ...d, p: { ...d.p, id: GENERAL }, was: JSON.stringify({ ...was, p: { ...was.p, id: GENERAL } }) }; moved[id] = GENERAL;
+    } else if (isWork(d)) {
+      const to = `new-${newId()}`; out[to] = { p: { ...d.p, id: to }, picks: pickedSince(d).add, isNew: true, touched: true, was: "" }; moved[id] = to; gone.push(nameOf(d.p));
+    }
+  }
+  return { drafts: out, moved, gone };
+}
 /** Every profile with this page's unsaved changes in it. */
 export const asIf = (profiles: any[], d: Draft) => { const p = pricedProfile(d.p); return profiles.some((x) => x.id === p.id) ? profiles.map((x) => (x.id === p.id ? p : x)) : [...profiles, p]; };
 
+/** A price typed right in the row: one for the first, one for each after. */
+export const isPlain = (r: any) => !!r && (r.type || "flat") === "flat" && r.enabled !== false;
+/** Where a place's price is changed: its own box, or its row when the first way is priced in a window. */
+export const priceBox = (z: any) => `shn-${z.id}-${!z.rates?.[0] || isPlain(z.rates[0]) ? "base" : "row"}`;
 export type Wrong = { text: string; at: string };
 /** What stops Save, in the page's order; `at` is the box to go to. */
 export function wrongWith(d: Draft, profiles: any[]): Wrong[] {
@@ -338,7 +403,11 @@ export function wrongWith(d: Draft, profiles: any[]): Wrong[] {
   if (!(p.zones || []).length) out.push({ text: "Add a place it goes to", at: "shn-addplace" });
   for (const z of p.zones || []) {
     if (isEmpty(picksOf(z)) && !isRest(z) && !text(z.region)) out.push({ text: `Pick the places in ${zoneName(z)}`, at: `shn-${z.id}-row` });
-    else if (!offeredIn(z).length) { const off = (z.rates || []).some((r: any) => r.enabled === false); out.push(off ? { text: `Switch a price on for ${zoneName(z)}`, at: `shn-${z.id}-row` } : { text: `Add a price for ${zoneName(z)}`, at: `shn-${z.id}-base` }); }
+    else {
+      const ways: any[] = z.rates || [], empty = ways.find((r) => r.enabled !== false && noPrice(r));
+      if (empty) out.push({ text: ways.length > 1 && text(empty.name) ? `Add the price of ${text(empty.name)} for ${zoneName(z)}` : `Add a price for ${zoneName(z)}`, at: empty === ways[0] ? priceBox(z) : `shn-${z.id}-row` });
+      else if (!offeredIn(z).length) out.push(ways.some((r) => r.enabled === false && (r.type || "flat") !== "pickup") ? { text: `Switch a price on for ${zoneName(z)}`, at: `shn-${z.id}-row` } : { text: `Add a price for ${zoneName(z)}`, at: priceBox(z) });
+    }
   }
   return out;
 }
@@ -369,18 +438,33 @@ export function quickPlaces(home: string): { label: string; countries: string[];
 /** Which of the profile's other zones hold each place. */
 export const takenIn = (zones: any[], zoneId?: string): Taken => (zones.length ? takenBy(zones.filter((z) => z.id !== zoneId)) : EMPTY_TAKEN);
 
-/** The picked places on a zone, taken out of whichever zone had them; a zone left with none goes. */
+/** What a zone itself holds. A whole continent leaves out the countries another place names, as checkout does. */
+export function ownPicks(zone: any, zones: any[]): Picks {
+  const p = picksOf(zone);
+  if (!zone?.continents?.length) return p;
+  const named = new Set(picksOf({ countries: zone.countries }).countries), others = new Set(zones.filter((z) => z.id !== zone.id && !isRest(z)).flatMap((z) => picksOf({ countries: z.countries }).countries));
+  return { ...p, countries: p.countries.filter((c) => named.has(c) || !others.has(c)) };
+}
+/** Codes only: a place picked from the lists stops going by the words an older one was saved under. */
+const placed = (z: any, picks: Picks, name: string) => ({ ...zoneFromPicks(z, { ...picks, regions: picks.regions.filter((r) => !picks.countries.includes(r.split("-")[0])) }, name), ...(z.region !== undefined ? { region: "" } : {}) });
+/** The picked places on a zone, taken out of whichever zone had them; a zone left with none goes. A province with a price
+ *  of its own keeps it when its whole country is picked, because it wins over the country at checkout. */
 export function usePicks(zones: any[], zone: any, picks: Picks, name: string): any[] {
   const rest = zones.map((z) => {
     if (z.id === zone.id || isRest(z)) return z;
-    const p = picksOf(z);
-    const countries = p.countries.filter((c) => !picks.countries.includes(c)), regions = p.regions.filter((r) => !picks.regions.includes(r) && !picks.countries.includes(r.split("-")[0]));
-    return countries.length === p.countries.length && regions.length === p.regions.length ? z : zoneFromPicks(z, { countries, regions, restOfWorld: false }, z.name);
+    const p = ownPicks(z, zones), countries = p.countries.filter((c) => !picks.countries.includes(c)), regions = p.regions.filter((r) => !picks.regions.includes(r));
+    return countries.length === p.countries.length && regions.length === p.regions.length ? z : placed(z, { countries, regions, restOfWorld: false }, z.name);
   }).filter((z) => z.id === zone.id || isRest(z) || !isEmpty(picksOf(z)) || text(z.region));
-  const next = zoneFromPicks(zone, picks, name);
+  const next = placed(zone, picks, name);
   if (rest.some((z) => z.id === zone.id)) return rest.map((z) => (z.id === zone.id ? next : z));
   const at = rest.findIndex(isRest);
   return at < 0 ? [...rest, next] : [...rest.slice(0, at), next, ...rest.slice(at)];
+}
+/** Whether a province is ticked: a country picked whole leaves out the ones another place names. */
+export const regionOn = (p: Picks, code: string, taken: Taken) => p.regions.includes(code) || (p.countries.includes(code.split("-")[0]) && !taken.regions.has(code));
+export function flipRegion(p: Picks, code: string, taken: Taken): Picks {
+  if (!taken.regions.has(code)) return toggleRegion(p, code, taken);
+  return { ...p, restOfWorld: false, regions: p.regions.includes(code) ? p.regions.filter((r) => r !== code) : [...p.regions, code] };
 }
 /** A new place with a first price to start from: the usual one there, times what makes these products different. */
 export function newZone(picks: Picks, name: string, d: Draft, profiles: any[], home: string) {
@@ -417,9 +501,9 @@ export function wayProblem(r: any, z: any): { text: string; at: "name" | "base" 
   if (!first) return null;
   return /higher/.test(first) ? { text: "“At least” is more than “at most”, so it would never show", at: "rules" } : { text: "Add a price, or choose Free", at: "base" };
 }
-/** What people in a place pay for this one way to deliver, whatever else the profile says. */
+/** What people in a place pay for this one way to deliver, with the profile's packing fee and its own "free over". */
 export function tryWay(r: any, z: any, d: Draft, goods: Goods, qty: number, home: string): number | null {
   const at = somewhereIn(z, d.p.zones, home) || HOME, type = r.type || "flat";
-  const only = pricedProfile({ ...d.p, id: "try", freeShippingOver: null, handlingFee: null, zones: [{ ...z, rates: [{ ...r, type: type === "pickup" ? "free" : type, enabled: true, name: "x" }] }] });
+  const only = pricedProfile({ ...d.p, id: "try", zones: [{ ...z, rates: [{ ...r, type: type === "pickup" ? "free" : type, enabled: true, name: "x" }] }] });
   return quoteBag([{ goods, qty, on: "try" }], at, [only])[0]?.price ?? null;
 }

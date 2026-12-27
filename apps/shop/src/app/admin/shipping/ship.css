@@ -10,6 +10,7 @@
 .shn .rp-board { gap: 16px; }
 .shn .rp-btile[data-art] .rp-btile-line { max-width: 46ch; }
 .shn-link { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.shn:focus { outline: none; } /* Focus lands on the page itself when it opens, so it is read out from the top. */
 .shn-link[aria-expanded="true"] svg { transform: rotate(180deg); }
 :is(.shn, .shn-win) :is(button, label, li, input).shn-link:focus-visible, .shn :is(.shn-open, .shn-openrow, .shn-place, .shn-reasons button, .shn-copies button, .shn-todo button):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .shn-card { min-width: 0; padding: 22px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
