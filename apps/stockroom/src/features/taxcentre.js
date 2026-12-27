@@ -32,7 +32,7 @@ import {
   showToast,
   today,
 } from '../main.js';
-import { BOOKS, BOOK_LIST, states, defaultState } from '../core/store.js';
+import { BOOKS, BOOK_LIST, states } from '../core/store.js';
 import { ensurePdfJs } from './invoices.js';
 import { dropFilesIntoInput, setDropzoneDrag } from '../lib/dropzone.js';
 import { TC_CATEGORIES, _tcOpenTripName, fillInPersonTaxFields, openArtistPayoutEditor } from './tax-entries.js';
@@ -65,8 +65,7 @@ import { csvRow, toCsv } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { fmt, getSym, getBookCurrencyCode, roundCents, setSelectCurrency } from '../lib/money.js';
 import { sumMoney } from '../lib/cents.js';
-import { reconcileConsignmentMirrors } from '../lib/consignment.js';
-import { buildCashFlowBuckets } from '../lib/cashflow.js';
+import { buildCashFlowBuckets, isOperatingRow } from '../lib/cashflow.js';
 import { buildTaxLedger, cashFlowSummary, categorySummary, expenseBaseAmount, ledgerCsvRows, ledgerRowInType, ledgerRowMatchesText, tripsForYear, tripsSummary } from '../lib/tax-ledger.js';
 import { datedCadRate } from '../lib/sale-fx.js';
 import {
@@ -320,40 +319,19 @@ async function tcExpenseRowDrop(e, row, sourceType, sourceId, itemId) {
 function downloadTaxReport() {
   const year = $('fin-year-selector').value;
   const fin = calculateFinancials(parseInt(year));
-  const yearStr = String(year);
-
   let csv = 'Date,Type,Book/Source,Category,Description,Receipt URL,Revenue,COGS,Expense,Artist Payout,Net\n';
-
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    const s = states[book.id] || defaultState(book);
-    // The sale rows below are read off the History mirrors, so re-derive them
-    // from the consignment ledger first — otherwise a sale whose commission or
-    // price was corrected exports at its original amount.
-    reconcileConsignmentMirrors(s);
-
-    // ⚡ Bolt Optimization: Use imperative loop to avoid array allocation from .filter()
-    if (s.hist && s.hist.length > 0) {
-      for (const h of s.hist) {
-        if (h.voided || h.gratuity) continue;
-
-        // ⚡ Bolt Optimization: Use string prefix matching for "YYYY-MM-DD" formatted dates to avoid expensive Date parsing inside loops
-        if (h.date && h.date.startsWith(yearStr)) {
-          const gross = (h.qty * h.price).toFixed(2);
-          csv += csvRow([h.date, 'Order', book.title, 'Sale',
-            `${h.chan} Order #${h.num}`, '', gross, 0, 0, 0, gross]) + '\n';
-        }
-      }
+  const titles = new Map(BOOK_LIST.filter(book => !isTestBook(book) && !isTestBookId(book.id)).map(book => [book.id, book.title]));
+  for (const row of fin.rows) {
+    const title = titles.get(row.sourceId) || 'Business';
+    const amount = row.baseAmount.toFixed(2);
+    if (row.sourceType === 'sale' || row.sourceType === 'shippingIncome') {
+      csv += csvRow([row.date, row.sourceType === 'sale' ? 'Order' : 'Shipping', title, row.type,
+        row.desc, '', amount, 0, 0, 0, amount]) + '\n';
+    } else if (row.sourceType === 'bookExpense' || row.sourceType === 'businessExpense') {
+      csv += csvRow([row.date, 'Expense', title, row.cat, row.record.desc, row.receipt,
+        0, 0, amount, 0, -amount]) + '\n';
     }
-
-    (s.expenses || []).forEach(e => {
-      // ⚡ Bolt Optimization: Use string prefix matching for "YYYY-MM-DD" formatted dates to avoid expensive Date parsing inside loops
-      if (e.date && e.date.startsWith(yearStr)) {
-        csv += csvRow([e.date, 'Expense', book.title, e.cat, e.desc, e.receipt || '',
-          0, 0, e.amount.toFixed(2), 0, -e.amount.toFixed(2)]) + '\n';
-      }
-    });
-  });
+  }
 
   // Summary lines for COGS and Shares
   csv += `\nSUMMARY FOR ${year},,,,,,,,,\n`;
@@ -366,7 +344,7 @@ function downloadTaxReport() {
 
   const waiting = fin.fxWaitingCount || 0;
   if (waiting) {
-    const note = `${waiting} expense${waiting === 1 ? ' is' : 's are'} still waiting for an exchange rate \u2014 counted as 0 in the ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} totals, so they are not final.`;
+    const note = `${waiting} amount${waiting === 1 ? ' is' : 's are'} still waiting for an exchange rate \u2014 counted as 0 in the ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY} totals, so they are not final.`;
     csv += csvRow([`${year}-12-31`, 'WARNING', '', '', note, '', 0, 0, 0, 0, 0]) + '\n';
     showToast(`\u26a0 ${note}`, 'warn', 7000);
   }
@@ -3494,7 +3472,7 @@ function _tcRenderCashFlowSummary(ctx) {
 
   // ---- Secondary KPI metrics for the selected period ----------------------
   const sources = { books: BOOKS, states, taxCenter: TAX_CENTER, fxRateCache: _fxRateCache };
-  const summary = cashFlowSummary(sources, selectedYear, { totalGrossSales, totalOperatingExpenses });
+  const summary = cashFlowSummary(sources, selectedYear, { totalGrossSales, totalOperatingExpenses, allLedger });
   const { artistPayouts, netAfterPayouts, profitMargin, avgSale } = summary;
   const cur = { txnCount: summary.txnCount, artistDebtRecovered: summary.artistDebtRecovered };
 
@@ -3567,8 +3545,7 @@ function _tcCashFlowBucketRows(key) {
   const data = window._tcCashFlowChartDetail || {};
   const monthly = data.selectedYear !== 'all' && data.selectedYear;
   return (data.ledger || []).filter((item) => {
-    if (item.sourceType === 'artistPayout' || item.sourceType === 'artistDebtRecovery') return false;
-    if (item.affectsCashFlow === false) return false;
+    if (!isOperatingRow(item)) return false;
     const date = item.date || '';
     const itemKey = monthly ? date.substring(0, 7) : date.substring(0, 4);
     return itemKey === key;

@@ -15,13 +15,18 @@ describe("money period", () => {
     expect(quarterWords("Q2")).toBe("Apr to Jun");
   });
   it("narrows a year's model to a quarter", () => {
+    const quarter = [4, 5, 6].flatMap((m) => [
+      { date: `2026-0${m}-01`, sourceType: "sale", qty: 2, isIncome: true, baseAmount: m - 1 },
+      { date: `2026-0${m}-02`, sourceType: "bookExpense", isIncome: false, baseAmount: 1 },
+    ]);
     const model = {
-      rows: [{ date: "2026-02-01" }, { date: "2026-05-01" }],
+      rows: [{ date: "2026-02-01", sourceType: "sale", isIncome: true, baseAmount: 87 }, ...quarter],
       buckets: ["01", "02", "03", "04", "05", "06"].map((m, i) => ({ key: `2026-${m}`, label: m, income: i, expense: 1 })),
       summary: { sales: 99, deltas: { sales: 1 }, prevYear: "2025" }, categories: { list: [] },
     };
     const q = narrowModel(model, "2026-Q2", (rows) => ({ list: rows }));
-    expect(q.rows).toEqual([{ date: "2026-05-01" }]);
+    expect(q.rows).toEqual(quarter);
+    expect(q.summary).toMatchObject({ txnCount: 3, unitsSold: 6, avgSale: 4, net: 9 });
     expect(q.summary.sales).toBe(3 + 4 + 5);
     expect(q.summary.expenses).toBe(3);
     expect(q.summary.deltas).toBeNull();

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { buildHarness } from './helpers/extract-decl.js';
-import { deriveStockBreakdown } from '../src/lib/inventory.js';
+import { printRunCounts, deriveStockBreakdown } from '../src/lib/inventory.js';
 import { createSection10Adjustment, inventoryWriteDown } from '../src/lib/inventory-adjustment.js';
 import { roundCents } from '../src/lib/money.js';
 import * as invoices from '../src/lib/invoices.js';
@@ -14,7 +14,7 @@ function valuation(...books) {
   return feature('calculateInventoryValuationData', {
     BOOK_LIST: books, HOME_CURRENCY: 'CAD', _fxRateCache: {}, states: {},
     defaultState: () => ({ stock: 10, authorStock: 4 }),
-    isTestBook: () => false, getBookCurrencyCode: b => b.currency, deriveStockBreakdown,
+    isTestBook: () => false, getBookCurrencyCode: b => b.currency, printRunCounts, deriveStockBreakdown,
   })();
 }
 

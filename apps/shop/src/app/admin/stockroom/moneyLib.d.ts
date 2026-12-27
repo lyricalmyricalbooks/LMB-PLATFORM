@@ -3,7 +3,7 @@
 type Row = Record<string, any>;
 
 declare module "@stockroom/tax-ledger.js" {
-  export type TaxSources = { books: Record<string, Row>; states: Record<string, Row>; taxCenter: Row | null; fxRateCache: Record<string, number> };
+  export type TaxSources = { serviceRows?: Row[]; books: Record<string, Row>; states: Record<string, Row>; taxCenter: Row | null; fxRateCache: Record<string, number> };
   export type Ledger = { totalGrossSales: number; totalOperatingExpenses: number; allLedger: Row[] };
   export type Delta = { kind: "new" } | { kind: "pct"; pct: number; dir: "up" | "down" | "flat" } | null;
   export type CashFlowSummary = {
@@ -17,7 +17,8 @@ declare module "@stockroom/tax-ledger.js" {
   export function tripsSummary(taxCenter: Row | null, fxRateCache?: Record<string, number>): Record<string, Trip>;
   export function tripsForYear(taxCenter: Row | null, fxRateCache?: Record<string, number>, selectedYear?: string): Record<string, Trip>;
   export function categorySummary(allLedger: Row[]): { list: Array<{ name: string; total: number; spent: number; rate: number; count: number; items: Row[] }>; grandTotal: number; totalTxns: number };
-  export function cashFlowSummary(sources: TaxSources, selectedYear: string, ledger: { totalGrossSales: number; totalOperatingExpenses: number }): CashFlowSummary;
+  export function periodSummary(rows: Row[]): CashFlowSummary;
+  export function cashFlowSummary(sources: TaxSources, selectedYear: string, ledger: Ledger): CashFlowSummary;
   export function rateNotes(allLedger: Row[]): { missing: number; estimated: number };
   export function ledgerYears(allLedger: Row[]): string[];
   export function ledgerCsvRows(data: Row[], baseCurrency: string): string[][];
@@ -98,10 +99,34 @@ declare module "@stockroom/stock-places.js" {
   export function removePlace(s: Record<string, any>, book: Record<string, any> | null, name: string): { ok: true } | { ok: false; error: string };
 }
 declare module "@stockroom/inventory.js" {
+  export function printRunCounts(book: Record<string, any>, state: Record<string, any>): {
+    stockOnHand: number; stockConsigned: number; totalUnsold: number; totalSold: number; printRun: number;
+    storeBreakdown: Array<{ storeName: string; onHand: number }>;
+  };
   export function transferAuthorStock(s: Record<string, any>, book: Record<string, any> | null, delta: number, note?: string, isoDate?: string): { transfer: Record<string, any> | null };
 }
 declare module "@stockroom/consignment-fx.js" {
   export function consignmentSaleAmounts(a: { qty: number; unitPrice: number; commission: number; saleCur?: string; bookCur: string; fxRate?: number }): { gross: number; due: number; sale: Record<string, any> | null } | null;
   export function expectedConsignmentPayment(entry: Record<string, any>, bookCur: string): { currency: string; amount: number };
   export function consignmentPaymentRecord(a: { amountDue: number; bookCur: string; payCur: string; payAmount: number; fxRate: number; date: string }): Record<string, any> | null;
+}
+
+declare module "@stockroom/cents.js" {
+  export function toCents(amount: unknown): number;
+  export function fromCents(cents: number): number;
+}
+
+declare module "@stockroom/sale-fx.js" {
+  export function expenseValue(row: Row, rates: Record<string, number>, base: string): { amount: number; missing: boolean };
+}
+declare module "@stockroom/financial-period.js" {
+  export function artistEarningsInYear(book: Row, state: Row, period: number | string): number;
+  export function financialPeriod(input: Row, period: string, base: string): {
+    rows: Row[]; expenses: Row[]; bookStats: Array<{id: string; title: string; revenue: number; net: number; units: number; shares: number; cogs: number; unitCost: number}>;
+    revenue: number; shipping: number; cogs: number; shares: number; opex: number; profit: number; missingReceiptsCount: number; fxWaitingCount: number;
+  };
+}
+declare module "@stockroom/tax-season.js" {
+  export function taxSeasonFile(input: Row, year: string, options: {pressName: string; today: string}, base: string):
+    { text: string; name: string; waiting: number; unconverted: Array<{ title: string; cur: string }> };
 }
