@@ -43,7 +43,7 @@ function countsForBooks(order) {
 function taxesOf(order) {
     const out = {};
     const lines = Array.isArray(order.taxLines) ? order.taxLines : null;
-    if (lines) {
+    if (lines?.length) {
         for (const line of lines)
             if (line && line.name)
                 out[line.name] = (out[line.name] || 0) + (whole(line.cents) || 0);
@@ -131,12 +131,21 @@ function orderLines(orders, options, wanted) {
                 payoutId, payoutDate, currency,
             });
         }
-        for (const [day, amount] of refundsOf(order, currency, timeZone)) {
+        // Allocate against the cumulative refund before filtering by date. Two
+        // partial refunds, even in different years, must reverse each tax only once.
+        const paid = cents(order.total) + cents(order.giftCardAmount);
+        const sold = cents(order.subtotal) - giftCardsSold(order) - cents(order.discount);
+        const taxes = taxesOf(order);
+        let returned = 0;
+        for (const [day, amount] of refundsOf(order, currency, timeZone).sort(([a], [b]) => a.localeCompare(b))) {
+            const before = returned;
+            returned = Math.min(paid, returned + amount);
             if (!wanted(day))
                 continue;
-            const paid = cents(order.total) + cents(order.giftCardAmount), share = paid > 0 ? Math.min(1, amount / paid) : 0;
-            const taxBack = Object.fromEntries(Object.entries(taxesOf(order)).map(([name, tax]) => [name, Math.round(tax * share)]).filter(([, tax]) => tax));
-            const salesBackCents = Math.round((cents(order.subtotal) - giftCardsSold(order) - cents(order.discount)) * share);
+            const reversed = (part) => paid > 0
+                ? Math.round(part * returned / paid) - Math.round(part * before / paid) : 0;
+            const taxBack = Object.fromEntries(Object.entries(taxes).map(([name, tax]) => [name, reversed(tax)]).filter(([, tax]) => tax));
+            const salesBackCents = reversed(sold);
             out.push({
                 date: day, orderId, kind: "Refund",
                 salesCents: 0, shippingCents: 0, tipsCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0,

@@ -52,9 +52,9 @@ export function stockValue(books: Row[], states: Record<string, Row>, fxRateCach
     // The production cost is the whole run's (the edit form says so, and the year report reads it that way): shared
     // over the run. With no print run typed, the run is every copy sold plus every copy left.
     const unitCost = printRun > 0 ? rawCost / printRun : 0;
-    const unitMargin = Math.max(0, listPrice - unitCost);
+    const unitMargin = listPrice - unitCost;
     const unitMarginPct = listPrice > 0 ? (unitMargin / listPrice) * 100 : 0;
-    if (listPrice > 0) { totalMarginSum += unitMarginPct * totalUnsold; marginCount += totalUnsold; }
+    if (listPrice > 0 && fxRate > 0) { totalMarginSum += unitMarginPct * totalUnsold; marginCount += totalUnsold; }
     const onHandCostCAD = stockOnHand * unitCost * fxRate, consignedCostCAD = stockConsigned * unitCost * fxRate, totalCostCAD = totalUnsold * unitCost * fxRate;
     const onHandRetailCAD = stockOnHand * listPrice * fxRate, consignedRetailCAD = stockConsigned * listPrice * fxRate, totalRetailCAD = totalUnsold * listPrice * fxRate;
     const potentialGrossProfitCAD = totalRetailCAD - totalCostCAD;

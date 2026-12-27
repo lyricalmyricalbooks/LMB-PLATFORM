@@ -1,4 +1,4 @@
-import { saleCadAmounts } from '../lib/sale-fx.js';
+import { taxSeasonFile } from '../lib/tax-season.js';
 import { HOME_CURRENCY } from '../lib/shop-profile.js';
 // Tax Centre — entering and correcting the ledger: the add-expense form, the
 // phone receipt snap and AI receipt scan, the edit dialogs for expenses,
@@ -27,9 +27,6 @@ import { HOME_CURRENCY } from '../lib/shop-profile.js';
 import {
   $,
   _fxRateCache,
-  calculateArtistEarnings,
-  filterArtistEarningsByYear,
-  isExpenseAwaitingRate,
   isTestBook,
   isTestBookId,
   loadTaxCenter,
@@ -44,12 +41,12 @@ import {
   today,
   WEBSITE_SALE_LOCKED,
 } from '../main.js';
-import { BOOKS, BOOK_LIST, states, defaultState, withActiveBook } from '../core/store.js';
+import { BOOKS, BOOK_LIST, states, withActiveBook } from '../core/store.js';
 import { voidHistEntry } from './sales-ledger.js';
 import { editArtistPayout, findArtistPayout, settlePayoutRequests, undoRecordedArtistSettlement } from './dashboard.js';
 import { ledgerSaleIndexForHistMirror } from '../lib/consignment.js';
-import { csvCell, csvRow, toCsv } from '../lib/csv.js';
-import { dayLineRows, inPersonDailyLines, inPersonTaxOf, isInPersonSale, suggestedTaxBookName, TAX_BOOK_NAMES } from '../lib/bookkeeping-days.js';
+import { toCsv } from '../lib/csv.js';
+import { inPersonTaxOf, suggestedTaxBookName, TAX_BOOK_NAMES } from '../lib/bookkeeping-days.js';
 import { registerActions } from '../lib/actions.js';
 import { downloadCsv } from '../lib/download.js';
 import { payoutNetted } from '../lib/earnings.js';
@@ -57,9 +54,9 @@ import { canonicalExpenseCategory } from '../lib/expense-categories.js';
 import { expensesRepaidBySettlement } from '../lib/receipt-storage.js';
 import { escapeHtml } from '../lib/html.js';
 import { closeM, confirmDialog, openM, promptDialog } from '../lib/modal.js';
-import { fmt, getBookCurrencyCode, getSym, roundCents, setSelectCurrency } from '../lib/money.js';
+import { fmt, getSym, roundCents, setSelectCurrency } from '../lib/money.js';
 import { followableUrl } from '../lib/receipt-links.js';
-import { fileStem } from '../lib/shop-profile.js';
+import { shopProfile } from '../lib/shop-profile.js';
 import {
   _localReceiptCell,
   _runReceiptScan,
@@ -1016,202 +1013,13 @@ function downloadFullTaxSeasonExport() {
   const base = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
   const yearSelect = document.getElementById('tc-year');
   const year = yearSelect ? yearSelect.value : 'all';
-  const isAllTime = (year === 'all');
-
-  let csv = 'Your Press Tax Season Export\n';
-  csv += 'Generated on: ' + today() + '\n';
-  csv += 'Tax Year: ' + (isAllTime ? 'All Time' : year) + '\n\n';
-
-  const esc = csvCell;
-  // Track books exported with no saved CAD rate (fell back to 1.0 — a silently
-  // wrong tax figure). Keyed by book id so a book is listed at most once.
-  const rateWarnings = new Map();
-  // Foreign expenses still waiting for a CAD value count 0 here (never 1:1);
-  // each is counted once in the notice so the totals aren't mistaken for final.
-  const waitingExpenses = new Set();
-  const getAmt = (e) => {
-    if (isExpenseAwaitingRate(e)) { waitingExpenses.add(e); return 0; }
-    return parseFloat(e.baseAmount || e.amountCAD || e.amount || 0);
-  };
-  const flagRateIfMissing = (book, cur, rawRate, hasAmount) => {
-    if (hasAmount && cur && cur !== base && !rawRate) rateWarnings.set(book.id, { title: book.title, cur });
-  };
-
-  // Section 1: Revenue by Book
-  csv += '--- REVENUE BY BOOK ---\n';
-  csv += 'Book Title,Gross Revenue,Net Revenue (after COGS & Royalty),Total Units Sold\n';
-
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    const s = states[book.id] || defaultState(book);
-    // Sales + royalty are recorded in the book's native currency; convert to the
-    // export's base (CAD) so they're comparable with the CAD expense figures.
-    const cur = getBookCurrencyCode(book);
-    const rawRate = cur === base ? 1 : _fxRateCache[`${cur}_${base}`];
-    const hRate = rawRate || 1;
-
-    // ⚡ Bolt Optimization: Loop Fusion - Compute sold and revenue in a single pass without intermediate array allocation
-    let sold = 0;
-    let revenue = 0;
-    for (let i = 0; i < s.hist.length; i++) {
-      const h = s.hist[i];
-      if (h.voided || h.gratuity) continue;
-      if (!isAllTime && (!h.date || !h.date.startsWith(year))) continue;
-      sold += (h.qty || 0);
-      const fx = saleCadAmounts(h, cur, _fxRateCache, base);
-      revenue += fx.merchandiseCad;
-      if (fx.missing) rateWarnings.set(book.id, { title: book.title, cur: h.cur || cur });
-    }
-
-    // ⚡ Bolt Optimization: Loop Fusion - Compute expTotal in a single pass without intermediate array allocation
-    let expTotal = 0;
-    const expenses = s.expenses || [];
-    for (let i = 0; i < expenses.length; i++) {
-      const e = expenses[i];
-      if (e.voided) continue;
-      if (!isAllTime && (!e.date || !e.date.startsWith(year))) continue;
-      expTotal += getAmt(e);
-    }
-
-    // Royalty
-    let shares = 0;
-    if (isAllTime) {
-      const earn = calculateArtistEarnings(book.id);
-      shares = (earn && typeof earn === 'object') ? (earn.totalArtistEarned || 0) : (earn || 0);
-    } else {
-      shares = filterArtistEarningsByYear(book.id, parseInt(year));
-    }
-
-    // Sales and expenses are in the reporting currency. Royalties still use the book currency.
-    const revenueBase = revenue;
-    const sharesBase = shares * hRate;
-    const net = revenueBase - expTotal - sharesBase;
-    flagRateIfMissing(book, cur, rawRate, shares > 0);
-    csv += `${esc(book.title)},${revenueBase.toFixed(2)},${net.toFixed(2)},${sold}\n`;
-  });
-
-  // Section 1b: fair and in-person sales as the shop's bookkeeping day lines
-  // (plan 7.13): same columns, same tax names, so both apps add up together.
-  const inPersonTax = inPersonTaxOf(TAX_CENTER.settings?.inPersonTax);
-  const inPersonSales = [];
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    const s = states[book.id] || defaultState(book);
-    const cur = getBookCurrencyCode(book);
-    const rawRate = cur === base ? 1 : _fxRateCache[`${cur}_${base}`];
-    let any = false;
-    for (const h of s.hist || []) {
-      if (!isInPersonSale(h) || (!isAllTime && !h.date.startsWith(year))) continue;
-      const amount = (h.qty || 0) * (h.price || 0);
-      any = any || amount > 0;
-      inPersonSales.push({ date: h.date, amount: saleCadAmounts(h, cur, _fxRateCache, base).merchandiseCad });
-    }
-    flagRateIfMissing(book, cur, rawRate, any);
-  });
-  csv += '\n--- FAIR & IN-PERSON SALES BY DAY (same lines as the shop\'s bookkeeping file) ---\n';
-  csv += inPersonTax
-    ? `${esc(`Tax: ${inPersonTax.name} at ${inPersonTax.rate}%, ${inPersonTax.included ? 'included in the prices' : 'added on top of the prices'}.`)}\n`
-    : `${esc('No tax on in-person sales set (Tax Season Export › Tax on in-person sales): all of it is shown as sales before tax.')}\n`;
-  dayLineRows(inPersonDailyLines(inPersonSales, { tax: inPersonTax, currency: base })).forEach(row => { csv += csvRow(row) + '\n'; });
-
-  // Section 2: All Expenses & Payouts
-  csv += '\n--- ALL EXPENSES & PAYOUTS ---\n';
-  csv += `Date,Book/Entity,Category,Description,Amount (${base}),Receipt Link\n`;
-
-  // 2a. Book-level expenses & payouts
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    const s = states[book.id] || defaultState(book);
-    const cur = getBookCurrencyCode(book);
-    const rawRate = cur === base ? 1 : _fxRateCache[`${cur}_${base}`];
-    const hRate = rawRate || 1;
-
-    // Book Expenses
-    (s.expenses || []).filter(e => {
-      if (e.voided) return false;
-      if (isAllTime) return true;
-      return e.date && e.date.startsWith(year);
-    }).forEach(e => {
-      csv += `${e.date},${esc(book.title)},${esc(e.cat)},${esc(e.desc)},${getAmt(e).toFixed(2)},${esc(e.receipt)}\n`;
-    });
-
-    // Artist Payouts — the payments actually recorded against the book.
-    //
-    // This used to export `artistTransfers`, which is cash the artist has
-    // COLLECTED and is still holding, not money the publisher paid out. Those
-    // rows are also deleted when a transfer is settled, so the export both
-    // named the wrong figure and lost it as soon as it was reconciled.
-    (s.artistPayouts || []).filter(p => {
-      if (p.voided) return false;
-      if (isAllTime) return true;
-      return p.date && p.date.startsWith(year);
-    }).forEach(p => {
-      // `amount` is in the book's native currency — convert to CAD to match the
-      // column header.
-      const payoutRaw = parseFloat(p.amount || 0);
-      flagRateIfMissing(book, cur, rawRate, payoutRaw > 0);
-      const payoutBase = payoutRaw * hRate;
-      if (p.settlement) {
-        csv += `${p.date},${esc(book.title)},"Earnings settled",${esc('Royalty credit including earnings retained from held sales; see settlement cash section for the actual payment')},${payoutBase.toFixed(2)},""\n`;
-        return;
-      }
-      // Only the cash is a cash outflow; a netted slice is noted so the row
-      // explains itself (a fully netted payment shows 0.00 with the reason).
-      const netted = payoutNetted(p);
-      const desc = [p.method || 'Payment to artist',
-        netted > 0.005 ? `plus ${(netted * hRate).toFixed(2)} netted against money the artist owed` : ''].filter(Boolean).join(' — ');
-      csv += `${p.date},${esc(book.title)},"Artist Payout",${esc(desc)},${payoutBase.toFixed(2)},""\n`;
-    });
-  });
-
-  // 2b. Include Tax Center business expenses (General Publisher Expenses)
-  const ledger = TAX_CENTER.businessExpenses || [];
-  ledger.filter(l => {
-    if (l.voided) return false;
-    if (isAllTime) return true;
-    return l.date && l.date.startsWith(year);
-  }).forEach(l => {
-    csv += `${l.date},"Publisher (General)",${esc(l.cat)},${esc(l.desc)},${getAmt(l).toFixed(2)},${esc(l.receipt)}\n`;
-  });
-
-  // Actual settlement transfers are separate from royalty credits and sales.
-  csv += '\n--- AUTHOR SETTLEMENT CASH (NOT ADDITIONAL SALES OR EXPENSES) ---\n';
-  csv += 'Date,Book,Currency,Money Held,Author Cut Kept,Remaining Earnings,Expenses Repaid,Other Debt Repaid,Overpayment Recovered,Cash Received,Cash Sent,Method\n';
-  BOOK_LIST.forEach(book => {
-    if (isTestBook(book) || isTestBookId(book.id)) return;
-    (states[book.id]?.artistPayouts || []).forEach(p => {
-      if (!p.settlement || p.voided || (!isAllTime && !p.date?.startsWith(year))) return;
-      const b = p.settlement.balance;
-      csv += [p.date, esc(book.title), esc(p.settlement.cur), b.heldGross, b.heldShare, b.royaltiesOwed,
-        b.expensesOwed || 0, b.otherDebt, b.overpaid, b.direction === 'to-publisher' ? b.amount : 0,
-        b.direction === 'to-artist' ? b.amount : 0, esc(p.method || '')].join(',') + '\n';
-    });
-  });
-
-  // Section 3: FX rate warnings — surface any book exported at 1.0 because no
-  // CAD rate was saved, so a wrong tax figure can't slip through unnoticed.
-  if (rateWarnings.size) {
-    csv += '\n--- ⚠ FX RATE WARNINGS ---\n';
-    csv += `${esc(`No saved ${base} exchange rate for these books. Totals are incomplete. Refresh FX rates and re-export.`)}\n`;
-    csv += 'Book Title,Currency,Rate Used\n';
-    rateWarnings.forEach(w => { csv += `${esc(w.title)},${esc(w.cur)},1.00\n`; });
-  }
-
-  if (waitingExpenses.size) {
-    const n = waitingExpenses.size;
-    csv += '\n--- ⚠ EXPENSES WAITING FOR AN EXCHANGE RATE ---\n';
-    csv += `${esc(`${n} expense${n === 1 ? ' is' : 's are'} still waiting for an exchange rate — counted as 0.00 ${base} above, so the expense totals are NOT final. Open the Tax Centre while online to fill them in, then re-export.`)}\n`;
-  }
-
-  downloadCsv('﻿' + csv, `${fileStem()}_Tax_Season_${isAllTime ? 'AllTime' : year}_Export.csv`);
-
-  if (waitingExpenses.size) {
-    const n = waitingExpenses.size;
-    showToast(`⚠ ${n} expense${n === 1 ? ' is' : 's are'} still waiting for an exchange rate — totals not final.`, 'warn', 7000);
-  }
-  if (rateWarnings.size) {
-    const names = Array.from(rateWarnings.values()).map(w => `${w.title} (${w.cur})`).join(', ');
-    showToast(`⚠ Exported, but ${rateWarnings.size} book${rateWarnings.size === 1 ? '' : 's'} had no ${base} rate — totals incomplete: ${names}. Refresh FX rates and re-export.`, 'warn', 7000);
+  const file = taxSeasonFile({
+    books: BOOK_LIST.filter(book => !isTestBook(book) && !isTestBookId(book.id)),
+    states, taxCenter: TAX_CENTER, fxRateCache: _fxRateCache,
+  }, year, { pressName: shopProfile.name || 'Your Press', today: today() }, base);
+  downloadCsv(file.text, file.name);
+  if (file.waiting || file.unconverted.length) {
+    showToast('Some amounts are still waiting for an exchange rate. Refresh rates and export again.', 'warn', 7000);
   }
 }
 

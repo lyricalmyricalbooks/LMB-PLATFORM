@@ -1,3 +1,4 @@
+import { toCents, fromCents } from "@stockroom/cents.js";
 // The stockroom's money pages (Tax centre, Expenses, Ask about your sales), worked out inside the admin by the stockroom's
 // own rules (`@stockroom/*`), so a figure here is the figure the stockroom showed. Pure: the pages are TaxCenterPage.tsx,
 // ExpensesPage.tsx and AskPage.tsx. Nothing here writes anything.
@@ -22,7 +23,7 @@ import { isAutoLine, withCardFees } from "./cardFees";
 import { keptRates, type RateCache } from "./datedRates";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY, homeCurrency } from "../moneySign";
-import { GIFT_SOURCE, serviceLedgerRows, serviceYear, type ServiceSale } from "./serviceSales";
+import { serviceLedgerRows, type ServiceSale } from "./serviceSales";
 
 type Row = Record<string, any>;
 
@@ -37,7 +38,7 @@ export function sourcesOf(records: StockroomRecords, dated: RateCache = keptRate
   // The Tax centre's saved daily rates, then the rates for each sale's own date kept in this browser (taxRates.ts
   // fetches them). A foreign-currency sale with no dated rate yet is valued at the saved rate and says so (rateNotes).
   const fxRateCache: Record<string, number> = { [`${SHOP_CURRENCY}_${SHOP_CURRENCY}`]: 1, ...(rates && typeof rates === "object" ? rates : {}), ...dated };
-  const value = (amount: number, currency: string, date: string) => { const r = datedCadRate(currency, date, fxRateCache, base); return r.missing ? null : Math.round(amount * r.rate * 100) / 100; };
+  const value = (amount: number, currency: string, date: string) => { const r = datedCadRate(currency, date, fxRateCache, base); return r.missing ? null : fromCents(toCents(amount * r.rate)); };
   return {
     books: Object.fromEntries(records.books.map((b) => [b.id, b])),
     states: structuredClone(records.states) as Record<string, Row>,
@@ -56,23 +57,8 @@ export const LEDGER_PAGE_SIZE = 25;
 
 export type RecurringRow = { id: string; desc: string; vendor: string; cat: string; currency: string; amount: number; every: string; status: string; next: string | null; perMonth: number };
 
-/** The stockroom's ledger for a year with the bookings' rows added and counted in its totals. */
-function ledgerWithServices(sources: MoneySources, year: string) {
-  const ledger = buildTaxLedger(sources, year);
-  const rows = serviceLedgerRows(sources.serviceSales, year, baseCurrencyOf(sources));
-  if (!rows.length) return ledger;
-  // Gifts are money in but never sales: they stay out of gross sales (and so out of the cash flow's sales).
-  const extra = rows.reduce((sum, r) => sum + (r.sourceType === GIFT_SOURCE ? 0 : r.baseAmount || 0), 0);
-  return { ...ledger, totalGrossSales: Math.round((ledger.totalGrossSales + extra) * 100) / 100, allLedger: [...ledger.allLedger, ...rows] };
-}
-
-/** The cash flow summary with the bookings' visits counted as sales (the stockroom counts only its own). */
-function summaryWithServices(sources: MoneySources, year: string, ledger: ReturnType<typeof buildTaxLedger>) {
-  const summary = cashFlowSummary(sources, year, ledger);
-  const service = serviceYear(sources.serviceSales, year, baseCurrencyOf(sources));
-  if (!service.count && !service.tips) return summary;
-  const txnCount = (summary.txnCount || 0) + service.count;
-  return { ...summary, txnCount, avgSale: txnCount > 0 ? summary.sales / txnCount : null };
+function withServiceRows(sources: MoneySources) {
+  return { ...sources, serviceRows: serviceLedgerRows(sources.serviceSales, "all", baseCurrencyOf(sources)) };
 }
 
 /** The card fees come from the orders themselves, so a light month is a quiet month, never a cost someone forgot. */
@@ -83,10 +69,11 @@ function withoutFeeGaps(found: ReturnType<typeof findDeductionGaps>, taxCenter: 
 }
 
 export function taxCenterModel(sources: MoneySources, year: string, now: Date = new Date()) {
-  const everything = ledgerWithServices(sources, "all");
-  const ledger = year === "all" ? everything : ledgerWithServices(sources, year);
+  const inputs = withServiceRows(sources);
+  const everything = buildTaxLedger(inputs, "all");
+  const ledger = year === "all" ? everything : buildTaxLedger(inputs, year);
   const baseCurrency = baseCurrencyOf(sources);
-  const summary = summaryWithServices(sources, year, ledger);
+  const summary = cashFlowSummary(inputs, year, ledger);
   const rows = [...ledger.allLedger].sort((a, b) => ((a.date || "") > (b.date || "") ? -1 : (a.date || "") < (b.date || "") ? 1 : 0));
   const categories = categorySummary(ledger.allLedger);
   const trips = Object.entries(tripsForYear(sources.taxCenter, sources.fxRateCache, year))
@@ -124,8 +111,8 @@ export function filterLedger(rows: Row[], filter: LedgerFilter): Row[] {
 /** Income, expenses and net of the rows shown (the table's footer). */
 export function ledgerTotals(rows: Row[]) {
   let income = 0, expense = 0;
-  for (const r of rows) { if (r.isIncome) income += r.baseAmount || 0; else expense += r.baseAmount || 0; }
-  return { income, expense, net: income - expense };
+  for (const r of rows) { if (r.isIncome) income += toCents(r.baseAmount); else expense += toCents(r.baseAmount); }
+  return { income: fromCents(income), expense: fromCents(expense), net: fromCents(income - expense) };
 }
 
 export type MonthFlow = { key: string; in: number; out: number };
@@ -226,13 +213,13 @@ export const ASK_QUESTIONS = [
 export type AskId = typeof ASK_QUESTIONS[number]["id"];
 
 /** One question answered from the records by the stockroom's own read-only tools, for 'all' or one year. */
-export function askModel(sources: TaxSources, id: AskId, year: string, now: Date = new Date()): Row {
+export function askModel(sources: MoneySources, id: AskId, year: string, now: Date = new Date()): Row {
   const q = ASK_QUESTIONS.find((x) => x.id === id)!;
   const range = year === "all" ? {} : { dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` };
   const ctx = {
     books: sources.books, states: sources.states, taxCenter: sources.taxCenter, now,
     tripsSummary: tripsSummary(sources.taxCenter, sources.fxRateCache),
-    buildLedger: (y: string) => buildTaxLedger(sources, y),
+    buildLedger: (y: string) => buildTaxLedger(withServiceRows(sources), y),
   };
   const args = id === "events" ? { year } : id === "cash" ? { year } : id === "stock" ? {} : id === "missing" ? { today: localDay(now) } : range;
   return runIntelTool(q.tool, args, ctx);

@@ -1,3 +1,4 @@
+import { toCents, fromCents } from './cents.js';
 import { HOME_CURRENCY } from './shop-profile.js';
 // Pure helpers for currency formatting and payment math.
 // Kept dependency-free so they can be imported anywhere and unit-tested
@@ -13,6 +14,7 @@ export const CURRENCY_SYMBOL_TO_CODE = {
   '$': 'CAD',
   'CA$': 'CAD',
   'US$': 'USD',
+  'A$': 'AUD',
   '£': 'GBP',
   '¥': 'JPY',
   CHF: 'CHF',
@@ -76,7 +78,7 @@ export const fmtNum = (n) => Number(n).toFixed(2);
 // (e.g. 0.1 + 0.2 = 0.30000000000000004). Use this around any running total of
 // money so accumulated error can't grow as the number of transactions grows.
 /** @param {NumberLike} n @returns {number} */
-export const roundCents = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+export const roundCents = (n) => fromCents(toCents(n));
 
 // Date.toLocaleDateString with options builds a fresh Intl.DateTimeFormat on
 // every call (~150x slower than reusing one), and fmtD runs once per row in the
@@ -98,7 +100,7 @@ export const fmtD = (d) => {
 /** @param {Book | null | undefined} book @returns {string} */
 export function getBookCurrencyCode(book) {
   const c = (book && book.currency) || HOME_CURRENCY;
-  return CURRENCY_SYMBOL_TO_CODE[c] || (String(c).length === 3 ? c : 'EUR');
+  return normalizeCurrencyCode(c, 'EUR');
 }
 
 // The only currencies offered in pickers. Older records may carry others
