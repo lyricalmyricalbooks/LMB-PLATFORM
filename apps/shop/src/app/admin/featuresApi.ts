@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../lib/firebase";
-import { adminFeatures, pagesOff, type FeatureId } from "../../shared/featureSwitches";
+import { adminFeatures, newFeatures, pagesOff, type FeatureId, type NewFeatureId } from "../../shared/featureSwitches";
 
 /** One object so the admin fixture (src/adminFixture/main.ts) can swap in sample answers. */
 export const featuresData = {
@@ -36,4 +36,18 @@ export function useAdminFeatures(enabled = true, running: readonly FeatureId[] =
   const [platform, setPlatform] = useState<any>(null);
   useEffect(() => (enabled ? featuresData.watch(setPlatform) : undefined), [enabled]);
   return useMemo(() => readAdminFeatures(platform, running), [platform, running]);
+}
+
+/**
+ * The new way to start a shop and its parts (`NEW_FEATURES`), as this shop has them: null until the first answer, then the
+ * ids. A read that fails, or takes too long, counts as "not here": the shop keeps today's setup rather than waiting.
+ */
+export function useNewFeatures(waitMs = 4000): NewFeatureId[] | null {
+  const [on, setOn] = useState<NewFeatureId[] | null>(null);
+  useEffect(() => {
+    const late = window.setTimeout(() => setOn((was) => was ?? []), waitMs);
+    const stop = featuresData.watch((platform) => { window.clearTimeout(late); setOn((was) => { const next = newFeatures(platform); return was && was.join() === next.join() ? was : next; }); });
+    return () => { window.clearTimeout(late); stop(); };
+  }, [waitMs]);
+  return on;
 }

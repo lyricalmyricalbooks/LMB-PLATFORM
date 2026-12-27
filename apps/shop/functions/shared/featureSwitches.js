@@ -12,7 +12,8 @@
 // Kept in step with the control room's list by control-room/features.test.js; featureSwitches.test.ts checks that every
 // feature with no page and nothing on the website is stopped on the server by name.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.soldHere = exports.closedToNew = exports.featureOn = exports.featuresOff = exports.FEATURE_SWITCHES = void 0;
+exports.soldHere = exports.closedToNew = exports.featureOn = exports.featuresOff = exports.NEW_FEATURES = exports.FEATURE_SWITCHES = void 0;
+exports.newFeatures = newFeatures;
 exports.adminFeatures = adminFeatures;
 exports.pagesOff = pagesOff;
 exports.withFeaturesOff = withFeaturesOff;
@@ -78,6 +79,16 @@ exports.FEATURE_SWITCHES = {
     // The platform's own setting (Colophon's refer-a-shop), sent along with the rest while it is off.
     refer: { pages: ["settings/refer"] },
 };
+/**
+ * New features that start off (control-room/features.js `how: "new"`): the control room sends the ids a shop HAS in
+ * platform/features `on`, so a shop that hasn't been told, or can't read it, keeps things the way they were.
+ */
+exports.NEW_FEATURES = ["newstart", "startsite", "drawings", "firstweek", "cardsmail"];
+/** The new features this shop has, from platform/features. Nothing without the main one. */
+function newFeatures(platform) {
+    const on = Array.isArray(platform?.on) ? exports.NEW_FEATURES.filter((id) => platform.on.includes(id)) : [];
+    return on.includes("newstart") ? on : [];
+}
 const entryOf = (id) => (Object.prototype.hasOwnProperty.call(exports.FEATURE_SWITCHES, id) ? exports.FEATURE_SWITCHES[id] : null);
 const idsIn = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === "string" && !!entryOf(id)) : []);
 /** The features that are off, from settings/website (`featuresOff`). */

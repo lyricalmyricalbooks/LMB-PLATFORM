@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DEFAULT_FLAGS, DEFAULT_KILL_SWITCHES, FLAG_RECORD, RING_RECORD, createRollout, earlyRings, hasFlag, inScope, scopeOf } from "./featureRollout.js";
 import { planRings } from "./release-runner/rings.js";
-import { LISTED_FEATURES } from "../control-room/features.js";
+import { LISTED_FEATURES, NEW_FEATURES, flagIdOf } from "../control-room/features.js";
 import { RINGS } from "../control-room/fleetRelease.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -30,6 +30,13 @@ export const READERS = Object.freeze({
   ...Object.fromEntries(LISTED_FEATURES.map((feature) => [feature.id, [
     ["control-room/featureFlags.js", /LISTED_FEATURES\.filter/],
     ["apps/shop/src/shared/featureSwitches.ts", new RegExp(`\\b${feature.id}: \\{`)],
+  ]])),
+  // New ones the shop is told it has: a shop nobody told keeps things as they were.
+  ...Object.fromEntries(NEW_FEATURES.map((feature) => [flagIdOf(feature), [
+    ["control-room/featureFlags.js", /NEW_FEATURES\.filter/],
+    ["apps/shop/src/shared/featureSwitches.ts", new RegExp(`NEW_FEATURES = \\[[^\\]]*"${feature.id}"`)],
+    ["apps/shop/src/app/admin/overview/startWay.ts", new RegExp(`"${feature.id}"`)],
+    ...(feature.id === "cardsmail" ? [["server/world.js", /rollout\.offered\("cards-work-email", row\)/], ["services/payments/service.js", /await cardsNews\(row\)/]] : []),
   ]])),
   "bank-feed": [["server/world.js", /offeredBy\("bank-feed"\)/], ["services/bankfeed/index.js", /await offered\(row\)/]],
   "receipt-mail": [["server/world.js", /offeredBy\("receipt-mail"\)/], ["services/receipts/index.js", /await offered\(row\)/]],

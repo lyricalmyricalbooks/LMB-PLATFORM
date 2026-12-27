@@ -8,7 +8,7 @@ import { TOO_MANY_SENT, TOO_MANY_WRONG, NO_MATCH } from "../signup/signInCode.js
 import { frenchWords } from "./language.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-const html = read("./index.html"), app = read("./app.js");
+const html = read("./index.html"), app = [read("./app.js"), read("./start.js")].join("\n");
 
 test("every word on the sign-up page, and every one its script says, has French", () => {
   const copy = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]*>/g, "|")

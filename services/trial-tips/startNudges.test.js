@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { START_NUDGE_FIRST_DAY, START_NUDGE_LAST_DAY, START_NUDGE_WORDS, START_STAGES, nextStartStage, nudgeDayOf, nudgeSubject, stagesLeft, startNudgeDue } from "./startNudges.js";
+import { NEW_START_WORDS, newStartSubject, START_NUDGE_FIRST_DAY, START_NUDGE_LAST_DAY, START_NUDGE_WORDS, START_STAGES, nextStartStage, nudgeDayOf, nudgeSubject, stagesLeft, startNudgeDue } from "./startNudges.js";
 
 const step = (...ids) => ids.reduce((doc, id) => ({ ...doc, [id]: id === "welcome" ? { at: "t", firstRun: true } : { at: "t" } }), { plan: "both" });
 const started = step("welcome");
@@ -92,4 +92,14 @@ test("every stage of the run has its nudge in plain words, naming no rival or te
   for (const bad of ["shopify", "big cartel", "squarespace", "etsy", "wix", "woocommerce", "firebase", "api", "webhook", "dns", "deploy", "secret", "resend"]) {
     assert.ok(!new RegExp(`\\b${bad}\\b`).test(text), bad);
   }
+});
+
+test("the new start's nudges open the page itself, say how many things are left, and never ask while Stripe is looking", () => {
+  assert.deepEqual(Object.keys(NEW_START_WORDS), Object.keys(START_NUDGE_WORDS));
+  for (const [stage, words] of Object.entries(NEW_START_WORDS)) assert.match(words.hash, stage === "final" ? /^overview$/ : /^overview\/start\/[a-z]+$/);
+  assert.equal(newStartSubject("Add a product", "bring", 3), "Two things left before you can open: add a product");
+  assert.equal(newStartSubject("Get paid", "payments", 2), "One thing left before you can open: get paid");
+  assert.equal(newStartSubject("Open your shop", "final", 1), "Your shop is ready to open");
+  assert.deepEqual(stagesLeft(started, { platformCards: true, checking: true }), ["bring"]);
+  assert.deepEqual(stagesLeft(step("welcome", "bring"), { platformCards: true, checking: true }), []);
 });

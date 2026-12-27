@@ -441,7 +441,7 @@ const header = (headers, name) => {
  * @param {object} deps see the header comment
  * @param {{ webhookSecrets: { live: string[], test: string[] }, fee: object }} deps.config readServiceConfig()
  */
-export function createPaymentService({ stripe, registry, auditLog, accounts, deliver, config, squareApi = null, tokens = null, states = null, email = null, feeLedger = null, deliveryStats = null, liveSales = null, bankDisputes = null, now = () => Date.now() }) {
+export function createPaymentService({ stripe, registry, auditLog, accounts, deliver, config, squareApi = null, tokens = null, states = null, email = null, feeLedger = null, deliveryStats = null, liveSales = null, bankDisputes = null, cardsNews = async () => false, now = () => Date.now() }) {
   const { webhookSecrets } = config;
   const iso = () => new Date(now()).toISOString();
   const ledger = feeLedger ? createFeeLedger({ store: feeLedger, now }) : null;
@@ -480,10 +480,12 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
 
   // The shop's admin, where the press presses Continue with Stripe. Stripe's own link is never emailed: it works
   // once, for a few minutes.
-  function paymentsPage(row) {
+  function adminPage(row) {
     const site = typeof row.siteUrl === "string" && /^https:\/\/[^/\s]+/.test(row.siteUrl) ? row.siteUrl.replace(/\/+$/, "") : `https://${row.projectId}.web.app`;
-    return `${site}/admin#settings/payments/methods`;
+    return `${site}/admin`;
   }
+  const paymentsPage = (row) => `${adminPage(row)}#settings/payments/methods`;
+  const homePage = (row) => `${adminPage(row)}#overview`;
 
   // One email for each time the account goes past due: the key holds when it did, so a repeated event (or a retry
   // after a lost answer) sends nothing new. Answers false when the email couldn't be sent, so Stripe retries.
@@ -502,6 +504,24 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
     }
     await registry.updateShop(row.shopId, { payments: replaceSlot(row.payments, { slot: "current" }, { ...payments, pastDueEmailedAt: iso() }) });
     await logChange(row.shopId, `payments-past-due-emailed-${accountId}-${payments.pastDueSince}`, { kind: "payments.past-due-emailed", accountId });
+    return true;
+  }
+
+  // "You can take cards now": once, to an owner who finished with Stripe and had to wait for it (the new way to start a
+  // shop, 27 December 2026; `cardsNews` is its switch). Answers false when the email couldn't be sent, so Stripe retries.
+  async function emailCardsWork(row, found, payments, accountId) {
+    const { cardsWaitingSince, ...rest } = payments;
+    try {
+      await email.sendPlatform({
+        kind: "cards-work", to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `cards-work/${row.shopId}/${accountId}`,
+        data: { pressName: row.pressName || row.shopId, provider: "Stripe", link: homePage(row) },
+      });
+    } catch (err) {
+      console.error(`The cards-work email for ${row.shopId} wasn't sent: ${err?.message || err}`);
+      return false;
+    }
+    await registry.updateShop(row.shopId, { payments: replaceSlot(row.payments, found, { ...rest, cardsEmailedAt: iso() }) });
+    await logChange(row.shopId, `payments-cards-work-emailed-${accountId}`, { kind: "payments.cards-work-emailed", accountId });
     return true;
   }
 
@@ -879,6 +899,15 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
           // Nothing changed, but this is now the newest word from Stripe: an older one arriving later must not win.
           payments = { ...saved, accountEventCreated: created };
           await registry.updateShop(row.shopId, { payments: replaceSlot(row.payments, found, payments) });
+        }
+        // Everything is in and Stripe is still looking: the wait is written down, and the owner hears the moment it ends.
+        if (!stale && found.slot === "current" && email && row.ownerEmail && !payments.cardsEmailedAt) {
+          if (state.detailsSubmitted && !state.chargesEnabled && !state.pastDue && !payments.cardsWaitingSince && (await cardsNews(row))) {
+            payments = { ...payments, cardsWaitingSince: iso() };
+            await registry.updateShop(row.shopId, { payments: replaceSlot(row.payments, found, payments) });
+          } else if (state.chargesEnabled && payments.cardsWaitingSince && (await cardsNews(row))) {
+            if (!(await emailCardsWork(row, found, payments, event.account))) return failed({ status: 502, body: { error: "The owner couldn't be emailed; Stripe will send the event again." } });
+          }
         }
         // Stripe changed when it pays the press (it had a schedule before, and this one differs): the press hears once per
         // event, so a press counting on daily money isn't caught short. A failed email is only logged: Stripe resending

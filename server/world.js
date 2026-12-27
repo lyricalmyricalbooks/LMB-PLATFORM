@@ -369,7 +369,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Each card payment as one line, for the control room's Live page (control-room/live.js).
   const liveSales = firestoreLiveSales(platform);
   const disputeStore = firestoreBankDisputes(platform);
-  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, bankDisputes: disputeStore, now: nowMs });
+  const payments = createPaymentsFromEnv({ env, fetch, registry, auditLog, accounts: firestoreAccounts(platform), email, feeLedger, deliveryStats, liveSales, bankDisputes: disputeStore, cardsNews: async (row) => (await rollout.offered("cards-work-email", row)) && (await shopData.get(row.shopId, "firstWeek/start").catch(() => null))?.finalCheck?.opened !== true, now: nowMs });
 
   // Sign-up and the shop maker. Making the shop itself waits for the Google organization (15.5): a queued shop stays
   // queued, and the shop-maker job answers that it isn't switched on.
@@ -808,6 +808,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
+    newStart: async () => (await rollout.scope("newstart")) === "all",
     signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...marketingPublicRoutes(marketing), ...reportPublicRoutes(reports), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,

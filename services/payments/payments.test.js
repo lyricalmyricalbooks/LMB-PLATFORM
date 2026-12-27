@@ -49,7 +49,7 @@ function fakeEmail({ fail = false } = {}) {
   };
 }
 
-async function world({ env = {}, row = shopRow(), deliverStatus = 200, email = null, answers = [] } = {}) {
+async function world({ env = {}, row = shopRow(), deliverStatus = 200, email = null, answers = [], cardsNews = undefined } = {}) {
   const stripe = fakeStripeFetch(answers);
   const registry = fakeRegistry();
   if (row) await registry.createShop(row.shopId, row);
@@ -57,7 +57,7 @@ async function world({ env = {}, row = shopRow(), deliverStatus = 200, email = n
   const accounts = fakeAccounts();
   const { deliver, delivered } = fakeDeliver(deliverStatus);
   const config = readServiceConfig({ ...ENV, ...env });
-  const service = createPaymentService({ stripe: createStripeApi({ fetch: stripe.fetch, keys: config.keys }), registry, auditLog, accounts, deliver, config, email, now: () => NOW });
+  const service = createPaymentService({ stripe: createStripeApi({ fetch: stripe.fetch, keys: config.keys }), registry, auditLog, accounts, deliver, config, email, ...(cardsNews ? { cardsNews } : {}), now: () => NOW });
   const call = (op, args = {}, mode = "live", headers = { "X-Shop-Id": SHOP, Authorization: `Bearer ${KEY}` }) => service.shopCall({ headers, body: { op, mode, args } });
   return { stripe, registry, auditLog, accounts, delivered, service, call };
 }
@@ -864,4 +864,41 @@ test("Stripe's newer calls send JSON with their own version, and keep Stripe's r
   assert.equal(requests[0].body, JSON.stringify({ display_name: "M" }));
   await assert.rejects(api.callV2("test", "POST", "/v1/accounts", {}), /v2 addresses/);
   await assert.rejects(api.callV2("live", "POST", "/v2/core/accounts", {}), /no Stripe live key/);
+});
+
+test("an owner who waited for Stripe hears once when cards work, and only while the new start is on for their shop", async () => {
+  const email = fakeEmail();
+  const asked = [];
+  const { service, registry } = await world({ email, cardsNews: async (row) => { asked.push(row.shopId); return true; } });
+  const send = async (id, object) => {
+    const event = { id, livemode: true, account: "acct_moth", type: "account.updated", data: { object: { id: "acct_moth", ...object } } };
+    return service.stripeEvent(signed(event).headers, signed(event).raw);
+  };
+  await send("evt_c1", { details_submitted: false, charges_enabled: false });
+  assert.deepEqual([email.sent.size, asked.length], [0, 0], "nothing to wait for yet");
+  await send("evt_c2", { details_submitted: true, charges_enabled: false });
+  assert.ok((await registry.getShop(SHOP)).payments.cardsWaitingSince);
+  assert.equal(email.sent.size, 0);
+  await send("evt_c3", { details_submitted: true, charges_enabled: true, payouts_enabled: true });
+  const [sent] = email.sent.values();
+  assert.deepEqual([sent.kind, sent.idempotencyKey], ["cards-work", `cards-work/${SHOP}/acct_moth`]);
+  assert.match(sent.data.link, /\/admin#overview$/);
+  const payments = (await registry.getShop(SHOP)).payments;
+  assert.ok(payments.cardsEmailedAt && !payments.cardsWaitingSince);
+  // Paused and back later: not news about opening any more.
+  await send("evt_c4", { details_submitted: true, charges_enabled: false });
+  await send("evt_c5", { details_submitted: true, charges_enabled: true });
+  assert.equal(email.sent.size, 1);
+});
+
+test("with the cards-work email off, or cards on straight away, nothing is written down or sent", async () => {
+  const email = fakeEmail();
+  const off = await world({ email });
+  const go = async (service, id, object) => { const event = { id, livemode: true, account: "acct_moth", type: "account.updated", data: { object: { id: "acct_moth", details_submitted: true, ...object } } }; await service.stripeEvent(signed(event).headers, signed(event).raw); };
+  await go(off.service, "evt_d1", { charges_enabled: false });
+  await go(off.service, "evt_d2", { charges_enabled: true });
+  assert.equal("cardsWaitingSince" in (await off.registry.getShop(SHOP)).payments, false);
+  const on = await world({ email, cardsNews: async () => true });
+  await go(on.service, "evt_d3", { charges_enabled: true });
+  assert.equal(email.sent.size, 0);
 });

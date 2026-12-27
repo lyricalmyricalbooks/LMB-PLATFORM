@@ -87,6 +87,18 @@ export const FEATURE_SWITCHES = {
   refer: { pages: ["settings/refer"] },
 } as const satisfies Record<string, Entry>;
 
+/**
+ * New features that start off (control-room/features.js `how: "new"`): the control room sends the ids a shop HAS in
+ * platform/features `on`, so a shop that hasn't been told, or can't read it, keeps things the way they were.
+ */
+export const NEW_FEATURES = ["newstart", "startsite", "drawings", "firstweek", "cardsmail"] as const;
+export type NewFeatureId = (typeof NEW_FEATURES)[number];
+/** The new features this shop has, from platform/features. Nothing without the main one. */
+export function newFeatures(platform: any): NewFeatureId[] {
+  const on = Array.isArray(platform?.on) ? NEW_FEATURES.filter((id) => platform.on.includes(id)) : [];
+  return on.includes("newstart") ? on : [];
+}
+
 export type FeatureId = keyof typeof FEATURE_SWITCHES;
 const entryOf = (id: string): Entry | null => (Object.prototype.hasOwnProperty.call(FEATURE_SWITCHES, id) ? (FEATURE_SWITCHES as Record<string, Entry>)[id] : null);
 const idsIn = (value: unknown): FeatureId[] => (Array.isArray(value) ? value.filter((id): id is FeatureId => typeof id === "string" && !!entryOf(id)) : []);

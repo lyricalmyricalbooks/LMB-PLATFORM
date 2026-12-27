@@ -110,6 +110,7 @@ const ROWS = [
   ["payments-moved", "Card payments moved", "notices", "You move every shop's card payments in an emergency", "owner", { to: "own", ready: true }],
   ["payments-switched", "Card company switched", "notices", "A shop finishes moving its cards to Stripe", "owner", { from: "square", to: "stripe", link: L }],
   ["payout-schedule-changed", "Payout timing changed", "notices", "Stripe changes when it pays the shop", "owner", { before: { interval: "daily", delayDays: 2 }, after: { interval: "weekly", weeklyAnchor: "friday", delayDays: 2 }, link: L }],
+  ["cards-work", "Cards work", "notices", "Stripe finishes checking a new shop's details", "owner", { provider: "Stripe", link: L }],
   ["chitchats-waiting", "Chit Chats orders waiting", "notices", "Chit Chats orders wait too long or hit a problem", "owner", { late: ["#1042"], days: 3, link: L }],
 
   ["support-received", "Support: we have your question", "tips", "Someone writes to support", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "How do I add US shipping?" }],
