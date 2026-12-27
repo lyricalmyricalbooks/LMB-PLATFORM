@@ -27,6 +27,8 @@ vi.mock("./startDrawing", () => ({ drawingFile: vi.fn(async () => new File(["x"]
 vi.mock("./LiveShop", () => ({ LiveShop: () => null, default: () => null }));
 vi.mock("../launchCheck", () => ({ UNCHECKED_MESSAGE: "x", blockersBeforeOpening: vi.fn(async () => []) }));
 vi.mock("../inventoryLinkApi", () => ({ inventoryLinkApi: { links: async () => ({}) } }));
+const bookings = vi.hoisted(() => ({ on: false }));
+vi.mock("../shopTypeApi", () => ({ shopTypeData: { bookingsOn: async () => bookings.on } }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 URL.createObjectURL ??= () => "blob:x"; URL.revokeObjectURL ??= () => {};
 const { shopProfile } = await import("../../../lib/shopProfile");
@@ -71,6 +73,45 @@ const mount = async (doc: any, more: any = {}) => {
   props = { ...base(), onSettingsChanged: async () => {}, ...more };
   await draw();
 };
+
+describe("a shop that sign-up never asked", () => {
+  const { offer: _asked, productGroups: _none, ...UNASKED } = NEW;
+  const tile = (id: string) => document.querySelector<HTMLElement>(`[data-pick=${id}]`);
+  it("asks sign-up's question, never today's page, then puts the fitting website on by itself", async () => {
+    await mount(UNASKED);
+    expect(document.querySelector("[data-start-offer]")).not.toBeNull();
+    expect(document.querySelector("[data-offer-stage]")).toBeNull();
+    expect(text()).not.toContain("you can choose next");
+    expect(tile("beauty")).toBeNull();
+    expect(button("Continue").disabled).toBe(true);
+    expect(look.applyChosenLook).not.toHaveBeenCalled();
+    await press(tile("home"));
+    await press(button("Continue"));
+    expect(store.doc).toMatchObject({ sells: "other", productGroups: ["home"], offer: { at: expect.any(String) } });
+    expect(look.applyChosenLook).toHaveBeenCalledTimes(1);
+    expect(text()).toContain("Where do you want to start?");
+  });
+  it("Skip is remembered, so it is never asked twice", async () => {
+    await mount(UNASKED);
+    await press(button("Skip"));
+    expect(store.doc.offer.at).toBeTruthy();
+    expect(text()).toContain("Where do you want to start?");
+  });
+  it("what people book is there once the shop takes bookings", async () => {
+    bookings.on = true;
+    await mount(UNASKED);
+    await press(tile("classes"));
+    await press(button("Continue"));
+    expect(store.doc).toMatchObject({ sells: "lessons" });
+    bookings.on = false;
+  });
+  it("with the switch off, today's page asks", async () => {
+    features.on = [];
+    await mount(UNASKED);
+    expect(document.querySelector("[data-offer-stage]")).not.toBeNull();
+    expect(document.querySelector("[data-start-offer]")).toBeNull();
+  });
+});
 
 describe("the first visit", () => {
   it("puts on a website that fits and fills in delivery and policies, once, then asks where to start", async () => {

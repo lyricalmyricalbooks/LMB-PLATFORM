@@ -19,7 +19,7 @@ import { givenShopName } from "../pressDetails";
 import { jumpWhenShown } from "../settingsLayout";
 import { chosenDesign, chosenLook, keptFile, type SetupHandover } from "../setupHandover";
 import type { ShippingMarker } from "../shippingStage";
-import { SELLS_CHANGED_EVENT, useShopWords } from "../shopWords";
+import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, useShopWords } from "../shopWords";
 import { startersForKind } from "../websiteChoice";
 import { AddressStage } from "./AddressStage";
 import { firstOrderToCelebrate } from "./firstOrder";
@@ -31,6 +31,8 @@ import { KeptFileCard } from "./KeptFileCard";
 import { MoveNow } from "./MoveNow";
 import { MoveProgressCard } from "./MoveProgressCard";
 import { OfferStage } from "./OfferStage";
+import { StartOffer } from "./StartOffer";
+import type { StartOfferAnswers } from "./startKinds";
 import { OpenerShopContext, type OpenerShop } from "./openerShop";
 import { PaymentsStage } from "./PaymentsStage";
 import { PracticeBooking } from "./PracticeBooking";
@@ -139,6 +141,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   const known = startWay(useStartParts()), way = known ?? TODAY;
   const cards = useRef<HTMLDivElement>(null);
   const [made, setMade] = useState<Made | null>(null);
+  // What was picked under "What do you sell?", while the owner brings their old shop's products over from there.
+  const picks = useRef<StartOfferAnswers | null>(null);
   const [bringAt, setBringAt] = useState<"first" | "start" | undefined>();
   // An opened shop stays on its own page until the owner goes to Home.
   const [wentHome, setWentHome] = useState(false);
@@ -390,12 +394,18 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   const loadingPage = (title: string, words: string) => <StageFrame title={title}><LoadingState label={words} /></StageFrame>;
   const stage = () => {
     if (page === "offer") {
-      return <OfferStage doc={doc} onDone={async (change) => {
+      const done = async (change: Parameters<Parameters<typeof OfferStage>[0]["onDone"]>[0] | Parameters<Parameters<typeof StartOffer>[0]["onDone"]>[0]) => {
         await record(change, null);
+        if ("sellsProducts" in change) window.dispatchEvent(new CustomEvent(SELLS_PRODUCTS_CHANGED_EVENT, { detail: change.sellsProducts }));
         if (change.sells) window.dispatchEvent(new CustomEvent(SELLS_CHANGED_EVENT, { detail: change.sells }));
-        if (change.productGroups) window.dispatchEvent(new CustomEvent(GROUPS_CHANGED_EVENT, { detail: change.productGroups }));
-        if (change.leadSide) window.dispatchEvent(new CustomEvent(LEAD_SIDE_CHANGED_EVENT, { detail: change.leadSide }));
-      }} />;
+        if ("productGroups" in change && change.productGroups) window.dispatchEvent(new CustomEvent(GROUPS_CHANGED_EVENT, { detail: change.productGroups }));
+        if ("leadSide" in change && change.leadSide) window.dispatchEvent(new CustomEvent(LEAD_SIDE_CHANGED_EVENT, { detail: change.leadSide }));
+      };
+      // A reload lands here before the switches are read: neither page shows until it is known which.
+      if (known === null) return loadingPage("What do you sell?", "Opening your shop…");
+      if (!way.on) return <OfferStage doc={doc} onDone={done} />;
+      return <StartOffer doc={doc} name={shopName} brought={ownProducts(books).length} kept={picks.current} onKeep={(a) => { picks.current = a; }}
+        onBring={() => { setBringAt("start"); openPage("bring"); }} onDone={done} />;
     }
     if (page === "look") {
       const done = async (picked: WelcomeDone) => {
