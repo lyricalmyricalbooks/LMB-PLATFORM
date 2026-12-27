@@ -35,6 +35,9 @@ export const useTryWebsites = (): boolean => useAdminFeatures().on.includes("try
 /** Whether this admin has the new lists, calendars and top menus (pickers/newMenus.tsx). Off until the control room says so. */
 export const newMenusOn = (features: Pick<AdminFeatures, "on">): boolean => features.on.includes("newmenus");
 
+/** Whether Settings › Shipping shows its redesigned Overview and Profiles. Off until the control room says so. */
+export const useNewShipping = (): boolean => useAdminFeatures().on.includes("newshipping");
+
 /** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
 export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
 

@@ -50,7 +50,7 @@ async function visit(name, size, start, steps) {
 }
 const admin = (query) => async (page) => {
   await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(origin) || /^(data|blob):/.test(u) ? r.continue() : r.abort(); });
-  await page.goto(`${base}/admin-fixture.html?on=newmenus&${query}`);
+  await page.goto(`${base}/admin-fixture.html?on=newmenus,newshipping&${query}`);
   await page.locator("h1").first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(2500);
 };
