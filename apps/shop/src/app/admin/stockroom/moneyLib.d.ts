@@ -99,6 +99,10 @@ declare module "@stockroom/stock-places.js" {
   export function removePlace(s: Record<string, any>, book: Record<string, any> | null, name: string): { ok: true } | { ok: false; error: string };
 }
 declare module "@stockroom/inventory.js" {
+  export function printRunCounts(book: Record<string, any>, state: Record<string, any>): {
+    stockOnHand: number; stockConsigned: number; totalUnsold: number; totalSold: number; printRun: number;
+    storeBreakdown: Array<{ storeName: string; onHand: number }>;
+  };
   export function transferAuthorStock(s: Record<string, any>, book: Record<string, any> | null, delta: number, note?: string, isoDate?: string): { transfer: Record<string, any> | null };
 }
 declare module "@stockroom/consignment-fx.js" {

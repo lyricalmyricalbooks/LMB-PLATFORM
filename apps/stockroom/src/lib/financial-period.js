@@ -1,3 +1,4 @@
+import { printRunCounts } from './inventory.js';
 // Accrual reports include sales held by the artist. The operating ledger
 // waits for settlement. Both use the same dated valuations and receipt rules.
 import { buildTaxLedger } from './tax-ledger.js';
@@ -67,9 +68,7 @@ export function financialPeriod(input, period, base) {
     const currency = getBookCurrencyCode(book);
     const fx = datedCadRate(currency, '', input.fxRateCache, base);
     const rate = fx.missing ? 0 : fx.rate;
-    const sold = (state.hist || []).reduce((n, h) => n + (h.voided || h.gratuity ? 0 : Number(h.qty) || 0), 0);
-    const consigned = (state.stores || []).reduce((n, s) => n + (Number(s.outstanding) || 0), 0);
-    const run = Number(book.maxPrint || book.totalPrinted) || sold + consigned + (Number(state.stock) || 0);
+    const { printRun: run } = printRunCounts(book, state);
     const unitCost = run > 0 ? (Number(book.productionCost) || 0) * rate / run : 0;
     const cogs = roundCents(units * unitCost);
     const nativeShare = artistEarningsInYear(book, state, period);

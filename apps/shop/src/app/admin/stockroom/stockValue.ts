@@ -5,7 +5,7 @@
 // Pure; the saves are in StockValueCard.tsx.
 import { csvCell } from "@stockroom/csv.js";
 import { createInventoryDisposalExpense, createSection10Adjustment, inventoryAdjustmentCsvRows } from "@stockroom/inventory-adjustment.js";
-import { deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from "@stockroom/inventory.js";
+import { printRunCounts, deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from "@stockroom/inventory.js";
 import { getBookCurrencyCode, roundCents } from "@stockroom/money.js";
 import { SHOP_CURRENCY } from "../moneySign";
 
@@ -30,19 +30,8 @@ export function stockValue(books: Row[], states: Record<string, Row>, fxRateCach
   for (const book of books) {
     // A book with no records yet has its whole print run on hand, as the old app's defaultState gives it.
     const s: Row = states[book.id] || { stock: book.maxPrint };
-    const stockOnHand = Math.max(0, parseInt(s.stock, 10) || 0);
-    const storesList: Row[] = Array.isArray(s.stores) ? s.stores : [];
-    const storeBreakdown = storesList
-      .map((st) => ({ storeName: st.name || st.storeName || st.store || "Partner Store", onHand: Math.max(0, parseInt(st.outstanding || (st.qty != null && st.sold != null ? st.qty - st.sold : 0), 10)) }))
-      .filter((x) => x.onHand > 0);
-    let stockConsigned = 0;
-    for (const st of storeBreakdown) stockConsigned += st.onHand;
-    const totalUnsold = stockOnHand + stockConsigned;
+    const { stockOnHand, storeBreakdown, stockConsigned, totalUnsold, totalSold, printRun } = printRunCounts(book, s);
     const publisherStockOnHand = deriveStockBreakdown(s, book).publisherOnHand;
-    let totalSold = 0;
-    for (const h of (s.hist || []) as Row[]) { if (h.consignmentLink || h.voided || h.gratuity) continue; totalSold += parseInt(h.qty, 10) || 0; }
-    for (const l of storesList) totalSold += parseInt(l.sold, 10) || 0;
-    const printRun = parseInt(book.maxPrint || book.totalPrinted || 0, 10) || totalUnsold + totalSold;
     const compsDamaged = Math.max(0, printRun - totalUnsold - totalSold);
     const cur = getBookCurrencyCode(book);
     const savedRate = Number(fxRateCache[`${cur}_${SHOP_CURRENCY}`]);

@@ -32,7 +32,7 @@ import { escapeHtml } from '../lib/html.js';
 import { csvCell } from '../lib/csv.js';
 import { downloadCsv } from '../lib/download.js';
 import { getBookCurrencyCode, getSym, roundCents } from '../lib/money.js';
-import { deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from '../lib/inventory.js';
+import { printRunCounts, deriveOnHand, deriveStockBreakdown, recordInventoryDisposal } from '../lib/inventory.js';
 import { inventoryWriteDown, createInventoryDisposalExpense, createSection10Adjustment, inventoryAdjustmentCsvRows } from '../lib/inventory-adjustment.js';
 import { consignmentSyncPayload } from '../lib/consignment.js';
 import { fileStem } from '../lib/shop-profile.js';
@@ -65,42 +65,10 @@ function calculateInventoryValuationData() {
 
     const s = states[book.id] || defaultState(book);
 
-    const stockOnHand = Math.max(0, parseInt(s.stock, 10) || 0);
-
-    // Read real-time consignment balances from s.stores (outstanding copies)
-    const storesList = Array.isArray(s.stores) ? s.stores : [];
-    const storeBreakdown = storesList
-      .map(st => ({
-        storeName: st.name || st.storeName || st.store || 'Partner Store',
-        onHand: Math.max(0, parseInt(st.outstanding || (st.qty != null && st.sold != null ? st.qty - st.sold : 0), 10))
-      }))
-      .filter(x => x.onHand > 0);
-
-    // ⚡ Bolt: Imperative loops instead of .reduce() avoid array allocations in rendering functions
-  let stockConsigned = 0;
-    for (const st of storeBreakdown) {
-      stockConsigned += st.onHand;
-    }
-
-    const totalUnsold = stockOnHand + stockConsigned;
+    const { stockOnHand, storeBreakdown, stockConsigned, totalUnsold, totalSold, printRun } = printRunCounts(book, s);
     const breakdown = deriveStockBreakdown(s, book);
     const authorHeld = Math.min(stockOnHand, breakdown.authorHeld);
     const publisherStockOnHand = stockOnHand - authorHeld;
-
-    // ⚡ Bolt: Imperative loops instead of .reduce() avoid array allocations in rendering functions
-  let totalSold = 0;
-    if (s.hist) {
-      for (const h of s.hist) {
-        // Consignment sales are mirrored here and counted via the stores below; voided and gratuity rows are not sales.
-        if (h.consignmentLink || h.voided || h.gratuity) continue;
-        totalSold += (parseInt(h.qty, 10) || 0);
-      }
-    }
-    for (const l of storesList) {
-      totalSold += (parseInt(l.sold, 10) || 0);
-    }
-
-    const printRun = parseInt(book.maxPrint || book.totalPrinted || 0, 10) || (totalUnsold + totalSold);
     const compsDamaged = Math.max(0, printRun - totalUnsold - totalSold);
 
     const cur = getBookCurrencyCode(book);

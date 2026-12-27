@@ -127,3 +127,13 @@ it('reconciles the ledger, monthly chart, annual profit and signed CSV against i
     expect(csv.reduce((n, row) => n + cents(row.at(-1)), 0)).toBe(sales - costs);
   }
 });
+
+it('includes legacy consigned stock in production cost and respects a recorded zero', async () => {
+  const { financialPeriod } = await import('../src/lib/financial-period.js');
+  const report = store => financialPeriod({
+    books: [{ id: 'b', currency: 'CAD', productionCost: 110 }],
+    states: { b: { stock: 80, hist: [{ date, qty: 10, price: 5 }], stores: [store] } },
+  }, '2026', 'CAD');
+  expect(report({ qty: '20', sold: '0' })).toMatchObject({ cogs: 10, profit: 40 });
+  expect(report({ qty: 20, sold: 0, outstanding: 0 }).cogs).toBe(12.22);
+});
