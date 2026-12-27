@@ -385,6 +385,8 @@ const REGION_FEATURES: Record<string, (f: StudioFeatures) => boolean> = {
   membersOnlyBox: f => f.states.memberships === "on",
 };
 
+const REGION_PREFIX_RE = new RegExp(`^(${Object.keys(REGION_FEATURES).sort((a, b) => b.length - a.length).join("|")})(?:[A-Z]|$)`);
+
 export const isRegionAvailable = (f: StudioFeatures, regionId: string): boolean => {
   const check = REGION_FEATURES[regionId];
   return check ? check(f) : true;
@@ -413,9 +415,8 @@ export function isStyleGroupAvailable(f: StudioFeatures, groupId: string): boole
 
 export function isStyleFieldAvailable(f: StudioFeatures, fieldKey: string): boolean {
   if (fieldKey.startsWith("regions.")) {
-    const rest = fieldKey.slice("regions.".length);
-    const regionId = Object.keys(REGION_FEATURES).find(id => rest === id || rest.startsWith(`${id}Tablet`) || rest.startsWith(`${id}Mobile`) || rest.startsWith(`${id}Padding`) || rest.startsWith(`${id}Margin`) || rest.startsWith(`${id}Bg`) || rest.startsWith(`${id}Text`) || rest.startsWith(`${id}Border`) || rest.startsWith(`${id}Visible`) || new RegExp(`^${id}(?:[A-Z]|$)`).test(rest));
-    if (regionId && !isRegionAvailable(f, regionId)) return false;
+    const match = REGION_PREFIX_RE.exec(fieldKey.slice("regions.".length));
+    if (match && !isRegionAvailable(f, match[1])) return false;
   }
   if (/^(hideHeaderWishlist|showCardWishlist|showPdpWishlist|cartDrawerShowSaveForLater)$/.test(fieldKey)) return f.states.wishlist === "on";
   if (/^(hideNewsletter|footerSignup)/.test(fieldKey)) return f.states.newsletter === "on";

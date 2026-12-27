@@ -375,19 +375,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const features = useStudioFeatures({ settings, design, enabled: true, beforeShop });
   const featuresRef = useRef(features); featuresRef.current = features;
   const effectiveSettings = features.settings;
+  const catalogStyleGroups = useMemo(() => cw(BOOK_STYLE_GROUPS), [cw]);
+  const catalogCopySchema = useMemo(() => cw(BOOK_COPY_SCHEMA), [cw]);
   const STYLE_GROUPS = useMemo(
-    () => cw(BOOK_STYLE_GROUPS)
+    () => catalogStyleGroups
       .filter(g => isStyleGroupAvailable(features, g.id))
       .map(g => ({ ...g, fields: g.fields.filter(f => isStyleFieldAvailable(features, f.key)) }))
       .filter(g => g.fields.length > 0 || !BOOK_STYLE_GROUPS.find(raw => raw.id === g.id)?.fields.length),
-    [cw, features],
+    [catalogStyleGroups, features],
   );
   const COPY_SCHEMA = useMemo(
-    () => cw(BOOK_COPY_SCHEMA)
+    () => catalogCopySchema
       .filter(g => isCopyGroupAvailable(features, g.group))
       .map(g => ({ ...g, fields: g.fields.filter(f => isCopyFieldAvailable(features, f.key)) }))
       .filter(g => g.fields.length > 0),
-    [cw, features],
+    [catalogCopySchema, features],
   );
   // Style controls measure "changed" against the starter the shop was made from (themeSwitch.styleDefaults).
   const starterBase = useMemo(() => styleDefaults(design, defaults), [design?.themeBase, design?.themeLibraryPreset, defaults]);
