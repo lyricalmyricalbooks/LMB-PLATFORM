@@ -57,6 +57,14 @@ describe("the new Home's words", () => {
   });
 });
 
+describe("products picked while signing up", () => {
+  it("are the first thing to bring in, before adding one by hand", () => {
+    expect(at(products, { waiting: 10 }).cards[1]).toMatchObject({ id: "product", title: "Bring in your 10 products", note: "The ones you picked from your old shop" });
+    expect(at(products, { waiting: 0 }).cards[1].title).toBe("Bring in your products");
+    expect(at(products).cards[1].title).toBe("Add a product");
+  });
+});
+
 describe("where the money stands", () => {
   const half = { provider: "stripe" as const, detailsSubmitted: false, needs: [{ words: "your bank details", pastDue: false }] };
   it("tells never started, left halfway, being checked and ready apart", () => {

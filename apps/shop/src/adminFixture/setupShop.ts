@@ -2,7 +2,7 @@
 // yours and Open your shop all work, and what is saved shows on the cards. `&kind=products|services|both`,
 // `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet. The new way to start (`&on=newstart,…`):
 // `&pay=half|check` is a Stripe setup left halfway or being checked, `&moved=42` a shop that moved in with that many
-// products, `&open=1` with `&setup=ready` one that opened yesterday (scripts/start-check.mjs).
+// products, `&brought=10` one that picked ten while signing up, `&open=1` with `&setup=ready` one that opened yesterday (scripts/start-check.mjs).
 import { shopProfile } from "../lib/shopProfile";
 import { adminApi } from "../app/admin/api";
 import { bookingsData } from "../app/admin/bookingsApi";
@@ -66,7 +66,8 @@ const kept = (list: string, get: string, make: string, drop: string) => ({
 Object.assign(api, {
   getFirstWeek: async () => copy(week),
   updateFirstWeek: async ({ done, ...rest }: any) => { Object.assign(week, rest); if (done) week.done = { ...week.done, ...done }; },
-  getSetupHandover: async () => null,
+  getSetupHandover: async () => (params.get("brought") ? { file: { name: "old shop.csv", rows: Number(params.get("brought")), parts: 1, at } } : null),
+  getSetupHandoverFile: async () => ["Title,Price,Stock", ...Array.from({ length: Number(params.get("brought")) || 0 }, (_, i) => `Oak piece ${i + 1},${40 + i * 5},${1 + (i % 4)}`)].join("\n"),
   getSettings: async () => copy(settings), getPublicSettings: async () => copy(settings),
   updateSettings: async (change: any) => { Object.assign(settings, copy(change)); },
   setUnderConstruction: async (on: boolean) => { settings.design.showUnderConstruction = on; },

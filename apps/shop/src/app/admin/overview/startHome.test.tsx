@@ -167,9 +167,22 @@ describe("a first product", () => {
     expect(document.querySelector("[data-start-made=product]")?.textContent).toContain("Speckled mug is in your shop");
     expect(text()).toContain("The drawing stays until you add your own photo.");
     await draw({ books: [mug], readiness: [block("card-account")] });
-    await press(button("Add another"));
+    // Added by hand: nothing "came over", now or once the shop is open.
+    await press(button("Go to Home"));
+    expect(row("product")?.textContent).toContain("Speckled mug");
+    expect(row("rest")).toBeNull();
+    await press(row("product"));
+    await press(button("Add another book") ?? button("Add another product") ?? button("Add another item"));
     // A fresh page: the one that was saved is not offered again.
     expect((document.querySelector("[data-start-part=name] input") as HTMLInputElement).value).toBe("");
+  });
+
+  it("the products picked while signing up wait on the card, and open where they are brought in", async () => {
+    api.getSetupHandover.mockResolvedValueOnce({ file: { name: "old shop.csv", rows: 10, parts: 1, at: "2026-12-27T00:00:00Z" } });
+    await mount({ ...NEW, ...SET });
+    expect(card("product")?.textContent).toContain("Bring in your 10 products");
+    await press(card("product"));
+    expect(document.querySelector("[data-start-part=photo]")).toBeNull();
   });
 
   it("with drawings off, asks for a photo as it does today", async () => {

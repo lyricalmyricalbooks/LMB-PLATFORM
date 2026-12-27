@@ -31,7 +31,7 @@ export type StartHomeWords = { title: string; sub: string; lead: "cards" | "wait
 
 const and = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 
-export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone = 0, styled, name, provider = "Stripe", mail = false }: {
+export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone = 0, waiting: listed = null, styled, name, provider = "Stripe", mail = false }: {
   tiles: SetupTile[];
   /** The cards the shop still can't open without (setupCards.ts setupNeeds). */
   needs: SetupTile[];
@@ -39,6 +39,8 @@ export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone
   drafts?: Drafts;
   /** Products that came over from an old shop, and how many of its five parts are here. */
   moved?: number; movedDone?: number;
+  /** Products picked from an old shop while signing up, still to be brought in (0 when nobody counted them). */
+  waiting?: number | null;
   /** The owner has made the website theirs. */
   styled: boolean;
   name: string;
@@ -59,6 +61,10 @@ export function startHome({ tiles, needs, pay, drafts = {}, moved = 0, movedDone
     if (t.done) {
       rows.push(id === "product" && moved ? { id, state: "done", title: `${moved.toLocaleString("en")} ${moved === 1 ? "product" : "products"} came over`, note: "From your old shop" }
         : { id, state: "done", title: /^\d/.test(t.note) ? t.note : t.note || t.title, note: "In your shop" });
+      return;
+    }
+    if (id === "product" && listed !== null) {
+      cards.push({ id, art: "bag", tone: "sky", title: listed > 1 ? `Bring in your ${listed.toLocaleString("en")} products` : "Bring in your products", note: "The ones you picked from your old shop" });
       return;
     }
     const draft = drafts[id];

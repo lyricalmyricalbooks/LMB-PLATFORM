@@ -202,7 +202,9 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
 
   const board = !!doc && doc.plan !== "stockroom" && (opened ? settings !== null && !(way.on && wentHome) : setupBoardShows(doc, settings, orders));
   const growing = !!doc && !board && shopIsOpen(facts.settings) && showGrow(doc, growSteps(doc, facts as FirstWeekFacts), facts as FirstWeekFacts);
-  const moving = !!doc && !board && movingShop(doc) && !doc.done?.[MOVE_HIDDEN];
+  // The new way says "came over" only of a shop that brought its old one: a first product added by hand isn't a move.
+  const cameOver = movingShop(doc) && (!way.on || !!doc?.bring?.from);
+  const moving = !!doc && !board && cameOver && !doc.done?.[MOVE_HIDDEN];
   // The first week after opening leads Home; Grow your shop waits until it is over.
   const week = useMemo(() => (doc && !board && way.week ? weekJobs(doc, facts, `${publicAddress(facts.settings).replace(/^https?:\/\//, "").replace(/\/$/, "")}/links`) : []), [doc, board, way.week, facts]);
   const weekOn = !!doc && !board && way.week && weekShows(doc, facts.settings, week);
@@ -474,8 +476,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   // ── The new way's Home (StartHome.tsx) ──
   const newHome = () => {
     const pay = platform ? payState(account, !!doc.done?.payStarted) : tiles.find((t) => t.id === "pay")?.done ? "yes" : "no";
-    const own = ownProducts(books), moved = movingShop(doc) ? own.length : 0;
-    const words = startHome({ tiles, needs, pay, drafts: draftsNow(), moved, movedDone: moved ? partsOf(doc).filter((x) => x.done).length : 0,
+    const own = ownProducts(books), moved = cameOver ? own.length : 0;
+    const words = startHome({ tiles, needs, pay, drafts: draftsNow(), moved, movedDone: moved ? partsOf(doc).filter((x) => x.done).length : 0, waiting: lateFile && !doc.bring && !own.length ? lateFile.rows : null,
       styled: !!doc.done?.styled || !!settings?.design?.logoUrl, name: shopName, provider: platform ? providerName(platform) : "Cards", mail: way.mail });
     const delivery = tiles.find((t) => t.id === "delivery"), policies = Object.values(settings?.policies || {}).some((x) => String(x || "").trim());
     const taxes = taxCollectionOn(settings) && (settings?.taxes?.rates || []).some((r: any) => Number(r?.rate) > 0);
@@ -487,7 +489,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
     ];
     const PAGE: Record<StartPage, () => void> = {
       yours: () => (settings?.design?.themeBase?.id ? openPage("yours") : toStudio()), look: () => openPage("look"),
-      product: () => { setBringAt(tiles.find((t) => t.id === "product")?.done || own.length ? undefined : "first"); openPage("bring"); },
+      product: () => { setBringAt(tiles.find((t) => t.id === "product")?.done || own.length || (lateFile && !doc.bring) ? undefined : "first"); openPage("bring"); },
       service: () => openTile("service"), hours: () => openTile("hours"), pay: () => openTile("pay"),
     };
     const seenTour = () => record({ done: { startTour: new Date().toISOString() } }, null, () => {}).catch(() => {});
