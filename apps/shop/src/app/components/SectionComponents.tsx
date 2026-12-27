@@ -4573,7 +4573,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
       : null;
     const words = (
       <>
-        {settings.showTitle !== false && <h1 className={half ? "fm-half-title" : "fm-half-title fm-story-title"} style={hStyle(settings)}>{title}</h1>}
+        {settings.showTitle !== false && <h1 className={half ? "fm-half-title" : "fm-half-title fm-story-title"} style={hStyle(settings)} data-theme-field="titleOverride">{title}</h1>}
         {settings.showBody !== false && body && <div className="fm-half-body prose-links" data-rows={settings.bodyRows === "lines" || settings.bodyRows === "side" ? settings.bodyRows : undefined} data-heads={settings.rowHeads === "plain" ? "plain" : undefined} data-page-body="" dangerouslySetInnerHTML={{ __html: body }} />}
         {settings.linkText && <p className="fm-half-foot"><a href={siteHref(settings.linkUrl)} className="fm-names-more"><span data-theme-field="linkText">{settings.linkText}</span></a></p>}
       </>
@@ -4635,7 +4635,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
             )}
             {settings.showTitle !== false && (
               <h1
-                data-page-title={titleId}
+                data-page-title={titleId} data-theme-field="titleOverride"
                 className={`${PAGE_TITLE_SIZES[settings.titleSize] || PAGE_TITLE_SIZES.md} ${settings.titleWeight ? "" : "font-black"} tracking-tight ${ruleSpacing != null || settings.showRule ? "" : "mb-10"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
                 style={titleStyle}
               >

@@ -33,6 +33,14 @@ describe("settings another choice decides", () => {
     for (const more of [{ productsShown: 5 }, { productsShown: 0 }, { fitFewProducts: false }, { productColumnsDesktop: 2 }]) expect(quietSetting("productColumnsDesktop", { productsShown: 2, productColumnsDesktop: 4, ...more })).toBeNull();
   });
 
+  it("says why the gap between cards does nothing on a list or a ruled grid, and when a full shop has no need of bigger cards", () => {
+    expect(quietSetting("catalogGridGap", { shopPageLayout: "list" })?.id).toBe("shop-list");
+    expect(quietSetting("catalogGridGap", { shopPageLayout: "ruled" })?.id).toBe("shop-ruled");
+    expect(quietSetting("catalogGridGap", { shopPageLayout: "staggered" })).toBeNull();
+    expect(quietSetting("fitFewProducts", { productsShown: 14 })?.id).toBe("enough-products");
+    expect(quietSetting("fitFewProducts", { productsShown: 2 })).toBeNull();
+  });
+
   it("only writes real settings, with a value they offer", () => {
     for (const way of QUIET_WAYS) {
       const field: any = FIELDS.find(f => f.key === way.key);

@@ -1575,6 +1575,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openStructureItem = (item: StructureItem) =>
     openElement({ key: item.key, label: item.label, target: item.target, region: item.region || undefined }, true);
   const closeElement = () => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setMobilePanel("preview"); };
+  /** The page's own words are written under Pages: from the page, or from the part that holds them. */
+  const writePageWords = () => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: template.pageSlug || "", nonce: Date.now() }); };
   // "Open in Style" from the element inspector: the region's own controls, else its style category.
   const openElementInTheme = (el: ElementRef) => {
     const region = el.region && REGION_GROUPS.flatMap(g => g.regions).find(r => r.id === el.region);
@@ -3610,7 +3612,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     say("ok", `“${name.trim()}” is now under Colours on every part.`, undoAction());
   };
   const inspectorPanel = partPanel || selected && (
-          <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
+          <StudioInspector onWritePage={!showGlobal && template.pageSlug ? writePageWords : undefined} section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             featureOff={!isPagePart(selected.type) ? featureNotes[selected.id] : undefined}
             onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
             onMatchRest={() => { change(d => matchTheRest(d, [selected.id]), { label: "Match the rest" }); say("ok", "This part follows the website's look again.", undoAction()); }}
@@ -3691,7 +3693,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const elementLead = ownPart ? <PageLead spec={ownPart} surface={template.id} design={design} schemes={colorSchemes} books={books} change={change}
       onNotice={text => say("ok", text, undoAction())} onPhoto={() => setPagePhoto(true)} onReveal={revealPagePhoto} onShows={side => { const post = side === "post"; if (post !== blogPost) { keepPanel.current = true; setBlogPost(post); } }}
-      onWrite={() => { closeElement(); setLeftTab("pages"); setMobilePanel("outline"); setOpenPage({ slug: template.pageSlug || "", nonce: Date.now() }); }} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
+      onWrite={writePageWords} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePage(d, template.id, { pageSchemeId: id }))} />
     : bagPart ? <BagLead design={design} schemes={colorSchemes} change={change} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePlaceColours(d, "cartDrawer", { colorSchemeId: id }))} /> : undefined;
   const regionsOnPage = useMemo(() => { const ids = new Set<string>(); const walk = (items: StructureItem[]) => items.forEach(i => { if (i.region) ids.add(i.region); walk(i.children); }); walk(structure?.main || []); return ids; }, [structure]);
   const pagePhotoPanel = ownPart && pagePhoto && <div className="studio-inspector">
