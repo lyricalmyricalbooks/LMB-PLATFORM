@@ -1390,7 +1390,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
             const photo = <StyledImage src={settings[key]} settings={settings} fieldKey={key} loading="eager" decoding="async" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" alt={settings[alt] || ""} />;
             return url ? <a key={key} href={siteHref(url)} className="fm-pair-photo">{photo}</a> : <div key={key} className="fm-pair-photo">{photo}</div>;
           })}
-          {settings.imageUrl && !settings.secondImageUrl && <PhotoSlot field="secondImageUrl" words="Add a second photo" />}
+          {settings.imageUrl && !settings.secondImageUrl && <PhotoSlot more field="secondImageUrl" words="Add a second photo" />}
         </div>
         {on && <div className="fm-pair-shade" style={{ opacity: shade }} aria-hidden="true" />}
         <div className="fm-pair-words" data-studio-spacing="" style={spacingStyle(settings)}>
@@ -2589,9 +2589,9 @@ function StandInNote({ waiting }: { waiting: unknown }) {
 }
 
 /** Where a layout wants a photo it doesn't have yet: shown only while editing in the designer; a click opens Choose a photo. */
-function PhotoSlot({ field, words = "Add a photo" }: { field: string; words?: string }) {
+function PhotoSlot({ field, words = "Add a photo", more }: { field: string; words?: string; more?: boolean }) {
   if (!useDesigning()) return null;
-  return <button type="button" className="fm-photo-slot" data-photo-slot={field}><span aria-hidden="true">+</span>{words}</button>;
+  return <button type="button" className={`fm-photo-slot${more ? " fm-photo-slot-more" : ""}`} data-photo-slot={field}><span aria-hidden="true">+</span>{words}</button>;
 }
 
 /** A product row with nothing in it: shoppers never see its bare heading, and Studio says what it is waiting for. */
