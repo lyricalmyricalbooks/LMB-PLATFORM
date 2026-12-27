@@ -42,7 +42,7 @@ async function walk(name, size, address, steps, on = ON) {
       await page.waitForTimeout(700);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (wide > 1) bad.push(`${where}, ${words}: ${wide}px too wide`);
-      if (shots) await page.screenshot({ path: join(shots, `${name}-${String(count).padStart(2, "0")}-${words.replace(/\W+/g, "-")}-${size}.png`), fullPage: true });
+      if (shots) await page.screenshot({ path: join(shots, `${name}-${String(count).padStart(2, "0")}-${words.replace(/\W+/g, "-")}-${size}.jpg`), type: "jpeg", quality: 60, fullPage: true });
     },
   };
   try {
@@ -50,7 +50,7 @@ async function walk(name, size, address, steps, on = ON) {
     await steps(at);
   } catch (e) {
     bad.push(`${where}, after "${step}": ${String(e.message).split("\n")[0]}`);
-    if (shots) await page.screenshot({ path: join(shots, `${name}-STOPPED-${size}.png`), fullPage: true }).catch(() => {});
+    if (shots) await page.screenshot({ path: join(shots, `${name}-STOPPED-${size}.jpg`), type: "jpeg", quality: 60, fullPage: true }).catch(() => {});
   }
   for (const c of new Set(crashes)) bad.push(`${where}: page error: ${c}`);
   await context.close();

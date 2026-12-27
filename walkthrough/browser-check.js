@@ -349,7 +349,7 @@ async function checkNewStart(browser, walk, log) {
       await page.setViewportSize(viewport);
       await page.waitForTimeout(400);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) errors.push(`${name} scrolls sideways (${size})`);
-      if (process.env.WALKTHROUGH_SHOTS) await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, `new-start-${name}-${size}.png`), fullPage: size === "phone" });
+      if (process.env.WALKTHROUGH_SHOTS) await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, `new-start-${name}-${size}.jpg`), type: "jpeg", quality: 60, fullPage: size === "phone" });
     }
   };
   const tile = (name) => page.locator(".tile", { hasText: name });

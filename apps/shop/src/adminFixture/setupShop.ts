@@ -69,6 +69,7 @@ Object.assign(api, {
   getSettings: async () => copy(settings), getPublicSettings: async () => copy(settings),
   updateSettings: async (change: any) => { Object.assign(settings, copy(change)); },
   setUnderConstruction: async (on: boolean) => { settings.design.showUnderConstruction = on; },
+  getNotificationSettings: async () => ({ brand: {} }), setEmailTheme: async () => {},
   setReturnDays: async () => {}, getRecentEmailLog: async () => [],
   getBooks: async () => copy(books), getAllBooks: async () => copy(books),
   getBook: async (id: string) => copy(books.find((b) => b.id === id) ?? null),

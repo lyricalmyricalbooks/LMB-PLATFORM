@@ -124,6 +124,9 @@ jobs:
         env:
           SETUP_ADMIN_REQUIRED: "1"
           WALKTHROUGH_SHOTS: ${{ runner.temp }}/walkthrough
+      # TEMPORARY, taken out before merging: the pictures in the log, for a reviewer who can't download files.
+      - if: always()
+        run: for f in "$RUNNER_TEMP"/walkthrough/new-start-*.jpg; do echo "PIC $(basename "$f")"; base64 -w 8000 "$f"; done; echo "PIC end"
       # The new sign-up (join/start.js), screen by screen, to look at.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -311,6 +314,9 @@ jobs:
         run: pnpm run test:start
         env:
           START_SHOTS: ${{ runner.temp }}/start
+      # TEMPORARY, taken out before merging: the pictures in the log, for a reviewer who can't download files.
+      - if: always() && matrix.suite == 'start'
+        run: for f in "$RUNNER_TEMP"/start/*.jpg; do echo "PIC $(basename "$f")"; base64 -w 8000 "$f"; done; echo "PIC end"
       - if: always() && matrix.suite == 'start'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
