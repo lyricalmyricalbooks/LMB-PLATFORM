@@ -30,11 +30,9 @@ import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
 import { useWaysOn } from "../waysApi";
 
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
-const iconBtn = "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
+const btn = "rp-btn rp-btn-secondary rp-btn-sm";
+const btnPrimary = "rp-btn rp-btn-primary rp-btn-sm";
+const iconBtn = "studio-icon-btn";
 
 const toSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/page/${slug || ""}`;
@@ -402,7 +400,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             : <button type="button" className="studio-back-pill" onClick={back} disabled={saving}><ArrowLeft size={15} aria-hidden /><span>All pages</span></button>}
           {!on && !isNew && live && <a className={btn} href={publicUrl(editing.slug)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> View</a>}
         </div>
-        {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
+        {error && <p role="alert" className="studio-inline-alert">{error}</p>}
         {on && <div className="studio-topic" data-page-topic={on.id}><h3 className="studio-page-topic-name">{on.title}</h3>{on.render()}</div>}
         {/* Kept while a row is open: a picture still uploading lands in these words. */}
         <div hidden={Boolean(on)} className="studio-page-fields">
@@ -429,7 +427,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         <div className="studio-page-save">
           <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? (post ? "Create post" : "Create page") : (post ? "Save post" : "Save page")}</button>
           {!isNew && editing.slug && <button className={btn} disabled={saving} onClick={() => onEditSections(editing.slug!)}><LayoutTemplate size={13} /> Design sections</button>}
-          {!isNew && <button className={`${btn} text-red-700`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
+          {!isNew && <button className={`${btn} studio-btn-danger`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
           {dirty && <span className="text-[11px] text-neutral-500">Unsaved changes</span>}
         </div>
       </div>
@@ -439,7 +437,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   return (
     <div className="p-4 space-y-3">
       {confirmNode}
-      {loadError && <div role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
+      {loadError && <div role="alert" className="studio-inline-alert flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
       <div>
         <p className="text-sm font-bold">Pages</p>
         <p className="text-xs text-neutral-500">About, Shipping or Journal pages. Changes go live as soon as you save, without Publish.</p>
@@ -509,7 +507,7 @@ function PageField({ label, hint, children }: { label: string; hint?: string; ch
 function PagePhoto({ label, src, says, wide, children }: { label: string; src?: string; says: string; wide?: boolean; children: ReactNode }) {
   return <div className="studio-page-field">
     <span className="studio-page-label">{label}</span>
-    <div className="studio-page-photo" data-wide={wide || undefined}>{src ? <img src={src} alt="" /> : <span aria-hidden />}<small>{says}</small></div>
+    <div className="studio-page-share-photo" data-wide={wide || undefined}>{src ? <img src={src} alt="" /> : <span aria-hidden />}<small>{says}</small></div>
     <div className="studio-page-buttons">{children}</div>
   </div>;
 }

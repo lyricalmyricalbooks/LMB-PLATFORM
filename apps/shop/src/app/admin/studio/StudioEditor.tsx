@@ -86,6 +86,7 @@ import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
 import { StudioSearch } from "./StudioSearch.tsx";
 import { buildStudioIndex, contextCommands, searchedDevice, searchStudio, suggestSearches, type SearchEntry, type StudioActionId } from "./studioSearch";
+import { SHOP_ONLY_ACTIONS } from "./studioPlaces";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { autoFitSections, autoFitRegions } from "./autoMobile";
@@ -245,10 +246,8 @@ function conflictLabel(path: string, templates: { id: string; label: string }[])
 const CHANGED_CATEGORY = "__changed";
 
 // ── tiny shared UI bits ────────────────────────────────────────────────────
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
+const btn = "rp-btn rp-btn-secondary rp-btn-sm";
+const btnPrimary = "rp-btn rp-btn-primary rp-btn-sm";
 
 // Clicking a region in the preview (data-studio-target) focuses the matching panel here.
 type StudioFocus = { id: string | null; nonce: number };
@@ -271,9 +270,9 @@ function Group({ id, title, hint, children, open: initial = false }: { id?: stri
   useEffect(() => { setOpen(initial); }, [initial]);
   useEffect(() => { if (id && focus.id === id) setOpen(true); }, [id, focus]);
   return (
-    <section className="border-b border-neutral-200" data-studio-panel={id}>
+    <section className="studio-group" data-studio-panel={id}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="w-full flex items-center justify-between px-4 py-3 text-left text-sm font-bold hover:bg-neutral-50">
+        className="studio-group-toggle">
         {title}
         {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
@@ -422,6 +421,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Which panel shows: the list or a workspace ("outline"), what is picked ("settings"), or only the page ("preview").
   // A phone lays them over the page; on a computer the panel sits beside it, and is there only when it is one of the first two.
   const [mobilePanel, setMobilePanel] = useState(initialLocation?.leftTab ? "outline" : "preview");
+  const [sheetSize, setSheetSize] = useState<"half" | "tall">("half");
+  const sheetDragRef = useRef<{ y: number; moved: boolean } | null>(null);
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
   /** One piece of words clicked on the page, whose own short panel is open. */
   const [piece, setPiece] = useState<Piece | null>(null);
@@ -1606,6 +1607,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [pageMenu, setPageMenu] = useState<PageMenuSpot | null>(null);
   const closePageMenu = useCallback(() => { setPageMenu(null); iframeRef.current?.contentWindow?.focus(); }, []);
   const fromPageRef = useRef<(d: any) => void>(() => {});
+  const placeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keyHandlerRef = useRef<(input: { key: string; ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean; typing?: boolean; onControl?: boolean }) => boolean>(() => false);
+  useEffect(() => () => { if (placeTimerRef.current) clearTimeout(placeTimerRef.current); }, []);
   // preview → editor messages
   useEffect(() => {
     const h = (e: MessageEvent) => {
@@ -1640,8 +1644,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         sendPreviewState();
       }
       if (d.type === "KEY_COMMAND" && typeof d.key === "string") {
-        const action = resolveShortcut({ key: d.key, ctrl: !!d.ctrl, meta: !!d.meta, shift: !!d.shift, alt: !!d.alt });
-        if (action) shortcutRef.current(action);
+        keyHandlerRef.current({ key: d.key, ctrl: !!d.ctrl, meta: !!d.meta, shift: !!d.shift, alt: !!d.alt, typing: !!d.typing, onControl: !!d.onControl });
         return;
       }
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
@@ -1738,20 +1741,47 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         return;
       }
       if (d.type === "CONTEXT_ACTION" && typeof d.sectionId === "string") {
-        change(current => applyContextAction(current, d, getBlocksKey));
-        if (d.action === "delete" || d.action === "hide") { highlight(null,false,null); setSelectedId(null); setBlockId(null); }
-        if (d.action === "delete") say("warn", d.blockId ? "Piece deleted." : "Part deleted.", undoAction());
+        const owner = findSectionOwner(designRef.current, d.sectionId);
+        if (!owner) return;
+        const name = d.blockId ? selectedBlockCrumb(owner.section, d.blockId, designRef.current, owner.surface).label : sectionTitle(owner.section).label;
+        const next = applyContextAction(designRef.current, d, getBlocksKey);
+        if (next === designRef.current) return;
+        const verb = ({ up: "Move", down: "Move", hide: "Hide", duplicate: "Duplicate", delete: "Remove" } as Record<string, string>)[d.action] || "Change";
+        const suffix = d.action === "up" ? " up" : d.action === "down" ? " down" : "";
+        change(current => applyContextAction(current, d, getBlocksKey), { label: `${verb} ${name}${suffix}` });
+        if (d.action === "delete" || d.action === "hide") {
+          highlight(null, false, null); setSelectedId(null); setBlockId(null);
+          if (d.action === "delete") say("warn", d.blockId ? `${name} removed.` : `${name} deleted.`, undoAction());
+          else say("ok", d.blockId ? `${name} is hidden. Show it again from the list on the left.` : `${name} is hidden. Show it again in Parts.`, undoAction());
+        } else if (d.action === "duplicate") {
+          const nextOwner = findSectionOwner(next, d.sectionId);
+          if (d.blockId && nextOwner) {
+            const key = getBlocksKey(nextOwner.section.type);
+            const allIds = (list: any[]): string[] => list.flatMap(b => [b.id, ...(b.children?.length ? allIds(b.children) : [])]);
+            const beforeIds = new Set(allIds(owner.section.settings?.[key] || owner.section.settings?.blocks || []));
+            const newBlock = allIds(nextOwner.section.settings?.[key] || nextOwner.section.settings?.blocks || []).find(id => !beforeIds.has(id)) || null;
+            setSelectedId(d.sectionId); setBlockId(newBlock);
+            if (newBlock) setTimeout(() => highlight(d.sectionId, true, newBlock), 60);
+          } else {
+            const beforeIds = new Set(owner.sections.map(s => s.id));
+            const afterSections = findSectionOwner(next, d.sectionId)?.sections || [];
+            const newSec = afterSections.find(s => !beforeIds.has(s.id))?.id || null;
+            if (newSec) { setSelectedId(newSec); setBlockId(null); setTimeout(() => highlight(newSec, true), 60); }
+          }
+        }
       }
       if ((d.type === "SPACING_COMMIT" || d.type === "SPACING_RESET") && typeof d.sectionId === "string") {
+        const owner0 = findSectionOwner(designRef.current, d.sectionId);
+        const sName = owner0 ? sectionTitle(owner0.section).label : "section";
         change(current => {
-          const owner = findSectionOwner(current,d.sectionId); if (!owner) return current;
+          const owner = findSectionOwner(current, d.sectionId); if (!owner) return current;
           const gapFields = getSectionFields(owner.section.type).filter(f => GAP_KEYS.includes(f.key));
-          const allowed = [...PADDING_KEYS,...gapFields.map(f => f.key)];
-          if(d.type === "SPACING_RESET") return allowed.reduce((dd,key)=>applySpacing(dd,{...d,key,value:null},allowed),current);
+          const allowed = [...PADDING_KEYS, ...gapFields.map(f => f.key)];
+          if (d.type === "SPACING_RESET") return allowed.reduce((dd, key) => applySpacing(dd, { ...d, key, value: null }, allowed), current);
           const field = gapFields.find(f => f.key === d.key);
-          if(field && (d.value < fieldBounds(field).min || d.value > fieldBounds(field).max)) return current;
-          return applySpacing(current,d,allowed);
-        });
+          if (field && (d.value < fieldBounds(field).min || d.value > fieldBounds(field).max)) return current;
+          return applySpacing(current, d, allowed);
+        }, { label: d.type === "SPACING_RESET" ? `Reset ${sName} spacing` : `Change ${sName} spacing` });
       }
       if (d.type === "GRID_PLACE" && typeof d.sectionId === "string" && typeof d.blockId === "string") {
         change(current => applyGridMessage(current, d, getBlocksKey, updateSectionsById), { label: d.by ? (d.by.dw || d.by.dh ? "Resize block on grid" : "Nudge block on grid") : "Place block on grid" });
@@ -1806,8 +1836,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         change(current => applyDotMove(current, d, schema), { label: "Move a dot" });
         return;
       }
-      // Photos on the page (Studio plan phase 1): Change photo, Move and Describe, checked in canvasPhoto.ts.
-      if (d.type === "PHOTO_REPLACE" || d.type === "PHOTO_FOCUS" || d.type === "PHOTO_ALT") {
+      // Photos on the page (Studio plan phase 1): Move and Describe, checked in canvasPhoto.ts.
+      if (d.type === "PHOTO_FOCUS" || d.type === "PHOTO_ALT") {
         const schema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
         const target = photoTarget(designRef.current, d, schema);
         if (!target) return;
@@ -1817,26 +1847,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           say("ok", "That part of the photo now always shows, whatever the screen size.", undoAction());
           return;
         }
-        if (d.type === "PHOTO_ALT") {
-          void askText({ title: "Describe this photo", label: "Say what the photo shows, for people who can't see it and for search engines.", defaultValue: typeof d.alt === "string" ? d.alt : "", confirmLabel: "Save description" })
-            .then(text => { if (text != null) change(current => applyPhotoAlt(current, where, text, schema), { label: "Photo description" }); });
-          return;
-        }
-        if (mediaLib.pickerApi.status !== "ready") {
-          const owner = findSectionOwner(designRef.current, target.sectionId);
-          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else openSurface(owner.surface); }
-          setLeftTab("sections"); setSelectedId(target.sectionId); setBlockId(target.blockId); setMobilePanel("settings");
-          say("warn", "Your photo library isn't ready yet. Change the photo in the panel on the right.");
-          return;
-        }
-        void mediaLib.pickerApi.choose("Replace photo").then(item => {
-          if (!item) return;
-          change(current => {
-            const now = photoTarget(current, where, schema);
-            return now ? applyPhotoPatch(current, where, pickPatch(where.key, item, now.record), schema) : current;
-          }, { label: "Replace photo" });
-          say("ok", "Photo replaced.", undoAction());
-        }).catch(err => say("err", friendlyError(err, "put in that photo")));
+        void askText({ title: "Describe this photo", label: "Say what the photo shows, for people who can't see it and for search engines.", defaultValue: typeof d.alt === "string" ? d.alt : "", confirmLabel: "Save description" })
+          .then(text => { if (text != null) change(current => applyPhotoAlt(current, where, text, schema), { label: "Photo description" }); });
         return;
       }
       if (d.type === "INLINE_TEXT_COMMIT") {
@@ -1988,6 +2000,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Clicking the tab you are already on goes back to its list; changing tabs clears the selection and remembers each tab's scroll.
   const selectRail = (id: LeftTab) => {
     setMobilePanel("outline");
+    setBrandKit(false); setMakeIt(false); setPhotoPick(null); setPiece(null); setAdding(null); setBlockPicker(null);
     // Clicking the tab already open goes back to its list: settings sit in the left panel in place of the list.
     if (id === leftTab) {
       setStyleFocus(null); setSelectedId(null); setBlockId(null);
@@ -1995,11 +2008,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return;
     }
     restoreScrollFor.current = id;
-    setLeftTab(id); setStyleFocus(null); setSelectedId(null); setBlockId(null); setSelectedElement(null);
+    setLeftTab(id); setStyleFocus(null); setSelectedId(null); setBlockId(null);
+    if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
   };
   /** Closes the panel beside the page, whatever it shows, and lets go of what was picked. */
   const closePanel = () => {
-    setAdding(null); setBlockPicker(null); setBrandKit(false); setMakeIt(false); setPhotoPick(null);
+    if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
+    setAdding(null); setBlockPicker(null); setBrandKit(false); setMakeIt(false); setPhotoPick(null); setPiece(null);
     setSelectedId(null); setBlockId(null);
     if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
     setMobilePanel("preview");
@@ -2008,13 +2023,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openParts = () => {
     if (openNow === "parts") { closePanel(); return; }
     if (helperOpen) showHelper(false);
-    setAdding(null); setBlockPicker(null); setBrandKit(false); setPhotoPick(null);
+    setAdding(null); setBlockPicker(null); setBrandKit(false); setMakeIt(false); setPhotoPick(null); setPiece(null);
     setLeftTab("sections"); setStyleFocus(null); setSelectedId(null); setBlockId(null); setMobilePanel("outline");
     if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
   };
   const openAdd = () => {
     if (adding !== null) { closePanel(); return; }
     if (helperOpen) showHelper(false);
+    setPagesOpen(false); setPlan(null);
     const at = selected ? sections.findIndex(x => x.id === selected.id) : -1;
     closePanel();
     setLeftTab("sections"); setStyleFocus(null); setAdding(at < 0 ? sections.length : at + 1);
@@ -2038,6 +2054,37 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (index < 0 || to < 0 || to >= sections.length) return;
     setList(l => moveSection(l, index, to), { label: `Move ${sectionTitle(selected).label} ${direction < 0 ? "up" : "down"}` });
   };
+  const runBlockShortcut = (action: "up" | "down" | "duplicate" | "delete") => {
+    if (!selected || !blockId) return;
+    if (isRequiredPart(selected.type)) {
+      const pieces = piecesOf(designRef.current, selected.type);
+      if (!pieces.has(blockId)) return;
+      const name = shopWords(pieces.name(blockId)), next = pieces.act(blockId, action);
+      if (next === designRef.current) return;
+      change(current => piecesOf(current, selected.type).act(blockId, action), { label: `${({ up: "Move", down: "Move", duplicate: "Copy", delete: "Remove" } as Record<string, string>)[action]} ${name}` });
+      if (action === "duplicate") setBlockId(piecesOf(next, selected.type).ids.find(x => !pieces.ids.includes(x)) || null);
+      if (action === "delete") { setBlockId(null); say("warn", `${name} removed.`, undoAction()); }
+      return;
+    }
+    const payload = { sectionId: selected.id, blockId, action };
+    const name = selectedBlockCrumb(selected, blockId, designRef.current, productSurface).label;
+    const next = applyContextAction(designRef.current, payload, getBlocksKey);
+    if (next === designRef.current) return;
+    const verb = ({ up: "Move", down: "Move", duplicate: "Duplicate", delete: "Remove" } as Record<string, string>)[action];
+    const suffix = action === "up" ? " up" : action === "down" ? " down" : "";
+    change(current => applyContextAction(current, payload, getBlocksKey), { label: `${verb} ${name}${suffix}` });
+    if (action === "delete") { setBlockId(null); highlight(selected.id, false, null); say("warn", `${name} removed.`, undoAction()); }
+    else if (action === "duplicate") {
+      const owner = findSectionOwner(next, selected.id);
+      if (owner) {
+        const key = getBlocksKey(owner.section.type);
+        const allIds = (list: any[]): string[] => list.flatMap(b => [b.id, ...(b.children?.length ? allIds(b.children) : [])]);
+        const beforeIds = new Set(allIds(selected.settings?.[key] || selected.settings?.blocks || []));
+        const newBlock = allIds(owner.section.settings?.[key] || owner.section.settings?.blocks || []).find(id => !beforeIds.has(id)) || null;
+        if (newBlock) { setBlockId(newBlock); setTimeout(() => highlight(selected.id, true, newBlock), 60); }
+      }
+    }
+  };
   const runShortcut = (action: ShortcutAction) => {
     if (busy === "discard") return;
     if (inlineEditingRef.current && action === "save") { afterTyping(() => shortcutRef.current("save")); return; }
@@ -2060,7 +2107,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         else if (workbench.open) setWorkbench(w => ({ ...w, open: false }));
         else openWorkbench(workbench.tab);
         break;
-      case "addSection": selectRail("sections"); setAdding(sections.length); break;
+      case "addSection": openAdd(); break;
       case "prevSection": case "nextSection": {
         if (!sections.length) break;
         const to = index < 0 ? (action === "nextSection" ? 0 : sections.length - 1) : Math.min(sections.length - 1, Math.max(0, index + (action === "nextSection" ? 1 : -1)));
@@ -2070,9 +2117,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "deselect":
         if (mode === "browse") setMode("edit"); else closePanel();
         break;
-      case "delete": if (selected && !blockId) delSection(selected.id); break;
-      case "duplicate": if (selected) dupSection(selected.id); break;
-      case "moveUp": case "moveDown": moveSelectedSection(action === "moveUp" ? -1 : 1); break;
+      case "delete":
+        if (selected && blockId) runBlockShortcut("delete");
+        else if (selected) delSection(selected.id);
+        break;
+      case "duplicate":
+        if (selected && blockId) runBlockShortcut("duplicate");
+        else if (selected) dupSection(selected.id);
+        break;
+      case "moveUp": case "moveDown":
+        if (selected && blockId) runBlockShortcut(action === "moveUp" ? "up" : "down");
+        else moveSelectedSection(action === "moveUp" ? -1 : 1);
+        break;
       default:
         if (action.startsWith("go:")) selectRail(action.slice(3) as LeftTab);
     }
@@ -2080,24 +2136,26 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const goPendingRef = useRef(0);
   const shortcutRef = useRef(runShortcut);
   shortcutRef.current = runShortcut;
+  keyHandlerRef.current = ({ key, ctrl = false, meta = false, shift = false, alt = false, typing = false, onControl = false }) => {
+    const dialogOpen = !!document.querySelector("[role=dialog][aria-modal=true], .rp-dialog-root [role=dialog]");
+    const pendingGo = goPendingRef.current && Date.now() - goPendingRef.current < GO_SEQUENCE_MS;
+    goPendingRef.current = 0;
+    if (pendingGo && !typing && !dialogOpen && !ctrl && !meta && !alt) {
+      const go = resolveGoKey(key);
+      if (go) { shortcutRef.current(go); return true; }
+    }
+    const action = resolveShortcut({ key, ctrl, meta, shift, alt, typing, dialogOpen, onControl });
+    if (!action) return false;
+    if (action === "goPrefix") { goPendingRef.current = Date.now(); return true; }
+    shortcutRef.current(action);
+    return true;
+  };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       const typing = /input|textarea|select/i.test(el?.tagName || "") || !!el?.isContentEditable;
       const onControl = !!el?.closest?.("button, a[href], [role=button], [role=tab], [role=menuitem]");
-      const dialogOpen = !!document.querySelector("[role=dialog][aria-modal=true], .rp-dialog-root [role=dialog]");
-      // "G then a letter" opens a workspace; the second key must follow within GO_SEQUENCE_MS.
-      const pendingGo = goPendingRef.current && Date.now() - goPendingRef.current < GO_SEQUENCE_MS;
-      goPendingRef.current = 0;
-      if (pendingGo && !typing && !dialogOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const go = resolveGoKey(e.key);
-        if (go) { e.preventDefault(); shortcutRef.current(go); return; }
-      }
-      const action = resolveShortcut({ key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey, alt: e.altKey, typing, dialogOpen, onControl });
-      if (!action) return;
-      e.preventDefault();
-      if (action === "goPrefix") { goPendingRef.current = Date.now(); return; }
-      shortcutRef.current(action);
+      if (keyHandlerRef.current({ key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey, alt: e.altKey, typing, onControl })) e.preventDefault();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -2188,9 +2246,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const dupSection = (id: string) => {
     if (partGuard(id)) return;
+    const src = sections.find(x => x.id === id);
     const r = duplicateSection(sections, id);
-    setList(() => r.list, { label: "Duplicate section" });
-    if (r.newId) { setSelectedId(r.newId); setBlockId(null); }
+    setList(() => r.list, { label: `Duplicate ${src ? sectionTitle(src).label : "part"}` });
+    if (r.newId) { setSelectedId(r.newId); setBlockId(null); setTimeout(() => highlight(r.newId!, true), 60); }
   };
   // Deleting is instant and undoable (toast › Undo, or Ctrl/Cmd+Z) — no confirmation pop-up.
   const delSection = (id: string) => {
@@ -2258,7 +2317,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pasteSection = () => {
     if (!copiedSection) return;
     const clone = duplicateSection([copiedSection], copiedSection.id).list[1];
-    setList(l => keepPageText(insertSection(l, clone, l.length)), { label: "Paste section" }); setSelectedId(clone.id); say("ok", "Section pasted onto this page.");
+    setList(l => keepPageText(insertSection(l, clone, l.length)), { label: `Paste ${sectionTitle(clone).label}` });
+    setSelectedId(clone.id); setBlockId(null); setTimeout(() => highlight(clone.id, true), 60);
+    say("ok", "Section pasted onto this page.", undoAction());
   };
   const saveSection = async (section: Section) => {
     const name = await askText({ title: "Save section for reuse", label: "Name", defaultValue: sectionTitle(section).label, confirmLabel: "Save section" });
@@ -2282,8 +2343,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     paste: afterId => {
       if (!copiedSection) return;
       const copy = duplicateSection([copiedSection], copiedSection.id).list[1];
-      setList(l => keepPageText(insertSection(l, copy, l.findIndex(x => x.id === afterId) + 1)), { label: "Paste section" });
-      setSelectedId(copy.id); setBlockId(null);
+      setList(l => keepPageText(insertSection(l, copy, l.findIndex(x => x.id === afterId) + 1)), { label: `Paste ${sectionTitle(copy).label}` });
+      setSelectedId(copy.id); setBlockId(null); setTimeout(() => highlight(copy.id, true), 60);
+      say("ok", "Section pasted onto this page.", undoAction());
     },
     copyStyle: id => {
       const sec = sections.find(x => x.id === id); if (!sec) return;
@@ -2432,19 +2494,28 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Built only while Find anything is open: it indexes thousands of entries, so rebuilding it on every keystroke
   // with the window closed was wasted work (Phase 4).
   const indexing = findOpen || (leftTab === "style" && Boolean(styleSearch.trim()));
-  const searchIndex = useMemo(() => !indexing ? [] as ReturnType<typeof buildStudioIndex> : buildStudioIndex({
-    styleGroups: [...STYLE_GROUPS, ...Object.entries(EXTRA_STYLE_CATEGORIES).map(([id, c]) => ({ id, title: c.title, hint: c.blurb, fields: [] }))],
-    copySchema: COPY_SCHEMA, templates, pages,
-    sectionsByTemplate: {
-      __global: getSections(design, { kind: "global" }),
-      headerSections: getSections(design, { kind: "global", group: "headerSections" }),
-      overlaySections: getSections(design, { kind: "global", group: "overlaySections" }),
-      ...Object.fromEntries(templates.map(t => [t.id, getSections(design, { kind: "template", id: t.id })])),
-    },
-    sectionLabel: (type: string) => getSectionMeta(type)?.label || type,
-    elements: structureElements,
-    books, ai: aiOn,
-  }), [indexing, design, templates, pages, structureElements, books, aiOn]);
+  const searchIndex = useMemo(() => {
+    if (!indexing) return [] as ReturnType<typeof buildStudioIndex>;
+    const all = buildStudioIndex({
+      styleGroups: [...STYLE_GROUPS, ...Object.entries(EXTRA_STYLE_CATEGORIES).map(([id, c]) => ({ id, title: c.title, hint: c.blurb, fields: [] }))],
+      copySchema: COPY_SCHEMA, templates, pages,
+      sectionsByTemplate: {
+        __global: getSections(design, { kind: "global" }),
+        headerSections: getSections(design, { kind: "global", group: "headerSections" }),
+        overlaySections: getSections(design, { kind: "global", group: "overlaySections" }),
+        ...Object.fromEntries(templates.map(t => [t.id, getSections(design, { kind: "template", id: t.id })])),
+      },
+      sectionLabel: (type: string) => getSectionMeta(type)?.label || type,
+      elements: structureElements,
+      books, ai: aiOn,
+    });
+    if (!beforeShop) return all;
+    return all.filter(e => {
+      if (e.target.type === "action" && SHOP_ONLY_ACTIONS.has(e.target.id)) return false;
+      if (e.target.type === "tab" && (e.target.tab === "media" || e.target.tab === "pages")) return false;
+      return true;
+    });
+  }, [indexing, design, templates, pages, structureElements, books, aiOn, beforeShop]);
   // What Every setting's own search shows first: the settings, lists and words that fit what was typed, in the order Find
   // anything ranks them (plain words, spelling mistakes forgiven). The plain letter-for-letter matches follow under them.
   const found = useMemo(() => {
@@ -2605,6 +2676,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     say("ok", `Auto-fitted ${r.touched} sections and ${regions.changes.length} page-part settings for phones. Check the preview; Undo (Ctrl+Z) reverts.`);
   };
   const runAction = (id: string) => {
+    if (beforeShop && SHOP_ONLY_ACTIONS.has(id)) {
+      say("ok", "That comes with your store. Finish your design, start your trial, and it's ready inside.");
+      return;
+    }
     switch (id) {
       case "save": afterTyping(() => saveNow()); break;
       case "publish":
@@ -2632,8 +2707,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "device-mobile": setDevice("mobile"); if (narrow) setMobilePanel("preview"); break;
       case "mode-toggle": setMode(m => m === "edit" ? "browse" : "edit"); break;
       case "autofit-page": setLeftTab("sections"); autoFitPage(false); break;
-      case "add-section": setLeftTab("sections"); setAdding(sections.length); break;
-      case "ai-draft": setLeftTab("sections"); setAddWithAi(true); setAdding(sections.length); break;
+      case "add-section": openAdd(); break;
+      case "ai-draft": closePanel(); setLeftTab("sections"); setAddWithAi(true); setAdding(sections.length); break;
       case "fill-page-seo": setLeftTab("pages"); setFillSeoRequest(Date.now()); break;
     }
   };
@@ -2756,6 +2831,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   /** Opens one of Find's places (studioPlaces), on the page where the change can be seen. */
   const goPlace = (go: string, title: string, page?: string) => {
+    if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
     const [kind, rest = ""] = go.split(":");
     if (kind === "action") { runAction(rest as StudioActionId); return; }
     if (kind === "nav") {
@@ -2768,6 +2844,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }
     closePanel(); setLookOn(false); setShowGlobal(false);
     const act = () => {
+      placeTimerRef.current = null;
       if (kind === "bag") openBag();
       else if (kind === "paid") { openPaid((rest || "paid") as AfterPaying); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
       else if (kind === "trouble") { openTrouble(rest); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }
@@ -2775,13 +2852,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       else if (kind === "footer") { setLeftTab("sections"); openFooter(rest as FooterView, true); }
       else openTarget(go, title);
     };
-    if (page && page !== template.id) { setTemplateId(page); setTimeout(act, kind === "bag" ? 1800 : 60); }
+    if (page && page !== template.id) { setTemplateId(page); placeTimerRef.current = setTimeout(act, kind === "bag" ? 1800 : 60); }
     else act();
   };
   const goToResult = (entry: SearchEntry, query = "") => {
+    if (placeTimerRef.current) { clearTimeout(placeTimerRef.current); placeTimerRef.current = null; }
     const t = entry.target;
     // All pages and the calendar cover the panel and the page: what was asked for would open unseen behind them.
     setPagesOpen(false); setPlan(null);
+    setBrandKit(false); setMakeIt(false); setPhotoPick(null); setPiece(null); setAdding(null); setBlockPicker(null);
     setMobilePanel("outline");
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
@@ -3175,9 +3254,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
             {leftTab === "text" && (
               <div className="studio-words">
-                <div className="p-3 border-b" hidden={insideCategory}>
-                  <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
-                    aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
+                <div className="studio-words-search" hidden={insideCategory}>
+                  <div className="studio-library-search">
+                    <Search size={15} aria-hidden="true" />
+                    <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…" aria-label="Search text" />
+                    {copyFilter && <button type="button" className="studio-search-clear" aria-label="Clear search" onClick={() => setCopyFilter("")}><X size={14} aria-hidden="true" /></button>}
+                  </div>
                 </div>
                 {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
@@ -3592,8 +3674,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const besidePart = device === "desktop" && roomBeside && !narrow && !helperOpen && !shopperView && previewStatus !== "error" ? (headerView ? "header" : footerView ? "footer" : null) : null;
   const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]);
   const statusChip = (
-        <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
+        <span className="studio-status" role="status" data-studio-status={saveFailed && dirtyDraft ? "error" : dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
           title={statusTitle}>
+          <i className="studio-status-dot" aria-hidden="true" />
           <strong>{saveFailed && dirtyDraft ? "Couldn't save" : dirtyDraft && draftPage ? "Not saved yet" : dirtyDraft || busy === "draft" ? "Saving…" : beforeShop ? "Saved" : unpublished ? "Draft saved" : "Published"}</strong>
         </span>
   );
@@ -3603,7 +3686,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   // Everything the bar has no room for, in four parts named for when you need them.
   const studioActions: MenuAction[] = [
-    ...WORKSPACES.filter(w => ["pages", "text", "media"].includes(w.id)).map(w => ({ group: "Your website", label: w.label, icon: <w.Icon size={14} />, onSelect: () => selectRailButton(w.id) })),
+    ...WORKSPACES.filter(w => (beforeShop ? w.id === "text" : ["pages", "text", "media"].includes(w.id))).map(w => ({ group: "Your website", label: w.label, icon: <w.Icon size={14} />, onSelect: () => selectRailButton(w.id) })),
     { group: "Your website", label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: openBrandKit },
     ...(!narrow ? [{ group: "Before you publish", label: "What's left to do", icon: <ListChecks size={14} />, hint: toDos ? String(toDos) : undefined, onSelect: () => openWorkbench("setup") }] : []),
     { group: "Before you publish", label: "Website check", icon: <ShieldCheck size={14} />, onSelect: openHealth },
@@ -3615,7 +3698,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         { group: "See it", label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }]),
     ...(allSamples.length ? [{ group: "See it", label: samplesOff ? "Show the samples" : "Hide the samples", icon: <Package size={14} />, onSelect: () => setSamplesOff(off => !off) }] : []),
     ...(narrow && hist.future.length ? [{ group: "History and help", label: "Redo", icon: <Redo2 size={14} />, onSelect: () => stepHistory("redo") }] : []),
-    { group: "History and help", label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } },
+    ...(!beforeShop ? [{ group: "History and help", label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } }] : []),
     { group: "History and help", label: "Take the tour", icon: <CircleHelp size={14} />, onSelect: () => setTipsNonce(n => n + 1) },
     ...(!beforeShop && unpublished && !inlineEditing ? [{ group: "History and help", label: "Discard saved draft…", icon: <Trash2 size={14} />, tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
   ];
@@ -3628,11 +3711,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <StudioAiContext.Provider value={aiValue}>
     <SettingValues.Provider value={settingValues}>
     <SampleOnPage.Provider value={samplePage}>
-    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>
+    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined} data-workbench={(!narrow && workbench.open) || undefined}>
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
       : <StudioTopBar compact={narrow} exitLabel={beforeShop ? "Done" : "Exit"} onExit={() => afterTyping(exit)}
-        picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => { setPlan(null); if (!pagesOpen && wholeSite) closePanel(); setPagesOpen(on => !on); })} />}
+        picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => { setPlan(null); if (!pagesOpen && (wholeSite || narrow)) closePanel(); setPagesOpen(on => !on); })} />}
         open={plan ? null : openNow} onParts={() => afterTyping(() => { setPlan(null); setPagesOpen(false); openParts(); })} onAdd={() => afterTyping(() => { setPlan(null); setPagesOpen(false); openAdd(); })} onLook={() => afterTyping(() => { setPlan(null); if (!(pagesOpen && wholeSite && !narrow)) setPagesOpen(false); openLook(); })}
         onFind={() => setFindOpen(true)}
         status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
@@ -3681,10 +3764,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onFocus={() => { toastHeld.current.focus = true; clearTimeout(toastTimer.current); }}
           onMouseLeave={() => { toastHeld.current.hover = false; if (toast.kind === "ok" || toast.action) armToast(toast.id, 2000); }}
           onBlur={e => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; toastHeld.current.focus = false; if (toast.kind === "ok" || toast.action) armToast(toast.id, 2000); }}
-          className={`studio-toast absolute top-16 left-1/2 -translate-x-1/2 z-[350] px-4 py-2 rounded-lg text-sm font-bold shadow-lg ${toast.kind === "err" ? "bg-red-600 text-white" : toast.kind === "warn" ? "studio-toast-warn" : "bg-neutral-900 text-white"}`}>
-          {toast.text}
-          {toast.action && <button className="ml-3 underline" onClick={() => { const action = toast.action!; setToast(null); action.run(); }}>{toast.action.label}</button>}
-          {toast.kind !== "ok" && <button className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
+          className="studio-toast">
+          <span>{toast.text}</span>
+          {toast.action && <button type="button" onClick={() => { const action = toast.action!; setToast(null); action.run(); }}>{toast.action.label}</button>}
+          {toast.kind !== "ok" && <button type="button" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
 
@@ -3709,7 +3792,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onLiveChanged={() => { void refreshPublished(() => true); }} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />}
           <div className="studio-panels">
             {/* The panel is here only while something is picked or opened; the page gets the whole width the rest of the time. */}
-            {panelOpen && <div id="studio-left" key="panel" className="studio-left-col" data-workspace={leftTab} data-wide={(!picked && adding === null && ["pages", "menus", "text", "media"].includes(leftTab)) || undefined}>
+            {panelOpen && <div id="studio-left" key="panel" className="studio-left-col" data-workspace={leftTab} data-sheet-size={narrow ? sheetSize : undefined} data-wide={(!picked && adding === null && ["pages", "menus", "text", "media"].includes(leftTab)) || undefined}>
+              {narrow && <button type="button" className="studio-sheet-handle" aria-label={sheetSize === "tall" ? "Shrink panel" : "Expand panel"}
+                onClick={() => { if (sheetDragRef.current?.moved) { sheetDragRef.current = null; return; } setSheetSize(s => s === "tall" ? "half" : "tall"); }}
+                onPointerDown={e => { sheetDragRef.current = { y: e.clientY, moved: false }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+                onPointerMove={e => { if (!sheetDragRef.current) return; if (Math.abs(e.clientY - sheetDragRef.current.y) > 12) sheetDragRef.current.moved = true; }}
+                onPointerUp={e => {
+                  const start = sheetDragRef.current;
+                  if (!start) return;
+                  const dy = e.clientY - start.y;
+                  if (dy > 70) { sheetDragRef.current = null; afterTyping(closePanel); }
+                  else if (dy < -48) { setSheetSize("tall"); }
+                  else if (dy > 24 && sheetSize === "tall") { setSheetSize("half"); }
+                  else if (!start.moved) { sheetDragRef.current = null; }
+                }}
+                onPointerCancel={() => { sheetDragRef.current = null; }}><span aria-hidden="true" /></button>}
               {!picked && crumbsBar}
               <div className="studio-left-body">{picked || sidebarPanel}</div>
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
@@ -3763,7 +3860,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </section>)}
         </div>}
       </Dialog>
-      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} onPick={goToResult} />
+      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} beforeShop={beforeShop} onPick={goToResult} />
       <StudioShareLink share={shareDraft} onClose={() => setShareDraft(null)}
         links={{ create: (d, name, days) => adminApi.createPreviewLink(d, name, days), list: () => adminApi.listPreviewLinks(), revoke: token => adminApi.revokePreviewLink(token) }}
         askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
@@ -3802,7 +3899,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <ul className="list-disc pl-5 text-sm space-y-1">{summary.lines.map(x => <li key={x}>{x}</li>)}</ul>
             </>;
           })()}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button><button className={`${btn} border-red-300 text-red-700`} disabled={busy !== null && busy !== "draft"} onClick={() => { setConfirmAction(null); discard(); }}>Discard draft</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button><button className={`${btn} studio-btn-danger`} disabled={busy !== null && busy !== "draft"} onClick={() => { setConfirmAction(null); discard(); }}>Discard draft</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"

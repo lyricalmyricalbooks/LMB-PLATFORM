@@ -25,10 +25,10 @@ export function StudioTopBar(p: {
       {p.picker}
     </div>
     <nav className="studio-topbar-nav" aria-label="Change this page" data-studio-nav>
-      {nav.map(([id, label, Icon, onClick, hint]) => <button key={id} type="button" className="studio-bar-button" aria-pressed={p.open === id} title={hint} onClick={onClick}>
+      {nav.map(([id, label, Icon, onClick, hint]) => <button key={id} type="button" className="studio-bar-button" aria-label={label} aria-pressed={p.open === id} title={hint} onClick={onClick}>
         <Icon size={18} aria-hidden="true" /> <span>{label}</span>
       </button>)}
-      <button type="button" className="studio-bar-button" data-studio-find title="Find any setting, word, page or tool (Ctrl+K)" onClick={p.onFind}><Search size={18} aria-hidden="true" /> <span>Find</span></button>
+      <button type="button" className="studio-bar-button" data-studio-find aria-label="Find" title="Find any setting, word, page or tool (Ctrl+K)" onClick={p.onFind}><Search size={18} aria-hidden="true" /> <span>Find</span></button>
       {p.compact && p.helper && <button type="button" className="studio-bar-button" data-studio-ask-helper aria-pressed={p.helper.open} onClick={p.helper.onToggle} aria-label="Ask the Helper">
         <HelperLogo size={20} /> <span>Ask</span></button>}
     </nav>

@@ -37,6 +37,15 @@ export const STUDIO_PLACES: { id: string; title: string; places: StudioPlace[] }
     p("Website check", "action:check", "problems mistakes links"), p("Earlier versions", "action:history", "history restore undo go back"), p("See it as a shopper", "action:preview-tab", "preview view website new tab"), p("Plan changes for a date", "action:schedule", "calendar schedule later")] },
 ];
 
+/** Places and actions that require a real shop (hidden/guarded while designing before sign-up). */
+export const SHOP_ONLY_PLACES = new Set(["nav:media", "action:history", "action:schedule", "action:preview-tab"]);
+export const SHOP_ONLY_ACTIONS = new Set(["publish", "discard", "history", "schedule", "try-first", "preview-tab", "fill-page-seo"]);
+
+/** Place groups filtered for the current mode. */
+export const placesFor = (beforeShop?: boolean) => !beforeShop ? STUDIO_PLACES : STUDIO_PLACES
+  .map(g => ({ ...g, places: g.places.filter(x => !SHOP_ONLY_PLACES.has(x.go)) }))
+  .filter(g => g.places.length > 0);
+
 /** The same places as search entries, so the words an owner types are understood the same way as for settings. */
 export const PLACE_ENTRIES: SearchEntry[] = STUDIO_PLACES.flatMap(g => g.places.map(x => ({
   id: `place:${x.go}`, kind: "area" as const, title: x.title, where: g.title, keywords: x.words || "", target: { type: "place" as const, go: x.go, page: x.page },

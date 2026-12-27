@@ -124,7 +124,7 @@ describe("preview bridge add-a-section line", () => {
 });
 
 describe("preview bridge photo tools", () => {
-  it("offers Change photo, Move and Describe on a section's own photo, and replaces it on double-click", () => {
+  it("offers Change photo, Move and Describe on a section's own photo, starts focal point on double-click for cover photos, and replaces non-cover photos", () => {
     const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
     const img = document.createElement("img");
     img.setAttribute("src", "https://example.com/a.jpg");
@@ -138,6 +138,13 @@ describe("preview bridge photo tools", () => {
     expect(Array.from(bar.querySelectorAll("button")).map(b => b.getAttribute("aria-label"))).toEqual(["Change photo", "Move the photo", "Photo description"]);
     (bar.querySelector("[aria-label='Photo description']") as HTMLButtonElement).click();
     expect(sent).toContainEqual({ type: "PHOTO_ALT", sectionId: "hero", blockId: null, key: "imageUrl", alt: "" });
+    img.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 10, clientY: 150 }));
+    const focus = document.querySelector("[data-studio-focus]") as HTMLElement;
+    expect(focus).toBeTruthy();
+    focus.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(document.querySelector("[data-studio-focus]")).toBeNull();
+    sent.length = 0;
+    img.style.objectFit = "contain";
     img.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 10, clientY: 150 }));
     expect(sent).toContainEqual({ type: "PHOTO_REPLACE", sectionId: "hero", blockId: null, key: "imageUrl" });
     img.remove();
@@ -275,3 +282,65 @@ describe("showing a picked part", () => {
     await show(null);
   });
 });
+
+describe("preview bridge shortcut forwarding and grid ordering", () => {
+  it("forwards single-key, device, Delete, Escape, and g-sequence shortcuts while ignoring text inputs", () => {
+    const press = (target: EventTarget, key: string, extra: KeyboardEventInit = {}) =>
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra }));
+    // Clear any leftover photo selection from earlier tests first.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    sent.length = 0;
+
+    for (const k of ["[", "]", "1", "2", "3", "?", "Delete", "Escape"]) press(document.body, k);
+    press(document.body, "g");
+    press(document.body, "l");
+    expect(sent.filter(m => m.type === "KEY_COMMAND").map(m => m.key)).toEqual(["[", "]", "1", "2", "3", "?", "Delete", "Escape", "g", "l"]);
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    sent.length = 0;
+    press(input, "Delete");
+    press(input, "g");
+    press(input, "1");
+    expect(sent.some(m => m.type === "KEY_COMMAND")).toBe(false);
+    input.remove();
+  });
+
+  it("posts GRID_PLACE before TEXT_EDIT_END when dropping a dragged grid block", async () => {
+    vi.useFakeTimers();
+    const sec = document.createElement("section");
+    sec.setAttribute("data-fm-section", "grid-sec");
+    const grid = document.createElement("div");
+    grid.className = "fm-composition-grid";
+    grid.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 400, right: 1200, bottom: 400, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    const item = document.createElement("div");
+    item.setAttribute("data-fm-block", "b1");
+    item.textContent = "Card";
+    item.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 100, right: 300, bottom: 100, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    grid.appendChild(item);
+    sec.appendChild(grid);
+    document.body.appendChild(sec);
+
+    fromStudio({ type: "GRID_ARRANGE", sectionId: "grid-sec", device: "desktop" });
+    vi.advanceTimersByTime(100);
+    const box = document.querySelector("[data-grid-block='b1']") as HTMLElement;
+    expect(box).toBeTruthy();
+    box.setPointerCapture = () => {};
+    sent.length = 0;
+    const pe = (type: string, x: number, y: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { button: 0, pointerId: 1, clientX: x, clientY: y });
+    box.dispatchEvent(pe("pointerdown", 10, 10));
+    box.dispatchEvent(pe("pointermove", 120, 40));
+    box.dispatchEvent(pe("pointerup", 120, 40));
+
+    const types = sent.map(m => m.type);
+    const placeAt = types.indexOf("GRID_PLACE");
+    const endAt = types.indexOf("TEXT_EDIT_END");
+    expect(placeAt).toBeGreaterThan(-1);
+    expect(endAt).toBeGreaterThan(placeAt);
+
+    fromStudio({ type: "GRID_ARRANGE", sectionId: null });
+    sec.remove();
+    vi.useRealTimers();
+  });
+});
+

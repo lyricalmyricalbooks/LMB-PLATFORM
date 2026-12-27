@@ -2,7 +2,8 @@
 // page being designed, which stays loaded underneath. A computer opens it from the page's name in the bar (AllPagesButton);
 // on a phone two pictures fit side by side. "Whole website" shows every page whole, side by side (StudioWholeSite.tsx).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, LayoutGrid, Palette, PanelsTopLeft, Plus, Search } from "lucide-react";
+import { Search, ChevronDown, LayoutGrid, Palette, PanelsTopLeft, Plus } from "lucide-react";
+import { useFocusTrap } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { STATUS_WORDS, type PageCard, type PageGroup } from "./allPages";
 import { PagePicture } from "./PagePicture";
@@ -41,11 +42,17 @@ export function StudioAllPages(p: {
   const root = useRef<HTMLElement>(null);
   const results = useMemo(() => query.trim() ? filterOptions(p.options, query) : [], [p.options, query]);
   const everyPage = p.options.find(o => o.global);
+  const whole = p.whole?.on ? p.whole : null;
+  const isModal = !whole?.lookOpen;
+  useFocusTrap(root, isModal, p.onClose);
   useEffect(() => { setActive(0); }, [query]);
   useEffect(() => { document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" }); }, [active, listId]);
-  useEffect(() => { root.current?.querySelector<HTMLInputElement>("input")?.focus(); }, []);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) return;
+    root.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, []);
   // Pictures arrive one by one, in reading order, and stop when the board closes.
-  const { picture } = p, cards = p.groups.flatMap(g => g.cards), whole = p.whole?.on ? p.whole : null;
+  const { picture } = p, cards = p.groups.flatMap(g => g.cards);
   useEffect(() => {
     if (whole) return;
     let open = true;
@@ -53,7 +60,7 @@ export function StudioAllPages(p: {
     return () => { open = false; };
   }, [picture, !whole, cards.map(c => c.id).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <section ref={root} className="studio-all-pages" aria-label="All pages" data-studio-all-pages data-whole={whole ? "" : undefined} data-beside-look={whole?.lookOpen || undefined} onKeyDown={e => {
+  return <section ref={root} role={isModal ? "dialog" : undefined} aria-modal={isModal ? true : undefined} className="studio-all-pages" aria-label="All pages" data-studio-all-pages data-whole={whole ? "" : undefined} data-beside-look={whole?.lookOpen || undefined} onKeyDown={e => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (query) setQuery(""); else p.onClose(); }
   }}>
     <header className="studio-all-pages-head">
@@ -82,10 +89,10 @@ export function StudioAllPages(p: {
       <h3>{w(group.label)}</h3>
       <div className="studio-all-pages-grid">
         {group.cards.map(card => <button key={card.id} type="button" className="studio-page-card" data-page-card={card.id} aria-current={card.option.id === p.current?.id ? "page" : undefined} onClick={() => p.onPick(card.option)}>
-          <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : null}</span>
+          <span className="studio-page-shot" data-waiting={!(card.id in pictures) || undefined}>{pictures[card.id] ? <PagePicture snap={pictures[card.id]} /> : card.id in pictures ? <PanelsTopLeft size={26} aria-hidden /> : <span className="studio-shot-status">Drawing…</span>}</span>
           <span className="studio-page-name"><strong>{w(nameOf(card.label))}</strong>{!p.beforeShop && <small data-status={card.status}>{STATUS_WORDS[card.status]}</small>}</span>
         </button>)}
-        {group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
+        {!p.beforeShop && group.id === "product" && <button type="button" className="studio-page-card" data-add-page onClick={p.onAddPage}>
           <span className="studio-page-shot studio-page-new"><Plus size={20} aria-hidden /><strong>Add a page</strong></span>
         </button>}
         {group.id === "product" && everyPage && <button type="button" className="studio-page-card" data-every-page onClick={() => p.onPick(everyPage)}>

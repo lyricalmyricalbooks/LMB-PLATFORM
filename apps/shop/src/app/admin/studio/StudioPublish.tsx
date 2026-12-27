@@ -48,7 +48,7 @@ export function StudioPublish({ items, firstTime, picture, sample, onFixSample, 
     return () => { open = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const frame = (side: "live" | "draft") => <div className="studio-publish-shot" data-publish-shot={side} data-waiting={shot[side] === undefined || undefined}>
-    {shot[side] ? <PagePicture snap={shot[side]} /> : shot[side] === null ? <p>This page couldn’t be pictured just now.</p> : <p className="rp-sr-only">Drawing the page…</p>}
+    {shot[side] ? <PagePicture snap={shot[side]} /> : shot[side] === null ? <p>This page couldn’t be pictured just now.</p> : <span className="studio-shot-status">Drawing…</span>}
   </div>;
   return (
     <Dialog open onClose={onClose} size="lg" mark={null} title={nothing ? "Nothing to publish yet" : "Ready to show this to shoppers?"} description={whereChanged(items)}

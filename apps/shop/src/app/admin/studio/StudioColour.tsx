@@ -25,11 +25,11 @@ export function ColourPicker({ label, value, onChange }: { label: string; value:
   const now = typedColour(value) || value;
   // Undo, or another swatch: follow the value unless it is only our own change coming back.
   useEffect(() => { const from = toHsv(value); if (from && now !== sent.current && toHexColour(from) !== toHexColour(hsv)) { sent.current = now; setHsv(from); } }, [value]);
+  const latest = useRef(onChange); latest.current = onChange;
   useEffect(() => () => {
-    if (frame.current) { cancelAnimationFrame(frame.current); onChange(next.current); }
+    if (frame.current) { cancelAnimationFrame(frame.current); latest.current(next.current); }
     if (used.current) rememberColour(used.current);
   }, []);
-  const latest = useRef(onChange); latest.current = onChange;
   const send = (to: Hsv) => {
     setHsv(to); setTyped(null);
     next.current = sent.current = used.current = toHexColour(to);

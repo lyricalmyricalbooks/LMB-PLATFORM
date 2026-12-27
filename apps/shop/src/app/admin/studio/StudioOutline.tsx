@@ -274,8 +274,8 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                 data-hovered={hoveredId === section.id} onMouseEnter={() => onHover?.(section.id)} onMouseLeave={() => onHover?.(null)}
                 onContextMenu={e => openMenu(section.id, e)}>
                 {fixed ? <span className="studio-grip" title="Always on this page. Sections can go above and below it."><Lock size={14} aria-label="Always on this page" /></span>
-                  : <button {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${name}`}><GripVertical size={15} /></button>}
-                <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
+                  : <button type="button" {...(searching ? {} : handleProps)} disabled={searching} className="studio-grip" title={searching ? "Clear the search to reorder sections" : "Drag to reorder this section"} aria-label={`Reorder ${name}`}><GripVertical size={15} /></button>}
+                <button type="button" className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions && !part ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && !part && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
                   {photo ? <img className="studio-row-photo" src={photo} alt="" loading="lazy" decoding="async" /> : <span className="studio-row-photo" aria-hidden="true"><LayoutTemplate size={16} /></span>}
                   <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}</strong>
@@ -284,34 +284,40 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                 {!fixed && <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>}
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}
                   onKeyDown={e => {
-                    if (e.key !== "Escape") return;
                     const menu = e.currentTarget as HTMLDetailsElement;
-                    menu.open = false; menu.querySelector<HTMLElement>("summary")?.focus();
+                    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menu.open = false; menu.querySelector<HTMLElement>("summary")?.focus(); return; }
+                    if (!menu.open || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+                    const items = Array.from(menu.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)"));
+                    if (!items.length) return;
+                    e.preventDefault();
+                    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : e.key === "ArrowDown" ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+                    items[next]?.focus();
                   }}
-                  onClick={e => { if ((e.target as HTMLElement).closest("div button")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
-                  <summary title={part ? "More actions" : "More actions: move, rename, duplicate, copy, remove"} aria-label={`Actions for ${name}`}>···</summary><div>
+                  onClick={e => { if ((e.target as HTMLElement).closest("[role=menuitem]")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
+                  <summary aria-haspopup="menu" title={part ? "More actions" : "More actions: move, rename, duplicate, copy, remove"} aria-label={`Actions for ${name}`}>···</summary><div role="menu" aria-label={`Actions for ${name}`}>
                   {!searching && !fixed && <>
-                    <button disabled={index === 0} onClick={() => {
+                    <button type="button" role="menuitem" disabled={index === 0} onClick={() => {
                       const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onReorder(next);
                     }}>Move up</button>
-                    <button disabled={index === sections.length - 1} onClick={() => {
+                    <button type="button" role="menuitem" disabled={index === sections.length - 1} onClick={() => {
                       const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; onReorder(next);
                     }}>Move down</button>
                   </>}
-                  {!searching && <button onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a part below</button>}
-                  {!part && onRename && <button onClick={() => onRename(section.id)}>Rename</button>}
-                  {part && actions?.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
-                  {!part && <button onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
+                  {!searching && <button type="button" role="menuitem" onClick={() => onAdd(index + 1)}><Plus size={13} /> Add a part below</button>}
+                  {!part && onRename && <button type="button" role="menuitem" onClick={() => onRename(section.id)}>Rename</button>}
+                  {part && actions?.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
+                  {!part && <button type="button" role="menuitem" onClick={() => onDuplicate(section.id)}><Copy size={13} /> Duplicate</button>}
                   {!part && actions && <>
-                    <button onClick={() => actions.copy(section.id)}>Copy section</button>
-                    {actions.canPaste && <button onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
-                    <button onClick={() => actions.copyStyle(section.id)}>Copy style</button>
-                    {actions.canPasteStyle && <button onClick={() => actions.pasteStyle([section.id])}>Paste style</button>}
-                    <button onClick={() => actions.moveToPage([section.id])}><ArrowRightLeft size={13} /> Move to another page…</button>
-                    <button onClick={() => actions.saveForReuse(section.id)}>Save for reuse</button>
-                    <button onClick={() => pick(section.id, false)}>{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
+                    <button type="button" role="menuitem" onClick={() => actions.copy(section.id)}>Copy section</button>
+                    {actions.canPaste && <button type="button" role="menuitem" onClick={() => actions.paste(section.id)}>Paste copied section below</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.copyStyle(section.id)}>Copy style</button>
+                    {actions.canPasteStyle && <button type="button" role="menuitem" onClick={() => actions.pasteStyle([section.id])}>Paste style</button>}
+                    <button type="button" role="menuitem" onClick={() => actions.moveToPage([section.id])}><ArrowRightLeft size={13} /> Move to another page…</button>
+                    <button type="button" role="menuitem" onClick={() => actions.saveForReuse(section.id)}>Save for reuse</button>
+                    <button type="button" role="menuitem" onClick={() => pick(section.id, false)}>{picked.includes(section.id) ? "Unselect" : "Select for bulk actions"}</button>
                   </>}
-                  {!part && <button onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
+                  {!part && <button type="button" role="menuitem" onClick={() => onDelete(section.id)}><Trash2 size={13} /> Remove</button>}
                 </div></details>
                 <ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
               </div>
