@@ -72,9 +72,14 @@ export function createFlagDesk({ admins, platformState, registry, shopData = nul
 
   /** The ids that are off for one shop, in the list's order. */
   function offFor(row, { saved, rings, own }) {
-    const off = LISTED_FEATURES.filter((x) => !hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
+    const off = LISTED_FEATURES.filter((x) => !x.asked && !hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
     return own.referrals?.on === false ? [...off, OWN_LISTED] : off;
   }
+
+  /** The features one shop only has because it was told so (features.js `asked`), in the list's order. */
+  const onFor = (row, { saved, rings }) => LISTED_FEATURES.filter((x) => x.asked && hasFlag(saved, flagIdOf(x), row, rings)).map((x) => x.id);
+  /** Whether a shop's records already say what this page says. */
+  const knows = (row, state) => same(offFor(row, state), row.featuresOff ?? []) && same(onFor(row, state), row.featuresOn ?? []);
 
   function overview(state, more = {}) {
     const { saved, rings, rows, own } = state;
@@ -87,7 +92,7 @@ export function createFlagDesk({ admins, platformState, registry, shopData = nul
       shops: rows.map((row) => ({ shopId: row.shopId, name: nameOf(row), testShop: row.testShop === true, first: inScope("canary", row, rings), website: hasWebsite(row) }))
         .sort((a, b) => a.testShop - b.testShop || a.name.localeCompare(b.name)),
       // Shops that haven't been told of the latest choices yet: their records couldn't be reached.
-      behind: rows.filter((row) => !same(offFor(row, state), row.featuresOff ?? [])).map((row) => ({ shopId: row.shopId, name: nameOf(row) })),
+      behind: rows.filter((row) => !knows(row, state)).map((row) => ({ shopId: row.shopId, name: nameOf(row) })),
       last: saved.last ? { id: saved.last.id, change: saved.last.change, at: saved.last.at, by: saved.last.by } : null,
       killSwitches: DEFAULT_KILL_SWITCHES.map((k) => ({ ...k, paused: pausedIn(saved, k.id), updatedAt: saved.killSwitches?.[k.id]?.at ?? null, updatedBy: saved.killSwitches?.[k.id]?.by ?? null })),
       ...more,
@@ -111,17 +116,18 @@ export function createFlagDesk({ admins, platformState, registry, shopData = nul
     return problems;
   }
 
-  /** Tells one shop which features are off for it. Writes nothing when it already knows. */
+  /** Tells one shop which features are off for it, and which it only has when told. Writes nothing when it already knows. */
   async function tell(row, state) {
-    const off = offFor(row, state);
-    if (same(off, row.featuresOff ?? [])) return false;
+    const off = offFor(row, state), on = onFor(row, state);
+    if (knows(row, state)) return false;
     if (!shopData?.set) throw new Error("The shop's own records can't be reached from here.");
     const kept = [];
     for (const id of off) if (featureOf(id).keeps && (await stillThere(shopData, row.shopId, id))) kept.push(id);
-    await shopData.set(row.shopId, FEATURES_DOC, { off, kept }, { fields: ["off", "kept"] });
+    const told = on.length || row.featuresOn ? { on } : {}; // most shops never hear of these
+    await shopData.set(row.shopId, FEATURES_DOC, { off, kept, ...told }, { fields: ["off", "kept", ...Object.keys(told)] });
     if (hasWebsite(row)) await shopData.set(row.shopId, "settings/website", { featuresOff: off }, { fields: ["featuresOff"] });
     // Last, so a shop that couldn't be told all of it is tried again.
-    await registry.updateShop(row.shopId, { featuresOff: off });
+    await registry.updateShop(row.shopId, { featuresOff: off, ...("on" in told ? { featuresOn: on } : {}) });
     return true;
   }
 

@@ -22,6 +22,7 @@
     "test:admin-phone": "node scripts/admin-phone-check.mjs",
     "test:admin-speed": "node scripts/admin-speed-check.mjs",
     "test:page-budget": "node scripts/page-budget-check.mjs",
+    "test:online-store": "node scripts/online-store-check.mjs",
     "test:move": "node scripts/move-check.mjs",
     "test:speed": "node scripts/speed-check.mjs",
     "test:starters": "node scripts/starter-check.mjs",

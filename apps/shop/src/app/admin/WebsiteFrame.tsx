@@ -43,6 +43,12 @@ export type WebsiteFrameProps = {
   placeholder?: ReactNode;
   overlay?: ReactNode;
   onDrawn?: () => void;
+  /** Where to open when that isn't the start page (`path`), so a shop comes back where it was left. */
+  openAt?: string;
+  /** Follows the walk inside the shop. */
+  onWalk?: (path: string) => void;
+  /** The shop's own window, each time it is ready: two of them can be scrolled together (StarterTry.tsx). */
+  onWindow?: (win: Window) => void;
   className?: string;
 };
 
@@ -67,6 +73,9 @@ export function WebsiteFrame({
   placeholder,
   overlay,
   onDrawn,
+  openAt,
+  onWalk,
+  onWindow,
   className,
 }: WebsiteFrameProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,6 +87,9 @@ export function WebsiteFrame({
   onDrawnRef.current = onDrawn;
   const pathRef = useRef(path);
   pathRef.current = path;
+  const openAtRef = useRef(openAt);
+  const hears = useRef({ onWalk, onWindow });
+  hears.current = { onWalk, onWindow };
   const lookKeyRef = useRef("");
 
   const [innerDevice, setInnerDevice] = useState<PreviewDevice>(
@@ -128,8 +140,9 @@ export function WebsiteFrame({
       walkRef.current = keepWalkInFrame(win, {
         startPath: pathRef.current,
         baseUrl,
-        onNavigate: (nextNav) => setNav(nextNav),
+        onNavigate: (nextNav) => { setNav(nextNav); if (drawnOnceRef.current) hears.current.onWalk?.(nextNav.path); },
       });
+      hears.current.onWindow?.(win);
       setReady(true);
     };
     window.addEventListener("message", onMessage);
@@ -158,9 +171,10 @@ export function WebsiteFrame({
     if (!ready || !win || !state) return;
     deliverPreviewState(win, state, window.location.origin);
     if (!drawnOnceRef.current) {
-      const initialClean = cleanPreviewPath(pathRef.current, undefined, baseUrl);
+      const initialClean = cleanPreviewPath(openAtRef.current ?? pathRef.current, undefined, baseUrl);
       if (initialClean !== "/") {
         walkRef.current?.navigate(initialClean);
+        if (openAtRef.current !== undefined) walkRef.current?.setStart(pathRef.current);
       }
       const timer = setTimeout(() => {
         setDrawn(true);

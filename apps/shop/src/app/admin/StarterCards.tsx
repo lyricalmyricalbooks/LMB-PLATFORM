@@ -1,7 +1,7 @@
 // The website cards Online store and setup share (plan "Choose a website, the way a theme store does it", approved
 // 23 December 2026): a tall picture of the real sample shop, its name and its colours. A press opens the website's own
-// page (WebsitePage.tsx). The rules (which starters, their colours, the pictures) live in websiteChoice.ts.
-import { useState } from "react";
+// page (WebsitePage.tsx), or the working shop in the list itself (`tries`, StarterTry.tsx). The rules (which starters, their colours, the pictures) live in websiteChoice.ts.
+import { useState, type PointerEvent } from "react";
 import { StatusBadge } from "./riso/components";
 import type { StarterChoice } from "./lookGallery";
 import { coloursOf, starterTheme, thumbUrl } from "./websiteChoice";
@@ -53,16 +53,25 @@ export function WebsitePicture({ id, style, name, phone = true, eager }: { id: s
 /** The colour version a card shows first: the one picked on it, else the starter's first offered one. */
 export const firstColour = (id: string, choice?: StarterChoice) => coloursOf(id, choice)[0]?.id ?? null;
 
-/** One website to choose from. */
-export function WebsiteCard({ id, style, onStyle, choice, isNew, onOpen }: {
-  id: string; style: string | null; onStyle: (style: string) => void; choice?: StarterChoice; isNew?: boolean; onOpen: () => void;
+/** With a mouse, the picture follows the pointer down its page. The wheel always moves the page itself. */
+const follow = (e: PointerEvent<HTMLElement>) => {
+  if (e.pointerType !== "mouse") return;
+  const box = e.currentTarget.getBoundingClientRect();
+  if (box.height > 0) e.currentTarget.style.setProperty("--down", `${Math.round(Math.min(1, Math.max(0, ((e.clientY - box.top) / box.height) * 1.3 - 0.15)) * 100)}%`);
+};
+
+/** One website to choose from. `tries`: a press opens the working shop right here (StarterTry.tsx), not a page of its own. */
+export function WebsiteCard({ id, style, onStyle, choice, isNew, tries, onOpen }: {
+  id: string; style: string | null; onStyle: (style: string) => void; choice?: StarterChoice; isNew?: boolean; tries?: boolean; onOpen: () => void;
 }) {
   const name = starterTheme(id, null)?.name;
   if (!name) return null;
   return (
     <li className="rp-site-card" data-starter-card={id}>
-      <button type="button" className="rp-site-pic" onClick={onOpen} aria-label={`Open ${name}`} data-open-website={id}>
+      <button type="button" className="rp-site-pic" onClick={onOpen} aria-label={`${tries ? "Try" : "Open"} ${name}`} data-open-website={id}
+        {...(tries ? { "data-tries": "", onPointerMove: follow, onPointerLeave: (e: PointerEvent<HTMLElement>) => e.currentTarget.style.removeProperty("--down") } : {})}>
         <WebsitePicture id={id} style={style} name={name} />
+        {tries && <span className="rp-site-try" aria-hidden="true">Try it</span>}
       </button>
       <div className="rp-site-meta">
         <h3>{name}{isNew && <> <StatusBadge tone="info" glyph={false}>New</StatusBadge></>}</h3>
