@@ -14,6 +14,7 @@ import { sectionPreviewNote } from "./sectionStatus";
 import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
 import { partName, partPhoto, partSays } from "./partNames";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
+import { StudioSearchInput } from "./StudioSearchInput";
 
 /** Extra list tools the editor provides (menus, copy/paste, moving, bulk actions). */
 export type OutlineActions = {
@@ -191,7 +192,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
   const insert = (index: number) => <button className="studio-insert" onClick={() => onAdd(index)} aria-label={`Add section at position ${index + 1}`}><Plus size={13} aria-hidden="true" /><span>Add a section here</span></button>;
   return <div className="studio-outline">
     {tools && <div className="studio-outline-tools">
-      <input className="studio-search" aria-label={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} value={query} onChange={e => changeFilter(scope, e.target.value)} />
+      <StudioSearchInput ariaLabel={fr ? "Rechercher des sections et des blocs" : "Search sections and blocks"} placeholder={fr ? "Trouver une section ou un bloc…" : "Find a section or block…"} clearLabel={fr ? "Effacer la recherche" : "Clear search"} value={query} onChange={text => changeFilter(scope, text)} />
       <SelectField label={fr ? "Filtrer les sections" : "Filter sections"} hideLabel value={scope} onChange={e => changeFilter(e.target.value, query)}>
         <option value="all">{fr ? "Toutes les sections" : "All sections"}</option>
         <option value="sample">{fr ? "Contenu de démonstration" : "Sample content"}</option>

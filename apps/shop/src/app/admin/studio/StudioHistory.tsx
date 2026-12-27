@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, GitCompare, Pin } from "lucide-react";
 import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
 import { diffDesigns, groupByArea, type DiffContext, type DiffItem } from "./designDiff";
+import { StudioSearchInput } from "./StudioSearchInput";
 
 export type ThemeVersion = {
   id: string; kind: "draft" | "published" | "checkpoint"; label: string; name?: string; pinned?: boolean; createdAt: string; design: any;
@@ -55,13 +56,18 @@ const pinnedLimit = (err: unknown) => String((err as any)?.message || err).inclu
 
 export function StudioHistory(p: Props) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const [comparing, setComparing] = useState<string | null>(null);
   const [against, setAgainst] = useState<string>("draft");
   const [busy, setBusy] = useState(false);
   const [onStarter, setOnStarter] = useState(false);
   useEffect(() => { if (p.open) setOnStarter(!!(p.openOnStarter && p.starter)); }, [p.open, p.openOnStarter]); // eslint-disable-line react-hooks/exhaustive-deps
   const version = p.versions.find(v => v.id === comparing) || null;
-  const shown = p.versions.filter(v => filter === "all" || v.kind === filter || (filter === "checkpoint" && v.pinned));
+  const q = query.trim().toLowerCase();
+  const shown = p.versions.filter(v =>
+    (filter === "all" || v.kind === filter || (filter === "checkpoint" && v.pinned)) &&
+    (!q || versionName(v).toLowerCase().includes(q) || when(v.createdAt).toLowerCase().includes(q) || (KIND[v.kind]?.word || "").toLowerCase().includes(q)),
+  );
 
   const other = against === "draft" ? p.draft : against === "live" ? p.published : p.versions.find(v => v.id === against)?.design;
   const otherName = against === "draft" ? "Your draft" : against === "live" ? "Live site" : (p.versions.find(v => v.id === against) ? versionName(p.versions.find(v => v.id === against)!) : "");
@@ -99,7 +105,7 @@ export function StudioHistory(p: Props) {
     if (p.previewingId === v.id) p.onPreview(null);
     await run(() => p.actions.remove(v.id), "Version deleted.");
   };
-  const close = () => { setComparing(null); setOnStarter(false); p.onClose(); };
+  const close = () => { setComparing(null); setOnStarter(false); setQuery(""); p.onClose(); };
   const starterView = onStarter && p.starter;
 
   return (
@@ -123,7 +129,16 @@ export function StudioHistory(p: Props) {
               ))}
             </div>
           </div>
-          {!shown.length && <p className="studio-empty">{filter === "checkpoint" ? "No checkpoints yet. Save one before a big change, so you can always go back." : "No saved versions yet."}</p>}
+          {p.versions.length > 3 && (
+            <StudioSearchInput
+              className="studio-history-search"
+              ariaLabel="Search versions"
+              placeholder="Search versions…"
+              value={query}
+              onChange={setQuery}
+            />
+          )}
+          {!shown.length && <p className="studio-empty">{q ? "No versions match your search." : filter === "checkpoint" ? "No checkpoints yet. Save one before a big change, so you can always go back." : "No saved versions yet."}</p>}
           <ul className="studio-history-list">
             {shown.map(v => (
               <li key={v.id} className={`studio-history-row${p.previewingId === v.id ? " is-previewing" : ""}`} data-version-id={v.id}>
@@ -152,7 +167,7 @@ export function StudioHistory(p: Props) {
           <div className="studio-history-bar">
             <SecondaryButton size="sm" onClick={() => setComparing(null)}><ArrowLeft size={13} aria-hidden /> All versions</SecondaryButton>
             <label className="studio-history-against">Compare with
-              <select value={against} onChange={e => setAgainst(e.target.value)}>
+              <select className="studio-field-input" value={against} onChange={e => setAgainst(e.target.value)}>
                 <option value="draft">Your current draft</option>
                 <option value="live">The live site</option>
                 {p.versions.filter(v => v.id !== version.id).map(v => <option key={v.id} value={v.id}>{versionName(v)}</option>)}

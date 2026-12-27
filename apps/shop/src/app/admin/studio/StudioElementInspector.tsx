@@ -11,6 +11,7 @@ import { useShopWords } from "../shopWords";
 import { TARGET_LABELS } from "./targetLabels";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
+import { StudioSearchInput } from "./StudioSearchInput";
 
 type Props = {
   element: ElementRef;
@@ -129,12 +130,12 @@ export function StudioElementInspector(p: Props) {
       {!more && p.lead}
       {!basics && !groups.length && <p className="studio-hint">This part is edited elsewhere. Use the links below.</p>}
       {!more && wordsFirst && <>
-        {p.tabs.words.length > 8 && <input className="studio-search" aria-label="Search words settings" placeholder="Find words…" value={search} onChange={e => setSearch(e.target.value)} />}
+        {p.tabs.words.length > 8 && <StudioSearchInput ariaLabel="Search words settings" placeholder="Find words…" value={search} onChange={setSearch} />}
         <div className="studio-element-first" data-element-group="words">{wordsBody()}</div>
         {q && !words.length && <p className="studio-empty">No words match “{search}”.</p>}
       </>}
       {more && <MoreChoices label={name} groups={groups} group={open ? open.id : null} onGroup={setGroup} foot={scope}
-        top={many && <input className="studio-search" aria-label="Search this part's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+        top={many && <StudioSearchInput ariaLabel="Search this part's settings" placeholder="Find a setting…" value={search} onChange={setSearch} />}
         results={q ? <div className="studio-topic">{found.map(x => p.renderField(x.field.short ? { ...x, field: { ...x.field, short: undefined } } : x))}{!found.length && <p className="studio-empty">No settings match “{search}”.</p>}</div> : undefined} />}
       {!open && p.foot}
       {!open && p.lead === undefined && <div className="studio-element-links">
