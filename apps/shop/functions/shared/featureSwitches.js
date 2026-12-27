@@ -41,6 +41,8 @@ exports.FEATURE_SWITCHES = {
     pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
     // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
     trywebsites: { asked: true },
+    // Settings › Shipping by place and by product group (admin/shipping/ShipDesk.tsx; featuresApi.ts `useNewShipping`).
+    newshipping: { asked: true },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },

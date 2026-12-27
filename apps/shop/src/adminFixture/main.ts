@@ -1945,6 +1945,11 @@ if (new URLSearchParams(location.search).get("shipping")) {
   api.getShippingProfiles = async () => JSON.parse(JSON.stringify(profiles));
   api.updateShippingProfile = async (id: string, p: any) => { profiles = profiles.map((x) => (x.id === id ? p : x)); };
 }
+// ?delivery=new|one|several|stop|many|none (Settings › Shipping's redesigned pages, with `&on=newshipping`).
+if (new URLSearchParams(location.search).get("delivery")) {
+  const q = new URLSearchParams(location.search);
+  (await import("./shippingShop")).installShippingShop(adminApi, q.get("delivery")!, !!q.get("savefail"));
+}
 
 // ?gstate=coming|ready|connected|trouble (Settings › Google screenshots): a pretend Google link, nothing reaches Google.
 // coming: not switched on yet · ready: switched on, not connected · connected: all working · trouble: needs a look.

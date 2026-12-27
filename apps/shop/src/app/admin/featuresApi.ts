@@ -32,6 +32,9 @@ export function readAdminFeatures(platform: any, running: readonly FeatureId[] =
 /** Whether Online store's websites open in the list. Off until the control room says so, and while that is being read. */
 export const useTryWebsites = (): boolean => useAdminFeatures().on.includes("trywebsites");
 
+/** Whether Settings › Shipping shows its redesigned Overview and Profiles. Off until the control room says so. */
+export const useNewShipping = (): boolean => useAdminFeatures().on.includes("newshipping");
+
 /** Whether the owner can write to people from an event, a class, a booking day, a rental or a membership. */
 export const useWriteOn = (): boolean => !useAdminFeatures().off.includes("writeall");
 
