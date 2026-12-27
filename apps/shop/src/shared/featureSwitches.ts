@@ -51,6 +51,8 @@ export const FEATURE_SWITCHES = {
   pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
   // Online store's websites that open in the list (admin/StarterTry.tsx reads it by name, featuresApi.ts `useTryWebsites`).
   trywebsites: { asked: true },
+  // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
+  newmenus: { asked: true },
   // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
   starterproducts: { look: { fitFewProducts: false } },
   wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },

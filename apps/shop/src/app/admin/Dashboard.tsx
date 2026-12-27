@@ -78,7 +78,8 @@ import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, rowGroups, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { pageLook, productsIcon } from "./riso/areas";
 import { HelperMark } from "./helper/HelperLogo";
-import { NONE_RUNNING, RUNNING_ADS, useAdminFeatures } from "./featuresApi";
+import { newMenusOn, NONE_RUNNING, RUNNING_ADS, useAdminFeatures } from "./featuresApi";
+import { inNewOrder, MenuFace, MenuSheet, NewMenus, useNewPickers } from "./pickers/newMenus";
 import { NotesLine } from "./riso/calm";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
@@ -445,6 +446,7 @@ export function Dashboard() {
   // A feature the platform's control room has off takes its pages out of the menu (featuresApi.ts). An ad still running
   // keeps its page, so it can always be paused or ended.
   const features = useAdminFeatures(!!user, adsRunning ? RUNNING_ADS : NONE_RUNNING);
+  const newMenus = newMenusOn(features);
   const reportsOn = extrasShown.includes("reports") && !features.off.includes("reports");
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
@@ -576,6 +578,7 @@ export function Dashboard() {
   const [fairChosen, setFairMode] = useState(() => COMBINED && rememberedFair());
   const fairMode = fairChosen && !tillOff;
   const [settings, setSettings] = useState<any>(null);
+  useNewPickers(newMenus, settings);
   const [originalSettings, setOriginalSettings] = useState<any>(null);
   // The rail's wordmark: the shop's own name (plan 1.16), first word then the rest in italics.
   const brandWords = wordmarkWords(shopNameFromSettings(settings));
@@ -1099,8 +1102,8 @@ export function Dashboard() {
     { key: "theme", label: adminTheme === "light" ? "Night look" : "Day look", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
     { key: "logout", label: loggingOut ? "Logging out…" : "Log out", icon: <LogOut size={16} aria-hidden />, run: handleLogout, tone: "danger" as const, busy: loggingOut },
   ];
-  const accountMenuItems = (close: () => void) => accountActions.map((a) => (
-    <button key={a.key} role="menuitem" data-tone={a.tone} className="rp-menu-item" disabled={a.busy} aria-busy={a.busy || undefined}
+  const accountMenuItems = (close: () => void) => (newMenus ? inNewOrder(accountActions) : accountActions).map((a) => (
+    <button key={a.key} role="menuitem" data-tone={a.tone} className="rp-menu-item" disabled={a.busy} aria-busy={a.busy || undefined} data-apart={newMenus && (a.key === "tour" || a.key === "logout") || undefined}
       onClick={() => { if (a.key !== "logout") close(); a.run(); }}>
       {a.icon} {a.label}
     </button>
@@ -1315,6 +1318,7 @@ export function Dashboard() {
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
   ) : null;
   return (
+    <NewMenus.Provider value={newMenus}>
     <ShopWordsContext.Provider value={w}>
     <ShopSellsContext.Provider value={sellsAnswer}>
     <ToastProvider>
@@ -1442,10 +1446,12 @@ export function Dashboard() {
                   {avatar}<ChevronDown size={14} aria-hidden />
                 </button>
                 {userMenuOpen && (
-                  <div className="rp-menu" role="menu">
-                    <div className="rp-menu-label">{user.email}</div>
-                    {accountMenuItems(() => setUserMenuOpen(false))}
-                  </div>
+                  <MenuSheet onClose={() => setUserMenuOpen(false)}>
+                    <div className="rp-menu" role="menu">
+                      {newMenus ? <MenuFace name={userName || ""} note={userName === user.email ? undefined : user.email} /> : <div className="rp-menu-label">{user.email}</div>}
+                      {accountMenuItems(() => setUserMenuOpen(false))}
+                    </div>
+                  </MenuSheet>
                 )}
               </div>
             </div>
@@ -1571,5 +1577,6 @@ export function Dashboard() {
     </ToastProvider>
     </ShopSellsContext.Provider>
     </ShopWordsContext.Provider>
+    </NewMenus.Provider>
   );
 }

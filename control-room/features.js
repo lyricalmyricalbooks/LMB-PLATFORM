@@ -48,6 +48,7 @@ export const FEATURE_GROUPS = Object.freeze([
     f("questions", "Checkout questions", "Ask for a delivery day or a name to engrave.", "text"),
     f("pickthree", "Pick any three", "A set price for a mix of products.", "box"),
     f("trywebsites", "Try websites in the list", "Open, look around and compare without leaving.", "grid", "Owners choose from pictures again. Their website and draft stay as they are.", { starts: "off", asked: true }),
+    f("newmenus", "New lists and calendars", "One clear look for lists, dates and colours.", "list", "The browser’s own lists and calendars show again. Nothing anyone saved changes.", { starts: "off", asked: true }),
     f("starterproducts", "Starting with no products", "Samples in the designer, bigger cards when few.", "box", "Samples were never in a shop. Products added from the designer stay."),
     f("wishlist", "Wishlist", "Shoppers keep things for later.", "heart"),
     f("backinstock", "Back in stock emails", "Tell people when it returns.", "bell", "The names already waiting are kept."),
