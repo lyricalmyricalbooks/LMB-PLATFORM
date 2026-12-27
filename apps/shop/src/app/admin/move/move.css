@@ -98,8 +98,7 @@
 /* These lists run long: the shop beside them starts at the top, stays in view, and is tall enough to show products. */
 @media (min-width: 769px) {
   .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-panel { align-content: start; overflow: clip; }
-  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-window { position: sticky; top: 24px; }
-  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-screen { aspect-ratio: 0.82; }
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-window { position: sticky; top: 24px; height: clamp(540px, calc(100dvh - 190px), 820px); }
 }
 
 .mv-look { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

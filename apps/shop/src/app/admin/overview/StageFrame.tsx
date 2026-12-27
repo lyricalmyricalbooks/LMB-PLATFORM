@@ -92,12 +92,17 @@ export function ShopWindow({ starter, style, path = "/", address, ...view }: { s
   const id = starter ?? shop.look?.theme ?? (shop.settings?.design?.themeBase?.id ? null : startersForKind(shop.kind, shop.starters)[0] ?? null);
   return (
     <div className="rp-stage-window">
-      <p className="rp-stage-address">{address || shop.address || shop.name}</p>
-      <div className="rp-stage-screen">
-        <Suspense fallback={null}>
-          <LiveShop shop={shop} starter={id} style={starter ? style ?? null : shop.look?.style ?? null} path={path} {...view} />
-        </Suspense>
-      </div>
+      <Suspense fallback={null}>
+        <LiveShop
+          shop={shop}
+          starter={id}
+          style={starter ? style ?? null : shop.look?.style ?? null}
+          path={path}
+          address={address || shop.address || shop.name}
+          containScroll
+          {...view}
+        />
+      </Suspense>
     </div>
   );
 }

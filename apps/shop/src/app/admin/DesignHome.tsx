@@ -11,6 +11,7 @@ import { NotesLine } from "./riso/calm";
 import { RedirectsCard } from "./RedirectsCard";
 import { WebsitePicker } from "./WebsitePicker";
 import { ShopPicture } from "./ShopPicture";
+import { publicAddress } from "./overview/publicAddress";
 import { ColourDots } from "./StarterCards";
 import { usePlatformStarters } from "./platformStarters";
 import { buildPreviewState } from "./studio/studioWorkflow";
@@ -65,7 +66,6 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const [books, setBooks] = useState<any[] | null>(null);
   // What is live, kept here so a publish from this page shows at once.
   const [live, setLive] = useState<{ design: any; at: unknown }>({ design: settings?.design, at: settings?.designPublishedAt });
-  const [liveDrawn, setLiveDrawn] = useState(false);
   const [askConfirm, confirmNode] = useConfirm();
   const toast = useRisoToast();
   const choice = usePlatformStarters();
@@ -176,10 +176,16 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       {/* A website's own page takes the whole of this one while it is open. */}
       {!looking && <>
         <PageActions><PrimaryButton onPointerEnter={soon} onPointerDown={soon} onFocus={soon} onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
-        <section className="rp-site-live" aria-label="Your website" data-testid="your-website">
+        <section className="rp-card rp-site-live" aria-label="Your website" data-testid="your-website">
           <div className="rp-site-stage">
-            <ShopPicture className="rp-site-desk" width={1280} state={liveState} name="Your shop" onDrawn={() => setLiveDrawn(true)} />
-            <div className="rp-site-phone">{liveDrawn && <ShopPicture className="rp-site-phone-screen" width={390} state={liveState} name="Your shop on a phone" />}</div>
+            <ShopPicture
+              className="rp-site-frame"
+              width={1280}
+              state={liveState}
+              name="Your shop"
+              address={publicAddress(now).replace(/^https?:\/\//, "")}
+              containScroll={false}
+            />
           </div>
           <div className="rp-site-words">
             <StatusBadge tone={closed ? "neutral" : "success"} glyph={false}>{closed ? "Not open yet" : "Live"}</StatusBadge>
@@ -194,7 +200,16 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
 
         {draftRow && (
           <section className="rp-site-draft" aria-label="Your draft" data-testid="your-draft">
-            <ShopPicture className="rp-site-draft-pic" width={1280} state={draftState} name="Your draft" />
+            <ShopPicture
+              className="rp-site-draft-pic"
+              width={1280}
+              state={draftState}
+              name="Your draft"
+              address={draftName}
+              compact
+              showDeviceSwitch={false}
+              containScroll={false}
+            />
             <div className="rp-site-draft-words">
               <StatusBadge tone="warning" glyph={false}>Draft</StatusBadge>
               <h3>{draftName}</h3>
