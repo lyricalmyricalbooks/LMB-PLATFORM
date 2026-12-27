@@ -358,11 +358,8 @@ async function checkNewStart(browser, walk, log) {
     await visible("#in-again");
     await shot("01-sign-in");
     await page.fill("#email-form input[name=email]", address);
-    await page.click("#email-form button[type=submit]");
-    await visible("#agree-error");
-    await page.check("#agree");
-    await page.click("#country-change");
-    await page.selectOption("#country", "CA");
+    // The terms wait for the name step: nothing is asked here but an address.
+    if (await page.locator("#agree").isVisible()) throw new Error("the terms show before anything has been answered");
     await page.click("#email-form button[type=submit]");
     await visible("#view-code");
     await shot("02-code");
@@ -386,6 +383,12 @@ async function checkNewStart(browser, walk, log) {
     const name = await page.locator("#name-go").textContent();
     if (name.trim() !== "Make my shop") throw new Error(`the last button says ${name}`);
     await page.click("#name-go");
+    await visible("#agree-error");
+    await shot("07-name-terms");
+    await page.check("#agree");
+    if (!(await page.locator("#country").isVisible())) await page.click("#country-change");
+    await page.selectOption("#country", "CA");
+    await page.click("#name-go");
     await visible("#view-making");
     const [made] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
     const want = (await walk.world.stores.signups.get(made.shopId))?.openUrl || `https://${made.shopId}`;
@@ -398,12 +401,13 @@ async function checkNewStart(browser, walk, log) {
     for (const [how, name, wait] of [["hold", "08-making-started", 2200], ["hold", "09-making-nearly", 7000], ["slow", "10-making-slow", 500]]) {
       await page.goto(`${walk.url}/join/?preview=demo-press&start=new&making=${how}`);
       await visible("#view-ask, #view-in");
-      if (await page.locator("#view-in").isVisible()) { await page.fill("#email-form input[name=email]", address); await page.check("#agree").catch(() => {}); await page.click("#email-form button[type=submit]"); if (await page.locator("#view-code").isVisible().catch(() => false)) await page.fill("#code", "123456"); }
+      if (await page.locator("#view-in").isVisible()) { await page.fill("#email-form input[name=email]", address); await page.click("#email-form button[type=submit]"); if (await page.locator("#view-code").isVisible().catch(() => false)) await page.fill("#code", "123456"); }
       await visible("#view-ask");
       await tile("Home").first().click();
       await page.click("#ask-go");
       await visible("#view-name");
       await page.fill("#name", "Fern & Kiln");
+      if (await page.locator("#agree").isVisible()) await page.check("#agree");
       await page.click("#name-go");
       await visible("#view-making");
       await page.waitForTimeout(wait);
