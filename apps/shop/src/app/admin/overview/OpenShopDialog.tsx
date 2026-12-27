@@ -68,7 +68,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
 
   const empty = policiesToFill(services).filter((k) => !String(settings?.policies?.[k] || "").trim());
   // The new way to start wrote these before the shop had an address: they are written once more, now that it has one.
-  const again = ask.address ? untouchedPolicies(settings, doc, known) : [];
+  const again = doc.done?.startSet ? untouchedPolicies(settings, doc, known) : [];
   const days = Math.floor(Number(settings?.design?.copy?.seoReturnDays)) || 0;
   const setDays = empty.includes("returns") && !days ? RETURN_DAYS : 0;
   const withDays = setDays ? { ...settings, design: { ...(settings?.design || {}), copy: { ...(settings?.design?.copy || {}), seoReturnDays: String(setDays) } } } : settings;
@@ -87,7 +87,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
     if (Object.keys(problems).length) return;
     setBusy(true);
     try {
-      if (ask.name || ask.email || ask.address || ask.country || empty.length) {
+      if (ask.name || ask.email || ask.address || ask.country || empty.length || again.length) {
         const from = again.length ? { ...withDays, policies: { ...withDays.policies, ...Object.fromEntries(again.map((k) => [k, ""])) } } : withDays;
         await adminApi.updateSettings(pressDetailsPatch(from, form, { keys: policiesToFill(services), sells, cards: providerName() }));
         if (setDays) await adminApi.setReturnDays(setDays);

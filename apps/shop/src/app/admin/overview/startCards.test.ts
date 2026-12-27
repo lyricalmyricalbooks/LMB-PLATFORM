@@ -128,6 +128,11 @@ describe("what is put on without asking", () => {
     const facts = starterFacts(base, "other", "Stripe");
     const settings = { ...base, policies: { shipping: starterPolicy("shipping", facts), returns: "My own words", privacy: starterPolicy("privacy", facts), terms: starterPolicy("terms", facts) } };
     expect(untouchedPolicies(settings, doc, known)).toEqual(["shipping", "privacy", "terms"]);
-    expect(untouchedPolicies({ ...settings, location: { country: "Canada", street: "18 Water Street" } }, doc, known)).toEqual([]);
+    // The address was typed in Settings before opening: the wording from before it is still written again.
+    const placed = { ...settings, location: { country: "Canada", state: "ON", city: "Guelph", street: "18 Water Street" } };
+    expect(untouchedPolicies(placed, doc, known)).toEqual(["shipping", "privacy", "terms"]);
+    // Wording that already has the address is left alone.
+    const withIt = starterFacts(placed, "other", "Stripe");
+    expect(untouchedPolicies({ ...placed, policies: { ...placed.policies, shipping: starterPolicy("shipping", withIt), privacy: starterPolicy("privacy", withIt), terms: starterPolicy("terms", withIt) } }, doc, known)).toEqual([]);
   });
 });

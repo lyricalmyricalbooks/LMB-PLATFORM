@@ -1,5 +1,6 @@
 // Checks the live platform site after a deploy: every page answers with its own page (not Hosting's "Page not found"),
-// and when the server is live, the plans door answers too. Reads only.
+// browsers check it for a new copy each time (an old page with a new script stays blank), and when the server is live, the
+// plans door answers too. Reads only.
 //
 //   node site/check-live.js https://lmb-platform-prod.web.app
 import { pathToFileURL } from "node:url";
@@ -40,9 +41,10 @@ export async function checkLive(base, { fetch = globalThis.fetch, pages = LIVE_P
     try {
       const answer = await fetch(new URL(path, base), { redirect: "follow" });
       const text = await answer.text();
-      const good = answer.status === 200 && text.includes(words);
+      const kept = answer.headers.get("cache-control") ?? "";
+      const right = answer.status === 200 && text.includes(words), good = right && /no-cache/.test(kept);
       ok &&= good;
-      line = `${good ? "ok  " : "FAIL"} ${path} (${answer.status}${good ? "" : `, expected "${words}"`})`;
+      line = `${good ? "ok  " : "FAIL"} ${path} (${answer.status}${right ? "" : `, expected "${words}"`}${good || !right ? "" : `, browsers keep it: "${kept}"`})`;
     } catch (error) {
       ok = false;
       line = `FAIL ${path} (${error.message})`;

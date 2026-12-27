@@ -250,6 +250,17 @@ describe("Open your shop", () => {
     expect(onSetWall).toHaveBeenCalledWith(false);
   });
 
+  it("policies written before the shop had an address get it, also when it was typed in Settings", async () => {
+    const { starterFacts, starterPolicy } = await import("../starterPolicies"), { currentSells } = await import("../sells");
+    const facts = starterFacts({ ...settings, location: { country: "Canada" }, design: { copy: { seoReturnDays: "30" } } }, currentSells(NEW as any), "Stripe");
+    const before = Object.fromEntries((["shipping", "privacy", "terms"] as const).map((k) => [k, starterPolicy(k, facts)]));
+    await open({ settings: { ...settings, policies: { ...before, returns: "Mine" } } }, { ...NEW, ...WEBSITE, done: { startSet: "then" } });
+    await confirm();
+    const saved = (api.updateSettings.mock.calls as any[])[0][0].policies;
+    expect(saved.returns).toBe("Mine");
+    expect(saved.shipping).toContain("1 Example St");
+  });
+
   it("the top bar's Open button opens the same window", async () => {
     await mount({ ...NEW, ...WEBSITE }, READY);
     act(() => askToOpen());
