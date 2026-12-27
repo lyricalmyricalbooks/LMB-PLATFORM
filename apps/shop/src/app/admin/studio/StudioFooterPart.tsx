@@ -33,11 +33,13 @@ import { LinkPicker } from "./StudioPickers";
 import { ColourChoice } from "./StudioPartChoices";
 import { placeColours, writePlaceColours } from "./pagePart";
 import type { OwnColours } from "../../features/site/colorSchemes";
+import { footerPieceState, type StudioFeatures } from "./studioFeatures";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type FooterPartProps = {
   view: FooterView; onView: (view: FooterView) => void;
   design: any; settings?: any; pages: any[];
+  features?: StudioFeatures;
   device: RegionDevice; scope: "all" | "page"; pageLabel: string; onScope: (scope: "all" | "page") => void;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
@@ -112,17 +114,26 @@ export function StudioFooterPart(p: FooterPartProps) {
   </button>;
 
   if (view === "add") {
-    const pieces = addableFooterPieces(p.design, p.settings);
+    const pieces = addableFooterPieces(p.design, p.settings, p.features);
+    const languageTurnOn = Boolean(p.features && !p.features.beforeShop && footerPieceState(p.features, "language", look).state === "turnOn");
     return chooser("Add a piece", "Footer", () => p.onView("main"), "It goes where it fits the layout you picked.",
-      <div className="studio-piece-choices">
-        {pieces.map(key => choice(key, ADDABLE[key]!.icon, FOOTER_PIECE_NAMES[key], ADDABLE[key]!.hint, () => {
-          const next = toggleFooterPiece(p.design, key, true), shows = footerPieceShown(next, p.settings, key);
-          p.change(d => toggleFooterPiece(d, key, true), { label: `Add ${FOOTER_PIECE_NAMES[key]}` });
-          p.onNotice(!shows || (key === "social" && !shopSocialLinks(p.settings).length) ? (WAITING[key] || "That footer piece isn't set up in your shop settings yet.") : `${FOOTER_PIECE_NAMES[key]} ${/s$/.test(FOOTER_PIECE_NAMES[key]) ? "are" : "is"} now in your footer.`, shows);
-          if (shows) p.onView(key);
-        }))}
-        {!pieces.length && <p className="studio-hint">Everything that can go in the footer is already there.</p>}
-      </div>);
+      <>
+        <div className="studio-piece-choices">
+          {pieces.map(key => choice(key, ADDABLE[key]!.icon, FOOTER_PIECE_NAMES[key], ADDABLE[key]!.hint, () => {
+            const next = toggleFooterPiece(p.design, key, true), shows = footerPieceShown(next, p.settings, key, p.features);
+            p.change(d => toggleFooterPiece(d, key, true), { label: `Add ${FOOTER_PIECE_NAMES[key]}` });
+            p.onNotice(!shows || (key === "social" && !shopSocialLinks(p.settings).length) ? (WAITING[key] || "That footer piece isn't set up in your shop settings yet.") : `${FOOTER_PIECE_NAMES[key]} ${/s$/.test(FOOTER_PIECE_NAMES[key]) ? "are" : "is"} now in your footer.`, shows);
+            if (shows) p.onView(key);
+          }))}
+          {!pieces.length && <p className="studio-hint">Everything that can go in the footer is already there.</p>}
+        </div>
+        {languageTurnOn && (
+          <div className="studio-piece-more-settings" data-footer-more-settings>
+            <p className="studio-hint">Available in Settings › General: More languages.</p>
+            <SettingsLink to="general">Open Settings</SettingsLink>
+          </div>
+        )}
+      </>);
   }
 
   const lastGroup = groups[groups.length - 1];
@@ -136,7 +147,7 @@ export function StudioFooterPart(p: FooterPartProps) {
   }
 
   const main = () => {
-    const rows = footerPieces(p.design, p.settings, countFooterLinks(p.design, p.settings, p.pages));
+    const rows = footerPieces(p.design, p.settings, countFooterLinks(p.design, p.settings, p.pages), p.features);
     return <>
       <p className="studio-hint studio-piece-intro">The same on every page of your website.</p>
       <h3 className="studio-part-sub" id="studio-footer-layout">Layout</h3>

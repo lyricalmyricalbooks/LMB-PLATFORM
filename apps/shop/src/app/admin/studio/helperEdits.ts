@@ -23,6 +23,7 @@ import { applyPairing, applyPalette, SITE_FONTS } from "./siteStyles";
 import { findBlock, getSections, makeSection, mapBlock, newId, removeBlock, withPageText, isPageTemplateId, type Section } from "./studioModel";
 import { findSectionOwner, moveSectionTo, updateSectionsById, writeSections } from "./studioWorkflow";
 import { writeDesignValue } from "../../features/site/designModel";
+import { isSectionDesignAvailable } from "./studioFeatures";
 
 export type SiteAct =
   | { a: "colours"; label: string; page: string; words: string; accent: string; band: string }
@@ -306,6 +307,7 @@ const pieceWords = (type: string, words: { field: string; value: string }[]): Re
 function addedPart(e: NonNullable<SiteAnswer["edits"]>[number], facts: SiteFacts, ctx: SiteCtx): SiteEdit | null {
   const to = sectionDesigns(SECTION_REGISTRY as any[]).find((d) => d.id === e.value);
   if (!to || NOT_BY_CHAT.has(to.type) || isPagePart(to.type)) return null;
+  if (ctx.features && !isSectionDesignAvailable(ctx.features, to)) return null;
   const { type, settings } = designParts(to.id), meta = metaOf(type), key = getBlocksKey(type);
   const section = makeSection(type, { ...(meta?.defaults || {}), ...settings });
   const cards = new Map<string, Record<string, string>>();

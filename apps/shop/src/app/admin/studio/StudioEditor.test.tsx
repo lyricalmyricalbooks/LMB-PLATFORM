@@ -3,7 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-vi.mock("firebase/firestore", () => new Proxy({}, { get: (_t, name) => name === "then" ? undefined : vi.fn() }));
+vi.mock("firebase/firestore", () => new Proxy(
+  { onSnapshot: vi.fn(() => () => {}) } as Record<string, any>,
+  {
+    has: (_t, name) => name !== "then",
+    get: (t, name: string | symbol) => {
+      if (name === "then") return undefined;
+      if (name === "__esModule") return true;
+      if (!(name in t)) t[name as any] = vi.fn();
+      return t[name as any];
+    },
+  },
+));
 vi.mock("firebase/auth", () => ({ signInWithPopup: vi.fn(), signOut: vi.fn(), onAuthStateChanged: vi.fn(), GoogleAuthProvider: class {}, signInWithCredential: vi.fn() }));
 vi.mock("firebase/storage", () => ({ ref: vi.fn(), uploadBytes: vi.fn(), getDownloadURL: vi.fn(), getStorage: vi.fn() }));
 vi.mock("firebase/database", () => ({ ref: vi.fn(), get: vi.fn() }));
@@ -19,18 +30,44 @@ window.matchMedia ??= ((query: string) => ({ matches: false, media: query, oncha
 window.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as any;
 
 const { adminApi } = await import("../api");
+const { bookingsData } = await import("../bookingsApi");
+const { extrasData } = await import("../extrasApi");
+const { featuresData } = await import("../featuresApi");
+const { waysData } = await import("../waysApi");
 const { StudioEditor } = await import("./StudioEditor");
 const { createStudioFixture, installFakeStudioApi } = await import("./fixture/fakeStudioApi");
+
+const origWatchers = {
+  features: featuresData.watch,
+  bookings: bookingsData.watchOn,
+  allowed: waysData.watchAllowed,
+  chosen: waysData.watchChosen,
+  extras: extrasData.watch,
+};
 
 let host: HTMLDivElement, root: Root, restore: () => void, fixture: ReturnType<typeof createStudioFixture>;
 beforeEach(() => {
   localStorage.clear();
   fixture = createStudioFixture();
   restore = installFakeStudioApi(adminApi as any, fixture);
+  featuresData.watch = (cb) => { cb({}); return () => {}; };
+  bookingsData.watchOn = (cb) => { cb(false); return () => {}; };
+  waysData.watchAllowed = (cb) => { cb([]); return () => {}; };
+  waysData.watchChosen = (cb) => { cb([]); return () => {}; };
+  extrasData.watch = (cb) => { cb({}); return () => {}; };
   host = document.createElement("div");
   document.body.append(host);
 });
-afterEach(() => { act(() => root?.unmount()); host.remove(); restore(); });
+afterEach(() => {
+  act(() => root?.unmount());
+  host.remove();
+  restore();
+  featuresData.watch = origWatchers.features;
+  bookingsData.watchOn = origWatchers.bookings;
+  waysData.watchAllowed = origWatchers.allowed;
+  waysData.watchChosen = origWatchers.chosen;
+  extrasData.watch = origWatchers.extras;
+});
 
 // Studio opens on Page.
 async function mount(initialLocation?: Record<string, unknown>) {
