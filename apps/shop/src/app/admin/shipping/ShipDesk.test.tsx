@@ -46,7 +46,11 @@ const price = (place: string) => words([...document.querySelectorAll(".shn-pays 
 const says = (text: string) => expect(words(document.body)).toContain(text);
 
 beforeEach(() => { localStorage.clear(); w.profiles = [usual()]; w.books = goods(); w.fail = ""; w.calls = []; w.made = 0; Element.prototype.scrollIntoView = () => {}; });
-afterEach(async () => { await act(async () => { root.unmount(); }); });
+// "Go to that box" waits a few frames for the box to be drawn. One still waiting when a test ends would find the same box in
+// the next test, put the cursor in it and take it out again, which tidies its price and clears what the page just said.
+const frame = globalThis.requestAnimationFrame, waiting = new Set<number>();
+globalThis.requestAnimationFrame = (then) => { const id = frame((at) => { waiting.delete(id); then(at); }); waiting.add(id); return id; };
+afterEach(async () => { await act(async () => { root.unmount(); }); for (const id of waiting) cancelAnimationFrame(id); waiting.clear(); });
 
 it("makes a profile from one answer, with one Save", async () => {
   await open();

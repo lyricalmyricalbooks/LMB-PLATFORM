@@ -2108,7 +2108,6 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 4 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   TestimonialsSection: [
     { key: "title", label: "Title", kind: "text" },
@@ -2128,7 +2127,6 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "contactUrl", label: "Contact link (empty = no link)", kind: "link" },
     { key: "imageUrl", label: "Photo beside the questions (empty = no photo)", kind: "image" },
     { key: "imageAlt", label: "Photo description", kind: "text" },
-    { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   NewsletterSection: [
     { key: "title", label: "Title", kind: "text" },
@@ -2165,7 +2163,6 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
         { value: "full", label: "Full" },
       ],
     },
-    { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   PhotoOpeningSection: [
     { key: "eyebrow", label: "Small line above the headline", kind: "text" },
@@ -2333,7 +2330,6 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "wordsLook", label: "Words over the photo", kind: "select", options: [{ value: "", label: "In your page colours" }, { value: "photo", label: "Light words, with the photo shaded behind them" }] },
     { key: "wordsAt", label: "Where the words sit", kind: "select", options: [{ value: "", label: "Where the layout puts them" }, { value: "top-left", label: "Top left" }, { value: "top-center", label: "Top middle" }, { value: "top-right", label: "Top right" }, { value: "center-left", label: "Middle left" }, { value: "center-center", label: "Middle" }, { value: "center-right", label: "Middle right" }, { value: "bottom-left", label: "Bottom left" }, { value: "bottom-center", label: "Bottom middle" }, { value: "bottom-right", label: "Bottom right" }] },
     { key: "height", label: "Height", kind: "select", options: [{ value: "", label: "Full screen" }, { value: "medium", label: "Tall" }, { value: "short", label: "Short" }] },
-    { key: "slideTextColor", label: "Slide text & dots colour", kind: "color" },
     { key: "prevAria", label: "Previous-slide button label (screen readers)", kind: "text" },
     { key: "nextAria", label: "Next-slide button label (screen readers)", kind: "text" },
     { key: "dotAria", label: "Slide dot label (screen readers, {n} = slide number)", kind: "text" },
@@ -2346,7 +2342,6 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "videoUrl", label: "Video (YouTube, Vimeo, MP4)", kind: "video" },
     { key: "posterUrl", label: "Poster image", kind: "image" },
-    { key: "accentColor", label: "Accent color", kind: "color" },
   ],
   LogoListSection: [
     { key: "title", label: "Title", kind: "text" },
