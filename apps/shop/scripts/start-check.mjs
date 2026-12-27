@@ -96,6 +96,19 @@ const WALKS = {
     await t.press("Home"); await t.page.waitForSelector("[data-start-home]"); await t.go("[data-card=hours]"); await t.page.waitForSelector(".rp-stage-days"); await t.shot("hours");
     await t.go("[data-wizard-primary]"); await t.page.waitForSelector("[data-start-home]"); await t.shot("Home after hours");
   }],
+  // A shop that sign-up never asked: the same question as sign-up, never today's page with a website to choose next.
+  ask: ["setup=new&ask=1", async (t) => {
+    await t.page.waitForSelector("[data-start-offer] [data-pick]"); await t.is(t.page.locator("[data-offer-stage]").count().then((n) => !n), "today's What do you sell shows with the switch on"); await t.shot("what do you sell");
+    await t.go("[data-pick=clothing]"); await t.go("[data-pick=books]"); await t.go("[data-pick=other]"); await t.page.getByLabel("What is it?").fill("Surfboards"); await t.shot("picked");
+    await t.go(".rp-start-old"); await t.page.waitForSelector("[data-setup-page] [data-stage-title]"); await t.page.waitForTimeout(1200); await t.shot("bring the old shop"); await t.press("Home");
+    await t.page.waitForSelector("[data-pick=clothing][aria-pressed=true]"); await t.go("[data-wizard-primary]");
+    await t.see("Where do you want to start?"); await t.page.waitForSelector("[data-set]"); await t.page.waitForTimeout(2500); await t.shot("first Home");
+  }],
+  askservice: ["setup=new&ask=1&kind=services", async (t) => {
+    await t.page.waitForSelector("[data-pick=beauty][aria-pressed=true]"); await t.shot("what do you sell"); await t.press("Skip");
+    await t.see("Where do you want to start?"); await t.shot("first Home");
+  }],
+  asklater: ["setup=new&ask=1", async (t) => { await t.page.waitForSelector("[data-start-offer]"); await t.press("Home"); await t.page.waitForSelector("[data-start-home]"); await t.shot("Home without an answer"); }],
   both: ["setup=new&kind=both", async (t) => { await t.see("Where do you want to start?"); await t.page.waitForSelector("[data-set]"); await t.page.waitForTimeout(2500); await t.shot("first Home"); }],
   pay: ["setup=some", async (t) => { await t.page.waitForSelector("[data-start-home]"); await t.go("[data-card=pay]"); await t.see("Have these nearby"); await t.shot("get paid"); }],
   payhalf: ["setup=some&pay=half", async (t) => { await t.see("Finish getting paid"); await t.shot("Home"); await t.go("[data-card=pay]"); await t.see("You're halfway"); await t.shot("get paid halfway"); }],
@@ -122,6 +135,7 @@ const WALKS = {
   guidepay: ["setup=some", async (t) => { await t.page.waitForSelector("[data-start-home]"); await t.go("[data-card=pay]"); await t.press("Show me how"); await guide(t, "pay guide"); }],
   // The switch off: today's Home, whatever the shop has done.
   offnew: ["setup=new", async (t) => { await t.page.waitForSelector("[data-setup-home]"); await t.is(t.page.locator("[data-start-home]").count().then((n) => !n), "the new Home shows with the switch off"); await t.shot("Home with the switch off"); }, ""],
+  offask: ["setup=new&ask=1", async (t) => { await t.page.waitForSelector("[data-offer-stage]"); await t.is(t.page.locator("[data-start-offer]").count().then((n) => !n), "the new question shows with the switch off"); await t.shot("what do you sell with the switch off"); }, ""],
   offready: ["setup=ready", async (t) => { await t.page.waitForSelector("[data-setup-home]"); await t.shot("Home with the switch off"); }, ""],
 };
 

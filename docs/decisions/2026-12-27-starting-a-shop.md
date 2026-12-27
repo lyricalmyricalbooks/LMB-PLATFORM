@@ -11,6 +11,8 @@ the shop, and puts the owner on Home with a website already on and one thing to 
   to test with, and half of the new way would be worse than either.
 - The website that goes on by itself is the one that fits what they said they sell. It goes on once. A shop that already
   has a website, a saved choice or a design in progress is left alone.
+- A shop that sign-up never asked (one made before, or from the control room) is asked "What do you sell?" inside with
+  sign-up's own question and tiles (`StartOffer.tsx`). Today's page, with a website to choose next, shows only with the switch off.
 - Delivery prices, policies and return days are filled in at the first visit instead of at the moment of opening, so what
   Home says is already set up is true. Words the owner has written are never touched, and the policies are written once more
   with the shop's address when it is given, only where nobody has changed them.

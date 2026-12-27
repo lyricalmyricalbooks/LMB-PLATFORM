@@ -117,6 +117,27 @@
 .rp .rp-start-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 14px 0 0; color: inherit; font-size: 16px; }
 .rp-start-links :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
+/* ---- what do you sell? ---- */
+.rp-start-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+[data-start-offer] label:has(> input[type="checkbox"]) { min-height: 32px; font-size: 15.5px; }
+.rp-start-kinds button { display: grid; align-content: space-between; justify-items: start; gap: 10px; min-height: 112px; padding: 14px 12px; border: 0; border-radius: 20px; background: var(--rp-canvas); color: var(--rp-text); font: 600 15px/1.2 var(--rp-font-body); text-align: left; cursor: pointer; }
+.rp-start-kinds button > span { min-width: 0; overflow-wrap: anywhere; }
+.rp-start-kinds button[aria-pressed="true"] { background: var(--rp-text); color: var(--rp-canvas); }
+.rp-start-old { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px 14px 14px; border: 0; border-radius: 20px; background: var(--rp-canvas); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.rp-start-old > span { flex: 1; min-width: 0; }
+.rp-start-old > svg { flex: none; }
+.rp-start-old > i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp-start-old :is(strong, small) { display: block; }
+.rp-start-old strong { font-weight: 600; }
+.rp-start-old small { color: var(--rp-text-muted); font-size: 14.5px; }
+:is(.rp-start-kinds button, .rp-start-old):focus-visible { outline: 2.5px solid var(--rp-focus); outline-offset: 2px; }
+@media (hover: hover) { :is(.rp-start-kinds button:not([aria-pressed="true"]), .rp-start-old):not(:disabled):hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); } }
+.rp-start-askside, .rp-start-asktop { display: grid; align-items: end; justify-items: center; border-radius: 28px; background: var(--rp-tile-sky); overflow: hidden; }
+.rp-start-askside { position: absolute; inset: 0; }
+.rp-setup-side:has(> .rp-start-askside) { position: relative; }
+.rp-start-askside .rp-front { display: block; width: min(86%, 560px); height: auto; max-height: 88%; overflow: visible; }
+.rp-start-asktop { display: none; }
+
 /* ---- the rest of an old shop ---- */
 .rp-start-rest { color: var(--rp-text); font-size: 16px; }
 .rp-start-rest > p { margin: 8px 0 0; color: var(--rp-text-muted); font-size: 17px; }
@@ -191,6 +212,11 @@
   .rp-start-made figure > svg { padding-block: 30px; }
   .rp-start-made p { margin-bottom: 16px; }
   .rp .rp-start-made .rp-btn.rp-btn-primary { width: 100%; }
+  .rp-start-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rp-start-kinds button { align-content: center; min-height: 92px; padding: 14px; }
+  .rp-start-askside { display: none; }
+  .rp-start-asktop { display: grid; height: 120px; border-radius: 20px; }
+  .rp-start-asktop .rp-front { display: block; width: auto; height: 108px; }
   .rp-start-rest li { flex-wrap: wrap; gap: 10px 14px; }
   .rp-start-rest li:not([data-done]) > span { flex: 1 0 calc(100% - 42px); }
   .rp-start-rest li .rp-start-quiet { flex: 1; margin-left: 38px; text-align: left; }
