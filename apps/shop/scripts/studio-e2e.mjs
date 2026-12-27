@@ -892,7 +892,7 @@ await check("right-click a section to move it to another page, and Undo brings i
   await expectText(page, "Home · 1 section");
   await showList(page);
   await page.locator(".studio-outline .studio-tree-row").first().click({ button: "right" });
-  await page.getByRole("button", { name: "Move to another page…" }).click();
+  await page.getByRole("menuitem", { name: "Move to another page…" }).click();
   const dialog = page.getByRole("dialog", { name: /Move section to another page/ });
   await dialog.getByLabel("Page").selectOption({ label: "About" });
   await dialog.getByRole("button", { name: "Move", exact: true }).click();
@@ -984,7 +984,7 @@ await check("Text & labels: a group is a list of things, a thing opens on its ow
   await topic.locator("[data-read-aloud] > button").click();
   if (!(await topic.locator("[data-copy-key]").count() > before)) throw new Error("Read aloud opened no words");
   // The path's group name goes back to the list of things.
-  await page.locator("[data-studio-breadcrumb]").getByRole("link", { name: "Checkout", exact: true }).click();
+  await page.locator("[data-studio-breadcrumb]").getByRole("button", { name: "Checkout", exact: true }).click();
   await list("Pay button").waitFor({ timeout: 5000 });
   await barButton(page, "Find").click();
   await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("Wishlist empty message");
@@ -2317,7 +2317,7 @@ await check("sections go below, between and above the product page's own parts, 
   await showList(page);
   const row = page.locator(".studio-tree-row", { hasText: "Message strip" }).first();
   await row.locator("summary").click();
-  await row.getByRole("button", { name: "Move up" }).click();
+  await row.getByRole("menuitem", { name: "Move up" }).click();
   await frame.waitForFunction(x => document.querySelector("[data-section-id]") && [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === x) < [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === "pdp-main"), id, { timeout: 8000 })
     .catch(async () => { throw new Error(`not above: ${await order()}`); });
   if (shots) await page.screenshot({ path: `${shots}/product-section-above.png` });

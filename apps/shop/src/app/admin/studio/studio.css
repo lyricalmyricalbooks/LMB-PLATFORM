@@ -76,7 +76,7 @@
 .studio-page-offline button { min-height: 32px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) { .studio-page-offline button { min-height: 40px; } }
 /* Toasts: wrap long messages; "warn" stays until dismissed and looks like the warning banners. */
-.studio-toast { position: fixed; z-index: 500; top: 14px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: var(--rp-shadow-float); width: max-content; max-width: min(92vw, 640px); text-align: center; line-height: 1.4; background: var(--rp-primary); color: var(--rp-on-primary); }
+.studio-toast { position: fixed; z-index: 500; top: 68px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: var(--rp-shadow-float); width: max-content; max-width: min(92vw, 640px); text-align: center; line-height: 1.4; background: var(--rp-primary); color: var(--rp-on-primary); }
 .studio-toast[data-studio-toast="ok"] { background: var(--rp-primary); color: var(--rp-on-primary); }
 .studio-toast[data-studio-toast="warn"], .studio-toast.studio-toast-warn { background: var(--rp-warning-tint); color: var(--rp-on-tile, var(--rp-text)); border: 1.5px solid var(--rp-warning); }
 .studio-toast[data-studio-toast="err"] { background: var(--rp-danger); color: var(--rp-on-danger); }
