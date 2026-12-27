@@ -29,7 +29,16 @@ async function visit(name, size, start, steps) {
   const lines = [], crashes = [];
   const check = (ok, what, detail = "") => { if (!ok) failed = true; lines.push(`  ${ok ? "✓" : "✗"} ${what}${ok || !detail ? "" : `: ${detail}`}`); };
   page.on("pageerror", (e) => crashes.push(e.message));
-  const shot = async (step) => { if (shots) await page.screenshot({ path: join(shots, `${name}-${step}.jpg`), type: "jpeg", quality: 80 }); };
+  // The log says what each picture shows and where, so a change can be read without it.
+  const shot = async (step) => {
+    lines.push(`      ${step}: ${await page.evaluate(() => {
+      const root = document.querySelector("[data-picker]")?.shadowRoot.querySelector(".panel") ?? [...document.querySelectorAll(".rp-menu-new .rp-menu, #more-filters, .cr-menu[open] .cr-menu-list")].find((el) => el.getBoundingClientRect().height);
+      if (!root) return "nothing open";
+      const at = (el) => { const b = el.getBoundingClientRect(); return `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`; };
+      return `${at(root)} | ${[...root.querySelectorAll(".top, .find, .row, .head, .quick, .month, .week, .type, .times, .foot, .square, .hue, .code, .dots, .rp-menu-face, .rp-menu-item, .rp-field, .cr-menu-item, .cr-who-email")].slice(0, 14).map((el) => `${(el.innerText || el.className).replace(/\s+/g, " ").trim().slice(0, 26)} ${at(el)}`).join(" | ")}`;
+    }).catch((e) => e.message)}`);
+    if (shots) await page.screenshot({ path: join(shots, `${name}-${step}.jpg`), type: "jpeg", quality: 80 });
+  };
   const press = (box) => (size.hasTouch ? box.tap() : box.click());
   try {
     await start(page);
@@ -43,7 +52,7 @@ const admin = (query) => async (page) => {
   await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(origin) || /^(data|blob):/.test(u) ? r.continue() : r.abort(); });
   await page.goto(`${base}/admin-fixture.html?on=newmenus&${query}`);
   await page.locator("h1").first().waitFor({ timeout: 60000 });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
 };
 
 /** The open panel or menu: whole on the screen, every word readable, nothing cut off, big enough for a thumb on a phone. */
@@ -94,12 +103,14 @@ const every = async ({ page, check, shot, press, phone }, what, inside = "") => 
   check(!bad.length, `${what}: every panel is whole, readable and closes`, bad.join("; "));
 };
 
-const pages = ["discounts", "giftCards", "settings/general", "settings/shipping", "settings/taxes", "orders", "catalog", "stockroom/taxes", "stockroom/expenses"];
+/** Real pages: its place in the menu, and the button that opens the form its boxes are on. */
+const pages = [["discounts", "New discount"], ["settings/general"], ["settings/shipping"], ["settings/taxes"], ["stockroom/manual"], ["stockroom/expenses", "Log expense"], ["bookings"]];
+let real = 0;
 const adminPage = async (kit) => {
   // Every kind of box, on the real page beneath: a list picks, a date and a colour write.
   const { page, check, shot, press, phone } = kit;
   await page.evaluate(() => {
-    const at = document.querySelector("h1").closest(".rp-page-header, header, div");
+    const at = document.querySelector("h1").closest(".rp-page-header") ?? document.querySelector("h1");
     const box = document.createElement("div");
     box.id = "try"; box.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;padding:12px 0";
     box.innerHTML = `<label>Who sees it <select class="rp-select" id="t-list"><option>Everyone</option><option data-hint="42 people">People who bought</option><optgroup label="Groups"><option>Regulars</option></optgroup></select></label>
@@ -153,7 +164,7 @@ const room = async (page) => {
     const $ = (s) => document.querySelector(s);
     for (const view of document.querySelectorAll("[id^=view-]")) view.hidden = true;
     $("#shell").hidden = false;
-    for (const el of document.querySelectorAll("[data-page]")) el.hidden = el.dataset.page !== "shops";
+    for (const el of document.querySelectorAll("section[data-page]")) el.hidden = el.dataset.page !== "shops";
     $("#shop-sort").innerHTML = "<option>Needs you</option><option>Newest</option><option>A to Z</option>";
     const button = $("#more-filters-btn"), panel = $("#more-filters");
     button.addEventListener("click", () => { panel.hidden = !panel.hidden; });
@@ -182,15 +193,18 @@ const roomPage = async (kit) => {
 };
 
 const jobs = [
-  ...[["computer", COMPUTER], ["phone", PHONE], ["night", { ...COMPUTER, colorScheme: "dark" }]].map(([name, size]) => () => visit(name, size, async (page) => { await admin("page=overview")(page); if (name === "night") await page.evaluate(() => document.querySelectorAll("[data-rp-appearance]").forEach((el) => el.setAttribute("data-rp-appearance", "dark"))); }, adminPage)),
+  ...[["computer", COMPUTER], ["phone", PHONE], ["night", { ...COMPUTER, colorScheme: "dark" }]].map(([name, size]) => () => visit(name, size, async (page) => { await admin("page=discounts")(page); if (name === "night") await page.evaluate(() => document.querySelectorAll("[data-rp-appearance]").forEach((el) => el.setAttribute("data-rp-appearance", "dark"))); }, adminPage)),
   () => visit("room-computer", COMPUTER, room, roomPage), () => visit("room-phone", PHONE, room, roomPage),
-  ...pages.flatMap((id) => [["computer", COMPUTER], ["phone", PHONE]].map(([name, size]) => () => visit(`${id.replace("/", "-")}-${name}`, size, admin(`page=${encodeURIComponent(id)}`), async (kit) => {
-    if (await kit.page.locator(BOXES).evaluateAll((all) => all.some((el) => el.offsetParent && !el.disabled))) await every(kit, "the page");
-    else kit.check(true, "nothing to pick on this page as it opens");
+  ...pages.flatMap(([id, opens]) => [["computer", COMPUTER], ["phone", PHONE]].map(([name, size]) => () => visit(`${id.replace("/", "-")}-${name}`, size, admin(`page=${encodeURIComponent(id)}`), async (kit) => {
+    const button = opens ? kit.page.getByRole("button", { name: opens }) : null;
+    if (button && (await button.count())) { await kit.press(button.first()); await kit.page.waitForTimeout(1500); }
+    if (await kit.page.locator(BOXES).evaluateAll((all) => all.some((el) => el.offsetParent && !el.disabled))) { real++; await every(kit, "the page"); }
+    else kit.check(true, `nothing to pick${button && !(await button.count()) ? `, and no ${opens} button` : ""}`);
   }))),
 ];
 try {
   await Promise.all(Array.from({ length: 4 }, async () => { for (let job; (job = jobs.shift());) await job(); }));
+  if (real < 6) { failed = true; console.error(`\nOnly ${real} real pages had a box to press.`); }
 } finally {
   await browser.close();
   if (!listCovers("admin", server)) failed = true;
