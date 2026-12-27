@@ -131,14 +131,13 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const draftState = useMemo(() => (known && draftRow ? shopIn(ws!.draft) : null), [known, draftRow, ws]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Nobody can see a shop that isn't open, so what the owner picks there is their website at once: no draft to publish.
-  // Edits already waiting keep waiting, and so does the pick when it can't be saved this way.
-  const straightIn = inPlace && closed && !draftRow;
+  // Edits already waiting keep waiting, and so does the pick when the draft couldn't be read, when the shop has been
+  // opened in another window since, or when it can't be saved this way.
+  const straightIn = inPlace && closed && !!ws && waiting !== null && !draftRow;
   const putOn = async (): Promise<boolean> => {
     if (!straightIn) return false;
     try {
-      // Opened in another window since: shoppers are there now, so it waits as a draft.
-      if (!((await adminApi.getSettings()) as any)?.design?.showUnderConstruction) return false;
-      const design = await publishWebsite(now);
+      const design = await publishWebsite(now, undefined, true);
       setLive({ design, at: new Date().toISOString() });
       await load(design);
       return true;
