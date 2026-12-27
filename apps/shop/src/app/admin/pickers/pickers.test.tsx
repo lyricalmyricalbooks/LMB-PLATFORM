@@ -148,6 +148,43 @@ describe("dates, times, suggestions and colours", () => {
     press(panel().querySelector('[data-time="16:15"]')!);
     expect((getByLabelText("Box") as HTMLInputElement).value).toBe("16:15");
   });
+  it("opening hours go by five minutes, and any minute the box takes can be typed", () => {
+    const type = (words: string) => { const box = panel().querySelector<HTMLInputElement>("[data-type]")!; act(() => { box.focus(); box.value = words; }); key("Enter"); };
+    const { getByLabelText } = render(<Field type="time" start="09:00" step={300} />);
+    const box = getByLabelText("Box") as HTMLInputElement;
+    press(box);
+    expect(panel().querySelector('[data-time="09:05"]')).not.toBeNull();
+    type("9:07");
+    expect(panel().querySelector(".type span")!.textContent).toBe("That time can’t be picked here");
+    type("9:10");
+    expect(box.value).toBe("09:10");
+  });
+  it("a typed minute joins a day's times", () => {
+    const { getByLabelText } = render(<Field type="datetime-local" start="2027-01-14T10:00" />);
+    const box = getByLabelText("Box") as HTMLInputElement;
+    press(box);
+    const typed = panel().querySelector<HTMLInputElement>("[data-type]")!;
+    act(() => { typed.focus(); typed.value = "10:07"; });
+    key("Enter");
+    press(panel().querySelector("[data-set]")!);
+    expect(box.value).toBe("2027-01-14T10:07");
+  });
+  it("picking a suggestion never leaves the box, so half a word isn't saved first", () => {
+    const left = vi.fn();
+    const { getByLabelText } = render(<Field type="text" list="names" onBlur={left} />);
+    const box = getByLabelText("Box") as HTMLInputElement;
+    act(() => box.focus());
+    press(box);
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true });
+    act(() => { rows()[1].dispatchEvent(down); });
+    expect(down.defaultPrevented).toBe(true);
+    key("ArrowDown"); key("ArrowDown");
+    expect(document.activeElement).toBe(box);
+    expect(panel().querySelector(".said")!.textContent).toBe("Kiln House");
+    key("Enter");
+    expect(box.value).toBe("Kiln House");
+    expect(left).not.toHaveBeenCalled();
+  });
   it("suggestions take over the browser's list and give it back", () => {
     const seen = vi.fn();
     const { getByLabelText } = render(<Field type="text" list="names" seen={seen} />);

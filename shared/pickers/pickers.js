@@ -23,7 +23,7 @@ const FRENCH = {
   "Close": "Fermer", "Clear": "Effacer", "Type to find": "Écrivez pour trouver", "Nothing called “{x}”": "Rien ne s’appelle « {x} »", "Try fewer letters.": "Essayez moins de lettres.",
   "Suggestions": "Suggestions", "Choose": "Choisir", "Month before": "Mois précédent", "Month after": "Mois suivant", "Today": "Aujourd’hui", "Yesterday": "Hier", "Tomorrow": "Demain",
   "In a week": "Dans une semaine", "In a month": "Dans un mois", "A week ago": "Il y a une semaine", "A month ago": "Il y a un mois", "Type a date": "Écrire une date", "Or type it: Jan 5": "Ou écrivez : 5 janvier",
-  "Try it like Jan 5": "Essayez comme 5 janvier", "That day can’t be picked here": "Ce jour ne peut pas être choisi ici", "Time": "Heure", "Pick a day": "Choisissez un jour", "Set": "Choisir",
+  "Try it like Jan 5": "Essayez comme 5 janvier", "That day can’t be picked here": "Ce jour ne peut pas être choisi ici", "Time": "Heure", "Type a time": "Écrire une heure", "Or type it: 9:05": "Ou écrivez : 9 h 05", "Try it like 9:05": "Essayez comme 9:05", "That time can’t be picked here": "Cette heure ne peut pas être choisie ici", "Pick a day": "Choisissez un jour", "Set": "Choisir",
   "Shade": "Nuance", "Colour": "Couleur", "Colour code": "Code de couleur", "Your website": "Votre site", "Last used": "Dernières utilisées", "Use {x}": "Choisir {x}",
 };
 
@@ -88,12 +88,24 @@ export function quickDays({ min, max, today }) {
   const all = min && min >= today ? [["Today", 0], ["Tomorrow", 1], ["In a week", 7], ["In a month", 30]] : max && max <= today ? [["Today", 0], ["Yesterday", -1], ["A week ago", -7], ["A month ago", -30]] : [["Yesterday", -1], ["Today", 0], ["Tomorrow", 1], ["In a week", 7]];
   return all.filter(([, n]) => { const k = plusDays(today, n); return (!min || k >= min) && (!max || k <= max); }).slice(0, 4);
 }
-/** The times a box offers: every quarter hour, or its own longer step, and always the one it has now. */
+/** The times a box offers: its own step (five minutes or more), or every quarter hour without one, and always the one it has now. */
 export function timesFor({ step = 0, min = "", max = "", value = "" } = {}) {
-  const every = Math.max(15, Math.round(step / 60) || 15), out = [];
+  const every = step >= 60 ? Math.max(5, Math.round(step / 60)) : 15, out = [];
   for (let m = 0; m < 1440; m += every) { const x = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; if ((!min || x >= min) && (!max || x <= max)) out.push(x); }
   if (/^\d\d:\d\d$/.test(value) && !out.includes(value)) { out.push(value); out.sort(); }
   return out;
+}
+
+/** "9:05", "9am", "2:30 pm", "14h30" as a time, or null. With `half` (a 12-hour clock) a bare 1 to 6 means the afternoon. */
+export function readTime(words, half = false) {
+  const m = /^(\d{1,2})(?:[:h.\s]?(\d{2}))?\s*(?:h|(a|p)\.?m?\.?)?$/.exec(plain(words).trim());
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] || 0);
+  if (min > 59 || h > 23 || (m[3] && (h < 1 || h > 12))) return null;
+  if (m[3]) h = (h % 12) + (m[3] === "p" ? 12 : 0);
+  else if (half && h >= 1 && h <= 6 && m[1][0] !== "0") h += 12;
+  return `${pad(h)}:${pad(min)}`;
 }
 
 /* ── Colours ────────────────────────────────────────────────────────── */
@@ -148,6 +160,7 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-
 .words{flex:1;display:grid;gap:1px;overflow-wrap:anywhere}
 .hint{font-size:13px;font-weight:400;color:var(--rp-text-subtle)}
 .tick{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:var(--rp-tile-mint,var(--rp-success-tint));color:var(--rp-text)}.tick svg{stroke-width:3}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .head{padding:12px 10px 4px;font-size:13px;font-weight:600;color:var(--rp-text-subtle)}.head:first-child{padding-top:6px}
 .line{height:1px;margin:6px 10px;background:var(--rp-border)}
 mark{background:var(--rp-tile-mint,var(--rp-success-tint));color:inherit;border-radius:3px}
@@ -172,7 +185,7 @@ input::placeholder{color:var(--rp-text-subtle);opacity:1}
 .week [data-on],.times [aria-selected=true]{background:var(--rp-primary)!important;color:var(--rp-on-primary);font-weight:600}
 .week [aria-disabled]{opacity:.35;cursor:default;background:none}
 .type{display:block;padding:0 14px 14px}.type input{width:100%;height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--rp-surface-2);font-size:16px}.type input:focus{outline:2px solid var(--rp-focus)}
-.type span{display:block;font-size:13px;color:var(--rp-danger)}.type span:not(:empty){padding-top:6px}
+.side .type{padding:0}.side .times{height:256px}.panel[data-kind=time] .type{padding:6px 14px 14px}.type span{display:block;font-size:13px;color:var(--rp-danger)}.type span:not(:empty){padding-top:6px}
 .when{display:grid;grid-template-columns:minmax(0,1fr) 128px;overflow-y:auto}
 .side{display:flex;flex-direction:column;gap:8px;padding:16px 10px 12px 0}.side b{padding-inline-start:12px;font-size:13px}
 .times{height:308px;overflow-y:auto;overscroll-behavior:contain;border-radius:10px}.panel[data-kind=time] .times{height:auto;max-height:320px;padding:6px}
@@ -193,7 +206,7 @@ input::placeholder{color:var(--rp-text-subtle);opacity:1}
 .top::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rp-border-strong)}
 .sheet .panel{inset:auto 0 0!important;width:100%;max-width:none;min-width:0;max-height:86%!important;border:0;border-radius:26px 26px 0 0;font-size:16px;animation:rise .24s cubic-bezier(.2,.8,.2,1);padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .sheet .rows{padding:8px}.sheet .row{min-height:52px;padding:6px 12px;gap:12px}.sheet .hint{font-size:14px}.sheet .find{margin:4px 12px 0}
-.sheet .when{grid-template-columns:minmax(0,1fr)}.sheet .side{padding:0 14px 12px}.sheet .side .times{height:176px}.sheet .times div{min-height:48px}.sheet .colour{width:100%}
+.sheet .when{grid-template-columns:minmax(0,1fr)}.sheet .side{padding:0 14px 12px}.sheet .side .times{height:144px}.sheet .times div{min-height:48px}.sheet .colour{width:100%}
 @media(prefers-reduced-motion:reduce){.panel,.back{animation:none!important}}
 @media(forced-colors:active){.panel{border:1px solid CanvasText}.row:focus,.row[data-at],.times [aria-selected=true],.week [data-on]{outline:2px solid Highlight;outline-offset:-2px}}
 `;
@@ -261,6 +274,8 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     panel.addEventListener("click", onClick);
     panel.addEventListener("input", onInput);
     panel.addEventListener("pointerdown", onPress);
+    // Leaving a box can save what it holds so far (a product's tags), so a press on a suggestion never takes the focus.
+    if (kind === "hints") panel.addEventListener("mousedown", (e) => e.preventDefault());
     wrap.querySelector(".back")?.addEventListener("click", () => close());
     draw();
     startFocus();
@@ -293,7 +308,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
   function draw() {
     const { panel, kind, sheet, name, control } = now;
     const top = sheet ? `<div class="top"><b id="${now.base}t">${esc(name || t("Choose"))}</b><button type="button" class="ib" data-shut aria-label="${esc(t("Close"))}">${svg(ICONS.x, 20)}</button></div>` : "";
-    panel.innerHTML = top + (kind === "list" ? listHtml() : kind === "hints" ? `<div class="rows" role="listbox" aria-label="${esc(t("Suggestions"))}"></div>` : kind === "time" ? timesHtml() : kind === "colour" ? colourHtml() : calendarHtml());
+    panel.innerHTML = top + (kind === "list" ? listHtml() : kind === "hints" ? `<div class="rows" role="listbox" aria-label="${esc(t("Suggestions"))}"></div><span class="said" role="status"></span>` : kind === "time" ? timesHtml() : kind === "colour" ? colourHtml() : calendarHtml());
     panel.toggleAttribute("data-long", !!now.long);
     if (sheet || (kind !== "list" && kind !== "hints" && kind !== "time")) { panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", name || t("Choose")); if (sheet) panel.setAttribute("aria-modal", "true"); }
     if (kind === "list" || kind === "hints") drawRows();
@@ -316,13 +331,15 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     if (input) { $("[data-clear]").hidden = !now.query; at(now.query ? 0 : -1); }
   }
   const rowEls = () => $$(".row:not([aria-disabled])");
-  /** The row the keys are on while the person types in the list's box. */
+  /** The row the keys are on while the person types, in the list's own box or in the page's. */
   function at(n) {
     const rows = rowEls(), input = $("[data-find]");
     now.at = rows.length ? clamp(n, -1, rows.length - 1) : -1;
     rows.forEach((r, i) => r.toggleAttribute("data-at", i === now.at));
     const row = rows[now.at];
-    if (row) { input.setAttribute("aria-activedescendant", row.id); row.scrollIntoView?.({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
+    row?.scrollIntoView?.({ block: "nearest" });
+    if (!input) { $(".said").textContent = row?.textContent ?? ""; return; } // the page's box can't point in here, so it is said
+    if (row) input.setAttribute("aria-activedescendant", row.id); else input.removeAttribute("aria-activedescendant");
   }
 
   const bounds = () => { const { min, max } = now.control; return { min: min.slice(0, 10), max: max.slice(0, 10) }; };
@@ -345,17 +362,35 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     const calendar = `${quick ? `<div class="quick">${quick}</div>` : ""}<div class="cal"><div class="month"><b aria-live="polite">${esc(first.toLocaleDateString(tongue(), { month: "long", year: "numeric" }))}</b>${turn(-1, "Month before", ICONS.left, min && now.month <= min.slice(0, 7))}${turn(1, "Month after", ICONS.right, max && now.month >= max.slice(0, 7))}</div>
       <div role="grid" aria-label="${esc(now.name)}"><div class="week" role="row">${weeks[0].map((k) => `<span role="columnheader" aria-label="${esc(dayWords(k, { weekday: "long" }))}">${esc(dayWords(k, { weekday: "short" }).slice(0, 2))}</span>`).join("")}</div>${weeks.map((week) => `<div class="week" role="row">${week.map(cell).join("")}</div>`).join("")}</div></div>`;
     const clear = now.control.value && !now.control.required ? `<button type="button" class="b q" data-none>${esc(t("Clear"))}</button>` : "";
-    if (now.kind === "date") return `${calendar}<label class="type"><input type="text" data-type aria-label="${esc(t("Type a date"))}" placeholder="${esc(t("Or type it: Jan 5"))}" autocomplete="off" aria-describedby="${now.base}n"><span id="${now.base}n" role="status"></span></label>${clear ? `<div class="foot"><span></span>${clear}</div>` : ""}`;
+    if (now.kind === "date") return `${calendar}${typeBox("Type a date", "Or type it: Jan 5")}${clear ? `<div class="foot"><span></span>${clear}</div>` : ""}`;
     now.time ??= now.control.value.slice(11, 16) || "10:00";
     return `<div class="when"><div>${calendar}</div><div class="side"><b id="${now.base}h">${esc(t("Time"))}</b>${timesHtml(now.time)}</div></div>
       <div class="foot"><span role="status">${esc(now.chosen ? `${dayWords(now.chosen)}, ${clock(now.time)}` : t("Pick a day"))}</span>${clear}<button type="button" class="b" data-set${now.chosen ? "" : " disabled"}>${esc(t("Set"))}</button></div>`;
+  }
+  const typeBox = (words, hint) => `<label class="type"><input type="text" data-type aria-label="${esc(t(words))}" placeholder="${esc(t(hint))}" autocomplete="off" autocapitalize="off" aria-describedby="${now.base}n"><span id="${now.base}n" role="status"></span></label>`;
+  /** What was typed under the calendar or the times: takes it, or says why not. */
+  function takeTyped(words) {
+    const say = (why) => { $(".type span").textContent = t(why); };
+    if (now.kind === "date") {
+      const { max } = bounds(), k = readDay(words, { back: !!max && max <= today() });
+      if (!k) say("Try it like Jan 5"); else if (!takeDay(k)) say("That day can’t be picked here");
+      return;
+    }
+    const x = readTime(words, /[ap]/i.test(clock("01:00"))), { step, min, max } = now.control, own = now.kind === "time", every = Number(step) || 60;
+    if (!x) { say("Try it like 9:05"); return; }
+    const [h, m] = x.split(":").map(Number), [fh, fm] = (own && min ? min : "00:00").split(":").map(Number);
+    if ((own && ((min && x < min) || (max && x > max))) || ((h * 60 + m - fh * 60 - fm) * 60) % every) { say("That time can’t be picked here"); return; }
+    if (own) { settle(x); return; }
+    // A minute between two on the list joins it, picked.
+    if (!$(`[data-time="${x}"]`)) { now.time = x; redraw(false); }
+    takeTime(x);
   }
   function timesHtml(value = now.control.value.slice(0, 5)) {
     const { step, min, max } = now.control, own = now.kind === "time";
     const times = timesFor({ step: Number(step) || 0, value, ...(own ? { min, max } : {}) });
     now.time = value;
     const clear = own && value && !now.control.required ? `<div class="foot"><span></span><button type="button" class="b q" data-none>${esc(t("Clear"))}</button></div>` : "";
-    return `<div class="times" role="listbox" tabindex="0" aria-label="${esc(own ? now.name || t("Time") : t("Time"))}"${times.includes(value) ? ` aria-activedescendant="${now.base}x${value.replace(":", "")}"` : ""}>${times.map((x) => `<div role="option" id="${now.base}x${x.replace(":", "")}" data-time="${x}" aria-selected="${x === value}">${esc(clock(x))}</div>`).join("")}</div>${clear}`;
+    return `<div class="times" role="listbox" tabindex="0" aria-label="${esc(own ? now.name || t("Time") : t("Time"))}"${times.includes(value) ? ` aria-activedescendant="${now.base}x${value.replace(":", "")}"` : ""}>${times.map((x) => `<div role="option" id="${now.base}x${x.replace(":", "")}" data-time="${x}" aria-selected="${x === value}">${esc(clock(x))}</div>`).join("")}</div>${typeBox("Type a time", "Or type it: 9:05")}${clear}`;
   }
   function redraw(focusDay = true) {
     const top = $(".times")?.scrollTop, had = now.shadow.activeElement?.closest?.("[data-turn]")?.dataset.turn;
@@ -413,7 +448,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
   function startFocus() {
     const { kind, sheet, keys } = now, soft = { preventScroll: true };
     const time = $(".times [aria-selected='true']") || $("[data-time='09:00']"); if (time) time.parentElement.scrollTop = time.offsetTop - time.parentElement.offsetTop - 80;
-    if (kind === "hints") { if (keys) rowEls()[0]?.focus(soft); return; }
+    if (kind === "hints") return; // the typing stays in the page's own box, which may save what it holds when it is left
     const on = $(".row[aria-selected='true']");
     on?.scrollIntoView?.({ block: "nearest" });
     // On a phone the keyboard would cover half the list, so its box waits for a press.
@@ -442,7 +477,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     if (row.hasAttribute("aria-disabled")) return;
     const n = Number(row.dataset.atOption);
     if (now.kind === "list") pick(n);
-    else { const { control } = now, value = now.rows.find((r) => r.at === n).label; close(); control.focus({ preventScroll: true }); write(control, value); tell(control, "change"); }
+    else { const { control } = now, value = now.rows.find((r) => r.at === n).label; close(); if (doc.activeElement !== control) control.focus({ preventScroll: true }); write(control, value); tell(control, "change"); }
   }
   function onInput(e) {
     const el = e.target;
@@ -467,7 +502,12 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     const done = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.key === "Escape") { done(); const box = now.control; close(); if (!on && kind !== "hints") box.focus?.(soft); return; }
     if (!on) { // still typing in the box itself
-      if (kind === "hints") { if (e.key === "ArrowDown" && rowEls().length) { done(); rowEls()[0].focus(soft); } else if (e.key === "Tab" || e.key === "Enter") close(false); }
+      if (kind === "hints") {
+        const row = rowEls()[now.at ?? -1];
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { done(); at((now.at ?? -1) + (e.key === "ArrowDown" ? 1 : -1)); }
+        else if (e.key === "Enter" && row) { done(); takeRow(row); }
+        else if (e.key === "Tab" || e.key === "Enter") close(false);
+      }
       else if (e.key === "Enter") close(false);
       return;
     }
@@ -479,7 +519,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
       if (stops.length) stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
       return;
     }
-    if (on.matches("[data-type]")) { if (e.key === "Enter") { e.preventDefault(); const { min, max } = bounds(), k = readDay(on.value, { back: !!max && max <= today() }); if (!k) $(".type span").textContent = t("Try it like Jan 5"); else if ((min && k < min) || (max && k > max) || !takeDay(k)) $(".type span").textContent = t("That day can’t be picked here"); } return; }
+    if (on.matches("[data-type]")) { if (e.key === "Enter") { e.preventDefault(); takeTyped(on.value); } return; }
     if (on.matches(".times")) {
       const all = $$("[data-time]"), i = all.findIndex((x) => x.dataset.time === now.time), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1, PageDown: i + 4, PageUp: i - 4 }[e.key];
       if (to !== undefined) { e.preventDefault(); takeTime(all[clamp(to, 0, all.length - 1)].dataset.time, true); }
@@ -498,7 +538,7 @@ export function startPickers({ root = document, phone, leave = "", colours, used
       if (by) { e.preventDefault(); setColour({ ...now.hsv, s: clamp(now.hsv.s + by[0]), v: clamp(now.hsv.v + by[1]) }); }
       return;
     }
-    if (kind !== "list" && kind !== "hints") return;
+    if (kind !== "list") return;
     const rows = rowEls();
     if (on.matches("[data-find]")) {
       const to = { ArrowDown: now.at + 1, ArrowUp: now.at - 1, PageDown: now.at + 8, PageUp: Math.max(0, now.at - 8) }[e.key];
@@ -507,10 +547,9 @@ export function startPickers({ root = document, phone, leave = "", colours, used
       return;
     }
     const i = rows.indexOf(on), to = { ArrowDown: i + 1, ArrowUp: i < 0 ? rows.length - 1 : i - 1, Home: 0, End: rows.length - 1, PageDown: i + 8, PageUp: i - 8 }[e.key];
-    if (to !== undefined) { e.preventDefault(); if (kind === "hints" && e.key === "ArrowUp" && i <= 0) now.control.focus(soft); else rows[clamp(to, 0, rows.length - 1)]?.focus(); }
+    if (to !== undefined) { e.preventDefault(); rows[clamp(to, 0, rows.length - 1)]?.focus(); }
     else if ((e.key === "Enter" || e.key === " ") && i >= 0) { e.preventDefault(); takeRow(on); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (kind === "hints") { now.control.focus(soft); return; } // the letter goes on into the box
       if ($("[data-find]")) { $("[data-find]").focus(soft); return; }
       e.preventDefault();
       typed = e.timeStamp - typedAt < 700 ? typed + plain(e.key) : plain(e.key); typedAt = e.timeStamp;
@@ -530,7 +569,8 @@ export function startPickers({ root = document, phone, leave = "", colours, used
     if (!rows.length || (rows.length === 1 && plain(rows[0].label) === q)) { if (now?.control === el) close(false); return; }
     if (now?.control !== el) { open(el); if (!now) return; }
     now.rows = rows; now.query = el.value; drawRows(); place();
-    if (keys) rowEls()[0]?.focus({ preventScroll: true });
+    now.at = -1;
+    if (keys) at(0);
   }
 
   /* Listening to the page */
