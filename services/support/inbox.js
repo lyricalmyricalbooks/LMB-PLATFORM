@@ -48,6 +48,7 @@ const forPress = (t) => ({
 
 export function createSupportInbox({ store, email, sentLog = null, registry, roleIn, settings, admins, now = () => new Date(), newId = () => randomBytes(6).toString("hex") }) {
   const at = () => now().toISOString();
+  const staff = (claims) => adminOf(claims, admins, now().getTime());
 
   // Resolve only the latest receipt, reply and (for staff) inbox notification.
   // A provider accepting a message is not proof of inbox delivery.
@@ -170,7 +171,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
     },
 
     async teamMail(claims, { id } = {}) {
-      adminOf(claims, admins);
+      staff(claims);
       return mailStatus(await adminTicket(id), true);
     },
 
@@ -198,7 +199,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
 
     /** Every request with this status (default open), oldest waiting first, with SLA aging attached. */
     async list(claims, { status = "open" } = {}) {
-      adminOf(claims, admins);
+      staff(claims);
       if (!STATUSES.includes(status)) throw new SignupError(400, "Pick open, answered or closed.");
       const tickets = await store.list({ status, limit: 200 });
       const nowMs = now().getTime();
@@ -211,14 +212,14 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
 
     /** How long shops wait for a first answer lately (speed.js). */
     async speed(claims) {
-      adminOf(claims, admins);
+      staff(claims);
       const lists = await Promise.all(STATUSES.map((status) => store.list({ status, limit: 200 })));
       return { speed: answerSpeed(lists.flat(), now().getTime()) };
     },
 
     /** Adds an internal admin-only note on a ticket (never visible to the press or emailed). */
     async addInternalNote(claims, { id, body } = {}) {
-      const by = adminOf(claims, admins);
+      const by = staff(claims);
       const ticket = await adminTicket(id);
       const text = clean(body);
       if (text.length < 2) throw new SignupError(400, "Write a short internal note first.");
@@ -231,7 +232,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
 
     /** Assigns or unassigns a ticket to an admin email (never visible to the press). */
     async assign(claims, { id, assignee = null } = {}) {
-      adminOf(claims, admins);
+      staff(claims);
       const ticket = await adminTicket(id);
       const cleanAssignee = typeof assignee === "string" && assignee.trim() ? assignee.trim().toLowerCase() : null;
       Object.assign(ticket, { assignee: cleanAssignee });
@@ -241,7 +242,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
 
     /** An answer, emailed to the person who asked. */
     async answer(claims, { id, body, requestId } = {}) {
-      const by = adminOf(claims, admins);
+      const by = staff(claims);
       const ticket = await adminTicket(id);
       const { body: text } = words({ body }, { needSubject: false });
       const position = await append(ticket, "support", by, text, requestId);
@@ -255,7 +256,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
      * requestId }` -> { ticket, to }. The same Send twice is one note.
      */
     async write(claims, input = {}) {
-      const by = adminOf(claims, admins);
+      const by = staff(claims);
       const { subject, body } = words(input);
       const row = typeof input.shopId === "string" && input.shopId ? await registry.getShop(input.shopId) : null;
       if (!row) throw new SignupError(404, "There's no shop with that id.");
@@ -280,7 +281,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
     },
 
     async retryReply(claims, { id, revision, position } = {}) {
-      const by = adminOf(claims, admins);
+      const by = staff(claims);
       const ticket = await adminTicket(id);
       const { notices } = await mailStatus(ticket, true);
       const reply = notices.find(n => n.type === "reply");
@@ -295,7 +296,7 @@ export function createSupportInbox({ store, email, sentLog = null, registry, rol
     },
 
     async close(claims, { id } = {}) {
-      const by = adminOf(claims, admins);
+      const by = staff(claims);
       const ticket = await adminTicket(id);
       if (ticket.status === "closed") return { ticket };
       Object.assign(ticket, { status: "closed", closedBy: by, updatedAt: at() });
