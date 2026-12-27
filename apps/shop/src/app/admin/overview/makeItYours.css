@@ -25,7 +25,7 @@
 .rp-yours-logo :is([aria-pressed="true"], [data-on]) > span, .rp-yours-colours [aria-pressed="true"] > span { box-shadow: 0 0 0 3px var(--rp-text); }
 .rp-yours-logo label:focus-within > span { outline: 2.5px solid var(--rp-focus); outline-offset: 5px; }
 .rp-yours-view { display: flex; justify-content: center; min-width: 0; min-height: 0; padding: 20px 24px 0; }
-.rp-yours-frame { width: 100%; height: 100%; border-radius: 16px 16px 0 0; }
+.rp-wf.rp-yours-frame { width: 100%; height: 100%; border-radius: 16px 16px 0 0; }
 @media (max-width: 1000px) and (min-width: 769px) { .rp-yours-body { grid-template-columns: 320px minmax(0, 1fr); } }
 @media (max-width: 768px) {
   .rp-yours-top { grid-template-columns: 1fr auto; padding: 0 14px; }

@@ -75,8 +75,7 @@
 }
 
 .rp-wf-icon:focus-visible,
-.rp-wf-devices button:focus-visible,
-.rp-wf-dialog-head button:focus-visible {
+.rp-wf-devices button:focus-visible {
   outline: 2.5px solid var(--rp-focus);
   outline-offset: 1px;
 }
@@ -262,7 +261,7 @@
 }
 
 /* Container-aware bar slimming */
-@container (max-width: 480px) {
+@container (max-width: 540px) {
   .rp-wf-devices span {
     display: none;
   }
@@ -312,8 +311,7 @@ dialog.rp-wf-dialog {
 }
 
 dialog.rp-wf-dialog[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
 }
 
 dialog.rp-wf-dialog:modal {
@@ -326,28 +324,9 @@ dialog.rp-wf-dialog::backdrop {
   background: var(--rp-overlay);
 }
 
-.rp-wf-dialog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px 12px 18px;
-  border-bottom: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-}
-
-.rp-wf-dialog-head strong {
-  overflow: hidden;
-  font: 600 15px/1.2 var(--rp-font-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rp-wf-dialog-body {
-  min-width: 0;
-  min-height: 0;
-  padding: 12px;
-  background: var(--rp-canvas);
+.rp-wf.rp-wf-dialog-frame {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 767px) {
@@ -355,10 +334,6 @@ dialog.rp-wf-dialog::backdrop {
     width: calc(100vw - 12px);
     height: calc(100dvh - 12px);
     border-radius: 16px;
-  }
-
-  .rp-wf-dialog-body {
-    padding: 6px;
   }
 }
 

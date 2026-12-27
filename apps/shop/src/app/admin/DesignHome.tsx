@@ -176,7 +176,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
       {/* A website's own page takes the whole of this one while it is open. */}
       {!looking && <>
         <PageActions><PrimaryButton onPointerEnter={soon} onPointerDown={soon} onFocus={soon} onClick={() => onOpenStudio()}>Open designer</PrimaryButton></PageActions>
-        <section className="rp-site-live" aria-label="Your website" data-testid="your-website">
+        <section className="rp-card rp-site-live" aria-label="Your website" data-testid="your-website">
           <div className="rp-site-stage">
             <ShopPicture
               className="rp-site-frame"

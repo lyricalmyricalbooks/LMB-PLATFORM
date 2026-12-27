@@ -36,6 +36,7 @@ export type WebsiteFrameProps = {
   showDeviceSwitch?: boolean;
   allowExpand?: boolean;
   onExpand?: () => void;
+  onClose?: () => void;
   compact?: boolean;
   containScroll?: boolean;
   poster?: string;
@@ -59,6 +60,7 @@ export function WebsiteFrame({
   showDeviceSwitch = true,
   allowExpand = true,
   onExpand,
+  onClose,
   compact = false,
   containScroll = false,
   poster,
@@ -318,6 +320,17 @@ export function WebsiteFrame({
               <Maximize2 size={14} aria-hidden="true" />
             </button>
           )}
+          {onClose && (
+            <button
+              type="button"
+              className="rp-wf-icon"
+              aria-label="Close preview"
+              title="Close preview"
+              onClick={onClose}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -350,35 +363,23 @@ export function WebsiteFrame({
           onClose={() => setExpanded(false)}
           {...({ closedby: "any" } as any)}
         >
-          <div className="rp-wf-dialog-head">
-            <strong>{address || title}</strong>
-            <button
-              type="button"
-              className="rp-wf-icon"
-              aria-label="Close preview"
-              title="Close preview"
-              onClick={() => dialogRef.current?.close()}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="rp-wf-dialog-body">
-            <WebsiteFrame
-              title={title}
-              state={state}
-              address={address}
-              path={nav.path}
-              status={status}
-              locked={locked}
-              device={activeDevice}
-              onDeviceChange={setDevice}
-              showDeviceSwitch={true}
-              allowExpand={false}
-              containScroll={true}
-              poster={poster}
-              placeholder={placeholder}
-            />
-          </div>
+          <WebsiteFrame
+            title={title}
+            state={state}
+            address={address}
+            path={nav.path}
+            status={status}
+            locked={locked}
+            device={activeDevice}
+            onDeviceChange={setDevice}
+            showDeviceSwitch={true}
+            allowExpand={false}
+            onClose={() => dialogRef.current?.close()}
+            containScroll={true}
+            poster={poster}
+            placeholder={placeholder}
+            className="rp-wf-dialog-frame"
+          />
         </dialog>,
         document.body,
       )}

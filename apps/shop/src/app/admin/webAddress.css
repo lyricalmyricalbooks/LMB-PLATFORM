@@ -113,7 +113,7 @@
 .rp-wa-side[data-tone="mint"] { background: var(--rp-tile-mint); }
 .rp-wa-side[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 .rp-wa-side[data-tone="lilac"] { background: var(--rp-tile-lilac); }
-.rp-wa-frame { flex: 0 1 540px; min-height: 360px; max-height: 100%; }
+.rp-wf.rp-wa-frame { flex: 0 1 540px; height: auto; min-height: 360px; max-height: 100%; }
 .rp-wa-blank { display: grid; place-items: center; width: 100%; height: 100%; padding: 24px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; text-align: center; color: var(--rp-text); }
 .rp-wa-old { position: absolute; inset: 0; z-index: 1; padding: 60px 34px; background: color-mix(in srgb, var(--rp-text) 16%, var(--rp-surface)); clip-path: polygon(0 0, 56% 0, 40% 100%, 0 100%); font-size: 24px; font-weight: 600; pointer-events: none; }
 .rp-wa-old small { display: block; font-size: 16px; font-weight: 500; }

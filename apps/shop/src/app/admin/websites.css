@@ -3,9 +3,9 @@
    dark room a website is shown in (--rp-show*) stays dark in day and night. */
 
 /* ---- your website, live ---- */
-.rp-site-live { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 32px; align-items: center; padding-right: 28px; overflow: hidden; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp-site-live { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 32px; align-items: center; padding-right: 28px; overflow: hidden; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); box-shadow: none; }
 .rp-site-stage { position: relative; height: 390px; padding: 20px 20px 0; overflow: hidden; background: var(--rp-tile-mint); }
-.rp-site-frame { width: 100%; height: 100%; border-radius: 16px 16px 0 0; }
+.rp-wf.rp-site-frame { width: 100%; height: 100%; border-radius: 16px 16px 0 0; }
 .rp-site-words { display: grid; gap: 12px; justify-items: start; padding: 24px 0; }
 .rp-site-words h2 { margin: 0; font-size: clamp(26px, 2.6vw, 34px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 650; color: var(--rp-text); text-wrap: balance; }
 .rp-site-words p, .rp-site-draft-words p { margin: 0; color: var(--rp-text-muted); font-size: var(--rp-text-base); }
@@ -16,7 +16,7 @@
 
 /* ---- the draft under it ---- */
 .rp-site-draft { display: grid; grid-template-columns: 240px minmax(0, 1fr) auto; gap: 22px; align-items: center; padding: 14px 22px 14px 14px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
-.rp-site-draft-pic { width: 100%; aspect-ratio: 16 / 11; }
+.rp-wf.rp-site-draft-pic { width: 100%; height: auto; aspect-ratio: 16 / 11; }
 .rp-site-draft-words { display: grid; gap: 5px; justify-items: start; }
 .rp-site-draft-words h3 { margin: 2px 0 0; font-size: 20px; letter-spacing: -0.02em; font-weight: 600; color: var(--rp-text); }
 
@@ -101,7 +101,7 @@ button.rp-site-pic:focus-visible { outline: 3px solid var(--rp-focus); outline-o
   .rp-site-words { padding: 20px; }
   .rp-site-live .rp-site-acts, .rp-site-live .rp-site-acts .rp-btn { width: 100%; }
   .rp-site-draft { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
-  .rp-site-draft-pic { aspect-ratio: auto; height: 220px; }
+  .rp-wf.rp-site-draft-pic { aspect-ratio: auto; height: 220px; }
   .rp-site-draft > .rp-site-acts { grid-column: auto; }
   .rp-site-draft > .rp-site-acts .rp-btn { flex: 1; }
   .rp-site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }

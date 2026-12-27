@@ -148,7 +148,7 @@ function WebsiteDone({ name, shop, look, design, onChange, onEdit }: { name: str
       </span>
       <span className="rp-setup-shot" data-blank={(!running && !pictured) || undefined}>
         {running ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={pictured ? <img src={thumbUrl(look!.theme, look!.style ?? null)} alt="" decoding="async" /> : null}>
             <LiveShop
               shop={own}
               starter={look!.theme}

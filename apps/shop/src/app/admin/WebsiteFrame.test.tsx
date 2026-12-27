@@ -120,6 +120,25 @@ describe("WebsiteFrame", () => {
     const dialog = document.body.querySelector("dialog.rp-wf-dialog");
     expect(dialog).not.toBeNull();
     expect(dialog!.getAttribute("aria-label")).toBe("Own Shop preview");
+    expect(dialog!.querySelector(".rp-wf-dialog-head")).toBeNull();
+    expect(dialog!.querySelectorAll(".rp-wf-bar")).toHaveLength(1);
+    expect(dialog!.querySelector('.rp-wf-bar button[aria-label="Close preview"]')).not.toBeNull();
+
+    const onClose = vi.fn();
+    await act(async () => {
+      root!.render(
+        <WebsiteFrame
+          title="Closable Shop"
+          state={{ type: "STUDIO_PREVIEW_STATE" }}
+          address="close.example"
+          onClose={onClose}
+        />,
+      );
+    });
+    await act(async () => {
+      box.querySelector<HTMLButtonElement>('.rp-wf-bar button[aria-label="Close preview"]')!.click();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("never renders inert or tabIndex=-1 on the preview iframe", async () => {
