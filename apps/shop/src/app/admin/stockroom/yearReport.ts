@@ -10,7 +10,7 @@ import { SHOP_CURRENCY } from "../moneySign";
 
 /** Delivery customers paid for, as a line of its own among the titles. */
 export const SHIPPING_ROW = "Shipping customers paid";
-export type BookYear = { title: string; units: number; revenue: number; unitCost: number; cogs: number; shares: number; net: number };
+export type BookYear = { id?: string; title: string; units: number; revenue: number; unitCost: number; cogs: number; shares: number; net: number };
 /** `services`: the part of `revenue` that came from bookings; `shipping`: the part customers paid for delivery. `fees`: the part of `opex` that is card fees. */
 export type YearFigures = { revenue: number; services: number; shipping: number; fees: number; cogs: number; opex: number; shares: number; profit: number; bookStats: BookYear[]; missingReceiptsCount: number; fxWaitingCount: number };
 

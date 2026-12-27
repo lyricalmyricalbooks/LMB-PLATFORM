@@ -126,9 +126,13 @@ export function monthFlow(rows: Row[], year: string): MonthFlow[] {
     const d = String(r.date || "");
     const m = d.slice(0, 4) === year ? months[Number(d.slice(5, 7)) - 1] : undefined;
     if (!m || r.voided || r.affectsCashFlow === false) continue;
-    m[r.isIncome ? "in" : "out"] += Number(r.baseAmount) || 0;
+    // A held sale has zero cash until settlement. The payout row carries
+    // the net adjustment, which can turn an outgoing royalty into a receipt.
+    const cash = (r.isIncome ? 1 : -1) * toCents(r.baseAmount) + toCents(r.settlementAdjustment ?? 0);
+    if (cash > 0) m.in += cash;
+    else m.out -= cash;
   }
-  return months.map((m) => ({ ...m, in: Math.round(m.in * 100) / 100, out: Math.round(m.out * 100) / 100 }));
+  return months.map((m) => ({ ...m, in: fromCents(m.in), out: fromCents(m.out) }));
 }
 
 /** The ledger as a spreadsheet file the browser saves: the stockroom's own columns, named from the press's profile. */
