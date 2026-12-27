@@ -74,6 +74,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
   const view = page.viewportSize();
   let mark = 0, kept = null;
   await page.emulateMedia({ reducedMotion: "reduce" });
+  page.on("dialog", dialog => dialog.accept().catch(() => {})); // "Leave without saving?" between pages.
   for (const at of pages) {
     const where = at || "home";
     if (kept) await page.evaluate(d => sessionStorage.setItem("fixtureDesign", d), JSON.stringify(kept));
@@ -157,6 +158,9 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
         const part = f.locator(`[data-fm-section="${pick}"]`).first();
         await part.scrollIntoViewIfNeeded();
         await part.click({ position: { x: 5, y: 6 } });
+        // Words that start right at the part's edge take the click: Escape leaves the words, and the part stays picked.
+        await page.waitForTimeout(150);
+        if (await f.locator("[contenteditable]:focus").count()) await page.keyboard.press("Escape");
         const bar = f.locator("[role=toolbar]");
         try { await act(bar, part); } catch (error) { fault(`${where} › ${name}: can't ${what} (${why(error)}; the bar has ${await bar.evaluateAll(all => all.map(b => b.innerText || [...b.querySelectorAll("button")].map(x => x.getAttribute("aria-label")).join("/")).join(" + ")).catch(() => "?")})`); return; }
         if (!await until(page, order, changed)) { fault(`${where} › ${name}: ${what} changed nothing`); return; }
@@ -170,9 +174,9 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
 
     // It saves by itself, and is all there after coming back.
     const last = typed.filter(t => t.at === at).pop();
-    if (!await until(page, async () => (await saves(page)).pop(), d => d && (!last || JSON.stringify(d).includes(last.word)), 60)) fault(`${where}: the last change isn't saved yet (${await page.locator("[data-studio-status]").first().evaluate(el => `${el.dataset.studioStatus}, ${el.textContent}`).catch(() => "no status")}; ${await page.evaluate(() => `${document.activeElement?.tagName} ${window.__studioFixture.calls.slice(-4).map(c => c.method).join(",")}`)})`);
+    if (!await until(page, async () => (await saves(page)).pop(), d => !last || (d && JSON.stringify(d).includes(last.word)), 60)) fault(`${where}: the last change isn't saved yet (${await page.locator("[data-studio-status]").first().evaluate(el => `${el.dataset.studioStatus}, ${el.textContent}`).catch(() => "no status")}; ${await page.evaluate(() => `${document.activeElement?.tagName} ${window.__studioFixture.calls.slice(-4).map(c => c.method).join(",")}`)})`);
     kept = (await saves(page)).pop() || kept;
-    if (!kept) { fault(`${where}: nothing was saved`); continue; }
+    if (!kept) continue; // A page with no words of its own to type: nothing changed, so nothing to save.
     const text = JSON.stringify(kept);
     for (const t of typed.filter(t => t.at === at)) if (!text.includes(t.word)) fault(`${t.name}: the typed words weren't saved`);
     await page.evaluate(d => sessionStorage.setItem("fixtureDesign", d), text);
@@ -180,6 +184,19 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
     await ready(page);
     const back = await frameOf(page).evaluate(() => document.body.textContent.toLowerCase());
     for (const t of typed.filter(t => t.at === at && text.includes(t.word))) if (!back.includes(t.word.toLowerCase())) fault(`${t.name}: the typed words were gone after coming back`);
+
+    // The page's own text is written under Pages: a click on it leads there, and what is typed shows on the page.
+    const words = f.locator("[data-page-body]:visible").first();
+    if (!quick && await words.count()) {
+      const word = `Zq${++mark}x`;
+      try {
+        await words.click({ timeout: 4000 });
+        await page.locator(".studio-inspector [data-write-page]").click({ timeout: 5000 });
+        await page.locator(".studio-page-body .ql-editor").click({ timeout: 8000 });
+        await page.keyboard.type(`${word} `);
+        await f.getByText(word).first().waitFor({ timeout: 8000 });
+      } catch (error) { fault(`${where}: the page's text can't be written from the page (${why(error)})`); }
+    }
   }
 
   // Publish sends exactly what the page showed.

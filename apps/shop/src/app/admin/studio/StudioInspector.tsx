@@ -5,7 +5,7 @@ import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { SettingsLink } from "./SettingsLink";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
@@ -50,7 +50,7 @@ export const partTopics = (type: string, schemes: any[]) => topicsFor("section",
   .map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
 const isSet = (v: unknown) => v !== undefined && v !== "" && v !== null && v !== false;
 
-export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff }: {
+export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff }: {
   /** Set when this already-placed section belongs to a shop feature that is currently off. */
   featureOff?: { label: string; state: "off" | "turnOn"; settingsPage?: string };
   /** The website being edited and its look, for the pictures of layouts and colours. */
@@ -93,6 +93,8 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
   /** Reusable lists (FAQ, team, quotes, stockists): the Reusable list card. */
+  /** The page's own words, under Pages (the part that holds them). */
+  onWritePage?: () => void;
   /** A list of settings to open, asked for elsewhere (the right click menu). */
   openAt?: string; onOpenedAt?: () => void;
   listProps?: Omit<ComponentProps<typeof StudioListCard>, "section" | "askText" | "blockSelected">;
@@ -371,6 +373,8 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
       {!moreOpen && !pieceField && <StudioProductRow />}
       {moreOpen ? null : pieceField ? piecePanel() : <>
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
+      {!block && onWritePage && section.type === "PageContentSection" && section.settings.showBody !== false && !section.settings.bodyOverride &&
+        <section className="studio-choice"><button type="button" className="studio-more-toggle" data-write-page onClick={onWritePage}><span>Write this page</span><ChevronRight size={16} aria-hidden="true" /></button></section>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
         <strong>Arrange on the page · {device}</strong>
         <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>

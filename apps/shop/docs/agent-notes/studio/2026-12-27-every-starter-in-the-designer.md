@@ -26,6 +26,10 @@ others out, for the part and for each card in it. What was typed in a setting th
 - A two-photo opening with one photo (Gallery's) showed half its width while editing, beside an empty dashed place. The place
   is now a small button on the photo (`.fm-photo-slot-more`), and the photo keeps the size shoppers see.
 
+- A page's title can be typed over on the page (it is kept as the part's own title), and the part that holds a page's text has
+  "Write this page", which opens it under Pages. Before, a click on either led to a panel with two empty boxes.
+- A part clicked within a quarter of a second after Undo lost its buttons to the part picked before (`pickedNow`, StudioEditor.tsx).
+
 ## The walk (`scripts/starterWalk.mjs`, run by `studio-e2e.mjs`)
 
 For each starter, on every page it sets out: the edited page is compared with the page as a shopper (every part, photo and line, to
