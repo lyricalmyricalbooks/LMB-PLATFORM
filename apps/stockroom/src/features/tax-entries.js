@@ -509,6 +509,7 @@ async function saveExpenseEdit() {
 
     // Recalculate converted CAD total at the expense's own date's rate. No rate
     // found (offline) means no CAD value yet, flagged — never a silent 1:1.
+    const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
     const fxRate = await resolveExpenseRate(currency, date);
     const baseAmount = fxRate ? roundCents(amount * fxRate) : null;
 
@@ -525,6 +526,7 @@ async function saveExpenseEdit() {
         if (exp.amountUnknown) exp.amountUnknown = false;
         exp.origAmount = amount;
         exp.fxRate = fxRate || null;
+        exp.baseCurrency = baseCurrency;
         exp.baseAmount = baseAmount;
         exp.fxMissing = !fxRate;
         exp.date = date;
@@ -546,9 +548,11 @@ async function saveExpenseEdit() {
           exp.amount = amount;
           exp.origAmount = amount;
           // Offline with no cached rate: keep the saved CAD value if nothing it depends on changed, instead of blanking it.
-          const sameBasis = !fxRate && exp.baseAmount != null && exp.amount === prevAmount && exp.currency === prevCurrency;
+          const sameBasis = !fxRate && exp.baseAmount != null && exp.amount === prevAmount && exp.currency === prevCurrency &&
+            exp.date === date && (!exp.baseCurrency || exp.baseCurrency === baseCurrency);
           if (!sameBasis) {
             exp.fxRate = fxRate || null;
+            exp.baseCurrency = baseCurrency;
             exp.baseAmount = baseAmount;
             exp.fxMissing = !fxRate;
           }
@@ -867,7 +871,7 @@ async function submitTaxExpense() {
 
   if (!TAX_CENTER.businessExpenses) TAX_CENTER.businessExpenses = [];
   const trip = ($('tc-exp-trip')?.value || '').trim();
-  const entry = { id: Date.now(), desc, cat, currency, amount, fxRate: fxRate || null, baseAmount, date, ref: '', receipt: receiptUrl, trip };
+  const entry = { id: Date.now(), desc, cat, currency, amount, fxRate: fxRate || null, baseCurrency: TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY, baseAmount, date, ref: '', receipt: receiptUrl, trip };
   if (!fxRate) entry.fxMissing = true;
   // Stamped only on the cloud path, and it is what tells the Tax Centre how
   // long this receipt has been waiting to come home.

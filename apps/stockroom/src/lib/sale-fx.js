@@ -172,13 +172,13 @@ export function saveFxHistory(storage, cache) {
 // Book and business expenses must use the same conversion in the ledger,
 // cash flow and trips. A known rate gap must never become a 1:1 expense.
 export function expenseValue(e, cache = {}, base = 'CAD') {
-  const stored = e.baseAmount ?? (base === 'CAD' ? e.amountCAD : null);
+  // A receipt's fxRate may already have converted origAmount into the
+  // book currency. Only a reporting amount or a rate for this pair applies.
+  const sameBase = !e.baseCurrency || code(e.baseCurrency) === base;
+  const stored = (sameBase ? e.baseAmount : null) ?? (base === 'CAD' ? e.amountCAD : null);
   if (stored != null && stored !== '') {
     const amount = Number(stored);
     if (Number.isFinite(amount)) return { amount, missing: false };
-  }
-  if (!e.fxMissing && Number(e.fxRate) > 0 && Number.isFinite(Number(e.fxRate))) {
-    return { amount: roundCents((Number(e.amount) || 0) * Number(e.fxRate)), missing: false };
   }
   const fx = datedCadRate(e.currency || 'CAD', e.date, cache, base);
   const missing = fx.missing || (!!e.fxMissing && fx.estimated);
