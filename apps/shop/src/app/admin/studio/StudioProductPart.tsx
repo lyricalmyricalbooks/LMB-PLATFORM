@@ -28,10 +28,12 @@ import {
   addPiece, applyPieceAction, detailsApart, findPiece, isSometimes, layoutSettings, pieceList, pieceName, pieceRows, pieceWords,
   PHOTO_LAYOUTS, photoLayout, PHOTOS_PIECE, reorderPieces, sometimesHint, writePieces, type PhotoLayout,
 } from "./productPieces";
+import { isProductPieceAvailable, type StudioFeatures } from "./studioFeatures";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type PartProps = {
   section: Section; blockId: string | null; design: any; settings?: any;
+  features?: StudioFeatures;
   /** The previewed product template ("productPage" or an alternate): pieces are written there. */
   surface: string;
   device: RegionDevice; scope: "all" | "page"; pageLabel: string; onScope: (scope: "all" | "page") => void;
@@ -142,7 +144,7 @@ export function StudioProductPart(p: PartProps) {
   const lead = <>
     {piece && !isBuiltIn(piece.type) && <p className="studio-hint studio-piece-intro">{p.surface === "productPage" ? "Shows on every product." : "Shows on every product that uses this page."}</p>}
     {hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={showAgain}>Show it</button></div>}
-    {id === "main" && <MainLead look={look} list={list} apart={apart} books={books} onLayout={pickLayout} onPick={p.onPick} onAdd={() => setAdding(true)} write={write}
+    {id === "main" && <MainLead look={look} list={list} apart={apart} books={books} features={p.features} onLayout={pickLayout} onPick={p.onPick} onAdd={() => setAdding(true)} write={write}
       onReset={own ? () => { write(undefined, "Back to the standard order"); p.onNotice(p.surface === "productPage" ? "The pieces are back in the standard order." : "This page follows the main product page's pieces again.", true); } : undefined}
       resetLabel={p.surface === "productPage" ? "Back to the standard order" : "Use the main product page's pieces"} />}
     {piece && !isBuiltIn(piece.type) && <PieceFields piece={piece} name={name} edit={(patch, key) => write(updateBlock(list, piece.id, patch), `Edit ${name}`, `pdp-${piece.id}-${key}`)} />}
@@ -166,15 +168,15 @@ export function StudioProductPart(p: PartProps) {
     lead={lead} moreGroups={moreGroups} />;
 }
 
-function MainLead({ look, list, apart, books, onLayout, onPick, onAdd, write, onReset, resetLabel }: {
-  look: any; list: ProductBlock[]; apart: boolean; books: boolean; onLayout: (l: PhotoLayout) => void; onPick: (id: string) => void; onAdd: () => void;
+function MainLead({ look, list, apart, books, features, onLayout, onPick, onAdd, write, onReset, resetLabel }: {
+  look: any; list: ProductBlock[]; apart: boolean; books: boolean; features?: StudioFeatures; onLayout: (l: PhotoLayout) => void; onPick: (id: string) => void; onAdd: () => void;
   write: (next: ProductBlock[] | undefined, label: string) => void; onReset?: () => void; resetLabel: string;
 }) {
   const w = useShopWords();
   const layout = photoLayout(look);
   const rows = pieceRows(list, apart);
   const details = apart ? list.find(b => b.type === "details") : undefined;
-  const sometimes = list.filter(b => isSometimes(b.type));
+  const sometimes = list.filter(b => isSometimes(b.type) && (!features || isProductPieceAvailable(features, b.type)));
   const label = (b: ProductBlock) => w(pieceName(b.type, books));
   const eye = (b: ProductBlock) => <IconButton label={`${b.hidden ? "Show" : "Hide"} ${label(b)}`} onClick={() => write(applyPieceAction(list, b.id, "hide", apart), `${b.hidden ? "Show" : "Hide"} ${label(b)}`)}>
     {b.hidden ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>;

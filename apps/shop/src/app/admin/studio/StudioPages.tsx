@@ -44,7 +44,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest, onNewPage, blogOff = false, membershipsOn: membershipsProp }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -58,6 +58,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   openSlug?: { slug: string; nonce: number } | null;
   /** The platform's control room has the blog off: posts are kept, and not shown here or on the website. */
   blogOff?: boolean;
+  /** Live memberships switch from StudioFeatures; falls back to watching ways directly when omitted. */
+  membershipsOn?: boolean;
   /** All pages › Add a page: opens the list of pages to start from. */
   newPageRequest?: number;
   /** Opens the finished pages (StudioAddPage.tsx). */
@@ -79,7 +81,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const [topic, setTopic] = useState<string | null>(null);
   const [editing, setEditing] = useState<Partial<Page> | null>(null);
   // Members only (Memberships beta): offered while Memberships is on, or on a page that already is.
-  const membershipsOn = useWaysOn(active).includes("memberships");
+  const waysMembershipsOn = useWaysOn(active && membershipsProp === undefined).includes("memberships");
+  const membershipsOn = membershipsProp ?? waysMembershipsOn;
   const [original, setOriginal] = useState("");
   const [isNew, setIsNew] = useState(false);
   const [slugEdited, setSlugEdited] = useState(false);

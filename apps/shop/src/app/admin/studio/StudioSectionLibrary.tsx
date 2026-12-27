@@ -15,6 +15,7 @@ import type { Snap } from "./pageCamera";
 import { googleFontHref } from "../../features/site/fonts";
 import { StudioAiDraft } from "./StudioAiDraft";
 import type { Section } from "./studioModel";
+import { isSectionDesignAvailable, type StudioFeatures } from "./studioFeatures";
 
 type View = SectionKind | "all" | "saved" | "ai";
 /** Draws parts as the shop would (null: that part has no place of its own on a page, such as a pop-up). */
@@ -24,6 +25,8 @@ export type LibraryProps = {
   registry: LibraryMeta[];
   /** Blocks from apps added in Settings › Apps (plan phase 4.5): one card each under Use an app. */
   appBlocks?: { appId: string; appName: string; name: string }[];
+  /** Live feature availability so only sections for enabled shop features are offered. */
+  features?: StudioFeatures;
   /** The page or section group being added to ("heroPage", "headerSections"…) and where the part will sit, in words. */
   surface: string;
   place: string;
@@ -98,11 +101,23 @@ export function StudioSectionLibrary(p: LibraryProps) {
     document.head.appendChild(link);
   }, [p.look?.font]);
   const [q, setQ] = useState("");
-  const [view, setView] = useState<View>(p.startOnAi && p.onAddDraft ? "ai" : p.services ? "bookings" : "products");
-  const [drafted, setDrafted] = useState<{ sections: Section[]; n: number } | null>(null), draftCount = useRef(0);
-  const designs = useMemo(() => inWantedOrder(withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? [])), [p.registry, p.appBlocks]);
+  const designs = useMemo(() => {
+    const all = inWantedOrder(withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? []));
+    return p.features ? all.filter(d => isSectionDesignAvailable(p.features!, d)) : all;
+  }, [p.registry, p.appBlocks, p.features]);
   const metaOf = useMemo(() => new Map(p.registry.map(m => [m.type, m])), [p.registry]);
   const kinds = kindsFor(p.services).filter(k => designs.some(d => d.kind === k.id));
+  const [view, setView] = useState<View>(() => {
+    if (p.startOnAi && p.onAddDraft) return "ai";
+    if (p.services && kinds.some(k => k.id === "bookings")) return "bookings";
+    return kinds[0]?.id || "products";
+  });
+  useEffect(() => {
+    if (view !== "all" && view !== "saved" && view !== "ai" && !kinds.some(k => k.id === view)) {
+      setView(kinds[0]?.id || "all");
+    }
+  }, [kinds, view]);
+  const [drafted, setDrafted] = useState<{ sections: Section[]; n: number } | null>(null), draftCount = useRef(0);
   const presets: any[] = p.design.sectionPresets || [];
   const shared: SharedBlock[] = p.design.sharedBlocks || [];
   const everywhere = view === "all" || Boolean(q.trim());
