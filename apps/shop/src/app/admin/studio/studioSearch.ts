@@ -40,7 +40,9 @@ export type SearchTarget =
   | { type: "book"; slug: string }
   | { type: "context"; id: ContextCommandId }
   /** A place from the list Find opens with (studioPlaces). */
-  | { type: "place"; go: string; page?: string };
+  | { type: "place"; go: string; page?: string }
+  /** Quiet discovery shortcut to turn on an owner-toggleable feature in Settings. */
+  | { type: "settings"; page: string; featureId: string };
 
 /** Commands about what is selected right now (offered first in Find anything). */
 export type ContextCommandId =
