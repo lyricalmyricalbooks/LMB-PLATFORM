@@ -23,6 +23,7 @@ import { StudioProductRow } from "./StudioProductRow";
 import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
+import { StudioSearchInput } from "./StudioSearchInput";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { inWords, ownLook } from "./siteStyle";
 import { ColourChoice, GridChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
@@ -407,7 +408,7 @@ export function StudioInspector({ openAt, onOpenedAt, piece, onPiece, onPhones, 
       </>}
       {moreOpen && device !== "desktop" && <p className="studio-hint">Sizes and places set here are for {device === "mobile" ? "phones" : "tablets"}. Words, photos and the layout are the same on every screen.</p>}
       {moreOpen && <MoreChoices label={title} groups={groups} group={open ? open.id : null} onGroup={id => setTab((id || "content") as InspectorTab)}
-        top={!block && <input className="studio-search" aria-label="Search this section's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+        top={!block && <StudioSearchInput ariaLabel="Search this section's settings" placeholder="Find a setting…" value={search} onChange={setSearch} />}
         results={!block && q ? <div className="studio-topic">
           {found.map(field)}
           {foundStyle.length > 0 && styleSet(foundStyle)}

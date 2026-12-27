@@ -15,7 +15,7 @@ import {
 import RichTextEditor from "../components/RichTextEditor";
 import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
-import { IMAGE_FILTER_PRESETS } from "../components/sectionStyleHelpers";
+import { IMAGE_FILTER_PRESETS, imageFilterCss, imageObjectPositionFromFocal } from "../components/sectionStyleHelpers";
 import { ColourPicker } from "./studio/StudioColour";
 import { isPickerKind, LinkPicker, PickerField, useStudioPickerData, type PickerKind } from "./studio/StudioPickers";
 import { withOwnFonts } from "./studio/fontFile";
@@ -1422,6 +1422,7 @@ function ImageStyleControls({
                 className="studio-focal-pad"
               >
                 <img src={imageUrl} className="w-full h-full object-cover pointer-events-none" alt="" draggable={false} />
+                <div className="studio-focal-grid" aria-hidden="true" />
                 <div
                   className="studio-focal-dot"
                   style={{ left: `${focalX}%`, top: `${focalY}%` }}
@@ -1442,6 +1443,46 @@ function ImageStyleControls({
                 </button>
               )}
             </div>
+            {imageUrl && (
+              <div className="studio-crop-previews" role="group" aria-label="Crop previews">
+                {(
+                  [
+                    { ratio: "phone", label: "Phone" },
+                    { ratio: "square", label: "Square" },
+                    { ratio: "wide", label: "Wide" },
+                  ] as const
+                ).map(({ ratio, label }) => {
+                  const objectPosition = imageObjectPositionFromFocal(focalX, focalY);
+                  const filterCss = imageFilterCss(filter);
+                  return (
+                    <figure key={ratio} className="studio-crop-tile" data-ratio={ratio}>
+                      <div className="studio-crop-frame" data-ratio={ratio}>
+                        <img
+                          src={imageUrl}
+                          alt=""
+                          draggable={false}
+                          style={{
+                            objectFit: fit as React.CSSProperties["objectFit"],
+                            objectPosition,
+                            filter: filterCss,
+                            transform: zoom > 100 ? `scale(${zoom / 100})` : undefined,
+                            transformOrigin: objectPosition,
+                          }}
+                        />
+                        {overlayColor && overlayOpacity > 0 && (
+                          <span
+                            className="studio-crop-overlay"
+                            aria-hidden="true"
+                            style={{ background: overlayColor, opacity: overlayOpacity }}
+                          />
+                        )}
+                      </div>
+                      <figcaption>{label}</figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

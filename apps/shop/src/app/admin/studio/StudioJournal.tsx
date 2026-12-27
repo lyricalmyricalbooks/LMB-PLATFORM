@@ -1,5 +1,15 @@
 import { LANGUAGE_NAMES, type ShopLanguage } from "../../../shared/shopLanguages";
-import { journalInstant, journalMatches, journalState } from "./journalDesk";
+import {
+  clearJournalDraft,
+  hasJournalDraftContent,
+  journalDraftComparable,
+  journalInstant,
+  journalMatches,
+  journalState,
+  readJournalDraft,
+  writeJournalDraft,
+  type JournalLocalDraft,
+} from "./journalDesk";
 import { isoToTorontoLocal, SHOP_TZ } from "../../features/site/shopTime";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
@@ -68,11 +78,20 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
   }, [retry]);
 
   const [baseline, setBaseline] = useState("");
+  const [recoverableDraft, setRecoverableDraft] = useState<JournalLocalDraft | null>(null);
   const begin = (post: Partial<JournalPost>) => {
     setBaseline(JSON.stringify(post));
     setEditing(post);
   };
   const dirty = !!editing && JSON.stringify(editing) !== baseline;
+  const activeDraftId = isNew ? undefined : editing?.id;
+  useEffect(() => {
+    if (!editing || !dirty) return;
+    const timer = window.setTimeout(() => {
+      writeJournalDraft(activeDraftId, editing);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [editing, dirty, activeDraftId]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -85,13 +104,29 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
       message: fr ? "Les modifications de cet article seront perdues." : "You will lose the changes to this post.",
       confirmLabel: fr ? "Abandonner" : "Discard changes",
     }))) return;
+    clearJournalDraft(activeDraftId);
+    setRecoverableDraft(null);
     setEditing(null);
+  };
+
+  const restoreDraft = () => {
+    if (!recoverableDraft) return;
+    const { savedAt: _savedAt, ...rest } = recoverableDraft;
+    setEditing(prev => (prev ? { ...prev, ...rest } : prev));
+    setRecoverableDraft(null);
+  };
+
+  const dismissDraft = () => {
+    clearJournalDraft(activeDraftId);
+    setRecoverableDraft(null);
   };
 
   const openNew = () => {
     setIsNew(true);
     setEditLang(languages[0]);
     setError("");
+    const saved = readJournalDraft(undefined);
+    setRecoverableDraft(saved && hasJournalDraftContent(saved) ? saved : null);
     begin({
       title: "",
       slug: "",
@@ -107,7 +142,10 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
     setIsNew(false);
     setEditLang(languages[0]);
     setError("");
-    begin({ ...p, publishedAt: p.publishedAt ? isoToTorontoLocal(p.publishedAt) : "" });
+    const basePost = { ...p, publishedAt: p.publishedAt ? isoToTorontoLocal(p.publishedAt) : "" };
+    const saved = readJournalDraft(p.id);
+    setRecoverableDraft(saved && journalDraftComparable(saved) !== journalDraftComparable(basePost) ? saved : null);
+    begin(basePost);
   };
 
   const handleSave = async () => {
@@ -134,12 +172,17 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
       const cleaned = cleanPost({ ...editing, publishedAt: publishedAt || new Date().toISOString() });
       if (isNew || !editing.id) {
         const created = await adminApi.createPost(cleaned);
+        clearJournalDraft(undefined);
+        clearJournalDraft(created.id);
+        setRecoverableDraft(null);
         setPosts((prev) => [created, ...prev]);
         begin({ ...created, publishedAt: isoToTorontoLocal(created.publishedAt) });
         setIsNew(false);
         say("ok", "Post saved.");
       } else {
         const updated = await adminApi.updatePost(editing.id, cleaned);
+        clearJournalDraft(editing.id);
+        setRecoverableDraft(null);
         setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         begin({ ...updated, publishedAt: isoToTorontoLocal(updated.publishedAt) });
         say("ok", "Post updated.");
@@ -160,8 +203,12 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
     if (!ok) return;
     try {
       await adminApi.deletePost(post.id);
+      clearJournalDraft(post.id);
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
-      if (editing?.id === post.id) setEditing(null);
+      if (editing?.id === post.id) {
+        setRecoverableDraft(null);
+        setEditing(null);
+      }
       say("ok", "Post deleted.", { label: "Undo", run: () => void putBack(post) });
     } catch (err: any) {
       say("err", friendlyError(err, "delete the post"));
@@ -249,13 +296,23 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
     const errorId = `${idPrefix}-error`;
 
     return (
-      <div ref={top} className="p-4 space-y-4">
+      <div
+        ref={top}
+        className="p-4 space-y-4"
+        onKeyDown={e => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            if (!saving && !aiBusy) void handleSave();
+          }
+        }}
+      >
         {confirmNode}
         <div className="flex items-center justify-between gap-2">
           <button type="button" className={btn} disabled={saving || aiBusy} onClick={() => void leave()}>
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {fr ? "Tous les articles" : "All posts"}
           </button>
           <div className="flex items-center gap-2">
+            {dirty && <span className="studio-unsaved-badge" role="status">{fr ? "Non enregistré" : "Unsaved"}</span>}
             {editing.slug && editing.status === "published" && (
               <a
                 href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/journal/${encodeURIComponent(editing.slug)}`}
@@ -271,6 +328,16 @@ export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The s
             </button>
           </div>
         </div>
+
+        {recoverableDraft && (
+          <div role="status" className="studio-recovery-bar">
+            <span>{fr ? "Un brouillon non enregistré a été retrouvé sur cet appareil." : "We found an unsaved draft of this post on this device."}</span>
+            <div className="studio-recovery-actions">
+              <button type="button" className={btn} onClick={restoreDraft}>{fr ? "Restaurer le brouillon" : "Restore draft"}</button>
+              <button type="button" className={btn} onClick={dismissDraft}>{fr ? "Ignorer" : "Dismiss"}</button>
+            </div>
+          </div>
+        )}
 
         {error && <div id={errorId} role="alert" className="studio-inline-alert">{error}</div>}
 
