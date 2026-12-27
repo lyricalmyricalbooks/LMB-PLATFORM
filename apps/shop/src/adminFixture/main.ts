@@ -2451,6 +2451,8 @@ if (new URLSearchParams(location.search).get("page") === "design") {
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
     ] : [];
+  // Publishing writes a line in the shop's history: without this it waits for a database that isn't there.
+  (await import("../app/admin/auditLog")).auditLog.record = async () => {};
   setThemeBackend({
     open: async () => ({ draft, rev, savedThemes }),
     write: async (_rev: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; }, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,

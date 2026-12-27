@@ -43,12 +43,14 @@ async function visit(name, size, query, steps) {
       for (const el of items) {
         const r = el.getBoundingClientRect(), s = getComputedStyle(el), own = (el.innerText || "").trim();
         list.push(`${el.tagName.toLowerCase()} "${words(el)}" ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} ${s.fontSize}`);
-        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && s.display !== "inline" && s.textOverflow !== "ellipsis" && !el.matches("select, .rp-wf-url")) bad.push(`"${words(el)}" is cut off`);
+        // A box whose words may spill hides nothing: only one that clips them, or a button or title, counts.
+        if ((s.overflowX !== "visible" || el.matches("button, h2, h3")) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth && s.display !== "inline" && s.textOverflow !== "ellipsis" && !el.matches("select, .rp-wf-url")) bad.push(`"${words(el)}" is cut off`);
         if (own && !el.disabled && !el.closest(".rp-wf") && el.children.length < 3) {
           const a = light(rgb(s.color)), b = light(behind(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           if (ratio < 4.5) bad.push(`"${words(el)}" is hard to read (${ratio.toFixed(1)})`);
         }
       }
+      for (const img of root.querySelectorAll("img")) if (img.complete && !img.naturalWidth && img.currentSrc) bad.push(`a picture is missing: ${img.currentSrc.split("/").pop()}`);
       const press = items.filter((el) => el.matches("button, select, h2, h3") && !el.matches(".rp-site-look"));
       press.forEach((one, i) => press.slice(i + 1).forEach((two) => {
         if (one.contains(two) || two.contains(one)) return;
@@ -83,6 +85,7 @@ const onComputer = async ({ page, check, shot, awake, fits, tidy }) => {
   await tidy("the list's heading", ".rp-site-heading");
   await shot("1-page", true);
   await fits("the page");
+  await tidy("every website's card", ".rp-site-grid");
   const names = () => page.locator("[data-starter-card], [data-starter-open]").evaluateAll((all) => all.map((el) => el.dataset.starterOpen || el.dataset.starterCard));
   const before = await names();
   await page.getByRole("button", { name: "Try Larder" }).click();
