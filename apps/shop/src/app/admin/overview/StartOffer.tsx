@@ -7,7 +7,7 @@ import { shopKindOf } from "../servicesSetup";
 import { shopTypeData } from "../shopTypeApi";
 import { friendlyError } from "../studio/friendlyError";
 import type { FirstWeekDoc } from "../firstWeek";
-import { START_PICKS, isBooked, startOfferChange, startOfferFrom, startOfferSkip, type StartOfferAnswers, type StartPick } from "./startOffer";
+import { START_PICKS, isBooked, startOfferChange, startOfferFrom, startOfferSkip, type StartOfferAnswers, type StartPick } from "./startKinds";
 import { ShopFront } from "./ShopFront";
 import { StageFrame, WizardSideSlot } from "./StageFrame";
 import { StageError } from "./StageParts";

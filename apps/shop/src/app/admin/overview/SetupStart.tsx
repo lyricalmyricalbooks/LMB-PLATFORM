@@ -32,7 +32,7 @@ import { MoveNow } from "./MoveNow";
 import { MoveProgressCard } from "./MoveProgressCard";
 import { OfferStage } from "./OfferStage";
 import { StartOffer } from "./StartOffer";
-import type { StartOfferAnswers } from "./startOffer";
+import type { StartOfferAnswers } from "./startKinds";
 import { OpenerShopContext, type OpenerShop } from "./openerShop";
 import { PaymentsStage } from "./PaymentsStage";
 import { PracticeBooking } from "./PracticeBooking";

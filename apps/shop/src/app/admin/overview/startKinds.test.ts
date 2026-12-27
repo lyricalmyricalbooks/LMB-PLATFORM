@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startOfferChange, startOfferFrom, startOfferSkip } from "./startOffer";
+import { startOfferChange, startOfferFrom, startOfferSkip } from "./startKinds";
 
 const at = "now", pick = (picks: any[], more = {}) => ({ picks, books: true, booked: false, words: "", ...more });
 
