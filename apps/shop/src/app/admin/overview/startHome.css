@@ -113,7 +113,7 @@
 .rp-start-made figcaption strong { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .rp-start-made figcaption span { margin-left: 10px; color: var(--rp-text-muted); }
 .rp-start-made p { margin: 10px 0 26px; color: var(--rp-text-muted); font-size: 17px; }
-.rp-start-made .rp-btn-primary { min-height: 52px; padding-inline: 28px; border-radius: 999px; font-size: 16px; }
+.rp .rp-start-made .rp-btn.rp-btn-primary { min-height: 52px; padding-inline: 28px; border-radius: 999px; font-size: 16px; }
 .rp .rp-start-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 14px 0 0; color: inherit; font-size: 16px; }
 .rp-start-links :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
@@ -190,7 +190,7 @@
   .rp-start-made figure > :is(img, svg) { height: 230px; }
   .rp-start-made figure > svg { padding-block: 30px; }
   .rp-start-made p { margin-bottom: 16px; }
-  .rp-start-made .rp-btn-primary { width: 100%; }
+  .rp .rp-start-made .rp-btn.rp-btn-primary { width: 100%; }
   .rp-start-rest li { flex-wrap: wrap; gap: 10px 14px; }
   .rp-start-rest li:not([data-done]) > span { flex: 1 0 calc(100% - 42px); }
   .rp-start-rest li .rp-start-quiet { flex: 1; margin-left: 38px; text-align: left; }
