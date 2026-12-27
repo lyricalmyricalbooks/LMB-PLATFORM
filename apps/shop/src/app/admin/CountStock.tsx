@@ -1,11 +1,12 @@
 // Inventory › Count stock (v4 mockup 1k): expected / counted (− and + or type it) / difference, three facts on top and
-// one status bar. Finish count is blocked until every row is counted; Save for later keeps the counts in this browser.
+// one status bar. Finish count is blocked until every row is counted; every change is kept in this browser as it is made.
 // After finishing, the difference report: what changed, by how many, and its value at cost, with a spreadsheet download.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { PageHead, SecondaryButton, PrimaryButton } from "./riso/components";
 import { Board, BoardTile, Meter, PhotoStack } from "./riso/board";
 import { toCsv } from "./spreadsheetFile";
+import { saveCsv } from "./xlsxWriter";
 import { StatusBar } from "./riso/FormKit";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
 import { itemForCode, countReport, countReportRows, countStatus, countSummary, differenceText, readCountSession, writeCountSession, type CountReport, type Counts } from "./stockCount";
@@ -30,6 +31,13 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
   const [note, setNote] = useState("");
   const [report, setReport] = useState<{ at: number; data: CountReport } | null>(null);
   const [said, setSaid] = useState("");
+  // Kept as it is counted, so a closed tab or a phone that runs out loses nothing. Not on opening: nothing has changed yet.
+  const kept = useRef(counts);
+  useEffect(() => {
+    if (kept.current === counts) return;
+    kept.current = counts;
+    writeCountSession(Object.keys(counts).length ? { startedAt: session.startedAt, counts } : null);
+  }, [counts, session]);
   const countsNow = useRef(counts);
   countsNow.current = counts;
   // One scan is one copy: the first starts that item at 1, the next adds to it.
@@ -138,10 +146,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}
 function CountReportView({ report, at, money, onDone }: { report: CountReport; at: number; money: (n: number) => string; onDone: () => void }) {
   const day = new Date(at).toISOString().slice(0, 10);
   const download = () => {
-    const url = URL.createObjectURL(new Blob([toCsv(countReportRows(report, day))], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `stock-count-${day}.csv`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveCsv(`stock-count-${day}.csv`, toCsv(countReportRows(report, day)));
   };
   return (
     <>

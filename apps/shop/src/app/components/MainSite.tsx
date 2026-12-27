@@ -5,7 +5,7 @@ import { Heart, Plus, Zap } from "lucide-react";
 import { queryFromSearch } from "../features/site/searchResultsLink";
 import { catalogStateInUrlOn, catalogUrlSearch, readCatalogUrl } from "../features/site/catalogUrlState";
 import { inEditorPreview } from "../lib/trackingGuard";
-import { Link, useNavigate, useLocation, useParams } from "react-router";
+import { Link, useNavigate, useLocation, useNavigationType, useParams } from "react-router";
 import { placeholderImage } from "../features/site/constants";
 import { withShopStartFor } from "../admin/sells";
 import { shopSocialLinks } from "../features/site/socialAccounts";
@@ -349,6 +349,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [skipEntrance] = useState(arrivedPrerendered);
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const { formatBookPrice, convertPrice, formatPrice } = useCurrency();
   const { addToCart } = useCart();
   const { books, settings, pages, loading, loadError, retry } = useSiteData();
@@ -493,7 +494,6 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // "See all results" from the search pop-up arrives as /collections/all?q=…
   const urlQuery = queryFromSearch(location.search);
   const [searchQuery, setSearchQuery] = useState(urlQuery);
-  useEffect(() => { if (urlQuery) setSearchQuery(urlQuery); }, [urlQuery]);
   // The header logo / shop name (HOME_LINK_STATE) returns to the shop's first view from any page, every click:
   // Home, or with "Show a Home page" off the first category. Keyed on the navigation, so a click on "/" counts too.
   const homeKey = wantsHome(location.state) ? location.key : null;
@@ -534,6 +534,23 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     setCatalogFilters(fromUrl.filters);
     setUrlStateReady(true);
   }, [stateInUrl, urlStateReady]);
+  // Going to another category, a search result or back: the view follows the new address, so a search or a filter from
+  // the page before never hides products here. A link down the same page (#…) changes nothing. The sort and "in stock"
+  // are how the shopper likes to look, so they stay unless Back returns to a page seen another way.
+  const lastPlace = useRef({ key: location.key, pathname: location.pathname });
+  useEffect(() => {
+    const before = lastPlace.current;
+    if (before.key === location.key) return;
+    lastPlace.current = { key: location.key, pathname: location.pathname };
+    if (location.hash && before.pathname === location.pathname) return;
+    const to = readCatalogUrl(location.search);
+    setSearchQuery(to.query);
+    setCatalogFilters(to.filters);
+    const named = new URLSearchParams(location.search);
+    const back = stateInUrl && navigationType === "POP";
+    if (back || named.has("sort")) setSort(to.sort);
+    if (back || named.has("stock")) setInStockOnly(to.inStockOnly);
+  }, [location, navigationType, stateInUrl]);
   useEffect(() => {
     if (!stateInUrl || !urlStateReady || typeof window === "undefined") return;
     const search = catalogUrlSearch(window.location.search, { query: searchQuery, sort, inStockOnly, filters: catalogFilters });

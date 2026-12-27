@@ -95,7 +95,7 @@ function createShopGoals({ db, now = () => new Date() }) {
       const mine = sum(sales.filter((o) => o.day >= from && o.day <= by), productIds);
       const value = measure === "clear_stock" ? productIds.reduce((n, id) => n + (byId.has(id) ? stockOf(byId.get(id)) : 0), 0)
         : measure === "sell" ? mine.itemsSold : measure === "orders" ? mine.orders : mine.money ?? mine.moneyBeforeDiscounts;
-      return { ...row, books: byId, ...standing(row.goal, value, today) };
+      return { ...row, books: byId, current: value, ...standing(row.goal, value, today) };
     });
   }
 

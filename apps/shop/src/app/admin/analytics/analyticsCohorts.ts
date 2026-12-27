@@ -1,3 +1,7 @@
+import { isOwnOrder } from "../../lib/ownerDevice";
+import { isRealPaidOrder, orderDay, refundedAmount } from "../overview/overviewInsights";
+import { keptShare } from "../reports/reportModel";
+
 export type CohortRow = {
   cohortMonth: string;
   size: number;
@@ -39,10 +43,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function isEligibleOrder(order: any): boolean {
   if (!order) return false;
+  // The page's own rule: paid for, and not the owner trying the checkout.
+  if (!isRealPaidOrder(order) || isOwnOrder(order)) return false;
   // Test and practice purchases are rehearsals: they never count as customers, revenue or profit.
-  if (order.isTest === true || order.sandboxPayment === true || order.practice === true || order.practiceOrder === true) return false;
+  if (order.sandboxPayment === true || order.practice === true || order.practiceOrder === true) return false;
   if (order.test === true || order.sandbox === true) return false;
-  if (order.paymentStatus && order.paymentStatus !== "paid") return false;
   if (order.status === "cancelled" || order.status === "refunded") return false;
   return true;
 }
@@ -54,9 +59,11 @@ function orderDateMs(order: any): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-function monthKey(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 7);
-}
+/** The month on the shop's own calendar: an order late on the 31st stays in its month. */
+const monthKey = (order: any): string => {
+  const raw = order?.createdAt || order?.paidAt || "";
+  return orderDay(typeof raw === "number" ? new Date(raw).toISOString() : raw).slice(0, 7);
+};
 
 function monthDiff(fromYm: string, toYm: string): number {
   const [fy, fm] = fromYm.split("-").map(Number);
@@ -64,9 +71,10 @@ function monthDiff(fromYm: string, toYm: string): number {
   return (ty - fy) * 12 + (tm - fm);
 }
 
+/** What the shop kept of an order: what was paid, less anything given back. */
 function orderRevenue(order: any): number {
   const raw = Number(order?.total ?? order?.amount ?? order?.subtotal ?? 0);
-  return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  return Number.isFinite(raw) && raw > 0 ? Math.max(0, raw - refundedAmount(order)) : 0;
 }
 
 function customerKey(order: any): string {
@@ -83,7 +91,7 @@ export function buildRetentionCohorts(orders: any[]): CohortRow[] {
     const email = customerKey(order);
     const ms = orderDateMs(order);
     if (!email || ms === null) continue;
-    const ym = monthKey(ms);
+    const ym = monthKey(order);
     if (!byCustomer.has(email)) byCustomer.set(email, new Set());
     byCustomer.get(email)!.add(ym);
     const prev = firstMonth.get(email);
@@ -194,7 +202,7 @@ export function computeLtvMetrics(orders: any[]): LtvMetrics {
   };
 }
 
-/** Computes product & aggregate COGS and gross profit margin from paid orders and catalog cost prices. */
+/** Product and total profit: what the shop kept for the goods after discounts and refunds, less their cost prices. */
 export function computeMarginAnalytics(orders: any[], booksById: Record<string, any> = {}): MarginSummary {
   const byProd = new Map<string, ProductMarginRow>();
   let grossRevenue = 0;
@@ -202,11 +210,12 @@ export function computeMarginAnalytics(orders: any[], booksById: Record<string, 
 
   for (const order of orders || []) {
     if (!isEligibleOrder(order)) continue;
+    const share = keptShare(order);
     for (const item of order.items || []) {
       if (!item || !item.id) continue;
       const qty = Math.max(1, Math.floor(Number(item.quantity || item.qty) || 1));
       const unitPrice = Math.max(0, Number(item.price) || 0);
-      const rev = round2(unitPrice * qty);
+      const rev = round2(unitPrice * qty * share);
       const book = booksById[item.id];
       const unitCost = Math.max(0, Number(book?.costPrice ?? book?.wholesaleCost ?? 0) || 0);
       const cogs = round2(unitCost * qty);

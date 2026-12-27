@@ -7,13 +7,14 @@ const escapeHtml = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const linkFor = (orderId, order, line) => `https://shop.example/dl?o=${orderId}&i=${line.itemId}&v=${line.variantId}&t=${order.downloadToken}`;
 const paid = (id, extra = {}) => ({ id, data: { paymentStatus: 'paid', downloadToken: `tok-${id}`, customer: { name: 'Ada Lovelace', email: `${id}@example.com` }, items: [{ id: 'zine', title: 'Zine', format: 'PDF' }], ...extra } });
 
+const failClaim = { on: false }; // the database is briefly down for claims
 function fakeDb(jobs = {}, books = { zine: { title: 'Zine <1>' } }) {
   const data = { digitalUpdates: jobs, books, sent: {} };
   const jobRef = id => ({
     id,
     async get() { const d = data.digitalUpdates[id]; return { exists: !!d, data: () => d }; },
     collection: () => ({ doc: h => ({
-      async create(v) { const k = `${id}/${h}`; if (data.sent[k]) throw new Error('exists'); data.sent[k] = v; },
+      async create(v) { const k = `${id}/${h}`; if (failClaim.on) throw Object.assign(new Error('UNAVAILABLE'), { code: 14 }); if (data.sent[k]) throw Object.assign(new Error('exists'), { code: 6 }); data.sent[k] = v; },
       async delete() { delete data.sent[`${id}/${h}`]; },
     }) }),
   });
@@ -103,6 +104,18 @@ test('a big list goes out over several runs, and a failure frees the claim and t
   fail = false;
   expect((await runDigitalUpdates(deps)).status).toBe('sent');
   expect(new Set(sent).size).toBe(rows.length);
+});
+
+test('a claim the database could not save never passes a buyer over: the next run writes to them', async () => {
+  const { db, data } = fakeDb({ j1: job() });
+  const sent = [];
+  const deps = { db, escapeHtml, linkFor, listOrders: lister([paid('a')]), sendEmail: async m => { sent.push(m.to); } };
+  failClaim.on = true;
+  expect(await runDigitalUpdates(deps)).toMatchObject({ sent: 0, status: 'sending' });
+  expect(data.digitalUpdates.j1).toMatchObject({ cursor: '', failedRuns: 1 });
+  failClaim.on = false;
+  expect((await runDigitalUpdates(deps)).status).toBe('sent');
+  expect(sent).toEqual(['a@example.com']);
 });
 
 test('the admin action counts buyers, queues one job per product and can stop it', async () => {

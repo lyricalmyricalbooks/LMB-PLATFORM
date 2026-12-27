@@ -153,7 +153,7 @@ function setup({ on = true, live = true, checkout = "card", now = "2026-11-16T13
     shopName: () => "Moth Press",
     zone: () => ZONE,
     currency: () => "CAD",
-    sendEmail: async (m) => { emails.push(m); },
+    sendEmail: async (m) => { if (emails.fails?.(m)) throw new Error("mail is down"); emails.push(m); },
     ownerEmail: () => "owner@example.com",
     escapeHtml: (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`),
     risoLayout: (inner) => `<html>${inner}</html>`,
@@ -1000,6 +1000,19 @@ describe("the second reminder", () => {
     expect((await t.pub({ action: "bookingView", id: r.body.id, key })).statusCode).toBe(200);
   });
 
+  test("a moved booking gets it again before its new time, moved by the client or the owner", async () => {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("bookingSettings").doc("main").set({ secondReminderHours: 3, cancelHours: 0 }, { merge: true });
+    const r = await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-18", "13:00"), ...CUSTOMER });
+    const soonAt = async (day) => { t.clock.now = new Date(Date.parse(at(day, "11:00"))); return (await t.desk.sweepSecondReminders()).reminded; };
+    expect(await soonAt("2026-11-18")).toBe(1);
+    expect((await t.pub({ action: "bookingMove", id: r.body.id, key: r.body.key, start: at("2026-11-19", "13:00") })).statusCode).toBe(200);
+    expect(await soonAt("2026-11-19")).toBe(1);
+    expect((await t.adm({ op: "move", id: r.body.id, start: at("2026-11-20", "13:00") })).statusCode).toBe(200);
+    expect(await soonAt("2026-11-20")).toBe(1);
+  });
+
   test("never for a booking made inside those hours, a cancelled one, or one less than 15 minutes away", async () => {
     const t = setup({ now: "2026-11-18T15:00:00Z" });
     await t.seed();
@@ -1352,6 +1365,28 @@ describe("the waiting list", () => {
     expect((await t.pub({ action: "bookingWait", serviceId: id, start: at("2026-11-21", "09:00"), ...person(3) })).statusCode).toBe(400);
     expect((await t.pub({ action: "bookingWait", serviceId: id, start, name: "No Email" })).statusCode).toBe(400);
     expect((await t.pub({ action: "bookingWait", serviceId: "nope", start, ...person(3) })).statusCode).toBe(404);
+  });
+
+  test("someone who can't be emailed loses the hold to the next person, and stays on the list", async () => {
+    const { t, id, booked } = await fullClass();
+    for (const n of [3, 4]) await t.pub({ action: "bookingWait", serviceId: id, start, ...person(n) });
+    t.emails.fails = (m) => m.to === "p3@example.com";
+    await t.pub({ action: "bookingCancel", id: booked[0].id, key: booked[0].key });
+    expect(waitingEmails(t).map((m) => m.to)).toEqual(["p4@example.com"]);
+    const rows = [...t.db.store.entries()].filter(([k]) => k.startsWith("bookingWaitlist/")).map(([, v]) => v);
+    expect(rows.find((w) => w.email === "p3@example.com").offerUntil).toBeNull();
+    expect(Object.keys(t.db.store.get("bookingDays/2026-11-21").items).filter((k) => k.startsWith("offer_"))).toHaveLength(1);
+  });
+
+  test("a client's email that fails still tells the owner, and both are kept for a retry", async () => {
+    const t = setup();
+    await t.seed();
+    const tried = [];
+    t.emails.fails = (m) => { tried.push(m); return m.to === "ada@example.com"; };
+    const r = await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-17", "10:00"), ...CUSTOMER });
+    expect(t.emails.map((m) => m.to)).toEqual(["owner@example.com"]);
+    expect(tried[0]).toMatchObject({ queue: "booking-reply", about: { bookingId: r.body.id, bookingStart: at("2026-11-17", "10:00") } });
+    expect(tried[1].queue).toBe("new-booking");
   });
 
   test("asking twice keeps one entry, and the list stops at its cap", async () => {
@@ -3153,6 +3188,14 @@ describe("loyalty points (plan 4, 5.5)", () => {
   const account = (t) => [...t.db.store.entries()].find(([k]) => /^loyalty\/[a-f0-9]{64}$/.test(k))?.[1];
   const rewards = (t) => [...t.db.store.entries()].filter(([k, v]) => k.startsWith("discounts/") && v.loyaltyReward).map(([, v]) => v);
 
+  test("a half refund on an order paid in another currency takes off half the points", async () => {
+    const t = setup();
+    await seedPoints(t);
+    await t.db.collection("orders").doc("o1").set({ customer: { email: CUSTOMER.email, name: CUSTOMER.name }, total: 100, paymentStatus: "paid", expectedAmountMinor: 7300, checkoutCurrency: "USD", refundedAmountMinor: 3650, paidAt: new Date(t.clock.now.getTime() - 2 * 3_600_000).toISOString() });
+    expect((await t.desk.sweepLoyalty()).orders).toBe(1);
+    expect(account(t).points).toBe(50);
+  });
+
   test("a visit earns a day after it ends, once; a no-show never earns", async () => {
     const t = setup();
     await seedPoints(t);
@@ -4158,6 +4201,17 @@ describe("tell me if an earlier time opens", () => {
     const b = (await t.pub({ action: "bookingStart", serviceId: "visit", start: at("2026-11-20", "13:00"), ...person(3) })).body;
     return { t, early, a, b };
   }
+
+  test("a client whose email fails doesn't keep the earlier time from the next who asked", async () => {
+    const { t, early, a, b } = await booked();
+    await t.pub({ action: "bookingEarlier", id: a.id, key: a.key, on: true });
+    t.clock.now = new Date("2026-11-16T13:10:00Z");
+    await t.pub({ action: "bookingEarlier", id: b.id, key: b.key, on: true });
+    t.emails.fails = (m) => m.to === "p2@example.com";
+    await t.pub({ action: "bookingCancel", id: early.id, key: early.key });
+    expect(earlierEmails(t).map((m) => m.to)).toEqual(["p3@example.com"]);
+    expect(t.db.store.get(`bookingEarlier/${a.id}`)).toMatchObject({ offerUntil: null });
+  });
 
   test("the first who asked gets the freed earlier time held, and the link moves their booking", async () => {
     const { t, early, a, b } = await booked();
@@ -5258,6 +5312,47 @@ describe("storefront booking polish (plan 5, phase 4)", () => {
     expect(all).toHaveLength(2);
     expect(all[0].group.id).toBe(all[1].group.id);
     expect(all.map((b) => b.group.index).sort()).toEqual([1, 2]);
+  });
+});
+
+describe("a booking that can't be made whole leaves nothing behind", () => {
+  const MEMBER = { useMemberPerk: true, redeemIncluded: true };
+  const saved = (t) => [...t.db.store.entries()].filter(([k]) => k.startsWith("bookings/")).map(([, v]) => v);
+  async function withMember() {
+    const t = setup();
+    await t.seed();
+    await t.db.collection("membershipPlans").doc("plan1").set({ name: "Studio Member", interval: "month", priceMinor: 9900, bookingPercent: 0, includedVisits: 1 });
+    await t.db.collection("memberships").doc("mem1").set({ email: "ada@example.com", planId: "plan1", state: "active" });
+    const book = async (body) => { const r = res(); await t.desk.handlePublic({ body: { action: "bookingStart", ...CUSTOMER, ...MEMBER, ...body }, who: { email: "ada@example.com" } }, r); return r; };
+    return { t, book, used: () => t.db.store.get("membershipUsage/mem1_2026-11")?.used || 0 };
+  }
+
+  test("a group whose second time is taken gives the first one back", async () => {
+    const t = setup();
+    await t.seed();
+    const id = (await t.adm({ op: "saveService", service: { name: "Massage", minutes: 60, gapAfter: 0, priceMinor: 8000, payment: "atShop", allowGroup: true, maxGroup: 4, active: true, order: 1 } })).body.service.id;
+    await t.pub({ action: "bookingStart", serviceId: id, start: at("2026-11-19", "11:00"), name: "Bo", email: "bo@example.com" });
+    const group = await t.pub({ action: "bookingStart", serviceId: id, start: at("2026-11-19", "10:00"), guests: 2, ...CUSTOMER });
+    expect([group.statusCode, group.body.code]).toEqual([409, "taken"]);
+    expect(saved(t).map((b) => b.customer.name)).toEqual(["Bo"]);
+    expect((await t.pub({ action: "bookingStart", serviceId: id, start: at("2026-11-19", "10:00"), ...CUSTOMER })).statusCode).toBe(200);
+  });
+
+  test("two included visits asked for at once: one is booked, and its use is counted once", async () => {
+    const { t, book, used } = await withMember();
+    const answers = await Promise.all(["10:00", "13:00"].map((h) => book({ serviceId: "review", start: at("2026-11-19", h) })));
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(answers.find((r) => r.statusCode === 409).body.code).toBe("member_limit");
+    expect(saved(t)).toHaveLength(1);
+    expect(used()).toBe(1);
+  });
+
+  test("a group never books on an included visit", async () => {
+    const { t, book, used } = await withMember();
+    const id = (await t.adm({ op: "saveService", service: { name: "Massage", minutes: 60, gapAfter: 0, priceMinor: 8000, payment: "atShop", allowGroup: true, maxGroup: 4, active: true, order: 1 } })).body.service.id;
+    expect((await book({ serviceId: id, start: at("2026-11-19", "10:00"), guests: 2 })).statusCode).toBe(200);
+    expect(saved(t).map((b) => b.priceMinor)).toEqual([8000, 8000]);
+    expect(used()).toBe(0);
   });
 });
 

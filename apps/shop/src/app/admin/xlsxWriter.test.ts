@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // The Excel writer (plan 23.38): what it writes reads back cell for cell, numbers stay numbers and codes stay text.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseCsv } from "./catalogImport";
 import { spreadsheetText } from "./spreadsheetFile";
-import { csvForSheet, toXlsx } from "./xlsxWriter";
+import { csvForSheet, saveCsv, saveTable, toXlsx } from "./xlsxWriter";
+import { orderApi } from "../lib/commerce";
+import { readSpreadsheet } from "./spreadsheetFile";
 
 const table = [
   ["Title", "ISBN", "Price", "Stock", "SKU", "Description"],
@@ -35,4 +37,18 @@ describe("toXlsx", () => {
     expect(zip).toContain('<c r="B2"><v>-3</v></c>');
     expect(zip).toContain('<c r="A3" t="inlineStr">');
   });
+});
+
+it("a CSV download starts with the mark Excel needs for accents, once, and our own importers read it back", async () => {
+  const files: Blob[] = [];
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => { files.push(b); return "blob:x"; }, revokeObjectURL: () => {} }));
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const csv = "Title,Price\nÉté à Montréal,12\n";
+  saveCsv("a.csv", csv); saveCsv("b.csv", `\uFEFF${csv}`); saveTable("c", csv, "csv", "C"); orderApi.downloadCsv("d.csv", csv);
+  expect(files).toHaveLength(4);
+  for (const file of files) {
+    const bytes = new Uint8Array(await new Promise<ArrayBuffer>((done) => { const r = new FileReader(); r.onload = () => done(r.result as ArrayBuffer); r.readAsArrayBuffer(file); }));
+    expect([...bytes.slice(0, 4)]).toEqual([0xef, 0xbb, 0xbf, 84]);
+    expect(parseCsv((await readSpreadsheet(new File([bytes], "a.csv"))).text)).toEqual([["Title", "Price"], ["Été à Montréal", "12"]]);
+  }
 });

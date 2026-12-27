@@ -1,4 +1,5 @@
 // The words and rows of Products › Prices by country. Pure; the prices themselves come from shared/countryPrices.
+import { settleCommas } from "../typedAmount";
 import { COUNTRY_CURRENCIES, ownKey, workedPrice, type CountryCurrency, type CountryPrice, type PriceEnding } from "../../../shared/countryPrices";
 import { isGiftCardProduct } from "../../../shared/promotions";
 import { shopCurrencyOf } from "../../../shared/shopCurrency";
@@ -38,7 +39,7 @@ export const rowPrice = (row: PriceRow, rate: number, rule: CountryPrice): numbe
 
 /** What the owner typed in a price box: a price of their own, back to the worked-out one, or not a price. */
 export function typedPrice(text: string, worked: number): number | null | "wrong" {
-  const clean = text.trim().replace(/,/g, "");
+  const clean = settleCommas(text);
   if (!clean) return null;
   const n = Math.round(Number(clean) * 100) / 100;
   if (!/^\d*\.?\d*$/.test(clean) || !(n > 0) || n >= 1_000_000) return "wrong";

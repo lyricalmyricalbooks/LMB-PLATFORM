@@ -18,8 +18,9 @@ import { askTimetable } from "./classesAsk";
 import { isBookingPreview } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
-import { courseDateLines, lengthText, moneyText, timeText } from "./bookTimeRules";
+import { bookingLocale, courseDateLines, lengthText, moneyText, timeText } from "./bookTimeRules";
 import { dayOf } from "../../../shared/bookingTimes";
+import { timeZoneWords } from "./shopTime";
 import { dayHeading, placesState, signUpPath, timetableDays, weekFromSearch, weekRangeText, weekStep, type CourseView, type TimetableInfo, type TimetableSession } from "./classesRules";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
@@ -149,7 +150,7 @@ function Timetable({ c }: { c: Copy }) {
         </div>
       )}
       </>}
-      <p className="fm-cls-zone fm-track-mono">{c("classesZone", { zone: zone.replace(/_/g, " ") })}</p>
+      <p className="fm-cls-zone fm-track-mono">{c("classesZone", { zone: timeZoneWords(zone, bookingLocale()) })}</p>
     </div>
   );
 }

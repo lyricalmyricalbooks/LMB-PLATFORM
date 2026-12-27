@@ -3,6 +3,7 @@ import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { CountStock } from "./CountStock";
+import { readCountSession } from "./stockCount";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot> | null = null;
@@ -31,4 +32,17 @@ it("shows the difference report after finishing, with values at cost", async () 
   expect(button("Download report")).toBeTruthy();
   click(button("Done"));
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("keeps the count as it is made, and forgets it once finished", async () => {
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  const items = [{ id: "a", title: "Zine", expected: 3 }];
+  act(() => root!.render(h(CountStock, { items, onFinish: async () => [], onClose: () => {} })));
+  expect(localStorage.length).toBe(0);
+  click(host.querySelector('[aria-label="Start counting Zine"]'));
+  click(host.querySelector('[aria-label="One fewer Zine"]'));
+  // The tab closes here: nothing pressed Save for later.
+  expect(readCountSession()?.counts).toEqual({ a: 2 });
+  await act(async () => { button("Finish count")!.click(); });
+  expect(readCountSession()).toBeNull();
 });

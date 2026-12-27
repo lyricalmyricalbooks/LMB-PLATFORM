@@ -13,11 +13,12 @@ const WAYS = ["events", "rentals", "giving", "memberships"];
 // off; `tend` looks after what was already sold, so it stays while the shop keeps the feature's page (`kept`).
 const FEATURE_ACTIONS = {
   giftcards: { fresh: ["giftcard.sell", "giftcard.make"], tend: ["giftcard."] },
-  discounts: { fresh: ["discount.create", "offer.create", "discount.change", "discount.delete"] },
+  discounts: { fresh: ["discount.create", "offer.create", "discount.change", "discount.delete", "discount.disable_expired"] },
   newsletter: { fresh: ["newsletter."] }, welcome: { fresh: ["welcome.offer"] },
   reviews: { fresh: ["review."] }, blog: { fresh: ["post.draft"] }, collections: { fresh: ["collection."] }, filters: { fresh: ["filter.set"] },
   launches: { fresh: ["product.launch"] }, questions: { fresh: ["question."] },
   friend: { fresh: ["friend.program"] }, bringback: { fresh: ["bringback.set"] }, campaign: { fresh: ["link.make"] }, social: { fresh: ["social."] },
+  linkpage: { fresh: ["linkpage."] },
   points: { fresh: ["points.", "birthday.treat", "booking.points"] }, countries: { fresh: ["country.price"] }, reports: { fresh: ["note.day"] },
   repeats: { fresh: [], tend: ["repeat."] }, trade: { fresh: ["trade."] }, rules: { fresh: ["rule.set"] },
   stockists: { fresh: ["stockist."] }, invoices: { fresh: ["invoice.", "quote."] }, suppliers: { fresh: ["stock.order", "stock.order_arrived", "stock.order_close", "stock.reorder"] },

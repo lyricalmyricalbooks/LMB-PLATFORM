@@ -228,6 +228,9 @@ describe("rentals", () => {
     expect((await t.adm({ op: "chargeFee", id: started.rentalId, amountMinor: 8000, reason: "damage" })).body.code).toBe("amount");
     expect((await t.adm({ op: "chargeFee", id: started.rentalId, amountMinor: 666, reason: "damage" })).statusCode).toBe(402);
     expect((await t.doc("rentals", started.rentalId)).fees).toHaveLength(1);
+    // A declined card can be tried again: the card company refuses a used key with another amount for a day.
+    expect((await t.adm({ op: "chargeFee", id: started.rentalId, amountMinor: 1000, reason: "damage" })).statusCode).toBe(200);
+    expect(t.charges.at(-1).key).toBe(`rental-fee-${started.rentalId}-2-1`);
     // More than the deposit covers: a pay link the customer pays from the email.
     const link = (await t.adm({ op: "payLink", id: started.rentalId, amountMinor: 12000, note: "New lens cap" })).body;
     expect(link.url).toMatch(/^https:\/\/pay\.example\//);

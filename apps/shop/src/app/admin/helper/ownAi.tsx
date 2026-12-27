@@ -7,6 +7,16 @@ import "./activity.css";
 // connected now. The owner's choice, so nobody else sees it. What it prepares waits under Activity.
 
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const TOOL_WORDS: Record<string, string> = {
+  "helper.context": "Looked at shop overview",
+  "helper.propose": "Prepared a change",
+  "helper.propose_job": "Prepared a multi-step job",
+  "helper.propose_rule": "Prepared a rule",
+  "helper.lookup": "Looked up figures",
+  "helper.list_activity": "Checked activity",
+  "helper.undo": "Prepared an undo",
+};
+const toolLabel = (name?: string) => (name ? TOOL_WORDS[name] || "Used shop helper" : "");
 
 export function UseYourOwnAi() {
   const [own, setOwn] = useState<OwnAis | null>(null);
@@ -47,14 +57,25 @@ export function UseYourOwnAi() {
       </div>
       {own.links.length > 0 && (
         <ul className="ha-own-list" aria-label="Connected now">
-          {own.links.map((link) => (
-            <li key={link.id}>
-              <span><strong>{link.name}</strong><small>Connected {day(link.createdAt)}, last used {day(link.lastUsedAt)}</small></span>
-              {asking === link.id
-                ? <button type="button" className="rp-btn rp-btn-danger rp-btn-sm" disabled={!!busy} onClick={() => void disconnect(link.id)}>{busy === link.id ? "Disconnecting…" : "Yes, disconnect"}</button>
-                : <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} aria-label={`Disconnect ${link.name}`} onClick={() => setAsking(link.id)}>Disconnect</button>}
-            </li>
-          ))}
+          {own.links.map((link) => {
+            const stats = [
+              typeof link.callCount === "number" ? `${link.callCount} ${link.callCount === 1 ? "use" : "uses"}` : "",
+              typeof link.errorCount === "number" && link.errorCount > 0 ? `${link.errorCount} ${link.errorCount === 1 ? "problem" : "problems"}` : "",
+              toolLabel(link.lastTool),
+            ].filter(Boolean).join(" · ");
+            return (
+              <li key={link.id}>
+                <span>
+                  <strong>{link.name}</strong>
+                  <small>Connected {day(link.createdAt)}, last used {day(link.lastUsedAt)}</small>
+                  {stats && <small>{stats}</small>}
+                </span>
+                {asking === link.id
+                  ? <button type="button" className="rp-btn rp-btn-danger rp-btn-sm" disabled={!!busy} onClick={() => void disconnect(link.id)}>{busy === link.id ? "Disconnecting…" : "Yes, disconnect"}</button>
+                  : <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} aria-label={`Disconnect ${link.name}`} onClick={() => setAsking(link.id)}>Disconnect</button>}
+              </li>
+            );
+          })}
         </ul>
       )}
       {error && <p className="rp-ask-error" role="alert">{error}</p>}

@@ -3,6 +3,7 @@
 // Google Analytics when it is connected and recorded visitors, otherwise the shop's own counter (analyticsModel.ts).
 // Built from the boards every page opens on (riso/board.tsx); colours from tokens only (analytics.css).
 // v4 (12 November 2026): four pages as pills, Overview · Traffic · Products · Checkout (`#analytics/<slug>`, SUB_TABS).
+import { saveCsv } from "../xlsxWriter";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BadgePercent, BookOpen, CreditCard, Download, ImagePlus, Link2, Mail, MessageCircleQuestion, PenLine, Send, Truck, UserRoundCheck, Wallet, ChevronRight } from "lucide-react";
 import { adminApi } from "../api";
@@ -87,6 +88,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
   const [ga, setGa] = useState<Ga>({ status: "loading" });
   const [orders, setOrders] = useState<any[] | null>(null);
   const [books, setBooks] = useState<any[]>([]);
+  const [recordsFailed, setRecordsFailed] = useState(false);
   const [shopTag, setShopTag] = useState<string | undefined>();
 
   // The shop's own live count (lib/liveVisitors.ts), for when Google's "on the shop now" isn't there.
@@ -123,16 +125,21 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
   }, [range.startKey, range.endKey, range.prevStartKey, range.prevEndKey, reload]);
 
   useEffect(() => {
-    getOrdersCached({ force: reload > 0 }).then(setOrders).catch(() => setOrders([]));
-    adminApi.getAllBooks().then(setBooks).catch(() => setBooks([]));
+    let live = true;
+    setRecordsFailed(false);
+    // Orders or products that can't be read say so: shown as none, the page would read as no sales at all.
+    Promise.all([getOrdersCached({ force: reload > 0 }), adminApi.getAllBooks()])
+      .then(([o, b]) => { if (live) { setOrders(o); setBooks(b); } })
+      .catch((err) => { console.error("Analytics could not read the orders or products:", err); if (live) { setOrders(null); setRecordsFailed(true); } });
     adminApi.getSettings().then((s: any) => setShopTag(s?.analytics?.ga4MeasurementId)).catch(() => undefined);
+    return () => { live = false; };
   }, [reload]);
 
   const refresh = useCallback(() => { forgetReports(); setReload(r => r + 1); }, []);
 
   // Wait for Google's answer before choosing a source, so the page doesn't flip from the counter to Google.
   const report = ga.status === "connected" ? ga.answer?.report : undefined;
-  const ready = ga.status !== "loading" && (daily.rows !== null || daily.error);
+  const ready = orders !== null && ga.status !== "loading" && (daily.rows !== null || daily.error);
   const model = useMemo(() => (ready ? analyticsModel({ range, shift, daily: daily.rows, report, streamIds: ga.answer?.streamIds, shopTag, orders, books }) : null),
     [ready, range, shift, daily.rows, report, ga.answer?.streamIds, shopTag, orders, books]);
   const google = model?.source === "google";
@@ -146,20 +153,21 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
   const ever = useMemo(() => (Array.isArray(orders)
     ? { cohorts: buildRetentionCohorts(orders), ltv: computeLtvMetrics(orders), margins: computeMarginAnalytics(orders, Object.fromEntries((books || []).map((b: any) => [b.id, b]))) }
     : null), [orders, books]);
+  const recordsError = <ErrorState title="Your sales couldn't be read" description="Nothing is lost. Check your connection and try again." onRetry={refresh} />;
 
   return (
     <div className="rp-stack rp-an" data-testid="analytics-page">
       <PageActions><MoreMenu actions={[
         { label: "Refresh the figures", onSelect: refresh },
         ...(ever ? [
-          { label: "Download who came back", onSelect: () => downloadCsv("cohorts.csv", cohortsToCsv(ever.cohorts)) },
-          { label: "Download profit by product", onSelect: () => downloadCsv("margins.csv", marginsToCsv(ever.margins)) },
+          { label: "Download who came back", onSelect: () => saveCsv("cohorts.csv", cohortsToCsv(ever.cohorts)) },
+          { label: "Download profit by product", onSelect: () => saveCsv("margins.csv", marginsToCsv(ever.margins)) },
         ] : []),
       ]} /></PageActions>
       <PageTabs label="Analytics pages" current={page} onPick={(id) => setPage(id as AnPage)}
         groups={[{ pages: [...AN_PAGES.filter((p) => !simple || !FULLER.includes(p.id)), ...(reportsOff ? [] : OWN_PAGES)].map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
       {/* Calmer admin plan, part 2: the period is one menu, and every note about where the figures come from is one line. */}
-      {own && (reportsOff || (on("an-reports") ? <ReportsTab orders={orders} books={books} onDownload={downloadCsv} /> : <NotesTab orders={orders} />))}
+      {own && (reportsOff || (recordsFailed ? recordsError : on("an-reports") ? <ReportsTab orders={orders} books={books} onDownload={saveCsv} /> : <NotesTab orders={orders} />))}
       {!own && <div className="rp-an-bar">
         <ActionMenu label="Period" text={period.preset === "custom" ? range.phrase : PERIODS.find((p) => p.id === period.preset)?.label}
           actions={[...PERIODS.map((p) => ({ label: p.label, checked: p.id === period.preset, onSelect: () => setPeriod((was) => ({ preset: p.id, compare: was.compare })) })),
@@ -180,7 +188,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange, reportsOff
 
       {picking && <PickDates from={range.startKey} to={range.endKey} onClose={() => setPicking(false)} onPick={(from, to) => { setPicking(false); setPeriod((was) => ({ preset: "custom", from, to, compare: was.compare })); }} />}
 
-      {!own && !model && (daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
+      {!own && !model && (recordsFailed ? recordsError : daily.error && ga.status === "error" ? <ErrorState title="Your visitor figures couldn't be read" description="Check your connection and try again." onRetry={refresh} /> : <LoadingState label="Reading your visitor figures…" />)}
 
       {!own && model && (
         <>
@@ -328,7 +336,7 @@ function SeenStory({ seen, model, when, orders, books, margins, onClose, onGo }:
           { label: "Profit", value: shopMoney(margins.grossProfit, SHOP_CURRENCY), note: `${Math.round(margins.grossMarginPct)}% of what you sold` },
           { label: "What they cost you", value: shopMoney(margins.totalCogs, SHOP_CURRENCY) },
         ] : []}
-        steps={margins ? [{ key: "csv", icon: icon(Download), title: "Download it", note: "As a spreadsheet", onClick: () => downloadCsv("margins.csv", marginsToCsv(margins)) }] : []}>
+        steps={margins ? [{ key: "csv", icon: icon(Download), title: "Download it", note: "As a spreadsheet", onClick: () => saveCsv("margins.csv", marginsToCsv(margins)) }] : []}>
         {uncosted > 0 && <p className="rp-storynone">{w(uncosted === 1 ? "One book has no cost saved, so all it sold counts as profit. Open it to add the cost." : `${uncosted} books have no cost saved, so all they sold counts as profit. Open one to add its cost.`)}</p>}
         <StoryPart title={w("Each book")}>
           <ul className="rp-storylines">{rows.map((r) => (
@@ -413,15 +421,6 @@ function SeenStory({ seen, model, when, orders, books, margins, onClose, onGo }:
       <OrderParts figures={figures} none="Nobody who came from here has bought in these days. A link to one product often does better than a link to your front page." />
     </FigureStory>
   );
-}
-
-function downloadCsv(filename: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 /** Where people come from, what they hold in their hand and what they type into the search box. */

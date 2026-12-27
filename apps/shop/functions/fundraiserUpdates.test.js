@@ -14,7 +14,7 @@ function fakeDb() {
   const ref = (path) => ({
     id: path.split("/").pop(), path,
     async get() { return snapOf(path); },
-    async create(d) { if (store.has(path)) throw new Error("exists"); store.set(path, structuredClone(d)); },
+    async create(d) { if (store.has(path)) throw Object.assign(new Error("exists"), { code: 6 }); store.set(path, structuredClone(d)); },
     async set(d) { store.set(path, structuredClone(d)); },
     async update(d) { store.set(path, { ...store.get(path), ...structuredClone(d) }); },
     async delete() { store.delete(path); },
@@ -113,6 +113,18 @@ describe("fundraiser updates (G2c)", () => {
     // Done: nothing more to send, and the claims hold no address.
     expect(await run()).toMatchObject({ update: null, sent: 0 });
     expect([...db.store.keys()].filter((k) => k.includes("/sent/")).every((k) => !k.includes("@") || k.includes("h_"))).toBe(true);
+  });
+
+  test("a claim the database could not save never passes a giver over: the next run writes to them", async () => {
+    const { db, sent, run, ask } = setup([gift("g01", "ada@example.com")]);
+    await ask({ op: "updateSend", fundraiserId: "fund0001", subject: "Hi", body: "Thanks" });
+    const claim = (path) => path.includes("/sent/");
+    const has = db.store.has.bind(db.store);
+    db.store.has = (path) => { if (claim(path)) throw Object.assign(new Error("UNAVAILABLE"), { code: 14 }); return has(path); };
+    expect(await run()).toMatchObject({ sent: 0, status: "sending" });
+    db.store.has = has;
+    expect(await run()).toMatchObject({ sent: 1, status: "sent" });
+    expect(sent.map((m) => m.to)).toEqual(["ada@example.com"]);
   });
 
   test("an older cursor never mails twice; a failure frees the claim and tries again; the owner can stop it", async () => {

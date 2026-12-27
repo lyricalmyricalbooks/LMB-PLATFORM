@@ -7,7 +7,7 @@ import { preorderActive, releaseDateOf } from "./features/site/preorder";
 import { comingSoonActive, exampleProductOnly, notForSale } from "./features/site/comingSoon";
 import { earlyAccessOf, earlyAccessOpen } from "../shared/launchDay";
 import { clearBagNote } from "./features/site/bagNote";
-import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, variantSalePrice, type GiftCardDetails } from "./features/site/promotions";
+import { addOnSelection, bundleComponents, giftCardDetails, isAddOnFile, isGiftCardProduct, saleActive, variantSalePrice, type AddOnFileRef, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { choicePhoto } from "../shared/productOptions";
 import { shopCurrency } from "../lib/shopProfile";
@@ -18,10 +18,10 @@ import { unitPrice, type PricedFor } from "../shared/countryPrices";
 import { isRepeatEvery, repeatOfferFor, repeatUnitPrice } from "../shared/repeatDeliveries";
 
 /** A paid extra on one copy (signed copy, inscription, gift wrap). Price is per copy, CAD, from the catalog. */
-export type CartAddOn = { id: string; label: string; price: number; text?: string };
+export type CartAddOn = { id: string; label: string; price: number; text?: string; file?: AddOnFileRef };
 export type CartGiftCardDetails = GiftCardDetails;
 /** What the shopper chose for a line beyond the book and edition. Only ids/texts and the gift form are kept. */
-export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number;
+export type CartLineOptions = { addOns?: { id: string; text?: string; file?: AddOnFileRef }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number;
   /** Early access (features/site/earlyAccess.ts): this shopper's pass for a product that isn't out yet. */
   earlyPass?: string;
   /** Repeat deliveries: how often to send it ("2w", "1m"); left out for just this once. */
@@ -98,13 +98,13 @@ export type AddBehaviour = "drawer" | "notice";
 export type AddedLine = { item: CartItem; quantity: number; at: number };
 
 /**
- * A line's identity: book, edition, add-ons (with their wording) and the gift-card recipient.
+ * A line's identity: book, edition, add-ons (with their wording or file) and the gift-card recipient.
  * Lines with different inscriptions or recipients are separate lines. Plain lines are `id::variantId`.
  */
-export function cartLineKey(line: { id: string; variantId?: string | null; addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; repeat?: string }): string {
+export function cartLineKey(line: { id: string; variantId?: string | null; addOns?: { id: string; text?: string; file?: { path: string } }[]; giftCardDetails?: Partial<GiftCardDetails>; repeat?: string }): string {
   // A repeat is a line of its own beside the same thing bought once.
   const base = `${line.id}::${line.variantId || ""}${line.repeat ? `::every-${line.repeat}` : ""}`;
-  const addOns = (line.addOns || []).map((a) => [a.id, a.text || ""]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+  const addOns = (line.addOns || []).map((a) => [a.id, a.text || a.file?.path || ""]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
   const g = line.giftCardDetails;
   const gift = g ? [g.recipientName || "", g.recipientEmail || "", g.senderName || "", g.message || ""] : null;
   if (!addOns.length && !gift) return base;
@@ -292,7 +292,7 @@ export function sanitizeCart(raw: unknown): CartItem[] {
       const addOns = rawAddOns
         .filter((a: any) => a && typeof a.id === "string" && a.id && Number.isFinite(Number(a.price)) && Number(a.price) >= 0)
         .slice(0, 6)
-        .map((a: any) => ({ id: a.id.slice(0, 60), label: String(a.label ?? "").slice(0, 80), price: Number(a.price), ...(typeof a.text === "string" && a.text ? { text: a.text.slice(0, 300) } : {}) }));
+        .map((a: any) => ({ id: a.id.slice(0, 60), label: String(a.label ?? "").slice(0, 80), price: Number(a.price), ...(typeof a.text === "string" && a.text ? { text: a.text.slice(0, 300) } : {}), ...(isAddOnFile(a.file) ? { file: a.file } : {}) }));
       if (addOns.length) next.addOns = addOns;
     }
     // A gift-card recipient that no longer validates would send the card to the wrong person: drop the line.

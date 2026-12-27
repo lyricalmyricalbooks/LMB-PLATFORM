@@ -175,7 +175,7 @@ const { claimEmailSend, claimEmailSendDetailed, reminderFirstName, nextDailyCoun
 const { paypalCredentials, paypalWebhookId } = require("./paypalCredentials");
 const { shopOrigin, checkoutClosed, planPaused, dailyDigestEnabled, backupStatusRecord, ownCopyDue } = require("./shopSettings");
 const { runInBatches, backupFoldersToPrune } = require("./sweepLimits");
-const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
+const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, staleBookingEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
 
 // Cost ceiling for every function (#147): an anonymous flood can scale a public endpoint or a
 // Firestore trigger only this far. A function that sets its own maxInstances overrides it.
@@ -841,6 +841,10 @@ async function queuedEmailStale(entry) {
     const card = await db.collection("giftCards").doc(entry.giftCardId).get();
     if (!card.exists) return "the gift card no longer exists";
     if (card.data().enabled === false) return "the gift card was disabled since";
+  }
+  if (entry.bookingId) {
+    const booking = await db.collection("bookings").doc(entry.bookingId).get();
+    return staleBookingEmailReason(entry.bookingStart, booking.exists ? booking.data() : null, Date.now());
   }
   return "";
 }
@@ -2056,6 +2060,8 @@ exports.paypalWebhook = onRequest(
   { secrets: withPlatformKey([PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID]) },
   async (req, res) => {
     if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
+    // Set only once this delivery holds the claim: a failure gives it back, so PayPal's next try is worked on.
+    let claimedRef = null;
     try {
       const config = await getPayPalConfig();
       const webhookId = paypalWebhookId({ testMode: config.testMode, settingsPaypal: config.settingsPaypal, fallback: PAYPAL_WEBHOOK_ID.value() });
@@ -2073,6 +2079,7 @@ exports.paypalWebhook = onRequest(
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
       const { claimed } = await claimWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id });
       if (!claimed) return res.json({ received: true, duplicate: true });
+      claimedRef = eventRef;
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         const capture = req.body.resource;
         const orderId = capture.custom_id || capture.invoice_id;
@@ -2111,8 +2118,8 @@ exports.paypalWebhook = onRequest(
       await completeWebhookEvent(eventRef, { eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
       res.json({ received: true });
     } catch (err) {
-      await releaseWebhookEvent(eventRef);
       console.error("PayPal webhook failed:", err);
+      if (claimedRef) await releaseWebhookEvent(claimedRef);
       res.status(500).send("Webhook processing failed.");
     }
   }
@@ -2194,8 +2201,9 @@ async function handleShopActions(req, res) {
   const ownerOnly = () => role !== "owner" && !!res.status(403).json({ error: OWNER_ONLY_MESSAGE, code: "owner_only" });
   try {
     // Who may say yes to what (shopApprovals.js): a plan this person can't approve says so before they try.
+    const { metricsOf, metricsOfJob } = require("./shopApprovals");
     const guard = await shopApprovals.guard(role);
-    const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds) });
+    const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds, plan.steps ? metricsOfJob(plan) : metricsOf(plan)) });
     const openOne = async (request) => {
       const open = await shopActions.open(request);
       return open.finish ? { ...open, finish: marked(open.finish) } : open;
@@ -2203,19 +2211,30 @@ async function handleShopActions(req, res) {
     if (op === "activity" || op === "waiting") {
       const shopActivity = require("./shopActivity").createShopActivity({ db });
       if (op === "waiting") return void res.status(200).json({ waiting: await shopActivity.waiting() });
-      const { activity, more } = await shopActivity.list({ before: req.body.before });
-      return void res.status(200).json({ activity: activity.map(({ kinds, ...item }) => ({ ...item, needsOwner: guard.needsOwner(kinds) })), more });
+      const { activity, more } = await shopActivity.list({ before: req.body.before, filter: req.body.filter, search: req.body.search });
+      const items = activity.map(({ kinds, metrics, ...item }) => ({ ...item, needsOwner: guard.needsOwner(kinds, metrics) }));
+      return void res.status(200).json({ activity: items, items, more });
     }
-    if (op === "approvals") return void res.status(200).json({ approvals: await shopApprovals.list(), owner: role === "owner" });
-    if (op === "approvalSet") return void (ownerOnly() || res.status(200).json({ approvals: await shopApprovals.set(req.body.who) }));
+    if (op === "approvals") {
+      const [approvals, limits] = await Promise.all([shopApprovals.list(), shopApprovals.limits()]);
+      return void res.status(200).json({ approvals, limits, owner: role === "owner" });
+    }
+    if (op === "approvalSet") return void (ownerOnly() || res.status(200).json(await shopApprovals.update(req.body)));
     if (op === "list") return void res.status(200).json({ changes: (await shopActions.list()).map(marked) });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
     if (op === "finishEnd") return void res.status(200).json(await shopActions.finishEnd(req.body, by));
-    if (op === "routines") return void res.status(200).json({ routines: await shopRoutines.list() });
+    if (op === "routines") {
+      const state = await shopRoutines.list();
+      return void res.status(200).json({ routines: state, email: state.email, pausedUntil: state.pausedUntil, lastRun: state.lastRun });
+    }
+    if (op === "routinePreview") return void res.status(200).json(await shopRoutines.preview());
     // Letting the helper act on its own is a standing yes, so it is the owner's.
     if (op === "routineSet" && ownerOnly()) return;
-    if (op === "routineSet") return void res.status(200).json({ routines: await shopRoutines.set(req.body) });
+    if (op === "routineSet") {
+      const state = await shopRoutines.set(req.body);
+      return void res.status(200).json({ routines: state, email: state.email, pausedUntil: state.pausedUntil, lastRun: state.lastRun });
+    }
     if (op === "rules") return void res.status(200).json({ rules: await shopRules.list() });
     if (op === "ruleAdd") return void res.status(200).json({ rules: await shopRules.add(req.body.rules) });
     if (op === "ruleRemove") return void res.status(200).json({ rules: await shopRules.remove(id) });
@@ -2223,6 +2242,7 @@ async function handleShopActions(req, res) {
     if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
     if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
     if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
+    if (op === "jobStepSkip") return void res.status(200).json({ job: await shopJobs.skipStep(id, req.body.index, by) });
     const shut = await helperClosed();
     if (shut) return void res.status(409).json({ error: shut });
     // What the helper notices (shopNotices.js): rules only, so no AI is asked.
@@ -2283,6 +2303,8 @@ async function handleShopActions(req, res) {
     // A yes on a card the owner's own page carries out (admin/helper/finish.ts): written down before, and how it went after.
     if (op === "finishStart") return void res.status(200).json(await shopActions.finishStart(req.body, by, guard.check));
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
+    if (op === "jobStepRetry") return void res.status(200).json(await shopJobs.retryStep(id, req.body.index, by, guard.check));
+    if (op === "jobStepMove") return void res.status(200).json({ job: await shopJobs.rescheduleStep(id, req.body.index, req.body.on) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
     if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });
@@ -2935,7 +2957,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
   till: handleTill,
-  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage }).handlePointsPage,
+  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage, currency: shopCurrency }).handlePointsPage,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),
@@ -5789,10 +5811,15 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // Someone who bought in early access already has it: launch day doesn't write to them.
   const bought = book.early?.round && docs.some(doc => isRelease(doc.data())) ? await earlyAccess.earlyBuyers(db, bookId, book.early.round).catch(() => new Set()) : new Set();
 
+  // The wait is over: remove the signup so the shopper can ask again next time; if that fails, mark it notified —
+  // never back to waiting, which would resend.
+  const closeAlert = doc => doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {}));
+
   const sendOne = async doc => {
-    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them.
+    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them. The
+    // signup is removed, not marked: its id is per address + edition, so one left behind would refuse their next one.
     if (isRelease(doc.data()) && (launchOff || bought.has(String(doc.data().email || "").trim().toLowerCase()))) {
-      await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {});
+      await closeAlert(doc);
       return;
     }
     const alert = doc.data();
@@ -5843,14 +5870,12 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
       }
       emailedThisRun.add(keyOf(alert));
     }
-    // Sent: remove the signup (its id is per address + edition) so the shopper can ask again
-    // next time; if that fails, mark it notified — never back to waiting, which would resend.
-    await doc.ref.delete().catch(() => doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {}));
+    await closeAlert(doc);
   };
 
   const result = await runInBatches(leaders, RESTOCK_BATCH, sendOne, { deadline });
   for (const doc of repeats) {
-    if (emailedThisRun.has(keyOf(doc.data()))) await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false }).catch(() => {});
+    if (emailedThisRun.has(keyOf(doc.data()))) await closeAlert(doc);
   }
   if (result.skipped.length || result.failed) console.warn(`Back-in-stock for ${bookId}: ${result.skipped.length} left for the sweep, ${result.failed} failed`);
   return result;
@@ -6471,7 +6496,8 @@ exports.unpaidPaymentSweep = onSchedule(
     // "How was your book?" emails N days after shipping, when switched on (own try/catch).
     try {
       const notificationSettings = await loadNotificationSettings();
-      if (notificationSettings.review_request?.enabled === true) {
+      // Once an hour: it reads every order in its window, and nobody needs this email to the minute.
+      if (notificationSettings.review_request?.enabled === true && new Date().getUTCMinutes() < 15) {
         const unsubscribeKey = await marketingUnsubscribeKey();
         const result = await runReviewRequests({
           db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId,

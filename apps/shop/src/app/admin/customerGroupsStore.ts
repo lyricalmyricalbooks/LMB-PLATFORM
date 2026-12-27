@@ -11,7 +11,10 @@ export const customerGroupsStore = {
     const snap = await getDoc(REMOTE());
     return snap.exists() ? readGroups((snap.data() as { data?: unknown }).data) : [];
   },
-  async save(groups: CustomerGroup[]): Promise<void> {
-    await setDoc(REMOTE(), { data: JSON.stringify(groups), updatedAt: Date.now() });
+  /** Each change starts from what is saved now: a page whose groups didn't load, or an older window, never wipes them. */
+  async change(change: (was: CustomerGroup[]) => CustomerGroup[]): Promise<CustomerGroup[]> {
+    const next = change(await customerGroupsStore.load());
+    await setDoc(REMOTE(), { data: JSON.stringify(next), updatedAt: Date.now() });
+    return next;
   },
 };

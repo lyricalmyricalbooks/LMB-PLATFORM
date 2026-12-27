@@ -383,7 +383,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
       const from = bookingFrom(window.location.search, embedded);
       const held = service.id === wanted.service && wanted.offer ? { offer: wanted.offer, offerKey: wanted.offerKey } : {};
       const usePerk = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0);
-      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: (redeemIncluded || prepaid) && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...tappedLink(), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
+      const answer = await ask("bookingStart", { serviceId: service.id, start, ...alsoBody, ...(picked.length ? { extras: picked } : {}), ...(staffId ? { staffId } : {}), ...(guests > 1 ? { guests } : {}), ...(locationId ? { locationId } : {}), ...(usePerk ? { useMemberPerk: true, redeemIncluded: (redeemIncluded || prepaid) && guests === 1 && memberBenefit.includedLeft > 0 } : {}), ...form, textOk: form.textOk && !!form.phone.trim(), promoOk: form.promoOk && !!form.phone.trim(), ...(info.birthday && form.month && form.day ? { birthday: `${form.month}-${form.day}` } : {}), answers, ...(service.atClient ? { address: place } : {}), ...(view !== zone ? { zone: view } : {}), ...bookingLocale(), ...held, ...(from ? { from } : {}), ...tappedLink(), ...(run ? { run } : {}), ...(pack ? { pack: pack.code } : { ...(applied ? { code: applied.code } : {}), ...(gift ? { giftCard: gift.code } : {}) }) }, usePerk ? memberToken : "");
       if (answer.url) { goToPayment(answer.url, embedded); return; }
       navigate(`/book?booking=${encodeURIComponent(answer.id)}&key=${answer.key}`, { replace: true });
     } catch (err: any) {
@@ -632,7 +632,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
         const taxMinor = applied ? applied.taxMinor || 0 : service.taxMinor || 0;
         // What the card page asks for now: what is paid when booked, less any gift card; nothing with a pack or a visit
         // included in a membership.
-        const included = !!memberBenefit && !pack && !also.length && !run && service.payment !== "free" && memberBenefit.includedLeft > 0 && (redeemIncluded || prepaid);
+        const included = !!memberBenefit && guests === 1 && !pack && !also.length && !run && service.payment !== "free" && memberBenefit.includedLeft > 0 && (redeemIncluded || prepaid);
         const payNow = pack || included ? 0 : gift ? gift.payNowMinor : upFrontMinor(priced);
         // Ask me first (plan 4, 2.5): the shop answers before it is booked. The server decides the same way.
         const asksFirst = !!service.approval && !pack && !also.length && !run;
@@ -646,9 +646,10 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
         return (
         <div className="grid gap-8 lg:grid-cols-[1fr_280px] items-start">
           <form {...regionProps("bookingsForm")} onSubmit={submit} noValidate className="fm-track-card p-6 sm:p-8 space-y-5">
-            {memberBenefit && !pack && !also.length && !run && service.payment !== "free" && (memberBenefit.includedLeft > 0 || memberBenefit.discountPercent > 0) && (
+            {memberBenefit && !pack && !also.length && !run && service.payment !== "free" && ((guests === 1 && memberBenefit.includedLeft > 0) || memberBenefit.discountPercent > 0) && (
               <div className="fm-track-notice" role="status">
-                {memberBenefit.includedLeft > 0 ? (
+                {/* An included visit pays for one person, so a group is offered the discount only. */}
+                {guests === 1 && memberBenefit.includedLeft > 0 ? (
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={redeemIncluded || prepaid} disabled={prepaid} onChange={(e) => setRedeemIncluded(e.target.checked)} />
                     <span>

@@ -10,6 +10,7 @@
 // 15-minute sweep a page of orders at a time under a lease, like the newsletter (newsletterSend.js), so a product with
 // thousands of buyers can't time out and two sweeps can't send the same job. One job per product at a time.
 
+const { isAlreadyExists } = require("./webhookClaim");
 const { deliveryCandidates, downloadRefusal } = require("./digitalDelivery");
 
 const MAX_NOTE = 2000;
@@ -109,7 +110,12 @@ async function runDigitalUpdates(deps) {
       const claim = ref.collection("sent").doc(String(row.id));
       try {
         await claim.create({ at: new Date().toISOString() });
-      } catch {
+      } catch (err) {
+        if (!isAlreadyExists(err)) { // the claim couldn't be saved: this one is tried again, never passed over
+          stop = true;
+          finish.lastError = `The last try failed (${String(err?.message || err).slice(0, 200)}). It will try again in about 15 minutes.`;
+          break outer;
+        }
         cursor = row.id; // an earlier run sent this one
         continue;
       }

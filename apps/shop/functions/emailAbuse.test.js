@@ -210,6 +210,14 @@ test('back-in-stock mail goes to a new guest too, once per address, within the s
 // Coming soon: no email while the switch is on; switching it off sends "Out now" to the page's signups.
 const bookEvent = (before, after) => ({ data: { before: { data: () => ({ title: 'Poems', status: 'published', ...before }) }, after: { data: () => ({ title: 'Poems', status: 'published', ...after }) } }, params: { bookId: 'b1' } });
 
+test('with the launch email off a signup is removed, so the shopper can ask to hear about a restock later', async () => {
+  const app = load({ db: makeDb({ ...SETTINGS, 'settings/notifications': { ...SETTINGS['settings/notifications'], launch_out: { enabled: false } }, 'stockAlerts/fan': alertDoc('fan@example.com') }) });
+  await app.exports.onBookRestocked(bookEvent({ comingSoon: true, stockLevel: 50, trackInventory: true }, { comingSoon: false, stockLevel: 50, trackInventory: true }));
+  expect(app.sent).toEqual([]);
+  // Left behind, its fixed id would refuse their next signup (firestore.rules allows only a new one).
+  expect(app.db.store.has('stockAlerts/fan')).toBe(false);
+});
+
 test('a Coming soon book emails its signups only when it comes out', async () => {
   const waiting = load({ db: makeDb({ ...SETTINGS, 'stockAlerts/fan': alertDoc('fan@example.com') }) });
   await waiting.exports.onBookRestocked(bookEvent({ comingSoon: true, stockLevel: 0, trackInventory: true }, { comingSoon: true, stockLevel: 50, trackInventory: true }));

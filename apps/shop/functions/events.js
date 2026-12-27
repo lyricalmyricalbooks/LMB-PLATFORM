@@ -644,7 +644,7 @@ function eventActions({
     tickets: (o.tickets || []).map((t) => ({ code: t.code, ticketId: t.ticketId, name: t.name, usedAt: t.usedAt || "" })),
     createdAt: o.createdAt || "", paidAt: o.paidAt || "", test: o.mode === "test",
     discount: o.discount ? { code: o.discount.code, amountMinor: o.discount.amountMinor || 0 } : null,
-    refundedMinor: o.refundedMinor || 0, refundedTickets: (o.refunds || []).reduce((sum, r) => sum + (r.tickets || []).length, 0), refundedAt: o.refundedAt || "",
+    refundedMinor: o.refundedMinor || 0, keptMinor: o.keptMinor || 0, refundedTickets: (o.refunds || []).reduce((sum, r) => sum + (r.tickets || []).length, 0), refundedAt: o.refundedAt || "",
     // What the owner wrote to them about this event ("Write to everyone coming").
     notes: notesOf(o),
   });
@@ -749,7 +749,8 @@ function eventActions({
         const counts = {};
         for (const t of gone) counts[t.ticketId] = (counts[t.ticketId] || 0) + 1;
         const left = (seen.tickets || []).length - gone.length;
-        const amountMinor = money === false ? 0 : refundMinorFor(seen, counts, left);
+        const shareMinor = refundMinorFor(seen, counts, left);
+        const amountMinor = money === false ? 0 : shareMinor;
         const codes = gone.map((t) => t.code).sort();
         let refundId = null;
         if (amountMinor > 0) {
@@ -785,6 +786,8 @@ function eventActions({
           }));
           const changes = {
             tickets, ticketCodes: tickets.map((t) => t.code), refundedMinor: (o.refundedMinor || 0) + amountMinor, updatedAt: at,
+            // Cancelled with the money kept: a later refund of the other tickets never gives this share back.
+            ...(money === false && shareMinor > 0 ? { keptMinor: (o.keptMinor || 0) + shareMinor } : {}),
             refunds: [...(o.refunds || []), { at, by, amountMinor, refundId, ...(called ? { eventCancelled: true } : {}), tickets: gone.map((t) => ({ code: t.code, ticketId: t.ticketId, name: t.name })) }].slice(-50),
             ...(tickets.length ? {} : { status: "refunded", refundedAt: at }),
             ...(code ? { discount: { ...code, returned: true } } : {}),

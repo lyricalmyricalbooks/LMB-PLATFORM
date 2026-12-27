@@ -126,6 +126,18 @@ test('a send reaches confirmed people only and finishes', async () => {
   expect(data.newsletterIssues.n1.finishedAt).toBeTruthy();
 });
 
+test('a claim the database could not save never passes a reader over: the next run writes to them', async () => {
+  const { db, data } = fakeDb({ issues: { n1: issue() } });
+  const { deps: d, sentTo } = deps(db, list(1));
+  const claims = data.sent;
+  data.sent = new Proxy({}, { get() { throw Object.assign(new Error('UNAVAILABLE'), { code: 14 }); } });
+  expect(await runNewsletterIssues(d)).toMatchObject({ sent: 0, status: 'sending' });
+  expect(data.newsletterIssues.n1).toMatchObject({ cursor: '', failedRuns: 1 });
+  data.sent = claims;
+  expect((await runNewsletterIssues(d)).status).toBe('sent');
+  expect(sentTo).toHaveLength(1);
+});
+
 test('a big list goes a page at a time across sweeps, and nobody gets it twice', async () => {
   const rows = list(MAX_SENDS_PER_RUN + 40);
   const { db, data } = fakeDb({ issues: { n1: issue({ audience: rows.length }) } });

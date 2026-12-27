@@ -216,19 +216,36 @@ async function tagCustomer(db, request, now) {
 }
 
 const OUTSIDE_WAITING = 20;
+const CORE_OUTSIDE = new Set(["product.update", "product.draft", "sale.start", "sale.end", "discount.create"]);
+const isRefused = (error) => error?.constructor?.name === "Refused";
+
+async function outsideWaitingCount(db, now) {
+  const atIso = now.toISOString();
+  const [changesSnap, jobsSnap] = await Promise.all([
+    db.collection("helperChanges").where("status", "==", "proposed").limit(200).get(),
+    db.collection("helperJobs").where("status", "==", "proposed").limit(200).get(),
+  ]);
+  const live = (snap) => snap.docs
+    .map((d) => d.data())
+    .filter((r) => r.outside === true && r.expiresAt && atIso <= r.expiresAt).length;
+  return live(changesSnap) + live(jobsSnap);
+}
+
 async function proposeChange(db, request, now) {
-  const { createShopActions, Refused } = require("./shopActions");
+  const { createShopActions } = require("./shopActions");
   const from = text(request.appName, 40) || "Your AI";
-  const waiting = await db.collection("helperChanges").where("status", "==", "proposed").limit(200).get();
-  const mine = waiting.docs.map((d) => d.data()).filter((r) => r.outside === true && now.toISOString() <= r.expiresAt);
-  if (mine.length >= OUTSIDE_WAITING) return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
-  if (require("./shopDo").actions[request.input?.action]?.inside) return { status: "refused", reason: "That one names a customer, so it can only be asked for in the shop's own Helper." };
+  if ((await outsideWaitingCount(db, now)) >= OUTSIDE_WAITING) {
+    return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
+  }
+  if (require("./shopDo").actions[request.input?.action]?.inside) {
+    return { status: "refused", reason: "That one names a customer, so it can only be asked for in the shop's own Helper." };
+  }
   try {
     const actions = createShopActions({ db, deleted: () => null, now: () => now });
     const { id, summary, changes, make } = await actions.propose({ ...request.input?.details, ...request.input }, from, { origin: { outside: true } });
     return { status: "done", result: { id, summary, changes: changes.map(({ product, label, from: was, to, show }) => ({ product, label, from: show?.from ?? was ?? null, to: show?.to ?? to ?? null })), make }, reason: `Waiting for a yes in the Helper: ${summary}` };
   } catch (error) {
-    if (error instanceof Refused) return { status: "refused", reason: error.message };
+    if (isRefused(error)) return { status: "refused", reason: error.message };
     throw error;
   }
 }
@@ -243,6 +260,234 @@ async function lookUp(db, request, now) {
   return result.problem ? { status: "refused", reason: result.problem } : { status: "done", result, reason: `Looked at ${label}.` };
 }
 
+const NOTICE_KINDS = [
+  ["bank-", "dispute"],
+  ["cancels-", "cancellations"],
+  ["repeat-card-", "repeat_card"],
+  ["launch-stock-", "launch_stock"],
+  ["returns-", "returns"],
+  ["trade-", "trade_request"],
+  ["wanted-", "waitlist"],
+  ["sale-ends-", "sale_ending"],
+  ["no-results-", "no_results"],
+  ["quiet-", "quiet_sales"],
+  ["refunds-", "refunds_up"],
+  ["week-", "weekly_report"],
+  ["goal-", "goal"],
+  ["never-sale-", "remember"],
+  ["link-sold-out-", "link_page_sold_out"],
+  ["link-card-ends-", "link_page_card_ending"],
+];
+
+function noticeKind(item) {
+  if (item.routine) return String(item.routine);
+  if (item.report) return "report";
+  if (item.remember) return "remember";
+  const id = String(item.id || "");
+  const matched = NOTICE_KINDS.find(([prefix]) => id.startsWith(prefix));
+  return matched ? matched[1] : id;
+}
+
+async function listNotices(db, _request, now) {
+  const items = await require("./shopNotices").createShopNotices({ db, now: () => now }).list();
+  const notices = items.map((item) => ({
+    id: String(item.id || ""),
+    kind: noticeKind(item),
+    title: text(item.title, 200),
+    detail: text(item.why, 400),
+    ...(typeof item.count === "number" ? { count: item.count } : {}),
+    ...(item.due ? { due: String(item.due) } : {}),
+    ...(item.prepare?.action ? { action: item.prepare.action } : {}),
+  }));
+  return { status: "done", result: { notices }, reason: `Read ${notices.length} notice${notices.length === 1 ? "" : "s"}.` };
+}
+
+async function readContext(db, _request, now) {
+  const [rulesList, activeGoals, routineState] = await Promise.all([
+    require("./shopRules").createShopRules({ db }).list(),
+    require("./shopGoals").createShopGoals({ db, now: () => now }).active(),
+    require("./shopRoutines").createShopRoutines({ db, actions: null, notices: async () => [], now: () => now }).list(),
+  ]);
+  const rules = rulesList.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    ...(r.productId ? { target: r.productId } : {}),
+    ...(r.keep !== undefined ? { minimum: r.keep } : {}),
+    ...(r.text ? { text: r.text } : {}),
+  }));
+  const goals = activeGoals.map((g) => ({
+    id: g.id,
+    title: text(g.title, 120),
+    measure: g.goal.measure,
+    target: g.goal.target,
+    current: g.current ?? 0,
+    pace: g.reached ? "reached" : g.over ? "ended" : g.behind ? "behind" : "on_track",
+    ...(g.goal.by ? { endsOn: g.goal.by } : {}),
+  }));
+  const routines = (routineState.jobs || []).map((j) => ({
+    id: j.id,
+    label: text(j.title, 120),
+    level: j.level,
+    earned: j.mayDo === true,
+    streak: j.yeses || 0,
+    ...(routineState.pausedUntil ? { pausedUntil: routineState.pausedUntil } : {}),
+    ...(j.lastRun || routineState.lastRun ? { lastRun: j.lastRun || routineState.lastRun } : {}),
+  }));
+  return { status: "done", result: { rules, goals, routines }, reason: "Read helper rules, goals and routines." };
+}
+
+async function listPending(db, request, now) {
+  const input = request.input || {};
+  const wantedStatus = input.status === undefined || input.status === null || input.status === "" ? "waiting" : String(input.status).trim();
+  if (!["waiting", "done", "all"].includes(wantedStatus)) {
+    return { status: "refused", reason: "Use status waiting, done or all." };
+  }
+  const rawLimit = input.limit === undefined || input.limit === null || input.limit === "" ? 20 : Number(input.limit);
+  const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 20;
+  const shopDo = require("./shopDo");
+  const atIso = now.toISOString();
+  const [changesSnap, jobsSnap] = await Promise.all([
+    db.collection("helperChanges").orderBy("createdAt", "desc").limit(200).get(),
+    db.collection("helperJobs").orderBy("createdAt", "desc").limit(200).get(),
+  ]);
+  const effectiveStatus = (r) => (r.status === "proposed" ? (r.expiresAt && atIso > r.expiresAt ? "expired" : "waiting") : r.status);
+
+  const changes = [];
+  for (const doc of changesSnap.docs) {
+    if (changes.length >= limit) break;
+    const r = doc.data() || {};
+    if (r.by === "Shop helper job") continue;
+    if (shopDo.actions[r.action]?.inside || shopDo.opens[r.action]?.inside) continue;
+    const st = effectiveStatus(r);
+    if (st === "dismissed" || st === "replaced") continue;
+    if (wantedStatus === "waiting" && st !== "waiting") continue;
+    if (wantedStatus === "done" && !["done", "partly", "undone"].includes(st)) continue;
+    changes.push({
+      id: doc.id,
+      action: r.action,
+      summary: text(r.summary, 200),
+      status: st,
+      outside: r.outside === true,
+      createdAt: r.createdAt || "",
+      ...(r.expiresAt ? { expiresAt: r.expiresAt } : {}),
+    });
+  }
+
+  const jobs = [];
+  for (const doc of jobsSnap.docs) {
+    if (jobs.length >= limit) break;
+    const r = doc.data() || {};
+    const st = effectiveStatus(r);
+    if (st === "dismissed") continue;
+    const steps = Array.isArray(r.steps) ? r.steps : [];
+    if (steps.some((s) => shopDo.actions[s?.request?.action]?.inside)) continue;
+    if (wantedStatus === "waiting" && !["waiting", "running", "needs-you"].includes(st)) continue;
+    if (wantedStatus === "done" && !["done", "stopped", "undone"].includes(st)) continue;
+    jobs.push({
+      id: doc.id,
+      title: text(r.title, 120),
+      status: st,
+      outside: r.outside === true,
+      stepCount: steps.length,
+      doneCount: steps.filter((s) => s.status === "done").length,
+      needsYouCount: steps.filter((s) => s.status === "needs-you").length,
+      createdAt: r.createdAt || "",
+    });
+  }
+
+  return { status: "done", result: { changes, jobs }, reason: `Listed ${changes.length} change${changes.length === 1 ? "" : "s"} and ${jobs.length} job${jobs.length === 1 ? "" : "s"}.` };
+}
+
+async function proposeJob(db, request, now) {
+  const input = request.input || {};
+  const from = text(request.appName, 40) || "Your AI";
+  if ((await outsideWaitingCount(db, now)) >= OUTSIDE_WAITING) {
+    return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
+  }
+  const shopDo = require("./shopDo");
+  const rawSteps = Array.isArray(input.steps) ? input.steps : [];
+  const normalizedSteps = [];
+  for (const step of rawSteps) {
+    let reqObj;
+    if (step?.request && typeof step.request === "object") {
+      const { details, ...rest } = step.request;
+      reqObj = { ...(details && typeof details === "object" ? details : {}), ...rest };
+    } else {
+      const { on: _scheduleOn, details, request: _r, ...rest } = step || {};
+      reqObj = { ...rest, ...(details && typeof details === "object" ? details : {}) };
+    }
+    const act = String(reqObj.action || "");
+    if (shopDo.actions[act]?.inside) {
+      return { status: "refused", reason: "That one names a customer, so it can only be asked for in the shop's own Helper." };
+    }
+    if (Object.hasOwn(shopDo.opens, act)) {
+      return { status: "refused", reason: "You finish that one yourself, so ask the shop's helper for it on its own." };
+    }
+    if (!CORE_OUTSIDE.has(act) && !(Object.hasOwn(shopDo.actions, act) && Boolean(shopDo.actions[act].ai))) {
+      return { status: "refused", reason: "The helper can't put that change in a job from outside." };
+    }
+    normalizedSteps.push({ on: step?.on || "", request: reqObj });
+  }
+  try {
+    const checkedGoal = input.goal ? await require("./shopGoals").createShopGoals({ db, now: () => now }).check(input.goal) : undefined;
+    const { createShopActions } = require("./shopActions");
+    const { createShopJobs } = require("./shopJobs");
+    const actions = createShopActions({ db, deleted: () => null, now: () => now });
+    const jobs = createShopJobs({ db, actions, now: () => now });
+    const created = await jobs.propose(
+      { title: input.title, steps: normalizedSteps, ...(checkedGoal ? { goal: checkedGoal } : {}) },
+      from,
+      { outside: true },
+    );
+    const saved = (await db.collection("helperJobs").doc(created.id).get()).data();
+    const steps = (saved?.steps || []).map((s, index) => ({
+      index,
+      ...(s.on ? { on: s.on } : {}),
+      summary: s.summary,
+      action: s.request?.action || "",
+    }));
+    return {
+      status: "done",
+      result: { job: { id: created.id, title: created.title, status: "waiting", steps, outside: true } },
+      reason: `Waiting for a yes in the Helper: ${created.title}`,
+    };
+  } catch (error) {
+    if (isRefused(error)) return { status: "refused", reason: error.message };
+    throw error;
+  }
+}
+
+async function proposeRule(db, request, now) {
+  const input = request.input || {};
+  const from = text(request.appName, 40) || "Your AI";
+  if ((await outsideWaitingCount(db, now)) >= OUTSIDE_WAITING) {
+    return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
+  }
+  try {
+    const { createShopActions } = require("./shopActions");
+    const actions = createShopActions({ db, deleted: () => null, now: () => now });
+    const proposed = await actions.propose(
+      {
+        action: "rule.add",
+        kind: input.kind,
+        ...(input.productId !== undefined ? { productId: input.productId } : {}),
+        ...(input.minimum !== undefined ? { minimum: input.minimum } : input.keep !== undefined ? { minimum: input.keep } : {}),
+        ...(input.text !== undefined ? { text: input.text } : {}),
+      },
+      from,
+      { origin: { outside: true } },
+    );
+    return {
+      status: "done",
+      result: { change: { id: proposed.id, action: "rule.add", summary: proposed.summary, status: "waiting", outside: true } },
+      reason: `Waiting for a yes in the Helper: ${proposed.summary}`,
+    };
+  } catch (error) {
+    if (isRefused(error)) return { status: "refused", reason: error.message };
+    throw error;
+  }
+}
+
 const OPS = {
   "order.dispatch": dispatchOrder,
   "inventory.adjust": adjustStock,
@@ -253,6 +498,11 @@ const OPS = {
   "customer.tag": tagCustomer,
   "helper.propose": proposeChange,
   "helper.look": lookUp,
+  "helper.notices": listNotices,
+  "helper.context": readContext,
+  "helper.pending": listPending,
+  "helper.propose_job": proposeJob,
+  "helper.propose_rule": proposeRule,
 };
 
 /** Applies one request and writes the answer on its document. Answers once: a request already answered is left alone. */
