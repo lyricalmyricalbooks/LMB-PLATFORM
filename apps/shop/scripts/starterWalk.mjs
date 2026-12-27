@@ -40,14 +40,16 @@ const places = page => frameOf(page).evaluate(() => {
     const heading = part.querySelector("h1,h2,h3,p"), name = `part ${Object.keys(out).length + 1} (${(heading?.textContent || "no words").trim().slice(0, 24)})`, box = el => { const b = el.getBoundingClientRect(); return [b.left, b.top - part.getBoundingClientRect().top, b.width, b.height].map(Math.round); };
     const b = part.getBoundingClientRect();
     out[`${part.dataset.fmSection}`] = { name, size: [Math.round(b.width), Math.round(b.height)],
+      bare: b.height > 8 && !!part.querySelector("h1,h2") && !part.querySelector("img,video,iframe,input,svg,a,button") && part.innerText.trim() === part.querySelector("h1,h2").innerText.trim(),
       inside: [...part.querySelectorAll("img,[data-theme-field],video")].filter(el => el.getClientRects().length && !el.closest("[data-photo-slot],.animate-marquee")).map(el => ({ what: el.dataset.themeField || el.tagName.toLowerCase(), at: box(el) })) };
   }
   return { parts: out, screen: [innerWidth, innerHeight], sideways: document.documentElement.scrollWidth > innerWidth + 1, words: document.body.innerText };
 });
+const STRAY = /\bundefined\b|\bNaN\b|\[object Object\]|\{\{/;
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
 const saves = page => page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").map(c => c.args[0].design));
 
-/** `edit: false` only looks: the page as its owner and as shoppers see it. `quick`: one line of words in each part (phones). */
+/** `edit: false` only looks at what shoppers get: the designer fills an empty shop's rows with the starter's samples, and Publish says so. `quick`: one line of words in each part (phones). */
 export async function walkStarter(page, { base, query, edit = true, quick = false }) {
   // The home page, then every page this starter sets out itself.
   const pages = await page.evaluate(() => ["", ...Object.entries(window.__studioFixture.settings.draftDesign).filter(([key, page]) => key.startsWith("page:") && page?.sections?.length).map(([key]) => key)]);
@@ -67,7 +69,7 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
     await settle(page);
     const editing = await places(page);
     if (editing.sideways) fault(`${where}: the page scrolls sideways`);
-    const stray = editing.words.match(/\bundefined\b|\bNaN\b|\[object Object\]|\{\{/);
+    const stray = editing.words.match(STRAY);
     if (stray) fault(`${where}: the page says "${stray[0]}"`);
 
     // As a shopper: the same page, in the same places.
@@ -77,6 +79,11 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       await sameSize(page, editing.screen);
       await settle(page);
       const shopper = await places(page);
+      const odd = shopper.words.match(STRAY);
+      if (odd) fault(`${where}: shoppers read "${odd[0]}"`);
+      if (shopper.sideways) fault(`${where}: the page scrolls sideways for shoppers`);
+      for (const part of Object.values(shopper.parts)) if (part.bare) fault(`${where} › ${part.name}: shoppers get a heading with nothing under it`);
+      if (!edit) continue;
       for (const [id, part] of Object.entries(editing.parts)) {
         const other = shopper.parts[id];
         if (!other) { fault(`${where} › ${part.name}: shows while editing but not to shoppers`); continue; }
@@ -92,7 +99,6 @@ export async function walkStarter(page, { base, query, edit = true, quick = fals
       await page.waitForTimeout(300);
     }
 
-    if (!edit) continue;
     const f = page.frameLocator("iframe").first();
     for (const [id, part] of Object.entries(editing.parts)) {
       const box = f.locator(`[data-fm-section="${id}"]`).first();
