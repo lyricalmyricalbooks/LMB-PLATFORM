@@ -1,0 +1,27 @@
+/* The control room's menus while "New lists and calendars" is on (ui/newMenus.js): the website admin's shared menu, by size,
+   corners, edge and hover. Every colour is colophon.css's. */
+.rp.cl[data-new-menus] .cr-menu-list { min-width: 220px; border: 1px solid var(--rp-border); }
+/* The account menu grows left from the side menu's own edge, so it keeps the width that fits there. */
+.rp.cl[data-new-menus] .cr-who-menu .cr-menu-list { box-sizing: border-box; width: 204px; min-width: 0; }
+.rp.cl[data-new-menus] .cr-who-menu .cr-menu-item { padding: 0 10px; }
+.rp.cl[data-new-menus] .cr-menu-item { display: flex; align-items: center; min-height: 40px; line-height: 1.3; white-space: nowrap; }
+.rp.cl[data-new-menus] .cr-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--rp-primary-tint); }
+.rp.cl[data-new-menus] .cr-who-email { margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--rp-surface-2); color: var(--rp-text); font: 500 14px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
+.rp.cl[data-new-menus] #sign-out { position: relative; margin-top: 13px; }
+.rp.cl[data-new-menus] #sign-out::before { content: ""; position: absolute; inset: -7px 10px auto; height: 1px; background: var(--rp-border); }
+
+/* Filters: one row each, its name and what it is set to, over the shops instead of pushing them down. */
+.rp.cl[data-new-menus] .cr-shop-bar { position: relative; }
+.rp.cl[data-new-menus] .cr-shop-bar > .cr-more-filters:not([hidden]) { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; box-sizing: border-box; width: min(400px, 100%); max-height: min(72vh, 640px); overflow-y: auto; padding: 10px; border: 1px solid var(--rp-border); border-radius: 14px; box-shadow: var(--rp-shadow-float); }
+.rp.cl[data-new-menus] .cr-more-filters > .cr-chips { padding: 4px 4px 8px; }
+.rp.cl[data-new-menus] .cr-more-filters > .cr-saved-in-filters:not(:empty) { padding: 0 4px 8px; }
+.rp.cl[data-new-menus] .cr-more-filters .rp-field { position: relative; display: flex; align-items: center; min-height: 44px; margin: 0; border-radius: 10px; }
+.rp.cl[data-new-menus] .cr-more-filters .rp-field:hover { background: var(--rp-primary-tint); }
+.rp.cl[data-new-menus] .cr-more-filters .rp-label { position: absolute; left: 10px; margin: 0; pointer-events: none; font: 500 14px/1.3 var(--rp-font-body); color: var(--rp-text); }
+.rp.cl[data-new-menus] .cr-more-filters .rp-select { width: 100%; height: 44px; padding: 0 30px 0 120px; border: 0; border-radius: inherit; background: transparent; box-shadow: none; appearance: none; color: var(--rp-text-muted); font: 500 14px/1.3 var(--rp-font-body); text-align: right; text-align-last: right; text-overflow: ellipsis; cursor: pointer; }
+.rp.cl[data-new-menus] .cr-more-filters .rp-field::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); pointer-events: none; }
+.rp.cl[data-new-menus] .cr-clear-filters:not([hidden]) { margin-top: 6px; padding: 0 10px; }
+@media (max-width: 767px) {
+  .rp.cl[data-new-menus] .cr-shop-bar > .cr-more-filters:not([hidden]) { width: 100%; padding: 10px; }
+  .rp.cl[data-new-menus] .cr-more-filters .rp-field, .rp.cl[data-new-menus] .cr-more-filters .rp-select { min-height: 48px; font-size: 16px; }
+}

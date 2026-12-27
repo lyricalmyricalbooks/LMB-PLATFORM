@@ -305,6 +305,18 @@ jobs:
           path: ${{ runner.temp }}/online-store
           if-no-files-found: ignore
           retention-days: 5
+      # The new lists, calendars and top menus over real pages, on a computer and a phone (scripts/pickers-check.mjs).
+      - if: matrix.suite == 'phone'
+        run: pnpm run test:pickers
+        env:
+          PICKER_SHOTS: ${{ runner.temp }}/pickers
+      - if: always() && matrix.suite == 'phone'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: picker-pictures
+          path: ${{ runner.temp }}/pickers
+          if-no-files-found: ignore
+          retention-days: 5
       # The new way to start a shop (control-room/features.js newstart), used from the first Home to the first week on a
       # computer and a phone, with a picture of every step (scripts/start-check.mjs). Made-up data, no AI.
       - if: matrix.suite == 'start'
