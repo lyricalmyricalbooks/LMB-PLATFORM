@@ -10,7 +10,7 @@ const frameOf = page => page.frames().find(f => f !== page.mainFrame() && /previ
 const ready = async page => {
   await page.locator(".studio-preview-status", { hasText: "Preview connected" }).waitFor({ state: "attached", timeout: 40000 });
   await page.frameLocator("iframe").first().locator("[data-fm-section]:visible").first().waitFor({ timeout: 20000 })
-    .catch(async () => { throw new Error(`the page stayed empty at ${page.url().split("#")[1]}: ${await frameOf(page)?.evaluate(() => `${location.pathname} "${document.body.innerText.slice(0, 160).replace(/\s+/g, " ")}" ${[...document.querySelectorAll("[data-fm-section]")].map(e => Math.round(e.getBoundingClientRect().height)).join(",")}`).catch(() => "no preview")}`); });
+    .catch(async () => { throw new Error(`the page stayed empty at ${page.url().split("#")[1]}: ${await frameOf(page)?.evaluate(() => `${location.pathname} "${document.body.innerText.slice(0, 160).replace(/\s+/g, " ")}" ${[...document.querySelectorAll("[data-fm-section]")].map(e => Math.round(e.getBoundingClientRect().height)).join(",")}`).catch(() => "no preview")}; the draft's parts per page: ${await page.evaluate(() => Object.entries(window.__studioFixture.settings.draftDesign).filter(([, v]) => Array.isArray(v?.sections)).map(([k, v]) => `${k} ${v.sections.length}`).join(", "))}`); });
   await page.waitForTimeout(800);
 };
 /** Lets every photo further down load, so nothing moves while two readings are compared. */
@@ -63,9 +63,15 @@ const clickPart = async (page, id) => {
   if (!at) return false;
   await page.frameLocator("iframe").first().locator(`[data-fm-section="${id}"]`).first().click({ position: at, timeout: 5000 });
   await page.waitForTimeout(150);
+  const frame = page.frameLocator("iframe").first();
+  if (await frame.locator("[contenteditable]:focus").count()) await page.keyboard.press("Escape");
   // A photo or card that fills the part takes the click. The way back in the panel picks the part around it.
-  if (await page.frameLocator("iframe").first().locator("[contenteditable]:focus").count()) await page.keyboard.press("Escape");
-  if (await page.frameLocator("iframe").first().getByRole("toolbar", { name: "Selected block actions" }).count()) await page.locator("[data-studio-settings-back]").first().click({ timeout: 5000 });
+  for (let i = 0; i < 3; i++) {
+    await frame.getByRole("toolbar", { name: /^Selected (section|block) actions$/ }).waitFor({ timeout: 3000 }).catch(() => {});
+    if (!await frame.getByRole("toolbar", { name: "Selected block actions" }).count()) break;
+    await page.locator("[data-studio-settings-back]").first().click({ timeout: 5000 });
+    await page.waitForTimeout(300);
+  }
   return true;
 };
 
