@@ -1,3 +1,4 @@
+import { periodSummary } from "@stockroom/tax-ledger.js";
 // Tax & Bookkeeping's date picker (plan v3, 5 December 2026): a whole year first ("2026 · Whole year"), narrowed to one
 // quarter when the owner wants ("2026 · Q2"). A period is "2026" or "2026-Q2". Pure helpers; the pick itself is kept
 // with the year in YearSwitch.tsx.
@@ -48,10 +49,8 @@ export function narrowModel<M extends Model>(model: M, period: string, categoryS
   if (!/-Q[1-4]$/.test(period)) return model;
   const rows = model.rows.filter((r) => inMoneyPeriod(r.date, period));
   const buckets = model.buckets.filter((b) => inMoneyPeriod(`${b.key}-01`, period));
-  const sales = buckets.reduce((t, b) => t + b.income, 0);
-  const expenses = buckets.reduce((t, b) => t + b.expense, 0);
   return {
     ...model, rows, buckets, categories: categorySummary(rows),
-    summary: { ...model.summary, sales, expenses, net: sales - expenses, deltas: null, prevYear: null },
+    summary: { ...model.summary, ...periodSummary(rows) },
   };
 }
