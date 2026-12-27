@@ -12,7 +12,8 @@
 // Kept in step with the control room's list by control-room/features.test.js; featureSwitches.test.ts checks that every
 // feature with no page and nothing on the website is stopped on the server by name.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.soldHere = exports.closedToNew = exports.featureOn = exports.featuresOff = exports.FEATURE_SWITCHES = void 0;
+exports.soldHere = exports.closedToNew = exports.featureOn = exports.featuresOff = exports.START_PARTS = exports.FEATURE_SWITCHES = void 0;
+exports.startParts = startParts;
 exports.adminFeatures = adminFeatures;
 exports.pagesOff = pagesOff;
 exports.withFeaturesOff = withFeaturesOff;
@@ -43,6 +44,12 @@ exports.FEATURE_SWITCHES = {
     trywebsites: { asked: true },
     // The admin's own lists, calendars and colour boxes, and the shop status, account and shop menus (admin/pickers/newMenus.tsx).
     newmenus: { asked: true },
+    // The new way to start a shop (admin/overview/startWay.ts reads these by name, `startParts` below).
+    newstart: { asked: true },
+    startsite: { asked: true },
+    drawings: { asked: true },
+    firstweek: { asked: true },
+    cardsmail: { asked: true },
     // The designer keeps the starter's samples until the shop has products (studio/standInProducts.ts reads this by name).
     starterproducts: { look: { fitFewProducts: false } },
     wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
@@ -82,6 +89,13 @@ exports.FEATURE_SWITCHES = {
     // The platform's own setting (Colophon's refer-a-shop), sent along with the rest while it is off.
     refer: { pages: ["settings/refer"] },
 };
+/** The new way to start a shop and its parts, all `asked`: a shop that hasn't been told, or can't read it, starts as it always has. */
+exports.START_PARTS = ["newstart", "startsite", "drawings", "firstweek", "cardsmail"];
+/** The parts this shop has, from platform/features. Nothing without the main one. */
+function startParts(platform) {
+    const on = Array.isArray(platform?.on) ? exports.START_PARTS.filter((id) => platform.on.includes(id)) : [];
+    return on.includes("newstart") ? on : [];
+}
 const entryOf = (id) => (Object.prototype.hasOwnProperty.call(exports.FEATURE_SWITCHES, id) ? exports.FEATURE_SWITCHES[id] : null);
 const idsIn = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === "string" && !!entryOf(id)) : []);
 /** The features that are off, from settings/website (`featuresOff`). */

@@ -160,6 +160,10 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
   // "When you have a minute": where SetupStart draws its rows, and how many it has.
   const [minuteSlot, setMinuteSlot] = useState<HTMLElement | null>(null);
   const [setupRows, setSetupRows] = useState(0);
+  // A new shop's first week (weekJobs.ts) takes the big tile on a quiet day, with its list under it; SetupStart draws both.
+  const [weekOn, setWeekOn] = useState(false);
+  const [weekLead, setWeekLead] = useState<HTMLElement | null>(null);
+  const [weekList, setWeekList] = useState<HTMLElement | null>(null);
   const [allJobs, setAllJobs] = useState(false);
   // A source that never answers must not keep the tiles away.
   const [waited, setWaited] = useState(false);
@@ -329,8 +333,9 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
   const fillers: SmallTile[] = [
     ...(bookingsFirst && day && (day.week.count > 0) ? [weekAheadTile(day, now, () => go("bookings"))] : []),
     ...(!calm && sent.length > 1 ? [latestTile(sent, photos, () => go("orders"))] : []),
-    ...(facts && stock.books ? [websiteTile(facts, stock.books)] : []),
+    ...(facts && stock.books && !weekOn ? [websiteTile(facts, stock.books)] : []),
   ];
+  const weekSite = weekOn && facts && stock.books ? websiteTile(facts, stock.books) : null;
   const showBest = settled && (best?.rows.length ?? 0) > 1;
   const nodes: Record<string, ReactNode> = { ...Object.fromEntries([...work, ...fillers].map((t) => [t.id, t.node])),
     minute: <MinuteTile slot={setMinuteSlot} rows={minuteRows} art={!phone && setupRows + minuteRows.length === 1} />, best: best ? <BestTile best={best} photos={photos} /> : null };
@@ -344,7 +349,9 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
     stockroomTodos.failed && "the stockroom's to-dos", homeBookings === "error" && "your calendar"].filter(Boolean);
   const failedNote = failed.length > 0 ? <p className="rp-hnote" role="status">{`${failed.join(", ").replace(/^./, (c) => c.toUpperCase())} couldn't be loaded, so something may be missing here.`} <button type="button" className="rp-home-link" onClick={refresh}>Try again</button></p> : null;
 
-  const lead = bookingsFirst ? (day ? <AppointmentsLead day={day} now={now} onCalendar={() => go("bookings")} />
+  // Anything that needs the owner today comes first: parcels, an urgent job, or someone booked in.
+  const weekLeads = weekOn && settled && !parcels.length && !top && (!bookingsFirst || (!!day && !day.today.length));
+  const lead = weekLeads ? <div ref={setWeekLead} data-week-lead="" style={{ display: "grid" }} /> : bookingsFirst ? (day ? <AppointmentsLead day={day} now={now} onCalendar={() => go("bookings")} />
       : homeBookings === "error" ? <QuietLead title="Appointments" big="Your calendar couldn't be loaded" line="Check your connection and try again." latest={[]} /> : <LeadWaiting words="Opening your calendar…" />)
     : parcels.length ? <ParcelsLead orders={parcels} photos={photos} onStart={() => go("orders")} />
     : !settled ? <LeadWaiting words="Checking what needs you…" />
@@ -359,6 +366,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
   const board = phone ? (
     <div className="rp-hgrid" data-phone="">
       {lead}
+      {weekOn && <div ref={setWeekList} />}
       {lines.length > 0 && <section className="rp-ht rp-hlines" aria-label="Also needs you"><Rows label="Also needs you">{lines}</Rows></section>}
       {money}
       {settled && minute && nodes.minute}
@@ -367,6 +375,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
     <div className="rp-hgrid">
       <div data-span="4">{lead}</div>
       <div data-span="2">{money}</div>
+      {weekOn && settled && <><div data-span="3" ref={setWeekList} />{weekSite && <div data-span="3" data-cell={weekSite.id}>{weekSite.node}</div>}</>}
       {cells.map((c) => <div key={c.id} data-span={c.span} data-cell={c.id} data-alone={c.id === alone ? "" : undefined}>{nodes[c.id]}</div>)}
       {!settled && parcels.length > 0 && [0, 1, 2].map((n) => <div key={n} data-span="2" className="rp-ht rp-hghost" aria-hidden="true" />)}
     </div>
@@ -382,7 +391,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
       {/* Plans 6.3 and 6.9: a new shop's setup cards until it opens; then its leftovers are rows of "When you have a minute". */}
       <div className="rp-home-setup">
         <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
-          shippingProfiles={launch.parts?.shippingProfiles} failed={launch.error || allOrders.error || stock.error} onView={setSetupView}
+          shippingProfiles={launch.parts?.shippingProfiles} account={launch.parts?.platformAccount} weekLead={weekLead} weekList={weekList} onWeek={setWeekOn} failed={launch.error || allOrders.error || stock.error} onView={setSetupView}
           settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined} minuteSlot={minuteSlot} onMinute={setSetupRows}
           onOpen={go} onSetWall={onSetWall} onRetrySettings={refresh} onSettingsChanged={setupSaved} onStockChanged={() => void setupSaved()}
           onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />

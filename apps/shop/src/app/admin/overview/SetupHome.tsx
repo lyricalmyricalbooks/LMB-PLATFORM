@@ -4,7 +4,7 @@ import { coloursOf, starterTheme, thumbUrl } from "../websiteChoice";
 import type { StarterChoice } from "../lookGallery";
 import { setupHead, nextTile, type SetupTile, type SetupTileId } from "./setupCards";
 import { useOpenerShop } from "./openerShop";
-import { posterHtml, printPage, publicLink } from "./sharePoster";
+import { useShareShop } from "./shareShop";
 import "./setupHome.css";
 
 const LiveShop = lazy(() => import("./LiveShop").then((m) => ({ default: m.LiveShop })));
@@ -168,23 +168,7 @@ function WebsiteDone({ name, shop, look, design, onChange, onEdit }: { name: str
 
 /** The shop is open: its link to send, with a poster for the window. */
 function LiveBar({ address, name, services, barRef }: { address: string; name: string; services: boolean; barRef?: Ref<HTMLElement> }) {
-  const url = publicLink(address);
-  const [said, setSaid] = useState("");
-  const [busy, setBusy] = useState(false);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(url); setSaid("Copied"); }
-    catch { setSaid("Copy it from the address"); }
-  };
-  const share = async () => {
-    try { await navigator.share({ title: name, url }); }
-    catch (e) { if ((e as Error)?.name !== "AbortError") await copy(); }
-  };
-  const poster = async () => {
-    setBusy(true);
-    try { printPage(await posterHtml(url, name, "Scan to visit")); }
-    catch { setSaid("The poster couldn't be made"); }
-    finally { setBusy(false); }
-  };
+  const { url, said, busy, copy, share, poster } = useShareShop(address, name);
   return <>
     <section ref={barRef} className="rp-setup-bar" data-ready="" aria-label="Your shop's link" tabIndex={-1}>
       <div>

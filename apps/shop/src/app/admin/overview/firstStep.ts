@@ -64,6 +64,8 @@ export function useRunLeft(): number | null {
  * The top bar's Open button while the setup cards show: Home asks "Open your shop?", or brings the bar that says what is
  * still needed into view. Kept until Home takes it, so it works from any page.
  */
+/** Home pressed in the menu while Home is already the page: a new shop's short page closes (SetupStart.tsx). */
+export const HOME_ASKED_EVENT = "rp-home-asked";
 export const OPEN_ASKED_EVENT = "rp-open-asked";
 let openAsked = false;
 export function askToOpen() { openAsked = true; window.dispatchEvent(new Event(OPEN_ASKED_EVENT)); }

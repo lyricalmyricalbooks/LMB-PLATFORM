@@ -146,8 +146,8 @@ const adminPage = async (kit) => {
   };
   await page.locator("#try").evaluate((el) => el.remove());
   await menu("the shop status menu", page.locator(".rp-status-btn"), "status");
-  if (phone) { await press(page.getByRole("button", { name: "Open navigation" })); await page.waitForTimeout(500); await menu("the account menu", page.locator(".rp-drawer-account [aria-haspopup=menu]"), "account"); }
-  else await menu("the account menu", page.getByRole("button", { name: "Administrator menu" }), "account");
+  if (phone) { await press(page.getByRole("button", { name: "Open navigation" })); await page.waitForTimeout(500); }
+  await menu("the account menu", page.locator(".rp-drawer-account [aria-haspopup=menu]"), "account");
 };
 
 /** The control room's Shops page with its own markup, styles and menus; its app and its sign-in are left out. */
@@ -162,7 +162,7 @@ const room = async (page) => {
   await page.goto("http://room.test/control-room/index.html");
   await page.evaluate(async () => {
     const $ = (s) => document.querySelector(s);
-    for (const view of document.querySelectorAll("[id^=view-]")) view.hidden = true;
+    $("#gate").hidden = true;
     $("#shell").hidden = false;
     for (const el of document.querySelectorAll("section[data-page]")) el.hidden = el.dataset.page !== "shops";
     $("#shop-sort").innerHTML = "<option>Needs you</option><option>Newest</option><option>A to Z</option>";
@@ -197,6 +197,8 @@ const jobs = [
   () => visit("room-computer", COMPUTER, room, roomPage), () => visit("room-phone", PHONE, room, roomPage),
   ...pages.flatMap(([id, opens]) => [["computer", COMPUTER], ["phone", PHONE]].map(([name, size]) => () => visit(`${id.replace("/", "-")}-${name}`, size, admin(`page=${encodeURIComponent(id)}`), async (kit) => {
     const button = opens ? kit.page.getByRole("button", { name: opens }) : null;
+    // Some pages read their samples for a few seconds first.
+    await (button ?? kit.page.locator(BOXES)).first().waitFor({ timeout: 12000 }).catch(() => {});
     if (button && (await button.count())) { await kit.press(button.first()); await kit.page.waitForTimeout(1500); }
     if (await kit.page.locator(BOXES).evaluateAll((all) => all.some((el) => el.offsetParent && !el.disabled))) { real++; await every(kit, "the page"); }
     else kit.check(true, `nothing to pick${button && !(await button.count()) ? `, and no ${opens} button` : ""}`);
