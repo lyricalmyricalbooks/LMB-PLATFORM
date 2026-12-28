@@ -268,7 +268,7 @@ test("one that sends itself checks again before it goes: a shop that has opened 
 test("the moments", () => {
   const now = Date.parse("2027-01-10T12:00:00Z");
   const since = "2027-01-01T00:00:00.000Z";
-  const shop = { joinedAt: "2027-01-02T12:00:00.000Z", open: true, sold: false, firstOrderOn: null, lastOrderOn: "2026-11-20" };
+  const shop = { joinedAt: "2027-01-02T12:00:00.000Z", open: true, sold: false, firstOrderAt: null, lastOrderOn: "2026-11-20" };
   const due = (when, days, more = {}, opened = null) => Boolean(momentDue(when, days, { ...shop, ...more }, { since, now, opened }));
   assert.equal(due("joined", 7), true);
   assert.equal(due("joined", 9), false);
@@ -278,7 +278,7 @@ test("the moments", () => {
   assert.equal(due("opened", 3, {}, "2027-01-06T12:00:00.000Z"), true);
   assert.equal(due("opened", 3), false, "open before anybody looked");
   assert.equal(due("nosale", 3, { sold: true }, "2027-01-06T12:00:00.000Z"), false);
-  assert.equal(due("sale", 1, { firstOrderOn: "2027-01-08" }), true);
+  assert.equal(due("sale", 1, { firstOrderAt: "2027-01-08T12:00:00Z" }), true);
   assert.equal(due("quiet", 45), true);
   assert.equal(due("waiting", 7), false);
   assert.equal(due("waiting", 7, { person: true }), true);
@@ -510,6 +510,15 @@ test("two servers with two messages for one owner still keep to the week's most"
   assert.equal((await make().run()).busy, true);
   w.pass(8 * DAY);
   assert.equal((await make().run()).sent, 1);
+});
+
+test("a shop that first sells months after joining is written to about it too", async () => {
+  const w = await world({ waiting: [] });
+  await w.registry.updateShop("harbor", { sales: { at: "x", earlier: null, firstOrderOn: null, days: { "2027-01-03": { orders: 1 } }, fair: {} } });
+  await w.shopData.set("harbor", "firstWeek/start", { done: { firstSale: "2027-01-03T21:14:00.000Z" } });
+  assert.equal((await w.letters.shopsNow()).find((s) => s.shopId === "harbor").firstOrderAt, "2027-01-03T21:14:00.000Z");
+  await w.registry.updateShop("harbor", { sales: { at: "x", earlier: 0, firstOrderOn: "2027-01-02", days: {}, fair: {} } });
+  assert.equal((await w.letters.shopsNow()).find((s) => s.shopId === "harbor").firstOrderAt, "2027-01-02T12:00:00Z");
 });
 
 test("a shop is still quiet when its last order is months behind", async () => {

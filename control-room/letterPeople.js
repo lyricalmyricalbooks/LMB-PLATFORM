@@ -24,6 +24,15 @@ export const STOPS_RECORD = "letterStops";
 export const OPENED_RECORD = "shopsOpened";
 export const isPerson = (id) => /^w-[0-9a-f]{32}$/.test(String(id ?? ""));
 
+/**
+ * When a shop first sold: the time its own server wrote down, or noon on the day it was first counted. The count leaves
+ * out a shop older than the count itself, and the earlier of two different days is the first.
+ */
+const firstOrderAt = (day, told) => {
+  const time = typeof told === "string" && Number.isFinite(Date.parse(told)) ? told : null;
+  return time && (!day || time.slice(0, 10) <= day) ? time : day ? `${day}T12:00:00Z` : null;
+};
+
 export function createLetterPeople({ registry, shopData, state, signups = null, waitlist = null, invites = null, now = () => new Date() }) {
   const quietly = (read, otherwise = null) => Promise.resolve().then(read).catch(() => otherwise);
   const nowMs = () => now().getTime();
@@ -60,7 +69,7 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
       shopId: row.shopId, name: row.pressName ?? row.shopId, email: row.ownerEmail ?? null, owner, test, groups, language, home: PLANS[row.plan]?.shop === true,
       zone: realTimeZone(row.timeZone) ?? EASTERN_TIME, stopped: row.newsStoppedAt ?? null, asked: test || news === "yes", askedAt: news === "yes" ? row.newsAskedAt : null,
       picture: row.sitePictures?.id ?? null, site: HTTPS.test(url) ? url : null, website: row.website ?? null,
-      joinedAt: row.createdAt ?? null, open, sold, firstOrderOn: row.sales?.firstOrderOn ?? null, lastOrderOn: last,
+      joinedAt: row.createdAt ?? null, open, sold, firstOrderAt: firstOrderAt(row.sales?.firstOrderOn, start?.done?.firstSale), lastOrderOn: last,
       months: Object.fromEntries([thisMonth, monthBefore(thisMonth), monthBefore(thisMonth, 2)].map((key) => [key, monthOrders(row.sales, key)])),
     };
   }
@@ -81,7 +90,7 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
       return {
         shopId, person: true, name: row.press || row.name || row.email, email: row.email, owner: String(row.name ?? "").trim().split(/\s+/)[0] || null, test: false, groups: ["waiting"], language: "en", home: false,
         zone: EASTERN_TIME, stopped: stoppedAt && !(row.lastSignedUpAt > stoppedAt) ? stoppedAt : null, asked: true, askedAt: row.lastSignedUpAt ?? row.firstSignedUpAt ?? null, picture: null, site: null, website: null,
-        joinedAt: row.firstSignedUpAt ?? null, open: false, sold: false, firstOrderOn: null, lastOrderOn: null, months: {},
+        joinedAt: row.firstSignedUpAt ?? null, open: false, sold: false, firstOrderAt: null, lastOrderOn: null, months: {},
       };
     });
   }

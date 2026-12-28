@@ -54,7 +54,7 @@ const DUE_FOR = 7 * DAY;
 export function momentDue(when, days, shop, { since, now, opened = null, late = false }) {
   if (Boolean(shop.person) !== (when === "waiting")) return null;
   const from = { joined: shop.joinedAt, waiting: shop.joinedAt, notopen: shop.open === false ? shop.joinedAt : null, opened: shop.open ? opened : null, nosale: shop.open && shop.sold === false ? opened : null,
-    sale: shop.firstOrderOn && `${shop.firstOrderOn}T12:00:00Z`, quiet: shop.lastOrderOn && `${shop.lastOrderOn}T12:00:00Z` }[when];
+    sale: shop.firstOrderAt, quiet: shop.lastOrderOn && `${shop.lastOrderOn}T12:00:00Z` }[when];
   const due = Date.parse(from ?? "") + days * DAY;
   // Never for what happened before it was switched on: turning one on writes to nobody about the past. A shop that goes
   // quiet has nothing that happened, so there it is the day it has been quiet long enough that has to come after.
