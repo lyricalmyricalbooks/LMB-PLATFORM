@@ -309,3 +309,14 @@ async function assertShopsMoved(w, shops) {
   for (const shopId of shops) assert.equal((await w.registry.getShop(shopId)).ownerEmail, NEW, shopId);
   assert.equal(await w.shopData.get("soon", `members/${NEW}`), null, "nothing is written into a shop that isn't there yet");
 }
+
+test("an author whose books are where the live database can't be reached is refused first; any other place on that team isn't", async () => {
+  const w = await world();
+  const make = () => w.make({ needsRecord: true, stockroomData: fakeStockroomData() });
+  await w.memberships.set("fern", OLD, { shopId: "fern", email: OLD, role: "author" });
+  await assert.rejects(make()(w.ask), (error) => error.nothingMoved === true && /books are in it/.test(error.message));
+  assert.equal((await w.registry.getShop("moth")).ownerEmail, "Ada@Moth.example");
+  await w.memberships.set("fern", OLD, { shopId: "fern", email: OLD, role: "staff", title: "kept" });
+  await make()(w.ask);
+  await assertMoved(w);
+});

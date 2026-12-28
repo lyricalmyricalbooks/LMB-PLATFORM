@@ -83,6 +83,11 @@ export function createAccountMove({ registry, shopData, accounts, memberships, s
     const rows = (await Promise.all([...new Set(shops)].map((shopId) => registry.getShop(shopId)))).filter((row) => row && [old, fresh].includes(normal(row.ownerEmail)));
     // Everything is checked before the first write, so a shop that can't be moved stops the whole thing with nothing half done.
     for (const row of rows) await recordOf(row, storesOf(row), old, fresh);
+    // An author's books are trusted by address in the live database too, so a shop where that can't be reached stops it as well.
+    for (const { shopId, role } of needsRecord ? await memberships.listByEmail(old) : []) {
+      const row = role === "author" ? await registry.getShop(shopId) : null;
+      if (row && started(row) && !storesOf(row)?.liveSettings) throw new MoveError(`${nameOf(row)}’s stockroom can’t be reached from here, and this person’s books are in it, so nothing was moved.`);
+    }
 
     /** The bill, the sign-up row and the new account's own list, for a shop or a sign-up that isn't one yet. */
     async function moveHolder(shopId, signup) {
