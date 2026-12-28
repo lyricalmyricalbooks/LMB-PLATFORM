@@ -94,6 +94,7 @@ const KEY_ROUTES = {
   hideNewsletter: ROUTES.storefront, // the sign-up box is on the shop page and category pages
   sentenceWords: ROUTES.productPage, // Add to bag: some starters' home pages have none of these words
   showThanksOffer: "/checkout?success=true&order_id=sample", // the thank-you page
+  checkoutEmptyProducts: "/checkout?state=empty", // checkout with nothing in the bag
   surfaceRaisedColor: ROUTES.cartPage, // checkout's order summary panel
   // The missing page's own switches (Style › Custom pages) only draw on a missing page.
   showNotFoundMessage: ROUTES.page404, showNotFoundBack: ROUTES.page404, showNotFoundSearch: ROUTES.page404, showNotFoundProducts: ROUTES.page404,

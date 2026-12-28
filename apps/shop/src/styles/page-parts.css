@@ -118,6 +118,23 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
 .fm-page-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; background: var(--btn-bg, var(--accent)); color: var(--btn-text, var(--on-accent)); border-radius: var(--btn-radius, 0); font-weight: 500; text-decoration: none; }
 .fm-page-btn:hover { background: var(--btn-hover-bg, var(--btn-bg, var(--accent))); color: var(--btn-hover-text, var(--btn-text, var(--on-accent))); }
 
+/* Checkout with nothing in the bag (features/site/extras/empty-checkout-picks/EmptyCheckout.tsx). */
+.fm-empty { flex: 1 0 auto; padding: 56px var(--page-side, 24px) 88px; }
+.fm-empty-words { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.fm-empty-words p { margin: 0; max-width: 40ch; font-size: 17px; line-height: 1.5; text-wrap: balance; }
+.fm-empty-words .fm-page-btn { margin-top: 12px; }
+.fm-empty[data-alone] { display: grid; place-items: center; min-height: 62vh; padding-block: 72px; }
+.fm-empty[data-alone] .fm-empty-words { align-items: center; text-align: center; }
+.fm-empty-picks { margin-top: 64px; }
+.fm-empty-picks h2 { margin: 0 0 24px; font-size: var(--related-head, 24px); }
+.fm-empty-picks ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--page-row, 36px) var(--page-gap, 16px); margin: 0; padding: 0; list-style: none; }
+.fm-empty-picks a { display: block; color: inherit; text-decoration: none; }
+.fm-empty-picks a:hover .fm-empty-line > :first-child { text-decoration: underline; text-underline-offset: 4px; }
+.fm-empty-photo { display: block; aspect-ratio: var(--pick-ratio, 4 / 5); }
+.fm-empty-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fm-empty-line { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; line-height: 1.4; }
+@media (min-width: 768px) { .fm-empty { padding-top: 88px; } .fm-empty-picks { margin-top: 96px; } .fm-empty-picks ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* The full-screen phone menu's own drawing and name (features/site/MobileStorefrontNav.tsx). */
 .fm-menu-drawing { position: absolute; right: -6px; bottom: -26px; width: min(370px, 95vw); }
 .fm-menu-photo { position: fixed; inset: 0; } .fm-menu-photo img { width: 100%; height: 100%; object-fit: cover; }

@@ -33,7 +33,8 @@ import { bagSet } from "../features/site/pickSets";
 
 import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { X, ShoppingBag, Minus, Plus as PlusIcon, Trash2, ArrowRight, ShieldCheck, Truck, Lock } from "lucide-react";
-import { smallPhotoUrl } from "../features/site/photoSources";
+import { pickPhoto } from "../features/site/constants";
+import { pickShape } from "../features/site/imageAspect";
 import { previewSampleCart } from "../features/site/previewSampleCart";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { ga4ViewCart } from "../lib/ga4";
@@ -454,7 +455,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                     {emptyPicks.map((book: any) => (
                       <li key={book.id} className="fm-bag-upsell flex flex-wrap md:flex-nowrap gap-4 p-4 items-center">
                         <div className="fm-bag-thumb" style={{ width: "56px" }}>
-                          {book.photos?.[0]?.url && <img loading="lazy" decoding="async" src={smallPhotoUrl(book.photos[0])} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />}
+                          <img loading="lazy" decoding="async" src={pickPhoto(design, book)} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 className="fm-bag-name fm-bag-upsell-name" title={book.title}>
@@ -479,7 +480,7 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
                   <p className="fm-bag-meta mb-4">{getCopy(design, "cartUpsellHeading")}</p>
                   <div className="fm-bag-upsell flex flex-wrap md:flex-nowrap gap-4 p-4 items-center">
                     <div className="fm-bag-thumb" style={{ width: "56px" }}>
-                      {recommendedBook.photos?.[0]?.url && <img loading="lazy" decoding="async" src={smallPhotoUrl(recommendedBook.photos[0])} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />}
+                      <img loading="lazy" decoding="async" src={pickPhoto(design, recommendedBook)} alt="" className={`w-full h-full object-cover ${grayscaleThumbs ? "grayscale" : ""}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="fm-bag-name fm-bag-upsell-name" title={recommendedBook.title}>{breakableTitle(recommendedBook.title)}</h3>
@@ -573,12 +574,12 @@ export function CartDrawer({ page = false }: { page?: boolean }) {
               </div>
             )}
             {page && showUpsell && pagePicks.length > 0 && (
-              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks" style={{ "--pick-ratio": /^\d+:\d+$/.test(String(design?.storefront?.imageAspectRatio || "")) ? design.storefront.imageAspectRatio.replace(":", " / ") : undefined, "--pick-weight": design?.cardTitleWeight || undefined } as any}>
+              <section data-studio-target="style:cartDrawer|copy:Cart" data-studio-label="Bag suggestions" className="fm-bag-picks" style={{ "--pick-ratio": pickShape(design), "--pick-weight": design?.cardTitleWeight || undefined } as any}>
                 <h2 className="fm-names-head" style={Number(design?.relatedHeadingSize) > 0 ? { fontSize: "var(--related-head)" } : undefined}>{getCopy(design, "cartPagePicksHeading")}</h2>
                 <ul>
                   {pagePicks.map((book: any) => (
                     <li key={book.id}><Link to={productHref(bookSlug(book) ?? "")}>
-                      {book.photos?.[0]?.url && <img loading="lazy" decoding="async" src={smallPhotoUrl(book.photos[0], 640)} alt="" />}
+                      <img loading="lazy" decoding="async" src={pickPhoto(design, book, 640)} alt="" />
                       <span className="fm-bag-pick-line"><span>{book.title}</span><span translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</span></span>
                       <CardLines design={design} product={book} />
                     </Link></li>

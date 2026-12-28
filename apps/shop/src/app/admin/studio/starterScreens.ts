@@ -98,6 +98,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "added", group: "Bag and buying", name: "“Added to bag” message", kinds: ["products", "both"], steps: ADD_ONE, shows: { css: "main" } },
   { id: "bag-sized", group: "Bag and buying", name: "Bag with a size or colour picked", kinds: ["products", "both"], whenSample: "options", steps: [{ go: "product-options" }, { click: { label: "addToBagLabel" } }, { press: "Escape" }, { go: "/" }, { click: { label: "ariaCart" } }], shows: { css: ':is([role="dialog"], .fm-bag-page) .fm-bag-meta' } },
   { id: "checkout", group: "Bag and buying", name: "Checkout: address, delivery, pay", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/checkout" }], shows: { region: "checkoutForm" } },
+  { id: "checkout-empty", group: "Bag and buying", name: "Checkout with an empty bag", kinds: ["products", "both"], steps: [{ go: "/checkout?state=empty&preview=true" }], shows: { region: "checkoutEmpty" } },
   { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [{ go: "/checkout?success=true&order_id=sample&preview=true" }], shows: { region: "checkoutSuccess" } },
   { id: "track", group: "Bag and buying", name: "Track an order", steps: [{ go: "/track" }], shows: { region: "trackingForm" } },
   { id: "back-in-stock", group: "Bag and buying", name: "Back-in-stock sign-up", kinds: ["products", "both"], whenOn: "showBackInStock", steps: [{ go: "product-sold-out" }], shows: { css: ".fm-pdp-alert-heading" } },

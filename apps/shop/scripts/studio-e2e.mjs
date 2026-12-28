@@ -5051,7 +5051,7 @@ await check("checkout with something wrong shows in the designer: a card that di
   await inView("INVALID OR EXPIRED CODE");
   if (await frame.getByText("We updated your bag").count()) throw new Error("The designer's sample line was read as a bag to correct");
   await sees.selectOption("empty");
-  await inView("Nothing Here");
+  await inView("Your bag is empty");
   await sees.selectOption("");
   await frame.getByText("Ship to", { exact: true }).first().waitFor({ timeout: 15000 });
   if (!await frame.locator("body").evaluate(() => window.__sameShop)) throw new Error("Turning from one to another loaded the shop again");
@@ -5073,7 +5073,18 @@ await check("checkout with something wrong shows in the designer: a card that di
   if (await frame.getByText("Some details need fixing").count()) throw new Error("An order summary word left the message up");
   if (await frame.getByText(/member/i).filter({ visible: true }).count()) throw new Error("An order summary word shows a membership message");
   await find("Empty cart heading");
-  await inView("Nothing Here");
+  await inView("Your bag is empty");
+  // Under it, four of the shop's own products, with their own words and switch.
+  const starts = frame.locator('[data-store-region="checkoutEmptyPicks"]');
+  await starts.locator("li").first().waitFor({ timeout: 15000 });
+  if (await starts.locator("li").count() !== 4) throw new Error("The empty bag page does not offer four products");
+  await find("Empty cart products heading");
+  await page.locator('[data-copy-key="coEmptyPicksHeading"]').getByRole("textbox").first().fill("Good places to begin");
+  await inView("Good places to begin");
+  await find("Four products when the bag is empty");
+  await page.locator('[data-style-key="checkoutEmptyProducts"]').getByRole("switch").first().click();
+  await starts.waitFor({ state: "detached", timeout: 15000 });
+  await inView("Your bag is empty");
   // A refused code shows even in a shop that keeps its discount box off: a shared link can still bring one.
   await find("Discount code box at checkout");
   await page.locator('[data-style-key="showCheckoutDiscountBox"]').getByRole("switch").first().click();
