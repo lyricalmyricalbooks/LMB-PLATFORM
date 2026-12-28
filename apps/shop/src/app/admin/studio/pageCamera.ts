@@ -159,7 +159,7 @@ export function createPageCamera(): PageCamera {
     document.body.append(el);
   });
 
-  const shoot = <T,>(path: string, state: State, width: number, take: (frame: HTMLIFrameElement) => T, wanted: () => boolean = () => true, use: "picture" | "look" = "picture"): Promise<T | null> => {
+  const shoot = <T,>(path: string, state: State, width: number, take: (frame: HTMLIFrameElement) => T, wanted: () => boolean = () => true, use: "picture" | "look" = "picture", notes = false): Promise<T | null> => {
     const run = async () => {
       if (over || !wanted()) return null;
       window.clearTimeout(idle);
@@ -169,6 +169,9 @@ export function createPageCamera(): PageCamera {
         frame!.setAttribute("data-studio-camera", use);
         const win = frame!.contentWindow as Window & typeof globalThis, to = new URL(url(path));
         openInFrame(win, to.href);
+        // A page is pictured as shoppers get it, without the designer's notes about what is still empty.
+        win.document.documentElement.dataset.studioMode = notes ? "edit" : "browse";
+        win.dispatchEvent(new win.Event("studio:mode"));
         deliverPreviewState(win, state, window.location.origin);
         await settled(frame!, to.pathname + to.search, wanted);
         return over || !wanted() ? null : take(frame!);
@@ -185,7 +188,7 @@ export function createPageCamera(): PageCamera {
 
   return {
     page: (path, state, wanted, width = PICTURE_WIDTH) => shoot(path, state, width, f => snapPage(f, width), wanted),
-    parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted)) || {},
+    parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted, "picture", true)) || {},
     look: (path, state, width, at, wanted) => shoot(path, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted, "look"),
     dispose: () => { over = true; window.clearTimeout(idle); drop(); },
   };

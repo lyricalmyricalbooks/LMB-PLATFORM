@@ -33,9 +33,10 @@ function firstPhoto(section: Section | undefined): Photo | null {
  * All of them, in order. `live` is the published design, or null when nothing was ever published: whatever the owner has
  * published is theirs, sample words included, so a shop that likes its starter's headline isn't asked about it again.
  */
-export function yoursItems({ design, live, words = t => t, lookSeen, product }: {
+export function yoursItems({ design, live, words = t => t, lookSeen, product, service }: {
   design: any; live: any; words?: (text: string) => string; lookSeen: boolean;
   /** Whether the shop has a product of its own; left out where there is nothing to add. */ product?: boolean;
+  /** A shop of services adds a service instead. */ service?: boolean;
 }): YoursItem[] {
   const starter = starterOf(design)?.theme;
   if (!starter) return [];
@@ -49,7 +50,7 @@ export function yoursItems({ design, live, words = t => t, lookSeen, product }: 
     id: "name", what: "your shop name", spot: { kind: "name" },
     done: !!live || shopName(design) !== DEFAULT_SHOP_NAME || [design?.logoUrl, design?.logoText, design?.wordmarkPrimary].some(own),
   }];
-  if (product !== undefined) items.push({ id: "product", what: "your first product", done: product });
+  if (product !== undefined) items.push({ id: "product", what: service ? "your first service" : "your first product", done: product });
   // An opening of tiles has no heading of its own: its headline is the first tile with words and no photo.
   const words0 = specs[0]?.settings?.title, tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
   const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.title;
