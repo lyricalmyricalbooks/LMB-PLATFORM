@@ -91,7 +91,7 @@ export function createDraftAnswers({ admins, store, registry, signups = null, he
       }
       const [best] = pages;
       if (language === "fr") {
-        return { draft: `${greeting}\n\n${[...(best.short ?? best.answer.slice(0, 2)), ...(best.extra ?? [])].join("\n\n")}`, from: [best.question] };
+        return { draft: `${greeting}\n\n${[...(best.short ?? best.answer.slice(0, 2)), ...numbered(best.steps), ...(best.extra ?? [])].join("\n\n")}`, from: [best.question] };
       }
       return { draft: `${greeting}\n\n${[...(best.short ?? best.answer.slice(0, 2)), ...numbered(best.steps), ...(best.extra ?? []), ...(best.where?.length ? [`You’ll find it under ${best.where[0]}.`] : [])].join("\n\n")}`, from: [best.question] };
     },

@@ -359,7 +359,8 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
     onDrop: (e: DragEvent) => { if (!carries(e)) return; e.preventDefault(); setOver(false); void takeFiles([...e.dataTransfer.files]); },
   };
   useEffect(() => { readNotices(); }, []);
-  const written = useWrittenHelp(Boolean(help) && words.length > 0);
+  // Read when the chat opens, not while typing: a question pasted and sent at once must find them too.
+  const written = useWrittenHelp(Boolean(help));
   const list = useMemo<HelpEntry[]>(() => (help ? withWritten(articlesFor(help.combined ? "both" : "shop", help.sells, help.kind), written.pages) : []), [help?.combined, help?.sells, help?.kind, written.pages]); // eslint-disable-line react-hooks/exhaustive-deps
   const find: FindHelp = (text, loose) => howTo(list, text, loose);
   // A question carried over from the Help page is asked as soon as the chat is open.

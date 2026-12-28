@@ -135,6 +135,14 @@ test("what you add to one of our answers is drafted with it, whichever of the tw
   assert.equal(from.length, 1);
 });
 
+test("a French draft keeps the numbered steps of a page that is only steps", async () => {
+  const w = world();
+  await w.desk.save(admin, { question: "Can I offer gift wrapping?", answer: "Add a product.", questionFr: "Puis-je offrir un emballage cadeau ?", answerFr: "1. Ouvrez Produits\n2. Ajoutez un produit" });
+  await w.tickets.put("ticket-1", { id: "ticket-1", shopId: "lune", subject: "emballage cadeau", status: "open", openedAt: new Date(START).toISOString(), messages: [{ from: "press", body: "Puis-je offrir un emballage cadeau ?" }] });
+  const { draft } = await createDraftAnswers({ admins: ["admin@example.com"], store: w.tickets, registry: w.registry, helpPages: w.desk, now: () => new Date(w.clock) }).draft(admin, { id: "ticket-1" });
+  assert.match(draft, /1\. Ouvrez Produits\n2\. Ajoutez un produit/);
+});
+
 test("the words on the page", () => {
   assert.deepEqual(partsOf("One.\nTwo.\n\n1. Open it\n2) Press it\n\nLast."), { answer: ["One. Two.", "Last."], steps: ["Open it", "Press it"] });
   assert.equal(askedAs("gift wrap"), "Gift wrap");
