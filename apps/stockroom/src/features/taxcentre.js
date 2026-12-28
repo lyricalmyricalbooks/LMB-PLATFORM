@@ -146,10 +146,11 @@ function _tcFindRecurring(id) {
  * date isn't the schedule's (a charge counted early, on its receipt's date).
  */
 function _tcRecurringLine(sub, charge) {
-  const origCur = sub.currency || 'CAD';
+  const baseCurrency = TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY;
+  const origCur = sub.currency || baseCurrency;
   // The charge's own date's rate, else today's. With neither, the charge is
   // flagged and healExpenseRates fills it in online — not booked 1:1.
-  let fxRate = datedCadRate(origCur, charge.date, _fxRateCache);
+  let fxRate = datedCadRate(origCur, charge.date, _fxRateCache, baseCurrency);
   // Today's rate is a fair stand-in only for a charge dated today. A back-
   // charge (a subscription that began months ago, or the app was closed for
   // a while) valued at today's rate would be permanent — the rate healer
@@ -169,6 +170,7 @@ function _tcRecurringLine(sub, charge) {
     currency: origCur,
     amount: chargeAmount,
     fxRate: fxRate.missing ? null : fxRate.rate,
+    baseCurrency,
     baseAmount: baseAmount,
     ...(fxRate.missing ? { fxMissing: true } : {}),
     date: charge.date,
@@ -1031,14 +1033,14 @@ function _tcRenderLedgerTable(pageLedger, baseCurrency) {
               ${(item.sourceType === 'businessExpense' || item.sourceType === 'bookExpense')
           ? `<button class="edit-btn" aria-label="Edit entry" onclick="openEditExpense('${item.sourceType}', '${item.sourceId || ''}', '${item.itemId}')" title="Edit entry">✎</button>`
           : (item.sourceType === 'sale'
-            ? `<button class="edit-btn" aria-label="Edit entry" onclick="openEditSale('${item.sourceId || ''}', '${item.itemId}')" title="Edit entry">✎</button>`
+            ? `<button class="edit-btn" aria-label="Edit entry" onclick="openEditSale('${item.sourceId || ''}', '${item.saleKey}')" title="Edit entry">✎</button>`
             : (item.sourceType === 'artistPayout' || item.sourceType === 'artistDebtRecovery'
               ? `<button class="edit-btn" aria-label="Edit entry" onclick="openEditArtistPayout('${item.sourceId || ''}', '${item.itemId}')" title="Edit entry">✎</button>`
               : ''
             )
           )
         }
-              ${item.itemId ? `<button class="edit-btn" aria-label="Delete entry" onclick="removeLedgerEntry('${item.sourceType}', '${item.sourceId || ''}', '${item.itemId}')" title="Delete entry" style="opacity:1;color:var(--red);">✕</button>` : ''}
+              ${item.itemId ? `<button class="edit-btn" aria-label="Delete entry" onclick="removeLedgerEntry('${item.sourceType}', '${item.sourceId || ''}', '${item.saleKey || item.itemId}')" title="Delete entry" style="opacity:1;color:var(--red);">✕</button>` : ''}
             </td>
         </tr>`;
     }).join('') || `<tr><td colspan="8"><div class="empty-state" style="padding:1rem;">${(_tcLedgerSearch.trim() || _tcLedgerType !== 'all') ? 'No entries match your filter' : 'No data for selected period'}</div></td></tr>`;

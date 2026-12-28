@@ -23,6 +23,7 @@
 // returns. Keeping that here is what makes the transaction testable.
 
 import { roundCents, normalizeCurrencyCode } from './money.js';
+import { HOME_CURRENCY } from './shop-profile.js';
 import { normalizeShippingOrderNumber } from './shipping-reconciliation.js';
 import { countryName } from './countries.js';
 import { deriveOnHandRaw, deriveStockBreakdown } from './inventory.js';
@@ -199,7 +200,8 @@ export function websiteVoidReason(row) {
 }
 
 /**
- * What each book on the order actually brought in, in whole CAD cents, after
+ * What each book on the order actually brought in, in whole cents of the shop's
+ * own currency (the website's `…CAD` names are older than its US-dollar shops), after
  * the order discount and any partial refund — so revenue and the author's
  * share are what the customer really paid.
  *
@@ -244,7 +246,7 @@ export function websiteBookMoney(web = {}, ids = webBookIdsWithRows(web)) {
     const amount = Math.max(0, Math.round(Number(web.refund.amountMinor) || 0));
     const cur = normalizeCurrencyCode(web.refund.currency, '');
     const charged = web.charged && typeof web.charged === 'object' ? web.charged : {};
-    if (cur === 'CAD') refundCAD = amount;
+    if (cur === HOME_CURRENCY) refundCAD = amount;
     else if (cur && normalizeCurrencyCode(charged.currency, '') === cur && Number(charged.amountMinor) > 0 && cents(totals.total) > 0) {
       refundCAD = Math.round((amount * cents(totals.total)) / Number(charged.amountMinor));
     } else if (amount > 0) refundUnknown = true;
@@ -272,9 +274,9 @@ const MONEY_KEYS = new Set(['price', 'cur', 'merchandisePaid', 'payment', 'cadRa
  *   and stayed gone (`net`).
  * - The price is what was paid per copy after the order discount and any
  *   partial refund (websiteBookMoney); `merchandisePaid` holds the exact total.
- *   CAD books are priced in CAD. A book priced in another currency is converted
- *   with the dated rate `cadRateFor(currency, day)` returns (CAD per one unit of
- *   that currency), and the rate is stamped on the row. With no rate the book
+ *   Books in the shop's own currency keep the website's price. A book priced in
+ *   another currency is converted with the dated rate `cadRateFor(currency, day)`
+ *   returns (the shop's currency per one unit of that currency), and the rate is stamped on the row. With no rate the book
  *   goes to `needsRate` instead of being guessed.
  * - Refunded with every copy back on the shelf (`net` 0): the row is voided.
  *   Refunded in full with copies still gone: the row stays, `gratuity:true`,
@@ -328,15 +330,15 @@ export function desiredWebsiteRows(web = {}, { bookCurrencyOf = () => 'CAD', cad
     let payment;
     let cadRate;
     if (!gratuity) {
-      if (cur === 'CAD') {
+      if (cur === HOME_CURRENCY) {
         price = Math.round(unitCAD * 1e6) / 1e6;
       } else {
         const rate = Number(cadRateFor(cur, day));
         if (rate > 0 && Number.isFinite(rate)) {
-          cadRate = rate;
+          if (HOME_CURRENCY === 'CAD') cadRate = rate;
           price = Math.round((unitCAD / rate) * 1e6) / 1e6;
           payment = {
-            currency: 'CAD',
+            currency: HOME_CURRENCY,
             amount: fromCents(voided ? Math.round(qty * unitCAD * 100) : keptCents),
             rate: Math.round((1 / rate) * 1e6) / 1e6,
             convertedTotal: roundCents(qty * price),
@@ -389,6 +391,8 @@ export function desiredWebsiteRows(web = {}, { bookCurrencyOf = () => 'CAD', cad
       giftCardPaid: orderMoney ? money_(totals.giftCard) : 0,
       webRefundCAD: orderMoney ? fromCents(money.refundCAD) : 0,
     };
+    // Unmarked delivery money reads as Canadian dollars everywhere.
+    if (row.shippingPaid && HOME_CURRENCY !== 'CAD') row.shippingCurrency = HOME_CURRENCY;
     if (isFirst) {
       Object.assign(row, {
         shipName: clean(customer.name),
@@ -576,7 +580,7 @@ export function matchExistingRows(web = {}, desired = [], histByBook = {}, {
     const pay = h.payment;
     if (pay && chargedCur && normalizeCurrencyCode(pay.currency, '') === chargedCur
       && Number.isFinite(chargedAmount) && Math.abs((Number(pay.amount) || 0) - chargedAmount) < 0.005) return true;
-    if (normalizeCurrencyCode(bookCurrencyOf(bookId), 'CAD') !== 'CAD') return false;
+    if (normalizeCurrencyCode(bookCurrencyOf(bookId), 'CAD') !== HOME_CURRENCY) return false;
     const b = books[bookId] || {};
     return Math.abs(total - (Number(b.merchCAD) || 0)) < 0.005 || Math.abs(total - (Number(totals.total) || 0)) < 0.005;
   };

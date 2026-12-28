@@ -49,8 +49,9 @@ export function expenseRowPayload(book, bookId, e) {
   const amount = roundCents(Number(e.amount) || 0);
   let cad = '';
   if (currency === 'CAD') cad = amount;
-  else if (Number(e.baseAmount) > 0) cad = roundCents(Number(e.baseAmount));
-  else if (Number(e.fxRate) > 0) cad = roundCents(amount * Number(e.fxRate));
+  // The saved value is in the shop's own currency, and the saved rate can be the one to the book's currency.
+  else if (Number(e.baseAmount) && normalizeCurrencyCode(e.baseCurrency, 'CAD') === 'CAD') cad = roundCents(Number(e.baseAmount));
+  else if (Number(e.fxRate) > 0 && normalizeCurrencyCode(e.baseCurrency, 'CAD') === 'CAD' && getBookCurrencyCode(book) === 'CAD') cad = roundCents(amount * Number(e.fxRate));
   return {
     type: MONEY_OUT_TYPES.EXPENSE,
     book: book.title,

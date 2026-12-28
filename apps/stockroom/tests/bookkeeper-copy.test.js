@@ -55,6 +55,21 @@ describe("the bookkeeper's copy", () => {
     expect(baseAmountOf({ currency: 'CAD', amount: 9.25 })).toBe(9.25);
   });
 
+  it('values each cost as the owner\'s own ledger does: the saved rate, and amounts stored as text', async () => {
+    const { buildTaxLedger } = await import('../src/lib/tax-ledger.js');
+    const settings = { baseCurrency: 'CAD', rates: { USD_CAD: 1.37 } };
+    const taxCenter = { settings, businessExpenses: [
+      { id: 1, date: '2026-02-01', desc: 'Old US cost', cat: 'Other', currency: 'USD', amount: 100 },
+      { id: 2, date: '2026-02-02', desc: 'Imported', cat: 'Other', currency: 'CAD', amount: 20, baseAmount: '20' },
+      { id: 3, date: '2026-02-03', desc: 'Refund on paper', cat: 'Other', currency: 'CAD', amount: -5.005, baseAmount: -5.005 },
+    ] };
+    const owner = buildTaxLedger({ books: {}, states: {}, taxCenter, fxRateCache: settings.rates }, '2026').totalOperatingExpenses;
+    const year = yearSummary(bookkeeperTaxCopy(taxCenter), '2026');
+    expect(year.total).toBe(owner);
+    expect(year.unconverted).toBe(0);
+    expect(yearCsv(bookkeeperTaxCopy(taxCenter), '2026')).toContain('"Old US cost","","Other","","137.00","100.00","USD"');
+  });
+
   it('downloads the year as a spreadsheet', () => {
     const lines = yearCsv(copy, '2026').split('\n');
     expect(lines[0]).toBe('"Date","Description","Vendor","Category","Trip","Amount (CAD)","Amount as charged","Currency as charged"');

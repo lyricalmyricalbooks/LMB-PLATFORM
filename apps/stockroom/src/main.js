@@ -1,7 +1,7 @@
 // Must stay the first import: isolates the Test Profile before anything else runs.
 import { TEST_PROFILE_ACTIVE } from './test-profile-boot.js';
 import { financialPeriod, artistEarningsInYear } from "./lib/financial-period.js";
-import { HOME_CURRENCY, HOME_SIGN } from './lib/shop-profile.js';
+import { HOME_CURRENCY, HOME_SIGN, withHomeCurrency } from './lib/shop-profile.js';
 // Design system foundation (tokens + interaction baseline) loads first so that
 // unlayered legacy rules in style.css keep winning on any conflict.
 import './styles/system.css';
@@ -4833,7 +4833,7 @@ export async function loadTaxCenter({ ratesInBackground = false } = {}) {
         if (res.conflicts.length) console.warn('[TaxCenter] changed on two devices while loading, this device\'s version kept', res.conflicts);
       }
       _taxCenterPreviewBase = null;
-      TAX_CENTER = loaded;
+      TAX_CENTER = withHomeCurrency(loaded, HOME_CURRENCY);
       if (TAX_CENTER.settings?.claudeKey && !TAX_CENTER.settings?.geminiKey) {
         TAX_CENTER.settings.geminiKey = TAX_CENTER.settings.claudeKey;
       }
@@ -19555,7 +19555,7 @@ async function showStartupPreview(user, publisherAccount) {
   // The Tax Centre's own load replaces this object, and the mark with it,
   // merging in anything logged while it showed (keepPreviewEdits).
   if (taxCenter && typeof taxCenter === 'object') {
-    TAX_CENTER = { businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...taxCenter };
+    TAX_CENTER = withHomeCurrency({ businessExpenses: [], recurring: [], settings: { baseCurrency: HOME_CURRENCY, geminiKey: '' }, ...taxCenter }, HOME_CURRENCY);
     if (TAX_CENTER.settings?.rates) Object.assign(_fxRateCache, TAX_CENTER.settings.rates);
     Object.defineProperty(TAX_CENTER, '_preview', { value: true, enumerable: false, configurable: true });
     _taxCenterPreviewBase = JSON.stringify(TAX_CENTER);
