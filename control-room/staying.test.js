@@ -8,7 +8,7 @@ const NOW = new Date("2026-12-28T17:00:00Z");
 const admin = { uid: "a", email: "admin@example.com", email_verified: true, auth_time: NOW.getTime() / 1000, firebase: { sign_in_provider: "google.com" } };
 const open = { access: "open", status: "active" };
 const shop = (shopId, createdAt, more = {}) => ({ shopId, status: "live", createdAt: `${createdAt}T15:00:00Z`, billing: open, ...more });
-const left = (day) => ({ billing: { access: "paused" }, closing: { stage: "paused", pausedAt: `${day}T15:00:00Z` } });
+const left = (day, trialEnd = null) => ({ billing: { access: "paused", trialEnd: trialEnd && `${trialEnd}T15:00:00Z` }, closing: { stage: "paused", pausedAt: `${day}T15:00:00Z` } });
 const sold = (day) => ({ sales: { firstOrderOn: day } });
 
 test("a month later is the same day, or the last one the month has", () => {
@@ -25,8 +25,8 @@ test("a shop has left from the day it was paused, and hasn't while it pays or tr
 
 test("each month's shops, month by month, and what the two tiles say", () => {
   const view = stayingOf([
-    shop("a", "2026-08-03", sold("2026-08-10")), shop("b", "2026-08-20", left("2026-09-05")), shop("c", "2026-09-28", sold("2026-09-30")),
-    shop("d", "2026-11-04", left("2026-11-19")), shop("e", "2026-12-20", { billing: { access: "open", status: "trialing" } }),
+    shop("a", "2026-08-03", sold("2026-08-10")), shop("b", "2026-08-20", left("2026-09-05", "2026-09-03")), shop("c", "2026-09-28", sold("2026-09-30")),
+    shop("d", "2026-11-04", left("2026-11-19", "2026-11-18")), shop("e", "2026-12-20", { billing: { access: "open", status: "trialing" } }),
     shop("test", "2026-08-01", { testShop: true }), shop("mine", "2026-08-01", { closure: { by: "x" } }), shop("half", "2026-08-01", { status: "abandoned" }), { shopId: "making", status: "creating", createdAt: "2026-12-01T00:00:00Z" },
   ], NOW);
   assert.deepEqual(view.months, [
@@ -38,6 +38,16 @@ test("each month's shops, month by month, and what the two tiles say", () => {
   assert.deepEqual(view.ending, ["e"]);
   assert.equal(stayedWords(view), "Both shops that sold something in the first two weeks stayed. The one that left never made a sale.");
   assert.equal(leftWords(view.leaving), "Most go when the free trial ends.");
+});
+
+test("a season's break isn't leaving, and an early goodbye is only the trial's when the trial had ended", () => {
+  const rest = { billing: { access: "paused", status: "active", seasonPause: { pausedAt: "2026-11-20T00:00:00Z", resumeAt: "2027-03-01T00:00:00Z" } } };
+  assert.equal(leftAt(shop("a", "2026-09-01", rest)), null);
+  assert.equal(leftAt(shop("a", "2026-09-01", { ...rest, closing: { stage: "closed", closedAt: "2026-12-01T00:00:00Z" } })), Date.parse("2026-12-01T00:00:00Z"));
+  const trial = (...rows) => stayingOf(rows, NOW).leaving.trial;
+  assert.equal(trial(shop("a", "2026-10-01", left("2026-10-15"))), false, "it had no trial");
+  assert.equal(trial(shop("a", "2026-10-01", left("2026-10-05", "2026-10-15"))), false, "it left well before the end");
+  assert.equal(trial(shop("a", "2026-10-01", left("2026-10-29", "2026-10-28"))), true, "a longer trial counts too");
 });
 
 test("too soon to say, and nobody at all", () => {

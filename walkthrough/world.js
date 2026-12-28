@@ -597,7 +597,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...reportRoutes(reports),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
-    ...stayingRoutes(createStaying({ admins, registry, live, now: clock.date })),
+    ...stayingRoutes(createStaying({ admins, registry, now: clock.date })),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
     ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, activity, env: settingsEnv, now: clock.date })),

@@ -820,7 +820,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...reportRoutes(reports),
     ...ideaRoutes(ideas),
     ...helpPageRoutes(helpPages),
-    ...stayingRoutes(createStaying({ admins, registry, live, now })),
+    ...stayingRoutes(createStaying({ admins, registry, now })),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
     ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, testAccount: platformTestAccount(env), project: projectId, now })),

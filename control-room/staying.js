@@ -4,7 +4,7 @@
 //   GET /api/control/staying  { after: { months, stayed, of, firstOn }, sold: { of, stayed }, neverSold, leaving: { month, count, of, trial } | null,
 //                               ending: [shopIds on a trial], months: [{ month: "2026-07", joined, here: [3, 3, 2] }] }
 //
-// Here means paying or on a trial. A shop has left from the day it was paused or closed; one that pays again counts as
+// Here means paying, on a trial or taking a season's break (it pays a little and has a day it is back). A shop has left from the day it was paused or closed; one that pays again counts as
 // never having left. Test shops, shops you closed yourself and shops that were never finished don't count.
 import { adminOf } from "./controlRoom.js";
 import { dayKey } from "./incomeHistory.js";
@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 export const AFTER = 3;
 export const COLUMNS = 5;
 const ROWS = 12;
-/** A trial is over, and the shop gone, within this many days of its last day: the pause and its emails take a few. */
+/** A shop that goes within this many days of its trial's last day went because the trial ended: the pause takes a few. */
 const TRIAL_SLACK = 10;
 const at = (value) => { const ms = Date.parse(value ?? ""); return Number.isFinite(ms) ? ms : null; };
 
@@ -33,19 +33,21 @@ const monthKey = (number) => `${Math.floor(number / 12)}-${String((number % 12) 
 export function leftAt(row) {
   const { closing } = row;
   const gone = ["paused", "closed", "deleted"].includes(closing?.stage) || ["paused", "closed"].includes(row.billing?.access) || row.status === "deleted";
-  if (!gone) return null;
+  const resting = row.billing?.seasonPause && row.billing.access === "paused" && !["closed", "deleted"].includes(closing?.stage);
+  if (!gone || resting) return null;
   return [closing?.pausedAt, closing?.closedAt, closing?.deletedAt, row.billing?.endsAt, row.billing?.currentPeriodEnd].map(at).find((ms) => ms !== null) ?? at(row.createdAt);
 }
 
 /** Everything the page shows, from the registry's rows. Pure. */
-export function stayingOf(rows, now, { trialDays = 14 } = {}) {
+export function stayingOf(rows, now) {
   const nowMs = now.getTime();
   const shops = rows.filter((row) => row.testShop !== true && row.status !== "abandoned" && !row.closure && at(row.createdAt) !== null && (row.billing || row.status === "live" || row.status === "deleted"))
     .map((row) => {
       const joined = at(row.createdAt);
       const gone = leftAt(row);
       const sold = at(row.sales?.firstOrderOn);
-      return { id: row.shopId, joined, left: gone === null ? null : Math.max(joined, Math.min(gone, nowMs)), sold, trialing: gone === null && row.billing?.status === "trialing" };
+      return { id: row.shopId, joined, left: gone === null ? null : Math.max(joined, Math.min(gone, nowMs)), sold, trialing: gone === null && row.billing?.status === "trialing",
+        atTrialEnd: gone !== null && at(row.billing?.trialEnd) !== null && gone >= at(row.billing.trialEnd) - DAY && gone <= at(row.billing.trialEnd) + TRIAL_SLACK * DAY };
     });
   const stayedFor = (shop, months) => shop.left === null || shop.left > monthsLater(shop.joined, months);
   const old = shops.filter((shop) => monthsLater(shop.joined, AFTER) <= nowMs);
@@ -57,7 +59,6 @@ export function stayingOf(rows, now, { trialDays = 14 } = {}) {
   const tally = new Map();
   for (const shop of gone) tally.set(nth(shop), [...(tally.get(nth(shop)) ?? []), shop]);
   const [most] = [...tally].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
-  const withTrial = (list) => list.filter((shop) => shop.left - shop.joined <= (trialDays + TRIAL_SLACK) * DAY).length;
 
   const thisMonth = monthNumber(dayKey(now));
   const byMonth = new Map();
@@ -75,18 +76,17 @@ export function stayingOf(rows, now, { trialDays = 14 } = {}) {
     after: { months: AFTER, stayed: old.length - wentEarly.length, of: old.length, firstOn: !old.length && next ? new Date(next).toISOString() : null },
     sold: { of: soldEarly.length, stayed: soldEarly.filter((shop) => stayedFor(shop, AFTER)).length },
     went: { of: wentEarly.length, neverSold: wentEarly.filter((shop) => shop.sold === null).length },
-    leaving: most ? { month: most[0], count: most[1].length, of: gone.length, trial: most[0] === 1 && withTrial(most[1]) * 2 > gone.length } : null,
+    leaving: most ? { month: most[0], count: most[1].length, of: gone.length, trial: most[0] === 1 && most[1].filter((shop) => shop.atTrialEnd).length * 2 > gone.length } : null,
     ending: shops.filter((shop) => shop.trialing).map((shop) => shop.id),
     months,
   };
 }
 
-export function createStaying({ admins, registry, live = async () => ({}), now = () => new Date() }) {
+export function createStaying({ admins, registry, now = () => new Date() }) {
   return {
     async read(claims) {
       adminOf(claims, admins, now().getTime());
-      const [rows, settings] = await Promise.all([registry.listShops(), live().catch(() => ({}))]);
-      return stayingOf(rows, now(), { trialDays: settings.trialDays });
+      return stayingOf(await registry.listShops(), now());
     },
   };
 }

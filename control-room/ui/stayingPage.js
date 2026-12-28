@@ -55,7 +55,7 @@ export function createStayingPage({ el, api, host, unread, waiting, day, writeTo
         row.joined ? cell(row.joined, row.joined, null) : el("td", { className: "cr-stay-none", textContent: "None" }),
         ...Array.from({ length: columns }, (_, i) => { const td = i < row.here.length ? cell(row.here[i], row.joined, `${row.here[i]} of ${row.joined} still here after ${plural(i + 1, "month")}`) : el("td", {}); td.dataset.n = String(i + 1); return td; })))));
     const more = months.length > SHOWN ? el("button", { type: "button", className: "cr-link-btn", textContent: all ? "Show the last six months" : `Show ${plural(months.length - SHOWN, "earlier month")}` }) : null;
-    const tile = board({ el }, { title: "Month by month", aside: "Paying or on a trial" }, grid, more);
+    const tile = board({ el }, { title: "Month by month", aside: "Paying, on a trial or on a break" }, grid, more);
     more?.addEventListener("click", () => { all = !all; const next = table(months); tile.replaceWith(next); next.querySelector(".cr-link-btn")?.focus(); });
     return tile;
   }
