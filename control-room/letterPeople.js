@@ -13,6 +13,7 @@ import { newsChoice } from "../accounts/news.js";
 import { inviteId } from "../waitlist/invites.js";
 import { PLANS } from "../setup/steps.js";
 import { monthBefore, monthOrders } from "./letterWords.js";
+import { lastOrderOf } from "./sales.js";
 
 const DAY = 86_400_000;
 const UNREAD = Symbol("not read");
@@ -22,9 +23,6 @@ const HTTPS = /^https:\/\/[^\s<>"']+$/;
 export const STOPS_RECORD = "letterStops";
 export const OPENED_RECORD = "shopsOpened";
 export const isPerson = (id) => /^w-[0-9a-f]{32}$/.test(String(id ?? ""));
-
-/** The last day with an order, online or at the till, in the shop's daily count, or null. The count is about a year long. */
-const lastOrder = (sales) => [sales?.days, sales?.fair].flatMap((list) => Object.entries(list ?? {})).filter(([, d]) => d?.orders > 0).map(([day]) => day).sort().at(-1) ?? null;
 
 export function createLetterPeople({ registry, shopData, state, signups = null, waitlist = null, invites = null, now = () => new Date() }) {
   const quietly = (read, otherwise = null) => Promise.resolve().then(read).catch(() => otherwise);
@@ -53,7 +51,7 @@ export function createLetterPeople({ registry, shopData, state, signups = null, 
     const language = shopMailLanguage(row);
     const test = row.testShop === true;
     const news = newsChoice(row);
-    const last = lastOrder(row.sales);
+    const last = lastOrderOf(row.sales);
     const groups = test ? ["tests"] : ["every", sells !== "services" && "products", sells !== "products" && "bookings", row.billing?.status === "trialing" && "trial", row.billing?.status === "active" && "paying",
       open && sold === false && "nosale", open === false && sold === false && "closed", row.createdAt > ago(NEW_DAYS) && "newcomer", sold && last && last < ago(QUIET_DAYS).slice(0, 10) && "gonequiet",
       (row.country ?? "CA") === "CA" && "canada", row.country === "US" && "us", news === "yes" && "asked", language !== "en" && "french"].filter(Boolean);

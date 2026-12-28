@@ -7,8 +7,8 @@ const MOST_WORDS = 500;
 const wordsOf = (value) => String(value ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, MOST_WORDS);
 const button = "font:inherit;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#111;color:#fff;cursor:pointer";
 
-/** Its questions, and the ones it asked before it was changed (letters.js freezeAsks): an old email still answers its own. */
-const asksOf = (letter) => [...letter.blocks, ...(letter.pastAsks ?? [])].filter((b) => b.kind === "ask");
+/** Its questions, and the ones it asked before it was changed (letters.js freezeSent): an old email still answers its own. */
+const asksOf = (letter) => [...letter.blocks, ...(letter.pastBlocks ?? [])].filter((b) => b.kind === "ask");
 const sameAsk = (a, b) => a.text === b.text && a.answers.join("\n") === b.answers.join("\n");
 
 /** One question's count and what people added: [{ id, text, answers: [{ words, count }], said: [{ name, answer, words, at }] }]. */

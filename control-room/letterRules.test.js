@@ -512,6 +512,31 @@ test("two servers with two messages for one owner still keep to the week's most"
   assert.equal((await make().run()).sent, 1);
 });
 
+test("a shop is still quiet when its last order is months behind", async () => {
+  const w = await world({ waiting: [] });
+  await w.registry.updateShop("harbor", { sales: { at: "x", earlier: 4, firstOrderOn: "2026-05-02", lastOrderOn: "2026-08-02", days: {}, fair: {} } });
+  assert.ok((await w.letters.shopsNow()).find((s) => s.shopId === "harbor").groups.includes("gonequiet"));
+});
+
+test("a button changed after it went out: an old email still opens what it opened", async () => {
+  const w = await world({ waiting: [] });
+  const { letter } = (await w.ask("/start", { auto: "joined" })).body;
+  const button = (to) => ({ id: "b", kind: "button", words: "Read it", to });
+  await w.ask("/save", { ...letter, subject: "Hello", blocks: [WORDS, button("https://old.example/a")] });
+  await w.ask("/auto", { id: letter.id, on: true });
+  w.pass(MIN);
+  await w.registry.createShop("after", { shopId: "after", pressName: "After", ownerEmail: "after@example.com", plan: "both", status: "live", createdAt: w.now().toISOString(), newsAskedAt: "x", newsAskedBy: "after@example.com" });
+  w.pass(DAY + 2 * 3_600_000);
+  await w.letters.run();
+  const old = Object.fromEntries(new URLSearchParams(w.sent[0].data.blocks.find((b) => b.kind === "button").link.split("?")[1]));
+  const off = (await w.ask("/auto", { id: letter.id, on: false })).body.letter;
+  const mine = off.blocks.find((b) => b.kind === "button");
+  await w.ask("/save", { id: letter.id, blocks: [WORDS, { ...mine, to: "https://new.example/b" }] });
+  assert.equal(await w.letters.go(old), "https://old.example/a");
+  await w.ask("/save", { id: letter.id, blocks: [WORDS] });
+  assert.equal(await w.letters.go(old), "https://old.example/a");
+});
+
 test("a question changed after it went out: an old email still answers its own", async () => {
   const w = await world({ waiting: [] });
   const { letter } = (await w.ask("/start", { auto: "joined" })).body;

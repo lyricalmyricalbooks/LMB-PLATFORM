@@ -18,7 +18,7 @@
 //     onBar, homeDays, first, auto?: { when, days, since? }, notice?, takesEffect?, month?, again?,
 //     state: draft | waiting | sent | held | auto | gone, list: [shopId], few?: [shopId], goAt?, usedBefore: [shopId],
 //     to: { [shopId]: { key, at?, tries, takenAt?, nextAt?, who?, skipped?, why? } }, pressed: { [shopId]: at },
-//     answers: { [shopId]: { [blockId]: { i, words, at } } }, pastAsks?: [the question blocks of emails sent before a change], createdAt, savedAt, by, approvedAt?, finishedAt? }
+//     answers: { [shopId]: { [blockId]: { i, words, at } } }, pastBlocks?: [the questions and buttons of emails sent before a change], createdAt, savedAt, by, approvedAt?, finishedAt? }
 // `shopId` is a shop's, or "w-…" for someone on the waiting list. An email that sends itself stays "auto" while it is on:
 // its list grows as each shop's day comes, and it never writes about anything from before it was switched on.
 // Photos are shopLetterPhotos/<hash of the photo> { type, base64, at }. The mailing address the law asks for under news
@@ -43,6 +43,8 @@ const DAY = 86_400_000;
 export const DAY_MOST = 800;
 export const RUN_MOST = 200;
 export const MOST_TRIES = 5;
+/** The parts of an email somebody can press. */
+const PRESSABLE = ["ask", "button", "website"];
 /** Minutes before an email that failed is tried again: a bad hour, or a day's limit, loses nobody's. */
 const TRY_AGAIN = [10, 60, 360, 1200];
 /** Another server that took this one less than this long ago is still sending it. */
@@ -282,15 +284,17 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
   }
 
   /**
-   * Before one that has sent something can be changed, its questions are put aside as they were: an answer pressed in an
-   * old email stays an answer to that email's own question. The ones left to change get names of their own.
+   * Before one that has sent something can be changed, whatever can be pressed in it is put aside as it was: an answer in
+   * an old email stays an answer to that email's own question, and its button still opens what it opened. The ones left
+   * to change get names of their own.
    */
-  function freezeAsks(row) {
-    if (!row.list.length || !row.blocks.some((b) => b.kind === "ask")) return {};
-    const renamed = new Map(row.blocks.filter((b) => b.kind === "ask").map((b) => [b.id, `q${random(5).toString("hex").slice(0, 9)}`]));
+  function freezeSent(row) {
+    const pressable = row.blocks.filter((b) => PRESSABLE.includes(b.kind));
+    if (!row.list.length || !pressable.length) return {};
+    const renamed = new Map(pressable.map((b) => [b.id, `q${random(5).toString("hex").slice(0, 9)}`]));
     const fr = row.fr?.blocks;
     return {
-      pastAsks: [...(row.pastAsks ?? []), ...row.blocks.filter((b) => b.kind === "ask").map((b) => ({ ...b, ...(fr?.[b.id] ? { fr: fr[b.id] } : {}) }))],
+      pastBlocks: [...(row.pastBlocks ?? []), ...pressable.map((b) => ({ ...b, ...(fr?.[b.id] ? { fr: fr[b.id] } : {}) }))],
       blocks: row.blocks.map((b) => (renamed.has(b.id) ? { ...b, id: renamed.get(b.id) } : b)),
       ...(fr ? { fr: { ...row.fr, blocks: Object.fromEntries(Object.entries(fr).map(([id, words]) => [renamed.get(id) ?? id, words])) } } : {}),
     };
@@ -535,7 +539,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
       if (on === true) await mustBeReady(letter);
       if ((letter.state === "auto") === (on === true)) return { letter: shown(letter), already: true };
       if (on === true) await people.noteOpened(await shopsNow());
-      const next = await store.update(id, (row) => (row?.state === (on === true ? "draft" : "auto") ? { ...row, state: on === true ? "auto" : "draft", auto: { ...row.auto, since: on === true ? at() : row.auto.since }, ...(on === true ? { approvedAt: at(), by } : { ...freezeAsks(row), savedAt: at() }) } : null));
+      const next = await store.update(id, (row) => (row?.state === (on === true ? "draft" : "auto") ? { ...row, state: on === true ? "auto" : "draft", auto: { ...row.auto, since: on === true ? at() : row.auto.since }, ...(on === true ? { approvedAt: at(), by } : { ...freezeSent(row), savedAt: at() }) } : null));
       if (!next) throw new ControlError(409, "This one just changed. Open it again.");
       await record(by, on === true ? "letter-auto-on" : "letter-auto-off", { id, subject: letter.subject });
       return { letter: shown(next) };
@@ -628,7 +632,7 @@ export function createLetters({ store, photos, state, registry, shopData, auditL
     // The links in the emails.
     async go(query, headers = {}) {
       const { letter, shopId } = await keyOf(query);
-      const block = letter?.blocks.find((b) => b.id === query.b);
+      const block = [...(letter?.blocks ?? []), ...(letter?.pastBlocks ?? [])].find((b) => b.id === query.b);
       if (!shopId || !block) return `${site}/`;
       const profile = isPerson(shopId) ? null : await quietly(() => registry.getProfile(shopId));
       const url = String(profile?.siteUrl ?? "").replace(/\/+$/, "");
