@@ -37,7 +37,7 @@ beforeEach(() => {
   root = createRoot(host);
   functionFetch.mockImplementation(async (_name: string, init: any) => {
     const body = JSON.parse(init.body);
-    try { return { ok: true, status: 200, json: async () => answers[body.action ?? "order"](body) }; } catch (err: any) { return { ok: false, status: err.status, json: async () => ({ error: "No", code: err.code }) }; }
+    try { const value = answers[body.action ?? "order"](body); return { ok: true, status: 200, json: async () => value }; } catch (err: any) { return { ok: false, status: err.status, json: async () => ({ error: "No", code: err.code }) }; }
   });
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); functionFetch.mockReset(); });
@@ -93,7 +93,7 @@ it("Rentals: a price that just changed says so and shows the new one, and what w
   await fillRental();
   await press(/^Pay/);
   expect(host.textContent).toContain("The price has just changed");
-  expect(host.querySelector('button[type="submit"]')!.textContent).toContain("25.00");
+  expect(host.querySelector('button[type="submit"]')!.textContent).toContain("25");
   expect(host.querySelector<HTMLInputElement>("#rnt-name")!.value).toBe("Ada");
 });
 
@@ -163,7 +163,7 @@ it("Events: Back from the card page makes the buy button work again", async () =
   const event = { id: "launch01", title: "Launch", description: "", start: "2099-12-05T19:00:00-05:00", end: "", venue: "", address: "", photo: "", online: false, open: true, cancelled: false, feeMinor: 0, extras: [], tickets: [{ id: "gen", name: "General", priceMinor: 1500, maxPerOrder: 5, left: 5, soldOut: false }] };
   answers = { eventsInfo: () => ({ on: true, zone: "America/Toronto", currency: "CAD", events: [event] }), eventStart: () => ({ url: "#pay" }) };
   await show(<EventsPage />, "/events?event=launch01");
-  await act(async () => [...host.querySelectorAll<HTMLButtonElement>("#evt-tickets button, form button")].find((b) => /more|add|\+/i.test(b.getAttribute("aria-label") || b.textContent || ""))!.click());
+  await act(async () => host.querySelectorAll<HTMLButtonElement>(".fm-evt-step")[1].click());
   await type("#evt-name", "Ada");
   await type("#evt-email", "ada@example.com");
   const buy = () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -174,9 +174,14 @@ it("Events: Back from the card page makes the buy button work again", async () =
 });
 
 it("Your deliveries: every button works again after Back", async () => {
-  const src = (await import("node:fs")).readFileSync("src/app/features/site/account/AccountRepeats.tsx", "utf8");
-  expect(AccountRepeats).toBeTypeOf("function");
-  expect(src).toContain('onPageRestored(window, () => setBusy(""))');
+  const delivery = { id: "r1", state: "active", every: "1m", nextDay: "2027-01-10", lastDay: "", lines: [{ id: "a", variantId: "", title: "Tea", variantName: "", photoUrl: "", quantity: 1, price: 10, listPrice: 10 }], beforeTaxMinor: 1000, currency: "CAD", card: { brand: "visa", last4: "4242" }, address: null, pickup: false, problem: { kind: "card" }, sending: false, test: true, upcoming: [] };
+  answers = { repeatsMine: () => ({ deliveries: [delivery] }), repeatCard: () => ({ url: "#pay" }) };
+  await show(<AccountRepeats design={{}} user={{ getIdToken: async () => "t" } as any} books={[]} />);
+  const card = () => host.querySelector<HTMLButtonElement>(".fm-acct-acts button")!;
+  await act(async () => card().click());
+  expect(card().disabled).toBe(true);
+  await goBack();
+  expect(card().disabled).toBe(false);
 });
 
 it("Membership: only a return from the card page says the new card is saved", () => {

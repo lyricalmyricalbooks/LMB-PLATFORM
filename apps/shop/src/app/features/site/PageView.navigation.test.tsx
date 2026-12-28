@@ -22,10 +22,40 @@ vi.mock("../../components/SectionComponents", async () => {
   const CurrentPageContext = createContext<any>({});
   return { CurrentPageContext, PageContentSection: () => {
     const page = useContext(CurrentPageContext);
-    return <main>{page.title} {page.body}</main>;
+    return <main>{page.title} {page.body}{page.after}</main>;
   } };
 });
+vi.mock("../../lib/comments", async (real) => ({ ...(await real<any>()), commentsApi: { listApproved: async () => [], create: async () => ({}) } }));
 import { PageView } from "./PageView";
+
+it("starts a fresh comment form on the next post: no words and no thank-you carried over", async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const original = state.data;
+  let navigate!: ReturnType<typeof useNavigate>;
+  function Navigation() { navigate = useNavigate(); return null; }
+  const post = (id: string) => ({ id, slug: id, title: id, body: "Text", status: "published", kind: "post", publishedOn: "2026-01-01", commentsOn: true });
+  const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  try {
+    state.data = { ...original, pages: [post("one"), post("two"), post("three")] };
+    await act(async () => root.render(<MemoryRouter initialEntries={["/page/one"]}><Navigation />
+      <Routes><Route path="/page/:slug" element={<PageView />} /></Routes></MemoryRouter>));
+    await type(container.querySelector("textarea")!, "For post one");
+    await act(async () => navigate("/page/two"));
+    expect(container.querySelector("textarea")!.value).toBe("");
+    await type(container.querySelector<HTMLInputElement>('input[autocomplete="name"]')!, "Ada");
+    await type(container.querySelector("textarea")!, "Lovely");
+    await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    expect(container.querySelector("[data-comment-sent]")).not.toBeNull();
+    await act(async () => navigate("/page/three"));
+    expect(container.querySelector("[data-comment-sent]")).toBeNull();
+    expect(container.querySelector("textarea")).not.toBeNull();
+  } finally { state.data = original; await act(async () => root.unmount()); }
+});
 
 it("switches published pages immediately without a loading screen or duplicate read", async () => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
