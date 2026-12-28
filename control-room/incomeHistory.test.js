@@ -184,7 +184,20 @@ test("the nightly record counts US dollars apart, and a US press's money never m
   const record = await snapshotIncome({ registry, settings: platformSettings({}), store: fakeIncomeHistory(), now: new Date("2026-11-12T12:00:00Z") });
   assert.equal(record.incomeCents, 500);
   assert.deepEqual(record.otherIncome, { USD: 500 });
-  assert.deepEqual(record.shops.us, { state: "paying", cents: 500, currency: "USD" });
+  assert.deepEqual(record.shops.us, { state: "paying", cents: 500, running: 0, currency: "USD" });
   const moves = movements({}, record.shops);
   assert.deepEqual([moves.newPaying, moves.newPayingCents], [2, 500]);
+});
+
+test("a running cost that goes up or down by itself is nobody's bigger or smaller plan", async () => {
+  const bill = (cents, plan = "shop") => ({ status: "active", access: "open", plan, lastRunningCost: { month: "2026-10", cents } });
+  const registry = await registryWith([{ shopId: "busier", billing: bill(200) }, { shopId: "quieter", billing: bill(900) }, { shopId: "bigger", billing: bill(300) }]);
+  const store = fakeIncomeHistory();
+  const night = new Date("2026-11-02T08:00:00Z");
+  await snapshotIncome({ registry, settings, store, now: night });
+  await set(registry, "busier", bill(850));
+  await set(registry, "quieter", bill(100));
+  await set(registry, "bigger", bill(500, "both"));
+  const { moves } = await snapshotIncome({ registry, settings, store, now: new Date(night.getTime() + DAY) });
+  assert.deepEqual([moves.upgrades, moves.upgradeCents, moves.downgrades, moves.downgradeCents], [1, 1000, 0, 0], "only the plan that changed, at its price");
 });
