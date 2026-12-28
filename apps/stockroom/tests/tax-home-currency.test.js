@@ -6,7 +6,7 @@ import { buildHarness } from './helpers/extract-decl.js';
 import { buildTaxLedger, tripsForYear, tripsSummary } from '../src/lib/tax-ledger.js';
 import { bookkeeperTaxCopy } from '../src/lib/bookkeeper-copy.js';
 import { suggestedTaxBookName } from '../src/lib/bookkeeping-days.js';
-import { desiredWebsiteRows } from '../src/lib/website-link.js';
+import { desiredWebsiteRows, rowPatch } from '../src/lib/website-link.js';
 import { roundCents } from '../src/lib/money.js';
 
 vi.mock('../src/lib/shop-profile.js', async original => ({
@@ -76,6 +76,16 @@ describe('a website order in a US-dollar shop', () => {
     expect(needsRate).toEqual([]);
     expect(rows[0].row).toMatchObject({ price: 30, cur: 'USD', shippingPaid: 5, shippingCurrency: 'USD' });
     expect(income(rows[0].row, 'US$')).toBe(35);
+  });
+
+  it('leaves a linked sale’s own CA$8 delivery in Canadian dollars, and marks a matching US$5 as US dollars', () => {
+    const { rows } = desiredWebsiteRows(web, { bookCurrencyOf: () => 'USD', cadRateFor: () => null });
+    const byHand = { num: '#1', qty: 1, price: 30, shippingPaid: 8 };
+    const first = rowPatch(byHand, rows[0].row);
+    expect(first).not.toHaveProperty('shippingPaid');
+    expect(first).not.toHaveProperty('shippingCurrency');
+    expect(rowPatch({ ...byHand, ...first }, rows[0].row) || {}).not.toHaveProperty('shippingCurrency');
+    expect(rowPatch({ ...rows[0].row, shippingCurrency: undefined }, rows[0].row)).toMatchObject({ shippingCurrency: 'USD' });
   });
 
   it('turns the US dollars into the currency of a book priced in Canadian dollars', () => {

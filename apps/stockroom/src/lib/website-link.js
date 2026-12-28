@@ -493,6 +493,8 @@ export function rowPatch(existing = {}, desired = {}, { consentDay = '' } = {}) 
     if (key === 'sheetsId' && clean(ex.sheetsId)) continue;
     if (key === 'webTrackingSeen') continue; // merged above, never replaced
     if (MONEY_KEYS.has(key) && !moneyFollows) continue;
+    // The currency belongs to the amount beside it: a kept amount keeps its own.
+    if (key === 'shippingCurrency' && !moneyFollows && !same(ex.shippingPaid, desired.shippingPaid)) continue;
     if (TRACKING_KEYS.has(key)) {
       if (keepTracking) continue;
       if (key === 'shipped' && ex.shipped && !value) continue;

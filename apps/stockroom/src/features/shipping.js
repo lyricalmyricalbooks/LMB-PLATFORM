@@ -7520,7 +7520,7 @@ async function sendShippoPurchase(shippoKey, rateId, labelFileType = '') {
   for (const wait of SHIPPO_RECHECK_MS) {
     if (data?.status === 'SUCCESS' || data?.status === 'ERROR') break;
     await new Promise(resolve => setTimeout(resolve, wait));
-    try { data = findRatePurchase((await fetchShippoTransactionsPageAPI(shippoKey, 1))?.results, rateId) || data; } catch (_) { /* still out of reach */ }
+    try { data = await findShippoPurchase(shippoKey, rateId) || data; } catch (_) { /* still out of reach */ }
   }
   if (data?.status === 'ERROR') {
     const msgs = (data.messages || []).map(m => m.text).join('; ') || 'Transaction failed.';
@@ -7531,6 +7531,25 @@ async function sendShippoPurchase(shippoKey, rateId, labelFileType = '') {
 }
 
 const SHIPPO_RECHECK_MS = [1500, 4000];
+const SHIPPO_LOOKUP_PAGES = 100;
+
+/**
+ * The transaction that bought `rateId`, from every page of the account's
+ * labels, or null when there is none. Throws when the list can't be read to its
+ * end: "not on the pages we saw" must never read as "never bought".
+ */
+async function findShippoPurchase(shippoKey, rateId) {
+  let found = null;
+  for (let page = 1; page <= SHIPPO_LOOKUP_PAGES; page++) {
+    const answer = await fetchShippoTransactionsPageAPI(shippoKey, page);
+    if (!Array.isArray(answer?.results)) throw new Error('Shippo sent no list of labels.');
+    const tx = findRatePurchase(answer.results, rateId);
+    if (tx?.status === 'SUCCESS') return tx;
+    found = findRatePurchase([found, tx].filter(Boolean), rateId);
+    if (!answer.next) return found;
+  }
+  throw new Error('Too many Shippo labels to check.');
+}
 // Long enough that a purchase Shippo still has no record of never arrived.
 const SHIPPO_NEVER_ARRIVED_MS = 5 * 60 * 1000;
 
@@ -7541,10 +7560,9 @@ const SHIPPO_NEVER_ARRIVED_MS = 5 * 60 * 1000;
 async function settleEarlierShippoPurchase(shippoKey, { rateId, orderNumber, shipTo }) {
   const pending = pendingPurchasesFor({ carrier: 'shippo', id: rateId, orderNumber, shipTo });
   if (!pending.length) return null;
-  let transactions;
-  try { transactions = (await fetchShippoTransactionsPageAPI(shippoKey, 1))?.results; } catch (_) { throw unknownShippoOutcome(); }
   for (const p of pending) {
-    const tx = findRatePurchase(transactions, p.id);
+    let tx;
+    try { tx = await findShippoPurchase(shippoKey, p.id); } catch (_) { throw unknownShippoOutcome(); }
     if (tx?.status === 'SUCCESS') {
       return recordShippoPurchase(shippoKey, tx, { ...p, rateId: p.id });
     } else if (tx?.status === 'ERROR' || (!tx && Date.now() - p.at > SHIPPO_NEVER_ARRIVED_MS)) {

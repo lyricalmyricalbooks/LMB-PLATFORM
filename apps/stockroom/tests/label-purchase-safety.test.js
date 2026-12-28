@@ -46,7 +46,7 @@ function shippo({ confirm = async () => true, names = [], save = async () => tru
   const fns = buildHarness({
     names: [
       'purchaseShippoRate', 'sendShippoPurchase', 'settleEarlierShippoPurchase', 'recordShippoPurchase', 'SHIPPO_RECHECK_MS',
-      'SHIPPO_NEVER_ARRIVED_MS', 'fetchShippoTransactionsPageAPI', 'findOrderAcrossBooks', 'buyShippoLabel', 'buyShippoLabelOnce',
+      'SHIPPO_NEVER_ARRIVED_MS', 'SHIPPO_LOOKUP_PAGES', 'findShippoPurchase', 'fetchShippoTransactionsPageAPI', 'findOrderAcrossBooks', 'buyShippoLabel', 'buyShippoLabelOnce',
       'readShippoShipment', 'shippoQuoteKey', 'clearShippingQuotes', 'calculateShippoRates', 'readShippoDestinationAddress',
       'isInternationalShipment', 'cadRatesFor', 'shopCurrency', 'valueInShopMoney', ...names,
     ],
@@ -76,7 +76,7 @@ function fakeShippo({ sell, list = () => json({ results: [] }), quote = () => js
   vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
     if (String(url).includes('/shipments/')) return quote(JSON.parse(opts.body));
     if (opts.method === 'POST') { calls.sold++; return sell(JSON.parse(opts.body)); }
-    return list();
+    return list(String(url));
   }));
   return calls;
 }
@@ -120,6 +120,22 @@ describe('a Shippo purchase whose answer is lost', () => {
     vi.setSystemTime(Date.now() + 6 * 60 * 1000);
     await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate3' })).resolves.toMatchObject({ transactionId: 'tx-rate3' });
     expect(calls.sold).toBe(3);
+  });
+
+  it('finds an earlier label many pages back, and buys nothing when the list can’t be read to its end', async () => {
+    const s = shippo();
+    let answer = dropped;
+    let list = dropped;
+    const calls = fakeShippo({ sell: () => answer(), list: url => list(url) });
+    await expect(s.purchaseShippoRate(buy)).rejects.toMatchObject({ outcomeUnknown: true });
+    answer = () => json({ ...SOLD, object_id: 'tx2', rate: 'rate2' });
+    vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+    const pageOf = url => Number(new URL(url).searchParams.get('page'));
+    list = url => (pageOf(url) < 3 ? json({ results: [], next: 'more' }) : dropped());
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).rejects.toMatchObject({ outcomeUnknown: true });
+    list = url => json(pageOf(url) < 3 ? { results: [], next: 'more' } : { results: [SOLD], next: null });
+    await expect(s.purchaseShippoRate({ ...buy, rateId: 'rate2' })).resolves.toMatchObject({ transactionId: 'tx1', recovered: true });
+    expect(calls.sold).toBe(1);
   });
 
   it('books a US-dollar label at what was paid in a US-dollar shop', async () => {
