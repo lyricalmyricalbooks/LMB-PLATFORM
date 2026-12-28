@@ -20,7 +20,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { MEMBERSHIP_CSS } from "./membershipStyle";
 import { regionProps } from "./storefrontRegions";
 import { askMembership, type GiftStatus, type MembershipInfo, type PublicPlan } from "./membershipAsk";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { moneyText } from "./bookTimeRules";
 import { membershipErrorKey, planEveryKey } from "./membershipWords";
@@ -73,6 +73,7 @@ function Plans({ c }: { c: Copy }) {
 
   const load = () => { setFailed(false); askMembership("membershipInfo").then((a) => setInfo(a as MembershipInfo)).catch(() => setFailed(true)); };
   useEffect(load, []);
+  useEffect(() => subscribePreviewFeature("previewMemberships", load), []);
 
   if (failed) {
     return (

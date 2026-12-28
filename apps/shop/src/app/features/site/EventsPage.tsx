@@ -21,7 +21,7 @@ import { regionProps } from "./storefrontRegions";
 import { askEvents } from "./eventsAsk";
 import { tappedLink } from "../../lib/linkPageTap";
 import { restoredUser } from "../../../lib/authSession";
-import { isBookingPreview } from "./bookTimePreview";
+import { isBookingPreview, subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { bookingIcs, googleCalendarLink } from "../../../shared/bookingTimes";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
@@ -105,6 +105,7 @@ function Browse({ eventId, c, onInfo }: { eventId: string; c: Copy; onInfo: (inf
     return askEvents("eventsInfo").then((answer) => { setInfo(answer as EventsInfo); onInfo(answer as EventsInfo); }).catch(() => setLoadFailed(true));
   };
   useEffect(() => { void load(); }, []);
+  useEffect(() => subscribePreviewFeature("previewEvents", () => { void load(); }), []);
   // Moving between the list and an event starts at the top, with the heading read out.
   useEffect(() => { if (info) { headingRef.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); } }, [eventId, !!info]);
 

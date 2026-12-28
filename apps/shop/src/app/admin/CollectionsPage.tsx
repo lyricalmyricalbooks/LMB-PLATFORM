@@ -3,11 +3,13 @@
 // and its products in the owner's order, and its own page on the website at /collections/<address>.
 // Rules in collections.ts; saved through adminApi.changeCollections (settings/website.collections).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Link2, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Link2, Palette, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import "./collections.css";
 import "./lists.css";
 import { Board, BoardTile, Photo, RankBars, TileList, TileRow } from "./riso/board";
+import { MoreMenu } from "./riso/calm";
+import { openInDesigner } from "./studioBridge";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { inNoCollection, putInOrder, soldFrom, soldLately, type ShelfOrder } from "./collectionSales";
@@ -101,7 +103,10 @@ function CollectionList({ list, books, categories, sold, onList, onOpen, onCreat
 
   return (
     <div className="col-page">
-      <PageActions><PrimaryButton onClick={() => setNaming(true)}><Plus size={16} aria-hidden /> New collection</PrimaryButton></PageActions>
+      <PageActions>
+        <MoreMenu actions={[{ label: "Design collection page", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "collectionPage", leftTab: "sections" }) }]} />
+        <PrimaryButton onClick={() => setNaming(true)}><Plus size={16} aria-hidden /> New collection</PrimaryButton>
+      </PageActions>
       {list.length === 0 ? (
         <SectionCard>
           <EmptyState sketch="cards" title="Group your products your way"
@@ -243,6 +248,7 @@ function CollectionEditor({ collection, list, books, categories, sold, onBack, o
     <div className="col-page">
       <PageHead title={draft.name || "Untitled collection"} description={`Collection · ${productCount(items.length, w("book"))}`} back={{ label: "Collections", onClick: back }} />
       <PageActions>
+        <MoreMenu actions={[{ label: "Design this collection", icon: <Palette size={16} aria-hidden />, onSelect: () => openInDesigner({ templateId: "collectionPage", collectionSlug: start.slug, leftTab: "sections" }) }]} />
         {!draft.hidden && items.length > 0 && <SecondaryButton icon={<Link2 size={16} aria-hidden />} onClick={() => void copyText(fullLink(start.slug), "Link")}>Copy link</SecondaryButton>}
         {!draft.hidden && items.length > 0 && <a className="rp-btn rp-btn-secondary" href={siteLink(start.slug)} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden /> View on website</a>}
       </PageActions>

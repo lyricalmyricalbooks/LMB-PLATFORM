@@ -33,13 +33,15 @@ import { LinkPicker } from "./StudioPickers";
 import { ColourChoice } from "./StudioPartChoices";
 import { placeColours, writePlaceColours } from "./pagePart";
 import type { OwnColours } from "../../features/site/colorSchemes";
-import { footerPieceState, type StudioFeatures } from "./studioFeatures";
+import { footerPieceState, type StudioFeatureKey, type StudioFeatures } from "./studioFeatures";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type FooterPartProps = {
   view: FooterView; onView: (view: FooterView) => void;
   design: any; settings?: any; pages: any[];
   features?: StudioFeatures;
+  onTurnOn?: (id: StudioFeatureKey) => void;
+  turningOn?: string | null;
   device: RegionDevice; scope: "all" | "page"; pageLabel: string; onScope: (scope: "all" | "page") => void;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
@@ -129,8 +131,21 @@ export function StudioFooterPart(p: FooterPartProps) {
         </div>
         {languageTurnOn && (
           <div className="studio-piece-more-settings" data-footer-more-settings>
-            <p className="studio-hint">Available in Settings › General: More languages.</p>
-            <SettingsLink to="general">Open Settings</SettingsLink>
+            <p className="studio-hint">Available for your shop: More languages.</p>
+            <div className="studio-turnon-chips">
+              {p.onTurnOn && (
+                <button
+                  type="button"
+                  className="studio-turnon-chip"
+                  data-turn-on="languages"
+                  disabled={p.turningOn === "languages"}
+                  onClick={() => p.onTurnOn!("languages")}
+                >
+                  {p.turningOn === "languages" ? "Turning on…" : "Turn on More languages"}
+                </button>
+              )}
+              <SettingsLink to="general#gs-extras">Open Settings</SettingsLink>
+            </div>
           </div>
         )}
       </>);
@@ -222,7 +237,7 @@ export function StudioFooterPart(p: FooterPartProps) {
           onChange={e => edit({ label: e.target.value }, "Rename a footer link", `footer-word-${row.id}`)} />
       </label>}
       {automatic && !copyKey && <p className="studio-hint">Only the footer changes. Leave it empty to use the page’s own name.</p>}
-      {row.id === "footer-contact" && <><p className="studio-hint">It opens an email to {email || "your shop"}.</p><SettingsLink to="general">Change your email</SettingsLink></>}
+      {row.id === "footer-contact" && <><p className="studio-hint">It opens an email to {email || "your shop"}.</p><SettingsLink to="general#gs-identity">Change your email</SettingsLink></>}
       {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {own && /^https?:/i.test(resolveHref(own)) && <p className="studio-hint">Links to another website open in a new tab.</p>}
@@ -265,13 +280,13 @@ export function StudioFooterPart(p: FooterPartProps) {
       </>}
       {key === "contact" && <>
         <p className="studio-hint studio-piece-intro">{email ? `Your email is ${email}.` : "Your shop has no email yet, so visitors get your Contact page."}</p>
-        <SettingsLink to="general">{email ? "Change your email" : "Add your email"}</SettingsLink>
+        <SettingsLink to="general#gs-identity">{email ? "Change your email" : "Add your email"}</SettingsLink>
         {word("footerLocation", "Address or town")}
       </>}
       {key === "small" && word("footerCopyright", "Copyright line", "{year} is this year and {name} is your shop’s name.")}
       {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, such as Mon to Fri 10 to 6")}</>}
       {key === "social" && <><p className="studio-hint studio-piece-intro">{accounts.length ? `${accounts.map(l => l.name).join(", ")}.` : "Link your accounts and their icons show here."}</p>
-        <SettingsLink to="general">{accounts.length ? "Change your accounts" : "Link your accounts"}</SettingsLink></>}
+        <SettingsLink to="general#gs-social">{accounts.length ? "Change your accounts" : "Link your accounts"}</SettingsLink></>}
       {key === "payment" && p.paymentIcons}
       {key === "top" && word("backToTop", "Word")}
       {first.map(x => p.renderField(x))}

@@ -16,6 +16,7 @@ import { TRACKING_CSS } from "./trackingStyle";
 import { RENTALS_CSS } from "./rentalsStyle";
 import { regionProps } from "./storefrontRegions";
 import { askRentals, type PublicRentalItem, type RentalQuote, type RentalTimes, type RentalView, type RentalsInfo } from "./rentalsAsk";
+import { subscribePreviewFeature } from "./bookTimePreview";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { moneyText } from "./bookTimeRules";
 import { rentalPrice } from "../../../shared/rentalRules";
@@ -83,6 +84,7 @@ function Items({ c }: { c: Copy }) {
   const [open, setOpen] = useState<PublicRentalItem | null>(null);
   const load = () => { setFailed(false); askRentals("rentalsInfo").then((a) => setInfo(a as RentalsInfo)).catch(() => setFailed(true)); };
   useEffect(load, []);
+  useEffect(() => subscribePreviewFeature("previewRentals", load), []);
 
   if (failed) {
     return (

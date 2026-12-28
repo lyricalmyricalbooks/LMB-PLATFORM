@@ -50,9 +50,13 @@ export const partTopics = (type: string, schemes: any[]) => topicsFor("section",
   .map(field => ({ group: { id: "section", title: "", fields: [] }, field: field as any })));
 const isSet = (v: unknown) => v !== undefined && v !== "" && v !== null && v !== false;
 
-export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff }: {
+export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps, featureOff, onTurnOn, turningOn, manageLink, onOpenAdmin }: {
   /** Set when this already-placed section belongs to a shop feature that is currently off. */
-  featureOff?: { label: string; state: "off" | "turnOn"; settingsPage?: string };
+  featureOff?: { id?: string; label: string; state: "off" | "turnOn"; settingsPage?: string };
+  onTurnOn?: (id: string) => void;
+  turningOn?: string | null;
+  manageLink?: { hint: string; label: string; adminPlace: string };
+  onOpenAdmin?: (place: string) => void;
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   /** One piece of words clicked on the page: its own short panel shows instead of the part's (null = back to the part). */
@@ -361,11 +365,30 @@ export function StudioInspector({ onWritePage, openAt, onOpenedAt, piece, onPiec
         <p>This section is hidden on your shop because {featureOff.label} is off. Your saved content is safe if you turn it back on.</p>
         <div className="studio-feature-off-actions">
           <button type="button" className="studio-text-button" onClick={onDelete}>Remove section</button>
+          {featureOff.state === "turnOn" && featureOff.id && onTurnOn && (
+            <button
+              type="button"
+              className="studio-turnon-chip"
+              data-turn-on={featureOff.id}
+              disabled={turningOn === featureOff.id}
+              onClick={() => onTurnOn(featureOff.id!)}
+            >
+              {turningOn === featureOff.id ? "Turning on…" : `Turn on ${featureOff.label}`}
+            </button>
+          )}
           {featureOff.state === "turnOn" && featureOff.settingsPage && (
-            <SettingsLink to={featureOff.settingsPage}>Turn on in Settings</SettingsLink>
+            <SettingsLink to={featureOff.settingsPage}>Open Settings</SettingsLink>
           )}
         </div>
       </div>}
+      {!featureOff && manageLink && onOpenAdmin && !open && !block && (
+        <div className="studio-section-manage-row" data-studio-manage-link>
+          <span>{manageLink.hint}</span>
+          <button type="button" className="studio-text-button" onClick={() => onOpenAdmin(manageLink.adminPlace)}>
+            {manageLink.label} →
+          </button>
+        </div>
+      )}
       {hidden && !open && <div className="studio-note-row" role="status" data-studio-hidden-note>
         <span>Hidden on your website.</span>
         <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
