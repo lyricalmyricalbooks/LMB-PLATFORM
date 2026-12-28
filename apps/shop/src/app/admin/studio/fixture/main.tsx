@@ -26,6 +26,7 @@ import { getSectionMeta } from "../../ThemeEditorExtensions";
 import { STARTER_SITES } from "../../lookGallery";
 import { ShopSellsContext, ShopWordsContext } from "../../shopWords";
 import { wordsFor } from "../../../../shared/shopSells";
+import { cleanBookingSettings } from "../../../../shared/bookingTimes";
 
 // The fixture wears the admin's one look, as Studio does inside a shop's admin.
 applyAdminLook();
@@ -82,7 +83,8 @@ if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.set
   const extras: Record<string, boolean> = {};
   if (audit) for (const id of EXTRA_IDS) extras[id] = true;
   const live: Record<LiveKey, boolean> = {
-    bookingsLive: audit || params.has("bookings"),
+    // `&closed=bookings` on top: bookings are there, and shoppers can't book yet.
+    bookingsLive: audit || (params.has("bookings") && !splitList("closed").includes("bookings")),
     eventsLive: audit || params.has("events"),
     classesLive: audit || params.has("classes"),
     givingLive: audit || params.has("support"),
@@ -110,7 +112,7 @@ if (new URLSearchParams(location.search).has("audit")) Object.assign(fixture.set
     if (isExtraKey(id)) extras[id] = true;
   }
   const featuresOff = new Set<string>(audit ? [] : splitList("featuresOff"));
-  const closed = new Set<string>(audit ? [] : splitList("closed"));
+  const closed = new Set<string>(audit ? [] : splitList("closed").filter(id => id !== "bookings"));
   const kept = new Set<string>(audit ? [] : splitList("kept"));
   for (const id of kept) featuresOff.add(id);
 
@@ -236,6 +238,22 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
 // `?empty=1`: a brand new shop that has picked its website and added nothing yet.
 if (new URLSearchParams(location.search).has("empty")) { fixture.books = []; fixture.media = [] as any; }
 if (new URLSearchParams(location.search).has("clean")) fixture.pages = fixture.pages.filter((p: any) => p.status === "published" && !/open.?call/i.test(p.title || ""));
+// A brand new shop has no services either: its price list shows the starter's samples until it adds its own (kept in memory).
+// Without `empty` the read fails, as it does without a shop, so the samples show unmarked.
+{
+  const services: any[] = [];
+  let settings = cleanBookingSettings(null);
+  if (new URLSearchParams(location.search).has("empty")) {
+    bookingsData.readSetup = async () => ({ services: [...services], settings, saved: true });
+    bookingsData.admin = async (op, body: any) => {
+      fixture.calls.push({ method: `bookings.${op}`, args: [JSON.parse(JSON.stringify(body))] });
+      if (op === "saveService") { services.push(body.service); return { ok: true, service: body.service }; }
+      if (op === "deleteService") services.splice(services.findIndex(s => s.id === body.id), 1);
+      if (op === "setLive") { settings = { ...settings, live: body.live }; (window as any).__studioSetFeatures({ bookingsLive: body.live }); }
+      return { ok: true };
+    };
+  } else bookingsData.readSetup = () => Promise.reject(new Error("No shop here"));
+}
 // `?own=2`: the shop's own first products (up to three), without a category.
 {
   const own = Number(new URLSearchParams(location.search).get("own")) || 0;

@@ -519,7 +519,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
             const taxed = !!s.taxMinor && shown.minor > 0 && !shown.varies;
             const notes = serviceNotes(s, currency, c);
             if (menu) return (
-            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-row" data-photo={s.photo ? "true" : undefined}>
+            <Link key={s.id} data-service-id={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-row" data-photo={s.photo ? "true" : undefined}>
               <span className="fm-book-row-text">
                 <h3>{s.name}</h3>
                 {s.description && <p>{s.description}</p>}
@@ -533,7 +533,7 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
             </Link>
             );
             return (
-            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-service" data-photo={s.photo ? "true" : undefined}>
+            <Link key={s.id} data-service-id={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-service" data-photo={s.photo ? "true" : undefined}>
               {s.photo && <img className="fm-book-service-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               <h3>{s.name}</h3>
               <span className="fm-book-price" translate="no">{price}{taxed && <small> {c("bookTimePlusTax")}</small>}</span>

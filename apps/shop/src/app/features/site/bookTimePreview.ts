@@ -14,7 +14,7 @@ export const SAMPLE_BOOKING_KEY = "0".repeat(48);
 export const isBookingPreview = () => typeof window !== "undefined"
   && (isShopDemo() || new URLSearchParams(window.location.search).get("preview") === "true") && Boolean((window as any).__studioPreviewState);
 
-const SERVICES: BookingServiceView[] = [
+export const SAMPLE_SERVICES: BookingServiceView[] = [
   { id: "sample-visit", name: "Studio visit", description: "Sample service. Yours show here once you add them under Bookings.", minutes: 30, priceMinor: 0, payment: "free", location: "The studio", holdCard: true, lateFeeMinor: 1500, group: "Visits",
     // Offered in two lengths (plan 4, 2.2). Not on the one-to-one session: its sample person has her own length there.
     lengths: [{ id: "l1", name: "", minutes: 30, priceMinor: 0 }, { id: "l2", name: "", minutes: 45, priceMinor: 0 }] },
@@ -36,7 +36,10 @@ function previewState(): any {
   return typeof window === "undefined" ? null : (window as any).__studioPreviewState || null;
 }
 /** What the designer sends along (admin/studio/designerBookings.ts): the shop's own services, or samples from its trade. */
-export type PreviewBookings = Pick<BookingInfo, "services" | "staff" | "hours" | "reviews" | "cancelHours">;
+export type PreviewBookings = Pick<BookingInfo, "services" | "staff" | "hours" | "reviews" | "cancelHours"> & {
+  /** Nothing is filled in with samples: an empty list stays empty. `off`: the shop isn't taking bookings, as shoppers would find it. */
+  exact?: boolean; off?: boolean;
+};
 export function previewBookings(state: any = previewState()): PreviewBookings | null {
   const sent = state?.settings?.previewBookings;
   return sent && typeof sent === "object" ? sent : null;
@@ -75,13 +78,13 @@ function movedBooking(booking: BookingView, start: string): BookingView {
 }
 
 function services(): BookingServiceView[] {
-  const own = previewState()?.starterServices ?? previewBookings()?.services;
-  return Array.isArray(own) && own.length ? own : SERVICES;
+  const sent = previewBookings(), own = previewState()?.starterServices ?? sent?.services;
+  return Array.isArray(own) && (own.length || sent?.exact) ? own : SAMPLE_SERVICES;
 }
-const DEFAULT_STAFF = [{ id: "ana", name: "Ana", bio: "Ten years at the bench. Ask her about paper.", serviceIds: [] as string[], days: [1, 2, 3, 4], rates: [{ serviceId: "sample-session", minutes: 75, priceMinor: 6000 }] }, { id: "ben", name: "Ben", bio: "Runs the Saturday classes.", serviceIds: ["sample-session", "sample-class"], days: [3, 4, 5, 6] }];
+export const SAMPLE_STAFF = [{ id: "ana", name: "Ana", bio: "Ten years at the bench. Ask her about paper.", serviceIds: [] as string[], days: [1, 2, 3, 4], rates: [{ serviceId: "sample-session", minutes: 75, priceMinor: 6000 }] }, { id: "ben", name: "Ben", bio: "Runs the Saturday classes.", serviceIds: ["sample-session", "sample-class"], days: [3, 4, 5, 6] }];
 function staff() {
-  const own = previewState()?.starterTeam ?? previewBookings()?.staff;
-  return Array.isArray(own) && own.length ? own : DEFAULT_STAFF;
+  const sent = previewBookings(), own = previewState()?.starterTeam ?? sent?.staff;
+  return Array.isArray(own) && (own.length || sent?.exact) ? own : SAMPLE_STAFF;
 }
 /** The service a sample booking is for: the one asked for, else the second (a paid one-to-one), else the first. */
 const serviceFor = (id: unknown) => services().find((s) => s.id === id) || services()[1] || services()[0];
@@ -171,6 +174,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
   const today = dayOf(nowMs, zone);
   if (action === "bookingInfo") {
     const sent = previewBookings();
+    if (sent?.off) return { on: false };
     return { on: true, zone, currency, cancelHours: sent?.cancelHours ?? 24, maxDaysAhead: 60, today, services: services(), codes: !demo, giftCards: !demo, texts: !demo, promoTexts: !demo, birthday: !demo, hours: sent?.hours ?? SAMPLE_HOURS, week: weekAhead({ hours: sent?.hours ?? SAMPLE_HOURS, daysOff: [] }, today), reviews: demo ? [] : sent?.reviews ?? SAMPLE_REVIEWS, staff: staff() } satisfies BookingInfo;
   }
   if (action === "bookingMemberBenefit") {
@@ -263,7 +267,7 @@ export function previewAnswer(action: string, body: Record<string, any> = {}, cu
     sample = sampleBooking(zone, currency, nowMs, body.serviceId, body.start, body.code, body.giftCard);
     if (demo) {
       const listed = serviceFor(body.serviceId);
-      const person = staff().find((p: typeof DEFAULT_STAFF[number]) => p.id === body.staffId);
+      const person = staff().find((p: typeof SAMPLE_STAFF[number]) => p.id === body.staffId);
       const guests = listed.allowGroup && Number.isInteger(body.guests)
         ? Math.max(1, Math.min(body.guests, listed.maxGroup || 4)) : 1;
       sample = { ...sample, name: DEMO_CONTACT.name, email: DEMO_CONTACT.email,

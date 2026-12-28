@@ -943,6 +943,12 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-addhere-stock > em { display: none; }
 .studio-addhere-back[data-sheet] .studio-addhere-list .studio-addhere-stock > em { display: block; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-style: normal; color: var(--rp-text-muted); pointer-events: none; }
 .studio-addhere-tick { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; }
+.studio-addhere-tick > span { display: grid; gap: 2px; }
+.studio-addhere-tick small { font-size: 13px; color: var(--rp-text-muted); }
+.studio-addhere-photo[data-small]:not([data-filled]) { flex-direction: row; gap: 10px; height: 56px; }
+.studio-addhere-photo[data-small]:not([data-filled]) > svg { margin: 0; }
+.studio-editor .studio-addhere .rp-select { width: 100%; min-height: 46px; margin: 0; padding: 0 34px 0 14px; border: 0; border-radius: 12px !important; background-color: var(--rp-surface-sunken); color: var(--rp-text); font-size: 15px; }
+.studio-addhere-back[data-sheet] .rp-select { font-size: 16px !important; }
 .studio-addhere-tick > input { width: 18px; height: 18px; accent-color: var(--rp-primary); }
 .studio-addhere-wrong { margin: 0; color: var(--rp-danger); font-size: 14px; font-weight: 600; }
 :root .studio-editor .studio-addhere.studio-addhere form > button[type=submit] { width: 100%; min-height: 48px; margin-top: 2px; font-size: 15px; }

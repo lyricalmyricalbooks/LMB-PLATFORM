@@ -5109,6 +5109,37 @@ for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["p
     if (await frame.locator(".fm-card").count()) throw new Error("a shopper would see the samples");
   }, "?starter=starter-denim&sells=clothing&empty=1#designer");
 
+// The same for a salon's price list, its classes and its team (28 December 2026).
+for (const [where, viewport] of [["computer", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844, touch: true }]])
+  await check(`a new shop's sample prices make way for its own services (${where})`, viewport, async page => {
+    const frame = page.frameLocator("[data-studio-editor] iframe").first(), calls = name => page.evaluate(n => window.__studioFixture.calls.filter(c => c.method === n), name);
+    const sample = frame.locator("[data-service-id]:has([data-studio-sample])").first();
+    await sample.waitFor({ timeout: 20000 });
+    await sample.scrollIntoViewIfNeeded();
+    await sample.click({ position: { x: 30, y: 20 } });
+    const box = page.locator("[data-studio-add-here=service]");
+    await box.getByLabel("Name").fill("Fringe trim");
+    await box.getByRole("button", { name: "Put it in my shop" }).click();
+    if (!/price/i.test(await box.getByRole("alert").innerText())) throw new Error("it didn't ask for a price");
+    await box.getByLabel("Price").fill("25");
+    await box.getByRole("button", { name: "Put it in my shop" }).click();
+    await page.getByText("Fringe trim is in your shop").waitFor({ timeout: 10000 });
+    const own = frame.locator("[data-service-id]").filter({ hasText: "Fringe trim" }).first();
+    await own.waitFor({ timeout: 10000 });
+    if (await own.locator("[data-studio-sample]").count()) throw new Error("the shop's own service was marked Sample");
+    const [saved] = await calls("bookings.saveService");
+    if (saved.args[0].service.group !== "Cuts" || (await calls("bookings.setLive"))[0]?.args[0].live !== true) throw new Error("it wasn't put in its group and opened for booking");
+    if (where !== "phone") {
+      await page.locator("[data-studio-editor]").getByRole("button", { name: /shopper/i }).first().click();
+      await frame.locator("html[data-studio-mode=browse]").waitFor({ state: "attached" });
+      await page.waitForTimeout(1200);
+      const seen = await frame.locator("[data-service-id], [data-person-id]").allInnerTexts();
+      if (seen.length !== 1 || !/Fringe trim/.test(seen[0])) throw new Error(`a shopper would see ${seen.join(" / ")}`);
+    }
+    await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "bookings.deleteService") && window.__studioFixture.calls.some(c => c.method === "bookings.setLive" && c.args[0].live === false));
+  }, "?starter=starter-salon&sells=hair&empty=1&bookings=1&closed=bookings#designer");
+
 // Connected main-app feature gating checks (27 December 2026):
 await check("feature gating: default shop hides Bookings pages, sections, header pieces, and redirects stale booking deep links", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
