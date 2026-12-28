@@ -305,7 +305,8 @@ export function firestoreErrors(firestore) {
   const path = (id) => `platformErrors/${safe(id)}`;
   return {
     get: (id) => firestore.get(path(id)),
-    list: async ({ since, limit = 200 }) => rowsOf(await firestore.query("platformErrors", { where: [["lastAt", ">=", since]], orderBy: [["lastAt", "desc"]], limit })),
+    /** `before`: only those last seen before then, so the quiet ones are never crowded out by newer ones. */
+    list: async ({ since, before = null, limit = 200 }) => rowsOf(await firestore.query("platformErrors", { where: [["lastAt", ">=", since], ...(before ? [["lastAt", "<=", before]] : [])], orderBy: [["lastAt", "desc"]], limit })),
     update: updateIn(firestore, path),
     code: (code) => firestore.get(`platformErrorCodes/${safe(code)}`),
     saveCode: (code, row) => firestore.set(`platformErrorCodes/${safe(code)}`, row),
