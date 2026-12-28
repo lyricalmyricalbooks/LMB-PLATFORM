@@ -62,6 +62,7 @@ import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderStrips, renderHelper, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
 } from "./ui/runUi.js";
+import { renderPlatformRuns } from "./ui/platformRunsUi.js";
 import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, renderSavedViewsBar, saveCustomView } from "./ui/savedViews.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -3028,6 +3029,7 @@ const ACTIVITY_WORDS = {
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
   "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
   "opening-force-resume": "started a stuck shop opening again", "opening-resend-welcome": "resent a shop's welcome email",
 };
@@ -4008,7 +4010,7 @@ async function loadBackups() {
     fill(host, ...renderBackups({
       el, data, siteOf, onOpen: inspectShop,
       onTry: async () => {
-        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It starts within a few hours and costs a few cents.", { yes: "Try one" }))) return;
+        if (!(await askYes("Open one shop’s copy somewhere separate and count what’s in it? The real shop isn’t touched. It costs a few cents, and the answer shows here.", { yes: "Try one" }))) return;
         try {
           const { run } = await api("POST", "/control/jobs/run", { name: "restore-drill" });
           status.textContent = run.ok ? "Asked for. The answer shows here once it’s done." : run.error || run.summary || "It didn’t work.";
@@ -4119,18 +4121,40 @@ async function sendUpdate(back) {
   const shops = plural(view.shops, "shop");
   const version = back ? view.before.version : view.test.version;
   const quiet = view.quiet?.reason ? ` It’s ${view.quiet.reason}.` : "";
-  const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It starts within 15 minutes and stops by itself if a check fails.`;
+  const words = back ? `Take ${view.shops === 1 ? "the shop" : `all ${shops}`} back from ${shortVersion(view.live?.version)} to ${shortVersion(version)}? Nothing shops saved is lost.` : `Send version ${shortVersion(version)} to ${view.shops === 1 ? "your shop" : `all ${shops}`}?${quiet} It ${view.atOnce ? "starts now" : "starts the next time GitHub looks"} and stops by itself if a check fails.`;
   if (!(await askYes(words, { yes: back ? "Take them back" : "Send it", danger: back }))) return;
   try {
-    await api("POST", "/control/send-update", { version, back });
-    status.textContent = back ? "Asked for. Every shop goes back within the hour." : "Asked for. It starts within 15 minutes.";
+    const answer = await api("POST", "/control/send-update", { version, back });
+    const state = answer.sending?.state;
+    status.textContent = answer.slow ? `${answer.slow} It waits, and starts the next time GitHub looks.` : state === "unsure" ? "GitHub didn’t say whether it started. Look there before you send it again." : state === "started" ? (back ? "Started. Every shop goes back within the hour." : "Started. Your test shops get it first.") : "Asked for. It starts the next time GitHub looks.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }
-async function cancelUpdate(sending) {
+/** The platform's own runs (platformRuns.js): how each went, and a button that asks yes or no first. */
+async function loadPlatformRuns(seen = null) {
+  const host = $("#platform-runs");
+  const answer = async (step, body, said) => {
+    try {
+      const view = await api("POST", `/control/platform-runs/${step}`, body);
+      status.textContent = view.slow ? `${view.slow} It waits, and starts the next time GitHub looks.` : said(view.runs.find((run) => run.id === body.id));
+      await loadPlatformRuns(view);
+    } catch (failure) { status.textContent = failure.message; }
+  };
+  try {
+    fill(host, renderPlatformRuns({
+      el, view: seen ?? await api("GET", "/control/platform-runs"),
+      onStart: async (id, version, words) => {
+        if (!(await askYes(words, { yes: version ? "Go back" : "Start it", danger: Boolean(version) }))) return;
+        await answer("start", { id, ...(version ? { version } : {}) }, (run) => (run.state === "running" ? "Started. This page says how it goes." : run.state === "unsure" ? "GitHub didn’t say whether it started. Look there before you try again." : "Asked for. It starts the next time GitHub looks."));
+      },
+      onCancel: (id, byHand) => answer("cancel", { id }, () => (byHand ? "Taken back here, so it can’t start twice. On GitHub, press Run workflow." : "Taken back. Nothing was started.")),
+    }));
+  } catch (failure) { unread(host, "Colophon’s own runs couldn’t be read", failure, () => loadPlatformRuns()); }
+}
+async function cancelUpdate(sending, { byHand = false } = {}) {
   try {
     await api("POST", "/control/send-update-cancel", { id: sending.id });
-    status.textContent = "Taken back. Nothing was sent.";
+    status.textContent = byHand ? "Taken back here, so it can’t go out twice. On GitHub, press Run workflow." : "Taken back. Nothing was sent.";
   } catch (failure) { status.textContent = failure.message; }
   await loadNextUpdate();
 }
@@ -4140,6 +4164,7 @@ async function loadUpdates() {
   const parts = await Promise.allSettled([api("GET", "/control/fleet"), loadEmergency(), api("GET", "/control/shared-releases")]);
   const [fleet, emergency, past] = parts;
   const wrong = (part, host) => part.status === "rejected" && (unread($(host), "This couldn’t be read", part.reason, loadUpdates), true);
+  void loadPlatformRuns();
   if (!wrong(emergency, "#updates-to-shops")) fill($("#updates-to-shops"), renderUpdateRules({ el, emergency: emergency.value, fleet: fleet.value, nameOf, onPause: () => flipSwitch("pause"), onResume: () => flipSwitch("resume") }));
   if (!wrong(fleet, "#fleet-release")) fill($("#fleet-release"), renderVersions({ el, fleet: fleet.value, onPick: (version) => {
     $("#shop-q").value = version === "none" ? "" : version;

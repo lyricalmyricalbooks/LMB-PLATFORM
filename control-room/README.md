@@ -139,7 +139,8 @@ Today or in its counts, except before the first real shop.
   Costs also has **Turn AI off**, the one switch for every shop's AI and for Ask here (`switchAi`, the flag `shop-helper-calls`).
 - **Behind the scenes** (`ui/runUi.js`): Right now has the last 30 days as strips (`thirtyDays.js`, written by the health
   checks, only when there is news) and the next update. **Send to all shops** and **Take every shop back one update**
-  write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md). A new
+  write one request (`sendUpdate.js`); `services/release-runner/run-send-request.js` starts it (docs/updating.md).
+  **Start it from here** on Updates (`platformRuns.js`, `ui/platformRunsUi.js`) does the same for the platform and the test shops. A new
   daily job gets its plain name in `JOB_NAMES`, a new launch check in `LAUNCH_WORDS` (`ui/launchUi.js`); tests ask for both.
   The **Shop helper** tile under them (`GET /api/control/helper-health`) has this month's answers and how many failed,
   each AI's score on the repeat test and whether it may make changes, and the answers owners marked "Not right?". Add each

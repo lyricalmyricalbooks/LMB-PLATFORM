@@ -73,6 +73,7 @@ const REPO = "https://github.com/lyricalmyricalbooks/LMB-PLATFORM";
 export const SETTINGS_PAGE = `${REPO}/settings/variables/actions/SERVER_SETTINGS`;
 export const DEPLOY_PAGE = `${REPO}/actions/workflows/deploy.yml`;
 export const TEST_SHOP_PAGE = `${REPO}/actions/workflows/test-shop.yml`;
+const REPO_NAME = REPO.split("/").at(-1);
 const DEPLOY_STEP = { text: "Back here, press Run Deploy the platform and wait for it to finish (about 5 minutes).", href: DEPLOY_PAGE, linkWords: "Run Deploy the platform" };
 
 // Stripe's events each endpoint must send: the ones services/payments and services/billing handle.
@@ -136,6 +137,18 @@ const KEY_STEPS = {
     why: "Shops forward receipts to their own address and check them in Bookkeeping.",
     action: { href: key.getIt, words: "Open Google Admin" },
     how: [{ text: "In Google Admin, allow the platform's mail account to read the receipts mailbox." }, settingStep(key), DEPLOY_STEP],
+  }),
+  "start-now": (key, ctx) => ({
+    title: "Start updates at once",
+    why: "The buttons on Updates start in seconds. Without this, GitHub picks them up a few times a day.",
+    action: { href: key.getIt, words: "Open GitHub" },
+    how: [
+      { text: "In GitHub, make a new token. Give it a year, and only this one repository:", copy: REPO_NAME },
+      { text: "Under Repository permissions, set Actions to Read and write. Leave everything else alone." },
+      { text: "Press Generate token and copy it." },
+      secretStep(key, ctx),
+      DEPLOY_STEP,
+    ],
   }),
   "bank-feed": (key) => ({
     title: "Turn on the bank feed add-on",

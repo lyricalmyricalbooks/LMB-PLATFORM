@@ -162,8 +162,11 @@ import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
 import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
-import { askForDrill } from "../services/health/drillRequest.js";
+import { DRILL_WORKFLOW, askForDrill, startAskedDrill } from "../services/health/drillRequest.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createPlatformRuns, platformRunRoutes } from "../control-room/platformRuns.js";
+import { githubRuns } from "../services/release-runner/githubRuns.js";
+import { SEND_WORKFLOW, startAskedUpdate } from "../services/release-runner/run-send-request.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
 import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
@@ -431,8 +434,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     devices: firestoreDevices(platform), authUsers: platformAuthUsers({ fetch, token, projectId }), email, now,
   });
   const admins = controlRoomAdmins(env);
+  // The runs that keep the platform going, started from the control room (services/release-runner/githubRuns.js).
+  const github = githubRuns({ fetch, key: env.GITHUB_START_KEY, now: nowMs });
   const people = controlRoomPeople(env);
   const activity = firestoreActivity(platform);
+  const platformRuns = createPlatformRuns({ admins, state: platformState, github, registry, activity, now });
   const supportStore = firestoreSupport(platform);
   const recoveryStore = firestoreRecoveries(platform);
   const waitlist = firestoreWaitlist(platform);
@@ -452,6 +458,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     parcels: () => chitChatsDesk.shops(),
     toReach: () => marketing.due(),
     ownDates: () => ahead.due(),
+    platformNeeds: () => platformRuns.needs(),
     reports: () => reports.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
@@ -699,7 +706,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "morning-look": () => morning.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
-    "restore-drill": () => askForDrill({ state: platformState, now }),
+    "restore-drill": async () => {
+      const asked = await askForDrill({ state: platformState, now });
+      if (github.canStart) await startAskedDrill({ state: platformState, dispatch: (inputs) => github.start(DRILL_WORKFLOW, inputs), now }).catch(() => {});
+      return asked;
+    },
     "chitchats-tracking": () => chitchats.sweep(),
     "mailchimp-sync": () => mailchimp.sweep(),
     connectors: () => connectors.sweep(),
@@ -769,7 +780,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
-    ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now })),
+    ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now,
+      atOnce: () => github.canStart,
+      startNow: () => startAskedUpdate({ state: platformState, releases: () => registry.listReleases(), dispatch: (inputs) => github.start(SEND_WORKFLOW, inputs), now }) })),
+    ...platformRunRoutes(platformRuns),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper, now })),

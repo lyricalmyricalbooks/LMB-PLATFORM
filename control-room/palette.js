@@ -119,7 +119,7 @@ export const PLACES = Object.freeze([
   { words: "Emails from shops", go: "shop-emails", group: "What shops get", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },
   { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
-  { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates" },
+  { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates start github deploy put live test shops go back repair" },
   { words: "What runs by itself", go: "automatic", group: "Behind the scenes", keywords: "jobs daily nightly cron run now late slo speed availability p95 errors server" },
   { words: "Alerts on your phone", go: "phone-alerts", group: "Behind the scenes", keywords: "buzz notifications push phone iphone android quiet hours outage down stopped" },
   { words: "Things to repair", go: "repairs", group: "Behind the scenes", keywords: "self-check broken errors fix queue repairs" },

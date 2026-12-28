@@ -91,7 +91,7 @@ export function incomeByCurrency(shops, settings) {
   return out;
 }
 
-export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], now = new Date() }) {
+export function todaySummary({ rows, settings, profiles = {}, checks = {}, open = {}, support = [], recoveries = [], making = [], opening = [], parcels = [], toReach = [], ownDates = [], reports = [], bankDisputes = [], platform = [], now = new Date() }) {
   const shops = rows.filter((row) => row.testShop !== true);
   const counts = {
     shops: shops.length,
@@ -184,6 +184,8 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   // Reports about a shop nobody has looked at (reports.js), and shops about to miss their bank's deadline (disputes.js).
   for (const r of reports) needs.push({ kind: "report", pressId: r.id, words: `${r.name}: reported`, name: r.name, about: r.kind, at: r.at, go: `#reports/${r.id}` });
   for (const d of bankDisputes) needs.push({ kind: "bank", pressId: d.id, words: `${d.name}: a bank is waiting`, name: d.name, cents: d.cents, currency: d.currency, dueAt: d.dueAt, go: "#disputes" });
+  // Colophon itself (platformRuns.js): its newest work didn't go live, or GitHub never started what was asked for.
+  for (const p of platform) needs.push({ kind: "platform", pressId: p.what, words: p.what === "stopped" ? `Colophon’s newest work isn’t live: ${p.title ?? "the last one"} stopped` : "Something you asked for hasn’t started", what: p.what, title: p.title ?? "", at: p.at ?? null, go: "#updates" });
   for (const p of toReach) needs.push({ kind: "reach", pressId: p.id, words: `Write to ${p.name}${p.step === "write" ? "" : " again"}`, name: p.name, note: p.note ?? "", first: p.step === "write", go: "#reach" });
   const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
   if (repairCount) needs.push({ kind: "repairs", count: repairCount, words: `${repairCount} item${repairCount === 1 ? "" : "s"} in the repair queue`, go: "#repairs" });

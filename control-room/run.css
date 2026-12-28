@@ -101,3 +101,10 @@
 .rp.cl .cr-book-key li[data-side="in"]::before { background: var(--rp-primary); }
 .rp.cl .cr-keep[data-short] { background: var(--cl-apricot); }
 .rp.cl .cr-keep[data-short] .cr-keep-bar [data-part="run"] { background: var(--rp-surface); color: var(--rp-text); }
+
+/* Behind the scenes › Updates: taking the test shops back, a list and its button */
+.rp.cl .cr-run-back { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 14px 0; }
+.rp.cl .cr-run-back .rp-field { display: grid; gap: 6px; flex: 0 1 340px; min-width: 0; text-align: start; }
+.rp.cl .cr-run-back .rp-select { background-color: var(--rp-surface); }
+.rp.cl .cr-run-back .rp-btn { min-height: 44px; padding-inline: 18px; }
+@media (max-width: 640px) { .rp.cl .cr-run-back > * { flex: 1 1 100%; justify-content: center; } }

@@ -221,6 +221,17 @@ Julian, once:
 Prices are settings, in millionths of a dollar per text part: `TEXT_PART_MICROS_CAD` (16000) and
 `TEXT_PART_MICROS_USD` (11600). Change them if Twilio's price changes.
 
+## Start updates at once
+
+Optional. The control room's Updates page starts Colophon's own runs on GitHub: an update to every shop, the test shops,
+putting the platform live (`services/release-runner/githubRuns.js`). Without this key a request waits for a job GitHub
+runs a few times a day; with it, the run starts in seconds. The Launch page has the same steps, with buttons.
+
+1. **Make the key** on GitHub: Settings › Developer settings › Fine-grained tokens. Only this repository, only
+   **Actions: Read and write**. It can start and read runs, and can't change code, settings or anything else.
+2. **Keep it** in Google's secret store as `github-start-key`, then put the platform live again. The server alone reads it.
+3. **When it runs out** (GitHub allows a year), the page says GitHub didn't take the key, and requests wait as before.
+
 ## Private CSV imports
 
 Use a dedicated private bucket with public access blocked. Keep both import settings blank until a test deployment can verify a browser upload. The API service needs permission to sign blobs as the dedicated upload signer. The signer only needs to create objects under press-imports/. Grant the API and jobs services only the object read and deletion permissions they need for verification, handover and expiry. Restrict browser uploads to the setup origin with PUT, Content-Type and x-goog-if-generation-match. Configure orphan cleanup consistent with the setup retention period.

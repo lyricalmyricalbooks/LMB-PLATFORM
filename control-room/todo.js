@@ -175,6 +175,9 @@ const PARTS = {
 /** Things that aren't about one shop: each keeps a page to go to. */
 const PLATFORM = {
   update: (n) => ({ rank: 4, title: "The newest update didn’t pass", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "run" }),
+  platform: (n) => (n.what === "stopped"
+    ? { rank: 7, title: "Colophon’s newest work isn’t live", why: `${n.title ? `“${n.title}” stopped on its way.` : "It stopped on its way."} Everything keeps running as it was before it.`, action: "See why", mark: "run" }
+    : { rank: 18, title: "What you asked for hasn’t started", why: "GitHub hasn’t picked it up yet. You can start it there yourself.", action: "Open", mark: "clock" }),
   emails: (n) => ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),

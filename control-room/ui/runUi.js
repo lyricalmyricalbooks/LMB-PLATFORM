@@ -28,6 +28,8 @@ const outline = ({ el }, words, run, className = "") => press(el("button", { typ
 const rowBtn = (tools, words, run, label) => { const b = outline(tools, words, run, "cr-row-btn"); if (label) b.setAttribute("aria-label", label); return b; };
 const linkBtn = ({ el }, words, run) => press(el("button", { type: "button", className: "cr-link-btn", textContent: words }), run);
 const away = ({ el }, href, words, className = "rp-btn cr-outline") => el("a", { className, href, target: "_blank", rel: "noopener", textContent: words });
+/** A link to GitHub's own button. What was asked for here is taken back as it opens, so it never starts twice. */
+const byHand = (tools, href, takeBack) => { const link = away(tools, href, "Start it on GitHub instead"); link.addEventListener("click", takeBack); return link; };
 const para = ({ el }, words, className = "cr-run-words") => el("p", { className, textContent: words });
 
 // ── Right now ──
@@ -84,12 +86,12 @@ export function renderNextUpdate({ el, view, runs, onSend, onCancel, now = Date.
     el("span", { className: "cr-step-mark", ariaHidden: "true" }, state === "done" ? icon("check", 16) : state === "bad" ? icon("x", 16) : null), words, el("span", { className: "rp-sr-only", textContent: `: ${STEP[state]}` }))));
   if (!view.fresh) {
     const back = view.sending?.back && view.sending.state !== "done" ? view.sending : null;
-    return board(tools, { title: back ? "Going back one update" : "Every shop has the newest update", lead: back ? null : `Version ${shortVersion(view.live.version)}, since ${dayWords(view.live.at)}. The next one shows here once it’s on your test shops.` },
+    return board(tools, { title: back ? "Going back one update" : view.behind ? "Your test shops are on an earlier version" : "Every shop has the newest update", lead: back ? null : view.behind ? `They have ${shortVersion(view.test.version)}, and your shops have ${shortVersion(view.live.version)}. The next change brings them forward again.` : `Version ${shortVersion(view.live.version)}, since ${dayWords(view.live.at)}. The next one shows here once it’s on your test shops.` },
       ...(back ? sendingWords({ el, sending: back, runs, onCancel, now, paused: Boolean(view.paused) }) : [steps]));
   }
   const on = view.sending;
   const busy = on && ["waiting", "started"].includes(on.state);
-  const send = el("button", { type: "button", className: "rp-btn rp-btn-primary", textContent: on?.state === "failed" || on?.state === "lost" ? "Send it again" : "Send to all shops" });
+  const send = el("button", { type: "button", className: "rp-btn rp-btn-primary", textContent: ["failed", "lost", "unsure"].includes(on?.state) ? "Send it again" : "Send to all shops" });
   press(send, onSend);
   return board(tools, { title: "Next update for your shops" },
     ...(view.notesKnown ? whatsNew({ el, notes: view.notes }) : [para(tools, `Version ${shortVersion(view.test.version)}, on your test shops since ${dayWords(view.test.at)}.`)]),
@@ -103,14 +105,15 @@ export function renderNextUpdate({ el, view, runs, onSend, onCancel, now = Date.
 function sendingWords({ el, sending: on, runs, onCancel, now, paused = false }) {
   const tools = { el };
   if (on.state === "waiting") return [
-    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself within 15 minutes.`}`, "cr-run-note"),
-    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on))),
+    para(tools, `Asked for ${agoWords(on.at, now)}. ${paused ? "It waits until updates are on again." : `${on.back ? "Going back" : "It"} starts by itself the next time GitHub looks, a few times a day. In a hurry? Start it there instead, with ${on.version} in the box.`}`, "cr-run-note"),
+    el("div", { className: "cr-run-actions" }, outline(tools, "Take it back", () => onCancel(on)), paused ? null : byHand(tools, runs, () => onCancel(on, { byHand: true }))),
   ];
   if (on.state === "started") return [para(tools, `Started at ${clock(on.startedAt ?? on.at)}. Your test shops get it once more and must pass, then every shop does. Nothing for you to do.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Watch it"))];
   if (on.state === "failed") return [
     para(tools, on.untouched ? "It stopped on your test shops, so no real shop was touched." : "It stopped part-way. The shops it couldn’t finish went back to the version before by themselves.", "cr-run-note"),
     el("div", { className: "cr-run-actions" }, away(tools, runs, "See what happened")),
   ];
+  if (on.state === "unsure") return [para(tools, "GitHub didn’t say whether it started. Look there first, and send it again only if nothing is running.", "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "Look on GitHub"))];
   if (on.state === "lost") return [para(tools, `Sent ${agoWords(on.startedAt ?? on.at, now)}, and it hasn’t reported back. Look at it before you send it again.`, "cr-run-note"), el("div", { className: "cr-run-actions" }, away(tools, runs, "See what happened"))];
   return [];
 }
@@ -397,7 +400,7 @@ export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const last = data.lastDrill;
   const proof = board({ el }, { title: "Does a copy really open?" },
     para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${ownerOf(last.pressName)} copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
-    data.drillAsked ? para({ el }, "A new try is on its way. It starts by itself within a few hours, and the answer shows here.")
+    data.drillAsked ? para({ el }, "A new try is on its way. It can take a few hours to start, and the answer shows here.")
       : drillDone(last, data.asOf) ? para({ el }, "The next one opens on the 1st.")
         : el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
   if (!data.shops.length) return [blank({ el }, { art: "boxes", tint: "apricot", title: "No open shops to copy yet", words: "Each one is copied from its first night." })];
