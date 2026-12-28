@@ -396,7 +396,10 @@ async function ship(ctx, projectId, version, sites = []) {
     }
   }
   await deploy.pages(projectId, { version, app: "shop" });
-  await Promise.all(sites.map((site) => deploy.copySite(projectId, { site, version })));
+  // A late Hosting release could overwrite rollback, so drain every copy before reporting a failure.
+  const copies = await Promise.allSettled(sites.map(async (site) => deploy.copySite(projectId, { site, version })));
+  const failed = copies.find((copy) => copy.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /** What is wrong with the project on `version`, in plain words; empty when it passes. */

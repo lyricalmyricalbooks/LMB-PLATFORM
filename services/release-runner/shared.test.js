@@ -382,6 +382,25 @@ const TWO_TEST_SHOPS = [
   row("moth-press", LIVE_PROJECT),
 ];
 
+test("rollback waits for a pending site copy when another copy fails", async () => {
+  const rows = [...TWO_TEST_SHOPS, row("test-studio", TEST_PROJECT, {
+    testShop: true, testMode: true, freeAddress: "lmb-test-studio.web.app",
+  })];
+  const { w, run } = await setup({ rows });
+  const copy = w.deploy.copySite;
+  w.deploy.copySite = async (project, options) => {
+    if (options.version === "1.1.0") {
+      if (options.site === "lmb-test-goods") throw new Error("copy failed");
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return copy(project, options);
+  };
+  const result = await run("1.1.0");
+  assert.equal(result.projects[0].status, "rolled-back");
+  assert.match(result.error, /copy failed/);
+  assert.deepEqual(kinds(w, "copy").filter(([, site]) => site === "lmb-test-studio").map(([, , v]) => v), ["1.1.0", "1.0.0"]);
+});
+
 test("with two test shops, the site is copied to the general shop's own site and both pass the release check first", async () => {
   const { w, run } = await setup({ rows: TWO_TEST_SHOPS });
   const result = await run("1.1.0");

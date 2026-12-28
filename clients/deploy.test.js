@@ -247,7 +247,7 @@ test("a copy refuses the project's own site, and a source on another version", a
   await assert.rejects(deploy.copySite(P, { site: "lmb-test-goods", version: "1.2.3" }), /is on 1\.2\.2, not 1\.2\.3/);
 });
 
-test("functionsFingerprint is deterministic, ignores dev/env files, and reacts to code, config, region, and env changes", async () => {
+test("functionsFingerprint is deterministic, ignores dev and generated project files, and reacts to code, config, region, and env changes", async () => {
   const appDir = await mkdtemp(join(tmpdir(), "fn-hash-"));
   try {
     await mkdir(join(appDir, "functions", "sub"), { recursive: true });
@@ -258,12 +258,16 @@ test("functionsFingerprint is deterministic, ignores dev/env files, and reacts t
     await writeFile(join(appDir, "functions", "package-lock.json"), "{\"lockfileVersion\":3}\n");
     await writeFile(join(appDir, "functions", "sub", "helper.js"), "export const b = 2;\n");
 
+    const settings = join(appDir, "functions", ".env");
+    await writeFile(settings, "IGNORED_ROUTES=/old\n");
+    const before = await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" });
+    await writeFile(settings, "IGNORED_ROUTES=/new\n");
     const base = await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" });
+    assert.notEqual(base, before);
     assert.match(base, /^[0-9a-f]{64}$/);
     assert.equal(await functionsFingerprint({ appDir, region: "northamerica-northeast1", envFile: "A=1\n" }), base);
 
     // Ignored files/directories do not change the hash.
-    await writeFile(join(appDir, "functions", ".env"), "X=1\n");
     await writeFile(join(appDir, "functions", `.env.${P}`), "X=2\n");
     await writeFile(join(appDir, "functions", "debug.log"), "hi\n");
     await writeFile(join(appDir, "functions", "index.test.js"), "test\n");

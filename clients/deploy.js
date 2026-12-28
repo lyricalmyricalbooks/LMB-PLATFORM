@@ -78,7 +78,7 @@ async function copyFolder(from, to) {
 }
 
 const FUNCTIONS_IGNORED_DIRS = new Set(["node_modules", ".git"]);
-const FUNCTIONS_IGNORED_FILES = /^(?:\.env(?:\..*)?|.*\.log|.*\.test\.[jt]s|.*\.fakes\.mjs|README\.md)$/;
+const FUNCTIONS_IGNORED_FILES = /^(?:\.env\..*|.*\.log|.*\.test\.[jt]s|.*\.fakes\.mjs|README\.md)$/;
 
 /**
  * Deterministic SHA-256 fingerprint of everything that affects deployed Cloud Functions:
