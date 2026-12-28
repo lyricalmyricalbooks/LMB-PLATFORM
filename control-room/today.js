@@ -9,6 +9,7 @@
 import { shopHealth, shopProblems } from "./controlRoom.js";
 import { switchWaiting } from "./providerSwitch.js";
 import { mainAddress, ownAddress } from "../services/domains/names.js";
+import { shopEnded } from "./closure.js";
 import { reminderDue } from "./reminders.js";
 import { ownerOf } from "./todo.js";
 import { CONNECT_STEPS } from "../google/connect.js";
@@ -59,6 +60,9 @@ export const payoutsPaused = (row) => row?.status === "live" && !row.closure && 
 /** A web address that runs out this soon shows on Today. */
 export const DOMAIN_SOON_DAYS = 14;
 
+/** The running cost on a shop's last bill, in cents: it rides on this month's bill, at cost. */
+export const runningCents = (row) => (Number.isInteger(row.billing?.lastRunningCost?.cents) ? Math.max(0, row.billing.lastRunningCost.cents) : 0);
+
 /** One shop's monthly charge in cents, or 0 when it isn't paying. */
 export function monthlyCents(row, settings) {
   const billing = row.billing ?? {};
@@ -67,9 +71,7 @@ export function monthlyCents(row, settings) {
   // A press billed in US dollars pays the US fee (services/billing/currencies.js); the cents are in its own currency.
   const table = billingCurrency(row, settings) === "USD" && String(settings.currency ?? "CAD").toUpperCase() !== "USD" ? settings.usdPrices ?? settings.prices : settings.prices;
   const price = Number.isInteger(billing.amount) ? billing.amount : table?.[plan] ?? 0;
-  // Pay what you use: last month's running cost rides on this month's bill, at cost.
-  const running = Number.isInteger(billing.lastRunningCost?.cents) ? Math.max(0, billing.lastRunningCost.cents) : 0;
-  return price + running;
+  return price + runningCents(row);
 }
 
 /**
@@ -108,7 +110,9 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
 
   const needs = [];
   // Test shops have their own page: nothing about one is a job on Today.
-  for (const row of shops) {
+  // A shop deleted for good is looked at by nothing any more, so what was wrong on its last day would stay here for ever.
+  const here = shops.filter((row) => row.status !== "deleted" && row.closing?.stage !== "deleted");
+  for (const row of here) {
     const health = shopHealth({ row, profile: profiles[row.shopId] ?? null, checks: checks[row.shopId] ?? [], repairs: open[row.shopId] ?? [] });
     // `problems`: every one of them with its kind, for the to-do list's plain words and buttons (todo.js).
     if (health.level === "problem") needs.push({ kind: "shop", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: ${health.reasons[0]}`, go: "#shops",
@@ -131,21 +135,21 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     needs.push({ kind: "drift", shopId: row.shopId, words: `${row.pressName ?? row.shopId} may be drifting away: ${row.drift.reasons.join("; ")}${row.drift.checkedInAt ? " (check-in email sent)" : ""}`, go: "#shops", reasons: row.drift.reasons, checkedInAt: row.drift.checkedInAt ?? null });
   }
   // A press part-way through moving its old shop over, with nothing ticked for a week (driftWatch.js moveStuck).
-  for (const row of shops.filter((r) => r.moveStuck && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.moveStuck && r.status === "live" && !shopEnded(r))) {
     const m = row.moveStuck;
     needs.push({ kind: "move", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is part-way through moving from their old shop: ${m.done} of ${m.of} parts done, still to do ${m.left.map((t) => t.toLowerCase()).join(", ")} (last part done ${m.days} days ago${m.remindedAt ? `; the shop emailed them a reminder ${String(m.remindedAt).slice(0, 10)}` : ""})`, go: "#shops", done: m.done, of: m.of, left: m.left, days: m.days });
   }
   // A newsletter that stopped part-way (driftWatch.js keeps `newsletterPaused` on the row once a day).
-  for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.newsletterPaused && r.status === "live" && !shopEnded(r))) {
     const n = row.newsletterPaused;
     needs.push({ kind: "newsletter", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} newsletter${n.subject ? ` "${n.subject}"` : ""} stopped part-way${n.lastError ? `: ${n.lastError}` : ""}`, go: "#shops", subject: n.subject ?? "", why: n.lastError ?? "" });
   }
   // A website Google can't see (searchWatch.js keeps `searchHidden` on the row each night).
-  for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !r.closure)) {
+  for (const row of shops.filter((r) => r.searchHidden && r.status === "live" && !shopEnded(r))) {
     needs.push({ kind: "search", shopId: row.shopId, words: `${ownerOf(row.pressName ?? row.shopId)} website is hidden from Google: ${String(row.searchHidden.words).replace(/^./, (c) => c.toLowerCase())}`, go: "#search" });
   }
   // Web addresses (services/domains, the daily watch): one that stopped opening its shop, or runs out within two weeks.
-  for (const row of shops) {
+  for (const row of here) {
     for (const d of Array.isArray(row.domains) ? row.domains : []) {
       const name = `${row.pressName ?? row.shopId}: ${d.name}`;
       const left = Date.parse(d.expiresAt ?? "") - now.getTime();
@@ -156,7 +160,7 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   }
   // A press pressed Switch between Stripe and Square and the move isn't finished (providerSwitch.js): finished from the
   // shop's record, and until then both accounts take sales but the shop still runs the old one.
-  for (const row of shops) {
+  for (const row of here) {
     const waiting = switchWaiting(row);
     if (!waiting) continue;
     const to = waiting.to === "square" ? "Square" : "Stripe";
@@ -165,7 +169,7 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   }
   // A Google setup step that failed (google/record.js keeps each step on the row): one line per step, with Run again on
   // Today. Only while the Google link is open; closing and deleting steps stay on the shop's record.
-  for (const row of shops.filter((r) => r.google && !r.google.closedAt && !r.google.deletedAt)) {
+  for (const row of here.filter((r) => r.google && !r.google.closedAt && !r.google.deletedAt)) {
     for (const step of (row.google.steps ?? []).filter((s) => s.state === "failed" && CONNECT_STEPS.includes(s.step))) {
       const detail = step.detail ? `: ${String(step.detail).replace(/\.$/, "")}` : "";
       needs.push({ kind: "google", shopId: row.shopId, step: step.step, part: GOOGLE_STEP_WORDS[step.step] ?? step.step, detail: step.detail ?? "", at: step.at ?? null, words: `${row.pressName ?? row.shopId}: setting up ${GOOGLE_STEP_WORDS[step.step] ?? step.step} with Google failed${sinceWords(step.at, now)}${detail}`, go: "#shops" });
@@ -198,7 +202,7 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
     words: a.what === "left" ? `Autopilot left ${a.count === 1 ? "something" : `${a.count} things`} for you` : `Autopilot stopped: ${a.title}` });
   for (const e of errors) needs.push({ kind: "error", pressId: "errors", words: e.count === 1 ? "Something keeps going wrong" : `${e.count} things keep going wrong`, count: e.count, hits: e.hits, back: e.back, since: e.at, go: "#errors" });
   for (const p of toReach) needs.push({ kind: "reach", pressId: p.id, words: `Write to ${p.name}${p.step === "write" ? "" : " again"}`, name: p.name, note: p.note ?? "", first: p.step === "write", go: "#reach" });
-  const repairCount = shops.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
+  const repairCount = here.reduce((n, row) => n + (open[row.shopId]?.length ?? 0), 0);
   if (repairCount) needs.push({ kind: "repairs", count: repairCount, words: `${repairCount} item${repairCount === 1 ? "" : "s"} in the repair queue`, go: "#repairs" });
   if (support.length) needs.push({ kind: "support", count: support.length, words: `${support.length} support request${support.length === 1 ? "" : "s"} waiting`, go: "#tickets",
     tickets: support.map((t) => ({ id: t.id, shopId: t.shopId ?? null, pressName: t.pressName ?? null, email: t.email ?? null, subject: t.subject ?? "", at: [...(t.messages ?? [])].reverse().find((m) => m.from === "press")?.at ?? t.openedAt ?? null })) });

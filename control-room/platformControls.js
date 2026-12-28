@@ -16,6 +16,7 @@
 import { EDITABLE, SETTINGS_RECORD, editableValues, liveSettings, platformSettings, savedSettingsProblems, withoutRetired } from "../services/settings.js";
 import { ControlError, adminOf, noteOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
+import { mustHaveStarted } from "./openingRescue.js";
 import { EMAIL_SETTING } from "../services/email/index.js";
 import { RECEIPT_MAIL_SETTING } from "../services/receipts/index.js";
 import { BANK_FEED_SETTING } from "../services/bankfeed/config.js";
@@ -222,6 +223,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
         return { shopId, status: "ready", changed: true };
       }
       if (["ready", "queued", "making"].includes(row.status)) return { shopId, status: row.status, changed: false };
+      mustHaveStarted(row);
       await signups.set(shopId, { ...row, status: "queued", message: null, canRetry: false, nextTryAt: null, attempts: 0 });
       await record({ by, what: "signup-retry", shopId, detail: { reason: why, was: row.status } });
       return { shopId, status: "queued", changed: true };

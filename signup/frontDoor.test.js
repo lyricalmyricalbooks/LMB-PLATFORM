@@ -973,3 +973,20 @@ test("a campaign's longer trial is theirs from the day they came, and never take
     assert.equal(x.trials[0].trialDays, undefined, "the usual trial");
   }
 });
+
+test("while a shop is made, the page shows the web address it really has, never a guess from its name", async () => {
+  const w = world();
+  const door = createFrontDoor({ ...w.stores, stagedFiles: w.files, email: {}, auth: {}, settings: { ...SETTINGS, shopAddressDomain: "shops.example" },
+    making: async () => progress });
+  const pressId = await readyPress(w);
+  const { shopId } = (await w.ask("POST", "/api/press/open", { pressId, ...OPEN }, ADA)).body.press;
+  let progress = { status: "making", done: 1, total: 11 };
+  const shownAddress = async () => (await door.myPresses(ADA)).presses[0].freeAddress;
+  assert.equal(await shownAddress(), "", "none given yet");
+  progress = { status: "making", done: 5, total: 11, address: `${shopId}.shops.example` };
+  assert.equal(await shownAddress(), `${shopId}.shops.example`);
+  // And the shop maker is what says so, from the shop's own record.
+  await w.registry.createShop(shopId, { shopId, freeAddress: `${shopId}.shops.example` });
+  const maker = createShopMaker({ signups: w.signupStores.signups, run: async () => ({ ok: true }), registry: w.registry });
+  assert.equal((await maker.progress(shopId)).address, `${shopId}.shops.example`);
+});

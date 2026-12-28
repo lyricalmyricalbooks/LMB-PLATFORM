@@ -59,3 +59,17 @@ test("your own dates: saved, changed, on Today when their day comes, moved on or
   await assert.rejects(ahead.done(me(), { id: "gone" }), { status: 404 });
   await assert.rejects(ahead.list(person("uid-lou", "lou@example.com", "Lou")), (e) => [401, 403].includes(e.status));
 });
+
+test("changing the words of a date on the 31st, while it stands on 28 February, keeps it on the 31st after", async () => {
+  const clock = fakeClock("2027-01-31T15:00:00Z");
+  const ahead = createAhead({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL }), registry: { listShops: async () => [] }, state: fakePlatformState(), now: clock.date });
+  const me = () => adminClaims(clock);
+  const { date } = await ahead.save(me(), { title: "Tax", on: "2027-01-31", every: "month" });
+  const { date: feb } = await ahead.done(me(), { id: date.id });
+  assert.equal(feb.on, "2027-02-28");
+  await ahead.save(me(), { id: feb.id, title: "Tax return", on: feb.on, every: feb.every });
+  assert.equal((await ahead.done(me(), { id: feb.id })).date.on, "2027-03-31");
+  // A new day picked is the new day.
+  await ahead.save(me(), { id: feb.id, title: "Tax return", on: "2027-04-15", every: "month" });
+  assert.equal((await ahead.done(me(), { id: feb.id })).date.on, "2027-05-15");
+});

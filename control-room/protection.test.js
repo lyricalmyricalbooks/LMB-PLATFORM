@@ -91,3 +91,10 @@ test("failed scans stay visible until a newer successful check", async () => {
   shop.paidNoOrder = { count: 0, at: "2026-12-10T11:00:00Z" };
   assert.deepEqual(await get(), []);
 });
+
+test("a shop whose plan ended is not on the lists of things to fix, but a card it took without an order is", async () => {
+  const ended = { shopId: "g", pressName: "Gorse", status: "live", billing: { access: "closed" }, sellerCheck: { missing: ["contact"] }, bannedScan: { flags: [{ title: "Vape kit" }] }, paidNoOrder: { at: "2026-12-10T07:40:00Z", count: 1 } };
+  const out = await protectionSummary({ rows: [ended], now });
+  assert.deepEqual([out.olderTerms, out.sellerMissing, out.products], [[], [], []]);
+  assert.deepEqual(out.problems.map((p) => p.shopId), ["g"]);
+});

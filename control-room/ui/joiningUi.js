@@ -145,16 +145,16 @@ export function renderStuckSignups({ el, button, stuckSignups = [], onForceResum
       action: el("div", { className: "cr-card-actions" }, run("Try again", () => onForceResume(item.shopId)), run("Send the welcome email again", () => onResendWelcome(item.shopId))) })), { label: "Stuck sign-ups" }));
 }
 
-const MAKING = { queued: "In line", making: "Being made", failed: "Stopped", "plan-change-stopped": "Plan change stopped" };
+const MAKING = { starting: "Trial not started", "in-line": "Waiting for its day", later: "Country not open yet", queued: "In line", making: "Being made", failed: "Stopped", "plan-change-stopped": "Plan change stopped", waiting: "Waiting", "needs-help": "Needs your help", abandoned: "Given up" };
 /** Shops being made right now. Nothing being made: one quiet line. */
 export function renderMaking({ el, button, shops, when, onRetry }) {
   if (!shops.length) return null;
   return board({ el }, { title: "Shops being made", lead: "Usually about a minute each." }, rows({ el }, shops.map((shop) => {
-    const retry = ["queued", "making"].includes(shop.status) ? null : button("Try again", "secondary");
+    const retry = ["starting", "in-line", "later", "queued", "making"].includes(shop.status) ? null : button("Try again", "secondary");
     retry?.classList.add("cr-row-btn");
     retry?.addEventListener("click", () => onRetry(shop, retry));
     const waiting = shop.waitingSince ? `Waiting on its web address since ${when(shop.waitingSince)}${shop.waitedTooLong ? ", over a day" : ""}` : `Started ${when(shop.createdAt)}`;
-    return { picture: face({ el }, shop.pressName), title: shop.pressName, sub: [waiting, shop.ownerEmail, shop.message].filter(Boolean).join(". "), level: shop.canRetry ? "bad" : shop.waitedTooLong ? "warn" : "none", words: shop.waitingSince ? "Waiting" : MAKING[shop.status] ?? shop.status, action: retry };
+    return { picture: face({ el }, shop.pressName), title: shop.pressName, sub: [waiting, shop.ownerEmail, shop.message].filter(Boolean).join(". "), level: shop.canRetry ? "bad" : shop.waitedTooLong ? "warn" : "none", words: shop.waitingSince ? "Waiting" : shop.status === "waiting" && shop.canRetry ? "Hit a snag" : MAKING[shop.status] ?? shop.status, action: retry };
   }), { label: "Shops being made" }));
 }
 

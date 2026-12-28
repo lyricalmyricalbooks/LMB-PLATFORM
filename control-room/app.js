@@ -62,7 +62,7 @@ import { mightLeave, renderLeaving, renderWhyTheyLeave } from "./ui/leavingUi.js
 import { renderReferrals } from "./ui/referralsUi.js";
 import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
 import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
-import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
+import { fairTook, keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
 import {
   addressLine, backupLine, JOB_NAMES, renderAddresses, renderAutomatic, renderBackups, renderEmailHealth, renderHistory, renderIfWrong, renderNextUpdate, renderPastUpdates, renderPeople,
   addressSaid, renderProblems, renderRepairs, renderRunBoard, renderHelper, renderNeighbours, renderUpdateTile, renderSwitches, renderUpdateRules, renderVersions, renderWatch, shortVersion,
@@ -125,6 +125,7 @@ async function ask(method, path, body) {
  * With `field` it asks for one line of text (an email address, words for an app's maker) and resolves to it, or null;
  * without, it resolves "" on yes. Cancel, Escape or a click outside resolve null.
  */
+let dropQuestion = null;
 function askBox(words, { yes = "Yes, go on", danger = false, field = null, type = "text", value = "", optional = false } = {}) {
   return new Promise((resolve) => {
     const opener = document.activeElement;
@@ -141,6 +142,7 @@ function askBox(words, { yes = "Yes, go on", danger = false, field = null, type 
     const root = el("div", { className: "rp-dialog-root" }, scrim, panel);
     const stops = [input, cancel, ok].filter(Boolean);
     const done = (answer) => {
+      dropQuestion = null;
       root.remove();
       opener?.focus?.();
       resolve(answer);
@@ -165,6 +167,7 @@ function askBox(words, { yes = "Yes, go on", danger = false, field = null, type 
         stops[(at + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
       }
     });
+    dropQuestion = () => done(null);
     ($("#room") ?? document.body).append(root);
     (input ?? (danger ? cancel : ok)).focus();
   });
@@ -233,12 +236,25 @@ function openDrawer(title, description, body, caption = null) {
   const scrim = el("div", { className: "rp-dialog-scrim", ariaHidden: "true" });
   scrim.addEventListener("click", () => closeDrawer());
   const root = el("div", { className: "rp-dialog-root", dataset: { variant: "drawer" } }, scrim, panel);
-  root.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
+  root.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); else if (event.key === "Tab") stayInDrawer(event); });
   drawer = { root, opener: document.activeElement };
   $("#room").append(root);
   panel.focus();
   return panel;
 }
+
+/** Tab goes round inside the panel while it is open, so Escape and its buttons are always in reach. */
+function stayInDrawer(event) {
+  const stops = [...drawer.root.querySelectorAll("a[href], button, input, select, textarea, summary")].filter((node) => !node.disabled && node.getClientRects().length);
+  const at = document.activeElement;
+  const next = event.shiftKey ? (at === stops[0] || !stops.includes(at) ? stops.at(-1) : null) : at === stops.at(-1) || !drawer.root.contains(at) ? stops[0] : null;
+  if (next) { event.preventDefault(); next.focus(); }
+}
+// A line redrawn in the panel can take the keyboard's place with it: the keys still belong to the panel then.
+document.addEventListener("keydown", (event) => {
+  if (!drawer || event.target !== document.body || document.querySelector(".cr-ask")) return;
+  if (event.key === "Escape") closeDrawer(); else if (event.key === "Tab") stayInDrawer(event);
+});
 
 async function load() {
   if (shellRole) status.textContent = "Loading…";
@@ -269,11 +285,15 @@ async function load() {
     startingRead = false;
     if (pageFor(location.hash)?.dataset.page === "starting") loadStarting(true);
     await loadTaxWatch();
-    await loadTestShop();
-    await loadShops();
+    // One of these not answering never leaves the rest of the room empty.
+    const readTests = () => loadTestShop().catch((failure) => unread($("#test-shop"), "Your test shops couldn’t be read", failure, readTests));
+    await readTests();
+    let missed = "";
+    const readShops = () => loadShops().catch((failure) => { missed = failure.message; unread($("#shops"), "The shops couldn’t be read", failure, readShops); });
+    await readShops();
     loadApprovals();
     await loadLaunch();
-    status.textContent = "";
+    status.textContent = missed;
     checkedAt = Date.now();
     showChecked();
     await loadRepairs();
@@ -327,6 +347,7 @@ const nameOf = (shopId) => allShops.find((s) => s.shopId === shopId)?.pressName 
 const siteOf = (shopId) => allShops.find((s) => s.shopId === shopId)?.website ?? null;
 let shopsLoaded = false;
 let attentionShopIds = new Set();
+const needsLook = (shop) => shop.health.level !== "ok" || attentionShopIds.has(shop.shopId);
 const selectedShopIds = new Set();
 let activeSavedViewId = "";
 
@@ -374,19 +395,19 @@ function showSavedViews() {
  * The shops a list starts from: your real, open ones. Test shops have their own tab and closed shops theirs, so they
  * only join in when you search or a filter asks about them (or while there is no real shop yet).
  */
-function shopsToList({ typed = "", test = "", leaving = "", billing = "" } = {}) {
-  const tests = typed || test || activeSavedViewId || !allShops.some((s) => !s.testShop);
-  const gone = typed || leaving || billing || activeSavedViewId;
+function shopsToList({ typed = "", test = "", leaving = "", billing = "", view = "" } = {}) {
+  const tests = typed || test || view || !allShops.some((s) => !s.testShop);
+  const gone = typed || leaving || billing || view;
   return allShops.filter((s) => (tests || !s.testShop) && (gone || !isGone(s)));
 }
-const typedFilters = (form) => ({ typed: form.q.value.trim(), test: form.test.value, leaving: form.leaving.value, billing: form.billing.value });
+const typedFilters = (form) => ({ typed: form.q.value.trim(), test: form.test.value, leaving: form.leaving.value, billing: form.billing.value, view: activeSavedViewId });
 
 function filteredShopsList() {
   const form = $("#shop-filters");
   const words = form.q.value.trim().toLowerCase();
   const preset = activeSavedPreset();
-  return shopsToList(typedFilters(form)).filter((shop) => shopMatches(shop, words, shopTags[shop.shopId])
-    && (!form.health.value || (form.health.value === "attention" ? shop.health.level !== "ok" : shop.health.level === form.health.value))
+  return shopsToList(typedFilters(form)).filter((shop) => (shopMatches(shop, words, shopTags[shop.shopId]) || shop.version?.toLowerCase() === words)
+    && (!form.health.value || (form.health.value === "attention" ? needsLook(shop) : shop.health.level === form.health.value))
     && (!form.billing.value || shop.billingStatus === form.billing.value)
     && riskMatches(shop, form.risk.value)
     && sellsMatches(shop, form.sells.value)
@@ -450,6 +471,8 @@ function refreshBulkBar(shown) {
       const tag = await askBox("Add one tag to every selected shop.", { field: "Tag (lowercase word or short phrase)", yes: "Add tag" });
       if (!tag) return;
       try {
+        // Saving replaces a shop's whole list, so its own tags have to be known first.
+        if (!tagsRead) await readTags();
         let done = 0;
         for (const shopId of ids) {
           const existing = shopTags[shopId] ?? [];
@@ -555,10 +578,10 @@ async function loadNotSelling() {
     $("#not-selling").replaceChildren(...(shops.length ? [el("div", { className: "rp-alerts" }, ...shops.map((s) => {
       const open = button("Open", "secondary");
       open.addEventListener("click", () => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); });
-      const sentToday = s.tipsSentAt && s.tipsSentAt.slice(0, 10) === new Date().toISOString().slice(0, 10);
+      const sentToday = sameDay(s.tipsSentAt);
       const send = button(sentToday ? "Tips sent today" : s.tipsSentAt ? "Send tips again" : "Send tips", "primary");
       send.disabled = Boolean(sentToday) || !s.ownerEmail;
-      const detail = el("span", { className: "rp-alert-detail", textContent: s.tipsSentAt ? `Tips sent ${s.tipsSentAt.slice(0, 10)}.` : s.ownerEmail ? "A short email on getting a first order." : "No owner email to send to." });
+      const detail = el("span", { className: "rp-alert-detail", textContent: s.tipsSentAt ? `Tips sent ${dateOnly(s.tipsSentAt)}.` : s.ownerEmail ? "A short email on getting a first order." : "No owner email to send to." });
       send.addEventListener("click", async () => {
         send.disabled = true;
         try {
@@ -583,6 +606,11 @@ async function loadNotSelling() {
 
 // Every shop's tags (19.13), for the list's pills and search.
 let shopTags = {};
+let tagsRead = false;
+async function readTags() {
+  shopTags = (await api("POST", "/control/notes", {})).tagsByShop ?? {};
+  tagsRead = true;
+}
 const BILLING_TONE = { trialing: "info", active: "success", past_due: "danger", paused: "warning", unpaid: "warning", incomplete: "warning", canceled: "neutral", incomplete_expired: "neutral" };
 const PLAN_WORDS = { shop: "Website only", stockroom: "Stockroom only", both: "Shop" };
 /** " · emails: 2 in French, 1 French then English, 9 in English" over the presses (not the test shop), or "". */
@@ -781,7 +809,7 @@ new MutationObserver(paintShopNotes).observe($("#shop-notes .cr-notes-body"), { 
 // The quick filters above the list: shortcuts that set the full filters under "More filters".
 const SHOP_CHIPS = [
   { id: "all", words: "All", set: {}, test: () => true },
-  { id: "look", words: "Needs attention", set: { health: "attention" }, test: (s) => s.health.level !== "ok" || attentionShopIds.has(s.shopId) },
+  { id: "look", words: "Needs attention", set: { health: "attention" }, test: needsLook },
   { id: "trial", words: "Trials", set: { billing: "trialing" }, test: (s) => s.billingStatus === "trialing" },
   { id: "failing", words: "Payment failing", set: { billing: "past_due" }, test: (s) => s.billingStatus === "past_due" },
   { id: "leaving", words: "Closing", set: { leaving: "any" }, test: (s) => leavingMatches(s, "any") },
@@ -793,10 +821,11 @@ function showShopChips() {
   const current = FILTER_NAMES.filter((name) => form[name].value);
   fill($("#shop-chips"), ...SHOP_CHIPS.map((chip) => {
     const keys = Object.keys(chip.set);
-    const on = current.length === keys.length && keys.every((k) => form[k].value === chip.set[k]);
+    const on = !activeSavedPreset() && current.length === keys.length && keys.every((k) => form[k].value === chip.set[k]);
     const b = el("button", { type: "button", className: "cr-chip-btn", dataset: { chip: chip.id, ...(chip.tone ? { tone: chip.tone } : {}) }, ariaPressed: String(on) },
       chip.words, el("span", { className: "cr-chip-n", textContent: String(shopsToList(chip.set).filter(chip.test).length) }));
     b.addEventListener("click", () => {
+      activeSavedViewId = "";
       for (const name of FILTER_NAMES) form[name].value = chip.set[name] ?? "";
       showShops();
     });
@@ -1036,8 +1065,10 @@ const money = (cents, currency) => ["CAD", "USD"].includes(currency)
 // Your test shops (plan 9.10; two since 12 November 2026): the book shop and the general shop, only for you. Their
 // storefronts are behind the pause page. Each tile opens its shop and admin and puts its sample products back.
 let testLabShops = [];
+let testLabScenarios = [];
 async function loadTestShop() {
   const { testShops = [], scenarios = [] } = await api("GET", "/control/test-shop");
+  testLabScenarios = scenarios;
   const box = $("#test-shop");
   if (!testShops.length) {
     box.replaceChildren(emptyState("Your test shops aren't made yet.", "Until they are, run the demo on your computer to try everything."));
@@ -1050,18 +1081,21 @@ async function loadTestShop() {
   testLabShops = testShops;
   renderToday();
   $("#test-lab-reset-all").hidden = !testShops.some((shop) => shop.status === "live");
-  fill(box,
-    ...renderTestLabBanners({ shops: testShops, el }),
-    el("div", { className: "cr-cards" }, ...testShops.map((shop) => testShopTile(shop, scenarios))),
+  paintTestLab();
+}
+function paintTestLab() {
+  fill($("#test-shop"),
+    ...renderTestLabBanners({ shops: testLabShops, el }),
+    el("div", { className: "cr-cards" }, ...testLabShops.map((shop) => testShopTile(shop, testLabScenarios))),
     noteTile({ el }, { mark: "spark", tint: "paper", tile: "sky", title: "Try anything here", words: "Real shops are never touched, and no real card is charged." }));
 }
 
 // "Reset all sample data": every live test shop's sample products back as they started, after one yes.
 $("#test-lab-reset-all")?.addEventListener("click", async (event) => {
+  const control = event.currentTarget;
   const live = testLabShops.filter((shop) => shop.status === "live");
   if (!live.length) return;
   if (!(await askYes(`Put the sample products of all ${live.length} test shops back as they started? Their orders and settings stay as they are.`, { yes: "Start them again" }))) return;
-  const control = event.currentTarget;
   control.disabled = true;
   try {
     for (const shop of live) await api("POST", "/control/test-shop/reset", { shopId: shop.shopId });
@@ -1070,7 +1104,7 @@ $("#test-lab-reset-all")?.addEventListener("click", async (event) => {
     status.textContent = failure.message;
   }
   control.disabled = false;
-  await loadTestShop();
+  await loadTestShop().catch((failure) => { status.textContent = failure.message; });
 });
 
 function showEmailPreviewsDialog(shop, emails) {
@@ -1112,6 +1146,7 @@ function testShopTile(shop, scenarios = []) {
         await loadTestShop();
       } catch (failure) {
         status.textContent = failure.message;
+        paintTestLab(); // the switches go back to how the shop really is
       }
     },
     onPreviewEmails: async (target) => {
@@ -1526,7 +1561,7 @@ function reminderControl(item) {
       } catch (failure) {
         send.disabled = false;
         send.textContent = "Try again";
-        send.title = failure.message;
+        status.textContent = failure.message;
       }
     });
     remind.replaceWith(form);
@@ -1995,7 +2030,7 @@ function shopTabs(shop, page) {
     domainDiagBtn.disabled = true;
     try {
       const diag = await api("POST", "/control/domain-diagnostics", { shopId: shop.shopId });
-      domainDiagSlot.replaceChildren(
+      fill(domainDiagSlot,
         el("p", { className: "rp-hint", textContent: diag.summary }),
         diag.findings?.wwwPartner?.recommendation ? el("p", { className: "rp-hint", textContent: diag.findings.wwwPartner.recommendation }) : null,
       );
@@ -2162,7 +2197,7 @@ function shopStoryTab(shop, page) {
 const PROVIDER_WORDS = { stripe: "Stripe", square: "Square" };
 
 function providerSwitchLine(shop) {
-  const earlier = (shop.earlierPayments ?? []).map((a) => `${PROVIDER_WORDS[a.provider] ?? a.provider}${a.until ? ` until ${String(a.until).slice(0, 10)}` : ""}`);
+  const earlier = (shop.earlierPayments ?? []).map((a) => `${PROVIDER_WORDS[a.provider] ?? a.provider}${a.until ? ` until ${dayOnly(a.until)}` : ""}`);
   const lines = [
     shop.cardProvider ? `Sells through ${PROVIDER_WORDS[shop.cardProvider] ?? shop.cardProvider}.` : null,
     earlier.length ? `Older orders: ${earlier.join(", ")}.` : null,
@@ -2184,7 +2219,7 @@ function providerSwitchLine(shop) {
   });
   return el("div", {},
     lines.length ? el("p", { className: "rp-hint", textContent: lines.join(" ") }) : null,
-    waiting ? el("p", { className: "rp-hint", textContent: `The press switched to ${PROVIDER_WORDS[waiting.to]} on ${String(waiting.since).slice(0, 10)}. Both accounts take sales until it's finished.${waiting.problem ? ` Last try: ${waiting.problem.message}` : ""}` }) : null,
+    waiting ? el("p", { className: "rp-hint", textContent: `The press switched to ${PROVIDER_WORDS[waiting.to]} on ${dayOnly(waiting.since)}. Both accounts take sales until it's finished.${waiting.problem ? ` Last try: ${waiting.problem.message}` : ""}` }) : null,
     finish ? el("div", { className: "cr-actions" }, finish) : null);
 }
 
@@ -2239,9 +2274,11 @@ let repairStatus = "open";
 $("#repair-picks").append(picks({ el }, [{ id: "open", words: "To repair" }, { id: "fixed", words: "Repaired" }], "open", (picked) => { repairStatus = picked; loadRepairs(); }, "Which repairs"));
 async function loadRepairs() {
   const host = $("#repairs");
-  const open = repairStatus === "open";
+  const asked = repairStatus;
+  const open = asked === "open";
   try {
-    const { repairs } = await api("POST", "/control/repairs", { status: repairStatus });
+    const { repairs } = await api("POST", "/control/repairs", { status: asked });
+    if (asked !== repairStatus) return;
     if (open) { repairsWaiting = repairs.length; paintWatch(); }
     const settle = async (item, note, done) => {
       try {
@@ -2257,6 +2294,7 @@ async function loadRepairs() {
       onResume: async (item) => { if (await askYes(`Turn the newsletter back on for ${nameOf(item.shopId)}? Make sure they cleaned their list first.`, { yes: "Turn it on" })) await settle(item, "Newsletter back on.", "The newsletter is back on."); },
     }));
   } catch (failure) {
+    if (asked !== repairStatus) return;
     unread(host, "The repairs couldn’t be read", failure, loadRepairs);
   }
 }
@@ -2305,11 +2343,14 @@ const shopOf = (shopId) => (shopId ? allShops.find((s) => s.shopId === shopId) ?
 // Questions: answer, and the shop gets it by email; close when done.
 let savedReplies = [];
 let savedRepliesLoaded = false;
+let savedRepliesRead = false;
 async function loadTickets() {
   const box = mail.tickets;
+  const wanted = box.status;
   try {
     if (!savedRepliesLoaded) { savedRepliesLoaded = true; await Promise.all([loadSavedReplies(), ideasPage.load().catch(() => {}), api("GET", "/control/support/speed").then(({ speed }) => { answersIn = speed; }).catch(() => {})]); }
-    const { tickets } = await api("POST", "/control/support", { status: box.status });
+    const { tickets } = await api("POST", "/control/support", { status: wanted });
+    if (wanted !== box.status) return; // another list was picked meanwhile
     box.items = tickets;
     if (box.status === "open") { openTickets = tickets; dayPage.update(); }
     if (box.status === "open") sayWaiting("tickets", tickets.length);
@@ -2368,12 +2409,14 @@ const lineOf = (page, words) => { document.querySelector(`[data-page="${page}"] 
 
 async function loadApps() {
   const slot = $("#apps");
+  const asked = appStatus;
   try {
     if (!Object.keys(appPermissions).length) {
       const { permissions } = await api("GET", "/apps/permissions");
       appPermissions = Object.fromEntries((permissions ?? []).map((p) => [p.scope, p]));
     }
-    const [{ apps }, use] = await Promise.all([api("POST", "/control/apps", { status: appStatus }), api("POST", "/control/app-use").catch(() => null)]);
+    const [{ apps }, use] = await Promise.all([api("POST", "/control/apps", { status: asked }), api("POST", "/control/app-use").catch(() => null)]);
+    if (asked !== appStatus) return;
     appUse = use;
     loadOwnApps();
     const failing = use?.failing ?? [];
@@ -2386,13 +2429,15 @@ async function loadApps() {
       } catch (failure) { status.textContent = failure.message; }
     } }));
     // The tab's count: apps waiting for a yes, plus apps whose alerts are failing.
-    const waiting = appStatus === "in-review" ? apps.length : (await api("POST", "/control/apps", { status: "in-review" }).catch(() => ({ apps: [] }))).apps.length;
+    const waiting = asked === "in-review" ? apps.length : (await api("POST", "/control/apps", { status: "in-review" }).catch(() => ({ apps: [] }))).apps.length;
+    if (asked !== appStatus) return;
     setBadge("apps", waiting + failing.length);
     lineOf("apps", appsLine(waiting, failing.length));
     fill(slot, board({ el }, { title: "Made by other people" },
       el("div", { className: "cr-board-picks" }, picks({ el }, APP_LISTS.map(([id, words]) => ({ id, words })), appStatus, (id) => { appStatus = id; loadApps(); }, "Which apps")),
       apps.length ? rows({ el }, apps.map(appRow), { label: "Apps" }) : nothing({ el }, ...APP_EMPTY[appStatus])));
   } catch (failure) {
+    if (asked !== appStatus) return;
     unread(slot, "The apps couldn’t be read", failure, loadApps);
   }
 }
@@ -2554,12 +2599,16 @@ function brandTile(brand) {
 async function loadSavedReplies() {
   try {
     ({ replies: savedReplies } = await api("GET", "/control/saved-replies"));
+    savedRepliesRead = true;
   } catch (failure) {
     status.textContent = failure.message;
   }
 }
 /** The side panel that changes them: each with Delete, then a form to add one. */
-function editSavedReplies() {
+async function editSavedReplies() {
+  // Saving replaces the whole list, so it never opens on a list that couldn't be read.
+  if (!savedRepliesRead) await loadSavedReplies();
+  if (!savedRepliesRead) return;
   const list = el("div", {});
   const name = el("input", { className: "rp-input", name: "name", maxLength: 60, required: true, placeholder: "For example: How to add a card" });
   const words = el("textarea", { className: "rp-textarea", name: "body", maxLength: 5000, rows: 5, required: true });
@@ -2730,8 +2779,10 @@ const RECOVERY_DONE = { applied: "Moved", denied: "You said no", cancelled: "Sto
 async function loadRecoveries() {
   const box = mail.recoveries;
   try {
-    const wanted = box.status === "done" ? Object.keys(RECOVERY_DONE) : [box.status];
+    const asked = box.status;
+    const wanted = asked === "done" ? Object.keys(RECOVERY_DONE) : [asked];
     const found = await Promise.all(wanted.map((to) => api("POST", "/control/recovery", { status: to })));
+    if (asked !== box.status) return; // another list was picked meanwhile
     box.items = found.flatMap((f) => f.requests).sort((a, b) => (box.status === "done" ? String(b.askedAt).localeCompare(String(a.askedAt)) : String(a.askedAt).localeCompare(String(b.askedAt))));
     if (box.status === "waiting") sayWaiting("recoveries", box.items.length);
     paintMail("recoveries", {
@@ -2746,12 +2797,15 @@ async function loadRecoveries() {
   }
 }
 
+// What you typed about each request, kept while you look at another one.
+const recoveryWords = new Map();
 function recoveryTalk(request) {
   const decide = async (clicked, path, body, done) => {
     clicked.disabled = true;
     try {
       const answer = await api("POST", path, { id: request.id, ...body });
       const unsent = (answer?.request?.history ?? []).findLast((h) => h.what === "applied")?.result?.invited?.failed ?? [];
+      recoveryWords.delete(request.id);
       mail.recoveries.picked = "";
       mail.recoveries.reading = false;
       status.textContent = unsent.length ? `${done} The invite to join ${unsent.map(nameOf).join(", ")} couldn’t be emailed to the new address. Ask the owner there to send it again.` : done;
@@ -2772,7 +2826,7 @@ function recoveryTalk(request) {
     foot = el("div", { className: "cr-answer" }, el("div", { className: "cr-answer-foot cr-answer-only" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. It goes on from there, and can’t be stopped any more." }), el("div", { className: "cr-answer-actions" }, finish)));
   }
   if (at === "waiting" || at === "approved") {
-    const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [] });
+    const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [], value: recoveryWords.get(request.id), onType: (typed) => recoveryWords.set(request.id, typed) });
     const no = button("Say no", "secondary");
     no.addEventListener("click", async () => { if (await askYes(`Say no to ${request.requesterEmail}? They’re told by email.`, { yes: "Say no", danger: true })) decide(no, "/control/recovery/deny", { reason: words.field.value }, `${request.requesterEmail} is told no, and why.`); });
     const actions = words.box.querySelector(".cr-answer-actions");
@@ -2842,6 +2896,8 @@ $("#breach-form").addEventListener("submit", async (event) => {
     value("shops").focus();
     return;
   }
+  const write = form.querySelector("button[type=submit]");
+  write.disabled = true;
   try {
     await api("POST", "/control/breaches/record", {
       foundOn: value("foundOn").value, what: value("what").value, people: value("people").value,
@@ -2857,6 +2913,7 @@ $("#breach-form").addEventListener("submit", async (event) => {
   } catch (failure) {
     status.textContent = failure.message;
   }
+  write.disabled = false;
 });
 
 // ── Emergency (control-room/backupPerson.js, plan 8.7): the switches for a bad day, yours and your backup person's. ──
@@ -2893,15 +2950,18 @@ function paintEmergency() {
 // ── Sign-ups and the waitlist (plan 9.5): invite someone and they skip the daily line; Try again for a stuck shop. ──
 const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
 
+/** Invites one person and answers whether it went. */
 async function invite(address, clicked) {
   if (clicked) clicked.disabled = true;
   try {
     const { email, sent } = await api("POST", "/control/invite", { email: address });
     await loadWaitlist();
     status.textContent = sent ? `Invite sent to ${email}.` : `${email} was already invited. Nothing new was sent.`;
+    return true;
   } catch (failure) {
     status.textContent = failure.message;
     if (clicked) clicked.disabled = false;
+    return false;
   }
 }
 
@@ -3012,8 +3072,9 @@ async function loadWaitlist() {
 $("#invite-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  await invite(form.email.value, form.querySelector("button"));
-  form.reset();
+  const send = form.querySelector("button");
+  if (await invite(form.email.value, send)) form.reset();
+  send.disabled = false;
 });
 
 // ── Platform settings (plan 9.4): sign-up, the daily cap, prices, trial, pay as you sell. ──
@@ -3142,13 +3203,16 @@ function sayEntry(entry) {
 async function loadActivity() {
   const form = $("#activity-form");
   const shopId = form.shopId.value;
-  const days = Number(form.window.value);
+  const span = form.window.value;
+  const days = Number(span);
+  const changed = () => form.shopId.value !== shopId || form.window.value !== span;
   try {
     const { entries } = await api("POST", "/control/activity", { ...(shopId ? { shopId } : {}), ...(days ? { since: new Date(Date.now() - days * 86_400_000).toISOString() } : {}) });
+    if (changed()) return;
     lastActivityEntries = entries;
     paintActivity();
   } catch (failure) {
-    unread($("#activity"), "The history couldn’t be read", failure, loadActivity);
+    if (!changed()) unread($("#activity"), "The history couldn’t be read", failure, loadActivity);
   }
 }
 /** The lines that hold every word typed, a tile a day. */
@@ -3355,7 +3419,8 @@ function route() {
     row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
   }
 }
-window.addEventListener("hashchange", route);
+// A question belongs to the page it was asked on: Back is a no.
+window.addEventListener("hashchange", () => { dropQuestion?.(); route(); });
 const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), "messages-site": () => siteLinePage.open(), flags: () => openFeatures(), live: () => openLive(), day: () => { dayPage.open(); if (mail.tickets.status !== "open") readOpenTickets().then(() => dayPage.update()).catch(() => {}); }, ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
@@ -3761,7 +3826,7 @@ async function loadFairMonths() {
     const { months, presses, unread: missed } = await api("GET", "/control/fair-months");
     const sold = [...months].reverse().filter((m) => m.sales);
     fill(target, board({ el }, { title: "Sales at fairs", lead: sold.length ? `By month, from ${plural(presses, "shop")} with the stockroom.` : null },
-      sold.length ? facts({ el }, sold.map((m) => [monthWords(m.month, "long"), `${money(Math.round(m.amount * 100), "CAD")}, ${plural(m.sales, "sale")} in ${plural(m.presses, "shop")}`])) : nothing({ el }, "No fair sales in the last 12 months", "They show once a shop rings one up on its fair till."),
+      sold.length ? facts({ el }, sold.map((m) => [monthWords(m.month, "long"), `${fairTook(m, money)}, ${plural(m.sales, "sale")} in ${plural(m.presses, "shop")}`])) : nothing({ el }, "No fair sales in the last 12 months", "They show once a shop rings one up on its fair till."),
       missed.length ? el("p", { className: "cr-foot-note", textContent: `Couldn’t read ${missed.map((u) => u.pressName).join(", ")}, so their sales are left out.` }) : null));
   } catch (failure) {
     unread(target, "Sales at fairs couldn’t be read", failure, loadFairMonths);
@@ -3829,7 +3894,7 @@ function tagPills(tags) {
 
 async function loadTags() {
   try {
-    shopTags = (await api("POST", "/control/notes", {})).tagsByShop ?? {};
+    await readTags();
     showShops();
   } catch (failure) {
     status.textContent = failure.message;
@@ -3837,6 +3902,8 @@ async function loadTags() {
 }
 
 function notesSection(shop) {
+  // What is typed but not saved yet stays when the other half is saved and this is drawn again.
+  const typed = { words: "", tags: null };
   const slot = el("div", { className: "cr-list" }, el("p", { className: "rp-hint", textContent: "Opening the notes…" }));
   const draw = async () => {
     let found;
@@ -3864,13 +3931,15 @@ function notesSection(shop) {
         return el("li", {}, el("div", {}, el("p", { textContent: note.words }), meta(when(note.at), note.by)), remove);
       }))
       : null;
-    const words = el("textarea", { className: "rp-textarea", maxLength: 1000, rows: 2, placeholder: "Something to remember about this shop. Only your team sees it.", ariaLabel: `New note on ${shop.pressName}` });
+    const words = el("textarea", { className: "rp-textarea", maxLength: 1000, rows: 2, placeholder: "Something to remember about this shop. Only your team sees it.", ariaLabel: `New note on ${shop.pressName}`, value: typed.words });
+    words.addEventListener("input", () => { typed.words = words.value; });
     const add = button("Add note", "secondary");
     add.addEventListener("click", async () => {
       if (!words.value.trim()) { status.textContent = "Write the note first."; return; }
       add.disabled = true;
       try {
         await api("POST", "/control/notes/add", { shopId: shop.shopId, words: words.value });
+        typed.words = "";
         status.textContent = "Note added.";
         await draw();
       } catch (failure) {
@@ -3878,7 +3947,8 @@ function notesSection(shop) {
         add.disabled = false;
       }
     });
-    const tagsField = el("input", { className: "rp-input", value: found.tags.join(", "), autocomplete: "off", placeholder: "Tags, with commas between them", ariaLabel: `Tags for ${shop.pressName}` });
+    const tagsField = el("input", { className: "rp-input", value: typed.tags ?? found.tags.join(", "), autocomplete: "off", placeholder: "Tags, with commas between them", ariaLabel: `Tags for ${shop.pressName}` });
+    tagsField.addEventListener("input", () => { typed.tags = tagsField.value; });
     const saveTags = button("Save tags", "secondary");
     saveTags.addEventListener("click", async () => {
       const tags = tagsField.value.split(",").map((t) => t.trim()).filter(Boolean);
@@ -3886,6 +3956,7 @@ function notesSection(shop) {
       try {
         const done = await api("POST", "/control/tags", { shopId: shop.shopId, tags });
         shopTags[shop.shopId] = done.tags;
+        typed.tags = null;
         showShops();
         status.textContent = done.changed ? "Tags saved." : "Those are already the tags.";
         await draw();
@@ -3913,15 +3984,20 @@ function timelineSection(shop) {
   const chips = el("div", { className: "rp-tabs cr-toolbar", role: "group", ariaLabel: "Which kind of entries" },
     ...[["", "All"], ...Object.entries(TIMELINE_WORDS)].map(([value, words]) => el("button", { type: "button", className: "rp-tab", textContent: words, dataset: { kind: value } })));
   const page = async (fresh) => {
+    const asked = kind;
     if (fresh) { next = null; list.replaceChildren(el("li", { textContent: "Loading…" })); }
     try {
       const found = await api("POST", "/control/timeline", { shopId: shop.shopId, ...(kind ? { kinds: [kind] } : {}), ...(next ? { before: next } : {}) });
+      if (asked !== kind) return;
       const lines = found.entries.map((e) => el("li", { textContent: `${when(e.at)} · ${TIMELINE_WORDS[e.kind] ?? e.kind} · ${e.words}${e.by ? ` · ${e.by}` : ""}` }));
       if (fresh) list.replaceChildren(...(lines.length ? lines : [el("li", { textContent: "Nothing recorded yet." })]));
       else list.append(...lines);
       next = found.next;
       more.hidden = !next;
     } catch (failure) {
+      if (asked !== kind) return;
+      // What is already on the page stays, and Show older can be pressed again.
+      if (!fresh) { status.textContent = failure.message; return; }
       list.replaceChildren(el("li", { textContent: failure.message }));
       more.hidden = true;
     }
@@ -4485,10 +4561,13 @@ async function loadCosts() {
     unread($("#costs"), "Google’s bill couldn’t be read", failure, loadCosts);
   }
 }
+let usageTurn = 0;
 async function loadUsage(month) {
   const target = $("#usage");
+  const turn = (usageTurn += 1);
   try {
     const report = await api("POST", "/control/usage", month ? { month } : {});
+    if (turn !== usageTurn) return; // another month was picked meanwhile
     if (!report.connected) return target.replaceChildren();
     const picker = el("input", { className: "rp-input", type: "month", value: report.month, ariaLabel: "Month" });
     picker.addEventListener("change", () => picker.value && loadUsage(picker.value));
@@ -4503,7 +4582,7 @@ async function loadUsage(month) {
       } catch (failure) { status.textContent = failure.message; }
     } }));
   } catch (failure) {
-    unread(target, "What shops used couldn’t be read", failure, () => loadUsage(month));
+    if (turn === usageTurn) unread(target, "What shops used couldn’t be read", failure, () => loadUsage(month));
   }
 }
 

@@ -301,3 +301,34 @@ test("a shop holds its three newest cards at most", () => {
   const list = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, words: "x", level: "info", audience: { all: true }, startsAt: ends(i / 10), endsAt: ends(9), card: { kind: "news", title: `${i}`, picture: "p", tint: "sky" } }));
   assert.deepEqual(messagesForShop({ shopId: "a" }, list, START + DAY).map((m) => m.id), ["m2", "m3", "m4"]);
 });
+
+test("a message ended while it is still going out stops there and stays ended", async () => {
+  const w = await world();
+  const send = w.email.sendPlatform.bind(w.email);
+  let ended = false;
+  w.email.sendPlatform = async (message) => {
+    const sent = await send(message);
+    if (!ended) { ended = true; await w.messages.end(w.admin(), { id: message.idempotencyKey.split("/")[1], reason: "sent by mistake" }); }
+    return sent;
+  };
+  const { message, emailed } = await w.messages.add(w.admin(), { ...base, level: "important", audience: { all: true } });
+  assert.equal(emailed, 1);
+  assert.equal(message.state, "ended");
+  const kept = await w.store.get(message.id);
+  assert.equal(kept.endReason, "sent by mistake");
+  assert.equal(Object.keys(kept.emailed).length, 1, "who had it is still written down");
+  await w.messages.sweep();
+  assert.equal(w.email.sent.size, 1);
+});
+
+test("ending a message: one shop that can't be written doesn't keep it up in the others", async () => {
+  const w = await world();
+  const { message } = await w.messages.add(w.admin(), { ...base, audience: { all: true } });
+  const set = w.shopData.set.bind(w.shopData);
+  w.shopData.set = async (shopId, ...rest) => { if (shopId === "moth-press") throw new Error("no answer"); return set(shopId, ...rest); };
+  assert.equal((await w.messages.end(w.admin(), { id: message.id, reason: "not needed any more" })).ended, true);
+  assert.deepEqual(w.banner("owl-press").messages, []);
+  w.shopData.set = set;
+  await w.messages.sweep();
+  assert.deepEqual(w.banner("moth-press").messages, []);
+});

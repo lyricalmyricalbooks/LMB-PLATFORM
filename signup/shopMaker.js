@@ -164,6 +164,9 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
   async function make(shopId) {
     let row = await signups.get(shopId);
     if (!row || row.status === "ready" || row.status === "needs-help") return row;
+    // Being made this minute by another run (Open my shop starts it at once, while a sweep works down its list): leave
+    // it be, or the person would read that their shop hit a snag.
+    if (row.status === "making" && !isStaleMaking(row, now().getTime())) return row;
     // No shop is made for anyone who hasn't agreed to the terms, whatever put the row in the queue (24 December 2026).
     // Sign-up already refuses them (signup.js), so this only ever catches a row made some other way.
     if (!row.termsAcceptedAt) {
@@ -371,10 +374,13 @@ export function createShopMaker({ signups, run, registry, repairs = null, selfCh
     const ready = row.status === "ready";
     const next = numbers.find((n) => latest[n]?.status !== "done");
     const stale = isStaleMaking(row, now().getTime());
+    // The web address it was really given, once it has one: setup's guess from its name can't know the letters added.
+    const address = (await Promise.resolve().then(() => registry.getShop?.(shopId)).catch(() => null))?.freeAddress ?? "";
     return {
       status: row.status,
       done: ready ? numbers.length : numbers.filter((n) => latest[n]?.status === "done").length,
       total: numbers.length,
+      ...(address ? { address } : {}),
       now: ready || !next || row.status !== "making" ? "" : words[next],
       message: row.status === "waiting" || row.status === "needs-help" ? row.message ?? "" : "",
       ...(row.waitingReason ? { waitingReason: row.waitingReason } : {}),
