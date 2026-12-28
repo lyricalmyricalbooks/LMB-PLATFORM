@@ -7,6 +7,7 @@
 //   POST /api/accounts/invite         { shopId, email, role } (owners only)
 //   POST /api/accounts/cancel-invite  { shopId, id } (owners only)
 //   POST /api/accounts/check         { shopId } -> { ok, results }: "Check my shop", in plain words (owners only)
+//   POST /api/accounts/news          { shopId, on } -> { on }: Colophon's news by email, yes or no (owners only)
 //   POST /api/accounts/accept         { invite }: the secret from the emailed link
 //   POST /api/accounts/role           { shopId, email, role } (owners only)
 //   POST /api/accounts/remove         { shopId, email } (owners only)
@@ -23,6 +24,7 @@ export function accountRoutes(accounts, { exportAvailable = true } = {}) {
     "POST /api/accounts/invite": (claims, request) => accounts.invite(claims, body(request)),
     "POST /api/accounts/cancel-invite": (claims, request) => accounts.cancelInvite(claims, body(request)),
     "POST /api/accounts/check": (claims, request) => accounts.check(claims, body(request).shopId),
+    "POST /api/accounts/news": (claims, request) => accounts.news(claims, body(request)),
     "POST /api/accounts/accept": (claims, request) => accounts.accept(claims, body(request).invite),
     "POST /api/accounts/role": (claims, request) => accounts.setRole(claims, body(request)),
     "POST /api/accounts/remove": (claims, request) => accounts.remove(claims, body(request)),

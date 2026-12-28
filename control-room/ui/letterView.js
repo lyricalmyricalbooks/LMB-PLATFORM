@@ -46,6 +46,8 @@ export function drawBlock({ el }, block, { shop = null, edit = null, month = nul
   if (block.kind === "words") return el("div", { className: "cr-epost-words" }, write("div", "cr-epost-text", () => block.text, (v) => { block.text = v; }, "Write here"));
   if (block.kind === "button") return el("div", { className: "cr-epost-words cr-epost-press" }, write("span", "cr-epost-button", () => block.words, (v) => { block.words = v; }, "Words on it"));
   if (block.kind === "photo") return el("div", { className: "cr-epost-photo" }, block.photo ? el("img", { src: block.src ?? `/n/photo?id=${block.photo}`, alt: block.alt || "" }) : hint({ el }, "Choose a photo"));
+  if (block.kind === "ask") return el("div", { className: "cr-epost-words cr-epost-ask" }, write("b", "cr-epost-question", () => block.text, (v) => { block.text = v; }, "Write the question"),
+    ...block.answers.map((words, i) => write("span", "cr-epost-answer", () => words, (v) => { block.answers[i] = v; words = v; }, `Answer ${i + 1}`)));
   if (block.kind === "two") return el("div", { className: "cr-epost-two" }, ...block.items.map((item) => el("div", { dataset: { tint: item.tint } }, art({ el }, item),
     write("b", "", () => item.title, (v) => { item.title = v; }, "A few words"), write("p", "", () => item.text, (v) => { item.text = v; }, "One line more"))));
   if (block.kind === "website") return el("div", { className: "cr-epost-own" }, shop && !shop.picture ? hint({ el }, `${shop.name} has no picture of its website yet, so this is left out of its email.`) : websiteOf(shop), write("p", "cr-epost-own-words", () => block.text, (v) => { block.text = v; }, "A line under it, if you like"));

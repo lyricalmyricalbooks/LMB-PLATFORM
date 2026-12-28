@@ -396,7 +396,7 @@ function accessActions(client, allowed = null) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, platformNeeds = null, errorNeeds = null, autopilotNeeds = null, ownDates = null, reports = null, bankDisputes = null, writeZone = null, statusPublisher = null, domains = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, platformNeeds = null, errorNeeds = null, autopilotNeeds = null, letterNeeds = null, ownDates = null, reports = null, bankDisputes = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   /** Whether Google lets the control room open shops in this project: true, false, or null when it can't be told. */
   const mayOpenIn = async (projectId) => (projectId && shopAccess?.canOpen ? shopAccess.canOpen(projectId).catch(() => null) : null);
@@ -963,6 +963,7 @@ export function createControlRoom({
         platform: await part("platform", platformNeeds),
         errors: await part("errors", errorNeeds),
         autopilot: await part("autopilot", autopilotNeeds),
+        letters: await part("letters", letterNeeds),
         reports: await part("reports", reports),
         bankDisputes: await part("bankDisputes", bankDisputes),
         opening: presses?.list ? setupSummary({ records: await presses.list(), rows, now: now().getTime() }).presses.filter((p) => p.flag === "stuck") : [],

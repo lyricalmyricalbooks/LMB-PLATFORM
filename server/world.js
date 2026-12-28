@@ -475,6 +475,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     platformNeeds: () => platformRuns.needs(),
     errorNeeds: () => errorsDesk.needs(),
     autopilotNeeds: () => autopilot.needs(),
+    letterNeeds: () => letters.needs(),
     reports: () => reports.waiting(),
     bankDisputes: async () => (await disputes.toAnswer()).filter((d) => d.soon),
     registry, recordsFor, auditLog, profileFiles, shopAccess, repairs, signups: stores.signups, shopData, stockroomData, domains,
@@ -580,7 +581,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
   const letterRows = firestoreLetters(platform);
-  letters = createLetters({ store: letterRows, photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, activity, admins, settings, now });
+  letters = createLetters({ store: letterRows, photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, waitlist, invites: inviteStore, activity, admins, settings, now });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now });
   const notes = createShopNotes({ admins, store: firestoreShopNotes(platform), registry, activity, now });
   // Presses still in setup mode or opening (the Setting up page): read only.
@@ -736,7 +737,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
-    "press-messages": async () => ({ letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
+    letters: () => letters.tick(), "press-messages": async () => ({ opened: await letters.noteOpened() && true, letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
     "starter-scores": () => starterScores.run(),
     "search-watch": () => searchWatch.run(),
     "phone-speed": () => phoneSpeed.run(),

@@ -173,6 +173,7 @@
           <li data-admin><a class="rp-nav-item" href="#today" data-nav="today"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span class="cr-nav-words">Today</span><span class="rp-nav-badge" data-badge="today" hidden></span></a></li>
           <li data-admin><a class="rp-nav-item" href="#shops" data-nav="shops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg><span class="cr-nav-words">Shops</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#inbox" data-nav="inbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/></svg><span class="cr-nav-words">Inbox</span><span class="rp-nav-badge" data-badge="inbox" hidden></span></a></li>
+          <li data-admin><a class="rp-nav-item" href="#messages" data-nav="messages"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg><span class="cr-nav-words">Messages</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#money" data-nav="money"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5C14.5 8.5 13.4 8 12 8c-1.7 0-3 .8-3 2s1 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12"/></svg><span class="cr-nav-words">Money</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#marketing" data-nav="marketing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l9 4.5v-13L7 10H4zM8 14.5l1.5 5h2.5l-1.5-4M19 9.5a3.5 3.5 0 0 1 0 5"/></svg><span class="cr-nav-words">Marketing</span></a></li>
           <li data-admin><a class="rp-nav-item" href="#offer" data-nav="offer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span class="cr-nav-words">What shops get</span></a></li>
@@ -680,10 +681,20 @@
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="letters-new">Write to shops</button></div>
+                <div><h1 class="rp-page-title" id="h-messages">Messages</h1><p class="rp-page-desc">Write to every shop, some of them, or the waiting list.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="letters-new">Write one</button></div>
               </div>
               <div id="letters" class="cr-letters"></div>
+            </section>
+
+            <section data-page="messages-auto" aria-labelledby="h-messages-auto" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-messages-auto">Messages</h1><p class="rp-page-desc">Emails that go out as each shop’s day comes.</p></div></div>
+              <div id="letters-auto" class="cr-letters"></div>
+            </section>
+
+            <section data-page="messages-readers" aria-labelledby="h-messages-readers" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-messages-readers">Messages</h1><p class="rp-page-desc">Who asked for your news, who stopped it, and who is waiting.</p></div></div>
+              <div id="letters-readers" class="cr-letters"></div>
             </section>
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>

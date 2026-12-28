@@ -1,10 +1,10 @@
-// The control room's menu (seven places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
+// The control room's menu (eight places, December 2026; docs in control-room/README.md) and its find bar (Ctrl K or ⌘K):
 // every page and place, recent pages, common actions, and shops. Plain browser JavaScript, shared by app.js and
 // palette.test.js.
 import { shopMatches } from "./shopSearch.js";
 
 /**
- * The menu's seven places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
+ * The menu's eight places. Every page of the room belongs to exactly one. `tabs` are the tabs under the page title, each
  * { words, pages }: a tab that holds more than one page shows them as a row of pills, [page id, words]. In a `hub` tab
  * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
@@ -28,7 +28,11 @@ export const GROUPS = [
     { words: "Ideas", pages: [["ideas"]] },
     { words: "Reports", pages: [["reports"]] },
     { words: "Lost access", pages: [["recovery"]] },
-    { words: "Emails and news", pages: [["messages"]] },
+  ] },
+  { id: "messages", name: "Messages", tabs: [
+    { words: "Write", pages: [["messages"]] },
+    { words: "Sends by itself", pages: [["messages-auto"]] },
+    { words: "Who hears from you", pages: [["messages-readers"]] },
   ] },
   { id: "money", name: "Money", tabs: [
     { words: "This month", pages: [["money"]] },
@@ -96,7 +100,9 @@ export const PLACES = Object.freeze([
   { words: "Colophon’s own books", go: "books", group: "Money", keywords: "bookkeeping profit loss expenses spending income year accounts accountant insurance domain subscription export spreadsheet" },
   { words: "Payments banks took back", go: "disputes", group: "Money", keywords: "dispute chargeback bank refund fraud stripe lost won evidence" },
   { words: "People who lost access", go: "recovery", group: "Inbox", keywords: "account recovery lost email 2fa mfa lock security access" },
-  { words: "Emails and news to shops", go: "messages", group: "Inbox", keywords: "sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
+  { words: "Emails that send themselves", go: "messages-auto", group: "Messages", keywords: "automatic series welcome sequence drip onboarding after joins first sale quiet by itself automation" },
+  { words: "Who hears from you", go: "messages-readers", group: "Messages", keywords: "news consent asked unsubscribed stopped waiting list subscribers audience opt out how often" },
+  { words: "Write to your shops", go: "messages", group: "Messages", keywords: "emails and news question survey bar banner stop every message waiting list sent drafts unfinished results pressed month monthly write announcement banner email notice brands 30 days terms" },
   { words: "Money this month", go: "money", group: "Money", keywords: "income over time revenue mrr arr fees payouts stripe" },
   { words: "Fair till by month", go: "fair-months", group: "Money", keywords: "pos fair till sales checkout" },
   { words: "Every bill", go: "bills", group: "Money", keywords: "invoices paid unpaid pdf receipts what shops were charged" },

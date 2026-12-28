@@ -18,7 +18,7 @@
 import { ControlError, adminOf } from "./controlRoom.js";
 import { quickRoomAnswer } from "./askQuick.js";
 import { PLACES } from "./palette.js";
-import { salesOf } from "./sales.js";
+import { lastOrderOf, salesOf } from "./sales.js";
 import { buildTodo } from "./todo.js";
 
 export const MAX_QUESTION = 600;
@@ -42,7 +42,7 @@ function standing(row) {
 export function shopFactsLine(row, item, nowMs, helperInfo = null) {
   const sales = salesOf(row, nowMs);
   const billing = row.billing?.status;
-  const last = sales ? [row.sales.days, row.sales.fair].flatMap((days) => Object.entries(days ?? {})).filter(([, d]) => d.orders > 0).map(([on]) => on).sort().at(-1) : null;
+  const last = sales ? lastOrderOf(row.sales) : null;
   const helperFields = helperInfo ? {
     ...(helperInfo.calls > 0 ? {
       helperCallsThisMonth: helperInfo.calls,
@@ -56,7 +56,7 @@ export function shopFactsLine(row, item, nowMs, helperInfo = null) {
     joined: day(row.createdAt), ownerLastSignedIn: day(row.drift?.lastSignInAt),
     ...(sales ? {
       ordersLast7Days: sales.thisWeek.orders, ordersLast28Days: sum(sales.weeks.slice(-4), "orders"), orders28DaysBefore: sum(sales.weeks.slice(-8, -4), "orders"),
-      salesLast28Days: `${(sum(sales.weeks.slice(-4), "cents") / 100).toFixed(2)} ${sales.currency}`, lastOrder: last ?? "none in the last 12 weeks", firstOrder: sales.firstOrderOn,
+      salesLast28Days: `${(sum(sales.weeks.slice(-4), "cents") / 100).toFixed(2)} ${sales.currency}`, lastOrder: last ?? "none counted", firstOrder: sales.firstOrderOn,
     } : { orders: "not counted yet" }),
     ...helperFields,
     needsJulian: item ? [...item.parts.map((part) => `${part.title}. ${part.why}`), ...item.tickets.map((t) => `Asked: ${t.subject}`)] : null,

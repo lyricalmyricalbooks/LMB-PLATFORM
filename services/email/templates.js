@@ -86,7 +86,7 @@ export function withIdentity(parts, settings) {
 }
 
 /** Kinds that are commercial messages to people who asked to hear from us: they must carry the mailing address. */
-export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite", "shop-news"]));
+export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite", "shop-news", "waitlist-news"]));
 
 const signOff = (settings) => `Sent by ${settings.platformName}. Reply to this email if you need a hand.`;
 

@@ -50,6 +50,7 @@ import { createBillCareUi } from "./ui/billCareUi.js";
 import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
+import { createMessagesDesk } from "./ui/messagesDesk.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
@@ -3261,7 +3262,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
+const ON_OPEN = { "messages-auto": () => messagesDesk.openAutos(), "messages-readers": () => messagesDesk.openReaders(), flags: () => openFeatures(), live: () => openLive(), ...Object.fromEntries(["growth", "campaigns", "posts", "shop-stories", "reach"].map((id) => [id, () => marketingPage.open()])), week: () => loadWeek(), ahead: () => aheadPage.open(location.hash.split("/")[1] ?? null), runbook: () => plannedWork.open(), books: () => booksPage.open(), ideas: () => ideasPage.open(location.hash.split("/")[1] ?? null), reports: () => reportsPage.open(location.hash.split("/")[1] ?? null), disputes: () => disputesPage.open(), support: () => draftOpen(), messages: () => lettersPage.open(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates(), errors: () => errorsPage.open(location.hash.split("/")[1] ?? null), autopilot: () => autopilotPage.open(location.hash.split("/")[1] ?? null) };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -4297,12 +4298,13 @@ Object.assign(ACTIVITY_WORDS, {
 const audienceWords = (audience) => (audience.all ? "every shop" : audience.tests ? "your test shops" : audience.sells ? `shops that ${audience.sells === "services" ? "take bookings" : "sell products"}` : audience.shopIds ? (audience.shopIds.length > 2 ? plural(audience.shopIds.length, "shop") : audience.shopIds.map(nameOf).join(" and ")) : audience.plan ? `every shop on ${PLAN_WORDS[audience.plan] ?? audience.plan}` : nameOf(audience.shopId));
 const NOTICE_WORDS = { "price-rise": "a price rise", "new-helper": "a new helper company", "terms-change": "a change to the terms" };
 
-// ── Inbox › Emails and news (control-room/letters.js, ui/lettersPage.js). ──
+// ── Messages (control-room/letters.js, ui/lettersPage.js, ui/messagesDesk.js). ──
 const lettersPage = createLettersPage({
   el, api, askYes, openDrawer, closeDrawer, audienceWords, unread, dateOnly, nameOf, noticeWords: NOTICE_WORDS, host: $("#letters"), page: $("#letters").closest("[data-page]"), say: (words) => { status.textContent = words; },
 });
 $("#letters-new").addEventListener("click", (event) => lettersPage.begin("new", event.currentTarget));
-Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "mailing-address-saved": "saved the mailing address" });
+const messagesDesk = createMessagesDesk({ ...deskTools, autosHost: $("#letters-auto"), readersHost: $("#letters-readers"), begin: (...args) => lettersPage.begin(...args) });
+Object.assign(ACTIVITY_WORDS, { "letter-approved": "sent an email to shops", "letter-held": "held an email to shops", "letter-thrown-away": "threw away an unfinished email", "letter-auto-on": "switched on an email that sends itself", "letter-auto-off": "switched off an email that sends itself", "letters-paused": "stopped every message", "letters-resumed": "let messages go again", "letters-pace": "changed how much news a week", "letter-tried-again": "tried emails that didn’t arrive again", "letter-taken-down": "took a message down from shops’ admins", "mailing-address-saved": "saved the mailing address" });
 Object.assign(ACTIVITY_WORDS, {
   "campaign-made": "made a campaign", "campaign-changed": "changed a campaign", "campaign-spend": "wrote down what a campaign cost", "campaign-stopped": "stopped a campaign", "campaign-started": "started a campaign again", "campaign-removed": "threw away a campaign",
   "story-asked": "asked a shop to be shown on the website", "story-on-site": "put a shop’s story on the website", "story-off-site": "took a shop’s story off the website",
