@@ -43,7 +43,8 @@ import { fakeReceiptGmail } from "../services/receipts/fakes.js";
 import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/index.js";
 import { fakePlaid } from "../services/bankfeed/fakes.js";
 import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeChitChatsStores, fakeConnectorStores, fakeMailchimpStores } from "../services/apps/fakes.js";
-import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
+import { createAccountMove } from "../accounts/moveAccount.js";
+import { createRecovery } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { fakeRecoveryStore } from "../accounts/fakes.js";
 import { createRepairQueue } from "../control-room/repairs.js";
@@ -97,6 +98,7 @@ import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
+import { createLaunchDesk, launchDeskRoutes } from "../control-room/launchDesk.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { pretendAnswer } from "./pretendHelper.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
@@ -337,7 +339,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     taxWatch: async () => watchTaxLines({ invoices: [], now: clock.date().getTime() }),
     delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }),
   });
-  const controls = createPlatformControls({
+  const controls = createPlatformControls({ openShops: async () => ({ project: "lmb-test-shop", ready: true }),
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
     // Every key is pretend here, so the Launch page shows them all in place.
     keyEnv: { ...Object.fromEntries([...PAYMENTS_SECRETS, ...BILLING_SECRETS].map((key) => [key.env, "practice"])), [EMAIL_SETTING.env]: EMAIL_SETTING.value },
@@ -374,7 +376,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
       for (const [accountId, row] of stores.accounts.rows) if (String(row.email ?? "").toLowerCase() === address) return { accountId };
       return null;
     },
-    applyRecovery: async (move) => recoveryByHand(move),
+    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses: frontDoorStores.presses, billing, now: clock.date }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side of Today (19.7-19.9): income records written by the nightly run, read with the registry.
@@ -512,6 +514,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   // The platform's one web door: sign-up, the shop maker's Try again, accounts, billing and the control room. The hosted
   // door (server/world.js) has the same routes; server/world.test.js checks none is missing there.
+  const practiceClosing = createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms });
   const routes = {
     "POST /api/signup/retry": (claims, request) => shopMaker.retry(claims, request.body?.shopId),
     ...frontDoorRoutes(frontDoor),
@@ -548,8 +551,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...flagRoutes(flagDesk),
     ...featureUseRoutes(featureUse),
     // Delete for good, on a pretend shared project: the real sweep and desk, with nothing real behind the deleting.
-    ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date,
-      closing: createClosingSweep({ registry, auditLog, billing, email, eraser: practiceEraser, projects: { deleteProject: async () => {} }, settings, now: clock.ms }) })),
+    ...closedShopsRoutes(createClosedShops({ admins, registry, eraser: practiceEraser, now: clock.date, closing: practiceClosing })),
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
@@ -559,7 +561,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, activity, now: clock.date })),
+    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, activity, env: settingsEnv, now: clock.date })),
+    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingDeps.subscriptions, closing: practiceClosing, activity, now: clock.date })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
@@ -613,7 +616,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const ask = (claims, method, path, body) => door({ method, path, body, headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {} });
 
   return {
-    clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
+    clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, subscriptions: billingDeps.subscriptions, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, marketRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
     errorStore, errorBook, shopErrors, pressMessages, pressMessageStore, letters, letterStore, letterPhotos, reports, reportStore, disputes, disputeStore, ideas, ideaStore, books, costStore, plannedWork, marketing, marketingStores, costsDesk, dataExports, exportStorage,

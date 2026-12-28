@@ -43,7 +43,7 @@ export function paymentReminder(billing = {}) {
 }
 
 /** The lines about one shop the owner can snooze from Today (a drifting press has its own snooze, driftWatch.js). */
-export const SNOOZABLE = Object.freeze(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+export const SNOOZABLE = Object.freeze(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 export const SNOOZE_DAYS = 7;
 export const MAX_SNOOZE_DAYS = 30;
 /** Whether the owner snoozed this kind of line for this shop (`todaySnoozes` on the registry row) and it hasn't ended. */
@@ -116,6 +116,10 @@ export function todaySummary({ rows, settings, profiles = {}, checks = {}, open 
   }
   for (const row of shops.filter((r) => PAYMENT_PROBLEM.has(r.billing?.status))) {
     needs.push({ kind: "payment", shopId: row.shopId, words: `${row.pressName ?? row.shopId}: their plan payment failed`, go: "#shops", ...paymentReminder(row.billing), since: row.billing.troubleSince ?? null, access: row.billing.access ?? null });
+  }
+  // Closing a shop from here stops its sales and never its plan (closure.js), so its card would be charged for nothing.
+  for (const row of shops.filter((r) => r.closure && ["trialing", "active", "past_due"].includes(r.billing?.status) && !r.billing.cancelAtPeriodEnd)) {
+    needs.push({ kind: "billed", shopId: row.shopId, words: `${row.pressName ?? row.shopId} is closed and still being billed`, go: "#shops", since: row.closure.at ?? null, trial: row.billing.status === "trialing" });
   }
   // A day the owner picked to come back to a shop (reminders.js).
   for (const row of shops.filter((r) => r.reminder && reminderDue(r, now.getTime()))) {

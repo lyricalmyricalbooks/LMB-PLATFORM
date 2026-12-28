@@ -651,6 +651,9 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
         if (!await page.locator("[name=termsAccepted]:focus").count()) errors.push("Skip missed the terms");
       }
       if (path === "/control/") {
+        // The room opens on its first answer and says "Loading…" while the rest fills in (app.js load), so what it says is
+        // read once that is over. A room that never gets there is still a problem, in its own words.
+        await page.waitForFunction(() => document.querySelector("#status").textContent.trim() !== "Loading…", null, { timeout: 15_000 }).catch(() => {});
         const said = (await page.locator("#status").textContent())?.trim();
         if (said) errors.push(`the control room said: ${said}`);
         if (!(await page.locator("#test-shop a").count())) errors.push("the test shop card has no links");

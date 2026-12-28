@@ -338,8 +338,8 @@ for a person; the self-checks report the rest.
 **Account recovery** lists requests from people who lost the email address their account uses
 (`accounts/recovery.js`): to check, approved and waiting, moved, denied or stopped. Each shows what the person wrote,
 whether the old address has an account and which shops it owns. **Approve** needs a note on how you checked; **Deny**
-needs the reason the person is sent. An approved request can be recorded as moved only after its 72-hour wait, and only
-with **I've moved it by hand** ticked: the steps are in `accounts/README.md`, "Recovery: applying". The calls are
+needs the reason the person is sent. After its 72-hour wait, **Move the account** moves every shop, bill and team place to
+the new address (`accounts/moveAccount.js`; `accounts/README.md`, "Recovery: applying"). The calls are
 `POST /api/control/recovery`, `/approve`, `/deny` and `/apply` (`accounts/recoveryRoutes.js`).
 
 ## Emergency payments (`emergencyPayments.js`, plan 8.5)

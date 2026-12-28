@@ -42,7 +42,7 @@ import { freeAddressTaken } from "../services/domains/freeAddress.js";
 import { accountRoutes, deletionRoutes } from "../accounts/routes.js";
 import { createAccountDeletion } from "../accounts/deleteAccount.js";
 import { identityClient, platformAuthUsers } from "../clients/identity.js";
-import { sharedSignInSafety, testShopOwnerAccess } from "../control-room/supportAccess.js";
+import { sharedSupportAccess, testShopOwnerAccess } from "../control-room/supportAccess.js";
 import { billingPublicRoutes, billingRoutes } from "../accounts/billingRoutes.js";
 import { createShopBillingDoor, SHOP_BILLING_PREFIX } from "../accounts/shopBillingDoor.js";
 import { createAccounts } from "../accounts/accounts.js";
@@ -88,7 +88,8 @@ import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/ind
 import { createTexts, textShopDoorRoutes } from "../services/texts/index.js";
 import { createHelper, firestoreHelperStore, googleModel, helperShopDoorRoutes } from "../services/helper/index.js";
 import { createOwnAi, firestoreOwnAi, OWN_AI_PATHS, ownAiRoutes } from "../services/helper/ownAi.js";
-import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
+import { createAccountMove } from "../accounts/moveAccount.js";
+import { createRecovery } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { deviceWatch } from "../accounts/devices.js";
 import { sharedShopChecks } from "../control-room/selfChecks.js";
@@ -111,6 +112,7 @@ import { shopFiles } from "../clients/shopFiles.js";
 import { googleClients } from "../clients/google.js";
 import { hostedDrawing } from "../services/release-runner/drawing.js";
 import { REGION } from "./schedules.js";
+import { platformTestAccount } from "../services/payments/config.js";
 import { createPaymentsFromEnv, handlePayments, liveKeysMissing, platformBillingStripe, refuseLiveKeys, setupClient } from "../services/payments/index.js";
 import { createEmailService, hasEmailSending, mailAccount } from "../services/email/index.js";
 import { handleShopEmail } from "../services/email/http.js";
@@ -157,6 +159,7 @@ import { createIdeas, ideaRoutes } from "../control-room/ideas.js";
 import { createPlannedWork, plannedWorkRoutes } from "../control-room/plannedWork.js";
 import { aheadRoutes, createAhead } from "../control-room/ahead.js";
 import { billCareRoutes, createBillCare } from "../control-room/billCare.js";
+import { createLaunchDesk, launchDeskRoutes } from "../control-room/launchDesk.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
@@ -449,10 +452,10 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const recoveryStore = firestoreRecoveries(platform);
   const waitlist = firestoreWaitlist(platform);
   const accessRequests = createAccessRequests({ store: firestoreAccessRequests(platform), email, settings, now });
-  // Only read-only team visibility is connected. Support visits and resets stay unavailable.
-  const shopAccess = { ...notConnectedClient(NOT_CONNECTED.supportSignIn, ["supportSignIn"]), ...notConnectedClient(NOT_CONNECTED.twoStepReset, ["removeTwoStep"]),
-    ...(shared ? { signInSafety: sharedSignInSafety({ identity: identityClient({ fetch, token }), registry, recordsFor, shopData }) }
-      : notConnectedClient(NOT_CONNECTED.signInSafety, ["signInSafety"])),
+  // Opening a shop's admin to help, two-step off for somebody locked out, and who has a second step: on each shop's own
+  // sign-in list in the shared project (control-room/supportAccess.js). No waiting on IAM: a refusal shows at once.
+  const shopVisits = shared ? sharedSupportAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry, recordsFor, shopData, now }) : null;
+  const shopAccess = { ...(shopVisits ?? { ...notConnectedClient(NOT_CONNECTED.supportSignIn, ["supportSignIn"]), ...notConnectedClient(NOT_CONNECTED.twoStepReset, ["removeTwoStep"]), ...notConnectedClient(NOT_CONNECTED.signInSafety, ["signInSafety"]) }),
     // The platform's own test shops open signed in as their owner (the platform's admin). No waiting on IAM: a refusal
     // shows at once with what to run (control-room/supportAccess.js).
     ...testShopOwnerAccess({ identity: identityClient({ fetch, token, signRetries: 0 }), registry }) };
@@ -482,7 +485,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     statusPublisher: () => republishStatus({ registry, platform, state: platformState, now }),
   });
   // The Launch page (control room): shopMaking is on once the shared system makes shops here (shopMaker above).
-  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, shopMaking: Boolean(sharedRun) });
+  const controls = createPlatformControls({ admins, testShops: async (claims) => (await room.testShop(claims)).testShops, settingsStore: platformState, env, activity, waitlist, signups: stores.signups, now, invites, project: projectId, openShops: shopVisits ? async () => { const at = String(env.SHARED_SHOPS_PROJECT).trim(); return { project: at, ready: await shopVisits.canOpen(at) }; } : null, shopMaking: Boolean(sharedRun) });
   const backup = createBackupAccess({
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
@@ -558,7 +561,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       const row = await stores.accounts.findByEmail(address);
       return row ? { accountId: row.accountId } : null;
     },
-    applyRecovery: async (move) => recoveryByHand(move),
+    applyRecovery: (() => { const move = createAccountMove({ registry, shopData, stockroomData, support: supportStore, apps: appStore, accounts: stores.accounts, memberships: accountStores.memberships, signups: stores.signups, presses, billing, storesOf, needsRecord: true, now }); return ({ accountId, ...rest }) => move({ ...rest, fromAccountId: accountId }); })(),
   });
 
   // The business side, the timeline, the jobs page, notes, messages to presses, costs and a press's data.
@@ -782,7 +785,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...ideaRoutes(ideas),
     ...bookRoutes(books),
     ...plannedWorkRoutes(plannedWork),
-    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, activity, now })),
+    ...launchDeskRoutes(createLaunchDesk({ admins, state: platformState, registry, recordsFor, activity, env, testAccount: platformTestAccount(env), project: projectId, now })),
+    ...billCareRoutes(createBillCare({ admins, registry, billing, subscriptions: billingStores.subscriptions, closing, activity, now })),
     ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),

@@ -46,6 +46,7 @@ import { createIdeasPage } from "./ui/ideasPage.js";
 import { createPlannedWorkBoard } from "./ui/plannedWorkUi.js";
 import { createReportsPage } from "./ui/reportsPage.js";
 import { createBillCareUi } from "./ui/billCareUi.js";
+import { createLaunchSignUi } from "./ui/launchSignUi.js";
 import { dayMonth, momentTile, renderCard, renderWeek } from "./ui/weekUi.js";
 import { createLettersPage } from "./ui/lettersPage.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
@@ -1172,6 +1173,7 @@ function testShopAdminButton(shop, variant = "secondary", words = "Open admin") 
 }
 
 let launchState = null;
+const launchSign = createLaunchSignUi({ el, api, day: dateOnly, openDrawer, closeDrawer, askYes, say: (words) => { status.textContent = words; }, again: () => { loadLaunch(); loadActivity(); } });
 async function loadLaunch() {
   const checks = $("#launch-checks");
   let launch;
@@ -1197,7 +1199,7 @@ async function loadLaunch() {
   launch.canOpen = report.every((check) => check.id === "signup" || check.ready);
   const body = (step, main) => stepBody(step, launch, main);
   fill(checks, renderLaunchList({
-    el, launch, checks: report, steps, coverage, testShops, stepBody: body,
+    el, launch, checks: report, steps, coverage, testShops, stepBody: body, sign: launchSign,
     onDownload: () => downloadCsv("colophon-journeys.csv",
       ["Project", "Revision", "Mode", "Journey", "Reference", "Verified", "Testers", "Independent", "Within one hour"],
       coverage.rows.map(({ id, evidence }) => [launch.project ?? "", launch.revision ?? "", launch.mode, id, evidence?.reference ?? "",
@@ -1522,7 +1524,7 @@ function reminderControl(item) {
 }
 
 // The kinds of line Today lets the owner put aside (today.js SNOOZABLE).
-const TODAY_SNOOZABLE = new Set(["shop", "payment", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
+const TODAY_SNOOZABLE = new Set(["shop", "payment", "billed", "move", "newsletter", "domain", "switch", "parcels", "payouts", "google"]);
 const myName = () => auth.currentUser?.displayName?.trim().split(/\s+/)[0] ?? "";
 
 /** The "…" on a line: a note to yourself, the shop's page, and putting it aside. */
@@ -1552,6 +1554,7 @@ const FIXES = {
     const { outcome } = await api("POST", "/control/google-run-again", { shopId, step });
     return outcome.state === "done" ? { done: true, words: "That worked." } : { done: false, words: outcome.state === "waiting" ? "Google is still working on it." : `It didn’t work this time.${outcome.detail ? ` ${outcome.detail}` : ""}` };
   },
+  "end-plan": async (shopId, args, step) => { await api("POST", "/control/bill-care/end", { shopId, when: "today" }); return { done: true, words: step.done }; },
   "finish-switch": async (shopId, args, step) => { await api("POST", "/control/payments/finish-switch", { shopId }); return { done: true, words: step.done }; },
   "newsletter-on": async (shopId, { repairId } = {}) => {
     await api("POST", "/control/newsletter/resume", { shopId });
@@ -1995,6 +1998,7 @@ function shopTabs(shop, page) {
     { id: "people", label: "People and access", render: () => {
       if (live && shop.accessActions?.visit) showAccess(shop, accessSlot);
       return [twoColumns({ el }, [recordPart((found) => recordView(found, "people"))], [
+        live && !shop.testShop && shop.accessActions?.visitWaits ? box("Help inside its admin", el("p", { className: "cr-todo-why", textContent: "You can look inside this shop to help, once you say yes to it on Launch. It takes two minutes." }), el("div", { className: "cr-actions" }, el("a", { className: "rp-btn rp-btn-secondary rp-btn-sm", href: "#launch", textContent: "See how" }))) : null,
         shop.accessActions?.visit ? box("Make changes in its admin", accessSlot, el("div", { className: "cr-actions" }, change)) : null,
         live && shop.accessActions?.safety ? box("Sign-in safety", signInSafetySection(shop)) : null,
         box("Took their data", tookDataSection(shop)),
@@ -2672,7 +2676,7 @@ function ticketAsker(ticket) {
   return renderAsker({ el }, { shop, name: askerName(ticket), none: setupNote(ticket) ? "Still signing up, so there’s no shop to open yet." : "Not a shop owner yet.", lines: [ticket.email], actions: askerActions(shop) });
 }
 
-// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, record that it has moved. ──
+// ── Lost access (accounts/recovery.js): check it's them, say yes or no; after three days, move it (accounts/moveAccount.js). ──
 const RECOVERY_DONE = { applied: "Moved", denied: "You said no", cancelled: "Stopped by the old address", withdrawn: "They took it back" };
 async function loadRecoveries() {
   const box = mail.recoveries;
@@ -2683,7 +2687,7 @@ async function loadRecoveries() {
     if (box.status === "waiting") sayWaiting("recoveries", box.items.length);
     paintMail("recoveries", {
       label: "People who lost access",
-      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
+      lines: (r) => { const shop = shopOf(r.shops?.[0]); return { id: r.id, name: shop?.pressName ?? r.requesterEmail, website: shop?.website, at: r.askedAt, line: r.status === "moving" ? "Not finished moving" : RECOVERY_DONE[r.status] ?? `Can’t get into ${r.oldEmail}` }; },
       top: () => picks({ el }, [{ id: "waiting", words: "To check" }, { id: "approved", words: "You said yes" }, { id: "done", words: "Finished" }], box.status, (to) => { box.status = to; box.picked = ""; loadRecoveries(); }, "Which requests"),
       empty: () => (box.status === "waiting" ? { title: "Nobody is locked out", words: "People who lose the email they sign in with show up here." } : { title: "Nothing here", words: box.status === "approved" ? "Once you say yes, it waits here for three days." : "Finished requests are kept here." }),
       talk: (request) => ({ middle: recoveryTalk(request), side: recoveryAsker(request) }),
@@ -2710,6 +2714,13 @@ function recoveryTalk(request) {
   };
   const { status: at } = request;
   let foot = null;
+  if (at === "moving") {
+    const finish = button("Finish the move", "primary");
+    finish.addEventListener("click", async () => {
+      if (await askYes(`Finish moving ${(request.shops ?? []).map(nameOf).join(", ") || "the account"} to ${request.requesterEmail}? It goes on from where it stopped.`, { yes: "Finish it" })) decide(finish, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+    });
+    foot = el("div", { className: "cr-answer" }, el("div", { className: "cr-answer-foot cr-answer-only" }, el("p", { className: "cr-answer-hint", textContent: "This move stopped part of the way. It goes on from there, and can’t be stopped any more." }), el("div", { className: "cr-answer-actions" }, finish)));
+  }
   if (at === "waiting" || at === "approved") {
     const words = answerBox({ el }, { label: "How you checked it’s them, or why not", placeholder: at === "waiting" ? "How you checked it’s them. If you say no, this is emailed to them." : "Changed your mind? Say why. It is emailed to them.", hint: at === "waiting" ? "The move waits three days, so the old address can stop it." : "", actions: [] });
     const no = button("Say no", "secondary");
@@ -2721,11 +2732,13 @@ function recoveryTalk(request) {
       yes.addEventListener("click", () => decide(yes, "/control/recovery/approve", { note: words.field.value }, "Both addresses are told. It can move in three days."));
       actions.append(yes);
     } else {
-      const byHand = el("input", { type: "checkbox" });
       const early = Date.now() < Date.parse(request.holdUntil);
-      const moved = button("Record as moved", "primary", { disabled: early });
-      moved.addEventListener("click", () => decide(moved, "/control/recovery/apply", { doneByHand: byHand.checked }, "Both addresses are told the account has moved."));
-      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : el("label", { className: "rp-check" }, byHand, "I’ve moved it by hand"));
+      const moved = button("Move the account", "primary", { disabled: early });
+      moved.addEventListener("click", async () => {
+        const shops = (request.shops ?? []).map(nameOf);
+        if (await askYes(`Move ${shops.length ? shops.join(", ") : "the account"} from ${request.oldEmail} to ${request.requesterEmail}? The old address can’t get in any more, and both are told.`, { yes: "Move it", danger: true })) decide(moved, "/control/recovery/apply", {}, "Moved. Both addresses are told.");
+      });
+      words.hint.replaceChildren(early ? `Can move after ${when(request.holdUntil)}.` : "Three days have passed and nobody stopped it.");
       actions.append(moved);
     }
     foot = words.box;
@@ -3024,13 +3037,14 @@ const ACTIVITY_WORDS = {
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
   "access-asked": "asked the shop for a yes to make changes",
+  "launch-signed": "signed off a launch check", "launch-tried": "wrote down a kind of shop that was tried", "launch-taken-back": "took back a launch sign-off", "test-card-key": "added Stripe’s test key to the test shops",
 
   "note-added": "added a private note", "note-deleted": "deleted a private note", "tags-set": "changed the shop's tags", "job-run": "ran a job by hand",
   "drift-snoozed": "put a quiet shop aside", "drift-woken": "put a quiet shop back on the list",
   "test-shop-open": "opened a test shop's admin", "bookings-set": "switched Bookings on or off", "ways-set": "switched a way to sell on or off",
   "newsletter-paused": "paused the newsletter", "payments-moved": "moved card payments", "roll-back": "rolled a shop back to an earlier version", "plan-changed": "changed a shop's plan", "trial-started": "started a free trial", "address-live": "put a web address live", "member-deleted-account": "deleted their account", "repair-opened": "opened a repair",
   "address-checked": "checked a web address", "free-address-used": "switched the shop to its free address for now",
-  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "reminder-cleared": "took a reminder off",
+  "today-snoozed": "put a line on Today aside", "today-woken": "put a line back on Today", "reminder-set": "set a reminder", "cost-kept": "added a cost to the books", "cost-stopped": "stopped a cost", "cost-removed": "took a cost out of the books", "idea-kept": "kept an idea", "idea-moved": "moved an idea along", "idea-told": "told shops an idea is here", "idea-removed": "took an idea off", "work-planned": "told shops about planned work", "work-longer": "gave planned work more time", "work-done": "finished planned work", "work-off": "called planned work off", "report-asked": "asked a shop about a report", "report-closed": "closed a report", "report-opened": "opened a report again", "trial-longer": "made a shop’s free trial longer", "free-months-given": "gave a shop free months", "money-back": "sent money back on a bill", "plan-kept": "kept a shop’s plan going", "plan-ended": "ended a shop’s plan", "card-tried-again": "tried a shop’s card again", "bill-let-go": "cancelled a bill a shop hadn’t paid", "reminder-cleared": "took a reminder off",
   "error-fixed": "marked an error as fixed", "error-open": "opened an error again",
   "run-asked": "started one of Colophon’s own runs", "run-back-asked": "took the test shops back a version", "run-cancelled": "took back a run before it started",
   "update-send-asked": "sent the next update to every shop", "update-back-asked": "took every shop back one update", "update-send-cancelled": "took back an update before it left",
@@ -5078,7 +5092,7 @@ function emailCopy(m) {
     el("div", { className: "cr-email-actions" }, copy));
 }
 /** Your notes from Today's lines about this shop ("called them, waiting"), so they show where you look at the shop too. */
-const NOTE_KIND_WORDS = { payment: "Plan payment", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
+const NOTE_KIND_WORDS = { payment: "Plan payment", billed: "Closed, still billed", drift: "Drifting", shop: "Health", google: "Google setup", move: "Moving over", newsletter: "Newsletter", domain: "Web address", search: "Google search" };
 function shopTodayNotes(shop) {
   const slot = el("div", { className: "cr-shop-notes" });
   const paint = () => {

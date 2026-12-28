@@ -16,7 +16,7 @@ const settings = platformSettings({});
 const LINK = "https://platform.example/accounts/";
 const ON = "2027-03-01T17:00:00.000Z";
 const SAMPLES = {
-  "shop-closed": [{ date: "March 1, 2027", on: ON, link: LINK }],
+  "shop-closed": [{ date: "March 1, 2027", on: ON, link: LINK }, { date: "March 1, 2027", on: ON, link: LINK, sooner: true }, { date: "March 1, 2027", on: ON, link: LINK, barred: true }],
   "shop-deletion-warning": [{ date: "March 1, 2027", on: ON, days: 30, link: LINK }, { date: "March 1, 2027", on: ON, days: 7, link: LINK }],
   "shop-deleted": [{}],
   "app-closing-soon": [{ apps: ["stockroom"], closing: "the stockroom", date: "March 1, 2027", on: ON, link: LINK }, { apps: ["shop", "stockroom"], closing: "the shop and the stockroom", date: "March 1, 2027", on: ON, link: LINK, signIn: true }],

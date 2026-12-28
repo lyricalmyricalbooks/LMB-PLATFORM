@@ -26,6 +26,12 @@ export function shopDataClient(firestoreFor) {
     // `{ fields }` writes only those fields and leaves the rest of the document as it is.
     set: (projectId, path, data, options) => firestoreFor(projectId).set(path, data, options),
     remove: (projectId, path) => firestoreFor(projectId).remove(path),
+    /** Changes one field in a transaction, the rest of the document untouched: `fn(newest value)` gives the next one, or null to leave it. */
+    changeField: (projectId, path, field, fn) => firestoreFor(projectId).transaction(async (tx) => {
+      const doc = await tx.get(path);
+      const next = doc ? fn(doc[field]) : null;
+      if (next) tx.update(path, { [field]: next });
+    }),
     /**
      * The documents directly in one collection, as [{ id, data }] (the accounts team sync reads `members`, whose ids are
      * email addresses: the id is taken from the decoded path, so an `@` sent back as `%40` reads as `@`).
@@ -188,6 +194,11 @@ export function stockroomDataClient(firestoreFor) {
     },
     get: (shopId, path) => firestoreFor(shopId).get(path),
     set: (shopId, path, data) => firestoreFor(shopId).set(path, data),
+    /** Changes one document in a transaction: `fn(newest copy or null)` gives the next one, or null to leave it. */
+    change: (shopId, path, fn) => firestoreFor(shopId).transaction(async (tx) => {
+      const next = fn((await tx.get(path)) ?? null);
+      if (next) tx.set(path, next);
+    }),
     /** The documents directly in one collection, as [{ id, data }] (the control room reads the fair helpers' `fairSales`). */
     list: async (shopId, collection) => (await firestoreFor(shopId).query(collection)).map(({ path, data }) => ({ id: path.split("/").at(-1), data })),
   };

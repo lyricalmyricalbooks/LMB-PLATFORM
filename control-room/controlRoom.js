@@ -376,10 +376,12 @@ export function checkoutEvidence(row, profile, check, nowMs = Date.now()) {
   return { ready: true, verifiedAt: at, version };
 }
 
-function accessActions(client) {
+function accessActions(client, allowed = null) {
   const ready = fn => typeof fn === "function" && fn.available !== false;
   return {
-    visit: ready(client?.supportSignIn),
+    visit: ready(client?.supportSignIn) && allowed !== false,
+    // Connected, and waiting for the one yes on the Launch page (supportAccess.js canOpen).
+    ...(ready(client?.supportSignIn) && allowed === false ? { visitWaits: true } : {}),
     reset: ready(client?.removeTwoStep),
     safety: ready(client?.signInSafety),
   };
@@ -389,6 +391,8 @@ export function createControlRoom({
   lastNudgeOk = () => null,
   registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, toReach = null, platformNeeds = null, errorNeeds = null, ownDates = null, reports = null, bankDisputes = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
+  /** Whether Google lets the control room open shops in this project: true, false, or null when it can't be told. */
+  const mayOpenIn = async (projectId) => (projectId && shopAccess?.canOpen ? shopAccess.canOpen(projectId).catch(() => null) : null);
   const at = () => now().toISOString();
 
   // Problems on the platform (plan part 6): which shops hear by email, and telling them. Each email has its own key,
@@ -503,6 +507,7 @@ export function createControlRoom({
       const [facts, ringOverrides, asked] = await Promise.all([shopFacts(rows), readRingOverrides(platformState), signups?.list ? signups.list().catch(() => []) : []]);
       const owners = new Map(asked.filter((s) => s.shopId && s.ownerName).map((s) => [s.shopId, String(s.ownerName).trim()]));
       const shops = [];
+      const mayOpen = new Map(await Promise.all([...new Set(rows.filter((row) => row.testShop !== true).map((row) => row.projectId).filter(Boolean))].slice(0, 5).map(async (id) => [id, await mayOpenIn(id)])));
       for (const row of rows) {
         const { profile, checks, open } = facts.get(row.shopId);
         const item = {
@@ -511,7 +516,7 @@ export function createControlRoom({
           plan: row.plan ?? null,
           status: row.status ?? null,
           testShop: row.testShop === true,
-          accessActions: accessActions(shopAccess),
+          accessActions: accessActions(shopAccess, mayOpen.get(row.projectId) ?? null),
           version: row.release?.version ?? null,
           ring: row.testShop === true ? "test" : (ringOverrides[row.shopId]?.ring ?? "general"),
           access: row.billing?.access ?? null,
@@ -569,6 +574,8 @@ export function createControlRoom({
     async actAs(claims, { shopId, reason, mode = "view", requestId } = {}) {
       const by = adminOf(claims, admins, now().getTime());
       if (!accessActions(shopAccess).visit) throw new ControlError(503, "Support access is unavailable. No request was sent.");
+      // Asked before anything is written down or the press is emailed: a visit that can't open is never recorded.
+      if ((await shopOr404(shopId)).status === "live") await shopAccess.mayVisit?.(shopId);
       // "Make changes" waits for the press's yes (19.6): it asks them, or opens on an approved request, once.
       if (mode === "edit") return editVisit({ requests: accessRequests, shopAccess, log, reasonOf, shopOr404, minutes: ACT_AS_MINUTES, now }, by, { shopId, reason, requestId });
       const why = reasonOf(reason);
@@ -617,6 +624,8 @@ export function createControlRoom({
           adminUrl: siteUrl ? `${siteUrl}/admin/` : null,
           lastUpdate,
           checkout: checkoutEvidence(row, profile, last, now().getTime()),
+          // False only when Stripe's test key is what its checkout waits for (Launch can add it).
+          cardKey: !(profile?.payments?.provider === "stripe" && profile.payments.mode === "platform" && profile.payments.stripe?.accountId && cardPaymentsWaiting(profile)),
           lastCheck: last ? { ok: last.ok, at: last.finishedAt ?? null, version: last.version ?? null, failedCheck: last.failedCheck ?? null } : null,
           health: shopHealth({ row, profile, checks, repairs: repairs ? await repairs.open(row.shopId) : [] }),
           scenario: row.testScenario?.id ?? "live-paying",
@@ -772,7 +781,7 @@ export function createControlRoom({
         plan: row.plan ?? null,
         status: row.status ?? null,
         testShop: row.testShop === true,
-        accessActions: accessActions(shopAccess),
+        accessActions: accessActions(shopAccess, row.testShop === true ? null : await mayOpenIn(row.projectId)),
         createdAt: row.createdAt ?? null,
         siteUrl: profile?.siteUrl ?? null,
         region: await regionalReview(row, profile, { shopData, stockroomData, envFiles, registry, realTimeZone, recordsFor }),

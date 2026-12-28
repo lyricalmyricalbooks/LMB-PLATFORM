@@ -649,6 +649,18 @@ export const TEMPLATES = dressed({
     footer: signOff(settings),
   }),
 
+  /** A bill that hadn't been paid is cancelled (control room). `data`: { amount, billDate, number, nextBill, link }. */
+  "bill-let-go": ({ amount, billDate, number, nextBill, link }, { settings, pressName }) => layout({
+    subject: `You don't need to pay ${amount}`,
+    greeting: "Hello,",
+    paragraphs: [
+      `We cancelled the bill of ${billDate} for ${pressName}${number ? ` (${number})` : ""}. You owe nothing on it, and your card won't be tried for it again.`,
+      ...(nextBill ? ["Your next bill comes on its usual day."] : []),
+    ],
+    buttons: [["See your bills", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** A season's break began. `data`: { date: when it opens again, fee, link }. */
   "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
     subject: `${pressName} is taking a break`,
@@ -674,10 +686,10 @@ export const TEMPLATES = dressed({
   }),
 
   /** The press asked to cancel: the shop stays open until the end of the period already paid for. */
-  "subscription-cancelled": ({ date, link }, { settings, pressName }) => layout({
+  "subscription-cancelled": ({ date, link, byUs }, { settings, pressName }) => layout({
     subject: `${pressName} will close on ${date}`,
     greeting: "Hello,",
-    paragraphs: [`You cancelled your ${settings.platformName} plan for ${pressName}. It stays open until ${date}, and you won't be charged again.`, "Before you go, download everything: sign in, open Settings, then Close shop, and press Download your shop. It gives you one zip with your products, customers, orders, pages and photos.", `After ${date} the shop closes to shoppers. For 90 days you can still sign in, download everything or start again; we email you 30 and 7 days before it is deleted.`, "Changed your mind? You can keep your plan with one click before then."],
+    paragraphs: [byUs ? `Your ${settings.platformName} plan for ${pressName} is set to end. The shop stays open until ${date}, and you won't be charged again.` : `You cancelled your ${settings.platformName} plan for ${pressName}. It stays open until ${date}, and you won't be charged again.`, "Before you go, download everything: sign in, open Settings, then Close shop, and press Download your shop. It gives you one zip with your products, customers, orders, pages and photos.", `After ${date} the shop closes to shoppers. For 90 days you can still sign in, download everything or start again; we email you 30 and 7 days before it is deleted.`, byUs ? "Would you rather stay open? You can keep your plan with one click before then, or reply to this email." : "Changed your mind? You can keep your plan with one click before then."],
     buttons: [["Keep my plan", safeLink(link)]],
     footer: signOff(settings),
   }),
@@ -972,7 +984,7 @@ export const TEMPLATES = dressed({
   "recovery-applied": ({ oldEmail, newEmail }, { settings }) => layout({
     subject: `Your ${settings.platformName} account has moved`,
     greeting: "Hello,",
-    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If you didn't expect this, reply to this email at once."],
+    paragraphs: [`The ${settings.platformName} account that used ${oldEmail} now signs in with ${newEmail}.`, "If your shop uses Gmail or Google Calendar, connect them again in its settings, because they were set up with the old address.", "If you didn't expect this, reply to this email at once."],
     footer: signOff(settings),
   }),
 
