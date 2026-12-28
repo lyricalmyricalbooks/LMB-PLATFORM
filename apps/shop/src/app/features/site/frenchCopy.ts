@@ -2132,6 +2132,7 @@ export const FRENCH_COPY: Record<string, string> = {
   rentalsNeedName: "Veuillez entrer votre nom.",
   rentalsNeedEmail: "Veuillez entrer un courriel valide.",
   rentalsTaken: "Quelqu'un vient de prendre ce moment. Choisissez-en un autre.",
+  rentalsPriceChanged: "Le prix vient de changer. Vérifiez-le et réessayez.",
   rentalsNotReady: "Les locations ne peuvent pas encore être payées.",
   rentalsError: "Un problème est survenu. Veuillez réessayer.",
   rentalsNotFound: "Location introuvable. Vérifiez le lien dans votre courriel.",

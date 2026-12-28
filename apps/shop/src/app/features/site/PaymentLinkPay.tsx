@@ -1,12 +1,13 @@
 // Order page › Pay now (code plan 21.3): an order the shop made for this customer, paid on the shop's own card page
 // (Stripe or Square). The server prices it from the agreed prices; nothing here decides an amount.
 import { PAGES_BASE } from "./languageAddress";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { functionFetch } from "../../lib/functionsBase";
 import { orderAccessHeaders } from "../../lib/orderAccessClient";
 import { useCurrency } from "../../CurrencyContext";
 import { getCopy } from "./storeCopy";
+import { onPageRestored } from "./stripeLifecycle";
 import { regionProps } from "./storefrontRegions";
 import { payLinkState, payLinkUntil } from "./payLinkState";
 import { shopCurrency } from "../../../lib/shopProfile";
@@ -15,6 +16,8 @@ export function PaymentLinkPay({ order, design, accessKey, hidePay = false }: { 
   const { currency } = useCurrency();
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState("");
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setOpening(false)), []);
   const state = payLinkState(order);
   if (!state) return null;
   const orderId = order.id || order.orderId;

@@ -63,7 +63,7 @@ function setup({ platform = true, owner = true, checkout = "card", now = "2026-1
   const closed = [];
   const refunds = [];
   const sessions = new Map();
-  const down = { on: false }; // the card provider can't be reached
+  const down = { on: false, refund: refundFails }; // the card provider can't be reached
   const card = checkout === null ? null : {
     async open(params, idem) {
       if (openFails) throw Object.assign(new Error("no"), { code: openFails });
@@ -91,7 +91,7 @@ function setup({ platform = true, owner = true, checkout = "card", now = "2026-1
     payments: {
       provider: "stripe", standaloneCheckout: async () => card,
       async refund(args) {
-        if (refundFails) throw new Error("declined");
+        if (down.refund) throw new Error("declined");
         const same = refunds.find((r) => r.idempotencyKey === args.idempotencyKey);
         if (!same) refunds.push(args);
         return { refundId: `re_${refunds.indexOf(same || args)}`, amountMinor: args.amountMinor };
@@ -916,5 +916,72 @@ describe("closed by the control room", () => {
     const key = new URL(t.opened[0].params.success_url).searchParams.get("key");
     expect((await t.pub({ action: "eventView", orderId: "order0001", key })).body.order.tickets).toHaveLength(1);
     expect((await t.adm({ op: "list" })).statusCode).toBe(200);
+  });
+});
+
+describe("an event the owner changed after tickets were sold", () => {
+  test("the buyer's page and a ticket email sent again show the new day and place, and a deleted event keeps the old ones", async () => {
+    const t = setup();
+    await t.seed();
+    await t.pub({ action: "eventStart", eventId: "launch01", tickets: { gen: 1 }, ...BUYER });
+    t.pay();
+    const key = "1".padStart(48, "a");
+    await t.pub({ action: "eventView", orderId: "order0001", key });
+    const saved = await t.adm({ op: "saveEvent", event: { ...EVENT, id: "launch01", title: "Winter launch", start: "2026-12-12T18:00:00-05:00", end: "", venue: "The Bindery", address: "4 Glue Street" } });
+    expect(saved.statusCode).toBe(200);
+    const view = await t.pub({ action: "eventView", orderId: "order0001", key });
+    expect(view.body.order).toMatchObject({ title: "Winter launch", end: "", venue: "The Bindery", address: "4 Glue Street" });
+    expect(Date.parse(view.body.order.start)).toBe(Date.parse("2026-12-12T18:00:00-05:00"));
+    // Saving sends nothing by itself.
+    expect(t.emails.filter((m) => m.to === "ada@example.com")).toHaveLength(1);
+    await t.adm({ op: "resendTickets", orderId: "order0001" });
+    const again = t.emails.at(-1);
+    expect(again.subject).toBe("Your ticket: Winter launch");
+    expect(again.html).toContain("The Bindery, 4 Glue Street");
+    expect(again.html).toMatch(/Dec.* 12/);
+    await t.db.collection("events").doc("launch01").delete();
+    expect((await t.pub({ action: "eventView", orderId: "order0001", key })).body.order).toMatchObject({ title: "Autumn launch", venue: "The Print Room" });
+  });
+});
+
+describe("an event called off while somebody is on the card page", () => {
+  const key = "1".padStart(48, "a");
+  const paying = async (t) => {
+    await t.seed();
+    await t.pub({ action: "eventStart", eventId: "launch01", tickets: { gen: 2 }, ...BUYER });
+    await t.adm({ op: "cancelEvent", id: "launch01" });
+    t.pay();
+  };
+  test("their money goes back once, and no tickets are sent", async () => {
+    const t = setup();
+    await paying(t);
+    const view = await t.pub({ action: "eventView", orderId: "order0001", key });
+    expect(view.body.order).toMatchObject({ status: "refunded", refundedMinor: 3000, tickets: [], eventCancelled: true });
+    await t.pub({ action: "eventView", orderId: "order0001", key });
+    await t.desk.sweep();
+    expect(t.refunds).toHaveLength(1);
+    expect(t.refunds[0]).toMatchObject({ amountMinor: 3000, paymentIntentId: "pi_0" });
+    expect(t.emails.map((m) => m.subject)).toEqual(["Cancelled: Autumn launch"]);
+    expect(await t.doc("eventPlaces", "launch01")).toMatchObject({ sold: { gen: 0 }, held: {}, paidMinor: 0, orders: 0 });
+  });
+  test("the sweep does the same, past the hold too", async () => {
+    const t = setup();
+    await paying(t);
+    t.clock.now = new Date("2026-11-17T13:12:00Z");
+    expect(await t.desk.sweep()).toEqual({ confirmed: 1, freed: 0 });
+    expect(await t.doc("eventOrders", "order0001")).toMatchObject({ status: "refunded", refundDue: false });
+  });
+  test("a refund that fails is tried again by the sweep until it goes through", async () => {
+    const t = setup({ refundFails: true });
+    await paying(t);
+    await t.pub({ action: "eventView", orderId: "order0001", key });
+    expect(await t.doc("eventOrders", "order0001")).toMatchObject({ status: "paid", refundDue: true });
+    expect(t.emails).toHaveLength(0);
+    t.down.refund = false;
+    await t.desk.sweep();
+    expect(await t.doc("eventOrders", "order0001")).toMatchObject({ status: "refunded", refundedMinor: 3000, refundDue: false });
+    await t.desk.sweep();
+    expect(t.refunds).toHaveLength(1);
+    expect(t.emails).toHaveLength(1);
   });
 });

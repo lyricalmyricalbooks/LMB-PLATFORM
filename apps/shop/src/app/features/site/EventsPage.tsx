@@ -15,6 +15,7 @@ import { StoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
 import { getCopy } from "./storeCopy";
+import { onPageRestored } from "./stripeLifecycle";
 import { TRACKING_CSS } from "./trackingStyle";
 import { EVENTS_CSS } from "./eventsStyle";
 import { regionProps } from "./storefrontRegions";
@@ -254,6 +255,8 @@ function OneEvent({ event, zone, currency, codes, c, headingRef, onStale }: {
   const [form, setForm] = useState({ name: "", email: "" });
   const [problems, setProblems] = useState<{ tickets?: string; name?: string; email?: string }>({});
   const [busy, setBusy] = useState(false);
+  // Back from the card page with the browser's Back button: the button works again.
+  useEffect(() => onPageRestored(window, () => setBusy(false)), []);
   const [error, setError] = useState("");
   const [applied, setApplied] = useState<TicketCode | null>(null);
   // A buyer the server turned away because members book first: shown with ways to sign in or join.

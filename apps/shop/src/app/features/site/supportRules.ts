@@ -1,5 +1,6 @@
 // Support page (/support, Donations & tips beta): what the server answers and the page's own small rules, kept apart from
 // SupportPage.tsx so they can be tested. The server (functions/giving.js) checks every amount again.
+import { plainNumber } from "./extras/pdp-pay-what-you-want/payWhatYouWantBox";
 import { coverFeeMinor, MAX_GIFT_MINOR, MIN_GIFT_MINOR } from "../../../shared/givingRules";
 import { daysLeft, goalProgress, type PublicFundraiser, type PublicReward } from "../../../shared/fundraiserRules";
 import type { Receipt } from "../../../shared/charityReceipts";
@@ -33,7 +34,9 @@ export type GiftView = {
 
 /** What the giver typed in the other-amount box as cents, or null when it isn't a whole amount of money. */
 export function typedMinor(raw: string): number | null {
-  const cleaned = String(raw || "").replace(/[$€£\s,]/g, "");
+  if (/[^\d.,\s$€£]/.test(String(raw || ""))) return null;
+  // "25,50" is 25.50, "1,000" is a thousand.
+  const cleaned = plainNumber(String(raw || ""));
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return Math.round(Number(cleaned) * 100);
 }

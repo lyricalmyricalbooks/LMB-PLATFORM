@@ -8,6 +8,9 @@ describe("the other-amount box", () => {
     expect(typedMinor("25")).toBe(2500);
     expect(typedMinor(" $12.50 ")).toBe(1250);
     expect(typedMinor("1,000")).toBe(100000);
+    expect(typedMinor("25,50")).toBe(2550);
+    expect(typedMinor("12,5 €")).toBe(1250);
+    expect(typedMinor("1 000,50")).toBe(100050);
     expect(typedMinor("12.505")).toBeNull();
     expect(typedMinor("ten")).toBeNull();
     expect(typedMinor("")).toBeNull();
