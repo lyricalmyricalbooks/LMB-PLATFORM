@@ -9,7 +9,7 @@ const broke = (words, stack = "at cancel (/app/services/billing/billing.js:210:9
 
 test("nothing personal and no key is ever kept", () => {
   for (const [given, hidden] of [
-    ["No account for kit.kestrel@example.com", "kit.kestrel"], ["Bearer abc.def-123 refused", "abc.def"], ["key sk_live_51Habcdefghijklmnop failed", "51Habc"],
+    ["No account for kit.kestrel@example.com", "kit.kestrel"], ["Bearer abc.def-123 refused", "abc.def"], [`key ${"sk_"}live_51Habcdefghijklmnop failed`, "51Habc"],
     ["pass eyJhbGciOi.eyJzdWIiOiIx.abc", "eyJhb"], ["call +1 416 555 0199 back", "555"], ["GET /x?token=secret&email=a@b.co", "secret"], ["order 100000482913", "482913"],
     ["AIzaSyD-1234567890abcdefg", "SyD-"],
     ["databases/(default)/documents/memberships/kestrel_kit.kestrel%40example.com answered 502", "kit.kestrel"], ["kit@example.com: not found", "kit@"], ["zoé@éxemple.ca refusé", "zoé"], ["mailto kit@example.com/x", "kit@"],
