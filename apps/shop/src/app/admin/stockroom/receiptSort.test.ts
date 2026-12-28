@@ -27,6 +27,9 @@ describe("sorting what was read", () => {
     const found = sort([mail(), mail({ id: "m2", receivedAt: "2026-11-10T10:00:00.000Z", facts: { number: "4470" } })], [line({})]);
     expect(found.map((f) => [f.r.id, f.group, f.line?.id])).toEqual([["m1", "match", "1"], ["m2", "new", undefined]]);
   });
+  it("one in a currency the books don't keep is never taken for a cost with the same number", () => {
+    for (const receipt of ["kept", "missing"] as const) expect(sort([mail({ facts: { currency: "INR" } })], [line({ receipt })])[0]).toMatchObject({ group: "check", why: { title: "Paid in INR" } });
+  });
   it("a cost that already has its receipt, or is kept on a product, leaves it out", () => {
     expect(sort([mail()], [line({ receipt: "kept" })])[0]).toMatchObject({ group: "out", why: { title: "Already in your costs" } });
     expect(sort([mail()], [line({ scope: "item", itemTitle: "Blue mug" })])[0].why?.text).toBe("It is kept with Blue mug.");

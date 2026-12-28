@@ -312,6 +312,15 @@ describe("the receipt finder: one email that brought many", () => {
     expect(w.door.state.binned).toEqual(["msg-000001"]);
   });
 
+  test("one behind a link or too big to open waits for the owner, however long", async () => {
+    const w = build({ door: fakeDoor({ emails: [email(1, { skip: "no-amount", link: "https://pay.example/r/1" }), email(2, { skip: "no-amount", drive: true })] }) });
+    await w.ask("start"); await w.ask("check");
+    const kept = w.db.col("receiptInbox");
+    for (const [id, d] of [...kept]) kept.set(id, { ...d, createdAt: "2026-10-01T00:00:00.000Z" });
+    await w.actions.collect();
+    expect([kept.size, w.door.state.binned]).toEqual([2, []]);
+  });
+
   test("the day's limit is told, and a bad list of ids is refused", async () => {
     const door = fakeDoor();
     const w = build({ door: { state: door.state, fetch: async (url, init) => (JSON.parse(init.body).op === "receipts.pull" ? { ok: true, status: 200, json: async () => ({ emails: [], more: false, limited: true }) } : door.fetch(url, init)) } });

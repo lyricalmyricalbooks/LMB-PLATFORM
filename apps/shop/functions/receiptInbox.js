@@ -44,6 +44,9 @@ const LEFT_OUT_DAYS = 30;
 const CHECK_GAP_MS = 15_000;
 const TEXT_KEPT = 6000;
 
+/** Left out for good, not only unread: behind a link or too big to open, the owner still has to look (sorted the same in receiptSort.ts). Pure. */
+const leftOut = (d) => Boolean(d.skip) && !(d.skip === "no-amount" && d.link) && !(d.drive === true && !(Number(d.facts?.total) > 0));
+
 /** The bare address of a sender, for the owner's rules. Pure. */
 const addressOf = (from) => (/<([^<>\s]+@[^<>\s]+)>/.exec(String(from || ""))?.[1] || /[^\s<>"]+@[^\s<>"]+/.exec(String(from || ""))?.[0] || "").toLowerCase().slice(0, 200);
 
@@ -167,7 +170,7 @@ function receiptInboxActions({ url, shopId, serviceKey, requireAdmin, db, readEm
     try {
       const old = new Date(now() - LEFT_OUT_DAYS * 86_400_000).toISOString();
       let held = await heldNow();
-      const stale = held.filter((d) => { const v = d.data(); return v.skip && v.state !== "done" && String(v.createdAt) < old; });
+      const stale = held.filter((d) => { const v = d.data(); return leftOut(v) && v.state !== "done" && String(v.createdAt) < old; });
       for (const d of stale) await d.ref.update({ state: "done" });
       if (stale.length) held = await heldNow();
       if (held.some((d) => d.data().state === "done")) {

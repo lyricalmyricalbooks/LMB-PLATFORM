@@ -87,11 +87,13 @@ export function sortReceipts(input: SortInput): Found[] {
 
     // Two copies of one receipt count once, whether the first was new or found its cost. Without a number, two alike on one
     // day may be two buys, so the second still gets to look for a cost of its own first.
-    const number = refOf(form.ref), twin = `${normalizeRuleText(name)}|${form.currency}${cents(total)}|${number || form.date}`, again = seen.has(twin);
+    // The currency on the receipt, not the form's: one the books don't keep has no cost to compare with, and goes to be checked.
+    const paidIn = String(r.facts.currency || form.currency).toUpperCase();
+    const number = refOf(form.ref), twin = `${normalizeRuleText(name)}|${paidIn}${cents(total)}|${number || form.date}`, again = seen.has(twin);
     const twice = () => as("out", { title: "The same receipt twice", text: "Another copy of it is in this list." });
     if (again && number) return twice();
     seen.add(twin);
-    const same = (byAmount.get(`${form.currency}:${cents(total)}`) || []).filter((l) => !used.has(l.key));
+    const same = (byAmount.get(`${paidIn}:${cents(total)}`) || []).filter((l) => !used.has(l.key));
     const near = (l: CostLine) => apart(l.date, form.date);
     const fits = (l: CostLine) => (refOf(form.ref) && refOf(l.ref) === refOf(form.ref) && near(l) <= 62) || (near(l) <= 5 && share(`${l.desc} ${l.vendor}`, `${name} ${r.facts?.what || ""}`));
     const line = same.filter(fits).sort((a, b) => Number(b.receipt === "missing") - Number(a.receipt === "missing") || near(a) - near(b))[0];
